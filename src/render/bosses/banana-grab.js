@@ -129,19 +129,29 @@ export function drawPeel(ctx, x, y, s, rot, t, glow = 1) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -8 * s, 30 * s, 0, TAU); ctx.fill();
   }
   ctx.rotate(rot); ctx.scale(s, s);
-  // เงาใต้
-  ctx.fillStyle = 'rgba(80,50,10,.18)'; ctx.beginPath(); ctx.ellipse(0, 1, 15, 3.5, 0, 0, TAU); ctx.fill();
-  // สามแฉก (หลัง → หน้า) · ไล่แสงจากบนลงล่าง ไม่มีเส้นขอบ
-  const flap = (ax, ay, bx, by, cx, cy, w, c0, c1) => {
-    const g = ctx.createLinearGradient(0, -16, 0, 2); g.addColorStop(0, c0); g.addColorStop(1, c1);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w, -4); ctx.quadraticCurveTo(ax, ay, bx, by); ctx.quadraticCurveTo(cx, cy, w, -4); ctx.closePath(); ctx.fill();
+  // เปลือกกล้วยวาดใหม่ (ผู้ใช้ 28 พ.ย. "ให้ชัดเจนขึ้น"): เส้นขอบน้ำตาลเข้มแบบตัวบอส · 4 แฉกแผ่ลงพื้น + แฉกหลังชี้ขึ้น · ด้านในครีม · ขั้ว · จุดช้ำ
+  const INK = '#583720';
+  ctx.fillStyle = 'rgba(80,50,10,.22)'; ctx.beginPath(); ctx.ellipse(0, 2, 22, 4.5, 0, 0, TAU); ctx.fill();   // เงาใต้
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const shape = (d, c0, c1, y0, y1, lw = 2.6) => {
+    const p = new Path2D(d), g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1);
+    ctx.fillStyle = g; ctx.fill(p); if (lw > 0.01) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(p); }
   };
-  flap(-6, -14, 2, -19, 8, -12, 5, '#F2C93A', '#D9A520');          // แฉกกลางชี้ขึ้น
-  flap(-18, -8, -15, 0, -9, -2, 6, '#FFE066', '#E8B92C');          // แฉกซ้ายพับลงพื้น
-  flap(16, -9, 15, 0, 10, -2, 6, '#FFE066', '#E8B92C');            // แฉกขวา
-  ctx.fillStyle = '#FFF1A8'; ctx.beginPath(); ctx.ellipse(-1, -7, 4, 6, -0.2, 0, TAU); ctx.fill();   // เนื้อในสีอ่อน
-  ctx.fillStyle = '#8A5A1E'; ctx.beginPath(); ctx.ellipse(0, -5, 3.2, 2.4, 0, 0, TAU); ctx.fill();   // ขั้วน้ำตาล
-  ctx.fillStyle = '#6E4512'; [[-14, -1], [14, -1], [2, -18]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 1.6, 0, TAU); ctx.fill(); });   // ปลายแฉกช้ำ
+  // แฉกหลัง (ชี้ขึ้นเอียงขวา)
+  shape('M-4 -13 C-6 -24 0 -33 6 -32 C10 -31 10 -22 5 -13 Z', '#FFE45A', '#E3AE22', -32, -12);
+  shape('M-1 -15 C-2 -22 2 -28 5 -28 C6 -24 5 -19 3 -15 Z', '#FFF6CC', '#F3E19A', -28, -14, 0.001);   // ด้านในครีม
+  // แฉกซ้าย / ขวา พับแผ่ลงพื้น
+  shape('M-4 -12 C-12 -14 -23 -8 -26 1 C-21 3 -14 1 -8 -3 C-5 -6 -4 -9 -4 -12 Z', '#FFE860', '#E5B126', -14, 2);
+  shape('M-6 -10 C-12 -10 -19 -6 -21 -1 C-16 0 -11 -2 -8 -5 Z', '#FFF6CC', '#F1DC8E', -10, 0, 0.001);
+  shape('M4 -12 C12 -14 23 -8 26 1 C21 3 14 1 8 -3 C5 -6 4 -9 4 -12 Z', '#FFE860', '#E5B126', -14, 2);
+  shape('M6 -10 C12 -10 19 -6 21 -1 C16 0 11 -2 8 -5 Z', '#FFF6CC', '#F1DC8E', -10, 0, 0.001);
+  // คอเปลือก + แฉกหน้า (สั้น พับลงมาข้างหน้า)
+  shape('M-5 -16 C-5 -19 5 -19 5 -16 L5 -9 C5 -7 -5 -7 -5 -9 Z', '#FFE45A', '#EDBF2E', -19, -7);
+  shape('M-6 -9 C-9 -2 -5 4 0 4 C5 4 9 -2 6 -9 C3 -7 -3 -7 -6 -9 Z', '#FFEE70', '#E9B82A', -9, 4);
+  // ขั้วน้ำตาล + จุดช้ำ
+  ctx.fillStyle = '#7A4A1C'; ctx.beginPath(); ctx.roundRect(-2.6, -23, 5.2, 7, 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#8A5A22';
+  [[-21, -2, 1.6], [20, -3, 1.4], [3, -27, 1.3], [-2, 0, 1.2], [-13, -6, 1.0]].forEach(([px, py, r]) => { ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill(); });
   ctx.restore();
   // ประกายวิบ
   if (glow > 0) {
@@ -209,35 +219,73 @@ export function drawMashMeter(ctx, x, y, o = {}) {
  * คลื่นพื้นจากท่ากระแทก (บอสกล้วย): สันดินนูนกลิ้งไปทางซ้าย + ฝุ่นพุ่ง · front = ขอบหน้า (x จอ) · h = ความสูงสัน (px · ส่วนที่ชน)
  * ไม่มีเส้นขอบ — สันสว่างด้านบน เงาด้านล่าง
  */
+/** กล้วยหนึ่งลูก (โค้งพระจันทร์ เส้นขอบน้ำตาลแบบตัวบอส) — L = ความยาว · tone 0..1 สุกน้อย→มาก */
+function waveNana(c, x, y, L, rot, tone = 0.5) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  const w = L * 0.4, g = c.createLinearGradient(0, -w * 0.2, 0, w * 1.2);
+  g.addColorStop(0, tone > 0.6 ? '#FFE85A' : '#FFF07A'); g.addColorStop(1, tone > 0.6 ? '#E2A61E' : '#EDBE2E');
+  c.beginPath(); c.moveTo(-L / 2, 0); c.quadraticCurveTo(0, w * 1.7, L / 2, -w * 0.1); c.quadraticCurveTo(0, w * 0.55, -L / 2, 0); c.closePath();
+  c.fillStyle = g; c.fill(); c.strokeStyle = '#583720'; c.lineWidth = Math.max(1.1, L * 0.05); c.lineJoin = 'round'; c.stroke();
+  c.strokeStyle = 'rgba(255,255,230,.7)'; c.lineWidth = Math.max(0.8, L * 0.04); c.lineCap = 'round';   // แสงบนเปลือก
+  c.beginPath(); c.moveTo(-L * 0.25, w * 0.55); c.quadraticCurveTo(0, w * 0.95, L * 0.22, w * 0.5); c.stroke();
+  c.fillStyle = '#5E3A16';   // ปลายกล้วยสีน้ำตาล + ขั้ว
+  c.beginPath(); c.arc(-L / 2 + 0.6, 0, Math.max(1.1, L * 0.06), 0, Math.PI * 2); c.fill();
+  c.save(); c.translate(L / 2, -w * 0.1); c.rotate(-0.4); c.fillRect(-0.5, -L * 0.06, L * 0.12, L * 0.12); c.restore();
+  c.restore();
+}
+const waveHash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+/**
+ * คลื่นกองกล้วยซัดมา (ผู้ใช้ 28 พ.ย. แทนคลื่นดิน): front = ขอบหน้า (ซ้าย · ชน) · h = ความสูงสัน · คลื่นเคลื่อนไปทางซ้าย
+ * กองกล้วยเป็นสันคลื่น: ยอดสูงสุดใกล้ขอบหน้า ลาดลงไปทางหลัง · กล้วยบนสันกลิ้งม้วนไปข้างหน้า · ยอดคลื่นมีกล้วยกระเด็นข้ามแล้วร่วงลงหน้าคลื่น
+ * ฝุ่นละอองเหลืองนวลตามหลัง · ทุกอย่างคิดจากเวลา t (สมูท ไม่กระตุก)
+ */
 export function drawBananaQuake(ctx, front, gy, h, t, a = 1) {
   ctx.save();
   ctx.globalAlpha *= a;
-  const L = 130;
-  // ร่องดินที่คลื่นผ่าน (หางจางไปทางขวา)
+  const L = 150;
+  // ร่องที่คลื่นผ่าน + เงาใต้กอง
   let g = ctx.createLinearGradient(front, 0, front + L * 1.6, 0);
-  g.addColorStop(0, 'rgba(120,80,30,.35)'); g.addColorStop(1, 'rgba(120,80,30,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(front + L * 0.8, gy + 1, L * 0.8, 5, 0, 0, TAU); ctx.fill();
-  // สันดินนูน
-  g = ctx.createLinearGradient(0, gy - h, 0, gy);
-  g.addColorStop(0, '#FFF0C8'); g.addColorStop(0.35, '#E9C98A'); g.addColorStop(1, '#B98A4A');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(front - 4, gy);
-  ctx.quadraticCurveTo(front - 2, gy - h * 1.05, front + 20, gy - h);
-  ctx.quadraticCurveTo(front + 46, gy - h * 0.9, front + 70, gy - h * 0.35);
-  ctx.quadraticCurveTo(front + 100, gy - 4, front + L, gy);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.45)';
-  ctx.beginPath(); ctx.ellipse(front + 18, gy - h * 0.86, 12, 3.2, -0.15, 0, TAU); ctx.fill();
-  // ฝุ่นพุ่งจากยอดสัน
-  for (let i = 0; i < 6; i++) {
-    const u = (t * 2.2 + i / 6) % 1, px = front + 8 + i * 9 + u * 18, py = gy - h - u * 26 + i * 2;
-    ctx.globalAlpha = a * 0.55 * (1 - u); ctx.fillStyle = '#F4E3BC';
-    ctx.beginPath(); ctx.arc(px, py, 4 + u * 7, 0, TAU); ctx.fill();
+  g.addColorStop(0, 'rgba(120,80,30,.32)'); g.addColorStop(1, 'rgba(120,80,30,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(front + L * 0.75, gy + 1, L * 0.85, 5.5, 0, 0, TAU); ctx.fill();
+  // ฝุ่นละอองเหลืองนวลตามหลังคลื่น
+  for (let i = 0; i < 7; i++) {
+    const u = (t * 1.6 + i / 7) % 1, px = front + 40 + i * 16 + u * 30, py = gy - 6 - u * (16 + h * 0.4);
+    ctx.globalAlpha = a * 0.4 * (1 - u); ctx.fillStyle = '#FFF2C2';
+    ctx.beginPath(); ctx.arc(px, py, 5 + u * 9, 0, TAU); ctx.fill();
   }
-  // ก้อนดินกระเด็นข้างหน้า
-  ctx.globalAlpha = a; ctx.fillStyle = '#9A6B34';
-  for (let i = 0; i < 4; i++) { const u = (t * 3 + i * 0.27) % 1; ctx.beginPath(); ctx.arc(front - 6 - u * 22, gy - h * 0.6 - Math.sin(u * Math.PI) * 18 + i * 3, 2.2, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = a;
+  // โปรไฟล์สัน: 0 = ขอบหน้า → 1 = หาง · ยอดที่ u ≈ 0.15 · หน้าคลื่นชัน
+  const prof = (u) => (u < 0.15 ? Math.sin((u / 0.15) * Math.PI / 2) : Math.pow(1 - (u - 0.15) / 0.85, 1.4));
+  const size = Math.max(20, h * 0.62);   // ความยาวลูกกล้วยตามขนาดคลื่น
+  // ฐานกอง: เนินเหลืองตามโปรไฟล์สัน (ให้อ่านเป็นกองแน่น ๆ ไม่โปร่ง)
+  g = ctx.createLinearGradient(0, gy - h, 0, gy); g.addColorStop(0, '#F7D04A'); g.addColorStop(1, '#C98F1E');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(front + 2, gy);
+  for (let k = 0; k <= 24; k++) { const u = k / 24; ctx.lineTo(front + 2 + u * (L - 6), gy - h * 0.82 * prof(u) - 1); }
+  ctx.lineTo(front + L - 4, gy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#583720'; ctx.lineWidth = 1.6; ctx.stroke();
+  // กองกล้วย: ไล่จากหาง (หลัง) มาหน้า ชั้นล่างก่อน — ลูกบนสันกลิ้งไปหน้า (หมุนทวนเข็ม)
+  const cols = 11;
+  for (let i = cols - 1; i >= 0; i--) {
+    const u = (i + 0.5) / cols, top = h * prof(u), x = front + 4 + u * (L - 8);
+    const rows = Math.max(1, Math.round(top / (size * 0.42)));
+    for (let j = 0; j < rows; j++) {
+      const r = waveHash(i, j), yy = gy - 3 - (j + 0.5) * (top / rows), crest = j === rows - 1;
+      const roll = crest ? -t * (5 + 3 * r) * (1 - u) : Math.sin(t * 6 + i + j * 2) * 0.12;   // ยอดสันกลิ้ง · ข้างในขยับเบา ๆ
+      const bob = crest ? Math.sin(t * 9 + i * 1.3) * 1.6 : 0;
+      waveNana(ctx, x + (r - 0.5) * 8, yy + bob, size * (0.85 + 0.3 * r), r * TAU + roll, r);
+    }
+  }
+  // ยอดคลื่นม้วน: กล้วยกระเด็นข้ามยอด โค้งลงหน้าคลื่น วนต่อเนื่อง
+  for (let i = 0; i < 4; i++) {
+    const u = (t * 1.9 + i / 4) % 1, r = waveHash(i, 9);
+    const x0 = front + L * 0.15, y0 = gy - h, x1 = front - 14 - r * 12, y1 = gy - size * 0.3;
+    const px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0) * u * u - Math.sin(u * Math.PI) * (12 + h * 0.25);
+    ctx.globalAlpha = a * Math.min(1, (1 - u) * 4);
+    waveNana(ctx, px, py, size * (0.8 + 0.25 * r), -u * TAU * 1.2 - r * 2, r);
+  }
+  ctx.globalAlpha = a;
+  // ละอองเศษเปลือกเล็ก ๆ หน้าคลื่น
+  ctx.fillStyle = '#F4C93A';
+  for (let i = 0; i < 5; i++) { const u = (t * 3 + i * 0.21) % 1; ctx.beginPath(); ctx.arc(front - 4 - u * 20, gy - h * 0.55 - Math.sin(u * Math.PI) * 16 + i * 3, 2.2 * (1 - u * 0.5), 0, TAU); ctx.fill(); }
   ctx.restore();
 }
 

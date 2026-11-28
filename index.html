@@ -750,6 +750,9 @@
             </button>
           </header>
           <div class="md-scroll" id="modeScroll">
+            <!-- แถวบน (ผู้ใช้ 29 พ.ย.): การ์ดใหญ่ = บอสสัปดาห์นี้ (เข้าหน้ามาเห็นทันที) · ขวา = กล่องสัปดาห์ (สัปดาห์นี้ + ที่ผ่านมา · ป้ายผ่านแล้ว/ยังไม่ผ่าน)
+                 + ปุ่ม "สัปดาห์ที่ผ่านมา" → หน้าคลังบอสที่ผ่านมา (#archPanel · ฉบับร่าง รอแบบจากผู้ใช้) -->
+            <div class="md-top">
             <button type="button" class="wb-card" id="modeBoss" aria-label="Weekly Boss — ดูรายละเอียด">
               <span class="wb-frame">
                 <canvas class="wb-art" id="bossArt" aria-hidden="true"></canvas>
@@ -763,6 +766,14 @@
                 <span class="wb-name" id="bossName">บอสกล้วยราคี</span>
               </span>
             </button>
+            <aside class="wkl-side" aria-label="บอสประจำสัปดาห์">
+              <ol class="wkl-list" id="weekList"></ol>
+              <button type="button" class="wkl-hist md-jelly" id="weekHistory">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 12a8.4 8.4 0 1 0 2.5-6M3.4 3.6v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.6V12l3 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <b>สัปดาห์ที่ผ่านมา</b>
+              </button>
+            </aside>
+            </div>
             <button type="button" class="md-more" id="modeMore" aria-label="เลื่อนลงดูโหมดอื่น">
               <svg viewBox="0 0 48 30" aria-hidden="true"><path d="M3 3h42L24 27z" fill="#FFD43B" stroke="#E8A912" stroke-width="2" stroke-linejoin="round"/></svg>
             </button>
@@ -798,7 +809,7 @@
           <canvas class="wk-boss" id="wkBoss" aria-hidden="true"></canvas>
           <header class="wk-head">
             <h2 class="wk-week" id="wkWeek">สัปดาห์ที่ 1</h2>
-            <span class="wk-range" id="wkRange">1 ธ.ค. 69 - 7 ธ.ค. 69</span>
+            <span class="wk-range" id="wkRange">(1-7 ธ.ค. 69)</span>
           </header>
           <button type="button" class="xbtn wk-x" id="wkClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <section class="wk-info" aria-labelledby="wkName">
@@ -823,6 +834,24 @@
             <button type="button" class="btn wk-go jelly" id="wkGo"><span>เตรียมพร้อม</span><i aria-hidden="true"></i></button>
             <small class="form-msg wk-msg" id="wkMsg"></small>
           </div>
+        </div>
+      </div>
+      <!-- ── คลังบอสสัปดาห์ที่ผ่านมา (ผู้ใช้ 29 พ.ย. · ฉบับร่าง — ผู้ใช้จะออกแบบหน้าจริงมาให้) ──
+           ปุ่ม "สัปดาห์ที่ผ่านมา" ในหน้าเลือกโหมด → หน้านี้ · การ์ดละสัปดาห์ (ภาพ · สัปดาห์/วันที่ · ชื่อบอส · ผ่านแล้ว/ยังไม่ผ่าน)
+           แตะการ์ด = หน้ารายละเอียดบอสสัปดาห์นั้น (#weeklyPanel) · ข้อมูลจาก WEEKS ใน src/weekly-boss.js -->
+      <div class="panel hidden" id="archPanel">
+        <div class="pop">
+          <header class="ar-head">
+            <h2 class="ar-title">คลังบอสที่ผ่านมา</h2>
+            <p class="ar-sub">ย้อนดูบอสประจำสัปดาห์ที่ผ่านมาทุกตัว</p>
+          </header>
+          <div class="ar-scroll"><ol class="ar-grid" id="archGrid"></ol></div>
+          <button class="backbtn" id="archBack" aria-label="กลับ">
+            <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true">
+              <path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor"
+                    stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
       </div>
       <template id="wkFlower"><svg class="wk-flower" viewBox="0 0 100 100" aria-hidden="true"><path class="fl" d="M50.0,12.0Q71.0,-0.8 76.9,23.1Q100.8,29.0 88.0,50.0Q100.8,71.0 76.9,76.9Q71.0,100.8 50.0,88.0Q29.0,100.8 23.1,76.9Q-0.8,71.0 12.0,50.0Q-0.8,29.0 23.1,23.1Q29.0,-0.8 50.0,12.0Z"/></svg></template>

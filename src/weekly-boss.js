@@ -11,7 +11,9 @@
 export const WEEKS = [
   {
     week: 1, from: '2026-12-01', to: '2026-12-07',
-    boss: 'บอสกล้วยราคี', theme: 'สวนกล้วย',
+    boss: 'บอสกล้วยราคี', short: 'บอสกล้วย', theme: 'สวนกล้วย',
+    // ภาพย่อในกล่องสัปดาห์ (หน้าเลือกโหมด / คลังบอส): ฉากด่าน + ตัวบอส (bossArt = ตัววาดใน main.js weekThumb)
+    scene: 'garden', bossArt: 'banana',
     lead: 'วิ่งชิงน้องแมวกลับคืนมา',
     story: 'ต้นกล้วยยักษ์ขี้หงุดหงิด ลักพาน้องแมวไปซ่อนไว้ในสวนกล้วย!',
     minion: { name: 'ลูกสมุนตัวแสบ', desc: 'โคตรจะกวน โคตรจะป่วน' },
@@ -29,9 +31,24 @@ export const weeklyProgress = () => 0;
 const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const thDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${String(y + 543).slice(-2)}`; };
 
+/** ช่วงวันที่แบบย่อ (ผู้ใช้ 28 พ.ย.): เดือนเดียวกัน = "1-7 ธ.ค. 69" · ข้ามเดือน = "28 พ.ย. - 4 ธ.ค. 69" · ข้ามปี = เต็มสองฝั่ง */
+function thRange(a, b) {
+  const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
+  if (y1 !== y2) return `${thDate(a)} - ${thDate(b)}`;
+  const yy = String(y2 + 543).slice(-2);
+  return m1 === m2 ? `${d1}-${d2} ${MONTHS[m2 - 1]} ${yy}` : `${d1} ${MONTHS[m1 - 1]} - ${d2} ${MONTHS[m2 - 1]} ${yy}`;
+}
+/** ผ่านบอสสัปดาห์นั้นแล้วหรือยัง — ยังไม่มีโหมดบอสจริง จึงยังไม่ผ่านเสมอ (ต่อกับผลการเล่นจริงตอนทำโหมดบอส) */
+export const weekCleared = (w) => false;
+const withRange = (w) => ({ ...w, range: thRange(w.from, w.to) });
+/** สัปดาห์ที่เริ่มแล้วทั้งหมด ใหม่สุดก่อน (สัปดาห์นี้ + ที่ผ่านมา · ไม่รวมสัปดาห์ในอนาคต) */
+export function weeksSoFar(now = new Date()) {
+  const cur = currentWeek(now);
+  return WEEKS.filter((w) => w.from <= cur.from).reverse().map(withRange);
+}
 /** สัปดาห์ที่ครอบวันนี้ (ยังไม่ถึงสัปดาห์แรก = สัปดาห์แรก · เลยสัปดาห์สุดท้าย = สัปดาห์สุดท้าย) */
 export function currentWeek(now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const w = WEEKS.find((x) => day >= x.from && day <= x.to) || (day < WEEKS[0].from ? WEEKS[0] : WEEKS[WEEKS.length - 1]);
-  return { ...w, range: `${thDate(w.from)} - ${thDate(w.to)}` };
+  return withRange(w);
 }

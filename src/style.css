@@ -18723,13 +18723,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* ── ซ้ายบน: สัปดาห์ + วันที่ ── */
-#weeklyPanel .wk-head { left: 4.4%; top: 3.6%; display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+/* สัปดาห์ + วันที่แถวเดียวกัน ชิดเส้นฐาน · เขยิบลงจากขอบบน (ผู้ใช้ 28 พ.ย.) */
+#weeklyPanel .wk-head { left: 4.4%; top: 5.6%; display: flex; flex-direction: row; align-items: baseline; gap: 3.2cqh; }
 #stage #weeklyPanel .wk-week {
   font-size: 7.4cqh; font-weight: 800; line-height: 1.25; color: #5B1F66;
   -webkit-text-stroke: 1.1cqh #FFFFFF; text-shadow: 0 .6cqh .8cqh rgba(91,31,102,.25);
   overflow: visible;
 }
-#weeklyPanel .wk-range { font-size: 3.5cqh; font-weight: 800; color: #5B1F66; -webkit-text-stroke: .7cqh #FFFFFF; margin-top: -.6cqh; }
+#weeklyPanel .wk-range { font-size: 3.5cqh; font-weight: 800; color: #5B1F66; -webkit-text-stroke: .7cqh #FFFFFF; white-space: nowrap; word-spacing: .3em; }
 
 /* ── ซ้าย: แผ่นกระจกข้อมูล ── */
 #weeklyPanel .wk-info {
@@ -19304,3 +19305,299 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   60%      { transform: scale(1) rotate(3deg); }
 }
 @media (prefers-reduced-motion: reduce) { .wb-vs img { animation: none; } }
+
+/* ── หน้า Weekly Boss ปรับรอบ 9 (ผู้ใช้ 29 พ.ย.) ──
+   · วันที่อยู่แถวเดียวกับ "สัปดาห์ที่ N" (ขนาดเดิม) ในวงเล็บ · หัวเขยิบลงจากขอบบน
+   · การ์ดรางวัลเล็กลง · แผ่นเขียวเว้นระยะเท่า ๆ กัน (ชื่อ → ลูกสมุน → รางวัล) */
+#weeklyPanel .wk-head { top: 5.4%; }
+#weeklyPanel .wk-rewards { max-height: 16.5cqh; max-width: 62cqh; gap: 2.6cqh; margin-top: 1.6cqh; }
+#weeklyPanel .wk-rw small { font-size: 1.95cqh; }
+#weeklyPanel .wk-rw-n { font-size: 1.9cqh; top: -1.2cqh; right: -.9cqh; }
+#weeklyPanel .wk-info { justify-content: space-evenly; }
+#weeklyPanel .wk-minion, #weeklyPanel .wk-rw-head { margin-top: 0; }
+@media (max-height: 500px) {
+  #weeklyPanel .wk-head { top: 4.2%; }
+  #weeklyPanel .wk-rewards { max-height: 17.5cqh; margin-top: 1.4cqh; }
+}
+
+/* ══ หน้าเลือกโหมด รอบใหม่ (ผู้ใช้ 29 พ.ย. ตามภาพแบบ) ══════════════════════════════
+   · แถบหัวสว่าง (ฟ้า → ครีม) · พื้นม่วงลาเวนเดอร์
+   · แถวบน = การ์ดบอสสัปดาห์นี้ (ใหญ่) + คอลัมน์ขวา: กล่องสัปดาห์ 3 ช่อง + ปุ่ม "สัปดาห์ที่ผ่านมา" (สูงเท่าการ์ดบอสพอดี)
+   · กล่องสัปดาห์นี้ = กรอบชมพูเด่น · ที่ผ่านมา = กรอบพาสเทลชุดเดียวกับการ์ดบอส · ป้ายผ่านแล้ว/ยังไม่ผ่านมุมขวาล่าง */
+#modePanel > .pop::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;   /* ทับลาย #modeBg (z 0) แต่อยู่ใต้หัว/เนื้อหา (มาทีหลังใน DOM) */ pointer-events: none;
+  background: linear-gradient(180deg, rgba(226,182,240,.9) 0%, rgba(218,170,238,.92) 100%);
+}
+#modePanel > .pop > .md-head {
+  background: linear-gradient(90deg, #BDEFFA 0%, #D9F1EE 45%, #F6EACB 100%);
+  box-shadow: 0 4px 14px -6px rgba(110,44,120,.35), inset 0 -2px 0 rgba(255,255,255,.6);
+}
+.md-scroll { padding-top: clamp(10px, 2.6dvh, 24px); }
+.md-top {
+  --md-side: clamp(132px, 17.5vw, 250px);
+  --md-gap: clamp(8px, 1.6vw, 22px);
+  flex: none; width: 100%;
+  display: flex; align-items: stretch; justify-content: center; gap: var(--md-gap);
+}
+.md-top > .wb-card {
+  width: min(calc(100% - var(--md-side) - var(--md-gap)), calc((100dvh - clamp(54px, 13dvh, 96px) - clamp(34px, 8dvh, 64px)) * 2.12));
+}
+.wkl-side { flex: none; width: var(--md-side); display: flex; flex-direction: column; gap: clamp(6px, 1.6dvh, 14px); min-height: 0; }
+.wkl-list { list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6dvh, 14px); }
+.wkl-list > li { flex: 1 1 0; min-height: 0; display: flex; }
+.wkl-card {
+  flex: 1; min-width: 0; min-height: 0; display: flex;
+  padding: clamp(4px, .9dvh, 8px);
+  border: 0; border-radius: clamp(14px, 3dvh, 24px);
+  background: linear-gradient(100deg, #FFF3B8 0%, #FFD7D9 45%, #F9BDF2 100%);
+  box-shadow: 0 6px 16px -6px rgba(110,44,120,.45), inset 0 2px 0 rgba(255,255,255,.75);
+  font-family: "Mali", sans-serif; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.wkl-card:active { filter: brightness(.93); }
+.wkl-card.now {
+  background: linear-gradient(135deg, #FF9AD0 0%, #FF5FAE 55%, #FF7FC0 100%);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.75), 0 6px 20px -4px rgba(255,70,160,.65), inset 0 2px 0 rgba(255,255,255,.55);
+}
+.wkl-frame {
+  position: relative; flex: 1; min-width: 0; display: block;
+  border-radius: clamp(10px, 2.2dvh, 18px);
+  border: clamp(2px, .35dvh, 3px) solid #2A1530;
+  overflow: hidden; background: #9AD7FF;
+  container-type: size;
+}
+.wkl-thumb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wkl-txt { position: absolute; left: 5%; top: 5%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.15; }
+.wkl-txt b { font-size: max(13px, 20cqh); line-height: 1.3; font-weight: 800; color: #FFFFFF; -webkit-text-stroke: max(3.5px, 4cqh) #5E1F68; paint-order: stroke fill; white-space: nowrap; }
+.wkl-txt small { font-size: max(9px, 10.5cqh); font-weight: 800; color: #FFFFFF; -webkit-text-stroke: max(2.5px, 2.4cqh) #5E1F68; paint-order: stroke fill; white-space: nowrap; }
+.wk-badge {
+  position: absolute; right: 4%; bottom: 7%;
+  padding: .15em .7em .1em; border-radius: 999px;
+  font-family: "Mali", sans-serif; font-size: max(9px, 10.5cqh); font-weight: 800; line-height: 1.3; white-space: nowrap;
+  color: #FFFFFF; background: rgba(78,23,88,.72);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 6px rgba(40,10,50,.3);
+}
+.wk-badge.ok { background: linear-gradient(180deg, #5FD8A6, #2FB383); }
+.wk-badge.ok::before { content: "✓ "; }
+.wkl-card.empty { cursor: default; opacity: .55; }
+.wkl-card.empty .wkl-frame { border-style: dashed; border-color: rgba(94,31,104,.45); background: rgba(255,255,255,.35); display: grid; place-items: center; }
+.wkl-none { padding: 0 8%; font-size: max(9px, 11cqh); font-weight: 800; color: #7A3A8A; text-align: center; line-height: 1.3; }
+.wkl-hist {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: .45em;
+  padding: clamp(8px, 2dvh, 16px) 6px;
+  border: clamp(2px, .45dvh, 3px) solid #FF9DCB; border-radius: clamp(14px, 3dvh, 22px);
+  background: linear-gradient(100deg, #FFF8DE 0%, #FFE6F1 100%);
+  box-shadow: 0 6px 16px -6px rgba(110,44,120,.4), inset 0 2px 0 rgba(255,255,255,.85), inset 0 -3px 6px rgba(255,150,200,.25);
+  font-family: "Mali", sans-serif; color: #6E2C78; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wkl-hist:active { filter: brightness(.93); }
+.wkl-hist svg { flex: none; width: clamp(18px, 4.4dvh, 30px); height: auto; color: #F0508F; }
+.wkl-hist b { font-size: clamp(11px, 2.6dvh, 18px); font-weight: 800; white-space: nowrap; }
+
+/* ══ คลังบอสที่ผ่านมา (ผู้ใช้ 29 พ.ย. · ฉบับร่าง รอแบบจริง) — เต็มจอ แถบหัวชุดเดียวกับหน้าเลือกโหมด ══ */
+#stage #archPanel.panel { padding: 0; }
+#stage #archPanel.panel > .pop {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  border-radius: 0; border: 0; box-shadow: none; padding: 0; gap: 0;
+  justify-content: flex-start;
+  background: linear-gradient(180deg, #E4B8F2 0%, #D7A6EC 100%);
+  font-family: "Mali", sans-serif; color: #5B1F66;
+}
+#archPanel .ar-head {
+  flex: none; width: 100%; box-sizing: border-box;
+  min-height: clamp(54px, 13dvh, 96px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4px calc(var(--backbtn-x) + var(--backbtn) + 12px);
+  background: linear-gradient(90deg, #BDEFFA 0%, #D9F1EE 45%, #F6EACB 100%);
+  box-shadow: 0 4px 14px -6px rgba(110,44,120,.35), inset 0 -2px 0 rgba(255,255,255,.6);
+}
+#archPanel .ar-title {
+  margin: 0; padding-top: .15em; font-size: clamp(20px, 5.2dvh, 40px); font-weight: 800; line-height: 1.45;
+  color: #FFE9A8; -webkit-text-stroke: clamp(4px, 1dvh, 7px) #6E2C78; paint-order: stroke fill;
+}
+#archPanel .ar-sub { margin: 0; font-size: clamp(10px, 2.2dvh, 15px); font-weight: 700; color: #7A3A8A; }
+#archPanel .ar-scroll { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: clamp(12px, 3dvh, 28px) clamp(14px, 3vw, 40px) clamp(20px, 5dvh, 44px); box-sizing: border-box; }
+#archPanel .ar-scroll::-webkit-scrollbar { display: none; }
+#archPanel .ar-grid { list-style: none; margin: 0 auto; padding: 0; max-width: 1200px; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(190px, 26vw, 300px), 1fr)); gap: clamp(12px, 2.6vw, 28px); }
+#archPanel .ar-card {
+  width: 100%; display: flex; flex-direction: column; gap: clamp(4px, 1dvh, 8px);
+  padding: clamp(5px, 1.1dvh, 9px);
+  border: 0; border-radius: clamp(16px, 3.4dvh, 26px);
+  background: linear-gradient(100deg, #FFF3B8 0%, #FFD7D9 45%, #F9BDF2 100%);
+  box-shadow: 0 8px 20px -8px rgba(110,44,120,.45), inset 0 2px 0 rgba(255,255,255,.75);
+  font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#archPanel .ar-card:active { filter: brightness(.93); }
+#archPanel .ar-art { position: relative; display: block; aspect-ratio: 2.05; border-radius: clamp(12px, 2.6dvh, 20px); border: clamp(2px, .4dvh, 3px) solid #2A1530; overflow: hidden; background: #9AD7FF; container-type: size; }
+#archPanel .ar-thumb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#archPanel .ar-art .wk-badge { font-size: max(10px, 9cqh); }
+#archPanel .ar-now { position: absolute; left: 4%; top: 7%; padding: .15em .8em .1em; border-radius: 999px; font-style: normal; font-size: max(10px, 9cqh); font-weight: 800; color: #FFFFFF; background: linear-gradient(135deg, #FF8FCB, #FF4FA3); box-shadow: 0 2px 6px rgba(200,40,120,.35); }
+#archPanel .ar-info { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: .5em; padding: 0 4px 3px; }
+#archPanel .ar-info b { font-size: clamp(14px, 3.2dvh, 22px); font-weight: 800; color: #5B1F66; }
+#archPanel .ar-info small { font-size: clamp(10px, 2.2dvh, 15px); font-weight: 700; color: #7A3A8A; }
+#archPanel .ar-name { flex-basis: 100%; text-align: center; font-size: clamp(12px, 2.6dvh, 18px); font-weight: 800; color: #C2457A; }
+
+/* ══ หน้าเลือกโหมด รอบ 2 (ผู้ใช้ 29 พ.ย.) ══════════════════════════════
+   · พื้นม่วง: ม่านลาเวนเดอร์บางลง ให้ลายฟ้าฝันเดิม (#modeBg · softbg) โผล่กลับมา
+   · แถบหัว: ลายเส้นคลื่น ประกาย ขดเกลียว (กระเบื้องต่อกันซ้ายขวา สูงเต็มแถบ)
+   · ปุ่มวุ้นม่วงใส (.md-jelly) = วัสดุเดียวกับปุ่มเมนูหน้าแรก (#startPanel .lobby-btn.jelly)
+     แต่เป็นปุ่มหน้าย่อย: ไม่มีฐานเข้มใต้ปุ่ม · กดแล้วแค่หรี่ ไม่ยุบไม่เด้ง (กฎ CLAUDE.md)
+     ใช้กับปุ่ม "อันดับ" (ถ้วยวุ้น lobby-icons.js trophy) และ "สัปดาห์ที่ผ่านมา" */
+#modePanel > .pop::before {
+  background: linear-gradient(180deg, rgba(226,182,240,.5) 0%, rgba(214,166,236,.42) 100%);
+}
+#modePanel > .pop > .md-head {
+  --md-h: clamp(54px, 13dvh, 96px);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='100' viewBox='0 0 320 100'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 72C53 56 107 56 160 72S267 88 320 72' stroke='%23fff' stroke-opacity='.8' stroke-width='3.2'/%3E%3Cpath d='M0 84C53 68 107 68 160 84S267 100 320 84' stroke='%23F4AFD6' stroke-opacity='.55' stroke-width='1.6'/%3E%3Cpath d='M0 24C53 36 107 36 160 24S267 12 320 24' stroke='%23fff' stroke-opacity='.6' stroke-width='1.8'/%3E%3Cpath d='M0 34C53 46 107 46 160 34S267 22 320 34' stroke='%239ED7E6' stroke-opacity='.7' stroke-width='1.4' stroke-dasharray='.5 7'/%3E%3Cpath d='M228 50c6-10 18-10 20 0c1 6-7 8-9 3' stroke='%23fff' stroke-opacity='.7' stroke-width='1.6'/%3E%3Cpath d='M70 52c-6-9-17-8-18 1c0 6 7 7 8 2' stroke='%23F4AFD6' stroke-opacity='.6' stroke-width='1.4'/%3E%3C/g%3E%3Cpath d='M30 44Q31.08 48.92 36 50Q31.08 51.08 30 56Q28.92 51.08 24 50Q28.92 48.92 30 44Z' fill='%23fff' fill-opacity='0.9'/%3E%3Cpath d='M122 42Q122.72 45.28 126 46Q122.72 46.72 122 50Q121.28 46.72 118 46Q121.28 45.28 122 42Z' fill='%23FFE7A0' fill-opacity='0.95'/%3E%3Cpath d='M196 11Q196.9 15.1 201 16Q196.9 16.9 196 21Q195.1 16.9 191 16Q195.1 15.1 196 11Z' fill='%23fff' fill-opacity='0.85'/%3E%3Cpath d='M290 47.5Q290.81 51.19 294.5 52Q290.81 52.81 290 56.5Q289.19 52.81 285.5 52Q289.19 51.19 290 47.5Z' fill='%23F4AFD6' fill-opacity='0.8'/%3E%3Ccircle cx='96' cy='14' r='2.2' fill='%23fff' fill-opacity='.85'/%3E%3Ccircle cx='150' cy='60' r='1.6' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='262' cy='22' r='1.8' fill='%23FFE7A0' fill-opacity='.9'/%3E%3Ccircle cx='16' cy='90' r='1.6' fill='%239ED7E6'/%3E%3C/svg%3E") repeat-x 0 0 / auto 100%,
+    linear-gradient(90deg, #BDEFFA 0%, #D9F1EE 45%, #F6EACB 100%);
+}
+.md-jelly {
+  position: relative; overflow: hidden;
+  border: 1.5px solid rgba(255,255,255,.42);
+  background:
+    radial-gradient(92% 60% at 50% 114%, rgba(255,184,242,.88) 0%, rgba(255,184,242,0) 72%),
+    radial-gradient(60% 45% at 24% 12%, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(192,140,252,.86) 0%, rgba(150,92,236,.84) 48%, rgba(118,60,210,.9) 100%);
+  box-shadow:
+    0 8px 16px -6px rgba(124,56,214,.55),
+    0 2px 5px rgba(40,10,72,.16),
+    inset 0 -9px 13px -4px rgba(255,184,242,.7),
+    inset 0 0 9px rgba(112,50,206,.38),
+    inset 0 2px 1px rgba(255,255,255,.66),
+    inset 0 0 0 1px rgba(255,255,255,.14);
+  font-family: "Mali", sans-serif; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter .15s ease;
+}
+.md-jelly:hover { filter: brightness(1.05) saturate(1.05); }
+.md-jelly:active { filter: brightness(.93); }
+/* เงาวาวด้านบน + จุดแสงลูกอม (ใต้ไอคอน/ชื่อ) */
+.md-jelly::before {
+  content: ''; position: absolute; left: 11%; right: 11%; top: 5%; height: 36%;
+  border-radius: 999px; pointer-events: none;
+  background:
+    radial-gradient(circle at 13% 46%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,0) 8.5%),
+    radial-gradient(circle at 24% 30%, rgba(255,255,255,.85) 0 4%, rgba(255,255,255,0) 5.5%),
+    linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.16) 70%, rgba(255,255,255,0) 100%);
+}
+/* ไม่มีแสงวิ้งปาดผ่านเป็นระยะแบบหน้าแรก (ผู้ใช้ 29 พ.ย. — ปุ่มอันดับ/คลังบอสไม่ต้องมี) */
+.md-jelly > * { position: relative; z-index: 2; }
+.md-jelly > b { color: #FFF8FD; font-weight: 700; text-shadow: 0 1px 0 rgba(84,34,150,.75), 0 0 6px rgba(84,34,150,.45); -webkit-text-stroke: 0; }
+
+/* ปุ่มอันดับ: ช่องวุ้นสี่เหลี่ยมมนแบบปุ่มเมนูหน้าแรก (ไอคอนบน ชื่อล่าง) สูงไม่เกินแถบหัว */
+#modePanel .md-rank {
+  --rk: calc(var(--md-h) - clamp(10px, 2.4dvh, 18px));
+  position: absolute;   /* .md-jelly ตั้ง relative — ปุ่มนี้ต้องลอยมุมขวาเหมือนเดิม */
+  top: 50%; transform: translateY(-50%);
+  right: clamp(12px, 2.6vw, 34px);
+  width: calc(var(--rk) * 1.12); height: var(--rk);
+  padding: 0; gap: 0; justify-content: center;
+  border-radius: 30%;
+}
+#modePanel .md-rank canvas {
+  width: calc(var(--rk) * .56); height: calc(var(--rk) * .56);
+  filter: drop-shadow(0 2px 2px rgba(58,18,110,.45));
+}
+#modePanel .md-rank b {
+  margin-top: calc(var(--rk) * -.02);
+  font-size: max(9px, calc(var(--rk) * .19)); line-height: 1.15;
+}
+/* ปุ่ม "สัปดาห์ที่ผ่านมา": วุ้นม่วงทรงแคปซูลมน */
+#modePanel .wkl-hist {
+  border: 1.5px solid rgba(255,255,255,.42);
+  border-radius: clamp(16px, 3.4dvh, 26px);
+  color: #FFF8FD;
+}
+#modePanel .wkl-hist svg { color: #FFF8FD; filter: drop-shadow(0 1px 0 rgba(84,34,150,.7)); }
+#modePanel .wkl-hist::before {
+  left: 7%; right: 7%; top: 8%; height: 40%;
+  /* ไม่มีจุดแสงลูกอมสองเม็ด (ผู้ใช้ 29 พ.ย. — ทับไอคอนนาฬิกา) เหลือแค่แคปซูลเงาวาว */
+  background: linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.16) 70%, rgba(255,255,255,0) 100%);
+}
+
+/* หน้าเลือกโหมด รอบ 3 (ผู้ใช้ 29 พ.ย.)
+   · "สัปดาห์ที่ 1" + วันที่บนการ์ดบอส: เอาพื้นป้ายม่วงอ่อนออก เหลือแต่ตัวอักษร (เรืองขาวนุ่ม ๆ รอบตัวให้อ่านออกบนฟ้า)
+   · ปุ่มอันดับ: ไม่มีกล่องปุ่มแล้ว เหลือแค่ถ้วยวุ้น + คำ "อันดับ" (ผู้ใช้ 29 พ.ย.) — ขนาดคิดจากความสูงแถบหัว ไม่ล้นแถบ */
+#modePanel .md-rank { width: auto; padding: 0 2px; }
+#modePanel .md-rank canvas { width: calc(var(--rk) * .66); height: calc(var(--rk) * .66); filter: drop-shadow(0 2px 3px rgba(110,44,120,.3)); }
+#modePanel .md-rank b { margin-top: calc(var(--rk) * .05); font-size: max(10px, calc(var(--rk) * .2)); color: #FFF4F8; -webkit-text-stroke: max(3px, calc(var(--rk) * .05)) #6E2C78; paint-order: stroke fill; text-shadow: none; }
+.wb-week b, .wb-week small { background: none; box-shadow: none; }
+.wb-week b { text-shadow: 0 0 .5cqw rgba(255,255,255,.95), 0 0 1.1cqw rgba(255,255,255,.85), 0 .15cqw 0 rgba(255,255,255,.8); }
+.wb-week small { text-shadow: 0 0 .4cqw rgba(255,255,255,.95), 0 0 .9cqw rgba(255,255,255,.85); }
+
+/* ══ อุ้งเท้าโหลดภาพตัวละคร (ผู้ใช้ 29 พ.ย.) ══════════════════════════════
+   ภาพ SVG บอส/น้องร่ายเวท/ลูกสมุนต้องแตกชิ้นก่อนวาด → ระหว่างรอ main.js artWait() ใส่ <i class="art-wait"> ทับกล่อง
+   หน้าตาชุดเดียวกับการ์ดชุดแมวตอนโหลด (.oc-art.loading): แสงวาวปาด + อุ้งเท้าชมพูกระโดด (keyframes imgShimmer / pawHop)
+   ใช้ที่: การ์ดบอสหน้าเลือกโหมด · กล่องสัปดาห์ข้าง ๆ · การ์ดหน้าคลังบอส · หน้ารายละเอียดบอส (ตรงที่บอสยืน) */
+.art-wait { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.art-wait::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(110deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.5) 50%, rgba(255,255,255,0) 70%) 0 0 / 250% 100% no-repeat;
+  animation: imgShimmer 1.4s ease-in-out infinite;
+}
+.art-wait::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: clamp(26px, 18%, 64px); aspect-ratio: 1; translate: -50% -50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23F27BB0'%3E%3Cellipse cx='20' cy='26' rx='8.5' ry='7'/%3E%3Cellipse cx='10.5' cy='16.5' rx='3.6' ry='4.4'/%3E%3Cellipse cx='16.5' cy='10.5' rx='3.6' ry='4.4'/%3E%3Cellipse cx='23.5' cy='10.5' rx='3.6' ry='4.4'/%3E%3Cellipse cx='29.5' cy='16.5' rx='3.6' ry='4.4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(200,80,150,.3));
+  animation: pawHop .9s ease-in-out infinite;
+}
+/* การ์ดบอสใหญ่: อุ้งเท้าอยู่กลางระหว่างน้องกับบอส · ตัวละคร + VS ซ่อนจนครบ แล้วค่อย ๆ โผล่พร้อมกัน */
+.wb-frame > .art-wait::after { width: clamp(48px, 9.5%, 110px); top: 56%; }
+.wb-frame :is(.wb-chars, .wb-vs) { transition: opacity .35s ease; }
+.wb-frame.art-loading :is(.wb-chars, .wb-vs) { opacity: 0; }
+/* กล่องสัปดาห์ข้าง ๆ: อุ้งเท้าฝั่งขวาตรงที่บอสยืน (ฝั่งซ้ายบนเป็นชื่อบอส) */
+.wkl-frame > .art-wait::after { width: max(22px, 34cqh); left: 68%; top: 56%; }
+.ar-art > .art-wait::after { width: max(26px, 30cqh); left: 68%; top: 54%; }
+/* หน้ารายละเอียดบอส: ไม่ปาดแสงทั้งจอ — อุ้งเท้าตัวใหญ่ตรงที่บอสยืน (ครึ่งขวา) */
+#weeklyPanel > .pop > .art-wait { z-index: 1; border-radius: 0; }
+#weeklyPanel > .pop > .art-wait::before { display: none; }
+#weeklyPanel > .pop > .art-wait::after { width: clamp(48px, 11cqh, 96px); left: 75%; top: 50%; }
+@media (prefers-reduced-motion: reduce) { .art-wait::before, .art-wait::after { animation: none; } }
+
+/* ══ หน้า Weekly Boss ปรับรอบ 10 (ผู้ใช้ 29 พ.ย.) ══
+   · ป้าย "รางวัลเมื่อพิชิตบอส" + การ์ดรางวัล 3 ช่อง ขยับลง เว้นจากข้อความลูกสมุนมากขึ้น (แผ่นเขียวยาวลงมาใช้ที่ที่ได้คืน)
+   · กรอบเส้นทางปราบบอสเตี้ยลง (ดอกไม้เลขด่านย่อนิด ระยะในกรอบกระชับขึ้น) · ปุ่มเตรียมพร้อมสูงเท่ากรอบเส้นทางใหม่ */
+#weeklyPanel .wk-info { height: 58cqh; }
+#weeklyPanel .wk-rw-head { margin-top: 3.4cqh; }
+#weeklyPanel .wk-route, #weeklyPanel .wk-go-wrap { height: 14cqh; }
+#weeklyPanel .wk-route { padding-top: 1.8cqh; padding-bottom: .5cqh; }
+#weeklyPanel .wk-node { width: 7.4cqh; height: 7.4cqh; }
+#weeklyPanel .wk-node b { font-size: 3.9cqh; }
+#weeklyPanel .wk-step small { font-size: 2.3cqh; }
+@media (max-height: 500px) {
+  #weeklyPanel .wk-info { height: 59.5cqh; }
+  #weeklyPanel .wk-rw-head { margin-top: 2.8cqh; }
+  #weeklyPanel .wk-route, #weeklyPanel .wk-go-wrap { height: 15.5cqh; }
+  #weeklyPanel .wk-node { width: 8.4cqh; height: 8.4cqh; }
+  #weeklyPanel .wk-node b { font-size: 4.4cqh; }
+  #weeklyPanel .wk-step small { font-size: 2.7cqh; }
+}
+/* รอบ 10 ต่อ: ป้าย "รางวัลเมื่อพิชิตบอส" ตัวอักษรเท่า "เส้นทางปราบบอส" (3.7cqh · จอเตี้ย 4.2cqh) กล่องของขวัญโตตาม
+   · ลูกสมุนกล้วยเลื่อนลงมาข้างล่างหน่อย (ขยับแค่ภาพ ไม่ดันข้อความ) */
+#weeklyPanel .wk-rw-head b { font-size: 3.7cqh; }
+#weeklyPanel .wk-gift { font-size: 6cqh; }
+#weeklyPanel .wk-mart { position: relative; top: 3cqh; }
+@media (max-height: 500px) {
+  #weeklyPanel .wk-rw-head b { font-size: 4.2cqh; }
+  #weeklyPanel .wk-gift { font-size: 6.6cqh; }
+  #weeklyPanel .wk-mart { top: 2.6cqh; }
+}
+/* รอบ 10 ต่อ (2): หัวข้อทั้ง 4 (ชื่อบอส · ลูกสมุน · รางวัล · เส้นทาง) เล็กลงนิด
+   · แผ่นเขียวยาวลงไปจนเกือบถึงป้ายเส้นทาง · ป้าย+การ์ดรางวัลลงไปอีก เนื้อหาบนเว้นระยะเท่า ๆ กัน */
+#weeklyPanel .wk-name { font-size: 3.9cqh; }
+#weeklyPanel .wk-mname { font-size: 3.5cqh; }
+#weeklyPanel .wk-rw-head b, #weeklyPanel .wk-route-h { font-size: 3.3cqh; }
+#weeklyPanel .wk-gift { font-size: 5.4cqh; }
+#weeklyPanel .wk-info { height: 60cqh; }
+#weeklyPanel .wk-rw-head { margin-top: 4.6cqh; }
+@media (max-height: 500px) {
+  #weeklyPanel .wk-name { font-size: 4.4cqh; }
+  #weeklyPanel .wk-mname { font-size: 3.9cqh; }
+  #weeklyPanel .wk-rw-head b, #weeklyPanel .wk-route-h { font-size: 3.7cqh; }
+  #weeklyPanel .wk-gift { font-size: 6cqh; }
+  #weeklyPanel .wk-info { height: 60.5cqh; }
+  #weeklyPanel .wk-rw-head { margin-top: 3.8cqh; }
+}

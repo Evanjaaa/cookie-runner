@@ -18,7 +18,7 @@ import {
   snapshotLayers, restoreLayers, LAYER,
 } from './paint.js';
 import { STAGES, getStage, setStage, journeyOf } from './stages.js';
-import { currentWeek, WEEKLY, weeklyProgress } from './weekly-boss.js';
+import { currentWeek, WEEKLY, weeklyProgress, weeksSoFar, weekCleared } from './weekly-boss.js';
 // บอส/ลูกสมุนตัวจริงจากไฟล์นักออกแบบ (หน้าเลือกโหมด + หน้า Weekly Boss · ผู้ใช้ 26 พ.ย.)
 import { drawBananaBoss, loadBananaBoss } from './render/bosses/banana.js';
 import { drawBanana, loadBanana } from './render/minions/banana.js';
@@ -808,7 +808,7 @@ function refreshHome() {
   // เสียงถูกหรี่ไว้ตั้งแต่รอบก่อนก็ต้องเห็นตั้งแต่เข้าล็อบบี้ ไม่ใช่เห็นตอนเปิดหน้าตั้งค่า
   paintMuteBadge();
   refreshEquipCount();
-  paintFitted(document.getElementById('rankIcon'), 76, 0.96, drawTrophy);
+  paintLobbyIcon('rankIcon', 'trophy');   // ถ้วยวุ้นชุดเดียวกับไอคอนหน้าแรก (ผู้ใช้ 29 พ.ย.)
   paintLobbyIcon('gachaIcon', 'gacha');
   paintLobbyIcon('shopIcon', 'shop');
   // ความคืบหน้ากาช่าเคยโชว์ตรงนี้ ย้ายไปดูในแผงกาช่าอย่างเดียวแล้ว (.gacha-owned)
@@ -2139,33 +2139,6 @@ function drawTalentCards(c) {
   star(62, 14, 6.5);
   c.fillStyle = 'rgba(255,243,226,.85)';
   star(14, 62, 4.2);
-}
-
-function drawTrophy(c) {
-  c.fillStyle = '#FFC93C';
-  // ตัวถ้วย
-  c.beginPath();
-  c.moveTo(26, 16);
-  c.lineTo(50, 16);
-  c.quadraticCurveTo(48, 42, 38, 44);
-  c.quadraticCurveTo(28, 42, 26, 16);
-  c.fill();
-  // หูจับสองข้าง
-  c.strokeStyle = '#FFC93C';
-  c.lineWidth = 3.4;
-  c.beginPath(); c.arc(24, 23, 7, Math.PI * 0.55, Math.PI * 1.5); c.stroke();
-  c.beginPath(); c.arc(52, 23, 7, Math.PI * 1.5, Math.PI * 0.45); c.stroke();
-  // ก้านกับฐาน
-  c.fillStyle = '#E0A82A';
-  c.fillRect(35, 43, 6, 8);
-  c.beginPath(); c.roundRect(28, 50, 20, 5, 2); c.fill();
-  // แท่นสามขั้น บอกว่าเป็นเรื่องอันดับไม่ใช่แค่รางวัล
-  c.fillStyle = 'rgba(255,243,226,.5)';
-  c.beginPath(); c.roundRect(12, 62, 16, 8, 2); c.fill();
-  c.fillStyle = 'rgba(255,243,226,.8)';
-  c.beginPath(); c.roundRect(30, 57, 16, 13, 2); c.fill();
-  c.fillStyle = 'rgba(255,243,226,.35)';
-  c.beginPath(); c.roundRect(48, 65, 16, 5, 2); c.fill();
 }
 
 // ── กระดานคะแนน ────────────────────────────────────────────
@@ -7893,7 +7866,27 @@ function showModes(on) {
   if (on) { paintModeCard(); paintBossCard(); document.getElementById('modeScroll').scrollTop = 0; }
   modePanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
-  if (on) { requestAnimationFrame(paintBossCard); Promise.all([loadBananaBoss(), loadCatMagic()]).then(() => requestAnimationFrame(paintBossCard)); }   // วัดขนาดการ์ดหลังแผงโชว์แล้ว · ภาพตัวละครโหลดเสร็จแล้ววาดซ้ำ
+  if (on) {
+    // วัดขนาดการ์ดหลังแผงโชว์แล้ว · ภาพตัวละครโหลดเสร็จแล้ววาดซ้ำ
+    // ระหว่างรอ = อุ้งเท้าโหลด (ตัวละครกับป้าย VS ซ่อนไว้ก่อน แล้วโผล่พร้อมกันตอนครบ — ผู้ใช้ 29 พ.ย.)
+    const frame = document.querySelector('#modeBoss .wb-frame'), vs = frame.querySelector('.wb-vs img');
+    artWait(frame, !artReady.boss || !artReady.cat || !(vs.complete && vs.naturalWidth));
+    requestAnimationFrame(paintBossCard);
+    Promise.all([bossArt(), catArt(), vs.decode().catch(() => {})]).then(() => { artWait(frame, false); requestAnimationFrame(paintBossCard); });
+  }
+}
+// ── อุ้งเท้าโหลดภาพ (ผู้ใช้ 29 พ.ย.) ── ภาพตัวละคร SVG (บอส · น้องร่ายเวท · ลูกสมุน) ต้องแตกเป็นชิ้นก่อนวาด ใช้เวลาครู่หนึ่ง
+// ระหว่างนั้นวางอุ้งเท้าชมพูกระโดด + แสงวาวปาด (ชุดเดียวกับการ์ดชุดแมว .oc-art.loading) ทับกล่องนั้น · ครบแล้วถอดออกเอง
+const artReady = { boss: false, cat: false, minion: false };
+const bossArt = () => loadBananaBoss().then(() => { artReady.boss = true; });
+const catArt = () => loadCatMagic().then(() => { artReady.cat = true; });
+const minionArt = () => loadBanana().then(() => { artReady.minion = true; });
+function artWait(box, on) {
+  if (!box) return;
+  let el = box.querySelector(':scope > .art-wait');
+  if (on && !el) { el = document.createElement('i'); el.className = 'art-wait'; el.setAttribute('aria-hidden', 'true'); box.appendChild(el); }
+  else if (!on && el) el.remove();
+  box.classList.toggle('art-loading', on);
 }
 // ── Weekly Boss (ผู้ใช้ 26 พ.ย. 2026 · ภาพแบบ public/หน้าเลือกด่านใหม่.png) ──
 // ฉากหลังการ์ด = ฉากด่านสวนจริง · น้องแมวท่ายืนเฉย + บอสเป็นภาพแทนชั่วคราว (รอภาพจริง) · ข้อความ/ป้ายเป็น HTML (คมทุกจอ)
@@ -7916,7 +7909,83 @@ function paintBossCard() {
   });
   paintBossChars(md.t0 ? (performance.now() - md.t0) / 1000 : 0);
   if (!md.raf) { md.t0 = performance.now(); md.raf = requestAnimationFrame(mdFrame); }
+  buildWeekList();
 }
+// ── กล่องสัปดาห์ข้างการ์ดบอส (ผู้ใช้ 29 พ.ย.) ── สัปดาห์นี้ (กรอบชมพูเด่น) + สัปดาห์ที่ผ่านมา ใหม่สุดก่อน · ป้ายผ่านแล้ว/ยังไม่ผ่าน
+// แตะ = หน้ารายละเอียดบอสสัปดาห์นั้น · ช่องที่ยังไม่มีสัปดาห์ = กล่องจาง "ยังไม่มี" (ให้ผังครบ 3 ช่องตามแบบ)
+const WEEK_SLOTS = 3;
+const weekByNo = (n) => weeksSoFar().find((w) => w.week === n);
+/** ภาพย่อของสัปดาห์: ฉากด่าน (cover) + ตัวบอสยืนฝั่งขวา — ใช้ทั้งกล่องข้าง ๆ และหน้าคลังบอส */
+function weekThumb(cv, W) {
+  const r = cv.getBoundingClientRect();
+  if (!r.width) return;
+  const stage = STAGES.find((x) => x.id === W.scene) || getStage();
+  const scene = document.createElement('canvas');
+  paintStageScene(scene, stage, 480);
+  paintBox(cv, r.width, r.height, (c) => {
+    const k = Math.max(r.width / 960, r.height / 420);
+    c.drawImage(scene, (r.width - 960 * k) / 2, (r.height - 420 * k) / 2, 960 * k, 420 * k);
+    if (W.bossArt === 'banana') drawBananaBoss(c, r.width * 0.68, r.height * 1.02, r.height / 118, { state: 'idle', st: 0.4, t: 0.4 });
+  });
+}
+const weekBadge = (W) => `<span class="wk-badge${weekCleared(W) ? ' ok' : ''}">${weekCleared(W) ? 'ผ่านแล้ว' : 'ยังไม่ผ่าน'}</span>`;
+function buildWeekList() {
+  const list = document.getElementById('weekList'), cur = currentWeek().week, weeks = weeksSoFar().slice(0, WEEK_SLOTS);
+  list.innerHTML = '';
+  for (let i = 0; i < WEEK_SLOTS; i++) {
+    const W = weeks[i], li = document.createElement('li');
+    if (!W) { li.className = 'wkl-card empty'; li.innerHTML = '<span class="wkl-frame"><span class="wkl-none">ยังไม่มีสัปดาห์ก่อนหน้า</span></span>'; list.appendChild(li); continue; }
+    li.innerHTML = `<button type="button" class="wkl-card${W.week === cur ? ' now' : ''}" data-week="${W.week}" aria-label="สัปดาห์ที่ ${W.week} ${W.boss}">
+      <span class="wkl-frame"><canvas class="wkl-thumb" aria-hidden="true"></canvas>
+      <span class="wkl-txt"><b>${W.short || W.boss}</b></span>${weekBadge(W)}</span></button>`;   // ชื่อบอสตัวใหญ่อย่างเดียว ไม่มี "สัปดาห์ที่ N" (ผู้ใช้ 29 พ.ย.)
+    list.appendChild(li);
+  }
+  // วาดภาพย่อหลังใส่ครบทุกช่อง (ใส่ทีละช่องแล้ววัดทันที = ช่องแรกสูงเต็มคอลัมน์ ภาพยืดผิดสัดส่วน)
+  for (const b of list.querySelectorAll('.wkl-card[data-week]')) {
+    const W = weekByNo(+b.dataset.week);
+    weekThumb(b.querySelector('canvas'), W);
+    artWait(b.querySelector('.wkl-frame'), W.bossArt === 'banana' && !artReady.boss);   // บอสโหลดเสร็จ → paintBossCard สร้างกล่องใหม่ไม่มีอุ้งเท้า
+  }
+}
+document.getElementById('weekList').addEventListener('click', (e) => {
+  const b = e.target.closest('.wkl-card[data-week]');
+  if (!b) return;
+  unlockAudio(); sfx.fish();
+  openWeekly(weekByNo(+b.dataset.week), modePanel);
+});
+// ── คลังบอสที่ผ่านมา (ผู้ใช้ 29 พ.ย. · ฉบับร่าง รอแบบจริงจากผู้ใช้) ──
+const archPanel = document.getElementById('archPanel');
+function openArchive() {
+  const grid = document.getElementById('archGrid'), cur = currentWeek().week;
+  grid.innerHTML = '';
+  for (const W of weeksSoFar()) {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="ar-card" data-week="${W.week}">
+      <span class="ar-art"><canvas class="ar-thumb" aria-hidden="true"></canvas>${W.week === cur ? '<i class="ar-now">สัปดาห์นี้</i>' : ''}${weekBadge(W)}</span>
+      <span class="ar-info"><b>สัปดาห์ที่ ${W.week}</b><small>(${W.range})</small><span class="ar-name">${W.boss}</span></span></button>`;
+    grid.appendChild(li);
+  }
+  swapPanel(modePanel, archPanel);
+  requestAnimationFrame(paintArchive);
+  bossArt().then(() => requestAnimationFrame(paintArchive));
+}
+function paintArchive() {
+  if (archPanel.classList.contains('hidden')) return;
+  for (const cv of archPanel.querySelectorAll('.ar-thumb')) {
+    const W = weekByNo(+cv.closest('.ar-card').dataset.week);
+    weekThumb(cv, W);
+    artWait(cv.parentElement, W.bossArt === 'banana' && !artReady.boss);
+  }
+}
+document.getElementById('weekHistory').addEventListener('click', () => { unlockAudio(); sfx.fish(); openArchive(); });
+document.getElementById('archBack').addEventListener('click', () => { unlockAudio(); sfx.fish(); swapPanel(archPanel, modePanel); requestAnimationFrame(paintBossCard); });
+document.getElementById('archGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('.ar-card');
+  if (!b) return;
+  unlockAudio(); sfx.fish();
+  openWeekly(weekByNo(+b.dataset.week), archPanel);
+});
+addEventListener('resize', () => { if (!archPanel.classList.contains('hidden')) paintArchive(); });
 // ตัวละครบนการ์ด (ผ้าใบแยกชั้นบน หน้าแผงคอมิกส้ม/แผงแดง ตามแบบ) — ขยับตลอดที่หน้าเลือกโหมดเปิด (ผู้ใช้ 27 พ.ย.)
 //   ซ้าย: น้องส้มท่าปล่อยพลังเวทวนรอบ (หันขวาหาบอส) · ขวา: บอสกล้วยราคีท่ายืนขู่ (หันซ้ายหาน้อง) · 30 ภาพ/วิ
 //   ตั้งค่าเครื่อง "ลดการเคลื่อนไหว" = ค้างท่าเดียว ไม่วนภาพ
@@ -7944,11 +8013,11 @@ function mdFrame(now) {
 // ฉากหลัง = ฉากสวนจริง (นุ่ม ๆ) · บอส + ลูกสมุนตัวจริงขยับท่ายืนเฉย (30 ภาพ/วิ เฉพาะตอนหน้าเปิด)
 // รางวัล: ไอคอนเหรียญ/อัญมณีชุดเดียวกับกล่องรับของ (.coin / .gem) · กล่องสุ่ม = หีบสมบัติ (render/chest.js)
 const weeklyPanel = document.getElementById('weeklyPanel');
-const wk = { raf: 0, t0: 0, last: 0 };
-function openWeekly() {
-  const W = currentWeek();
+const wk = { raf: 0, t0: 0, last: 0, from: null };
+function openWeekly(W = currentWeek(), from = modePanel) {
+  wk.from = from;
   document.getElementById('wkWeek').textContent = `สัปดาห์ที่ ${W.week}`;
-  document.getElementById('wkRange').textContent = W.range;
+  document.getElementById('wkRange').textContent = `(${W.range})`;   // ในวงเล็บ (ผู้ใช้ 29 พ.ย.)
   document.getElementById('wkName').textContent = W.boss;
   { const pl = document.getElementById('wkPlate'); pl.textContent = W.boss; pl.dataset.t = W.boss; }   // data-t = ชั้นสีไล่ของป้ายชื่อ (CSS ::after)
   document.getElementById('wkStory').textContent = W.story;
@@ -7976,9 +8045,12 @@ function openWeekly() {
     steps.appendChild(li);
   });
   setMsg(document.getElementById('wkMsg'), '');
-  swapPanel(modePanel, weeklyPanel);
+  swapPanel(from, weeklyPanel);
   wk.t0 = performance.now();
-  Promise.all([loadBananaBoss(), loadBanana()]).then(() => { paintWeeklyStatic(); if (!wk.raf) wk.raf = requestAnimationFrame(wkFrame); });
+  // ระหว่างรอภาพบอส/ลูกสมุน = อุ้งเท้าโหลดตรงที่บอสยืน (ผู้ใช้ 29 พ.ย.)
+  const pop = weeklyPanel.querySelector('.pop');
+  artWait(pop, !artReady.boss || !artReady.minion);
+  Promise.all([bossArt(), minionArt()]).then(() => { artWait(pop, false); paintWeeklyStatic(); if (!wk.raf) wk.raf = requestAnimationFrame(wkFrame); });
   requestAnimationFrame(paintWeeklyStatic);
 }
 /** ฉากหลัง + หีบรางวัล (วาดครั้งเดียวต่อการเปิด/ขนาดจอ) */
@@ -7990,7 +8062,8 @@ function paintWeeklyStatic() {
     const scene = document.createElement('canvas');
     paintStageScene(scene, garden, 960);
     paintBox(bg, r.width, r.height, (c) => {
-      const k = Math.max(r.width / 960, r.height / 420);
+      // เลื่อนฉากไปซ้าย 5% → ต้องขยายเผื่อสองข้าง (กว้าง ×1.1) ไม่งั้นขอบขวาโผล่ช่องว่าง (ผู้ใช้ 28 พ.ย.)
+      const k = Math.max((r.width * 1.1) / 960, r.height / 420);
       c.drawImage(scene, (r.width - 960 * k) / 2 - r.width * 0.05, (r.height - 420 * k) / 2, 960 * k, 420 * k);
     });
   }
@@ -8015,10 +8088,11 @@ function wkFrame(now) {
   if (m.width) paintBox(mv, m.width, m.height, (c) => drawBanana(c, m.width * 0.5, m.height * 0.97, m.height / 112, { state: 'idle', st: t % 5.2, t }));
 }
 function closeWeekly() {
-  swapPanel(weeklyPanel, modePanel);
-  requestAnimationFrame(paintBossCard);
+  const back = wk.from || modePanel;
+  swapPanel(weeklyPanel, back);
+  requestAnimationFrame(back === archPanel ? paintArchive : paintBossCard);
 }
-document.getElementById('modeBoss').addEventListener('click', () => { unlockAudio(); sfx.fish(); openWeekly(); });
+document.getElementById('modeBoss').addEventListener('click', () => { unlockAudio(); sfx.fish(); openWeekly(currentWeek(), modePanel); });
 document.getElementById('wkClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); closeWeekly(); });
 document.getElementById('wkGo').addEventListener('click', () => {
   unlockAudio(); sfx.fish();

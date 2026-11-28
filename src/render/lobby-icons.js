@@ -258,7 +258,27 @@ const MYHOME = special('myhome', [36, 32], [
     <circle cx="9.4" cy="23.4" r="1" fill="#fff"/><circle cx="10.9" cy="22.5" r=".5" fill="#fff"/>`,
 });
 
-export const LOBBY_ICON_SVG = { shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME };
+// ── อันดับ (ผู้ใช้ 29 พ.ย. 2026 — หน้าเลือกโหมด มุมขวาบน): ถ้วยรางวัลวุ้น หูจับสองข้าง ดาวกลางถ้วย ฐานมีป้ายชื่อ ──
+const CUP_HANDLES = 'M8 8.2H6.2a2.7 2.7 0 0 0-2.7 2.9c.3 3.2 2.5 5.4 5.6 6M24 8.2h1.8a2.7 2.7 0 0 1 2.7 2.9c-.3 3.2-2.5 5.4-5.6 6';
+const TROPHY = jelly('trophy', [
+  '<path d="M13.6 18.4h4.8l.9 4.8h-6.6Z"/><rect x="9.2" y="22.6" width="13.6" height="6.2" rx="2.3"/>',
+  '<path d="M9 4.4h14a1.6 1.6 0 0 1 1.6 1.6v4.6a8.6 8.6 0 0 1-17.2 0V6A1.6 1.6 0 0 1 9 4.4Z"/>',
+], {
+  shine: '<ellipse cx="11.2" cy="10.4" rx="1.9" ry="4.6" transform="rotate(-10 11.2 10.4)"/>',
+  under: `
+    <path d="${CUP_HANDLES}" fill="none" stroke="${P.line}" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="${CUP_HANDLES}" fill="none" stroke="${P.yelSoft}" stroke-width="2" stroke-linecap="round"/>`,
+  after: `
+    <path d="M9.2 7.4h13.6" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".6"/>
+    <path d="M16 7.6l1.45 2.95 3.25.47-2.35 2.29.56 3.24-2.91-1.53-2.91 1.53.56-3.24-2.35-2.29 3.25-.47Z" fill="${P.yel}" stroke="${P.line}" stroke-width=".8" stroke-linejoin="round"/>
+    <rect x="12.4" y="24.8" width="7.2" height="2" rx="1" fill="${P.pink}" opacity=".75"/>
+    <path d="M10.6 23.6h10.8" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".55"/>
+    ${twinkle(28.4, 3.6, 1.9, P.yel)}
+    ${twinkle(3.8, 22.6, 1.5, P.bluSoft)}
+    ${dots(10.2, 6.4)}`,
+});
+
+export const LOBBY_ICON_SVG = { shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY };
 
 const imgs = {};
 /** ภาพของไอคอน key (โหลดครั้งเดียว ใช้ซ้ำ) */

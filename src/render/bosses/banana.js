@@ -760,9 +760,16 @@ function grabPose(P, state, st, t, o, idleLayer) {
     P.armRot = 0.55 + sw * 0.1; P.fistL = [-40, -34, 1]; P.fistR = [46, -44 + sw * 6, 1];
     P.eyes = 'dizzy'; P.faceY = 4;
   } else if (state === 'toss') {                    // B9 ขว้าง (ภาพนักวาด แขนชู): ง้างไปหลังนิด → เหวี่ยงแขนฟาดไปหน้า ปล่อยน้อง → ตัวบิดตาม แล้วคืนท่า
-    const wind = ease(seg(st, 0, 0.12)), sw = easeOut(seg(st, 0.1, 0.32)), rec = ease(seg(st, 0.45, 0.8));
-    P.art = 'toss'; P.arm = 'art'; P.artOpen = st >= BANANA_BOSS_ACT.toss.release;   // น้องหลุดมือแล้ว = แบมือ
-    P.artSwing = (0.22 * wind - 1.35 * sw) * (1 - rec);
+    // ผู้ใช้ 28 พ.ย.: หมุนแขนชูมาก ๆ แล้วแขน/ข้อมือไม่สมส่วน โคนแขนโผล่เป็นเส้น → ช่วงถือ: แขนชูหมุนแค่นิด · ปล่อยแล้ว: ท่ายืดแขนแบมือไปหน้า (ภาพนักวาด) แล้วหดแขนกลับ
+    const rel = BANANA_BOSS_ACT.toss.release;
+    const wind = ease(seg(st, 0, 0.12)), sw = easeOut(seg(st, 0.1, rel)), rec = ease(seg(st, 0.45, 0.8));
+    P.arm = 'art';
+    if (st < rel) { P.art = 'toss'; P.artSwing = 0.2 * wind - 0.32 * sw; }
+    else {
+      const out = easeOut(seg(st, rel, rel + 0.1));
+      P.art = 'reach'; P.artSwing = 0.32 * (1 - out) - 0.06 + 0.06 * rec;   // แขนสะบัดลงมาเหยียดตรงไปหน้า
+      P.artPull = (0.45 + 0.17 * out) * (1 - 0.45 * rec);                   // ยาวแค่ครึ่งแขนในภาพ · ตอนคืนท่าหดเข้าหาตัว
+    }
     P.rot = (0.04 * wind - 0.12 * sw) * (1 - rec);
     P.faceK = 1 + 0.05 * Math.sin(seg(st, 0, 0.5) * Math.PI);
   }
@@ -847,8 +854,22 @@ function drawRage(ctx, P, body, t, st, artFace = false) {
       c.drawImage(IMG.face.im, 0, 0, RAGE_FACE.width, RAGE_FACE.height);
       c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(232,40,40,.32)'; c.fillRect(0, 0, RAGE_FACE.width, RAGE_FACE.height);
     }
-    ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6);
-    ctx.drawImage(RAGE_FACE, VB.x, VB.y, VB.w, VB.h);
+    const SF = IMG['art:shake0:face'], EY = IMG['art:shake0:glowing-eyes'];
+    if (SF) {   // หน้าโกรธ = หน้ายิ้มลืมตาอ้าปาก (ฟันแหลม ตาวาว · จากไฟล์ท่าเริ่มเขย่า) ย้อมแดง (ผู้ใช้ 28 พ.ย.)
+      ctx.drawImage(SF.ink, AVB.x, AVB.y, AVB.w, AVB.h); ctx.drawImage(SF.im, AVB.x, AVB.y, AVB.w, AVB.h);
+      ctx.save(); ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf('art:shake0:face'), AVB.x, AVB.y, AVB.w, AVB.h); ctx.restore();
+      if (EY) ctx.drawImage(EY.im, AVB.x, AVB.y, AVB.w, AVB.h);
+    } else {
+      ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6);
+      ctx.drawImage(RAGE_FACE, VB.x, VB.y, VB.w, VB.h);
+    }
+    // หัวปลีสีม่วงอยู่หน้าหน้าเสมอ — หน้าแดงวางทับทั้งหน้าแล้วกลบหัวปลี → วาดหัวปลีซ้ำทับ (ผู้ใช้ 28 พ.ย.)
+    if (IMG.horn) {
+      ctx.restore(); ctx.save(); body(ctx);
+      ctx.translate(0, P.faceY); about(ctx, PIV.horn, P.horn);
+      ctx.drawImage(IMG.horn.ink, VB.x, VB.y, VB.w, VB.h); ctx.drawImage(IMG.horn.im, VB.x, VB.y, VB.w, VB.h);
+      ctx.restore(); ctx.save(); body(ctx); faceXf(ctx);
+    }
     // รอยเส้นเลือดปูด (สี่แฉกโค้ง) ข้างหัว
     ctx.globalAlpha = 1; ctx.translate(420, 600); const pk = 1 + 0.12 * Math.abs(Math.sin(t * 5)); ctx.scale(pk, pk);
     ctx.strokeStyle = '#E8283C'; ctx.lineWidth = 11; ctx.lineCap = 'round';
@@ -912,7 +933,7 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
   let artHand = null, artGeo = null;
   if (art) {   // ท่าภาพจับน้อง: ชิ้นทั้งตัวจากไฟล์ · แขนซ้ายยืด/หมุนจากไหล่ถึงจุดมือ · มือวางที่ปลายแขน · น้องในกำมือวาดก่อนมือ
     // จุดมือ (พิกัดไฟล์ในตัว): หน้าเกมส่ง o.reachTo (หน่วยบอส) → แปลงผ่านตัวแปลงของตัวกลับ · ไม่ส่ง = ตำแหน่งมือในภาพ (+ เหวี่ยง/เขย่า)
-    const sh = armA.shoulder, hc = art.handC;
+    const sh = armA.shoulder, hc = armA.handC;   // แขนยืม = ใช้มือของชิ้นเดียวกันด้วย ข้อมือต่อสนิท (ผู้ใช้ 28 พ.ย.)
     const sw = P.artSwing || 0, off = P.artOff || [0, 0];
     let T = [hc[0], hc[1]], a0 = 0, a1 = 0, stretch = 1, handA = 0;
     // คิดตำแหน่งมือหลังมีตัวแปลงตัว (body) แล้ว — เรียกก่อนวาด (artGeo)
@@ -924,7 +945,7 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
         const q = Mb.inverse().transformPoint(Mf.transformPoint(new DOMPoint(CX + P.reach.at[0] * UNIT * face, GROUND - P.reach.at[1] * UNIT)));
         T = [q.x, q.y];
       } else {
-        const c = Math.cos(sw), si = Math.sin(sw), vx = hc[0] - sh[0], vy = hc[1] - sh[1];
+        const pl = P.artPull ?? 1, c = Math.cos(sw), si = Math.sin(sw), vx = (hc[0] - sh[0]) * pl, vy = (hc[1] - sh[1]) * pl;
         T = [sh[0] + vx * c - vy * si + off[0], sh[1] + vx * si + vy * c + off[1]];
       }
       a0 = Math.atan2(hc[1] - sh[1], hc[0] - sh[0]); a1 = Math.atan2(T[1] - sh[1], T[0] - sh[0]);
@@ -950,12 +971,15 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
       [art.arm]: armXf, [art.hand]: handXf,
       '@open': (c) => { const R = ART.reach, ra = Math.atan2(R.handC[1] - R.shoulder[1], R.handC[0] - R.shoulder[0]); c.translate(T[0], T[1]); c.rotate(a1 - ra); c.translate(-R.handC[0], -R.handC[1]); },
     };
-    const list = [];
+    const list = [], smileRage = o.rage && !art.ids.includes('glowing-eyes') && !!IMG['art:shake0:face'];
     for (const id of art.ids) {
       if (id === art.hand) list.push(['@held', null]);
       if (id === art.arm && armA !== art) { list.push([`art:${art.armFrom}:${armA.arm}`, XF[id]]); continue; }
+      if (id === art.hand && armA !== art && IMG[`art:${art.armFrom}:${armA.hand}`]) { list.push([`art:${art.armFrom}:${armA.hand}`, XF[id]]); continue; }
       if (id === art.hand && P.artOpen && ART.reach.handC && IMG[`art:reach:${ART.reach.hand}`]) list.push([`art:reach:${ART.reach.hand}`, XF['@open']]);   // มือแบ (ขว้างแล้ว)
-      else list.push([`art:${P.art}:${id}`, XF[id] || null]);
+      // โกรธ: ท่าหน้าปกติ (ยืดมือ อุ้ม ขว้าง) เปลี่ยนเป็นหน้ายิ้มลืมตาอ้าปาก (ไฟล์ท่าเริ่มเขย่า) — ย้อมแดงตอนวาด
+      else if (smileRage && id === 'face') list.push(['art:shake0:face', XF.face]);
+      else { list.push([`art:${P.art}:${id}`, XF[id] || null]); if (smileRage && id === 'horn') list.push(['art:shake0:glowing-eyes', XF.face]); }
       if (id === 'face' && art.jawPts) list.push(['@jaw', faceXf]);   // ฟันยิ้มอยู่ในกลุ่ม face
     }
     items.splice(0, items.length, ...list);
@@ -1195,12 +1219,23 @@ const SK = { ink: '#663b19', g: '#80c045', gd: '#629c2e', soil: '#c5803d', rot: 
 const rnd = (seed, i) => { const h = Math.sin(seed * 78.233 + i * 12.9898) * 43758.5453; return h - Math.floor(h); };
 function stumpPath(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 6) c.bezierCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5]); c.closePath(); }
 /** ตัวต้นกล้วยตอ (พิกัดไฟล์บอส · โคน = (0,0) · ขึ้น = ลบ) สูง H กว้างโคน W */
-function stumpBody(c, H, W, seed, big) {
-  const wb = W / 2, wt = W * 0.43, ry = wt * 0.34, lean = (rnd(seed, 1) - 0.5) * W * 0.12;
+/** ฝั่งใบตอง (ผู้ใช้ 28 พ.ย.): ต้นสูง (กระโดดสองครั้ง) ใบขวาเสมอ · ต้นเตี้ย (ครั้งเดียว) ใบซ้ายเสมอ · ไม่บอก o.tall = สุ่ม */
+const stumpSide = (o) => (o.tall == null ? 0 : o.tall ? 1 : -1);
+/** ความสูงใบตอง (ยอดใบเหนือหน้าตัด) = สัดส่วนของลำต้น — ความสูงรวมทั้งต้น = H × STUMP_TOTAL (หน้าเกมใช้ตั้งความสูงให้กระโดดข้ามได้) */
+const STUMP_LEAF = 0.5;
+export const STUMP_TOTAL = 1 + STUMP_LEAF * 0.95 + 0.02;
+/** ขนาด/ตำแหน่งชิ้นของต้นกล้วยตอ (พิกัดไฟล์บอส · โคน (0,0) · ขึ้น = ลบ) — ใช้ทั้งตอนวาดและกล่องชน */
+function stumpGeo(H, seed, side = 0) {   // side: +1 ใบขวา · −1 ใบซ้าย · 0 สุ่มตาม seed
+  const W = 104 + H * 0.4, wb = W / 2, wt = W * 0.43, ry = wt * 0.34, lean = (rnd(seed, 1) - 0.5) * W * 0.12;   // อ้วนเท่าแบบแรก (ผู้ใช้ 28 พ.ย.)
+  const sh = H * STUMP_LEAF, sx = lean - wt * 0.1, dir = side || (rnd(seed, 2) < 0.5 ? -1 : 1), L = W * 0.95;
+  return { W, wb, wt, ry, lean, sh, sx, dir, L };
+}
+function stumpBody(c, H, W, seed, big, side = 0) {
+  const { wb, wt, ry, lean } = stumpGeo(H, seed, side);
   c.lineJoin = 'round'; c.lineCap = 'round';
   // ต้นใหญ่: ใบกล้วยกว้างโค้งลงข้างหนึ่ง + ยอดอ่อนม้วน — อยู่หลังหน้าตัด
   if (big) {
-    const sh = H * 0.62, sx = lean - wt * 0.1, dir = rnd(seed, 2) < 0.5 ? -1 : 1, L = W * 1.25;
+    const { sh, sx, dir, L } = stumpGeo(H, seed, side);
     // ใบกล้วย: ก้านออกจากหน้าตัด โค้งขึ้นแล้วห้อยลง ขอบหยักนิด
     c.save(); c.translate(sx + dir * wt * 0.2, -H - 4); c.scale(dir, 1);
     const leaf = [0, 0, 10, -sh * 0.55, L * 0.45, -sh * 0.95, L * 0.8, -sh * 0.8, L * 1.02, -sh * 0.68, L * 1.05, -sh * 0.35, L * 0.92, -sh * 0.18,
@@ -1249,6 +1284,25 @@ function stumpBody(c, H, W, seed, big) {
     c.beginPath(); c.moveTo(x0, 4); c.quadraticCurveTo(x0 + (tx - x0) * 0.3, ty * 0.5, tx - (tx - x0) * 0.15, ty * 0.85); c.lineWidth = 4; c.stroke();
   }
 }
+/**
+ * กล่องชนของต้นกล้วยตอ (พิกัดจอ) — ครอบทุกส่วนที่เห็น: ลำต้น + หน้าตัด + ใบเน่าที่โคน + ยอดอ่อน + ใบกล้วย (ต้นสูง)
+ * ผู้ใช้ 28 พ.ย.: "แตะแม้แต่ขอบสิ่งกีดขวางก็นับเจ็บ" · ตัดส่วนที่ยังอยู่ใต้ดิน (กำลังโผล่) · ค่า o เดียวกับ drawBananaStump
+ */
+export function bananaStumpHit(x, groundY, s, o = {}) {
+  const k = s / UNIT, H = (o.h || 20) * UNIT, seed = o.seed || 0, big = true, G2 = stumpGeo(H, seed, stumpSide(o));
+  const down = H * (1 - Math.min(1, o.rise || 0)) * 1.05;
+  if ((o.rise || 0) <= 0.005) return [];
+  const rects = [[-G2.wb * 1.08, -H - G2.ry, G2.wb * 1.08, 0]];
+  if (big) {
+    rects.push([G2.sx - 28, -H - G2.sh * 0.9, G2.sx + 16, -H]);                                  // ยอดอ่อน
+    const lx0 = G2.sx + G2.dir * G2.wt * 0.2, lx1 = lx0 + G2.dir * G2.L * 1.05;                   // ใบกล้วย
+    rects.push([Math.min(lx0, lx1), -H - 4 - G2.sh * 0.95, Math.max(lx0, lx1), -H - 4 - G2.sh * 0.15]);
+  }
+  return rects.map(([x0, y0, x1, y1]) => {
+    const top = Math.min(0, y0 + down), bot = Math.min(0, y1 + down);
+    return { x: x + x0 * k, y: groundY + top * k, w: (x1 - x0) * k, h: (bot - top) * k };
+  }).filter((r) => r.h > 0.5);
+}
 function soilChunk(c, x, y, r, rot) {
   c.save(); c.translate(x, y); c.rotate(rot);
   c.beginPath(); c.moveTo(-r, r * 0.2); c.lineTo(-r * 0.5, -r * 0.8); c.lineTo(r * 0.6, -r * 0.7); c.lineTo(r, r * 0.3); c.lineTo(r * 0.1, r * 0.8); c.closePath();
@@ -1258,7 +1312,7 @@ function soilChunk(c, x, y, r, rot) {
 /** ต้นกล้วยตอหนึ่งต้นที่จุด x บนจอ ยืนบนพื้น groundY · s = พิกเซลต่อหน่วยบอส (ตัวเดียวกับ drawBananaBoss)
  *  o: h สูง (หน่วยบอส) · warn 0..1 พื้นนูนเตือน · rise 0..~1.1 โผล่ · sway มุมโยก · dirt 0..1 ดินกระเด็นหลังโผล่ · sinkDirt · seed · t — ใช้กับค่าจาก bananaStumpAt() */
 export function drawBananaStump(ctx, x, groundY, s, o = {}) {
-  const k = s / UNIT, H = (o.h || 20) * UNIT, W = 104 + H * 0.4, seed = o.seed || 0, t = o.t || 0, big = (o.h || 20) >= 20;
+  const k = s / UNIT, H = (o.h || 20) * UNIT, seed = o.seed || 0, W = stumpGeo(H, seed).W, t = o.t || 0, big = true;   // ทุกต้นมีใบตอง (ผู้ใช้ 28 พ.ย.)
   ctx.save(); ctx.translate(x, groundY); ctx.scale(k, k);
   // พื้นนูนเตือน: เนินดินโป่ง + รอยแตก + ดินเม็ดเล็กเด้ง (ยิ่งใกล้ยิ่งแรง)
   const mound = o.warn > 0 ? o.warn : o.rise > 0 ? Math.max(0, 1 - (o.dirt >= 0 ? o.dirt : 1)) * 0.8 : 0;
@@ -1277,7 +1331,7 @@ export function drawBananaStump(ctx, x, groundY, s, o = {}) {
     ctx.beginPath(); ctx.rect(-W * 3, -H * 3, W * 6, H * 3 + 14); ctx.clip();
     ctx.rotate(o.sway || 0);
     ctx.translate(0, H * (1 - o.rise) * 1.05);
-    stumpBody(ctx, H, W, seed, big);
+    stumpBody(ctx, H, W, seed, big, stumpSide(o));
     ctx.restore();
   }
   // ดินกระเด็นตอนโผล่ / ตอนมุดลง
