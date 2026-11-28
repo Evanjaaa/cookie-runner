@@ -11,7 +11,7 @@
 export const WEEKS = [
   {
     week: 1, from: '2026-12-01', to: '2026-12-07',
-    boss: 'บอสกล้วยราคี', short: 'บอสกล้วย', theme: 'สวนกล้วย',
+    boss: 'บอสกล้วยราคี', short: 'บอสกล้วยราคี', theme: 'สวนกล้วย',
     // ภาพย่อในกล่องสัปดาห์ (หน้าเลือกโหมด / คลังบอส): ฉากด่าน + ตัวบอส (bossArt = ตัววาดใน main.js weekThumb)
     scene: 'garden', bossArt: 'banana',
     lead: 'วิ่งชิงน้องแมวกลับคืนมา',
