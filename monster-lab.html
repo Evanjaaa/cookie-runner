@@ -347,7 +347,7 @@
         demoNote: 'เปิดตัว → ท่าโจมตี 5 ท่า → เหนื่อย → แพ้', explodeNote: 'ดูว่าแต่ละชิ้นขยับแยกกันได้ครบไหม: ตัว+ใบไม้ · หน้า (ตา คิ้ว ปาก) · จุดอ่อนบนหัว · แขนซ้าย · แขนขวา · ผลึก+น้อง' },
       // บอสกล้วยราคี (ผู้ใช้ 26 พ.ย.): บอสตัวแรกของเกม — ภาพจากไฟล์แบบ 3 ท่า (ท่าหลัก · เอื้อมจับกล้วย · ปากล้วย) ขยับทีละชิ้น
       { id: 'bananaBoss', kind: 'boss', name: BANANA_BOSS.name, note: `${BANANA_BOSS.title} · บอสตัวแรก`, em: '🍌', draw: drawBananaBoss, def: BANANA_BOSS, states: BANANA_BOSS_STATES, demo: DEMO_BANANA_BOSS,
-        refs: ['banana-boss-final', 'banana-boss-grab-final', 'banana-boss-throw-final', 'banana-boss-hit-final', 'banana-boss-laser-01-final', 'banana-boss-laser-02-final', 'banana-boss-laser-03-final', 'banana-boss-plant-stump-01-final', 'banana-boss-plant-stump-02-final'].map((f, i) => [new URL(`./src/render/bosses/banana/${f}.svg`, location.href).href, ['ท่าหลัก', 'ท่าจับกล้วย', 'ท่าปากล้วย', 'ท่าโดนตี', 'ท่าชาร์จเลเซอร์', 'ท่ายิงเลเซอร์', 'ลำแสงเลเซอร์', 'ท่าเงื้อปลูกกล้วยตอ', 'ท่าทุบพื้นปลูกกล้วยตอ'][i]]),
+        refs: ['banana-boss-final', 'banana-boss-grab-final', 'banana-boss-throw-final', 'banana-boss-hit-final', 'banana-boss-laser-01-final', 'banana-boss-laser-02-final', 'banana-boss-laser-03-final', 'banana-boss-plant-stump-01-final', 'banana-boss-plant-stump-02-final', 'banana-boss-reach-cat-normal-final', 'banana-boss-lift-cat-normal-final', 'banana-boss-shake-cat-smile-final', 'banana-boss-shaking-cat-smile-final', 'banana-boss-pull-cat-smile-final', 'banana-boss-toss-cat-normal-final'].map((f, i) => [new URL(`./src/render/bosses/banana/${f}.svg`, location.href).href, ['ท่าหลัก', 'ท่าจับกล้วย', 'ท่าปากล้วย', 'ท่าโดนตี', 'ท่าชาร์จเลเซอร์', 'ท่ายิงเลเซอร์', 'ลำแสงเลเซอร์', 'ท่าเงื้อปลูกกล้วยตอ', 'ท่าทุบพื้นปลูกกล้วยตอ', 'ท่ายืดมือจับแมว', 'ท่าอุ้มแมวขึ้นมา', 'ท่าเริ่มเขย่าแมว', 'ท่าเขย่าแมว', 'ท่าลากแมวเข้าปาก', 'ท่าขว้างแมว'][i]]),
         demoNote: 'เปิดตัว → ยืนขู่ → เดิน → ปากล้วย → กระแทกพื้น → เลเซอร์หัวปลี → ปากล้วย → เหนื่อย → โดนตี → แพ้', explodeNote: 'ชิ้นจากไฟล์แบบ: ใบกล้วย · เครือกล้วย · ตัว+แขนขวา · แขนซ้าย · ขา 2 · รากเอว · หน้า · ปลีเขา · กำปั้น 2 (+ แขน/มือของท่าจับ-ท่าปา)' },
       // ลูกสมุนกล้วย (ผู้ใช้ 25 พ.ย.): ลูกสมุนของบอสตัวแรก ธีมต้นกล้วย — ภาพจากไฟล์ banana-minion-phase3-4.svg (11 ชิ้น) ขยับทีละชิ้น
       { id: 'banana', kind: 'minion', name: BANANA.name, note: `${BANANA.title} · ลูกสมุนบอสต้นกล้วย`, em: '🍌', draw: drawBanana, def: BANANA, states: BANANA_STATES, demo: DEMO_BANANA, refs: [[new URL('./src/render/minions/banana-minion.svg', location.href).href, 'ไฟล์แบบ Phase 3.4']],
@@ -492,7 +492,8 @@
         grabHigh: [[0, 'bananaGrabReach'], [0.75, 'bananaGrabMiss']],
         grabAbove: [[0, 'bananaGrabReach'], [0.58, 'bananaGrabSlam']],
         hold: [[0, 'bananaGrabCatch']],
-        pull: [[0, 'bananaGrabCatch'], [1.45, 'bananaChomp']],
+        pull: [[0, 'bananaGrabCatch']],
+        pullLaugh: [[0, 'bananaRoar']],   // ลากไม่ทัน: หุบปากหัวเราะ (ต่อด้วยท่าขว้าง)
         stun: [[0, 'bananaEscape'], [0.1, 'bananaStun']],
         shakeHold: [[0, 'bananaShake']],
         toss: [[0, 'bananaToss']],

@@ -33,6 +33,14 @@ import LASER3 from './banana/banana-boss-laser-03-final.svg?raw';
 // ท่าปลูกกล้วยตอผุด (ผู้ใช้ 28 พ.ย.): 01 = เงื้อแขนสองข้าง เอนหลัง ยกขา · 02 = ทุบพื้น มือฝังดิน เศษดินแตก — ต้นกล้วยตอผุดเป็นแถวไปหาน้อง (โค้ดวาดเอง)
 import PLANT1 from './banana/banana-boss-plant-stump-01-final.svg?raw';
 import PLANT2 from './banana/banana-boss-plant-stump-02-final.svg?raw';
+// ท่าจับน้อง 6 ท่าจากนักวาด (ผู้ใช้ 28 พ.ย.) — ทั้งตัวบนกระดาษ 1280×905 (ชิ้นตัวมี transform วางย่อ · แขน/มือ/หน้ายิ้มวาดตรงกระดาษ) → แปลงกลับเป็นพิกัดท่าหลักตอนโหลด
+//   ยืดมือไปจับ (หน้าปกติ) · อุ้มแมวขึ้นมา (หน้าปกติ) · เริ่มเขย่า (หน้ายิ้ม) · เขย่า (หน้ายิ้ม · แขนชูเหนือหัว) · ลากเข้าปาก (หน้ายิ้ม) · ขว้าง (หน้าปกติ · แขนชู)
+import ART_REACH from './banana/banana-boss-reach-cat-normal-final.svg?raw';
+import ART_LIFT from './banana/banana-boss-lift-cat-normal-final.svg?raw';
+import ART_SHAKE0 from './banana/banana-boss-shake-cat-smile-final.svg?raw';
+import ART_SHAKE from './banana/banana-boss-shaking-cat-smile-final.svg?raw';
+import ART_PULL from './banana/banana-boss-pull-cat-smile-final.svg?raw';
+import ART_TOSS from './banana/banana-boss-toss-cat-normal-final.svg?raw';
 
 export const BANANA_BOSS = {
   name: 'บอสกล้วยราคี',
@@ -54,7 +62,8 @@ export const BANANA_BOSS_STATES = {
   grabHigh:  { name: 'คว้าระดับหัว',     em: '✋', slot: 'B3', note: 'แขนพุ่งตรงระดับหัวน้อง (น้องหมอบลอด)', loop: 1.2, reach: 'open' },
   grabAbove: { name: 'ตะครุบจากข้างบน',  em: '🫳', slot: 'B4', note: 'แขนโค้งยกสูงแล้วฟาดลง ฝ่ามือคว่ำ ตัวยืด (ดูเงามือ ลอยให้พ้นจังหวะ)', loop: 1.4, reach: 'open' },
   hold:      { name: 'ยกน้องค้าง',       em: '✊', slot: 'B5', note: 'กำมือชูระดับหัว หัวเราะชอบใจ (โค้ดวางน้องในกำมือ)', loop: 1.5, reach: 'fist' },
-  pull:      { name: 'ลากเข้าหาปาก',     em: '😋', slot: 'B6', note: 'ทางเลือก: อ้าปาก แขนหดดึงน้องเข้าหาตัว ตาหิว', loop: 1.6, reach: 'fist' },
+  pull:      { name: 'ลากเข้าหาปาก',     em: '😋', slot: 'B6', note: 'ทางเลือก: แขนหดดึงน้องเข้าหาปาก หน้ายิ้มตาวาว · ยิ่งใกล้ปากยิ่งอ้ากว้าง (o.mouthOpen)', loop: 1.6, reach: 'fist' },
+  pullLaugh: { name: 'หุบปากหัวเราะ',     em: '🤣', slot: 'B6', note: 'ลากไม่ทันจนถึงปาก: หุบปากยิ้ม หัวเราะตัวโยก แล้วต่อด้วยท่าขว้างน้องทิ้ง', loop: 0.9, reach: 'fist' },
   stun:      { name: 'เสียหลักมึน',      em: '🌀', slot: 'B7', note: 'น้องดิ้นหลุด: มือสะบัดกาง ตัวเซถอยหลัง ตาหมุน เครือกล้วยเผยอ', loop: 1.8 },
   shakeHold: { name: 'เขย่า',            em: '🫨', slot: 'B8', note: 'ดิ้นไม่หลุด: กำน้องเขย่า ตัวเอียงซ้ายขวา หัวเราะ', loop: 0.6, reach: 'fist' },
   laser:     { name: 'เลเซอร์หัวปลี',    em: '🔆', note: 'ชาร์จ: ย่อตัวเงยหน้า ลูกแสงเหนือหัวปลีโตขึ้น สายฟ้าวน ตัวสั่น (ไฟล์ 01) → ยิง: ก้มหัวพุ่งหัวปลีไปหาน้อง ตัวถีบรับแรง ใบสะบัด (ไฟล์ 02 · ลำแสงรอไฟล์) — ผู้เล่นกระโดดหนี', dur: 3.2 },
@@ -65,7 +74,8 @@ export const BANANA_BOSS_STATES = {
 /** B10 หน้าโกรธ (แยกเฉพาะหน้า) — วางทับหน้าเดิมตอน o.rage */
 export const BANANA_RAGE_SLOT = 'B10';
 /** จังหวะท่า (วินาทีในท่า) — หน้าเกมปล่อยกล้วย/คลื่นตามนี้ ท่าทางจะตรงกัน */
-export const BANANA_BOSS_ACT = { throw: { release: 1.05 }, slam: { land: 1.25 }, laser: { fire: 1.6, end: 2.85 },
+export const BANANA_BOSS_ACT = { throw: { release: 1.05 }, toss: { release: 0.2 },   // toss: ปล่อยน้องกลางวงเหวี่ยง (มือแบหลังจากนี้)
+  slam: { land: 1.25 }, laser: { fire: 1.6, end: 2.85 },
   // ปลูกกล้วยตอผุด: slam = มือทุบพื้น · ต้นกล้วยตอ: x (หน่วยบอส · ลบ = ไปทางน้อง) h สูง (หน่วยบอส) at = วินาทีที่โผล่พ้นดิน
   //   พื้นนูนเตือน warn วิ ก่อน at · ค้าง hold วิ · มุดกลับ sink วิ — อันตรายช่วง at … at+hold (หน้าเกมเช็กชนช่วงนี้ หรือวาดเองด้วย drawBananaStump)
   plant: { slam: 0.9, warn: 0.32, rise: 0.16, hold: 0.5, sink: 0.24, end: 3.05,
@@ -139,6 +149,43 @@ const EXPLODE = {
 //   ใบกล้วยเน่าสีเข้มขวาสุดที่เอว: ขอบขวาเว้าตามขาขวา → โค้งป่องเต็มใบแบบใบอื่น (ขาเดินแล้วไม่ขาด)
 const FILL = { waist: [['M563 773 Q604 732 638 771 Q632 824 675 904 L666 925 Q646 905 611 853Z', 'M563 773 Q604 732 640 770 Q666 806 678 866 Q684 902 672 922 Q666 928 660 921 Q640 902 611 853Z']] };
 const CUT = { torso: [[[270, 812], [318, 812], [301, 866], [292, 882], [270, 882]]] };
+
+// ท่าภาพจับน้อง: arm/hand = ชิ้นแขนซ้าย/มือ (โค้ดยืด-หมุนแขนจากไหล่ไปถึงจุดมือที่หน้าเกมส่งมา) · jaw = มุมปากซ้าย/ขวา (พิกัดกระดาษ) ไว้อ้าปาก
+const ART = {
+  reach: { text: ART_REACH, arm: 'reaching-left-arm', hand: 'reaching-left-hand', open: true },
+  lift: { text: ART_LIFT, arm: 'extended-left-arm', hand: 'upturned-left-hand' },
+  shake0: { text: ART_SHAKE0, arm: 'extended-left-arm', hand: 'upturned-left-hand' },
+  shake: { text: ART_SHAKE, arm: 'raised-left-arm', hand: 'raised-left-hand' },
+  pull: { text: ART_PULL, arm: 'pulling-left-arm', hand: 'upturned-left-hand', jaw: [[672, 520], [832, 478]], armFrom: 'lift' },   // armFrom: ใช้แขนหนาของท่าอุ้ม
+  toss: { text: ART_TOSS, arm: 'raised-left-arm', hand: 'raised-left-hand' },
+};
+const ART_NOINK = new Set(['smile-teeth', 'glowing-eyes']);
+const AVB = { x: -1150, y: -150, w: 2700, h: 1300 };   // กรอบภาพท่าจับน้อง (แขนในไฟล์ยื่นไกลกว่ากรอบท่าหลัก)
+/** transform ของ SVG (matrix/translate/scale/rotate ต่อกัน) → DOMMatrix */
+function parseXf(str) {
+  let m = new DOMMatrix();
+  for (const [, fn, args] of (str || '').matchAll(/(\w+)\s*\(([^)]*)\)/g)) {
+    const v = args.split(/[\s,]+/).filter(Boolean).map(Number);
+    if (fn === 'matrix') m = m.multiply(new DOMMatrix(v));
+    else if (fn === 'translate') m = m.translate(v[0], v[1] || 0);
+    else if (fn === 'scale') m = m.scale(v[0], v[1] ?? v[0]);
+    else if (fn === 'rotate') m = v.length > 1 ? m.translate(v[1], v[2]).rotate(v[0]).translate(-v[1], -v[2]) : m.rotate(v[0]);
+  }
+  return m;
+}
+/** กรอบเนื้อภาพ (พิกัดไฟล์) + จุดที่อยู่ไกลจุด from ที่สุด (ไว้หาไหล่ = ปลายแขนฝั่งตรงข้ามมือ) */
+function pxBox(im, from = null, V = VB) {
+  const R = 4, w = Math.ceil(V.w / R), h = Math.ceil(V.h / R);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, far = null, fd = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    if (from) { const px = V.x + x * R, py = V.y + y * R, dd = (px - from[0]) ** 2 + (py - from[1]) ** 2; if (dd > fd) { fd = dd; far = [px, py]; } }
+  }
+  return { box: [V.x + x0 * R, V.y + y0 * R, V.x + (x1 + 1) * R, V.y + (y1 + 1) * R], far };
+}
 
 let IMG = null, READY = false;
 const RES = 1;
@@ -227,7 +274,39 @@ export function loadBananaBoss() {
       }));
     }
   }
-  IMG.ready = Promise.all(jobs).then(() => { READY = true; });
+  // ท่าภาพจับน้อง: ชิ้นตัว (มี transform วาง = ตำแหน่งท่าหลักย่อลงกระดาษ) → ถอดกลับ · ชิ้นอื่น (แขน มือ หน้ายิ้ม ตาวาว) → คูณตัวถอดเดียวกัน
+  for (const [key, A] of Object.entries(ART)) {
+    const doc = new DOMParser().parseFromString(A.text.slice(A.text.indexOf('<svg')), 'image/svg+xml');
+    const root = doc.documentElement;
+    root.setAttribute('viewBox', `${AVB.x} ${AVB.y} ${AVB.w} ${AVB.h}`); root.setAttribute('width', AVB.w * RES); root.setAttribute('height', AVB.h * RES);
+    const top = [...root.children].filter((e) => e.tagName === 'g');
+    const inv = parseXf(top.find((g) => g.id === 'torso')?.getAttribute('transform')).inverse();
+    for (const g of top) { const n = inv.multiply(parseXf(g.getAttribute('transform'))); g.setAttribute('transform', `matrix(${n.a} ${n.b} ${n.c} ${n.d} ${n.e} ${n.f})`); }
+    A.ids = top.map((g) => g.id).filter((id) => id && id !== 'outer-outline');
+    A.inv = inv;
+    if (A.jaw) A.jawPts = A.jaw.map(([px, py]) => { const q = inv.transformPoint(new DOMPoint(px, py)); return [q.x, q.y]; });
+    for (const id of A.ids) {
+      jobs.push(new Promise((ok) => {
+        for (const g of top) g.setAttribute('display', g.id === id ? 'inline' : 'none');
+        const im = new Image();
+        im.onload = () => { IMG[`art:${key}:${id}`] = { im, ink: ART_NOINK.has(id) ? null : inkOf(im), vb: AVB }; ok(); };
+        im.onerror = () => ok();
+        im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
+      }));
+    }
+  }
+  IMG.ready = Promise.all(jobs).then(() => {
+    // แขน/มือของท่าภาพ: กลางมือ + ไหล่ (ปลายแขนที่ไกลมือสุด ขยับเข้าหามือนิด)
+    for (const [key, A] of Object.entries(ART)) {
+      const H = IMG[`art:${key}:${A.hand}`], AR = IMG[`art:${key}:${A.arm}`];
+      if (!H || !AR) continue;
+      const hb = pxBox(H.im, null, AVB).box; A.handC = [(hb[0] + hb[2]) / 2, (hb[1] + hb[3]) / 2];
+      const far = pxBox(AR.im, A.handC, AVB).far, dx = A.handC[0] - far[0], dy = A.handC[1] - far[1], L = Math.hypot(dx, dy) || 1;
+      A.shoulder = [far[0] + (dx / L) * 40, far[1] + (dy / L) * 40];
+      A.tip = pxBox(AR.im, A.shoulder, AVB).far;   // ปลายแขน (ฝั่งมือ) — ยืดแขนให้ปลายแขนถึงโคนมือ ไม่ใช่กลางมือ
+    }
+    READY = true;
+  });
   loadSlots();
   return IMG.ready;
 }
@@ -434,7 +513,17 @@ export function bananaBossPose(state, st, t, o = {}) {
   else if (state === 'laser') laserPose(P, st, t);
   else if (state === 'plant') plantPose(P, st, t);
   else if (BANANA_BOSS_STATES[state]?.slot) grabPose(P, state, st, t, o, idleLayer);
+  // ตัวกำลังเลื่อนระหว่างท่า (หน้าเกมส่ง o.walk 0..1 + o.walkT): ขาก้าวเดินไปด้วย (ผู้ใช้ 28 พ.ย.) — ท่าที่เป็นไฟล์ทั้งตัว (โดนตี เลเซอร์ ปลูกตอ) ไม่มีชิ้นขาแยก = ไม่ซ้อน
+  if (o.walk > 0.01 && state !== 'walk' && !P.hitPose && !P.laserPose && !P.laser2Pose && !P.plant1Pose && !P.plant2Pose) legWalk(P, o.walkT ?? t, Math.min(1, o.walk));
   return P;
+}
+/** ขาก้าวเดิน (ชุดเดียวกับท่าเดิน) ซ้อนบนท่าอื่น · k = แรง 0..1 */
+function legWalk(P, st, k) {
+  const w = (st / BANANA_BOSS_STATES.walk.loop) * TAU;
+  const leg = (ph) => { const a = w + ph, up = Math.max(0, Math.cos(a)); return [0.13 * Math.sin(a) * k, 52 * up ** 1.4 * k, up]; };
+  P.legL = leg(0); P.legR = leg(Math.PI);
+  P.legBob = 7 * k * (1 - Math.cos(2 * w)) / 2;
+  P.y += P.legBob;
 }
 /** ท่าเดิน (ผู้ใช้ 28 พ.ย. · ไม่มีไฟล์ขาใหม่ — ใช้ขาท่าหลัก): ก้าวสั้นย่ำหนัก
  *  ขาแต่ละข้าง = แกว่งรอบโคนขา + ยกเท้าตอนแกว่งไปหน้า (หันซ้าย → หน้า = มุมบวก) · สองข้างสลับครึ่งรอบ
@@ -601,7 +690,8 @@ function hitPose(P, st, t) {
   };
 }
 
-// ── ท่าคว้า B1–B9 (ประกอบจากชิ้นเดิมไปก่อน) ──
+// ── ท่าคว้า B1–B9 (ประกอบจากชิ้นเดิมไปก่อน · ท่าที่มีภาพนักวาดแล้วใช้ภาพ — ART) ──
+const SHAKE_START = 0.22;   // ท่าเขย่า: แวบแรกท่า "เริ่มเขย่า" (แขนยื่น) ก่อนชูแขนเขย่า (วิ)
 const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const REST = toU(PIV.fistL);   // มือซ้ายตอนยืนท่าหลัก
 /** ทางเดินมือสาธิต (ไม่มี o.reachTo — หน้า monster-lab) · u = 0..1 ในรอบท่า */
@@ -617,6 +707,7 @@ function demoReach(state, u, t, st) {
     return lerp2([-150, 8], REST, ease((u - 0.65) / 0.35));
   }
   if (state === 'pull') return lerp2([-150, 14], [-40, 44], ease(u));
+  if (state === 'pullLaugh') return [-40 + Math.sin(t * 15) * 1.5, 44 + Math.abs(Math.sin(t * 15)) * 3];
   if (state === 'shakeHold') return [-62 + Math.sin((st / 0.3) * TAU) * 12, 82 + Math.cos((st / 0.15) * TAU) * 5];
   return [-62 + Math.sin(t * 9) * 2, 82 + Math.abs(Math.sin(t * 9)) * 3];   // hold
 }
@@ -630,7 +721,7 @@ function grabPose(P, state, st, t, o, idleLayer) {
     P.sy += 0.03 * k; P.y = 5 * k; P.faceK = 1 + 0.03 * k; P.crown[1] -= 6 * k; P.leaf -= 0.08 * k;
     P.armRot = 1.0 * k; P.fistL = [10 * k, -10 * k, 1 + 0.12 * k]; P.fistR = [14 * k, -8 * k, 1 + 0.08 * k];
   } else if (state === 'grabLow' || state === 'grabHigh' || state === 'grabAbove') {   // B2–B4 แขนพุ่ง
-    idleLayer(0.2);
+    idleLayer(0.2); P.art = 'reach';
     P.rot -= state === 'grabLow' ? 0.11 : state === 'grabHigh' ? 0.07 : 0.04;
     P.sy += state === 'grabAbove' ? 0.05 : -0.03; P.sx += 0.02;
     P.faceK = 1.04; P.leaf += 0.06; P.fistR = [-6, 8, 1];
@@ -640,10 +731,26 @@ function grabPose(P, state, st, t, o, idleLayer) {
     P.y = lb * 5; P.faceK = 1.05 + lb * 0.04; P.crown[1] = -lb * 8; P.leaf = Math.sin(t * f) * 0.05;
     P.rot = state === 'shakeHold' ? Math.sin((st / 0.3) * TAU) * 0.08 : 0.03 + Math.sin(t * f) * 0.015;
     P.fistR = [0, -lb * 10, 1.05];
+    // ภาพนักวาด: อุ้ม (หน้าปกติ) · เขย่า = แวบแรกท่าเริ่มเขย่า (แขนยื่น หน้ายิ้ม) แล้วชูแขนเหนือหัว เขย่าแรง ๆ (ไม่ต้องมีจุดมือจากหน้าเกม)
+    if (state === 'hold') P.art = 'lift';
+    else if (st < SHAKE_START) P.art = 'shake0';
+    else {
+      P.art = 'shake'; P.arm = 'art';
+      const w = (st - SHAKE_START) * TAU * 3.4, on = ease(seg(st, SHAKE_START, SHAKE_START + 0.12));
+      P.artSwing = (0.13 * Math.sin(w) - 0.06) * on; P.artOff = [Math.sin(w * 2) * 6 * on, Math.cos(w * 2) * 10 * on];
+      return;
+    }
     reach('fist');
   } else if (state === 'pull') {                    // B6 ลากเข้าหาปาก
     idleLayer(0.3);
-    P.rot -= 0.03; P.faceK = 1.1 + Math.sin(t * 7) * 0.03; P.leaf += 0.04;
+    P.rot -= 0.03; P.faceK = 1.04 + Math.sin(t * 7) * 0.015; P.leaf += 0.04;
+    P.art = 'pull'; P.jaw = o.mouthOpen ?? ease(u);   // ยิ่งน้องใกล้ปาก ปากยิ่งอ้า (หน้าเกมส่ง o.mouthOpen 0..1)
+    reach('fist');
+  } else if (state === 'pullLaugh') {               // ลากไม่ทัน: หุบปากยิ้ม (ปากหุบลงเร็ว ๆ) แล้วหัวเราะตัวโยก
+    const lb = Math.abs(Math.sin(t * 15)), on = ease(seg(st, 0.1, 0.25));
+    P.art = 'pull'; P.jaw = (o.mouthOpen ?? 1) * (1 - ease(seg(st, 0, 0.16)));
+    P.y = lb * 6 * on; P.sy += lb * 0.03 * on; P.rot = 0.04 * on + Math.sin(t * 15) * 0.02 * on;
+    P.faceK = 1.04 + lb * 0.05 * on; P.crown[1] = -lb * 10 * on; P.leaf = Math.sin(t * 15) * 0.06 * on; P.fistR = [0, -lb * 8 * on, 1.05];
     reach('fist');
   } else if (state === 'stun') {                    // B7 เสียหลักมึน
     const sw = Math.sin((st / 1.8) * TAU * 2), hit = 1 - ease(seg(st, 0, 0.3));
@@ -652,11 +759,11 @@ function grabPose(P, state, st, t, o, idleLayer) {
     P.crown = [-16, -26 + Math.sin(t * 5) * 4, 0.32 + sw * 0.05]; P.horn = 0.22 + sw * 0.05; P.leaf = 0.15;
     P.armRot = 0.55 + sw * 0.1; P.fistL = [-40, -34, 1]; P.fistR = [46, -44 + sw * 6, 1];
     P.eyes = 'dizzy'; P.faceY = 4;
-  } else if (state === 'toss') {                    // B9 โยน: เหวี่ยงไปซ้ายสุด ตัวบิดตาม
-    const sw = ease(seg(st, 0, 0.3)), rec = ease(seg(st, 0.45, 0.8));
-    P.arm = st < 0.55 ? 'throw' : 'base';
-    P.rot = (0.06 - 0.16 * sw) * (1 - rec);
-    P.motion = st < 0.55 ? 1 - seg(st, 0.2, 0.55) : 0;
+  } else if (state === 'toss') {                    // B9 ขว้าง (ภาพนักวาด แขนชู): ง้างไปหลังนิด → เหวี่ยงแขนฟาดไปหน้า ปล่อยน้อง → ตัวบิดตาม แล้วคืนท่า
+    const wind = ease(seg(st, 0, 0.12)), sw = easeOut(seg(st, 0.1, 0.32)), rec = ease(seg(st, 0.45, 0.8));
+    P.art = 'toss'; P.arm = 'art'; P.artOpen = st >= BANANA_BOSS_ACT.toss.release;   // น้องหลุดมือแล้ว = แบมือ
+    P.artSwing = (0.22 * wind - 1.35 * sw) * (1 - rec);
+    P.rot = (0.04 * wind - 0.12 * sw) * (1 - rec);
     P.faceK = 1 + 0.05 * Math.sin(seg(st, 0, 0.5) * Math.PI);
   }
 }
@@ -715,12 +822,25 @@ function drawReach(ctx, P, o, R) {
 const st0 = (o) => o.t || 0;
 /** B10 หน้าโกรธ: ไฟล์นักวาด (ทับหน้าเดิม) — ยังไม่มี = หน้าเดิมแดงเรื่อ + รอยเส้นเลือดปูด 💢 กะพริบ */
 let RAGE_FACE = null;
-function drawRage(ctx, P, body, t, st) {
+/** หน้าย้อมแดง (หน้าโกรธ) ของภาพชิ้นหน้า — ทำครั้งเดียวต่อชิ้น */
+const RAGE_OF = {};
+function rageOf(id) {
+  if (RAGE_OF[id]) return RAGE_OF[id];
+  const im = IMG[id].im, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+  const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(232,40,40,.32)'; c.fillRect(0, 0, cv.width, cv.height);
+  return (RAGE_OF[id] = cv);
+}
+function drawRage(ctx, P, body, t, st, artFace = false) {
   const own = slotFrame(BANANA_RAGE_SLOT, st, true);
   const faceXf = (c) => { c.translate(0, P.faceY); about(c, PIV.face, 0, P.faceK, P.faceK); };
   ctx.save(); body(ctx); faceXf(ctx);
   if (own) ctx.drawImage(own.body, VB.x, VB.y, VB.w, VB.h);
-  else if (IMG.face) {
+  else if (artFace) {   // ท่าภาพ: หน้าย้อมแดงไปแล้วตอนวาดชิ้นหน้า — เหลือรอยเส้นเลือดปูด
+    ctx.translate(420, 600); const pk = 1 + 0.12 * Math.abs(Math.sin(t * 5)); ctx.scale(pk, pk);
+    ctx.strokeStyle = '#E8283C'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(10, -26); ctx.quadraticCurveTo(10, -10, 26, -10); ctx.stroke(); }
+  } else if (IMG.face) {
     if (!RAGE_FACE) {
       RAGE_FACE = document.createElement('canvas'); RAGE_FACE.width = VB.w * RES; RAGE_FACE.height = VB.h * RES;
       const c = RAGE_FACE.getContext('2d');
@@ -787,6 +907,59 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
   put('right-fist', (c) => { c.translate(P.fistR[0], P.fistR[1]); about(c, PIV.fistR, 0, P.fistR[2], P.fistR[2]); });
   if (P.arm === 'throw' && P.motion > 0.01) put('throw-motion', null);
   if (spr) items.splice(0, items.length, ['@sprite', null]);
+  const artA = !spr && P.art && ART[P.art], art = artA?.handC && IMG[`art:${P.art}:${artA.arm}`] ? artA : null;
+  const armA = art?.armFrom && ART[art.armFrom]?.tip ? ART[art.armFrom] : art;   // ชิ้นแขนที่ใช้จริง (+ ไหล่/ปลายแขนของชิ้นนั้น)
+  let artHand = null, artGeo = null;
+  if (art) {   // ท่าภาพจับน้อง: ชิ้นทั้งตัวจากไฟล์ · แขนซ้ายยืด/หมุนจากไหล่ถึงจุดมือ · มือวางที่ปลายแขน · น้องในกำมือวาดก่อนมือ
+    // จุดมือ (พิกัดไฟล์ในตัว): หน้าเกมส่ง o.reachTo (หน่วยบอส) → แปลงผ่านตัวแปลงของตัวกลับ · ไม่ส่ง = ตำแหน่งมือในภาพ (+ เหวี่ยง/เขย่า)
+    const sh = armA.shoulder, hc = art.handC;
+    const sw = P.artSwing || 0, off = P.artOff || [0, 0];
+    let T = [hc[0], hc[1]], a0 = 0, a1 = 0, stretch = 1, handA = 0;
+    // คิดตำแหน่งมือหลังมีตัวแปลงตัว (body) แล้ว — เรียกก่อนวาด (artGeo)
+    artGeo = () => {
+      if (P.reach && P.arm !== 'art') {
+        const Mc = ctx.getTransform();
+        ctx.save(); body(ctx); const Mb = ctx.getTransform(); ctx.restore();
+        const Mf = Mc.translate(x + shake * k, groundY).scale(k * face, k).translate(-CX, -GROUND);
+        const q = Mb.inverse().transformPoint(Mf.transformPoint(new DOMPoint(CX + P.reach.at[0] * UNIT * face, GROUND - P.reach.at[1] * UNIT)));
+        T = [q.x, q.y];
+      } else {
+        const c = Math.cos(sw), si = Math.sin(sw), vx = hc[0] - sh[0], vy = hc[1] - sh[1];
+        T = [sh[0] + vx * c - vy * si + off[0], sh[1] + vx * si + vy * c + off[1]];
+      }
+      a0 = Math.atan2(hc[1] - sh[1], hc[0] - sh[0]); a1 = Math.atan2(T[1] - sh[1], T[0] - sh[0]);
+      handA = art.open ? a1 - a0 : (P.arm === 'art' ? sw : 0) + Math.sin(st * 9) * 0.05;
+      // แขน: ปลายแขนต้องไปถึง "โคนมือ" ที่ตำแหน่งใหม่ (ระยะปลายแขน→กลางมือคงเดิม หมุนตามมือ) — แขนสั้นในภาพยืดไกลแล้วมือไม่ลอยแยก
+      const tp = armA.tip || hc, hcA = armA.handC || hc, ca = Math.cos(handA), sa = Math.sin(handA), gx = hcA[0] - tp[0], gy = hcA[1] - tp[1];   // แขนยืม: ระยะปลายแขน→กลางมือของชิ้นนั้น
+      const Tt = [T[0] - (gx * ca - gy * sa), T[1] - (gx * sa + gy * ca)];
+      a0 = Math.atan2(tp[1] - sh[1], tp[0] - sh[0]); a1 = Math.atan2(Tt[1] - sh[1], Tt[0] - sh[0]);
+      stretch = Math.hypot(Tt[0] - sh[0], Tt[1] - sh[1]) / (Math.hypot(tp[0] - sh[0], tp[1] - sh[1]) || 1);
+      artHand = T;
+    };
+    const armXf = (c) => { c.translate(sh[0], sh[1]); c.rotate(a1); c.scale(stretch, 1); c.rotate(-a0); c.translate(-sh[0], -sh[1]); };
+    const handXf = (c) => { c.translate(T[0], T[1]); c.rotate(handA); c.translate(-hc[0], -hc[1]); };
+    const faceXf = (c) => { c.translate(0, P.faceY); about(c, PIV.face, 0, P.faceK, P.faceK); };
+    const leafXf = (c) => about(c, PIV.leafBase, P.leaf);
+    const XF = {
+      leaves: leafXf, 'revealed-left-leaves': leafXf, 'leaf-junctions': leafXf,
+      'banana-crown': (c) => { c.translate(P.crown[0], P.crown[1]); about(c, PIV.crownBase, P.crown[2]); },
+      'left-leg': legXf(P.legL, PIV.legL), 'right-leg': legXf(P.legR, PIV.legR), waist: (c) => about(c, PIV.waist, P.waist),
+      face: faceXf, 'smile-teeth': faceXf, 'glowing-eyes': faceXf,
+      horn: (c) => { c.translate(0, P.faceY); about(c, PIV.horn, P.horn); },
+      'right-fist': (c) => { c.translate(P.fistR[0], P.fistR[1]); about(c, PIV.fistR, 0, P.fistR[2], P.fistR[2]); },
+      [art.arm]: armXf, [art.hand]: handXf,
+      '@open': (c) => { const R = ART.reach, ra = Math.atan2(R.handC[1] - R.shoulder[1], R.handC[0] - R.shoulder[0]); c.translate(T[0], T[1]); c.rotate(a1 - ra); c.translate(-R.handC[0], -R.handC[1]); },
+    };
+    const list = [];
+    for (const id of art.ids) {
+      if (id === art.hand) list.push(['@held', null]);
+      if (id === art.arm && armA !== art) { list.push([`art:${art.armFrom}:${armA.arm}`, XF[id]]); continue; }
+      if (id === art.hand && P.artOpen && ART.reach.handC && IMG[`art:reach:${ART.reach.hand}`]) list.push([`art:reach:${ART.reach.hand}`, XF['@open']]);   // มือแบ (ขว้างแล้ว)
+      else list.push([`art:${P.art}:${id}`, XF[id] || null]);
+      if (id === 'face' && art.jawPts) list.push(['@jaw', faceXf]);   // ฟันยิ้มอยู่ในกลุ่ม face
+    }
+    items.splice(0, items.length, ...list);
+  }
   if (P.laser2Pose) {   // ท่ายิงเลเซอร์: ชิ้นชุดของไฟล์เลเซอร์ 02
     const L = P.L2, head = (c) => about(c, L2PIV.neck, L.head);
     const XF = {
@@ -872,6 +1045,26 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
   const drawItems = (layer) => {
     for (const [id, xf] of items) {
       if (id === 'banana-crown' && P.crownFly) continue;
+      if (id === '@held') {   // ท่าภาพ: น้องในกำมือ (พิกัดจอของผู้เรียก) — วาดก่อนมือ มือจึงทับกลางตัว
+        if (layer !== 'im' || !artHand) continue;
+        ctx.save(); body(ctx); const hp = ctx.getTransform().transformPoint(new DOMPoint(artHand[0], artHand[1])); ctx.restore();
+        const hq = ctx.getTransform().inverse().transformPoint(hp);
+        P.handAt = P0.handAt = [hq.x, hq.y];
+        if (o.held) { const f = ctx.filter; ctx.filter = 'none'; ctx.save(); o.held(hq.x, hq.y); ctx.restore(); ctx.filter = f; }
+        continue;
+      }
+      if (id === '@jaw') {   // ปากอ้า: ยืดครึ่งล่างของหน้า (ใต้แนวมุมปาก) ลงตามแนวตั้งฉาก — คาง/ฟันล่างเลื่อนลง ช่องปากกว้างขึ้น
+        const A = ART[P.art], jw = clamp(P.jaw || 0);
+        if (jw < 0.01 || !A?.jawPts) continue;
+        const [p0, p1] = A.jawPts, th = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), nx = -Math.sin(th), ny = Math.cos(th), ex = Math.cos(th) * 80, ey = Math.sin(th) * 80;
+        ctx.save(); body(ctx); if (xf) xf(ctx);
+        ctx.beginPath(); ctx.moveTo(p0[0] - ex, p0[1] - ey); ctx.lineTo(p1[0] + ex, p1[1] + ey); ctx.lineTo(p1[0] + ex + nx * 700, p1[1] + ey + ny * 700); ctx.lineTo(p0[0] - ex + nx * 700, p0[1] - ey + ny * 700); ctx.closePath(); ctx.clip();
+        ctx.translate(p0[0], p0[1]); ctx.rotate(th); ctx.scale(1, 1 + 1.15 * jw); ctx.rotate(-th); ctx.translate(-p0[0], -p0[1]);
+        for (const pid of ['face', 'smile-teeth']) { const pic = IMG[`art:${P.art}:${pid}`]?.[layer]; if (pic) ctx.drawImage(pic, AVB.x, AVB.y, AVB.w, AVB.h); }
+        if (o.rage && layer === 'im' && IMG[`art:${P.art}:face`]) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf(`art:${P.art}:face`), AVB.x, AVB.y, AVB.w, AVB.h); }
+        ctx.restore();
+        continue;
+      }
       const pic = id === '@sprite' ? (layer === 'im' ? spr.body : null) : IMG[id]?.[layer];
       if (!pic) continue;
       const [dx, dy] = (EXPLODE[id] || [0, 0]).map((v) => v * ex);
@@ -886,7 +1079,9 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
         g.addColorStop(0, `rgba(255,250,200,${0.9 * a})`); g.addColorStop(0.4, `rgba(255,230,60,${0.45 * a})`); g.addColorStop(1, 'rgba(255,220,40,0)');
         ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, TAU); ctx.fill(); ctx.restore();
       }
-      ctx.drawImage(pic, VB.x + dx, VB.y + dy, VB.w, VB.h);
+      const vb = IMG[id]?.vb || VB;
+      ctx.drawImage(pic, vb.x + dx, vb.y + dy, vb.w, vb.h);
+      if (o.rage && art && layer === 'im' && /:face$/.test(id)) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf(id), vb.x + dx, vb.y + dy, vb.w, vb.h); }   // หน้าโกรธของท่าภาพ
       ctx.restore();
     }
   };
@@ -902,6 +1097,7 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
   ctx.ellipse(x + 20 * k * face, groundY + 4 * k, 420 * k * (1 - air * 0.5) * P.sx, 40 * k, 0, 0, TAU);
   ctx.fill();
   ctx.restore();
+  if (artGeo) artGeo();   // ท่าภาพ: คิดจุดมือหลังรู้ตัวแปลงตัว
   drawItems('ink');   // ขอบเข้มรอบนอก (ชั้นล่างสุด)
   if (hit || P.flash) ctx.filter = `brightness(${1 + 0.9 * Math.max(hit, P.flash)})`;
   drawItems('im');
@@ -940,8 +1136,8 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, TAU); ctx.fill();
     ctx.restore();
   }
-  if (o.rage && !P.crownFly && !own) drawRage(ctx, P, body, t, st);
-  if (P.reach) drawReach(ctx, P, o, { x, groundY, k, face, shake, body, spr });
+  if (o.rage && !P.crownFly && !own) drawRage(ctx, P, body, t, st, !!art);
+  if (P.reach && !art) drawReach(ctx, P, o, { x, groundY, k, face, shake, body, spr });
   ctx.filter = 'none';
   // เครือกล้วยหลุดกระเด็น (แพ้)
   if (P.crownFly && IMG['banana-crown']) {

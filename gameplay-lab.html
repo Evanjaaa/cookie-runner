@@ -970,7 +970,8 @@
     function dropStars(B) {
       play('hopeStarDrop');
       const ys = [G - 62, G - 112];
-      for (let i = 0; i < 2; i++) B.stars.push({ x: W - 130 + i * 70, y: ys[(i + B.cycle) % 2], got: false, ft: -8 * i, seed: B.cycle * 0.7 + i });
+      // ทีละดวง (ผู้ใช้ 28 พ.ย.: ตอนสู้บอสให้ดาวร่วงน้อยลง) · สลับสูง/ต่ำทุกรอบท่า
+      B.stars.push({ x: W - 130, y: ys[B.cycle % 2], got: false, ft: 0, seed: B.cycle * 0.7 });
     }
     /** ดาวในด่านบอส: เลื่อนตามฉาก + ร่วง + เก็บ (ใช้ทั้งภูตตอไม้และบอสกล้วย) */
     function stepBossStars(B, b) {
@@ -1092,8 +1093,10 @@
     const BG = {
       reach: 0.42, linger: 0.12, back: 0.4,     // มือพุ่ง → ค้างที่ปลาย → ดึงกลับ (วิ)
       rise: 0.34, slam: 0.14, press: 0.15,      // ตะครุบ: ยกสูงเหนือน้อง → ฟาดลง → กดค้าง (สั้น: กระโดดชั้นเดียวยังมีช่อง ~0.28 วิ · สองชั้นง่ายกว่า)
-      lift: 0.25, mash: 1.5, pull: 1.6,         // โดนจับ: ยกขึ้น → กดรัว 1.5 วิ (แบบลาก 1.6 วิ) — รวมที่โดนจับไม่เกิน 2 วิ
+      lift: 0.25, mash: 1.5, pull: 2.6,         // โดนจับ: ยกขึ้น → กดรัว 1.5 วิ · แบบลาก 2.6 วิ (ผู้ใช้ 28 พ.ย.: ลากช้าลง)
+      mashK: 1.4, pullK: 1.8,                   // ต้องกดดิ้นมากขึ้น (× จำนวนกดตั้งต้น · ผู้ใช้ 28 พ.ย.) — อุ้ม × 1.4 · ลาก × 1.8
       shake: 0.45, toss: 0.32, roll: 0.5,       // ไม่หลุด: เขย่า → โยน → กลิ้งกลับที่
+      laugh: 0.9,                               // ลากเข้าปากไม่ทัน: หุบปากหัวเราะก่อนขว้างทิ้ง (วิ)
       escape: 0.5, stun: 1.7,                   // หลุด: ดีดตัวกลับที่ · บอสมึน
       rageNeed: 1.4, rageWarn: 0.7,             // บอสโกรธ: ต้องกดมากขึ้น 40% · เตือนสั้นลง 30%
       cling: 3.0,                               // ลูกสมุนเกาะนานสุดก่อนกัด (วิ)
@@ -1125,7 +1128,7 @@
       stun: [[0, 'bananaStun']], shakeHold: [[0, 'bananaShake']], toss: [[0, 'bananaToss']],
     };
     const MASH_PH = ['lift', 'mash', 'pull'];              // ช่วงที่กดรัวนับ
-    const HOLD_PH = ['lift', 'mash', 'pull', 'shake'];     // น้องอยู่ในมือบอส (ตัววาดบอสวาดน้องให้ผ่าน o.held)
+    const HOLD_PH = ['lift', 'mash', 'pull', 'laugh', 'shake'];     // น้องอยู่ในมือบอส (ตัววาดบอสวาดน้องให้ผ่าน o.held)
     const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     const banPt = (B, [ux, uy]) => [B.x + ux * BAN_S, G - uy * BAN_S];       // จุดบนตัวบอส (หน่วยบอส) → จอ
     const holdPt = (B) => [B.x - 118 * BAN_S, G - 86 * BAN_S];              // กำมือชูระดับหัวบอส ยื่นออกหน้าตัว (B5) — น้องไม่ถูกตัวบอสบัง
@@ -1305,7 +1308,9 @@
     function walkStep(B) {
       const v = B.px == null ? 0 : Math.abs(B.x - B.px);
       B.px = B.x;
-      B.walking = B.state === 'idle' && (v > 0.18 || (B.walking && v > 0.06));
+      // ทุกท่าที่ตัวกำลังเลื่อน = ขาก้าว (ผู้ใช้ 28 พ.ย.) · ยืนเฉย = ท่าเดินทั้งตัว · ท่าอื่น = ขาก้าวซ้อนบนท่า · ท่าไฟล์ทั้งตัว/ฉากพิเศษไม่ก้าว
+      const can = !['defeat', 'enter', 'tired', 'laser', 'plant'].includes(B.state) && !S.grab;
+      B.walking = can && (v > 0.18 || (B.walking && v > 0.06));
       if (!B.walking) return;
       const t0 = B.walkT || 0;
       B.walkT = t0 + (1 / 60) * clamp(v / 0.4, 0.7, 1.8);
@@ -1360,7 +1365,7 @@
       P.setSlide(false); P.y = G; P.vy = 0; P.onGround = true; P.jumps = 0;
       B.nanas = []; B.waves = [];
       if (S.cling) dropCling('fall');
-      S.grab = { ph: style === 'pull' ? 'pull' : 'lift', f: 0, taps: 0, need: mashNeed(B), style, from: (B.hand || holdPt(B)).slice(), kick: 0, cx: PX + (S.gx || 0), cat: null };
+      S.grab = { ph: style === 'pull' ? 'pull' : 'lift', f: 0, taps: 0, need: Math.round(mashNeed(B) * (style === 'pull' ? BG.pullK : BG.mashK)), style, from: (B.hand || holdPt(B)).slice(), kick: 0, cx: PX + (S.gx || 0), cat: null };
       B.grab = null;
       B.state = style === 'pull' ? 'pull' : 'hold'; B.st = 0;
       shake(5); play('bananaGrabCatch'); breakCombo(); mark('hurt');   // บอกวิธีด้วยแถบดิ้นหลุดเอง (ไม่ขึ้นป้ายซ้ำ)
@@ -1393,21 +1398,33 @@
           g.pos = pos;
           g.catX = g.cx + (m[0] - 30 - g.cx) * ease01(pos);
           B.hand = [g.catX + 6, G - 30 - pos * 8];
-          if (pos >= 1 || u >= 1.6) { play('bananaChomp'); shake(6); grabFail(B); }
+          // ถึงปาก (ดิ้นไม่ทัน · ผู้ใช้ 28 พ.ย.): หุบปากยิ้ม หัวเราะ แล้วขว้างน้องทิ้ง
+          if (pos >= 1 || u >= 1.6) { g.ph = 'laugh'; g.f = 0; B.state = 'pullLaugh'; B.st = 0; g.mouth = 1; play('bananaRoar'); note('ไม่ทันแล้ว!', 80); }
+          break;
+        }
+        case 'laugh': {                                 // หัวเราะค้างกำน้องไว้หน้าปาก → ขว้าง
+          if (T >= BG.laugh) {
+            g.ph = 'toss'; g.f = 0; g.from = (B.P && B.P.handAt ? B.P.handAt : B.hand || holdPt(B)).slice(); B.state = 'toss'; B.st = 0; B.hand = null;
+            S.inv = 0; hurt();
+            if (!S.grab) return;
+          }
           break;
         }
         case 'shake': {
-          const sh = Math.sin(g.f * 0.9), base = lerp2(g.shakeFrom, holdPt(B), Math.min(1, g.f / 8));
-          B.hand = [base[0] + sh * 14, base[1] + Math.cos(g.f * 1.8) * 6];
-          if (T >= BG.shake) {
-            g.ph = 'toss'; g.f = 0; g.from = B.hand.slice(); B.state = 'toss'; B.st = 0; B.hand = null;
+          // แวบแรก (ท่าเริ่มเขย่า แขนยื่น) มือตามจุดกำ · จากนั้นท่าชูแขนเขย่า (ภาพนักวาด) — ตัววาดเขย่าเอง ไม่ส่งจุดมือ
+          if (T < 0.22) B.hand = lerp2(g.shakeFrom, holdPt(B), Math.min(1, g.f / 8));
+          else B.hand = null;
+          if (T >= BG.shake + 0.22) {
+            g.ph = 'toss'; g.f = 0; g.from = (B.P && B.P.handAt ? B.P.handAt : holdPt(B)).slice(); B.state = 'toss'; B.st = 0; B.hand = null;
             S.inv = 0; hurt();
             if (!S.grab) return;                         // หัวใจหมด → ฉากแพ้ (lose ล้าง S.grab แล้ว)
           }
           break;
         }
-        case 'toss': {                                  // ลอยโค้งไปทางซ้าย ตีลังกา แล้วตกพื้น
-          const u = Math.min(1, T / BG.toss), x1 = PX - 70;
+        case 'toss': {                                  // ในกำมือตอนง้าง-เหวี่ยง → หลุดกลางวง ลอยโค้งไปทางซ้าย ตีลังกา แล้วตกพื้น
+          const rel = BANANA_BOSS_ACT.toss.release;
+          if (T < rel) { if (B.P && B.P.handAt) g.from = B.P.handAt.slice(); g.cat = null; break; }
+          const u = Math.min(1, (T - rel) / BG.toss), x1 = PX - 70;
           g.cat = { x: g.from[0] + (x1 - g.from[0]) * u, feet: g.from[1] + CAT_H * 0.6 + (G - g.from[1] - CAT_H * 0.6) * u - Math.sin(u * Math.PI) * 60, rot: -u * TAU * 1.2, pose: 'roll', k: 0 };
           if (u >= 1) { g.ph = 'roll'; g.f = 0; dust(x1 + S.cam, G, 8); play('land'); shake(4); }
           break;
@@ -1579,9 +1596,11 @@
         if (cfg.hit && q.rise > 0.3) hitbox(stumpBox(p, q, sx), 'rgba(255,0,0,.8)');
       }
       for (const p of B.peels) drawPeel(ctx, p.x, p.y, 1.5, p.rot, tt, p.landed ? 1 : 0.4);
-      const held = S.grab && HOLD_PH.includes(S.grab.ph);
+      const held = S.grab && (HOLD_PH.includes(S.grab.ph) || (S.grab.ph === 'toss' && S.grab.f / 60 < BANANA_BOSS_ACT.toss.release));
       B.P = drawBananaBoss(ctx, B.x, G, BAN_S, {
-        state: B.walking ? 'walk' : BAN_POSE[B.state] || B.state, st: B.walking ? B.walkT % WALK_LOOP : B.st, t: tt, gaze: -1, hitT: B.hitT, rage: B.rage && B.state !== 'defeat', noThrown: true, noStumps: true,
+        state: B.walking && B.state === 'idle' ? 'walk' : BAN_POSE[B.state] || B.state, st: B.walking && B.state === 'idle' ? B.walkT % WALK_LOOP : B.st, t: tt,
+        walk: B.walking && B.state !== 'idle' ? 1 : 0, walkT: B.walkT || 0, gaze: -1, hitT: B.hitT, rage: B.rage && B.state !== 'defeat', noThrown: true, noStumps: true,
+        mouthOpen: S.grab && S.grab.ph === 'pull' ? ease01(S.grab.pos || 0) : S.grab && S.grab.ph === 'laugh' ? 1 : undefined,
         beamAim: B.state === 'laser' ? B.aim || 0 : null, beamThin: LASER_THIN, beamLen: Math.max(1, (B.x + 80) / (265 * BAN_S)),
         reachTo: B.hand ? [(B.hand[0] - B.x) / BAN_S, (G - B.hand[1]) / BAN_S] : null,
         held: held ? drawHeldCat : null,
