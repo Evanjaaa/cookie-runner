@@ -61,16 +61,20 @@ export const BREEDS = [
   { id: 'grey', w: 20, tier: 'uncommon' },
   { id: 'snow', w: 10, tier: 'rare' },
   { id: 'siamese', w: 5, tier: 'rare' },
-  // แมวแบบใหม่ — ยังไม่ออกจากกล่อง (w 0) ได้จากปุ่มเสกในแผงทดสอบเท่านั้น (ผู้ใช้สั่ง 15 ต.ค.) · เปิดให้สุ่มได้ตั้ง w
-  { id: 'pearl', w: 0, tier: 'rare' },
-  { id: 'calico', w: 0, tier: 'rare' },
-  { id: 'konja', w: 0, tier: 'rare' },
-  { id: 'wilat', w: 0, tier: 'rare' },
-  { id: 'supha', w: 0, tier: 'rare' },
-  { id: 'korat', w: 0, tier: 'rare' },
-  { id: 'salid', w: 0, tier: 'rare' },
-  { id: 'tortie', w: 0, tier: 'rare' },
-  { id: 'cow', w: 0, tier: 'rare' },
+  // แมวแบบใหม่ (ลายเส้นใหม่ CAT2_BREEDS) — เปิดให้สุ่มออกจากกล่องแล้ว (ผู้ใช้ 30 พ.ย. · เดิม w 0 ได้แค่ปุ่มเสก)
+  //   ตัวละ w 2 (หายากกว่าวิเชียรมาศ) → รวม 12 ตัวราว 19% ของกล่อง · ตัวละ ~1.6% · ปรับรายตัวได้ที่ w
+  { id: 'pearl', w: 2, tier: 'rare' },
+  { id: 'calico', w: 2, tier: 'rare' },
+  { id: 'konja', w: 2, tier: 'rare' },
+  { id: 'wilat', w: 2, tier: 'rare' },
+  { id: 'supha', w: 2, tier: 'rare' },
+  { id: 'korat', w: 2, tier: 'rare' },
+  { id: 'salid', w: 2, tier: 'rare' },
+  { id: 'tortie', w: 2, tier: 'rare' },
+  { id: 'cow', w: 2, tier: 'rare' },
+  { id: 'manee', w: 2, tier: 'rare' },
+  { id: 'somsa', w: 2, tier: 'rare' },
+  { id: 'suea', w: 2, tier: 'rare' },
 ];
 
 /**
@@ -123,6 +127,24 @@ export const TOYS = [
   { id: 'ball', name: 'บอลกระดิ่ง', price: 2500, aff: 3 },
   { id: 'mouse', name: 'หนูของเล่น', price: 4000, aff: 4 },
 ];
+
+// ── สมุดจดการเลี้ยง (ผู้ใช้ 30 พ.ย. 2026 · GAME_PLAN.md ข้อ 13 พลังติดตัวน้อง) ──
+// จดว่าน้องถูกเลี้ยงแบบไหนกี่ครั้ง ต่อตัว (cat.log) — อนาคตใช้ถ่วงน้ำหนักสุ่มพลังติดตัวตอนสรุปแรงค์
+// ตอนนี้จดอย่างเดียว ยังไม่มีอะไรอ่าน/แสดง (ผู้เล่นไม่เห็นความต่าง)
+//   feed ป้อนอาหาร · drink น้ำ · play เล่นของเล่น · game มินิเกมด้วยกัน · bathe อาบน้ำ · sleep พาเข้านอน · pet ลูบหัว
+// นับเฉพาะครั้งที่ "มีความหมาย": ดูแลตอนน้องต้องการจริง (ต่ำกว่าเกณฑ์ ACTIONS.below) · ลูบเฉพาะครั้งที่ได้ความผูกพัน (วันละ PET_AFF_DAY)
+//   → กดรัว ๆ ตอนอิ่ม/สะอาดแล้วไม่ได้แต้ม · กลางคืน 22:00–07:00 ไม่นับ (ตามแผนแรงค์ข้อ 3)
+// ส่งต่อน้องเด็ก = บ้านใหม่สร้างตัวใหม่จากสำเนา (receiveCat) สมุดเริ่มว่าง = รีเซ็ตตามกฎ (ผู้ใช้ 30 พ.ย.)
+export const CARE_LOG_KEYS = ['feed', 'drink', 'play', 'game', 'bathe', 'sleep', 'pet'];
+const CARE_NIGHT = [22, 7];
+function noteCare(cat, kind, t = now()) {
+  const h = new Date(t + 7 * 3600e3).getUTCHours();   // เวลาไทยตายตัว (แบบเดียวกับ dayKey) ไม่ตามเขตเวลาเครื่อง
+  if (h >= CARE_NIGHT[0] || h < CARE_NIGHT[1]) return;
+  if (!cat.log || typeof cat.log !== 'object') cat.log = {};
+  cat.log[kind] = (cat.log[kind] || 0) + 1;
+}
+/** สมุดจดการเลี้ยงของน้อง (สำเนา · ทุกช่องมีค่า) */
+export const careLogOf = (cat) => Object.fromEntries(CARE_LOG_KEYS.map((k) => [k, Math.max(0, Number(cat?.log?.[k]) || 0)]));
 
 /** แตะลูบน้องได้ความผูกพันวันละไม่เกินเท่านี้ (ลูบได้ไม่จำกัด แค่ไม่นับเพิ่ม) */
 const PET_AFF_DAY = 5;
@@ -180,6 +202,7 @@ function fixCat(c) {
     state: ['room', 'wait', 'grown', 'foster'].includes(c.state) ? c.state : 'room',
     card: c.card && typeof c.card === 'object' && c.card.id ? c.card : null,
     need,
+    ...(c.log ? { log: careLogOf(c) } : {}),
   };
 }
 
@@ -312,6 +335,7 @@ export function care(id, act, extra = {}) {
 
   let exp = 0;
   if (needNow(cat, a.need, t) < a.below) {
+    noteCare(cat, act, t);
     if (cat.expDay !== today) { cat.expDay = today; cat.expToday = 0; }
     const raw = isSad(cat, t) ? Math.ceil(a.exp / 2) : a.exp;
     exp = Math.min(raw, DAY_EXP_CAP - cat.expToday);
@@ -335,6 +359,7 @@ export function cheerCat(id) {
   const cat = catById(id);
   if (!cat) return;
   cat.caredAt = now();
+  if (cat.state === 'room') noteCare(cat, 'game', cat.caredAt);
   save();
 }
 
@@ -348,6 +373,7 @@ export function petCat(id) {
   cat.petToday++;
   cat.aff++;
   cat.caredAt = now();   // ลูบแล้วหายเหงา (ดู isSad)
+  if (cat.state === 'room') noteCare(cat, 'pet', cat.caredAt);
   save();
   return 1;
 }

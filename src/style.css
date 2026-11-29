@@ -18510,9 +18510,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   background: #9AD7FF;
   container-type: inline-size;
 }
-.wb-art, .wb-chars { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.wb-chars { z-index: 1; pointer-events: none; }   /* ตัวละครอยู่หน้าแผงคอมิก/แผงแดง · ข้อความอยู่หน้าสุด */
-.wb-title, .wb-lead, .wb-week, .wb-vs, .wb-name { z-index: 2; }
+/* ภาพการ์ดจากนักออกแบบ (ผู้ใช้ 30 พ.ย. · public/Weekly.png) — สัดส่วน 2.05 เท่ากรอบ · ข้อความอยู่หน้าภาพ */
+.wb-hero { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; pointer-events: none; }
+.wb-title, .wb-lead, .wb-week, .wb-name { z-index: 2; }
 /* แผงคอมิกส้มซ้ายบน: ลายรัศมี + จุดฮาล์ฟโทน · ขอบเฉียงสีขาวแบบการ์ตูน */
 .wb-burst {
   position: absolute; left: 0; top: 0; width: 36%; height: 66%;
@@ -19283,6 +19283,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .wb-week small { font-size: max(1.3cqw, 10px); margin-top: -.3cqw; padding: .35em 1.1em .3em; -webkit-text-stroke-width: .26cqw; }
 /* รอบ 7 (ผู้ใช้ 27 พ.ย.): หัวข้อ + คำโปรยยกขึ้น เว้นระยะห่างกันขึ้น · ป้ายสัปดาห์/วันที่เล็กลงทั้งตัวอักษรและพื้นหลัง (ระยะในป้ายเป็น em จึงย่อตาม) */
 .wb-title { top: 2.5%; }
+/* เงาใต้ "Weekly Boss" (มือถือ 30 พ.ย.): Safari วาด text-shadow แยกให้ทั้งเส้นขอบและเนื้ออักษร พอการ์ดวาดใหม่ (เข้าหน้า/กดการ์ด) เงาโผล่ซ้อนเป็นรอยใต้ตัวอักษร
+   → ใช้ drop-shadow ของทั้งก้อนตัวอักษรแทน (หน้าตาเดียวกัน: เลื่อนลง .4cqw สีน้ำตาลเข้ม ไม่ฟุ้ง) */
+.wb-title { text-shadow: none; filter: drop-shadow(0 .4cqw 0 #6B3F10); }
 .wb-lead { top: 24%; }
 .wb-week { right: 2%; top: 2.6%; }
 .wb-week b { font-size: 2.25cqw; -webkit-text-stroke-width: .4cqw; }
@@ -19546,8 +19549,8 @@ button.wkl-card:active { filter: brightness(.93); }
 }
 /* การ์ดบอสใหญ่: อุ้งเท้าอยู่กลางระหว่างน้องกับบอส · ตัวละคร + VS ซ่อนจนครบ แล้วค่อย ๆ โผล่พร้อมกัน */
 .wb-frame > .art-wait::after { width: clamp(48px, 9.5%, 110px); top: 56%; }
-.wb-frame :is(.wb-chars, .wb-vs) { transition: opacity .35s ease; }
-.wb-frame.art-loading :is(.wb-chars, .wb-vs) { opacity: 0; }
+.wb-frame .wb-hero { transition: opacity .35s ease; }
+.wb-frame.art-loading .wb-hero { opacity: 0; }
 /* กล่องสัปดาห์ข้าง ๆ: อุ้งเท้าฝั่งขวาตรงที่บอสยืน (ฝั่งซ้ายบนเป็นชื่อบอส) */
 .wkl-frame > .art-wait::after { width: max(22px, 34cqh); left: 68%; top: 56%; }
 .ar-art > .art-wait::after { width: max(26px, 30cqh); left: 68%; top: 54%; }

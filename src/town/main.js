@@ -24,8 +24,9 @@ import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from './bridge.js';
 import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoat, drawBoatFront, boatSeat, mooredX, pierDir, ferryHead, setBoatLit, BOAT_Y as RIVER_BOAT_Y } from './play.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
-import { createRunAnim, stepRunAnim, drawCat2Run, RUN_K, RUN_TURN } from '../render/cat2-run.js';
-import { drawCat2, drawTrail, CAT2_UNIT } from '../render/cat2.js';
+import { createRunAnim, stepRunAnim, drawCat2Run, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
+MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
+import { drawCat2, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin } from '../render/cat2.js';
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
 import { grownCats } from '../cats.js';
@@ -71,6 +72,9 @@ const $ = (id) => document.getElementById(id);
 
 const WALK = 2.6;            // หน่วยโลกต่อเฟรม (60fps)
 const RUN = 5.6;             // ตอนวิ่ง (ปุ่มวิ่ง / Shift)
+// แรงเฉื่อยตอนเดินเล่น (หน่วยโลก/เฟรม²): acc เร่ง · dec ชะลอเมื่อปล่อย · turn เบรกตอนกลับทิศ · air = ในอากาศบังคับได้น้อยลง
+const MOVE = { acc: 0.26, dec: 0.3, turn: 0.55, air: 0.55 };
+let velWD = null;
 const NEAR = 46;             // ยืนห่างประตูไม่เกินเท่านี้ = ใช้งานได้
 const SC = CAT_LOOK * RUN_K; // ขนาดตัวน้องเท่าตอนวิ่งในเกม
 
@@ -83,6 +87,7 @@ function startX() {
 }
 const cat = {
   x: startX(), dir: 1, moving: false, target: null, pending: null, sit: null,
+  vx: 0,                     // ความเร็วแนวนอน (แรงเฉื่อย)
   y: GY,                     // ระดับเท้า (หน่วยโลก) — บนถนน = GY · บนสะพาน/ของ = สูงขึ้น (น้อยกว่า)
   on: null,                  // ผิวที่ยืนอยู่ (SURFACES) · null = ถนน/พื้นสะพาน
   drop: null,                // ผิวที่กำลังลงผ่าน (ไม่ลงจอดบนผิวนี้จนกว่าจะพ้น)
@@ -235,7 +240,8 @@ function townBase() {
   return baseMemo.v;
 }
 function townSkin() {
-  const base = townBase();
+  // น้องส้มเดิม+สไตล์โมจิ ในเมือง/ปราสาท/บ้านของฉัน (ผู้ใช้ 30 พ.ย.) — ชั้นรายละเอียดโมจิบนตัววาดเดิม ทุกท่า · ตัวอื่น/ใส่สีเอง mojiSkin ไม่เปลี่ยน
+  const base = MOJI_STYLE.town ? mojiSkin(townBase()) : townBase();
   if (!tryOutfit) return base;
   if (skinMemo.base !== base || skinMemo.o !== tryOutfit) skinMemo = { base, o: tryOutfit, v: { ...base, outfit: tryOutfit } };
   return skinMemo.v;
@@ -385,7 +391,7 @@ const U = 0.104 * SC;   // หน่วยไฟล์ออกแบบน้�
 function beginAct(kind, p) {
   if (act) return;
   stopEmote(true);
-  cat.sit = null; cat.target = null; cat.pending = null; mark = null;
+  cat.sit = null; cat.target = null; cat.pending = null; mark = null; cat.vx = 0;
   cat.x = p.door; cat.still = 400; cat.face = 0;
   act = startAct(kind, kind === 'snack' ? randomSnack() : null);
   if (kind === 'tea') toast('จิบชานมอุ่น ๆ หอมกรุ่น ฟินจังเหมียว~');
@@ -510,7 +516,7 @@ function warp(to, x = null, msg = null) {
   warping = true;
   toggleEmotes(false);
   stopEmote(true);
-  cat.sit = null; cat.target = null; cat.pending = null; mark = null; act = null;
+  cat.sit = null; cat.target = null; cat.pending = null; mark = null; cat.vx = 0; act = null;
   keys.left = keys.right = false;
   joyReset();
   sfx('warp');
@@ -546,7 +552,7 @@ function startPhoto(p) {
   photo = { p, phase: 'pose', t: 0, pose: emoteId(), wait: 0 };
   paused = true;
   toggleEmotes(false);
-  cat.sit = null; cat.target = null; cat.pending = null; mark = null;
+  cat.sit = null; cat.target = null; cat.pending = null; mark = null; cat.vx = 0;
   keys.left = keys.right = false;
   joyReset();
   cat.x = p.door; cat.dir = 1;
@@ -1125,7 +1131,7 @@ function startRide(from, route) {
   paused = true;
   toggleEmotes(false);
   stopEmote(true);
-  cat.sit = null; cat.target = null; cat.pending = null; mark = null;
+  cat.sit = null; cat.target = null; cat.pending = null; mark = null; cat.vx = 0;
   keys.left = keys.right = false;
   joyReset();
   cat.dir = dir;
@@ -1268,26 +1274,48 @@ function update(dt) {
     else if (joyDir) dir = joyDir;
   }
   const sp = running ? RUN : WALK;
+  // ── เคลื่อนที่แบบมีแรงเฉื่อย (ผู้ใช้ 30 พ.ย. "แมพเดินเล่นให้การเคลื่อนไหวสมูท อิสระต่างจากโหมดวิ่ง") ──
+  //   ความเร็ว cat.vx ค่อย ๆ เร่งถึงความเร็วเดิน/วิ่ง · ปล่อยปุ่ม = ไถลชะลอหยุด · กลับทิศ = เบรกแรงกว่าแล้วออกตัวใหม่
+  //   แตะให้เดินไปที่หมาย = ชะลอเข้าหาที่หมายเอง ไม่หยุดกึก · ขาก้าวช้า/เร็วตามความเร็วจริง (ไม่ใช่ตามปุ่ม)
+  if (WD !== velWD || cat.sit || paused) { cat.vx = paused ? cat.vx * 0.8 : 0; velWD = WD; }
   if (dir) { cat.target = null; cat.pending = null; mark = null; }
-  else if (cat.target != null) {
+  let want = dir * sp;
+  if (!dir && cat.target != null) {
     const d = cat.target - cat.x;
-    if (Math.abs(d) <= sp * dt) {
+    if (Math.abs(d) <= 1.2 && Math.abs(cat.vx) < 1.2) {
       cat.x = cat.target;
       cat.target = null;
       mark = null;
-    } else dir = Math.sign(d);
+      cat.vx = 0;
+      want = 0;
+    } else {
+      want = Math.sign(d) * Math.min(sp, Math.sqrt(2 * MOVE.dec * Math.abs(d)) + 0.4);
+      dir = Math.sign(d);
+    }
   }
   // ถึงที่หมายแล้วค่อยใช้งาน — ยังลอยอยู่ (แตะที่นั่งระหว่างกระโดด) = รอจนเท้าแตะพื้นก่อน ไม่นั่งกลางอากาศ (ผู้ใช้ 15 พ.ย. 2026)
-  if (!dir && cat.target == null && cat.pending && cat.P.onGround) { const p = cat.pending; cat.pending = null; use(p); }
+  if (!dir && cat.target == null && cat.pending && cat.P.onGround) { const p = cat.pending; cat.pending = null; cat.vx = 0; use(p); }
+  {
+    const turning = cat.vx && want && Math.sign(want) !== Math.sign(cat.vx);
+    const a = (turning ? MOVE.turn : Math.abs(want) > Math.abs(cat.vx) ? MOVE.acc * (running ? 1.25 : 1) : MOVE.dec) * (cat.P.onGround ? 1 : MOVE.air);
+    const dv = want - cat.vx;
+    cat.vx += Math.max(-a * dt, Math.min(a * dt, dv));
+    if (!want && Math.abs(cat.vx) < 0.12) cat.vx = 0;
+  }
   if (dir) {
     cat.sit = null;
     stopEmote(true);   // เดิน = เลิกทำท่า
     cat.dir = dir;
-    cat.x = Math.max(40, Math.min(WD.w - 40, cat.x + dir * sp * dt));
-    // จังหวะก้าวตามความเร็ว — วิ่งก้าวถี่ขึ้น (ท่าวิ่งสี่จังหวะของเกม)
-    cat.P.runPhase += 0.408 * (sp / 6.8) * (sp === RUN ? 1.05 : 1.25) * dt;
   }
-  cat.moving = !!dir;
+  if (cat.vx) {
+    const nx = Math.max(40, Math.min(WD.w - 40, cat.x + cat.vx * dt));
+    if (nx !== cat.x + cat.vx * dt) cat.vx = 0;   // ชนขอบโลก = หยุด
+    cat.x = nx;
+    // จังหวะก้าวตามความเร็วจริง — ช้า (เดิน) ก้าวยาวช้า · เร็ว (วิ่ง) ก้าวถี่ขึ้น (ท่าวิ่งสี่จังหวะของเกม)
+    const v = Math.abs(cat.vx), runK = Math.max(0, Math.min(1, (v - WALK) / (RUN - WALK)));
+    cat.P.runPhase += 0.408 * (v / 6.8) * (1.25 - 0.2 * runK) * dt;
+  }
+  cat.moving = Math.abs(cat.vx) > 0.3 || !!dir;
   if (act && (dir || WD !== LOUNGE)) act = null;
   if (act && !stepAct(act, dt, { sfx, at: actAt })) act = null;
   // นอนในเต็นท์: zzz ลอยจากหัวทุก ~1.2 วิ
@@ -1896,6 +1924,10 @@ function dentSeat(c, foot, d) {
 }
 // ประกาย/ของโปรยจากชุด S ไหลออกแล้วไหลเลย (ผู้ใช้ 15 พ.ย.): ตอนตัวน้องยุบ-เด้งบนเบาะ เม็ดไม่ยุบ-เด้งตาม — วาดด้วยกรอบก่อนยุบ (trailM)
 let trailM = null;
+/** กลับภาพตามทิศที่หัน — หันกลับพลิกทันที (ผู้ใช้ 30 พ.ย. เอาท่าบีบตัวแคบตอนพลิกตัวออก) */
+function faceFlip(c, x) {
+  if (cat.dir < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
+}
 function paintTrail(c, r, x) {
   if (!r || !(r.parts || r.ribbon)) return;
   c.save();
@@ -1949,7 +1981,7 @@ function drawCatBody(c) {
     const r = stepRunAnim(cat.A, P, { catId: skin.id, dt: 1, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !cat.moving });
     trailWorld(cat.A, r, cat.dir < 0 ? -1 : 1);
     c.save();
-    if (cat.dir < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }   // หันซ้าย = กลับภาพท่าวิ่ง (ท่าวิ่งวาดหันขวา)
+    faceFlip(c, x);   // หันซ้าย = กลับภาพท่าวิ่ง (ท่าวิ่งวาดหันขวา)
     // ประกาย/ของโปรยจากชุดระดับ S (TRAIL) — ค้างอยู่ในฉาก (trailWorld) น้องเดิน/กระโดดผ่านไป เม็ดไม่ตาม
     paintTrail(c, r, x);
     drawCat2Run(c, x, cat.y, SC, skin, tick, { ...r, parts: null, ribbon: null }, heldOpt());
@@ -1988,7 +2020,7 @@ function drawCatBody(c) {
     // ท่ายืนวาดหันขวา หางอยู่ซ้าย — หันซ้าย = กลับภาพทั้งตัว หางจึงอยู่ฝั่งตรงข้ามหน้าเสมอ (ผู้ใช้ 28 ต.ค.)
     // (เดิมใช้ turn ติดลบ หน้าหันซ้ายแต่หางค้างฝั่งซ้าย) · ท่าทางก็กลับภาพตาม ไม่สลับฝั่งหางตอนเริ่มท่า
     c.save();
-    if (cat.dir < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
+    faceFlip(c, x);
     paintTrail(c, trail, x);
     // noHang = ไม่มีของประกอบฉากห้อยด้านหลัง (พวงมาลัยยาวของชุดสไบไทย) — ค่าสูงไว้ให้ยังเกิน 0.5 ตอนท่าค่อย ๆ คลาย (คูณ k)
     if (act && !cat.sit) {

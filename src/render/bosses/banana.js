@@ -194,7 +194,7 @@ function parseXf(str) {
 function pxBox(im, from = null, V = VB) {
   const R = 4, w = Math.ceil(V.w / R), h = Math.ceil(V.h / R);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0, w, h);
+  const c = cv.getContext('2d', { willReadFrequently: true }); blit(c, im, 0, 0, w, h);
   const d = c.getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1, far = null, fd = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) {
@@ -238,7 +238,7 @@ export function loadBananaBoss() {
       jobs.push(new Promise((ok) => {
         for (const g of top) g.setAttribute('display', g.id === id ? 'inline' : 'none');
         const im = new Image();
-        im.onload = () => { const pic = CUT[id] ? cutOf(im, CUT[id]) : im; const key = SHIFT[pose] ? pose + ':' + id : id; IMG[key] = { im: pic, ink: NOINK.has(key) ? null : inkOf(pic) }; ok(); };
+        im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(CUT[id] ? cutOf(im, CUT[id]) : im); const key = SHIFT[pose] ? pose + ':' + id : id; IMG[key] = { im: pic, ink: NOINK.has(key) ? null : inkOf(pic) }; ok(); };
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
@@ -251,7 +251,7 @@ export function loadBananaBoss() {
           const xml = new XMLSerializer().serializeToString(doc);
           kids.forEach((k) => k.removeAttribute('display'));
           const im = new Image();
-          im.onload = () => { IMG[`${pose}:${id}#${i}`] = { im, ink: NOINK.has(pose + ':' + id) ? null : inkOf(im) }; ok(); };
+          im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG[`${pose}:${id}#${i}`] = { im: pic, ink: NOINK.has(pose + ':' + id) ? null : inkOf(pic) }; ok(); };
           im.onerror = () => ok();
           im.src = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
         })));
@@ -306,7 +306,7 @@ export function loadBananaBoss() {
       jobs.push(new Promise((ok) => {
         for (const g of top) g.setAttribute('display', g.id === id ? 'inline' : 'none');
         const im = new Image();
-        im.onload = () => { IMG[`art:${key}:${id}`] = { im, ink: ART_NOINK.has(id) ? null : inkOf(im), vb: AVB }; ok(); };
+        im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG[`art:${key}:${id}`] = { im: pic, ink: ART_NOINK.has(id) ? null : inkOf(pic), vb: AVB }; ok(); };
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
@@ -341,7 +341,7 @@ export function loadBananaBoss() {
       root.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); root.setAttribute('width', VB.w * RES); root.setAttribute('height', VB.h * RES);
       jobs.push(new Promise((ok) => {
         const im = new Image();
-        im.onload = () => { IMG['head:' + key] = { im, ink: inkOf(im) }; ok(); };
+        im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG['head:' + key] = { im: pic, ink: inkOf(pic) }; ok(); };
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
@@ -421,7 +421,7 @@ function bboxCenter(im) {
   const R = 4, w = Math.ceil(VB.w / R), h = Math.ceil(VB.h / R);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext('2d', { willReadFrequently: true });
-  c.drawImage(im, 0, 0, w, h);
+  blit(c, im, 0, 0, w, h);
   const d = c.getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -447,17 +447,56 @@ function cutOf(im, polys) {
 }
 /** ขอบเข้มของชิ้น: ทาเงาชิ้นสีเส้น แล้วขยายออกรอบตัว ~3.5 พิกเซลไฟล์ (ผู้ใช้ 27 พ.ย.: ลดจาก 6 — ขอบนอกหนาเท่าเส้นในตัวแบบไฟล์ต้นฉบับ) */
 function inkOf(im) {
-  const W = VB.w * RES, H = VB.h * RES;
-  const tint = document.createElement('canvas'); tint.width = W; tint.height = H;
+  // ภาพชิ้นถูกตัดเหลือเฉพาะเนื้อภาพแล้ว (trim) → ขอบเข้มทำในกรอบชิ้น + ระยะขยาย ไม่ใช่เต็มหน้ากระดาษ
+  //   ความละเอียดขอบเท่าเดิม = ขนาดกระดาษ VB (ภาพท่าจับกรอบ AVB ใหญ่กว่า จึงย่อลงเท่าเดิม)
+  const f = im._f || [0, 0, 1, 1], fullW = Math.round(im.width / f[2]), fullH = Math.round(im.height / f[3]);
+  const W = VB.w * RES, H = VB.h * RES, sx = W / fullW, sy = H / fullH;
+  const R = 3.5 * RES, pad = Math.ceil(R) + 2;
+  const x0 = f[0] * W - pad, y0 = f[1] * H - pad;
+  const cw = Math.ceil(f[2] * W + 2 * pad), ch = Math.ceil(f[3] * H + 2 * pad);
+  const tint = document.createElement('canvas'); tint.width = cw; tint.height = ch;
   const t = tint.getContext('2d');
-  t.drawImage(im, 0, 0, W, H);
-  t.globalCompositeOperation = 'source-in'; t.fillStyle = INK; t.fillRect(0, 0, W, H);
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  t.drawImage(im, f[0] * W - x0, f[1] * H - y0, im.width * sx, im.height * sy);
+  t.globalCompositeOperation = 'source-in'; t.fillStyle = INK; t.fillRect(0, 0, cw, ch);
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const c = cv.getContext('2d');
-  const R = 3.5 * RES;
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; c.drawImage(tint, Math.cos(a) * R, Math.sin(a) * R); }
   c.drawImage(tint, 0, 0);
+  tint.width = tint.height = 0;
+  cv._f = [x0 / W, y0 / H, cw / W, ch / H];
   return cv;
+}
+/**
+ * ตัดภาพชิ้น (ขนาดเต็มหน้ากระดาษ) ให้เหลือเฉพาะกรอบเนื้อภาพ + ขอบใส (มือถือ 30 พ.ย.: ชิ้นละ 1680×1000 หลายร้อยชิ้น
+ * กินหน่วยความจำหลาย GB → แท็บมือถือถูกปิดแล้วโหลดหน้าใหม่ตอนเข้าหน้าเลือกโหมด)
+ * คืนผ้าใบที่ติด _f = [x, y, w, h] สัดส่วนของกรอบเต็ม — วาดด้วย blit() ให้ตำแหน่งเหมือนภาพเต็มทุกพิกเซล
+ */
+function trim(im) {
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  if (!W || !H) return im;
+  const S = 4, w = Math.ceil(W / S), h = Math.ceil(H / S);
+  const sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+  const s = sc.getContext('2d', { willReadFrequently: true });
+  s.drawImage(im, 0, 0, w, h);
+  const d = s.getImageData(0, 0, w, h).data;
+  sc.width = sc.height = 0;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { const e = document.createElement('canvas'); e.width = e.height = 1; e._f = [0, 0, 1 / W, 1 / H]; return e; }
+  const P = S + 4;   // ขอบใสรอบภาพ (กรอบสแกนหยาบ ×4 + ระยะกรองภาพตอนย่อ/ขยาย)
+  const X0 = Math.max(0, x0 * S - P), Y0 = Math.max(0, y0 * S - P), X1 = Math.min(W, (x1 + 1) * S + P), Y1 = Math.min(H, (y1 + 1) * S + P);
+  const cv = document.createElement('canvas'); cv.width = X1 - X0; cv.height = Y1 - Y0;
+  cv.getContext('2d').drawImage(im, X0, Y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  if (im instanceof HTMLCanvasElement) im.width = im.height = 0;
+  cv._f = [X0 / W, Y0 / H, cv.width / W, cv.height / H];
+  return cv;
+}
+/** วาดภาพชิ้นลงกรอบเต็ม (x, y, w, h) — ภาพที่ตัดแล้ว (มี _f) วาดเฉพาะกรอบเนื้อภาพในตำแหน่งเดิม */
+function blit(ctx, im, x, y, w, h) {
+  const f = im._f;
+  if (f && h !== undefined) ctx.drawImage(im, x + f[0] * w, y + f[1] * h, f[2] * w, f[3] * h);
+  else if (h !== undefined) ctx.drawImage(im, x, y, w, h);
+  else ctx.drawImage(im, x, y);
 }
 
 const TAU = Math.PI * 2;
@@ -924,8 +963,8 @@ function drawReach(ctx, P, o, R) {
   ctx.save(); frame(ctx);
   const hs = P.reach.hand === 'fist' ? 0.95 : 1.05;
   ctx.translate(hx, hy); ctx.rotate(a); ctx.scale(hs, hs); ctx.translate(-c[0], -c[1]);
-  if (!own) ctx.drawImage(pic.ink, VB.x, VB.y, VB.w, VB.h);
-  ctx.drawImage(own ? own.im : pic.im, VB.x, VB.y, VB.w, VB.h);
+  if (!own) blit(ctx, pic.ink, VB.x, VB.y, VB.w, VB.h);
+  blit(ctx, own ? own.im : pic.im, VB.x, VB.y, VB.w, VB.h);
   ctx.restore();
 }
 const st0 = (o) => o.t || 0;
@@ -938,13 +977,14 @@ function rageOf(id) {
   const im = IMG[id].im, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
   const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
   c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(232,40,40,.32)'; c.fillRect(0, 0, cv.width, cv.height);
+  cv._f = im._f;
   return (RAGE_OF[id] = cv);
 }
 function drawRage(ctx, P, body, t, st, artFace = false) {
   const own = slotFrame(BANANA_RAGE_SLOT, st, true);
   const faceXf = (c) => { c.translate(0, P.faceY); about(c, PIV.face, 0, P.faceK, P.faceK); };
   ctx.save(); body(ctx); faceXf(ctx);
-  if (own) ctx.drawImage(own.body, VB.x, VB.y, VB.w, VB.h);
+  if (own) blit(ctx, own.body, VB.x, VB.y, VB.w, VB.h);
   else if (artFace) {   // ท่าภาพ: หน้าย้อมแดงไปแล้วตอนวาดชิ้นหน้า — เหลือรอยเส้นเลือดปูด
     ctx.translate(420, 600); const pk = 1 + 0.12 * Math.abs(Math.sin(t * 5)); ctx.scale(pk, pk);
     ctx.strokeStyle = '#E8283C'; ctx.lineWidth = 11; ctx.lineCap = 'round';
@@ -953,23 +993,23 @@ function drawRage(ctx, P, body, t, st, artFace = false) {
     if (!RAGE_FACE) {
       RAGE_FACE = document.createElement('canvas'); RAGE_FACE.width = VB.w * RES; RAGE_FACE.height = VB.h * RES;
       const c = RAGE_FACE.getContext('2d');
-      c.drawImage(IMG.face.im, 0, 0, RAGE_FACE.width, RAGE_FACE.height);
+      blit(c, IMG.face.im, 0, 0, RAGE_FACE.width, RAGE_FACE.height);
       c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(232,40,40,.32)'; c.fillRect(0, 0, RAGE_FACE.width, RAGE_FACE.height);
     }
     const SF = IMG['art:shake0:face'], EY = IMG['art:shake0:glowing-eyes'];
     if (SF) {   // หน้าโกรธ = หน้ายิ้มลืมตาอ้าปาก (ฟันแหลม ตาวาว · จากไฟล์ท่าเริ่มเขย่า) ย้อมแดง (ผู้ใช้ 28 พ.ย.)
-      ctx.drawImage(SF.ink, AVB.x, AVB.y, AVB.w, AVB.h); ctx.drawImage(SF.im, AVB.x, AVB.y, AVB.w, AVB.h);
-      ctx.save(); ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf('art:shake0:face'), AVB.x, AVB.y, AVB.w, AVB.h); ctx.restore();
-      if (EY) ctx.drawImage(EY.im, AVB.x, AVB.y, AVB.w, AVB.h);
+      blit(ctx, SF.ink, AVB.x, AVB.y, AVB.w, AVB.h); blit(ctx, SF.im, AVB.x, AVB.y, AVB.w, AVB.h);
+      ctx.save(); ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); blit(ctx, rageOf('art:shake0:face'), AVB.x, AVB.y, AVB.w, AVB.h); ctx.restore();
+      if (EY) blit(ctx, EY.im, AVB.x, AVB.y, AVB.w, AVB.h);
     } else {
       ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6);
-      ctx.drawImage(RAGE_FACE, VB.x, VB.y, VB.w, VB.h);
+      blit(ctx, RAGE_FACE, VB.x, VB.y, VB.w, VB.h);
     }
     // หัวปลีสีม่วงอยู่หน้าหน้าเสมอ — หน้าแดงวางทับทั้งหน้าแล้วกลบหัวปลี → วาดหัวปลีซ้ำทับ (ผู้ใช้ 28 พ.ย.)
     if (IMG.horn) {
       ctx.restore(); ctx.save(); body(ctx);
       ctx.translate(0, P.faceY); about(ctx, PIV.horn, P.horn);
-      ctx.drawImage(IMG.horn.ink, VB.x, VB.y, VB.w, VB.h); ctx.drawImage(IMG.horn.im, VB.x, VB.y, VB.w, VB.h);
+      blit(ctx, IMG.horn.ink, VB.x, VB.y, VB.w, VB.h); blit(ctx, IMG.horn.im, VB.x, VB.y, VB.w, VB.h);
       ctx.restore(); ctx.save(); body(ctx); faceXf(ctx);
     }
     // รอยเส้นเลือดปูด (สี่แฉกโค้ง) ข้างหัว
@@ -986,8 +1026,8 @@ export function drawBananaThrown(ctx, x, y, s, rot = 0) {
   if (!im) return;
   const c = centerOf('thrown-banana'), k = s / UNIT;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k); ctx.translate(-c[0], -c[1]);
-  ctx.drawImage(im.ink, VB.x, VB.y, VB.w, VB.h);
-  ctx.drawImage(im.im, VB.x, VB.y, VB.w, VB.h);
+  blit(ctx, im.ink, VB.x, VB.y, VB.w, VB.h);
+  blit(ctx, im.im, VB.x, VB.y, VB.w, VB.h);
   ctx.restore();
 }
 
@@ -1190,8 +1230,8 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
         ctx.save(); body(ctx); if (xf) xf(ctx);
         ctx.beginPath(); ctx.moveTo(p0[0] - ex, p0[1] - ey); ctx.lineTo(p1[0] + ex, p1[1] + ey); ctx.lineTo(p1[0] + ex + nx * 700, p1[1] + ey + ny * 700); ctx.lineTo(p0[0] - ex + nx * 700, p0[1] - ey + ny * 700); ctx.closePath(); ctx.clip();
         ctx.translate(p0[0], p0[1]); ctx.rotate(th); ctx.scale(1, 1 + 1.15 * jw); ctx.rotate(-th); ctx.translate(-p0[0], -p0[1]);
-        for (const pid of ['face', 'smile-teeth']) { const pic = IMG[`art:${P.art}:${pid}`]?.[layer]; if (pic) ctx.drawImage(pic, AVB.x, AVB.y, AVB.w, AVB.h); }
-        if (o.rage && layer === 'im' && IMG[`art:${P.art}:face`]) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf(`art:${P.art}:face`), AVB.x, AVB.y, AVB.w, AVB.h); }
+        for (const pid of ['face', 'smile-teeth']) { const pic = IMG[`art:${P.art}:${pid}`]?.[layer]; if (pic) blit(ctx, pic, AVB.x, AVB.y, AVB.w, AVB.h); }
+        if (o.rage && layer === 'im' && IMG[`art:${P.art}:face`]) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); blit(ctx, rageOf(`art:${P.art}:face`), AVB.x, AVB.y, AVB.w, AVB.h); }
         ctx.restore();
         continue;
       }
@@ -1210,9 +1250,9 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
         ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, TAU); ctx.fill(); ctx.restore();
       }
       const vb = IMG[id]?.vb || VB;
-      ctx.drawImage(pic, vb.x + dx, vb.y + dy, vb.w, vb.h);
+      blit(ctx, pic, vb.x + dx, vb.y + dy, vb.w, vb.h);
       if (layer === 'im' && id === headId && HEADS[P.head].stars) for (const [ex, ey, er] of HEADS[P.head].eyesAt) starEye(ctx, ex, ey, er, t);   // ตาดาว
-      if (o.rage && art && layer === 'im' && /:face$/.test(id)) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf(id), vb.x + dx, vb.y + dy, vb.w, vb.h); }   // หน้าโกรธของท่าภาพ
+      if (o.rage && art && layer === 'im' && /:face$/.test(id)) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); blit(ctx, rageOf(id), vb.x + dx, vb.y + dy, vb.w, vb.h); }   // หน้าโกรธของท่าภาพ
       ctx.restore();
     }
   };
@@ -1248,13 +1288,13 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
       if (o.beamAim != null) {   // หน้าเกม: แนวกลางลำแสงผ่านกลางลูกแสง · o.beamLen = ยาวขึ้นให้ถึงขอบจอ
         ctx.translate(BEAM_TIP[0] - L.beamGo * 0.4555, ORB_C[1]); ctx.scale(L.beam * (o.beamLen ?? 1), L.beamY * (o.beamThin ?? 1)); ctx.translate(-BEAM_TIP[0], -B.cy);
       } else { ctx.translate(BEAM_TIP[0] - L.beamGo * 0.4555, BEAM_TIP[1]); ctx.scale(L.beam, L.beamY); ctx.translate(-BEAM_TIP[0], -BEAM_TIP[1]); }
-      ctx.drawImage(B.cv, B.box[0], B.box[1], B.box[2], B.box[3]);
+      blit(ctx, B.cv, B.box[0], B.box[1], B.box[2], B.box[3]);
       ctx.restore();
     }
     const O = IMG['laser3:laser-orb'];
     if (O && L.orb > 0.01) {
       ctx.save(); ctx.translate(ORB_C[0], ORB_C[1]); ctx.scale(L.orb, L.orb); ctx.translate(-ORB_C[0], -ORB_C[1]);
-      ctx.drawImage(O.cv, O.box[0], O.box[1], O.box[2], O.box[3]);
+      blit(ctx, O.cv, O.box[0], O.box[1], O.box[2], O.box[3]);
       ctx.restore();
     }
     ctx.restore();
@@ -1275,8 +1315,8 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
     ctx.save(); body(ctx);
     ctx.globalAlpha *= P.crownFly.a;
     ctx.translate(P.crownFly.x, P.crownFly.y); about(ctx, PIV.crownBase, P.crownFly.rot);
-    ctx.drawImage(IMG['banana-crown'].ink, VB.x, VB.y, VB.w, VB.h);
-    ctx.drawImage(IMG['banana-crown'].im, VB.x, VB.y, VB.w, VB.h);
+    blit(ctx, IMG['banana-crown'].ink, VB.x, VB.y, VB.w, VB.h);
+    blit(ctx, IMG['banana-crown'].im, VB.x, VB.y, VB.w, VB.h);
     ctx.restore();
   }
   // กล้วยที่ปา
@@ -1285,8 +1325,8 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
     ctx.globalAlpha *= P.banana.a;
     const [bx, by] = PIV.banana;
     ctx.translate(P.banana.x - bx, P.banana.y - by); about(ctx, PIV.banana, P.banana.rot);
-    ctx.drawImage(IMG['thrown-banana'].ink, VB.x, VB.y, VB.w, VB.h);
-    ctx.drawImage(IMG['thrown-banana'].im, VB.x, VB.y, VB.w, VB.h);
+    blit(ctx, IMG['thrown-banana'].ink, VB.x, VB.y, VB.w, VB.h);
+    blit(ctx, IMG['thrown-banana'].im, VB.x, VB.y, VB.w, VB.h);
     ctx.restore();
   }
   // ฝุ่นตอนลงพื้น + คลื่นพื้น

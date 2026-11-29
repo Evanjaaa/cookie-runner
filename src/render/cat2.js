@@ -33,12 +33,13 @@ export const CAT2 = { home: true, stash: true, ui: true, run: true };
  * game = เปิดในเกมทุกที่ (ยังปิด — ทดลองใน cat-lab ก่อน ด้วย skin.moji = true) · skin.moji = false บังคับปิดรายตัว
  * home = น้องส้มบนหน้าแรก (ผู้ใช้สั่งลองในเกมจริง 22 พ.ย.: "เริ่มใช้น้องส้ม เดิม+สไตล์โมจิ" ที่หน้าแรกก่อน) — ปิด (false) = หน้าแรกกลับเป็นแบบเดิม
  * ui = การ์ด/ป้าย/รูปหน้า/คลังน้อง/หน้ารายละเอียดน้อง (ผู้ใช้สั่ง 22 พ.ย. "เริ่มเปลี่ยนหน้าพวกป้าย และในคลัง") — ผ่าน drawCatAuto · drawCatFaceAuto · คลัง (main.js drawStashCat) · od-stage
- *   ยังไม่เปิด: ตอนวิ่งในด่าน (cat2-run) · เมือง · บ้านของฉัน
+ *   ตอนวิ่งในด่าน = ภาพวิ่ง/กระโดดของโมจิ (cat2-run · ไม่ใส่ชุด) · เมือง/บ้านของฉัน = MOJI_STYLE.town (30 พ.ย.)
  * face = ชุดหน้าตามอารมณ์จากไฟล์ cat-orange-emotion (ผู้ใช้ 24 พ.ย. — ตา 7 แบบ ปาก 6 แบบ ของโมจิ) ทุกที่ที่เปิดสไตล์โมจิ
  *   ยังปิด — ลองใน cat-lab ก่อน ด้วย skin.mojiFace = true · ดู mojiEmo / emoEyeKind / hooks.mouth
  */
 // face เปิดแล้ว (ผู้ใช้ 24 พ.ย.: "ปากดั้งเดิมแบบเก่าไม่เอาแล้ว ต้องเป็นลายเส้นคุณโมจิ") — น้องส้มสไตล์โมจิ (หน้าแรก การ์ด คลัง) ใช้ชุดหน้าโมจิเสมอ
-export const MOJI_STYLE = { game: false, home: true, ui: true, face: true };
+// town = น้องตัวหลักในเมือง/ปราสาท/บ้านของฉัน (ผู้ใช้ 30 พ.ย. "ยืนนิ่งในแมพอื่นใช้ไฟล์เดิมบวกโมจิ") — town/main.js townSkin
+export const MOJI_STYLE = { game: false, home: true, ui: true, face: true, town: true };
 const MOJI_SKINS = new WeakMap();
 // ── หน้าประจำตัวที่ผู้เล่นแต่งเอง (ผู้ใช้ 24 พ.ย. · หน้าคลังน้อง → แต่งหน้า · src/cat-face.js เก็บ/ตั้งค่า) ──
 // { [id แมว]: { eye, mouth, eyeColor, cheekColor, noseColor } } — ติดไปกับสกินผ่าน mojiSkin ทุกที่ที่เปิดสไตล์โมจิ
@@ -23821,7 +23822,7 @@ function mix(a, b, k) {
 }
 /** จานสีตามสกินของแมว — แมวส้มใช้สีของแบบ ตัวอื่นสลับตามช่องสีของสกิน */
 const palCache = new WeakMap();
-const CAT2_BREED_IDS = new Set(['pearl', 'calico', 'siamese', 'konja', 'wilat', 'supha', 'korat', 'salid', 'tortie', 'cow']);
+const CAT2_BREED_IDS = new Set(['pearl', 'calico', 'siamese', 'konja', 'wilat', 'supha', 'korat', 'salid', 'tortie', 'cow', 'manee', 'somsa', 'suea']);
 /** น้องจากกล่องสายพันธุ์แบบใหม่ → เติมจานสี/ตา/ลายของ CAT2_BREEDS (เพศของตัวน้องเอง) — ก้อนเดิมต่อสกิน (ไม่สร้างใหม่ทุกเฟรม) */
 const breedCache = new WeakMap();
 function withBreed(s) {
@@ -25252,7 +25253,8 @@ function mojiTailDetails(ctx, G) {
 //   → วางตามกระดูกหางที่ขยับอยู่ของท่านั้น (ยืดตามความยาว ความหนาตามสัดส่วน half ของท่า · ม้วนกลับด้านตามทิศม้วน)
 // ใช้กับทุกที่ที่ลงสีหางแบบโมจิ (opt.mojiTail) · ปิดสวิตช์ = กลับไปหางวาดด้วยโค้ด + ลงสี mojiTailDetails
 // w = ความหนาเทียบไฟล์ (ผู้ใช้ 29 พ.ย. "ให้หางผอมลงกว่านี้หน่อย" → 0.8)
-export const MOJI_TAIL2 = { on: true, w: 0.8 };
+// len = ความยาวหางท่ายืน/ท่าทั่วไป (มุมเฉียง+มุมตรง) เทียบไฟล์ (ผู้ใช้ 30 พ.ย. "ให้ความยาวหางหน่อยนิดนึง" → 1.12)
+export const MOJI_TAIL2 = { on: true, w: 0.8, len: 1.12 };
 let mojiTail2Ref = null;
 function mojiTail2Src() {
   if (mojiTail2Ref) return mojiTail2Ref;
@@ -26050,7 +26052,7 @@ function mojiRunPartsOf(frame) {
 /** จังหวะภาพวิ่งของโมจิที่จะใช้ (1–4) · 0 = ใช้ตัววาดเดิม */
 export function mojiRunFrame(s, runBody) {
   const f = MOJI_RUN_FRAME[runBody];
-  if (!f || s?.outfit || s?.pal || (s && s.id !== 'orange') || s?.moji === false || s?.age === 'baby' || s?.age === 'young') return 0;
+  if (!f || (s?.outfit && s.outfit.id !== 'none') || s?.pal || (s && s.id !== 'orange') || s?.moji === false || s?.age === 'baby' || s?.age === 'young') return 0;
   return f;
 }
 /**
@@ -26098,9 +26100,9 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
 //   หัวของตัววาดวางทับตำแหน่ง/มุมหัวในไฟล์ (MOJI_FLOAT_HEAD) — ขยิบตา/อารมณ์/กะพริบ/หูกระดิก/แต่งหน้า ใช้ระบบเดิมทั้งหมด
 // จังหวะเคลื่อนไหวเหมือนท่าลอยเฟี้ยวเดิม (home-moves FLOAT): ลอยขึ้นลง (lift ผู้เรียกยกให้) · ตัวไกวตามลม · หายใจ ·
 //   แขนชูแกว่งช้า ๆ · ขาเตะไกวคนละจังหวะ · หางส่ายไปมา · หัวโยกตามตัวช้ากว่านิด · อุ้งเท้าเท้าคางขยับนิด ๆ
-// เปิดเฉพาะหน้าทดลอง (cat-lab ตั้ง MOJI_FLOAT.on = true) — ผู้ใช้ตรวจแล้วค่อยเปิดในเกมจริง
+// เปิดในเกมจริงแล้ว (ผู้ใช้ 30 พ.ย. "ท่าใหม่ ๆ เช่นท่าลอยฟ้า นำมาใส่ในเกมจริงได้เลย") — หน้าแรก + เมือง/บ้าน (น้องส้มโมจิ ไม่ใส่ชุด)
 // ใช้กับน้องส้มสไตล์โมจิที่ไม่ใส่ชุด ไม่ใช่ลูกแมว (เหมือนท่าวิ่ง/ท่าหมอบของโมจิ) · อื่น ๆ = ท่าลอยเฟี้ยวเดิม
-export const MOJI_FLOAT = { on: false };
+export const MOJI_FLOAT = { on: true };
 // จุดหมุน (พิกัดตัว = ไฟล์ + (27, −14) ตาม FILES.float) — วัดจากภาพไฟล์
 const MOJI_FLOAT_PIV = {
   head: [317, 356],                 // ใต้คาง (คอ) — หัวโยกรอบจุดนี้
@@ -26194,8 +26196,8 @@ function drawMojiFloatParts(ctx, T, roles, pal, opt, off = 0) {
 // ══ ท่ากระโดดชั้นแรกของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-jump.svg) ══
 // สี่จังหวะจากไฟล์: 1 ย่อตัวเตรียมถีบ (และย่อรับน้ำหนักตอนลงพื้น) · 2 ถีบพุ่งขึ้น ขาหลังเหยียด · 3 ลอยบนยอด ตัวยืดยาว · 4 ขาลง ยื่นเท้าหน้ารอแตะพื้น
 // เลือกจังหวะใน cat2-run.js (stepRunAnim → r.jump) ตามความเร็วแนวตั้งจริงของกระโดดครั้งเดียว · กระโดดชั้นสอง = ท่าเดิม (ตีลังกา/หมุนตัว)
-// เปิดเฉพาะหน้าทดลอง (run-lab / gameplay-lab ตั้ง MOJI_JUMP.on = true) — ผู้ใช้ตรวจแล้วค่อยเปิดในเกมจริง · น้องส้มไม่ใส่ชุดเท่านั้น (เหมือนท่าวิ่งโมจิ)
-export const MOJI_JUMP = { on: false };
+// เปิดในเกมจริงแล้ว (ผู้ใช้ 30 พ.ย. "เอาแมวสไตล์ใหม่มาวิ่งในเกมจริง ทั้งท่าวิ่งท่ากระโดด") · กระโดดชั้นแรก + ตีลังกา · น้องส้มไม่ใส่ชุดเท่านั้น (เหมือนท่าวิ่งโมจิ)
+export const MOJI_JUMP = { on: true };
 // จุดหมุนของแต่ละจังหวะ (x จากกลางหัว · y จากพื้น · วัดจากภาพ): neck = ใต้คาง · tail = โคนหาง · mid = กลางตัว (เอียงทั้งตัว/ยืดหด)
 const MOJI_JUMP_PIV = {
   1: { neck: [-10, -238], tail: [-189, -152], mid: [-50, -150] },
@@ -29738,8 +29740,8 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     // หางใหม่ V.2 (สไตล์โมจิ): ท่าพักตามไฟล์ — โคน/ทิศ/ความโค้งรายข้อ จาก mojiTail2Rest · หางฝั่งขวา = กลับด้านรอบกลางตัว (x 300)
     : opt.mojiTail && MOJI_TAIL2.on && !opt.plainTail ? (() => {
       const M = mojiTail2Rest(), right = v('tailR') > 0.5;
-      return right ? { x: 600 - M.x, y: M.y + drop * 0.9, a: Math.PI - M.a - sway * 2, curl: -1, seg: M.seg, bend: M.bend }
-        : { x: M.x, y: M.y + drop * 0.9, a: M.a + sway * 2, curl: 1, seg: M.seg, bend: M.bend };
+      return right ? { x: 600 - M.x, y: M.y + drop * 0.9, a: Math.PI - M.a - sway * 2, curl: -1, seg: M.seg * MOJI_TAIL2.len, bend: M.bend }
+        : { x: M.x, y: M.y + drop * 0.9, a: M.a + sway * 2, curl: 1, seg: M.seg * MOJI_TAIL2.len, bend: M.bend };
     })()
     : v('tailR') > 0.5 ? { x: 348, y: 575 + drop * 0.9, a: -Math.PI * 0.04 - sway * 2, curl: -1 }   // หางไปฝั่งขวาจอ (ภาพกลับข้าง · ตัวคู่ยืนขวา หางไม่พาดเข้าหาอีกตัว)
     : { x: 252, y: 575 + drop * 0.9, a: Math.PI * 1.04 + sway * 2, curl: 1 };

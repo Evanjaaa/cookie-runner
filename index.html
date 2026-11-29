@@ -738,7 +738,7 @@
            ตอนนี้มีโหมดเดียว "ผจญภัยภารกิจ" (เกมวิ่งตามด่าน) · ปุ่มอันดับย้ายมาอยู่หน้านี้ (เดิมอยู่หน้าแรก) -->
       <!-- หน้าเลือกโหมดใหม่ (ผู้ใช้ 26 พ.ย. 2026 · ภาพแบบ public/หน้าเลือกด่านใหม่.png) — เต็มจอ เลื่อนลงดูโหมดอื่น
            บนสุด = Weekly Boss (โหมดหลัก · การ์ดใหญ่ แตะ = หน้ารายละเอียดบอส) · ข้างล่าง = โหมดอื่น (ตอนนี้: วิ่งไม่รู้จบ → หน้าเลือกด่านเดิม)
-           ตัวละครบนการ์ดบอสเป็นภาพแทนชั่วคราว (main.js paintBossCard · src/weekly-boss.js) รอภาพจริงจากทีม -->
+           ภาพการ์ดบอส = ไฟล์ภาพจากนักออกแบบ (img.wb-hero · ข้อความจาก src/weekly-boss.js ผ่าน main.js paintBossCard) -->
       <div class="panel hidden" id="modePanel">
         <div class="pop">
           <canvas class="stage-bg" id="modeBg" aria-hidden="true"></canvas>
@@ -755,14 +755,11 @@
             <div class="md-top">
             <button type="button" class="wb-card" id="modeBoss" aria-label="Weekly Boss — ดูรายละเอียด">
               <span class="wb-frame">
-                <canvas class="wb-art" id="bossArt" aria-hidden="true"></canvas>
-                <span class="wb-burst" aria-hidden="true"></span>
-                <span class="wb-red" aria-hidden="true"></span>
-                <canvas class="wb-chars" id="bossChars" aria-hidden="true"></canvas>
+                <!-- ภาพการ์ดจากนักออกแบบ (ผู้ใช้ 30 พ.ย. · public/Weekly.png → public/ui/wb-hero*.webp) = ฉาก + น้องส้ม + บอส + VS ในภาพเดียว · ข้อความยังเป็น HTML -->
+                <img class="wb-hero" src="/ui/wb-hero.webp" srcset="/ui/wb-hero-s.webp 1640w, /ui/wb-hero.webp 2460w" sizes="80vw" alt="" width="2460" height="1200" decoding="async" aria-hidden="true">
                 <span class="wb-title" aria-hidden="true">Weekly Boss</span>
                 <span class="wb-lead" id="bossLead">วิ่งชิงน้องแมวกลับคืนมา</span>
                 <span class="wb-week"><b id="bossWeek">สัปดาห์ที่ 1</b><small><i aria-hidden="true">🕒</i><span id="bossRange">1 ธ.ค. 69 - 7 ธ.ค. 69</span></small></span>
-                <span class="wb-vs" aria-hidden="true"><img src="/ui/wb-vs.webp" alt="" width="640" height="638" decoding="async"></span>
                 <span class="wb-name" id="bossName">บอสกล้วยราคี</span>
               </span>
             </button>

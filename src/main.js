@@ -22,8 +22,6 @@ import { currentWeek, WEEKLY, weeklyProgress, weeksSoFar, weekCleared } from './
 // บอส/ลูกสมุนตัวจริงจากไฟล์นักออกแบบ (หน้าเลือกโหมด + หน้า Weekly Boss · ผู้ใช้ 26 พ.ย.)
 import { drawBananaBoss, loadBananaBoss } from './render/bosses/banana.js';
 import { drawBanana, loadBanana } from './render/minions/banana.js';
-// น้องส้มท่าปล่อยพลังเวท (ผู้ใช้ 27 พ.ย. · ไฟล์ orange-cat-magic-final.svg) — การ์ด Weekly Boss ในหน้าเลือกโหมด
-import { drawCatMagic, loadCatMagic, CAT_MAGIC_STATES } from './render/cat-magic.js';
 import {
   RARITY, OUTFITS, outfitById, setOutfit, pullPool, ownedCount, isOwned, OUTFIT_COST,
   ownedOrder as outfitOrder,
@@ -7869,17 +7867,24 @@ function showModes(on) {
   if (on) {
     // วัดขนาดการ์ดหลังแผงโชว์แล้ว · ภาพตัวละครโหลดเสร็จแล้ววาดซ้ำ
     // ระหว่างรอ = อุ้งเท้าโหลด (ตัวละครกับป้าย VS ซ่อนไว้ก่อน แล้วโผล่พร้อมกันตอนครบ — ผู้ใช้ 29 พ.ย.)
-    const frame = document.querySelector('#modeBoss .wb-frame'), vs = frame.querySelector('.wb-vs img');
-    artWait(frame, !artReady.boss || !artReady.cat || !(vs.complete && vs.naturalWidth));
+    const frame = document.querySelector('#modeBoss .wb-frame'), hero = frame.querySelector('.wb-hero');
+    artWait(frame, !(hero.complete && hero.naturalWidth));
     requestAnimationFrame(paintBossCard);
-    Promise.all([bossArt(), catArt(), vs.decode().catch(() => {})]).then(() => { artWait(frame, false); requestAnimationFrame(paintBossCard); });
+    hero.decode().catch(() => {}).then(() => artWait(frame, false));
+    thumbArt().then(() => requestAnimationFrame(paintBossCard));   // ภาพย่อในกล่องสัปดาห์ = ภาพบอสนิ่ง (ไม่โหลดบอสทั้งตัว)
   }
 }
 // ── อุ้งเท้าโหลดภาพ (ผู้ใช้ 29 พ.ย.) ── ภาพตัวละคร SVG (บอส · น้องร่ายเวท · ลูกสมุน) ต้องแตกเป็นชิ้นก่อนวาด ใช้เวลาครู่หนึ่ง
 // ระหว่างนั้นวางอุ้งเท้าชมพูกระโดด + แสงวาวปาด (ชุดเดียวกับการ์ดชุดแมว .oc-art.loading) ทับกล่องนั้น · ครบแล้วถอดออกเอง
-const artReady = { boss: false, cat: false, minion: false };
+const artReady = { boss: false, minion: false, thumb: false };
 const bossArt = () => loadBananaBoss().then(() => { artReady.boss = true; });
-const catArt = () => loadCatMagic().then(() => { artReady.cat = true; });
+// ภาพย่อบอสในกล่องสัปดาห์/คลังบอส = ภาพนิ่งที่วาดจากตัวจริงไว้แล้ว (public/ui/wb-boss-banana.webp · ท่า idle st 0.4)
+//   มือถือ 30 พ.ย.: เดิมโหลดบอสทั้งตัว (ภาพชิ้นหลายร้อยชิ้น) แค่เพื่อภาพย่อ → หน่วยความจำเต็ม แท็บถูกปิดแล้วโหลดหน้าใหม่
+//   แก้ท่า/หน้าตาบอสแล้วอยากให้ภาพย่อตาม = วาดภาพนี้ใหม่ (drawBananaBoss(c, X, F, H/118, idle) แล้วตัดขอบ · ox/oy/w/h หน่วย = ความสูงกล่อง)
+const BOSS_THUMB = { banana: { src: '/ui/wb-boss-banana.webp', ox: -0.58, oy: -0.865, w: 1.11, h: 0.915 } };
+for (const T of Object.values(BOSS_THUMB)) { T.im = new Image(); T.im.decoding = 'async'; }
+let thumbP = null;
+const thumbArt = () => (thumbP ||= Promise.all(Object.values(BOSS_THUMB).map((T) => { T.im.src = T.src; return T.im.decode().catch(() => {}); })).then(() => { artReady.thumb = true; }));
 const minionArt = () => loadBanana().then(() => { artReady.minion = true; });
 function artWait(box, on) {
   if (!box) return;
@@ -7889,26 +7894,13 @@ function artWait(box, on) {
   box.classList.toggle('art-loading', on);
 }
 // ── Weekly Boss (ผู้ใช้ 26 พ.ย. 2026 · ภาพแบบ public/หน้าเลือกด่านใหม่.png) ──
-// ฉากหลังการ์ด = ฉากด่านสวนจริง · น้องแมวท่ายืนเฉย + บอสเป็นภาพแทนชั่วคราว (รอภาพจริง) · ข้อความ/ป้ายเป็น HTML (คมทุกจอ)
+// ภาพการ์ด = ไฟล์จากนักออกแบบ img.wb-hero (ผู้ใช้ 30 พ.ย. · public/Weekly.png) แทนฉากสวน + ตัวละครวาดสดเดิม · ข้อความ/ป้ายเป็น HTML (คมทุกจอ)
 function paintBossCard() {
   const W = currentWeek();
   document.getElementById('bossWeek').textContent = `สัปดาห์ที่ ${W.week}`;
   document.getElementById('bossRange').textContent = W.range;
   document.getElementById('bossName').textContent = W.boss;
   document.getElementById('bossLead').textContent = W.lead;
-  const cv = document.getElementById('bossArt');
-  const r = cv.getBoundingClientRect();
-  if (!r.width) return;
-  const garden = STAGES.find((x) => x.id === 'garden') || getStage();
-  paintBox(cv, r.width, r.height, (c) => {
-    // ฉากสวน 960×420 ปูเต็มการ์ดแบบ cover
-    const k = Math.max(r.width / 960, r.height / 420);
-    const scene = document.createElement('canvas');
-    paintStageScene(scene, garden, 960);
-    c.drawImage(scene, (r.width - 960 * k) / 2, (r.height - 420 * k) / 2, 960 * k, 420 * k);
-  });
-  paintBossChars(md.t0 ? (performance.now() - md.t0) / 1000 : 0);
-  if (!md.raf) { md.t0 = performance.now(); md.raf = requestAnimationFrame(mdFrame); }
   buildWeekList();
 }
 // ── กล่องสัปดาห์ข้างการ์ดบอส (ผู้ใช้ 29 พ.ย.) ── สัปดาห์นี้ (กรอบชมพูเด่น) + สัปดาห์ที่ผ่านมา ใหม่สุดก่อน · ป้ายผ่านแล้ว/ยังไม่ผ่าน
@@ -7925,7 +7917,8 @@ function weekThumb(cv, W) {
   paintBox(cv, r.width, r.height, (c) => {
     const k = Math.max(r.width / 960, r.height / 420);
     c.drawImage(scene, (r.width - 960 * k) / 2, (r.height - 420 * k) / 2, 960 * k, 420 * k);
-    if (W.bossArt === 'banana') drawBananaBoss(c, r.width * 0.68, r.height * 1.02, r.height / 118, { state: 'idle', st: 0.4, t: 0.4 });
+    const T = BOSS_THUMB[W.bossArt], h = r.height;
+    if (T?.im.naturalWidth) c.drawImage(T.im, r.width * 0.68 + T.ox * h, h * 1.02 + T.oy * h, T.w * h, T.h * h);
   });
 }
 const weekBadge = (W) => `<span class="wk-badge${weekCleared(W) ? ' ok' : ''}">${weekCleared(W) ? 'ผ่านแล้ว' : 'ยังไม่ผ่าน'}</span>`;
@@ -7944,7 +7937,7 @@ function buildWeekList() {
   for (const b of list.querySelectorAll('.wkl-card[data-week]')) {
     const W = weekByNo(+b.dataset.week);
     weekThumb(b.querySelector('canvas'), W);
-    artWait(b.querySelector('.wkl-frame'), W.bossArt === 'banana' && !artReady.boss);   // บอสโหลดเสร็จ → paintBossCard สร้างกล่องใหม่ไม่มีอุ้งเท้า
+    artWait(b.querySelector('.wkl-frame'), !!BOSS_THUMB[W.bossArt] && !artReady.thumb);   // ภาพบอสโหลดเสร็จ → paintBossCard สร้างกล่องใหม่ไม่มีอุ้งเท้า
   }
 }
 document.getElementById('weekList').addEventListener('click', (e) => {
@@ -7967,14 +7960,14 @@ function openArchive() {
   }
   swapPanel(modePanel, archPanel);
   requestAnimationFrame(paintArchive);
-  bossArt().then(() => requestAnimationFrame(paintArchive));
+  thumbArt().then(() => requestAnimationFrame(paintArchive));
 }
 function paintArchive() {
   if (archPanel.classList.contains('hidden')) return;
   for (const cv of archPanel.querySelectorAll('.ar-thumb')) {
     const W = weekByNo(+cv.closest('.ar-card').dataset.week);
     weekThumb(cv, W);
-    artWait(cv.parentElement, W.bossArt === 'banana' && !artReady.boss);
+    artWait(cv.parentElement, !!BOSS_THUMB[W.bossArt] && !artReady.thumb);
   }
 }
 document.getElementById('weekHistory').addEventListener('click', () => { unlockAudio(); sfx.fish(); openArchive(); });
@@ -7986,29 +7979,6 @@ document.getElementById('archGrid').addEventListener('click', (e) => {
   openWeekly(weekByNo(+b.dataset.week), archPanel);
 });
 addEventListener('resize', () => { if (!archPanel.classList.contains('hidden')) paintArchive(); });
-// ตัวละครบนการ์ด (ผ้าใบแยกชั้นบน หน้าแผงคอมิกส้ม/แผงแดง ตามแบบ) — ขยับตลอดที่หน้าเลือกโหมดเปิด (ผู้ใช้ 27 พ.ย.)
-//   ซ้าย: น้องส้มท่าปล่อยพลังเวทวนรอบ (หันขวาหาบอส) · ขวา: บอสกล้วยราคีท่ายืนขู่ (หันซ้ายหาน้อง) · 30 ภาพ/วิ
-//   ตั้งค่าเครื่อง "ลดการเคลื่อนไหว" = ค้างท่าเดียว ไม่วนภาพ
-const md = { raf: 0, t0: 0, last: 0 };
-const mdStill = matchMedia('(prefers-reduced-motion: reduce)');
-const CAST_LOOP = CAT_MAGIC_STATES.cast.dur + 1.2;
-function paintBossChars(t) {
-  const cv = document.getElementById('bossChars'), r = cv.getBoundingClientRect();
-  if (!r.width) return;
-  if (mdStill.matches) t = 2.2;
-  paintBox(cv, r.width, r.height, (c) => {
-    const feet = r.height * 0.97, u = r.height / 100;
-    drawCatMagic(c, r.width * 0.155, feet - u * 2, u * 0.45, { state: 'cast', st: t % CAST_LOOP, t });
-    drawBananaBoss(c, r.width * 0.72, feet + u * 1.5, u * 0.84, { state: 'idle', st: t % 3.2, t });   // บอสตัวจริง (หันซ้ายหาน้อง)
-  });
-}
-function mdFrame(now) {
-  if (modePanel.classList.contains('hidden') || mdStill.matches) { md.raf = 0; return; }
-  md.raf = requestAnimationFrame(mdFrame);
-  if (now - md.last < 1000 / 30 - 2) return;
-  md.last = now;
-  paintBossChars((now - md.t0) / 1000);
-}
 // ── หน้า Weekly Boss (ผู้ใช้ 26 พ.ย. · ภาพแบบ public/หน้าก่อนเตรียมพร้อม.png) ──
 // ฉากหลัง = ฉากสวนจริง (นุ่ม ๆ) · บอส + ลูกสมุนตัวจริงขยับท่ายืนเฉย (30 ภาพ/วิ เฉพาะตอนหน้าเปิด)
 // รางวัล: ไอคอนเหรียญ/อัญมณีชุดเดียวกับกล่องรับของ (.coin / .gem) · กล่องสุ่ม = หีบสมบัติ (render/chest.js)

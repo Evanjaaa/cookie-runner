@@ -201,6 +201,31 @@ export const SKINS = [
     eye: '#8E9E26', ink: '#3A2622', whisker: 'rgba(58,38,34,.85)', rain: ['#FFFFFF', '#25201F', '#D0D550'],
     stripes: false, blush: true,
   },
+  // แมวใหม่ 3 ตัว (ลงเกมจริง 30 พ.ย. — เดิมอยู่แค่ cat-lab) · สีชุดเดียวกับ CAT2_BREEDS ใน render/cat2.js (ช่องนี้ = ลูกแมวตัววาดเดิม)
+  {
+    id: 'manee',
+    name: 'ขาวมณี',
+    note: 'แมวขาวล้วน ตาเขียวอมเหลือง',
+    cat: '#FFFDFA', line: '#45241A', dark: '#DED2DF', cream: '#FFFEFC', pink: '#F7B0B2',
+    eye: '#6E6A2A', ink: '#3A2218', whisker: 'rgba(69,36,26,.75)', rain: ['#FFFFFF', '#EEF3A2', '#DED2DF'],
+    stripes: false, blush: true,
+  },
+  {
+    id: 'somsa',
+    name: 'ส้มซ่า',
+    note: 'แมวส้มขาว ลายสลิด ตาอำพัน ขี้เล่น',
+    cat: '#F9C384', line: '#5A3420', dark: '#E9994F', cream: '#FFFAF2', pink: '#F5A99F',
+    eye: '#D69A30', ink: '#2E1608', whisker: 'rgba(90,52,32,.8)', rain: ['#F9C384', '#FFFAF2', '#E9994F'],
+    stripes: true, blush: true,
+  },
+  {
+    id: 'suea',
+    name: 'เสือน้อย',
+    note: 'แมวลายเสือสีน้ำตาลทอง ตาทองโต',
+    cat: '#C99A64', line: '#3A1E0E', dark: '#4A2C18', cream: '#FCE4BE', pink: '#F2A891',
+    eye: '#E8B83A', ink: '#2A1608', whisker: 'rgba(58,30,14,.85)', rain: ['#C99A64', '#4A2C18', '#FAD054'],
+    stripes: true, blush: true,
+  },
   {
     id: 'siamese',
     name: 'วิเชียรมาศ',
