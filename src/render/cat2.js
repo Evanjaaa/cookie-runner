@@ -26257,10 +26257,13 @@ export function drawMojiDJump(ctx, x, feetY, scale, spin, a = {}) {
   const K = scale * UNIT * MOJI_RUN_K;
   const cy = feetY - MOJI_DJ_MID * K, cx = x;   // จุดหมุนเดียวกับรอยลมตีลังกา (SPIN_Y ใน cat2-run.js)
   const sq = frame === 3 ? 0 : 0.05 * k;   // ม้วนแน่น = ตัวเล็กลงนิด
+  const g = a.grow ?? 1;   // a.grow / a.alpha: ช่วงเข้าท่า (cat2-run ค่อย ๆ โตขึ้น + จางเข้า)
+  if (a.alpha != null && a.alpha <= 0.01) return;
   ctx.save();
+  if (a.alpha != null) ctx.globalAlpha *= a.alpha;
   ctx.translate(cx, cy);
   ctx.rotate(rot);
-  ctx.scale(K * (1 - sq), K * (1 - sq));
+  ctx.scale(K * (1 - sq) * g, K * (1 - sq) * g);
   const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
   for (const ops of mojiDJumpParts(frame)) drawOps(ctx, ops, MOJI_PAL, {}, opt);
   ctx.restore();

@@ -39,6 +39,8 @@ const J2_LEN = { flip: 27, twirl: 29 };
  * แล้วตัดไปท่าถัดไปเลย (Up / ตีลังกา) — ไม่มีท่า Down ตัวตรงคั่น (ผู้ใช้: "ไม่ต้องใส่ฉากยืนท่านั้นมา")
  */
 const JUMP_PREP = 4;
+/** ตีลังกาของโมจิ: DJ_TUCK = เฟรมที่ภาพกระโดดเดิมก้มหัวม้วนเข้า · DJ_LEAN = มุมก้ม · DJ_POP = เฟรมที่ภาพม้วนกลมเด้งขยาย */
+const DJ_TUCK = 4, DJ_LEAN = 0.7, DJ_POP = 5;
 
 /**
  * ขนาดตัวใหม่ตอนวิ่ง — 0.86 = สูงเท่าตัวเดิม (วัดจากภาพ: หูถึงเท้า) × RUN_SIZE (ผู้ใช้ 18 ต.ค.: ขยาย 15% แล้วขออีก 5% = 20%)
@@ -321,7 +323,8 @@ export function stepRunAnim(A, P, info = {}) {
   }
   if (ground && A.land >= 5) A.mojiJumped = false;
   // ตกหลุม: หางคทาตามลงหลุมไปด้วย (ผู้ใช้ 18 ต.ค.) — หยุดเมื่อเกมนับว่าตายแล้ว (พ้นจอ) · ชุบชีวิต = เกมเริ่มตัวคุมท่าใหม่ (ล้างหางเก่า)
-  return { shape, spin, twirl, j2: A.j2, j2k, air, land: landK, bob: bob4, beat, beatK, jump, jumpK, vy: P.vy, ...trailOut(A, P, info, !info.dead, bob4, spin) };
+  if (jump) A.lastJump = jump;   // ภาพกระโดดล่าสุดก่อนตีลังกา — ตัววาดค่อย ๆ เปลี่ยนจากภาพนี้เข้าท่าม้วนตัว
+  return { shape, spin, twirl, j2: A.j2, j2k, j2t: A.j2 ? A.j2t : 0, j2from: A.lastJump || 3, air, land: landK, bob: bob4, beat, beatK, jump, jumpK, vy: P.vy, ...trailOut(A, P, info, !info.dead, bob4, spin) };
 }
 
 /** จุดหมุนตอนตีลังกา: กลางตัว (หน่วยเกมเหนือเท้า ต่อสเกล 1) — สูงจากเท้า ~228 หน่วยไฟล์ × 0.104 */
@@ -435,7 +438,21 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   const mf = mojiRunFrame(s, r.shape?.runBody);   // น้องส้มไม่ใส่ชุด: ท่าวิ่งของโมจิ (ภาพจากไฟล์ 4 จังหวะ · ผู้ใช้ 28 พ.ย.)
   const mdj = mf && MOJI_JUMP.on && r.j2 === 'flip';   // ตีลังกาของโมจิ (ผู้ใช้ 29 พ.ย.): ภาพ 3 จังหวะ หมุนเอง ไม่หมุนทั้งผ้าใบ
   if (r.spin && !mdj) { ctx.translate(x, py); ctx.rotate(r.spin); ctx.translate(-x, -py); }
-  if (mdj) drawMojiDJump(ctx, x, feetY, scale, r.spin, { k: r.j2k, t: t / 60 });
+  if (mdj) {
+    // เข้าท่าม้วนตัว (ผู้ใช้ 29 พ.ย. "ให้ดูสมูท ต่อเนื่อง"): DJ_TUCK เฟรมแรก = ภาพกระโดดเดิมก้มหัวหมุนไปหน้า หดตัวเตี้ยกว้าง (กำลังม้วน)
+    //   แล้วตัดเป็นภาพม้วนกลม เริ่มที่มุมเดียวกัน ตัวเล็กนิดแล้วเด้งขยายเต็ม (DJ_POP เฟรม) — ไม่ซ้อนจาง (ซ้อนแล้วเป็นเงาสองชั้น)
+    const jt = r.j2t || 0;
+    if (jt < DJ_TUCK) {
+      const u = jt / DJ_TUCK, e = u * u * (3 - 2 * u), py2 = feetY - SPIN_Y * scale;
+      ctx.save();
+      ctx.translate(x, py2); ctx.rotate(DJ_LEAN * e); ctx.scale(1 + 0.08 * e, 1 - 0.16 * e); ctx.translate(-x, -py2);
+      drawMojiJump(ctx, x, feetY, scale, r.j2from, { t: t / 60, vy: r.vy, k: 0.5 });
+      ctx.restore();
+    } else {
+      const p = Math.min(1, (jt - DJ_TUCK) / DJ_POP), back = 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2;   // เลยเป้านิดแล้วเด้งกลับ
+      drawMojiDJump(ctx, x, feetY, scale, r.spin + DJ_LEAN * (1 - p), { k: r.j2k, t: t / 60, grow: 0.84 + 0.16 * back });
+    }
+  }
   else if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, scale, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0 });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (หน้าทดลองก่อน)
   else if (mf) drawMojiRun(ctx, x, feetY - (r.bob || 0) * scale, scale, mf, { t: t / 60, k: r.beat >= 0 ? r.beatK : undefined, air: r.air || 0, land: r.land || 0 });
   else drawCat2(ctx, x, feetY - (r.bob || 0) * scale, scale, s, t, { k: 1, shape: r.shape, fxM, onEmit, runner: true, ...more });   // bob = ตัวลอยตอนจังหวะ Up · runner = วิ่งในเกม (ชุดที่วางของต่างจากหน้าคลัง)
