@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="905" viewBox="0 0 1280 905">
+  <title>หน้าบอสอ้าปากเห็นลิ้นไม่มีตาดาว01 — Cleanup v01</title>
+  <defs><path id="face-shape" d="M97 176 C136 158 199 143 232 145 C310 140 351 193 373 265 C390 324 374 376 360 424 C351 501 326 563 270 582 C213 603 169 573 127 528 C82 478 55 419 38 378 C22 337 30 279 49 247 C66 217 82 198 97 176Z"/></defs>
+  <g id="boss-head" transform="translate(410 250) scale(.666666667)">
+  <g id="head" stroke="#583720" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <use id="face-base" href="#face-shape" fill="#81bf43"/>
+    <path id="right-cheek-shadow" fill="#629c2e" stroke="none" d="M350 220 C376 262 380 307 369 350 C354 423 339 529 289 566 C269 580 244 586 215 581 C276 583 313 548 336 492 C357 441 344 397 355 352 C371 301 368 250 350 220Z"/>
+    <use id="face-contour" href="#face-shape" fill="none"/>
+  </g>
+  <g id="mouth">
+    <path id="mouth-interior" fill="#583720" d="M44 340 C78 365 115 387 157 390 C208 387 255 355 280 322 Q318 274 333 234 C348 268 339 330 336 365 C330 419 329 491 303 541 C273 579 212 578 173 550 C122 511 73 400 44 340Z"/>
+    <path id="upper-teeth" fill="#fffbf7" d="M51 347 Q67 360 96 374 Q89 382 93 416 Q71 381 51 347Z M114 382 Q130 389 148 391 L141 443 Q129 417 114 382Z M163 391 Q179 390 197 384 L204 461 Q181 428 163 391Z M207 381 Q231 369 251 355 Q263 400 265 436 Q242 418 207 381Z M259 348 Q278 329 296 307 Q307 353 311 391 Q288 365 259 348Z M303 297 Q320 272 333 240 Q343 273 335 333 Q321 314 303 297Z"/>
+    <path id="lower-teeth" fill="#fffbf7" d="M140 487 L147 474 L173 531 Q154 510 140 487Z M193 559 Q192 530 187 508 Q211 530 239 560 Q247 566 251 558 L254 495 Q275 517 302 543 C282 567 230 576 193 559Z"/>
+    <path id="mouth-outline" d="M44 340 C78 365 115 387 157 390 C208 387 255 355 280 322 Q318 274 333 234 C348 268 339 330 336 365 C330 419 329 491 303 541 C273 579 212 578 173 550 C122 511 73 400 44 340Z" fill="none" stroke="#583720" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="tongue" fill="#9256ad" stroke="#583720" stroke-width="10" stroke-linejoin="round" d="M259 491 C263 466 279 436 300 411 C322 384 350 362 374 365 C401 370 425 410 429 446 C436 493 415 530 380 545 C345 562 318 549 292 525 Q273 509 259 491Z"/>
+  </g>
+  <g id="eyes" fill="#583720">
+    <path id="left-eye" d="M47 277 C63 274 104 313 153 337 Q157 327 161 334 Q165 339 162 345 C123 359 92 355 77 339 C63 326 46 299 43 286 Q41 278 47 277Z"/>
+    <path id="right-eye" d="M216 320 Q220 318 222 333 C240 311 246 280 260 252 C272 229 287 205 293 205 C298 220 295 257 291 274 C284 307 246 339 220 345 Q215 345 215 336Z"/>
+  </g>
+  <g id="horn" stroke="#583720" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <path id="horn-collar" fill="#783278" d="M74 198 L219 158 Q249 161 264 184 Q268 192 243 198 L267 243 L229 254 Q237 275 232 298 L185 274 Q183 302 166 322 Q148 303 129 282 L101 307 L93 259 Q64 257 48 263Z"/>
+    <path id="horn-base" fill="#783278" d="M54 34 C91 54 154 98 195 131 C220 153 228 170 230 201 C241 246 217 273 186 279 C151 287 121 273 96 245 C61 207 48 157 48 112 C47 79 51 53 54 34Z"/>
+    <path id="horn-tip-light" fill="#9b5bbc" stroke="none" d="M58 43 Q98 65 148 105 Q134 113 129 140 C97 137 78 121 67 92 Q58 68 58 43Z"/>
+    <path id="horn-band-light" fill="#9b5bbc" stroke="none" d="M60 175 C94 201 158 216 200 188 C180 222 149 251 114 265 Q82 238 60 175Z"/>
+    <path id="horn-seams" fill="none" d="M57 72 C70 110 91 139 128 142 M141 111 Q132 162 105 194 M59 172 C95 204 164 215 205 184 M213 165 C207 207 156 253 114 267"/>
+  </g>
+  </g>
+</svg>

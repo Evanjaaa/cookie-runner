@@ -11,7 +11,7 @@
 //
 // ใช้: const A = createRunAnim();  ทุกเฟรม: const r = stepRunAnim(A, player, info)  แล้ว drawCat2Run(ctx, x, feetY, scale, skin, t, r)
 
-import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump } from './cat2.js';
+import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump } from './cat2.js';
 import { gfxLevel } from '../graphics.js';
 import { GROUND_Y } from '../config.js';
 
@@ -313,7 +313,7 @@ export function stepRunAnim(A, P, info = {}) {
   //   1 ย่อเตรียมถีบ (JUMP_PREP เฟรมแรก) · 2 พุ่งขึ้น (vy < −4) · 3 ลอยบนยอด (−4..4) · 4 ขาลง (vy > 4) · ลงพื้น 5 เฟรมแรก = 1 (ย่อรับน้ำหนัก)
   //   กระโดดครั้งเดียวเท่านั้น (jumps ≤ 1) · ชั้นสอง/หมอบ = ท่าเดิม · jumpK = ความคืบหน้าในจังหวะ (ตัวหด/ยืดคลายตาม)
   let jump = 0, jumpK = 0.5;
-  if (!A.j2 && slide < 0.5 && (P.jumps || 0) <= 1) {
+  if (!A.j2 && slide < 0.5) {   // ชั้นสอง: ตีลังกาจบแล้วต่อด้วยท่าลง (4) เหมือนกระโดดครั้งเดียว (ผู้ใช้ 29 พ.ย. ท่าตีลังกาโมจิ)
     const jt = A.jumpT ?? 99;
     if (jt < JUMP_PREP) { jump = 1; jumpK = jt / JUMP_PREP; }
     else if (!ground && air > 0.5) { jump = P.vy < -4 ? 2 : P.vy < 4 ? 3 : 4; A.mojiJumped = true; }
@@ -432,9 +432,11 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   if (r.spin) drawFlipTrail(ctx, x, py, scale, r.spin, r.j2k);
   ctx.save();
   const fxM = r.spin ? ctx.getTransform() : null;   // เอฟเฟกต์ชุดไม่หมุนตามตอนตีลังกา (idle.fxM ใน drawCat2)
-  if (r.spin) { ctx.translate(x, py); ctx.rotate(r.spin); ctx.translate(-x, -py); }
   const mf = mojiRunFrame(s, r.shape?.runBody);   // น้องส้มไม่ใส่ชุด: ท่าวิ่งของโมจิ (ภาพจากไฟล์ 4 จังหวะ · ผู้ใช้ 28 พ.ย.)
-  if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, scale, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0 });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (หน้าทดลองก่อน)
+  const mdj = mf && MOJI_JUMP.on && r.j2 === 'flip';   // ตีลังกาของโมจิ (ผู้ใช้ 29 พ.ย.): ภาพ 3 จังหวะ หมุนเอง ไม่หมุนทั้งผ้าใบ
+  if (r.spin && !mdj) { ctx.translate(x, py); ctx.rotate(r.spin); ctx.translate(-x, -py); }
+  if (mdj) drawMojiDJump(ctx, x, feetY, scale, r.spin, { k: r.j2k, t: t / 60 });
+  else if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, scale, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0 });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (หน้าทดลองก่อน)
   else if (mf) drawMojiRun(ctx, x, feetY - (r.bob || 0) * scale, scale, mf, { t: t / 60, k: r.beat >= 0 ? r.beatK : undefined, air: r.air || 0, land: r.land || 0 });
   else drawCat2(ctx, x, feetY - (r.bob || 0) * scale, scale, s, t, { k: 1, shape: r.shape, fxM, onEmit, runner: true, ...more });   // bob = ตัวลอยตอนจังหวะ Up · runner = วิ่งในเกม (ชุดที่วางของต่างจากหน้าคลัง)
   ctx.restore();

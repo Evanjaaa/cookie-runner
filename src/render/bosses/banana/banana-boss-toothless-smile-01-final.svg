@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="905" viewBox="0 0 1280 905">
+  <title>หน้าบอสยิ้มไม่เห็นฟัน01 — Cleanup v01</title>
+  <defs><path id="head-shape" d="M77 248 C60 286 41 332 34 375 C22 439 34 493 72 530 C112 574 172 592 231 592 C312 593 388 548 434 480 C470 428 481 360 470 313 C460 267 428 223 391 207 C356 191 305 183 268 180 C208 180 118 203 77 248Z"/></defs>
+  <g id="boss-head" transform="translate(650 360) scale(.403225806)">
+  <g id="head" stroke="#583720" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <use id="head-base" href="#head-shape" fill="#81bf43" stroke="none"/>
+    <path id="cheek-shadow" fill="#629c2e" stroke="none" d="M450 273 C474 355 442 450 379 515 C339 557 289 583 230 588 C311 593 388 548 434 480 C470 428 481 360 470 313 C466 296 459 282 450 273Z"/>
+    <use id="head-outline" href="#head-shape" fill="none"/>
+  </g>
+  <g id="expression" fill="#583720">
+    <path id="left-eye" d="M49 328 C76 346 99 358 126 366 C155 377 176 402 193 404 C194 395 201 395 202 407 L205 420 C158 428 122 430 102 416 C80 400 59 365 49 328Z"/>
+    <path id="right-eye" d="M267 390 C265 381 272 380 277 389 C302 367 307 347 318 319 C335 275 359 237 378 216 C382 212 386 217 383 223 C375 244 379 271 379 296 L376 349 C354 374 304 399 271 409Z"/>
+    <path id="toothless-smile" d="M91 462 C131 489 186 505 227 497 C290 485 345 447 391 388 C416 356 439 313 450 278 C453 269 458 272 456 282 C445 329 411 382 377 418 C333 464 291 533 246 537 C200 540 132 508 89 477Z"/>
+    <path id="left-smile-corner" fill="none" stroke="#583720" stroke-width="12" stroke-linecap="round" d="M87 483 C83 473 79 458 76 445 M80 450 Q102 440 121 450"/>
+    <path id="right-smile-corner" fill="none" stroke="#583720" stroke-width="11" stroke-linecap="round" d="M403 306 Q423 286 449 278"/>
+  </g>
+  <g id="horn" stroke="#583720" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path id="horn-collar" fill="#783278" d="M70 267 L83 231 L169 197 L270 182 Q310 186 333 208 L306 222 Q325 245 339 292 L294 293 Q294 322 298 345 Q271 346 245 328 Q235 364 223 389 Q197 381 175 337 L125 370 L118 309 L72 322Z"/>
+    <path id="collar-highlight" fill="#9b5bbc" stroke="none" d="M279 190 Q307 196 324 207 L301 217 Q291 199 279 190Z"/>
+    <path id="horn-base" fill="#783278" d="M76 25 C91 26 116 60 155 87 C201 119 249 147 270 177 C297 209 304 252 287 277 C263 319 207 341 163 322 C117 304 90 274 80 244 C69 209 64 157 68 99 C68 72 68 39 76 25Z"/>
+    <path id="horn-tip-highlight" fill="#9b5bbc" stroke="none" d="M79 34 C112 61 140 90 172 105 Q174 127 165 151 C124 142 97 116 77 92Z"/>
+    <path id="horn-middle-highlight" fill="#9b5bbc" stroke="none" d="M81 199 C117 231 182 238 234 227 C212 258 179 292 150 312 C115 294 93 255 81 199Z"/>
+    <path id="horn-segments" fill="none" d="M74 94 C94 123 133 149 168 158 M175 111 Q175 176 134 220 M79 196 C112 226 187 235 238 225 M267 179 C241 239 200 288 150 318"/>
+  </g>
+  </g>
+</svg>

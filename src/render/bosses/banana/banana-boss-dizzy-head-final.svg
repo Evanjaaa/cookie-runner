@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 905" width="1280" height="905" stroke-linecap="round" stroke-linejoin="round">
+  <title>หัวบอสกล้วย ท่ามึน — Cleanup v01</title>
+  <defs>
+    <path id="dizzy-head-shape" d="M450 391 C476 363 511 336 546 340 C578 342 609 354 632 372 C652 388 666 411 670 441 C675 464 671 488 665 505 C668 517 668 532 665 541 C660 555 649 561 639 562 C621 578 598 593 577 600 C554 607 534 604 511 593 C495 586 482 577 472 569 C459 571 452 568 446 560 C441 551 441 542 436 534 C423 515 419 496 418 475 C415 446 423 425 436 407 Q443 397 450 391 Z"/>
+    <clipPath id="dizzy-head-bounds"><use href="#dizzy-head-shape"/></clipPath>
+    <path id="dizzy-horn-shape" d="M453 275 Q449 274 448 281 L447 292 Q443 291 443 297 C442 322 445 358 452 382 C460 404 475 423 493 433 C512 441 534 433 551 420 C572 403 577 368 552 343 C526 325 503 307 477 290 Q458 275 453 275 Z"/>
+    <clipPath id="dizzy-horn-bounds"><use href="#dizzy-horn-shape"/></clipPath>
+    <path id="dizzy-mouth-shape" d="M459 546 C470 532 486 519 503 509 C520 499 534 496 551 496 C575 496 603 503 622 508 C632 511 640 515 646 523 C638 533 629 542 613 554 C590 571 568 582 550 579 C529 576 503 566 485 559 C476 555 467 550 459 546Z"/>
+    <clipPath id="dizzy-mouth-bounds"><use href="#dizzy-mouth-shape"/></clipPath>
+  </defs>
+  <g id="dizzy-head-outline" clip-path="url(#dizzy-head-bounds)">
+    <use id="dizzy-head-fill" href="#dizzy-head-shape" fill="#81bf43"/>
+    <path id="dizzy-chin-shadow" fill="#629c2e" d="M461 551 C475 565 501 581 526 587 C551 593 572 590 594 577 C616 564 638 545 655 533 Q660 529 665 525 L671 545 L642 570 C616 589 591 602 562 607 C520 612 486 585 467 573Z"/>
+    <use id="dizzy-head-edge" href="#dizzy-head-shape" fill="none" stroke="#583720" stroke-width="15"/>
+  </g>
+  <g id="dizzy-closed-eyes">
+    <path id="dizzy-cheek-shadows" fill="#629c2e" d="M445 498 C453 490 484 483 511 479 C504 488 486 500 469 510 C453 519 437 520 440 507 Q441 502 445 498Z
+      M552 475 C577 471 607 461 632 459 Q647 457 648 463 C644 476 634 482 618 485 C599 488 570 482 552 475Z"/>
+    <path id="dizzy-eyelids" fill="#583720" d="M419 456 Q440 455 458 457 C478 464 498 474 518 479 C500 477 470 472 442 470 L418 468Z
+      M558 473 C577 471 592 458 607 448 C621 439 639 433 654 437 Q647 443 625 450 C603 459 579 471 558 473Z"/>
+    <path id="dizzy-eye-creases" fill="none" stroke="#583720" stroke-width="3.3" d="M417 438 C431 444 446 451 457 457.5
+      M508 476 Q521 484 524 478 Q526 473 524 469
+      M481 491 Q489 484 503 479
+      M552 465 Q557 475 567 470 Q586 463 602 446 Q627 418 646 397
+      M560 475 Q583 473 598 479"/>
+  </g>
+  <g id="dizzy-mouth">
+    <use id="dizzy-teeth-fill" href="#dizzy-mouth-shape" fill="#fffbf7"/>
+    <path id="dizzy-teeth-seams" clip-path="url(#dizzy-mouth-bounds)" fill="none" stroke="#583720" stroke-width="3.1"
+      d="M468 535 L494 559 L475 530 L520 571 L490 518 L550 578 L520 501 L579 570 L567 497 Q583 518 618 545 L624 510"/>
+    <path id="dizzy-mouth-edge" fill="none" stroke="#583720" stroke-width="4.2" d="M457 549 Q452 547 459 546
+      C470 532 486 519 503 509 C520 499 534 496 551 496 C575 496 603 503 622 508 C632 511 640 515 646 523
+      Q651 528 645 539 M646 523 C638 533 629 542 613 554 C590 571 568 582 550 579 C529 576 503 566 485 559 C476 555 467 550 459 546"/>
+  </g>
+  <g id="dizzy-horn-base">
+    <path id="dizzy-horn-base-shape" fill="#783278" stroke="#583720" stroke-width="4.4"
+      d="M457 382 C451 394 445 410 445 422 Q465 422 477 417 C473 434 470 446 478 454 Q488 456 506 435 C512 446 515 461 521 465 C529 464 537 443 536 431 C550 439 562 447 569 447 C575 440 569 423 562 411 C574 415 587 420 592 416 Q595 408 575 381 Q590 371 592 367 C585 354 560 344 545 342Z"/>
+  </g>
+  <g id="dizzy-horn-outline" clip-path="url(#dizzy-horn-bounds)">
+    <use id="dizzy-horn-fill" href="#dizzy-horn-shape" fill="#783278"/>
+    <path id="dizzy-horn-light" fill="#9b5bbc" d="M448 272 L505 310 Q503 330 500 341 C475 333 451 312 448 292Z
+      M444 294 C450 322 476 330 500 341 Q492 362 481 379 C465 374 454 371 449 367Z
+      M451 367 C478 385 505 391 533 384 C527 407 510 420 493 433 C473 417 461 395 451 367Z"/>
+    <path id="dizzy-horn-bands" fill="none" stroke="#583720" stroke-width="3.8" d="M448 286 C449 312 469 334 501 340
+      M505 313 C502 335 496 358 481 379
+      M453 367 C477 382 508 389 535 383
+      M550 343 C544 361 540 374 532 391 C525 410 507 421 492 433"/>
+    <use id="dizzy-horn-edge" href="#dizzy-horn-shape" fill="none" stroke="#583720" stroke-width="10.8"/>
+  </g>
+</svg>

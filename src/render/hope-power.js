@@ -158,7 +158,7 @@ export function drawHopeStrike(c, sp, o) {
 
 /** โดนบอสสวน: ขอบจอแดงชมพูวาบ + ดาวมึนวนหัวน้อง · o = { catX, headY, W, H, t } */
 export function drawHopeCounter(c, sp, o) {
-  const { catX, headY, W, H, t } = o, B = HOPE.bonk;
+  const { catX, headY, W, H, t } = o, B = sp.bonk ?? HOPE.bonk;   // sp.bonk: บอสที่โดนช้ากว่า (บอสกล้วยง้างหมัดก่อน)
   if (sp.f < B) return;
   const k = clamp((sp.f - B) / 26);
   c.save();
@@ -186,7 +186,7 @@ export function drawHopeFlash(c, sp, W, H) {
   if (sp.ph === 'rush') a = clamp((sp.f - (HOPE.rush - 5)) / 5) * 0.85;
   else if (sp.ph === 'cut') a = (1 - clamp(sp.f / 8)) * 0.85;
   else if (sp.ph === 'strike' && sp.f >= HOPE.impact) a = (1 - clamp((sp.f - HOPE.impact) / 12)) * 0.6;
-  else if (sp.ph === 'counter' && sp.f >= HOPE.bonk) { a = (1 - clamp((sp.f - HOPE.bonk) / 12)) * 0.35; rgb = '255,90,140'; }
+  else if (sp.ph === 'counter' && sp.f >= (sp.bonk ?? HOPE.bonk)) { a = (1 - clamp((sp.f - (sp.bonk ?? HOPE.bonk)) / 12)) * 0.35; rgb = '255,90,140'; }
   if (a <= 0.01) return;
   c.fillStyle = `rgba(${rgb},${a})`; c.fillRect(0, 0, W, H);
 }

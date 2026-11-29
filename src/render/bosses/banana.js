@@ -41,6 +41,13 @@ import ART_SHAKE0 from './banana/banana-boss-shake-cat-smile-final.svg?raw';
 import ART_SHAKE from './banana/banana-boss-shaking-cat-smile-final.svg?raw';
 import ART_PULL from './banana/banana-boss-pull-cat-smile-final.svg?raw';
 import ART_TOSS from './banana/banana-boss-toss-cat-normal-final.svg?raw';
+// ท่าง้างหมัดสวนกลับ (ผู้ใช้ 29 พ.ย.) — ทั้งตัว กระดาษ/การวางแบบเดียวกับท่าจับน้อง (ชิ้นตัวมี transform วางย่อ)
+import ART_COUNTER from './banana/banana-boss-counter-windup-final.svg?raw';
+// หน้า/หัวแยกจากนักวาด (ผู้ใช้ 29 พ.ย.) — เฉพาะหัว+หัวปลี (กระดาษ 1280×905 วางที่ไหนก็ได้) → โค้ดย่อ/วางทับหัวเดิมตามกรอบหน้า (HEADS)
+//   มึน (ตาหยี กัดฟัน) · ยิ้มไม่เห็นฟัน · อ้าปากเห็นลิ้น (ตาดาววาดด้วยโค้ด — ตามภาพตัวอย่างของผู้ใช้)
+import HEAD_DIZZY from './banana/banana-boss-dizzy-head-final.svg?raw';
+import HEAD_SMILE from './banana/banana-boss-toothless-smile-01-final.svg?raw';
+import HEAD_TONGUE from './banana/banana-boss-open-mouth-tongue-01-final.svg?raw';
 
 export const BANANA_BOSS = {
   name: 'บอสกล้วยราคี',
@@ -70,12 +77,14 @@ export const BANANA_BOSS_STATES = {
   plant:     { name: 'ปลูกกล้วยตอผุด',   em: '🌱', note: 'เงื้อแขนสองข้าง เอนหลัง ยกขา (ไฟล์ 01) → ทุบพื้นมือฝังดิน เศษดินกระเด็น (ไฟล์ 02) → ต้นกล้วยตอเล็กใหญ่ผุดเป็นแถวไล่ไปหาน้อง ทีละต้น (พื้นนูนเตือนก่อน) — ผู้เล่นกระโดดหลบ', dur: 3.5 },
   hit:       { name: 'โดนตี',            em: '💢', note: 'สะดุ้งหงายหลัง หัวสะบัด กัดฟัน มือแบกันหน้า (ไฟล์ท่าโดนตี) · โดนตีตอนไหนก็เข้าท่านี้แวบหนึ่ง (o.hitT)', dur: 0.9 },
   toss:      { name: 'โยน',              em: '🤾', slot: 'B9', note: 'เหวี่ยงแขนไปทางซ้ายสุด ตัวบิดตาม ปล่อยมือ', dur: 0.8 },
+  counter:   { name: 'ง้างหมัดสวนกลับ',   em: '👊', slot: 'B11', note: 'พลังแห่งความหวังพลาด: บอสตื่นโกรธ ง้างหมัดไปหลังสุด ตัวสั่นเก็บแรง ตาวาว แล้วสวนออกไป (ไฟล์ท่าง้างหมัด)', dur: 1.0 },
 };
 /** B10 หน้าโกรธ (แยกเฉพาะหน้า) — วางทับหน้าเดิมตอน o.rage */
 export const BANANA_RAGE_SLOT = 'B10';
 /** จังหวะท่า (วินาทีในท่า) — หน้าเกมปล่อยกล้วย/คลื่นตามนี้ ท่าทางจะตรงกัน */
 export const BANANA_BOSS_ACT = { throw: { release: 1.05 }, toss: { release: 0.2 },   // toss: ปล่อยน้องกลางวงเหวี่ยง (มือแบหลังจากนี้)
   slam: { land: 1.25 }, laser: { fire: 1.6, end: 2.85 },
+  counter: { hit: 0.5, dur: 1.0 },   // ง้างหมัดสวน: หมัดถึงตัวน้องที่ hit วิ (หน้าเกมเช็กโดน/น้องกระเด็นตอนนี้)
   // ปลูกกล้วยตอผุด: slam = มือทุบพื้น · ต้นกล้วยตอ: x (หน่วยบอส · ลบ = ไปทางน้อง) h สูง (หน่วยบอส) at = วินาทีที่โผล่พ้นดิน
   //   พื้นนูนเตือน warn วิ ก่อน at · ค้าง hold วิ · มุดกลับ sink วิ — อันตรายช่วง at … at+hold (หน้าเกมเช็กชนช่วงนี้ หรือวาดเองด้วย drawBananaStump)
   plant: { slam: 0.9, warn: 0.32, rise: 0.16, hold: 0.5, sink: 0.24, end: 3.05,
@@ -158,6 +167,14 @@ const ART = {
   shake: { text: ART_SHAKE, arm: 'raised-left-arm', hand: 'raised-left-hand' },
   pull: { text: ART_PULL, arm: 'pulling-left-arm', hand: 'upturned-left-hand', jaw: [[672, 520], [832, 478]], armFrom: 'lift' },   // armFrom: ใช้แขนหนาของท่าอุ้ม
   toss: { text: ART_TOSS, arm: 'raised-left-arm', hand: 'raised-left-hand' },
+  counter: { text: ART_COUNTER, arm: 'counter-left-arm', hand: 'counter-left-fist' },
+};
+// หัวแยก (ผู้ใช้ 29 พ.ย.): face = กลุ่มหัว (ไม่รวมหัวปลี) ใช้วัดกรอบ · วางให้กว้างเท่าหน้าเดิม ขอบบนตรงขอบบนหน้าเดิม กลางตรงกลาง
+//   adj = [เลื่อน x, เลื่อน y, ขนาดคูณ, หมุน] ปรับตามภาพ · eyes = ตาสองข้าง (กลางตา → วางตาดาว) · stars = มีตาดาว
+const HEADS = {
+  dizzy: { text: HEAD_DIZZY, face: 'dizzy-head-outline', adj: [0, 0, 1, 0] },
+  smile: { text: HEAD_SMILE, face: 'head', eyes: ['left-eye', 'right-eye'], adj: [0, 0, 1, 0] },
+  tongue: { text: HEAD_TONGUE, face: 'head', eyes: ['left-eye', 'right-eye'], stars: true, adj: [0, 0, 1, 0] },
 };
 const ART_NOINK = new Set(['smile-teeth', 'glowing-eyes']);
 const AVB = { x: -1150, y: -150, w: 2700, h: 1300 };   // กรอบภาพท่าจับน้อง (แขนในไฟล์ยื่นไกลกว่ากรอบท่าหลัก)
@@ -290,6 +307,41 @@ export function loadBananaBoss() {
         for (const g of top) g.setAttribute('display', g.id === id ? 'inline' : 'none');
         const im = new Image();
         im.onload = () => { IMG[`art:${key}:${id}`] = { im, ink: ART_NOINK.has(id) ? null : inkOf(im), vb: AVB }; ok(); };
+        im.onerror = () => ok();
+        im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
+      }));
+    }
+  }
+  // หัวแยก (HEADS): วัดกรอบหน้าเดิม (กลุ่ม face ของท่าหลัก — ท่าภาพแปลงกลับมาพิกัดเดียวกัน) กับกรอบหัวในไฟล์ แล้ววาดหัวลงกรอบภาพท่าหลัก (VB)
+  {
+    const rectOf = (text, ids) => {   // กรอบชิ้น (พิกัดไฟล์ · รวม transform) — วาง SVG ลงหน้าชั่วคราวให้เบราว์เซอร์วัด
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none';
+      host.innerHTML = text.slice(text.indexOf('<svg'));
+      const svg = host.querySelector('svg'), vb = svg.viewBox.baseVal;
+      svg.setAttribute('width', vb.width); svg.setAttribute('height', vb.height); svg.style.cssText = 'position:absolute;left:0;top:0';
+      document.body.append(host);
+      const o = svg.getBoundingClientRect();
+      const r = ids.map((id) => { const b = svg.getElementById(id)?.getBoundingClientRect(); return b ? [b.left - o.left + vb.x, b.top - o.top + vb.y, b.width, b.height] : null; });
+      host.remove();
+      return r;
+    };
+    const [F] = rectOf(BASE, ['face']);
+    for (const [key, H] of Object.entries(HEADS)) {
+      const [hr, ...eyes] = rectOf(H.text, [H.face, ...(H.eyes || [])]);
+      if (!F || !hr) continue;
+      const [ax, ay, ak, ar] = H.adj, k = (F[2] / hr[2]) * ak;
+      const M = new DOMMatrix().translate(F[0] + F[2] / 2 + ax, F[1] + ay).rotate(ar).scale(k).translate(-(hr[0] + hr[2] / 2), -hr[1]);
+      H.eyesAt = eyes.filter(Boolean).map(([x, y, w, h]) => { const q = M.transformPoint(new DOMPoint(x + w / 2, y + h / 2)); return [q.x, q.y, (Math.max(w, h) * k) / 2]; });
+      const doc = new DOMParser().parseFromString(H.text.slice(H.text.indexOf('<svg')), 'image/svg+xml');
+      const root = doc.documentElement, wrap = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+      wrap.setAttribute('transform', `matrix(${M.a} ${M.b} ${M.c} ${M.d} ${M.e} ${M.f})`);
+      for (const n of [...root.childNodes]) if (n.nodeName !== 'defs' && n.nodeName !== 'title') wrap.append(n);
+      root.append(wrap);
+      root.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); root.setAttribute('width', VB.w * RES); root.setAttribute('height', VB.h * RES);
+      jobs.push(new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => { IMG['head:' + key] = { im, ink: inkOf(im) }; ok(); };
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
@@ -500,7 +552,7 @@ export function bananaBossPose(state, st, t, o = {}) {
     P.rot = -0.05 + Math.sin((st / 1.8) * TAU) * 0.03;
     P.leaf = 0.22 + pant * 0.03; P.crown = [0, 10, 0.08]; P.horn = 0.1;
     P.fistL = [-6, 26, 0.96]; P.fistR = [6, 34, 0.96]; P.armRot = -0.15;
-    P.faceY = 10; P.eyes = 'dizzy';
+    P.faceY = 10; P.eyes = 'dizzy'; P.head = 'dizzy';   // เหนื่อยมึน: หัวมึน (ผู้ใช้ 29 พ.ย.)
   } else if (state === 'defeat') {
     const shake = seg(st, 0, 1.3), pop = seg(st, 1.1, 2.2), fall = seg(st, 1.6, 2.7), fade = seg(st, 2.8, 4.0);
     P.shake = st < 1.6 ? Math.sin(st * 55) * 6 * (0.4 + shake) : 0;
@@ -691,6 +743,7 @@ function hitPose(P, st, t) {
 }
 
 // ── ท่าคว้า B1–B9 (ประกอบจากชิ้นเดิมไปก่อน · ท่าที่มีภาพนักวาดแล้วใช้ภาพ — ART) ──
+const HEAD_TONGUE_AT = 0.45;   // ท่าลาก: ปากอ้าเกินนี้ = หน้าอ้าปากเห็นลิ้น ตาดาว
 const SHAKE_START = 0.22;   // ท่าเขย่า: แวบแรกท่า "เริ่มเขย่า" (แขนยื่น) ก่อนชูแขนเขย่า (วิ)
 const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const REST = toU(PIV.fistL);   // มือซ้ายตอนยืนท่าหลัก
@@ -745,12 +798,16 @@ function grabPose(P, state, st, t, o, idleLayer) {
     idleLayer(0.3);
     P.rot -= 0.03; P.faceK = 1.04 + Math.sin(t * 7) * 0.015; P.leaf += 0.04;
     P.art = 'pull'; P.jaw = o.mouthOpen ?? ease(u);   // ยิ่งน้องใกล้ปาก ปากยิ่งอ้า (หน้าเกมส่ง o.mouthOpen 0..1)
+    // อ้าเกินครึ่ง: เปลี่ยนเป็นหน้าอ้าปากเห็นลิ้น ตาดาว (ผู้ใช้ 29 พ.ย.) — หัวโตขึ้นตามแรงอ้า + เด้งตอนเปลี่ยนหน้า
+    if (P.jaw >= HEAD_TONGUE_AT) { P.head = 'tongue'; P.headK = 1 + 0.08 * ((P.jaw - HEAD_TONGUE_AT) / (1 - HEAD_TONGUE_AT)); }
     reach('fist');
   } else if (state === 'pullLaugh') {               // ลากไม่ทัน: หุบปากยิ้ม (ปากหุบลงเร็ว ๆ) แล้วหัวเราะตัวโยก
     const lb = Math.abs(Math.sin(t * 15)), on = ease(seg(st, 0.1, 0.25));
     P.art = 'pull'; P.jaw = (o.mouthOpen ?? 1) * (1 - ease(seg(st, 0, 0.16)));
     P.y = lb * 6 * on; P.sy += lb * 0.03 * on; P.rot = 0.04 * on + Math.sin(t * 15) * 0.02 * on;
     P.faceK = 1.04 + lb * 0.05 * on; P.crown[1] = -lb * 10 * on; P.leaf = Math.sin(t * 15) * 0.06 * on; P.fistR = [0, -lb * 8 * on, 1.05];
+    if (st >= 0.16) P.head = 'smile';   // ปากหุบแล้ว: หน้ายิ้มไม่เห็นฟัน (ผู้ใช้ 29 พ.ย.)
+    else if (P.jaw >= HEAD_TONGUE_AT) P.head = 'tongue';   // แวบแรกยังอ้าค้าง (ต่อจากท่าลาก)
     reach('fist');
   } else if (state === 'stun') {                    // B7 เสียหลักมึน
     const sw = Math.sin((st / 1.8) * TAU * 2), hit = 1 - ease(seg(st, 0, 0.3));
@@ -758,7 +815,29 @@ function grabPose(P, state, st, t, o, idleLayer) {
     P.shake = hit * Math.sin(st * 60) * 4;
     P.crown = [-16, -26 + Math.sin(t * 5) * 4, 0.32 + sw * 0.05]; P.horn = 0.22 + sw * 0.05; P.leaf = 0.15;
     P.armRot = 0.55 + sw * 0.1; P.fistL = [-40, -34, 1]; P.fistR = [46, -44 + sw * 6, 1];
-    P.eyes = 'dizzy'; P.faceY = 4;
+    P.eyes = 'dizzy'; P.faceY = 4; P.head = 'dizzy';   // หัวมึน (ตาหยี กัดฟัน · ผู้ใช้ 29 พ.ย.)
+  } else if (state === 'counter') {                 // ง้างหมัดสวนกลับ (ภาพนักวาด · ผู้ใช้ 29 พ.ย.): กดดาวพลาด → ง้าง → ต่อยน้องกระเด็น
+    // หมัดซ้าย (แขนยืดได้) วิ่งตามทาง: ยกง้าง → ดึงขึ้นไปหลังเข้าหาไหล่ เอนหลัง ตัวสั่นเก็บแรง → พุ่งตรงไปที่ตัวน้อง (o.reachTo) โดนตอน hit → ค้างนิด → หดกลับท่ายกง้าง
+    //   กำปั้นขวา (ใหญ่ ง้างอยู่หน้าอก) บีบแน่นตอนง้าง · ตัวโถมไปหน้าตอนต่อย · ตาวาวกะพริบ
+    const C = BANANA_BOSS_ACT.counter, A = ART.counter;
+    const home = A.handC ? toU(A.handC) : [-70, 92], shU = A.shoulder ? toU(A.shoulder) : [-20, 80];
+    const tgt = o.reachTo || [-84, 40];
+    const wind = ease(seg(st, 0, C.hit - 0.14)), go = seg(st, C.hit - 0.1, C.hit), ret = ease(seg(st, C.hit + 0.12, C.dur - 0.08));
+    const cock = lerp2(shU, home, 0.5), cocked = [cock[0], cock[1] + 22], pulled = [shU[0] + (home[0] - shU[0]) * 0.28 + 14, home[1] + 46];   // หมัดยกง้าง → ดึงขึ้นไปหลังสุด
+    const trem = Math.sin(t * 46) * wind * (1 - go);
+    let at;
+    if (go <= 0) at = lerp2(cocked, pulled, wind);
+    else if (ret <= 0) { const g = easeIn(go); at = lerp2(pulled, tgt, g); }   // เร่งเข้าหาเป้า (กระแทกแรง)
+    else at = lerp2(tgt, cocked, ret);
+    at = [at[0] + trem * 1.2, at[1] + trem * 0.6];
+    idleLayer(0.2);
+    P.art = 'counter'; P.arm = 'reach'; P.reach = { hand: 'fist', at };
+    const lunge = go > 0 ? (ret > 0 ? 1 - ret : easeOut(go)) : 0;
+    P.rot += (0.07 * wind + trem * 0.006) * (1 - lunge) - 0.08 * lunge;
+    P.sy += 0.025 * wind * (1 - lunge); P.sx += 0.02 * lunge;
+    P.faceK = 1 + 0.04 * wind; P.leaf -= 0.07 * wind - 0.06 * lunge; P.crown[1] -= 6 * wind;
+    P.fistR = [0, 0, 1 + 0.08 * wind * (1 - lunge)];
+    P.alpha = { 'art:counter:glowing-eyes': 0.55 + 0.45 * Math.abs(Math.sin(t * 7)) };   // ตาวาวกะพริบ
   } else if (state === 'toss') {                    // B9 ขว้าง (ภาพนักวาด แขนชู): ง้างไปหลังนิด → เหวี่ยงแขนฟาดไปหน้า ปล่อยน้อง → ตัวบิดตาม แล้วคืนท่า
     // ผู้ใช้ 28 พ.ย.: หมุนแขนชูมาก ๆ แล้วแขน/ข้อมือไม่สมส่วน โคนแขนโผล่เป็นเส้น → ช่วงถือ: แขนชูหมุนแค่นิด · ปล่อยแล้ว: ท่ายืดแขนแบมือไปหน้า (ภาพนักวาด) แล้วหดแขนกลับ
     const rel = BANANA_BOSS_ACT.toss.release;
@@ -783,6 +862,29 @@ function star(c, x, y, r) {
   c.closePath(); c.fill();
 }
 
+/**
+ * ตาดาว (ผู้ใช้ 29 พ.ย. ตามภาพตัวอย่างหน้าอ้าปากเห็นลิ้น): ประกายสี่แฉกสีเหลืองทองกลางตา ขอบน้ำตาลบาง แสงนวลรอบ ๆ
+ *   กะพริบโต-หด + หมุนนิด ๆ สองตาคนละจังหวะ · r = รัศมีตาในภาพ
+ */
+function starEye(c, x, y, r, t) {
+  const ph = x * 0.05, pulse = 0.88 + 0.16 * Math.sin(t * 9 + ph), R = r * 0.8 * pulse, a = -0.3 + 0.12 * Math.sin(t * 4 + ph);
+  c.save(); c.translate(x, y); c.rotate(a);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, R * 1.3);
+  g.addColorStop(0, 'rgba(255,244,170,.45)'); g.addColorStop(1, 'rgba(255,225,74,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.3, 0, TAU); c.fill();
+  c.beginPath();
+  for (let i = 0; i < 4; i++) {   // สี่แฉกขอบเว้า
+    const a0 = (i / 4) * TAU, a1 = a0 + TAU / 8, a2 = a0 + TAU / 4;
+    if (!i) c.moveTo(Math.cos(a0) * R, Math.sin(a0) * R);
+    c.quadraticCurveTo(Math.cos(a1) * R * 0.18, Math.sin(a1) * R * 0.18, Math.cos(a2) * R, Math.sin(a2) * R);
+  }
+  c.closePath();
+  c.lineJoin = 'round'; c.lineWidth = R * 0.16; c.strokeStyle = INK; c.stroke();
+  const sg = c.createRadialGradient(0, 0, 0, 0, 0, R);
+  sg.addColorStop(0, '#FFFBE0'); sg.addColorStop(0.45, '#FFE14A'); sg.addColorStop(1, '#F6B91E');
+  c.fillStyle = sg; c.fill();
+  c.restore();
+}
 const ARM_COL = '#629c2e', ARM_LIT = '#81bf43';
 /**
  * แขนซ้ายยืด (ท่าคว้า): ท่อนแขนโค้งจากไหล่ (ตามตัวที่เอน/ยืด) ไปถึงจุดมือ แล้ววางมือ (แบ/กำ) ทับปลาย
@@ -923,6 +1025,9 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
   put(armSet[0], armXf);
   put('face', (c) => { c.translate(0, P.faceY); about(c, PIV.face, 0, P.faceK, P.faceK); });
   put('horn', (c) => { c.translate(0, P.faceY); about(c, PIV.horn, P.horn); });
+  const headXf = (c) => { c.translate(0, P.faceY); about(c, PIV.face, 0, P.faceK * (P.headK || 1), P.faceK * (P.headK || 1)); };
+  const headId = P.head && IMG['head:' + P.head] ? 'head:' + P.head : null;   // หัวแยกจากนักวาด (HEADS) แทนหน้า+หัวปลีเดิม
+  if (headId) { const i = items.findIndex(([id]) => id === 'face'); if (i >= 0) items.splice(i, items[i + 1]?.[0] === 'horn' ? 2 : 1, [headId, headXf]); }
   if (P.arm === 'base') put('left-fist', (c) => { about(c, PIV.shoulderL, P.armRot); c.translate(P.fistL[0], P.fistL[1]); about(c, PIV.fistL, 0, P.fistL[2], P.fistL[2]); });
   else put(armSet[1], null);
   put('right-fist', (c) => { c.translate(P.fistR[0], P.fistR[1]); about(c, PIV.fistR, 0, P.fistR[2], P.fistR[2]); });
@@ -973,6 +1078,7 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
     };
     const list = [], smileRage = o.rage && !art.ids.includes('glowing-eyes') && !!IMG['art:shake0:face'];
     for (const id of art.ids) {
+      if (headId && (id === 'face' || id === 'smile-teeth' || id === 'glowing-eyes' || id === 'horn')) { if (id === 'face') list.push([headId, headXf]); continue; }   // หัวแยกแทนหน้า/ฟัน/ตา/หัวปลีของภาพ
       if (id === art.hand) list.push(['@held', null]);
       if (id === art.arm && armA !== art) { list.push([`art:${art.armFrom}:${armA.arm}`, XF[id]]); continue; }
       if (id === art.hand && armA !== art && IMG[`art:${art.armFrom}:${armA.hand}`]) { list.push([`art:${art.armFrom}:${armA.hand}`, XF[id]]); continue; }
@@ -1105,6 +1211,7 @@ export function drawBananaBoss(ctx, x, groundY, s, o = {}) {
       }
       const vb = IMG[id]?.vb || VB;
       ctx.drawImage(pic, vb.x + dx, vb.y + dy, vb.w, vb.h);
+      if (layer === 'im' && id === headId && HEADS[P.head].stars) for (const [ex, ey, er] of HEADS[P.head].eyesAt) starEye(ctx, ex, ey, er, t);   // ตาดาว
       if (o.rage && art && layer === 'im' && /:face$/.test(id)) { ctx.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 6); ctx.drawImage(rageOf(id), vb.x + dx, vb.y + dy, vb.w, vb.h); }   // หน้าโกรธของท่าภาพ
       ctx.restore();
     }

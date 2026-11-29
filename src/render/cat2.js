@@ -24932,6 +24932,8 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     ctx.save();
     it.xf?.(ctx);
     for (const p of it.sil) ctx.fill(p);
+    // เติมเนื้ออย่างเดียว ไม่มีเส้นขอบ (อุดช่องใต้รอยต่อ — ไหล่ตอนโบกมือ) · clipTo = ขอบเขตที่ให้เติม
+    if (it.fillOnly) { ctx.save(); if (it.clipTo) ctx.clip(it.clipTo); ctx.fill(it.fillOnly); ctx.restore(); }
     ctx.restore();
   }
   // 2a) ลายสีขน (แมวสามสี: it.patch) ทาเป็นสีผิวของชิ้น — ตัดในเนื้อชิ้นตัวเอง ไม่เจาะรูชิ้นข้างหน้า
@@ -25005,7 +25007,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
   const m2 = ctx.getTransform();
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    if (!it.fill?.grad || !it.sil.length) continue;
+    if (!it.fill?.grad || (!it.sil.length && !it.fillOnly)) continue;
     ctx.save();
     for (let j = i + 1; j < items.length; j++) {
       const o = items[j];
@@ -25021,6 +25023,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     it.xf?.(ctx);
     // ทาในรูปทรงของไฟล์ใหม่ (it.fill.path ดัดตามท่าแล้ว) ∩ ชิ้นจริง — รูปทรงชิ้นของไฟล์เดิมมี "โคนฝังในตัว" (แขนยื่นลึกเข้าไปในลำตัวเป็นสี่เหลี่ยม)
     // ถ้าทาเต็มชิ้น สีไล่ของแขนจะทับลำตัวเป็นแถบขอบตรงที่ไหล่ · ส่วนโคนจึงเห็นสีไล่ของลำตัวแทน (แบบในไฟล์ใหม่)
+    if (it.clipTo) ctx.clip(it.clipTo);
     ctx.clip(it.all);
     drawOps(ctx, [{ ...it.fill, path: it.fill.path || it.all, fill: null, stroke: null }], pal, {}, {});   // ชิ้นวาดด้วยโค้ด (ตัวท่านั่ง) ไม่มีรูปทรงของไฟล์ — ทาเต็มชิ้น
     ctx.restore();
@@ -25141,7 +25144,7 @@ function tailLife(T) {
 /** ความหนาหาง (ครึ่งความกว้าง) ทุกท่าใช้ชุดเดียว — ผอมเรียวตามแบบ: โคน 11 → ปลาย 7.5 */
 const TAIL_HALF = (i, N = 16) => 11 - 3.5 * (i / N);
 function tailGeom(T, wag, base, wagOff = 0, short = 0) {
-  const N = 16, seg = 20 * (1 - short * 0.35);
+  const N = 16, seg = (base.seg ?? 20) * (1 - short * 0.35);
   // ส่ายทั้งหางจากโคนไปมาช้า ๆ (~4 วิ/รอบ) — ยืนเฉย ๆ หางก็ไม่นิ่ง (wag = 1 ตอนว่าง ลดลงตอนเล่นท่า)
   const life = tailLife(T);
   const swing = (life.sway * 0.28 + life.swish * 0.5) * wag;
@@ -25153,7 +25156,8 @@ function tailGeom(T, wag, base, wagOff = 0, short = 0) {
     // คลื่นอ่อน ๆ วิ่งจากโคนไปปลาย + ปลายตามหลังโคน (lag) + กระดิกปลาย + ม้วนปลายเป็นครั้งคราว
     const w1 = Math.sin(T * 1.9 - i * 0.38) * 0.05;
     const tip = f ** 3;
-    a += base.curl * ((0.015 + 0.16 * f + 0.3 * f ** 5) * (1 + short * 1.4)
+    // base.bend = ความโค้งท่าพักรายข้อ (หางใหม่ V.2: ตามแกนหางในไฟล์ — mojiTail2Rest) · ไม่ตั้ง = โค้งม้วนปลายแบบเดิม
+    a += base.curl * ((base.bend ? base.bend[i - 1] : 0.015 + 0.16 * f + 0.3 * f ** 5) * (1 + short * 1.4)
       + (w1 + (life.lag - life.sway) * 0.08 + (life.swishLag - life.swish) * 0.18) * f * wag
       + (life.flick * 0.3 + life.curl * 0.14) * tip);
     x += Math.cos(a) * seg;
@@ -25242,6 +25246,118 @@ function mojiTailDetails(ctx, G) {
   ctx.fillStyle = tg;
   ctx.fillRect(-2000, -2000, 5000, 5000);
 }
+// ══ หางใหม่จากไฟล์ด้านหน้า V.2 ของโมจิ (ผู้ใช้ 29 พ.ย. "เปลี่ยนหางเป็นหางใหม่ ใส่อนิเมชั่นเก่า จัดท่าให้เข้า") ══
+// รูปทรง (อวบ ปลายมน) สีไล่ ปลายครีม ลายก้อน มาจากกลุ่ม tail ในไฟล์ · การขยับเป็นของเดิมทั้งหมด (tailGeom / kitBand / spineBand / loafTail)
+// วิธี: หาแกนกลางหางในไฟล์ (คู่จุดด้านใน-ด้านนอก) → ทุกจุดของหางในไฟล์ = (ระยะตามแกน, ระยะห่างจากแกน)
+//   → วางตามกระดูกหางที่ขยับอยู่ของท่านั้น (ยืดตามความยาว ความหนาตามสัดส่วน half ของท่า · ม้วนกลับด้านตามทิศม้วน)
+// ใช้กับทุกที่ที่ลงสีหางแบบโมจิ (opt.mojiTail) · ปิดสวิตช์ = กลับไปหางวาดด้วยโค้ด + ลงสี mojiTailDetails
+// w = ความหนาเทียบไฟล์ (ผู้ใช้ 29 พ.ย. "ให้หางผอมลงกว่านี้หน่อย" → 0.8)
+export const MOJI_TAIL2 = { on: true, w: 0.8 };
+let mojiTail2Ref = null;
+function mojiTail2Src() {
+  if (mojiTail2Ref) return mojiTail2Ref;
+  const ops = toCat2Ops(mojiPart('tail', 'front2'), LINE_K);
+  const fill = ops.find((o) => o.id === 'fill');
+  // เส้นรอบหางในไฟล์: 0–4 ด้านใน (ปลาย → โคน) · 5–8 ปลายโคน (ซ่อนใต้ตัว) · 9–17 ด้านนอก (โคน → ปลายกลม → กลับถึงจุดเริ่ม)
+  const flat = (cmds) => {
+    const out = [];
+    let x = 0, y = 0;
+    for (const q of cmds) {
+      if (q[0] === 'M' || q[0] === 'L') { x = q[1]; y = q[2]; out.push([x, y]); }
+      else if (q[0] === 'C') {
+        for (let k = 1; k <= 12; k++) {
+          const t = k / 12, u = 1 - t;
+          out.push([u * u * u * x + 3 * u * u * t * q[1] + 3 * u * t * t * q[3] + t * t * t * q[5], u * u * u * y + 3 * u * u * t * q[2] + 3 * u * t * t * q[4] + t * t * t * q[6]]);
+        }
+        x = q[5]; y = q[6];
+      }
+    }
+    return out;
+  };
+  const inner = flat(fill.cmds.slice(0, 5)).reverse();             // โคน → ปลาย
+  const outer = flat([['M', ...fill.cmds[8].slice(1)], ...fill.cmds.slice(9, 18)]);   // โคน → รอบปลาย
+  // แกนกลาง = กึ่งกลางของจุดด้านในกับจุดใกล้สุดด้านนอก (ทุก ~6 จุด) · ตัดส่วนที่เลยไปรอบปลายมนออก (ปลายมนอยู่นอกแกน วางด้วยการต่อแนวปลาย)
+  const near = (p) => { let b = null, bd = 1e9; for (const o of outer) { const d = Math.hypot(o[0] - p[0], o[1] - p[1]); if (d < bd) { bd = d; b = o; } } return b; };
+  const sp = [];
+  for (let i = 0; i < inner.length; i += 4) { const p = inner[i], o = near(p); sp.push([(p[0] + o[0]) / 2, (p[1] + o[1]) / 2]); }
+  // เรียบ: เฉลี่ยเพื่อนบ้าน 2 รอบ (คู่จุดใกล้สุดกระตุกเล็กน้อยตรงช่วงโค้ง)
+  for (let k = 0; k < 2; k++) for (let i = 1; i < sp.length - 1; i++) sp[i] = [(sp[i - 1][0] + 2 * sp[i][0] + sp[i + 1][0]) / 4, (sp[i - 1][1] + 2 * sp[i][1] + sp[i + 1][1]) / 4];
+  const acc = [0];
+  for (let i = 1; i < sp.length; i++) acc.push(acc[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
+  const det = ops.filter((o) => o.id !== 'line_9');   // เส้นขอบ drawLayer วาดเองจากรูปทรง (ความหนาเดียวกับทั้งตัว)
+  return (mojiTail2Ref = { fill, det, sp, acc, L: acc[acc.length - 1] });
+}
+/**
+ * ท่าพักของหางใหม่ = แกนหางในไฟล์ V.2 แบ่ง 16 ข้อเท่ากัน (ผู้ใช้ 29 พ.ย. "จัดท่าอนิเมชั่นให้เข้า")
+ *   โคน/ทิศเริ่ม/ความยาวข้อ/ความโค้งรายข้อ → tailGeom วางกระดูกหางตรงตามไฟล์ตอนนิ่ง แล้วซ้อนการแกว่งเดิมทับ
+ */
+let mojiTail2RestC = null;
+function mojiTail2Rest() {
+  if (mojiTail2RestC) return mojiTail2RestC;
+  const R = mojiTail2Src(), N = 16, at = (s) => {
+    let i = 0;
+    while (i < R.sp.length - 2 && R.acc[i + 1] < s) i++;
+    const t = (s - R.acc[i]) / (R.acc[i + 1] - R.acc[i] || 1), [ax, ay] = R.sp[i], [bx, by] = R.sp[i + 1];
+    return [ax + (bx - ax) * t, ay + (by - ay) * t];
+  };
+  const p = [];
+  for (let i = 0; i <= N; i++) p.push(at((R.L * i) / N));
+  const th = [];
+  for (let i = 0; i < N; i++) th.push(Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]));
+  const bend = [0];
+  for (let i = 1; i < N; i++) bend.push(Math.atan2(Math.sin(th[i] - th[i - 1]), Math.cos(th[i] - th[i - 1])));
+  return (mojiTail2RestC = { x: p[0][0], y: p[0][1], a: th[0], seg: R.L / N, bend });
+}
+/** จุดในไฟล์ → (s ระยะตามแกน · v ระยะห่างจากแกน บวก = ขวามือตามทิศโคน→ปลาย) — เลยปลายแกน = ต่อแนวเส้นสุดท้าย */
+function mojiTail2UV(R, x, y) {
+  let best = null;
+  const n = R.sp.length;
+  for (let i = 0; i < n - 1; i++) {
+    const [ax, ay] = R.sp[i], [bx, by] = R.sp[i + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+    let t = ((x - ax) * dx + (y - ay) * dy) / l2;
+    if (i > 0) t = Math.max(0, t);
+    if (i < n - 2) t = Math.min(1, t);
+    const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+    if (!best || d < best.d) {
+      const l = Math.sqrt(l2);
+      best = { d, s: R.acc[i] + t * l, v: ((x - px) * -dy + (y - py) * dx) / l };
+    }
+  }
+  return best;
+}
+const mojiTail2Cache = new WeakMap();
+/** หางใหม่วางตามกระดูกหาง G ({ pts, half, N }) → { path รูปทรง · det ชั้นสี/ลาย } (แคชต่อ G — รูปทรงกับชั้นสีใช้ตัวเดียวกัน) */
+function mojiTail2(G) {
+  let out = mojiTail2Cache.get(G);
+  if (out) return out;
+  const R = mojiTail2Src(), { pts, half, N } = G;
+  const al = [0];
+  for (let i = 1; i <= N; i++) al.push(al[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const LA = al[N] || 1;
+  // ม้วนตามทิศ: หางในไฟล์ม้วนตามเข็ม (+1) · ท่าที่ม้วนทวนเข็มให้กลับด้านความห่างจากแกน
+  const dA = (b, a) => Math.atan2(Math.sin(b - a), Math.cos(b - a));   // ผลต่างมุมแบบห่อรอบ (spineBand/kitBand ใช้ atan2 มุมกระโดดที่ ±π)
+  let turn = 0;
+  for (let i = 0; i < N; i++) turn += dA(pts[i + 1].a, pts[i].a);
+  const side = turn < 0 ? -1 : 1;
+  const f = (x, y) => {
+    const q = mojiTail2UV(R, x, y);
+    let sA = (q.s / R.L) * LA, i = 0;
+    while (i < N - 1 && al[i + 1] < sA) i++;
+    const segL = al[i + 1] - al[i] || 1, t = (sA - al[i]) / segL;   // t < 0 หรือ > 1 = เลยโคน/ปลาย (ต่อแนวตรง)
+    const p0 = pts[i], p1 = pts[i + 1], tc = Math.max(0, Math.min(1, t));
+    const a = p0.a + dA(p1.a, p0.a) * tc;
+    const k = (half(i + tc) / TAIL_HALF(i + tc, N)) || 1;   // ท่าที่หางเรียว/อวบกว่าปกติ — ความหนาตามสัดส่วน
+    const bx = p0.x + (p1.x - p0.x) * t, by = p0.y + (p1.y - p0.y) * t, v = q.v * k * side * MOJI_TAIL2.w;
+    return [bx - Math.sin(a) * v, by + Math.cos(a) * v];
+  };
+  const [fill] = deformOps([R.fill], f);
+  out = { path: fill.path, det: deformOps(R.det, f) };
+  mojiTail2Cache.set(G, out);
+  return out;
+}
+/** รูปทรงหางที่ใช้วาด (เส้นขอบ/พื้น) — หางใหม่ V.2 ถ้าเปิด ไม่งั้นหางวาดด้วยโค้ด */
+const tailShape = (G, opt) => (opt?.mojiTail && MOJI_TAIL2.on && !opt.plainTail ? mojiTail2(G).path : G.path);
+
 function tailDetails(ctx, G, pal, opt = {}) {
   const plain = !!opt.plainTail;   // หางขาวล้วนตามแบบ (แมวขาว): ไม่มีปล้อง ไม่มีปลายครีม
   const { pts, half, N } = G;
@@ -25275,6 +25391,7 @@ function tailDetails(ctx, G, pal, opt = {}) {
     };
     softMark(ctx, strip(0.92), opt.tailStripe);
   }
+  if (opt.mojiTail && !plain && MOJI_TAIL2.on) return drawOps(ctx, mojiTail2(G).det, pal, {}, opt);
   if (opt.mojiTail && !plain) return mojiTailDetails(ctx, G);
   // เงาด้านใต้หาง ให้ดูกลมเหมือนแขนขา
   ctx.strokeStyle = flatShade(pal);
@@ -25995,27 +26112,49 @@ const MOJI_FLOAT_PIV = {
 };
 // หัวของตัววาด → ตำแหน่งหัวในไฟล์: ตาดำขวาจอ (371.5, 273.9 ของแบบหน้าตรง) ไปทับตาดำในไฟล์ (420.2, 279.2) แล้วเอียงตามแนวตาในไฟล์
 const MOJI_FLOAT_HEAD = { from: [371.46, 273.92], to: [420.2, 279.2], rot: 0.36 };
+// โคนแขนชู (ซ้ายจอ) กลืนกับอก (ผู้ใช้ 29 พ.ย. "ระหว่างอกถึงแขนหัวไหล่สีตัดชัด"): แขนอยู่ใต้ตัว สีไล่ของแขนสว่างขึ้นตามระยะจากกลางแขน
+//   แต่ตัวช่วงไหล่เป็นส้มเรียบ #F0A96D → ทาส้มสีเดียวกับตัวทับโคนแขน (ทึบใกล้ไหล่ จางหายก่อนถึงลายแขน) · พิกัดตัว = ไฟล์ + (27, −14)
+const MOJI_FLOAT_SHOULDER = { at: [228, 372], r: 62, solid: 0.55, color: [240, 169, 109] };
 let mojiFloatCache = null;
-/** ชิ้นจากไฟล์ (ยกเว้นหัว) · เส้นขอบตัวช่วงไหล่ซ้าย (ใต้รักแร้ → โคนคอ) ตัดออก — แขนต่อกับตัวเนียน ไม่มีเส้นพาดโคนแขน (ผู้ใช้ 29 พ.ย.) */
+/** ชิ้นจากไฟล์ (ยกเว้นหัว) — ไฟล์ V.2 ของโมจิไม่มีเส้นขอบที่ไหล่แล้ว (ผู้ใช้ 29 พ.ย.) · แขนชูได้ชั้นกลืนไหล่ต่อจากสีพื้นแขน */
 function mojiFloatParts() {
   if (mojiFloatCache) return mojiFloatCache;
-  const trimShoulder = (ops) => ops.map((o) => {
-    if (o.ops) return { ...o, ops: trimShoulder(o.ops) };
-    const m = o.cmds?.[0];
-    // เส้นขอบบนของตัว: เริ่มใต้รักแร้ (152.3, 411.0 ในไฟล์) — ตัดสี่โค้งแรก (ขึ้นไหล่ถึงโคนคอ) เริ่มเส้นที่ใต้คางแทน
-    if (!o.stroke || o.fill || !m || m[0] !== 'M' || Math.hypot(m[1] - 179.3, m[2] - 397) > 2) return o;
-    const c4 = o.cmds[4];
-    const cmds = [['M', c4[5], c4[6]], ...o.cmds.slice(5)];
-    return { ...o, cmds, path: buildPath(cmds, (x, y) => [x, y]) };
-  });
+  const S = MOJI_FLOAT_SHOULDER, [cr, cg, cb] = S.color;
+  const blend = (ops) => { let done = false; const walk = (list) => list.flatMap((o) => {
+    if (o.ops) return [{ ...o, ops: walk(o.ops) }];
+    if (done || !o.grad || !o.path) return [o];
+    done = true;   // ชิ้นสีไล่ชิ้นแรก = สีพื้นแขน → ทาชั้นกลืนต่อท้าย (ใต้ลาย/อุ้งเท้า)
+    return [o, { kind: 'shape', id: 'shoulder-blend', cmds: o.cmds, path: o.path, fill: null, fillAlpha: 1, stroke: null,
+      grad: { m: new DOMMatrix().translate(S.at[0], S.at[1]).scale(S.r), f: [0, 0],
+        stops: [[0, `rgba(${cr},${cg},${cb},1)`], [S.solid, `rgba(${cr},${cg},${cb},1)`], [1, `rgba(${cr},${cg},${cb},0)`]] } }];
+  }); return walk(ops); };
   return (mojiFloatCache = Object.entries(mojiModel('float').parts).filter(([role]) => role !== 'head')
-    .map(([role, ops]) => ({ role, ops: trimShoulder(toCat2Ops(ops, LINE_K)) })));
+    .map(([role, ops]) => { const c = toCat2Ops(ops, LINE_K); return { role, ops: role === 'arm-left' ? blend(c) : c }; }));
 }
 /** ใช้ภาพท่าลอยฟ้าของโมจิแทนตัววาดเดิมไหม (s = สกิน · shape = รูปร่างของท่า · kit = ความเป็นลูกแมว) */
 function mojiFloatOn(moji, s, shape, kit) {
   return MOJI_FLOAT.on && moji && !kit && (!s?.outfit || s.outfit.id === 'none') && shape?.chinR != null && shape?.swingL != null && shape?.kickL != null;
 }
+// หางท่าลอยฟ้า = หางใหม่ V.2 ขนาดเดียวกับทุกท่า (ผู้ใช้ 29 พ.ย. "ท่าลอยปรับขนาดหางให้เท่ากับหางปัจจุบัน")
+//   วางตามแนวกลางหางในไฟล์ลอยฟ้า (โคนใต้ตัว → ปลายชี้ขึ้นซ้ายจอ · วัดจากภาพ พิกัดตัว) · หมุนรอบโคนหางตามจังหวะเดิม
+const MOJI_FLOAT_TAIL = [[238, 500], [200, 501], [160, 490], [120, 467], [90, 440], [66, 405], [50, 370], [44, 343]];
+let mojiFloatTailG = null;
+const mojiFloatTail = () => (mojiFloatTailG ||= spineBand(MOJI_FLOAT_TAIL, 16, (i) => TAIL_HALF(i)));
 const mojiAt = (c, [px, py], ang, dx = 0, dy = 0) => { c.translate(px + dx, py + dy); if (ang) c.rotate(ang); c.translate(-px, -py); };
+// รักแร้ (ผู้ใช้ 29 พ.ย. "ตรงรักแร้มีเส้นขาดตอนขยับ"): เส้นใต้แขนชู (arm-left) กับเส้นข้างตัว (อยู่ในกลุ่ม leg-left) มาบรรจบกันที่นี่
+//   แต่สองชิ้นหมุนคนละจุด/คนละจังหวะ ปลายเส้นเลยเหลื่อมเป็นหยัก → ดัดชิ้นให้การหมุนจางหายเข้าใกล้รักแร้ (ตรงนั้นนิ่งตามตัว · ไกลออกไปหมุนเต็ม)
+//   at = จุดรักแร้ (พิกัดตัว) · r = ระยะที่เริ่มหมุนเต็ม ของแต่ละชิ้น
+const MOJI_FLOAT_PIT = { at: [176, 400], r: { 'arm-left': 34, 'leg-left': 70 } };
+/** ตัวดัดจุด: ชิ้นถูกหมุน ang รอบ piv ไปแล้ว (ctx) — หมุนกลับตามน้ำหนักใกล้รักแร้ (1 ที่รักแร้ → 0 ที่ระยะ R) */
+function mojiPitWarp([px, py], ang, R) {
+  const [ax, ay] = MOJI_FLOAT_PIT.at;
+  return (x, y) => {
+    const u = clamp01((Math.hypot(x - ax, y - ay) - 4) / (R - 4)), w = 1 - u * u * (3 - 2 * u);
+    if (w <= 0) return [x, y];
+    const a = -ang * w, co = Math.cos(a), si = Math.sin(a), dx = x - px, dy = y - py;
+    return [px + dx * co - dy * si, py + dx * si + dy * co];
+  };
+}
 /** ตัวแปลงหัวของตัววาดให้ไปอยู่ที่หัวในไฟล์ + โยกหัวตามตัว (T วินาที) */
 function mojiFloatHead(c, T) {
   mojiAt(c, MOJI_FLOAT_PIV.head, 0.035 * Math.sin(T * 1.9 - 0.6), 0, 1.6 * Math.sin(T * 2.1 - 0.55));
@@ -26038,12 +26177,17 @@ function drawMojiFloatParts(ctx, T, roles, pal, opt, off = 0) {
     ctx.save();
     // ท่าทางระหว่างเข้าท่า: ส่วนปลายตามหลังลำตัว (หาง/ขาช้ากว่าแขนนิด) — offL = off ที่หน่วงไว้
     const offL = Math.max(off, Math.min(1, off * 1.25));
-    if (role === 'arm-left') mojiAt(ctx, P['arm-left'], 0.1 * Math.sin(T * 3.6) - 0.95 * off);
+    let ang = 0;
+    if (role === 'arm-left') mojiAt(ctx, P['arm-left'], (ang = 0.1 * Math.sin(T * 3.6) - 0.95 * off));
     else if (role === 'arm-right') mojiAt(ctx, P['arm-right'], 0.025 * Math.sin(T * 2.1) + 0.55 * off);
-    else if (role === 'leg-left') mojiAt(ctx, P['leg-left'], -0.09 * Math.sin(T * 3.6 + 1.2) - 0.75 * offL);
+    else if (role === 'leg-left') mojiAt(ctx, P['leg-left'], (ang = -0.09 * Math.sin(T * 3.6 + 1.2) - 0.75 * offL));
     else if (role === 'leg-right') mojiAt(ctx, P['leg-right'], 0.05 * Math.sin(T * 3.6 + 2.4) + 0.12 * offL);
     else if (role === 'tail') mojiAt(ctx, P.tail, 0.16 * Math.sin(T * 6) - 0.05 - 0.45 * offL);
-    drawOps(ctx, ops, pal, {}, opt);
+    const R = MOJI_FLOAT_PIT.r[role];
+    if (role === 'tail' && MOJI_TAIL2.on) {
+      const T2 = mojiTail2(mojiFloatTail());
+      drawLayer(ctx, [{ sil: [T2.path], all: T2.path, det: (c) => drawOps(c, T2.det, pal, {}, opt), small: true }], pal, {}, opt);
+    } else drawOps(ctx, R && ang ? deformOps(ops, mojiPitWarp(P[role], ang, R)) : ops, pal, {}, opt);
     ctx.restore();
   }
 }
@@ -26093,7 +26237,40 @@ export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
   }
   ctx.restore();
 }
+// ══ ท่ากระโดดชั้นสอง (ตีลังกา) ของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-double-jump.svg) ══
+// 3 ภาพ: 2 ม้วนตัวกลม (หัวขึ้น) · 1 ม้วนกลับหัว · 3 คลายตัวกางแขนขาลง — ต่อเข้ากับการหมุนตีลังกาเดิม (spin 0 → 2π ใน cat2-run.js)
+//   หมุนรอบกลางตัว: ช่วงต้น = ภาพ 2 หมุนตาม → ครึ่งรอบ = ภาพ 1 (กลับหัวในภาพอยู่แล้ว · หมุนแค่ส่วนต่าง) → ภาพ 2 อีกที → ท้ายรอบ = ภาพ 3 คลายตัวตั้งตรง
+//   ม้วนแน่นสุดกลางรอบ (ย่อนิด) · คลายตัวแล้วต่อด้วยท่าลงของกระโดดชั้นแรก (ภาพ 4 ขาลง) · เปิดพร้อม MOJI_JUMP (หน้าแล็บ)
+const mojiDJumpCache = {};
+const mojiDJumpParts = (i) => (mojiDJumpCache[i] ||= Object.values(mojiModel('djump' + i).parts).map((ops) => toCat2Ops(ops, LINE_K)));
+/** เลือกภาพ + มุมภาพตามมุมตีลังกา spin (0..2π) */
+export function mojiDJumpFrame(spin) {
+  const P = Math.PI;
+  if (spin < 0.62 * P) return { frame: 2, rot: spin };
+  if (spin < 1.42 * P) return { frame: 1, rot: spin - P };
+  if (spin < 1.78 * P) return { frame: 2, rot: spin };
+  return { frame: 3, rot: spin - 2 * P };
+}
+/** วาดท่าตีลังกาของโมจิ: x, feetY, scale แบบ drawMojiJump · spin = มุมตีลังกา · k = ความแรงม้วน (0..1) · t วินาที */
+export function drawMojiDJump(ctx, x, feetY, scale, spin, a = {}) {
+  const { frame, rot } = mojiDJumpFrame(spin), k = clamp01(a.k ?? 0);
+  const K = scale * UNIT * MOJI_RUN_K;
+  const cy = feetY - MOJI_DJ_MID * K, cx = x;   // จุดหมุนเดียวกับรอยลมตีลังกา (SPIN_Y ใน cat2-run.js)
+  const sq = frame === 3 ? 0 : 0.05 * k;   // ม้วนแน่น = ตัวเล็กลงนิด
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.scale(K * (1 - sq), K * (1 - sq));
+  const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
+  for (const ops of mojiDJumpParts(frame)) drawOps(ctx, ops, MOJI_PAL, {}, opt);
+  ctx.restore();
+}
+/** กลางตัวตอนตีลังกา: สูงจากเท้า (หน่วยไฟล์โมจิ) — ตรงจุดหมุนตีลังกาเดิม 228 หน่วยไฟล์ตัวเดิม ÷ MOJI_RUN_K */
+const MOJI_DJ_MID = 228 / MOJI_RUN_K;
 const LOAF_HEAD_MOJI = 111;   // หัวลดลงตอนหมอบ (จูนซ้อนกับไฟล์โมจิ: ตา/จมูก/ปาก/หนวดตรงไฟล์) · ตัว/หางวางตาม FILES.loaf ใน moji-svg.js (ก้นแตะพื้นพอดี)
+// ช่วงปลายหางที่วาดทับตัว: ต่ำกว่าเส้นไหล่ (y 588) — โคนหางด้านบนจึงยังอยู่หลังตัว · ขอบซ้าย x 95 เลยขอบตัว (x ~119) ไปพอ
+//   ให้เส้นขอบตัวใต้เส้นวงหางถูกทับหมด ไม่เหลือเศษแหลม (ผู้ใช้ 29 พ.ย.) · ในรูวงหางไม่มีเนื้อหาง จึงยังเห็นตัวตามเดิม
+const MOJI_LOAF_TIP = [95, 588, 220, 100];
 const MOJI_LOAF_TAIL = [170, 612];   // โคนหาง (พิกัดตัว · ไฟล์ 1085,1455) — หางสะบัดเบา ๆ รอบจุดนี้
 let mojiLoafCache = null;
 function mojiLoafOps() {
@@ -26594,7 +26771,8 @@ function drawSideView(ctx, pal, opt, a) {
   const w = Math.sin(a.T * 2.2) * 10 * (0.6 + a.wag * 0.6);
   const TL = spineBand([[402, 596], [448, 600], [482, 572], [494 + w * 0.3, 530], [484 + w * 0.6, 494], [458 + w, 488]], 16,
     (i) => TAIL_HALF(i));
-  const tail = { sil: [TL.path], all: TL.path, xf: bodyXf, det: (c) => tailDetails(c, TL, pal, opt), patch: opt.calico ? (c) => calicoTail(c, TL, opt.calico) : null };
+  const TLp = tailShape(TL, opt);
+  const tail = { sil: [TLp], all: TLp, xf: bodyXf, det: (c) => tailDetails(c, TL, pal, opt), patch: opt.calico ? (c) => calicoTail(c, TL, opt.calico) : null };
   const it = (path, xf, det, soft) => ({ sil: [path], all: path, xf, det: det || (() => {}), soft });
   const stripes = (list) => (c) => { if (!opt.noStripes) sitStripes(c, pal, list, opt.stripeA); };
   // ── ชั้นตัว: หาง ขาหน้า ตัว ต้นขาหลัง เท้า (กลืนเป็นก้อนเดียว) ──
@@ -26920,6 +27098,8 @@ function kitTuftPath(fx = (x) => x) {
   return q;
 }
 
+// ไหล่ขวาตอนโบกมือ (ผู้ใช้ 29 พ.ย.): drop = มุมไหล่ของตัว + โคนแขนที่ฝังในตัวลาดลง · blend = ทาส้มสีตัวทับโคนแขน [x, y, รัศมี, ช่วงทึบ] · color = สีตัวช่วงไหล่ (วัดจากภาพ)
+const WAVE_SH = { drop: 4, blend: [392, 426, 50, 0.55], color: [240, 164, 98], plug: [5, 3.2, 1.7] };   // วงรีอุดใต้จุดหักไหล่ [กว้าง, สูง, เลื่อนลงจากจุดหัก]
 export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   if (s?.chibi) return drawChibiAs2(ctx, x, feetY, scale, s, t, idle);
   s = withBreed(s);   // น้องจากกล่องสายพันธุ์แบบใหม่: เติมจานสี/ตา/ลาย
@@ -26935,7 +27115,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   // art = ลายเฉพาะตัวของแมวแบบใหม่ (CAT2_BREEDS) · stripeK/stripeA = ความหนา/ความเข้มของลาย
   const art = s?.art || {};
   // หางพวงฟู (art.fluffy) ทุกท่า — ท่านั่ง/หมอบ/มองหลังใช้แถบหางของตัวเอง ฟูด้วยสูตรเดียวกับท่ายืน
-  const tailSilOf = (B) => { const q = art.fluffTail ? fluffTailPaths(B)[0] : B.path; return { sil: [q], all: q }; };
+  const tailSilOf = (B) => { const q = art.fluffTail ? fluffTailPaths(B)[0] : tailShape(B, opt); return { sil: [q], all: q }; };
   const opt = { tailStripe: art.tailStripe ? pal.cream : null, noStripes: s && s.id !== 'orange' && s.stripes === false, plainTail: !!art.plainTail, stripeK: art.stripeK ?? 1, stripeA: art.stripeA ?? 1, calico: art.calico || art.points || art.tabby || art.marks || null, rimK: moji ? MOJI_RIM : 1, mojiTail: moji };
   // ลายสามสี / แต้มวิเชียรมาศ / ลายสลิด / ปื้นทั่วไป (art.marks: สีเปรอะ ลายวัว — ใช้ทางเดียวกับลายสลิด) — ระบบ patch เดียวกัน
   const marks = art.calico || art.points || art.tabby || art.marks || null;
@@ -27243,12 +27423,19 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       const x = S.x + (ax - S.x) * f, y = S.y + (ay - S.y) * f;
       // เริ่มงอเอียงตามขอบตัว (ใต้รักแร้ขอบกางกว่าบนไหล่) มุมโคนแขนจึงไม่ปลิ้น
       const x0 = 300 + (L ? -1 : 1) * (100 + (y - 446) * 0.2);
-      const w1 = ease(clamp01((L ? x0 - x : x - x0) / 46));
+      // ช่วงที่การหมุนค่อย ๆ เพิ่มจากขอบตัว (46) · โบกมือ (แขนขวายกสูง): แคบลงเหลือ 30 — โคนแขนไม่ถูกดึงเป็นลิ่มกว้างจากไหล่ถึงรักแร้
+      //   (ผู้ใช้ 29 พ.ย. "ท่าโบกมือ ระหว่างแขนกับหัวไหล่ไม่สมส่วน ทั้งด้านล่าง") · แคบกว่า ~24 เส้นใต้แขนเริ่มหักเป็นมุม
+      const w1 = ease(clamp01((L ? x0 - x : x - x0) / (L ? 46 : 46 - 16 * clamp01(wave))));
       const w2 = ease(clamp01((L ? E0.x + 14 - x : x - (E0.x - 14)) / 28));
       let X = x, Y = y;
       if (w2 > 0 && ang.t2) [X, Y] = rotPt(E0, ang.t2 * w2, X, Y);
       if (w1 > 0) {
         [X, Y] = rotPt(S, ang.t1 * w1, X, Y);
+        // โบกมือ: แขนหมุนรอบไหล่ (ต่ำกว่าขอบบน) — ขอบบนโคนแขนเหวี่ยงไปทางซ้ายข้ามมุมไหล่ พับซ้อนเป็นติ่ง → โคนแขนขยับแค่ขึ้น/ลง (ซ้าย-ขวาคงที่) ไล่ไปจนหมุนเต็มที่ปลาย
+        //   เฉพาะครึ่งบน (เหนือจุดไหล่) — ครึ่งล่างคงการหมุนเดิม เส้นใต้แขนจึงยังโค้งรับรักแร้
+        if (!L && wave > 0) X += (x - X) * (1 - w1) * clamp01(wave) * ease(clamp01((S.y - y) / 24));
+        // มุมบนของโคนแขน (จุดหักของเส้นแขนอยู่เลยขอบตัว x0 ไป ~5) ลดลงตามมุมไหล่ของตัว (torsoPt) — ไม่โผล่พ้นเส้นไหล่เป็นติ่ง · ถึง x0 + 10 แล้วหมด
+        if (!L && wave > 0) Y += WAVE_SH.drop * clamp01(wave) * ease(clamp01((x0 + 10 - x) / 6)) * ease(clamp01((414 - y) / 14));
         Y -= breath * 1.2 * w1;   // ไหล่ยกตอนหายใจเข้า
       }
       return upperPt(X, Y);
@@ -28656,12 +28843,20 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       // ท่าหมอบใหม่ของโมจิ: ก้อนตัว (พุงครีม · ลาย · อุ้งเท้าหน้า) → หาง (สะบัดเบา ๆ ที่โคน) → หัว
       const ML = mojiLoafOps();
       drawBehind(null, [ML.sil]);
-      ctx.save(); grow(ctx); drawOps(ctx, ML.body, pal, {}, opt); ctx.restore();
-      ctx.save(); grow(ctx);
+      // หาง: โคนอยู่หลังตัว ปลายหางบังตัว (ผู้ใช้ 29 พ.ย. "ให้แค่ปลายหางบังตัวน้องแมว")
+      //   หางแกว่งรอบโคน ปลายเส้นโคนหาง (ไหล่ซ้าย y ~550–570) เคยโผล่ทับขอบตัวเป็นหยัก → วาดหางทั้งเส้นก่อนตัว
+      //   แล้ววาดซ้ำทับตัวเฉพาะช่วงปลาย (ก้อนครีมที่วางบนพื้นหน้าตัว) — MOJI_LOAF_TIP = กรอบช่วงปลาย (พิกัดตัว)
       const tw = flick * 0.1 + Math.sin(T * 1.3) * 0.025;
-      rotAt(ctx, { x: MOJI_LOAF_TAIL[0], y: MOJI_LOAF_TAIL[1] }, tw);
-      drawOps(ctx, ML.tail, pal, {}, opt);
-      ctx.restore();
+      const loafTail = (tip) => {
+        ctx.save(); grow(ctx);
+        if (tip) { ctx.beginPath(); ctx.rect(...MOJI_LOAF_TIP); ctx.clip(); }
+        rotAt(ctx, { x: MOJI_LOAF_TAIL[0], y: MOJI_LOAF_TAIL[1] }, tw);
+        drawOps(ctx, ML.tail, pal, {}, opt);
+        ctx.restore();
+      };
+      loafTail(false);
+      ctx.save(); grow(ctx); drawOps(ctx, ML.body, pal, {}, opt); ctx.restore();
+      loafTail(true);
       drawProp();
       drawHeld();
       drawHeadLayers();
@@ -28689,12 +28884,13 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     const TL = loafTail(T, flick, kitTailK);
     // ฐานตัว → หาง → หัว → อกครีม + เส้นขาหน้า → หน้า
     drawBehind(null, [LOAF.base]);
+    // หางอยู่หลังตัว (ผู้ใช้ 29 พ.ย. "ท่านั่งหมอบ ให้เลเยอร์หางอยู่หลังตัวน้องแมว") — โคนหางกับเส้นปลายโคนซ่อนใต้ก้อนตัว
+    drawLayer(ctx, [{ small: true, ...tailSilOf(TL), xf: grow, det: (c) => (opt.calico?.tailAll || opt.tailStripe || opt.mojiTail ? tailDetails(c, TL, pal, opt) : loafTailDetails(c, TL, pal, opt.noStripes)), patch: calPatch.tail(TL) }], pal, hooks, opt);   // โมจิ: หางหมอบลงสีแบบหางใหม่
     drawLayer(ctx, [{ small: true, sil: [LOAF.base], all: LOAF.base, xf: grow, patch: calPatch.area('loaf'),
       fill: M.moji ? mojiGrad(300, 600, 190, 110) : null,   // สไตล์โมจิ: ก้อนตัวสว่างกลาง ส้มขอบ
       det: (c) => (M.moji ? (!opt.noStripes && mojiStripes(c, [[394, 590, 374, 597], [410, 608, 388, 615], [424, 628, 402, 633],
         [458, 556, 442, 563], [463, 582, 447, 589], [234, 598, 250, 594], [222, 620, 240, 616]], opt.stripeA, 6.5)) : loafBaseDetails(c, pal, opt.noStripes)) }], pal, hooks, opt);
     if (OUT?.shirt) { ctx.save(); grow(ctx); OUT.shirt(ctx, { ...outK, mode: 'loaf', body: LOAF.base, arms: [] }); outline(ctx, LOAF.base, pal); ctx.restore(); }
-    drawLayer(ctx, [{ small: true, ...tailSilOf(TL), xf: grow, det: (c) => (opt.calico?.tailAll || opt.tailStripe || opt.mojiTail ? tailDetails(c, TL, pal, opt) : loafTailDetails(c, TL, pal, opt.noStripes)), patch: calPatch.tail(TL) }], pal, hooks, opt);   // โมจิ: หางหมอบลงสีแบบหางใหม่
     drawTailBow(TL, 9, grow);
     drawProp();   // ของถือลอยอยู่หน้าหาง (หางอยู่หลังของถือเสมอ)
     drawHeld();
@@ -29536,6 +29732,12 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   const tailBase = back
     ? { x: 318, y: 584 + drop * 0.9, a: -0.15, curl: -1 }   // ด้านหลัง: จากก้นพาดไปทางขวาแล้วม้วนขึ้น (ตามชีท Back)
     : shape?.tailBase ? { curl: 1, ...shape.tailBase }   // ท่าวิ่งสี่จังหวะ: โคนหางตามภาพแบบ
+    // หางใหม่ V.2 (สไตล์โมจิ): ท่าพักตามไฟล์ — โคน/ทิศ/ความโค้งรายข้อ จาก mojiTail2Rest · หางฝั่งขวา = กลับด้านรอบกลางตัว (x 300)
+    : opt.mojiTail && MOJI_TAIL2.on && !opt.plainTail ? (() => {
+      const M = mojiTail2Rest(), right = v('tailR') > 0.5;
+      return right ? { x: 600 - M.x, y: M.y + drop * 0.9, a: Math.PI - M.a - sway * 2, curl: -1, seg: M.seg, bend: M.bend }
+        : { x: M.x, y: M.y + drop * 0.9, a: M.a + sway * 2, curl: 1, seg: M.seg, bend: M.bend };
+    })()
     : v('tailR') > 0.5 ? { x: 348, y: 575 + drop * 0.9, a: -Math.PI * 0.04 - sway * 2, curl: -1 }   // หางไปฝั่งขวาจอ (ภาพกลับข้าง · ตัวคู่ยืนขวา หางไม่พาดเข้าหาอีกตัว)
     : { x: 252, y: 575 + drop * 0.9, a: Math.PI * 1.04 + sway * 2, curl: 1 };
   // ด้านหลัง (ตามชีท Back): หางยาวพาดออกจากก้นไปทางขวาเกือบแนวนอน ปลายยกขึ้นนิด แกว่งเบา ๆ
@@ -29546,7 +29748,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       [532 + bw * 0.3, 518 + drop * 0.9 - bw * 0.2], [560 + bw * 0.6, 478 + drop * 0.9 - bw * 0.4], [548 + bw, 444 + drop * 0.9 - bw * 0.5]],
     16, (i) => TAIL_HALF(i))
     : tailGeom(T, 1 - k * 0.5, tailBase, wagOff, tailShort);
-  const tailSil = art.fluffTail ? fluffTailPaths(TG) : [TG.path];
+  const tailSil = art.fluffTail ? fluffTailPaths(TG) : [tailShape(TG, opt)];
   const tail = { sil: tailSil, all: tailSil[0], det: (c) => tailDetails(c, TG, pal, opt), patch: calPatch.tail(TG) };   // หางพวงฟู (art.fluffy)
   const fatX = 1 + 0.08 * (back ? 0 : ease(clamp01((knead - 0.4) / 0.6)));
   // ป้อมเฉพาะช่วงอก-พุง ไหล่ไม่ขยาย (มุมไหล่จะได้ไม่โผล่พ้นแขนท่อนบน)
@@ -29562,7 +29764,9 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     //   ตัว เสื้อ เข็มขัด กระโปรง ใช้ตัวดัดนี้ร่วมกัน จึงคอดไปพร้อมกัน (ชุดอื่นไม่ตั้ง = ทรงเดิม)
     const wv = OUT?.waist ? OUT.waist * Math.sin(Math.PI * clamp01((y - 436) / 104)) ** 2 : 0;
     const X = 300 + d * (1 + f * belly * 1.4) * (1 - wv) - Math.sign(d) * sh * 16;
-    return upperPt(X, y - sh * 3);
+    // โบกมือ: มุมไหล่ขวาของตัว (เดิมแขนบังไว้) ลาดลงรับเส้นบนของแขนที่ยกขึ้น — เส้นไหล่ไหลต่อเป็นเส้นแขนทุกมุมยก ไม่เป็นขั้น/ติ่งที่มุม
+    const wd = wave > 0 ? WAVE_SH.drop * clamp01(wave) * ease(clamp01((x - 378) / 17)) * ease(clamp01((414 - y) / 14)) : 0;
+    return upperPt(X, y - sh * 3 + wd);
   };
   let torso = bent('torso', torsoPt);
   const armL = bent('arm-left', armPt('left', armAngles('left')));
@@ -29622,6 +29826,31 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     sh.ellipse(scx + 6, scy - 4, 42, 40, 0, 0, TAU);
     chin = { bLo, pw, cap, all, sh };
   }
+  // ไหล่ขวาตอนโบกมือ (ผู้ใช้ 29 พ.ย. "เส้นระหว่างแขนกับหัวไหล่ไม่เท่ากัน · สีด้วย · เช็คตอนโบก"):
+  //   1) เส้นไหล่ชนเส้นบนแขนเป็นขั้น/ติ่ง → armPt: โคนแขนครึ่งบนไม่เหวี่ยงข้ามมุมไหล่ + torsoPt: มุมไหล่ลาดลงรับแขน (WAVE_SH.drop)
+  //   2) โคนแขนที่ฝังในตัวได้สีไล่ของแขน (หมุนตามแขน — สว่างกว่าตัว) เห็นเป็นแผ่นขอบตรงบนตัว → ทาส้มสีตัวทับโคนแขน จางหายก่อนถึงลายแขน
+  //   ทั้งสองอย่างโตตามน้ำหนักท่าโบก (wave) — เข้า/ออกท่าไม่กระตุก · ตัวไม่ใช่สไตล์โมจิ: แขนไม่มีสีไล่ ไม่ต้องทาสี
+  const waveShoulder = () => {
+    const w = clamp01(wave);
+    const [bx, by, br, solid] = WAVE_SH.blend, [r0, g0, b0] = WAVE_SH.color, [qx, qy] = upperPt(bx, by);
+    const blend = (c) => {
+      if (!M.moji) return;
+      const g = c.createRadialGradient(qx, qy, 0, qx, qy, br);
+      g.addColorStop(0, `rgba(${r0},${g0},${b0},${w})`);
+      g.addColorStop(solid, `rgba(${r0},${g0},${b0},${w})`);
+      g.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+      c.fillStyle = g;
+      c.fillRect(qx - br, qy - br, br * 2, br * 2);
+    };
+    const det0 = armR.det;
+    // มุมไหล่: เส้นตัวกับเส้นแขนมาบรรจบเป็นมุมเว้า ครึ่งในของเส้นทั้งสองโผล่เป็นลิ่มเข้มเล็ก ๆ ใต้จุดหัก (นอกเนื้อทั้งสองชิ้น)
+    //   → วงเล็กใต้จุดหัก (จุดเริ่มเส้นขอบแขนที่ดัดตามท่าแล้ว) เติมเนื้ออย่างเดียว (fillOnly ไม่มีเส้นขอบ) · ขอบบนแตะจุดหักพอดี ไม่ขึ้นไปกินเส้น
+    const [hx0, hy0] = armPt('right', armAngles('right'))(395.8, 400.6), [prx, pry, pdy] = WAVE_SH.plug;
+    const plug = new Path2D();
+    plug.ellipse(hx0, hy0 + pdy, prx * w, pry * w, 0, 0, TAU);
+    return [{ sil: [], fillOnly: plug, all: plug, fill: torso.fill ? { ...torso.fill, path: null } : null, det: () => {} },
+      { ...armR, det: (c) => { blend(c); if (typeof det0 === 'function') det0(c); else drawOps(c, det0, pal, hooks, opt); } }];
+  };
   const armItems = useHold
     ? [-1, 1].map((d) => {
       // ไหล่มน: แขนไม่ได้บังมุมไหล่แล้ว เติมก้อนกลมให้ไหล่โค้งแบบในแบบ (กลืนกับตัว)
@@ -29630,7 +29859,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       sh.ellipse(cx, cy, 38, 36, 0, 0, TAU);
       return { sil: [sh], all: sh, det: () => {} };
     })
-    : useChin ? [armL, { sil: [chin.sh], all: chin.sh, det: () => {} }] : [armL, armR];
+    : useChin ? [armL, { sil: [chin.sh], all: chin.sh, det: () => {} }] : wave > 0.01 ? [armL, ...waveShoulder()] : [armL, armR];
   // ── ขาวิ่ง (ท่าวิ่งในด่าน · cat2-run.js): ขาจากแบบห้อยใต้ตัวก้าวกว้างไม่ได้ → วาดขาใหม่จากสะโพก
   //    ก้าวไปหน้า/ถีบไปหลังเอง (ผู้ใช้ 16 ต.ค.: "ใช้ตัวแมวอันเก่า แต่วาดขาให้วิ่งไปข้างหน้าข้างหลังเอง")
   //    runLegs.{left,right} = { dx หน้า(+)/หลัง(−) จากสะโพก · up สูงจากพื้น · toe เชิดปลายเท้า } หน่วยไฟล์ (มองจากด้านข้าง หันขวา)

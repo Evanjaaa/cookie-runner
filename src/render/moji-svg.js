@@ -23,6 +23,11 @@ import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
 import MOJI_FLOAT_SVG from './cat2/cat-orange-float.svg?raw';
 // ท่ากระโดดชั้นแรกของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-jump.svg) — ไฟล์เดียว 4 กลุ่ม cat-orange-jump-1 … 4 เรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1072
 import MOJI_JUMP_SVG from './cat2/cat-orange-jump.svg?raw';
+// ท่ากระโดดชั้นสอง (ตีลังกา) ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-double-jump.svg) — 3 กลุ่ม cat-orange-double-jump-1 … 3 · ขนาดเดียวกับไฟล์กระโดด
+import MOJI_DJUMP_SVG from './cat2/cat-orange-double-jump.svg?raw';
+// ด้านหน้า V.2 ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-front V.2.svg) — ใช้เฉพาะกลุ่ม tail (หางใหม่ทุกท่า) · ชิ้นอื่นเหมือนไฟล์ด้านหน้าเดิม
+//   ไฟล์กว้างขึ้นทางซ้าย 36.859 (หางยื่นออกซ้าย) ชิ้นอื่นพิกัดตรงกับไฟล์เดิมหลังเลื่อนเท่านี้ (วัดจากจุดแรกของ torso/head/arm/leg)
+import MOJI_FRONT2_SVG from './cat2/cat-orange-front-v2.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -41,7 +46,10 @@ const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX, oy: MOJI_OY, root: 'cat-fr
 // ท่าวิ่ง: พิกัดแต่ละจังหวะ = (0,0) ที่กลางหัว (แนวนอน) บนพื้น (แนวตั้ง) — กลางหัววัดจากภาพ (หัวไม่ส่ายไปมาระหว่างจังหวะ)
 // ท่าลอยฟ้า: เลื่อนให้กลางตัวอยู่ x 300 และปลายเท้าล่างสุดแตะพื้น (y 648) แบบไฟล์เดิม — ตัววาดยกขึ้นตาม lift ของท่าเอง
 FILES.float = { text: MOJI_FLOAT_SVG, ox: 27, oy: -14, root: 'cat-orange-float' };
+FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
+// ตีลังกา: (0,0) = กลางกรอบภาพของจังหวะนั้น (วัดจากภาพ) — โค้ดหมุนรอบจุดนี้ · 1 กลับหัว (ม้วน) · 2 ม้วนกลม (หัวขึ้น) · 3 คลายตัวกางแขนขา
+[[216, 824], [853, 794], [1463, 777]].forEach(([cx, cy], i) => { FILES['djump' + (i + 1)] = { text: MOJI_DJUMP_SVG, ox: -cx, oy: -cy, root: 'cat-orange-double-jump-' + (i + 1) }; });
 [639, 1286, 1873, 2489.5].forEach((hx, i) => { FILES['jump' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root: 'cat-orange-jump-' + (i + 1) }; });
 [756.5, 1414, 2009, 2656].forEach((hx, i) => { FILES['run' + (i + 1)] = { text: MOJI_RUN_SVG, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
 // ระยะเลื่อนของไฟล์ที่กำลังอ่าน (buildModel ตั้งค่าก่อนอ่าน — อ่านทีละไฟล์ ไม่ซ้อนกัน)

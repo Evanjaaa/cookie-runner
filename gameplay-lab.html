@@ -1039,13 +1039,33 @@
           }
           if (sp.f >= HOPE.strike) { sp.from = sp.dx; hopeGo('back'); }
           break;
-        case 'miss': if (sp.f >= HOPE.miss) { B.state = B.kind === 'banana' ? 'grabWind' : 'warn'; B.st = 0; hopeGo('counter'); play(B.kind === 'banana' ? 'bananaRoar' : 'stumpWarn'); } break;
-        case 'counter':                     // บอสตื่นโกรธ ปล่อยคลื่นสวน → เสียหัวใจ กระเด็นถอยนิด
+        case 'miss': if (sp.f >= HOPE.miss) {
+          B.state = B.kind === 'banana' ? 'counter' : 'warn'; B.st = 0; hopeGo('counter'); play(B.kind === 'banana' ? 'bananaRoar' : 'stumpWarn');
+          // บอสกล้วย (ผู้ใช้ 29 พ.ย.): ง้างหมัดต่อยน้องกระเด็น แทนกระแทกพื้นส่งคลื่นฝุ่น — หมัดเล็งกลางตัวน้อง (B.hand) โดนตอน counter.hit
+          if (B.kind === 'banana') {
+            sp.bonk = Math.round(BANANA_BOSS_ACT.counter.hit * 60); sp.end = sp.bonk + 34;
+            B.hand = [PX + sp.dx + 4, S.P.y - CAT_H * 0.55];
+          }
+        } break;
+        case 'counter':                     // บอสตื่นโกรธ ปล่อยคลื่นสวน → เสียหัวใจ กระเด็นถอยนิด · บอสกล้วย: ท่าง้างหมัดสวนกลับ (ผู้ใช้ 29 พ.ย.)
           B.st += 1 / 60;
-          if (sp.f === HOPE.bonk) { S.inv = 0; hurt(); play(B.kind === 'banana' ? 'bananaSlam' : 'stumpBurst'); shake(10); }
-          if (!S.sp) return;                 // หัวใจหมด → ฉากแพ้ (lose ล้าง S.sp แล้ว)
-          if (sp.f > HOPE.bonk) sp.dx -= Math.max(0, 9 - (sp.f - HOPE.bonk) * 0.5);
-          if (sp.f >= HOPE.counter) { sp.from = sp.dx; hopeGo('back'); }
+          {
+            const bonk = sp.bonk ?? HOPE.bonk, end = sp.end ?? HOPE.counter, ban = B.kind === 'banana';
+            if (sp.f === bonk) {
+              S.inv = 0; hurt(); play(ban ? 'bananaPeelHit' : 'stumpBurst'); if (ban) play('bananaSlam'); shake(ban ? 14 : 10);
+              if (ban && B.hand) { fx('hit', B.hand[0], B.hand[1]); burst(B.hand[0] + S.cam, B.hand[1], 16, 'mint', 7); }
+            }
+            if (!S.sp) return;                 // หัวใจหมด → ฉากแพ้ (lose ล้าง S.sp แล้ว)
+            if (sp.f > bonk) {
+              if (ban) {                         // โดนต่อย: กระเด็นโค้งไปหลัง (ลอยขึ้นแล้วตกถึงพื้น) ไถลต่อนิดหน่อย
+                const u = Math.min(1, (sp.f - bonk) / 24);
+                sp.dx -= Math.max(0, 15 - (sp.f - bonk) * 0.55);
+                S.P.y = G - Math.sin(u * Math.PI) * 52; S.P.vy = 0;
+                if (sp.f - bonk === 24) { dust(PX + sp.dx + S.cam, G, 5); play('land'); }
+              } else sp.dx -= Math.max(0, 9 - (sp.f - bonk) * 0.5);
+            }
+            if (sp.f >= end) { if (ban) { B.hand = null; S.P.y = G; } sp.from = sp.dx; hopeGo('back'); }
+          }
           break;
         case 'back': {                       // วิ่งกลับที่เดิม (หันซ้าย) แล้วเล่นต่อ
           const k = Math.min(1, sp.f / HOPE.back);
@@ -2116,10 +2136,7 @@
       if (sp.ph === 'rush') drawHopeRush(ctx, sp, { startX: PX, catX, feetY: S.P.y, W, H, t: tt });
       else if (sp.ph === 'strike') drawHopeStrike(ctx, sp, { from: [catX, S.P.y - 86], to: crystalAt(B), t: tt });
       else if (sp.ph === 'counter') {
-        if (sp.f >= HOPE.bonk - 6) {   // คลื่นสวน
-          if (B.kind === 'banana') drawBananaQuake(ctx, B.x - 60 * BAN_S - (sp.f - HOPE.bonk + 6) * 26, G, 34, tt);
-          else drawStumpRing(ctx, B.x, G, 44 * BOSS_S + (sp.f - HOPE.bonk + 6) * 26, 34, tt);
-        }
+        if (B.kind !== 'banana' && sp.f >= HOPE.bonk - 6) drawStumpRing(ctx, B.x, G, 44 * BOSS_S + (sp.f - HOPE.bonk + 6) * 26, 34, tt);   // คลื่นสวน (บอสกล้วย: ต่อยแทน ไม่มีคลื่น)
         drawHopeCounter(ctx, sp, { catX, headY: S.P.y - 78, W, H, t: tt });
       }
     }
