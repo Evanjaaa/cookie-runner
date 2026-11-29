@@ -11,7 +11,7 @@
 //
 // ใช้: const A = createRunAnim();  ทุกเฟรม: const r = stepRunAnim(A, player, info)  แล้ว drawCat2Run(ctx, x, feetY, scale, skin, t, r)
 
-import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun } from './cat2.js';
+import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump } from './cat2.js';
 import { gfxLevel } from '../graphics.js';
 import { GROUND_Y } from '../config.js';
 
@@ -309,8 +309,19 @@ export function stepRunAnim(A, P, info = {}) {
   //   กลางอากาศ: พุ่งขึ้น = ผ้าห้อยลง (−) · ร่วงลง = ผ้าเชิดขึ้น (+) · ลงพื้น = ชายผ้าเด้งลง
   shape.capeWind = (0.85 + 0.15 * Math.sin(A.t * 0.11)) * (1 - 0.45 * slide) * (1 - 0.35 * tired) + 0.25 * j2k;
   shape.capeLift = air * (fall * 2 - 1) - 0.8 * landK;
+  // ── ท่ากระโดดชั้นแรกของโมจิ (ภาพ 4 จังหวะ · drawMojiJump ใน cat2.js) — เลือกตามความเร็วแนวตั้งจริง ──
+  //   1 ย่อเตรียมถีบ (JUMP_PREP เฟรมแรก) · 2 พุ่งขึ้น (vy < −4) · 3 ลอยบนยอด (−4..4) · 4 ขาลง (vy > 4) · ลงพื้น 5 เฟรมแรก = 1 (ย่อรับน้ำหนัก)
+  //   กระโดดครั้งเดียวเท่านั้น (jumps ≤ 1) · ชั้นสอง/หมอบ = ท่าเดิม · jumpK = ความคืบหน้าในจังหวะ (ตัวหด/ยืดคลายตาม)
+  let jump = 0, jumpK = 0.5;
+  if (!A.j2 && slide < 0.5 && (P.jumps || 0) <= 1) {
+    const jt = A.jumpT ?? 99;
+    if (jt < JUMP_PREP) { jump = 1; jumpK = jt / JUMP_PREP; }
+    else if (!ground && air > 0.5) { jump = P.vy < -4 ? 2 : P.vy < 4 ? 3 : 4; A.mojiJumped = true; }
+    else if (ground && A.mojiJumped && A.land < 5) { jump = 1; jumpK = A.land / 5; }
+  }
+  if (ground && A.land >= 5) A.mojiJumped = false;
   // ตกหลุม: หางคทาตามลงหลุมไปด้วย (ผู้ใช้ 18 ต.ค.) — หยุดเมื่อเกมนับว่าตายแล้ว (พ้นจอ) · ชุบชีวิต = เกมเริ่มตัวคุมท่าใหม่ (ล้างหางเก่า)
-  return { shape, spin, twirl, j2: A.j2, j2k, air, land: landK, bob: bob4, beat, beatK, ...trailOut(A, P, info, !info.dead, bob4, spin) };
+  return { shape, spin, twirl, j2: A.j2, j2k, air, land: landK, bob: bob4, beat, beatK, jump, jumpK, vy: P.vy, ...trailOut(A, P, info, !info.dead, bob4, spin) };
 }
 
 /** จุดหมุนตอนตีลังกา: กลางตัว (หน่วยเกมเหนือเท้า ต่อสเกล 1) — สูงจากเท้า ~228 หน่วยไฟล์ × 0.104 */
@@ -423,7 +434,8 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   const fxM = r.spin ? ctx.getTransform() : null;   // เอฟเฟกต์ชุดไม่หมุนตามตอนตีลังกา (idle.fxM ใน drawCat2)
   if (r.spin) { ctx.translate(x, py); ctx.rotate(r.spin); ctx.translate(-x, -py); }
   const mf = mojiRunFrame(s, r.shape?.runBody);   // น้องส้มไม่ใส่ชุด: ท่าวิ่งของโมจิ (ภาพจากไฟล์ 4 จังหวะ · ผู้ใช้ 28 พ.ย.)
-  if (mf) drawMojiRun(ctx, x, feetY - (r.bob || 0) * scale, scale, mf, { t: t / 60, k: r.beat >= 0 ? r.beatK : undefined, air: r.air || 0, land: r.land || 0 });
+  if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, scale, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0 });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (หน้าทดลองก่อน)
+  else if (mf) drawMojiRun(ctx, x, feetY - (r.bob || 0) * scale, scale, mf, { t: t / 60, k: r.beat >= 0 ? r.beatK : undefined, air: r.air || 0, land: r.land || 0 });
   else drawCat2(ctx, x, feetY - (r.bob || 0) * scale, scale, s, t, { k: 1, shape: r.shape, fxM, onEmit, runner: true, ...more });   // bob = ตัวลอยตอนจังหวะ Up · runner = วิ่งในเกม (ชุดที่วางของต่างจากหน้าคลัง)
   ctx.restore();
 }

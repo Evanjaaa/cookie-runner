@@ -28,3 +28,4 @@
 - [เนื้อเรื่องหลัก เทพปลาทอง](story-lore.md) — ข้อที่ยืนยันแล้ว · MV เก่าไม่ใช้ · ดูดพลังลูกแมวสื่อแบบอ้อม · ยังไม่เริ่มทำอนิเมชั่น
 - [งาน perf audit 23 พ.ย.](perf-audit-2026-11.md) — อยู่ใน main แล้ว รอลองเครื่องจริง · ทำ A1 B3 B5 แล้ว · B1/B2/B4 ไม่ทำ (ห้ามลดความสวย) · ชุดวัด tools/perf/
 - [เครื่องหลักย้ายแล้ว 28 พ.ย.](main-machine-main-branch.md) — เครื่องใหม่ = เครื่องหลัก งานเข้า main · ตั้งค่าตาม MACHINE_MOVE.md
+- [deploy:lab ต้องรันจาก PowerShell](deploy-lab-run-from-powershell.md) — Git Bash แล้ว vite build แล็บล้ม (html-proxy monster-lab)

@@ -19,6 +19,10 @@ import MOJI_EMO2_SVG from './cat2/cat-orange-emotion-2.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
+// ท่าลอยฟ้าใหม่ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-float.svg) — ทั้งตัวในไฟล์เดียว ไม่มีกลุ่มราก (ชิ้นอยู่ใต้ <svg> ตรง ๆ)
+import MOJI_FLOAT_SVG from './cat2/cat-orange-float.svg?raw';
+// ท่ากระโดดชั้นแรกของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-jump.svg) — ไฟล์เดียว 4 กลุ่ม cat-orange-jump-1 … 4 เรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1072
+import MOJI_JUMP_SVG from './cat2/cat-orange-jump.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -35,6 +39,10 @@ const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX, oy: MOJI_OY, root: 'cat-fr
   //   ไฟล์เลื่อนจากด้านหน้า (+1002.7, +997.9) · ตัว/หางวางลงอีก LOAF_HEAD_MOJI (114.5) ให้ก้นแตะพื้น (เท้า y 648) ตามหัวที่ลดลงตอนหมอบ
   loaf: { text: MOJI_LOAF_SVG, ox: MOJI_OX - 1002.7, oy: MOJI_OY - 997.9 + 114.5, root: 'cat-orange-loaf' } };
 // ท่าวิ่ง: พิกัดแต่ละจังหวะ = (0,0) ที่กลางหัว (แนวนอน) บนพื้น (แนวตั้ง) — กลางหัววัดจากภาพ (หัวไม่ส่ายไปมาระหว่างจังหวะ)
+// ท่าลอยฟ้า: เลื่อนให้กลางตัวอยู่ x 300 และปลายเท้าล่างสุดแตะพื้น (y 648) แบบไฟล์เดิม — ตัววาดยกขึ้นตาม lift ของท่าเอง
+FILES.float = { text: MOJI_FLOAT_SVG, ox: 27, oy: -14, root: 'cat-orange-float' };
+// ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
+[639, 1286, 1873, 2489.5].forEach((hx, i) => { FILES['jump' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root: 'cat-orange-jump-' + (i + 1) }; });
 [756.5, 1414, 2009, 2656].forEach((hx, i) => { FILES['run' + (i + 1)] = { text: MOJI_RUN_SVG, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
 // ระยะเลื่อนของไฟล์ที่กำลังอ่าน (buildModel ตั้งค่าก่อนอ่าน — อ่านทีละไฟล์ ไม่ซ้อนกัน)
 let OX = MOJI_OX, OY = MOJI_OY;

@@ -254,7 +254,8 @@
     import { STAGES } from './src/stages.js';
     import { drawStageBackdrop, drawGround, GROUND_ART } from './src/render/background.js';
     import { drawPlayer, setCatEdgeScale } from './src/render/entities.js';
-    import { drawCat2, cat2Outfits, CAT2_BREEDS } from './src/render/cat2.js';
+    import { drawCat2, cat2Outfits, CAT2_BREEDS, MOJI_JUMP } from './src/render/cat2.js';
+    MOJI_JUMP.on = true;   // ท่ากระโดดชั้นแรกของโมจิ (ไฟล์ cat-orange-jump · ผู้ใช้ 29 พ.ย.) — ลองในหน้านี้ก่อน ยังไม่เปิดในเกม
     import { createRunAnim, stepRunAnim, drawCat2Run, JUMP2, RUN4, run4At, RUN_K } from './src/render/cat2-run.js';
     import { SKINS } from './src/skins.js';
     import { drawChibi, CHIBI_LOOKS, CHIBI_WALK4, chibiWalk4Motion, chibiLookFor } from './src/render/chibi.js';

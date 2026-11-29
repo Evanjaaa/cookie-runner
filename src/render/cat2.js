@@ -25976,6 +25976,123 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   }
   ctx.restore();
 }
+// ══ ท่าลอยฟ้าใหม่ของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-float.svg) ══
+// โครงตัว/โครงท่าจากไฟล์ (ตัวเอียงเฉียง ชูแขนซ้ายจอ เท้าคาง เตะขา) · หัว/หน้า = ของตัววาดเดิม (ผู้ใช้ 29 พ.ย. "ใช้หน้าเดิมเหมือนก่อนหน้า")
+//   หัวของตัววาดวางทับตำแหน่ง/มุมหัวในไฟล์ (MOJI_FLOAT_HEAD) — ขยิบตา/อารมณ์/กะพริบ/หูกระดิก/แต่งหน้า ใช้ระบบเดิมทั้งหมด
+// จังหวะเคลื่อนไหวเหมือนท่าลอยเฟี้ยวเดิม (home-moves FLOAT): ลอยขึ้นลง (lift ผู้เรียกยกให้) · ตัวไกวตามลม · หายใจ ·
+//   แขนชูแกว่งช้า ๆ · ขาเตะไกวคนละจังหวะ · หางส่ายไปมา · หัวโยกตามตัวช้ากว่านิด · อุ้งเท้าเท้าคางขยับนิด ๆ
+// เปิดเฉพาะหน้าทดลอง (cat-lab ตั้ง MOJI_FLOAT.on = true) — ผู้ใช้ตรวจแล้วค่อยเปิดในเกมจริง
+// ใช้กับน้องส้มสไตล์โมจิที่ไม่ใส่ชุด ไม่ใช่ลูกแมว (เหมือนท่าวิ่ง/ท่าหมอบของโมจิ) · อื่น ๆ = ท่าลอยเฟี้ยวเดิม
+export const MOJI_FLOAT = { on: false };
+// จุดหมุน (พิกัดตัว = ไฟล์ + (27, −14) ตาม FILES.float) — วัดจากภาพไฟล์
+const MOJI_FLOAT_PIV = {
+  head: [317, 356],                 // ใต้คาง (คอ) — หัวโยกรอบจุดนี้
+  'arm-left': [202, 366],           // ไหล่แขนที่ชูออกข้าง (ซ้ายจอ)
+  'arm-right': [372, 471],          // ข้อศอกแขนเท้าคาง — อุ้งเท้าแตะคางขยับนิดเดียว
+  'leg-left': [217, 486],           // สะโพกขาที่เตะออก (ซ้ายจอ)
+  'leg-right': [287, 546],          // สะโพกขาที่ห้อยลง
+  tail: [104, 468],                 // โคนหาง
+};
+// หัวของตัววาด → ตำแหน่งหัวในไฟล์: ตาดำขวาจอ (371.5, 273.9 ของแบบหน้าตรง) ไปทับตาดำในไฟล์ (420.2, 279.2) แล้วเอียงตามแนวตาในไฟล์
+const MOJI_FLOAT_HEAD = { from: [371.46, 273.92], to: [420.2, 279.2], rot: 0.36 };
+let mojiFloatCache = null;
+/** ชิ้นจากไฟล์ (ยกเว้นหัว) · เส้นขอบตัวช่วงไหล่ซ้าย (ใต้รักแร้ → โคนคอ) ตัดออก — แขนต่อกับตัวเนียน ไม่มีเส้นพาดโคนแขน (ผู้ใช้ 29 พ.ย.) */
+function mojiFloatParts() {
+  if (mojiFloatCache) return mojiFloatCache;
+  const trimShoulder = (ops) => ops.map((o) => {
+    if (o.ops) return { ...o, ops: trimShoulder(o.ops) };
+    const m = o.cmds?.[0];
+    // เส้นขอบบนของตัว: เริ่มใต้รักแร้ (152.3, 411.0 ในไฟล์) — ตัดสี่โค้งแรก (ขึ้นไหล่ถึงโคนคอ) เริ่มเส้นที่ใต้คางแทน
+    if (!o.stroke || o.fill || !m || m[0] !== 'M' || Math.hypot(m[1] - 179.3, m[2] - 397) > 2) return o;
+    const c4 = o.cmds[4];
+    const cmds = [['M', c4[5], c4[6]], ...o.cmds.slice(5)];
+    return { ...o, cmds, path: buildPath(cmds, (x, y) => [x, y]) };
+  });
+  return (mojiFloatCache = Object.entries(mojiModel('float').parts).filter(([role]) => role !== 'head')
+    .map(([role, ops]) => ({ role, ops: trimShoulder(toCat2Ops(ops, LINE_K)) })));
+}
+/** ใช้ภาพท่าลอยฟ้าของโมจิแทนตัววาดเดิมไหม (s = สกิน · shape = รูปร่างของท่า · kit = ความเป็นลูกแมว) */
+function mojiFloatOn(moji, s, shape, kit) {
+  return MOJI_FLOAT.on && moji && !kit && (!s?.outfit || s.outfit.id === 'none') && shape?.chinR != null && shape?.swingL != null && shape?.kickL != null;
+}
+const mojiAt = (c, [px, py], ang, dx = 0, dy = 0) => { c.translate(px + dx, py + dy); if (ang) c.rotate(ang); c.translate(-px, -py); };
+/** ตัวแปลงหัวของตัววาดให้ไปอยู่ที่หัวในไฟล์ + โยกหัวตามตัว (T วินาที) */
+function mojiFloatHead(c, T) {
+  mojiAt(c, MOJI_FLOAT_PIV.head, 0.035 * Math.sin(T * 1.9 - 0.6), 0, 1.6 * Math.sin(T * 2.1 - 0.55));
+  const H = MOJI_FLOAT_HEAD;
+  c.translate(H.to[0], H.to[1]);
+  c.rotate(H.rot);
+  c.translate(-H.from[0], -H.from[1]);
+}
+/** เลยเป้าไปนิดแล้วเด้งกลับ (สูตรเดียวกับ E.back ใน home-moves) */
+const E_BACK = (u) => { const c = 1.9, v = u - 1; return 1 + (c + 1) * v * v * v + c * v * v; };
+/**
+ * วาดชิ้นจากไฟล์ตามบทบาท (roles) — ctx อยู่ในพิกัดตัว · T วินาที
+ * off = ยังไม่เข้าท่า 1 → เข้าท่าเต็ม 0 (ติดลบนิด ๆ = เลยท่า): แขนชู/ขาเตะหุบลงชิดตัว · อุ้งเท้าเท้าคางลดลงจากคาง · หางห้อย
+ */
+function drawMojiFloatParts(ctx, T, roles, pal, opt, off = 0) {
+  const P = MOJI_FLOAT_PIV;
+  // ส่วนปลายแกว่งคนละความถี่/จังหวะ — ท่าค้างนิ่งจะอ่านเป็นภาพนิ่ง (ความถี่ตาม home-moves FLOAT: แขน/ขา t*0.06 · หาง t*0.1 ต่อเฟรม)
+  for (const { role, ops } of mojiFloatParts()) {
+    if (!roles.includes(role)) continue;
+    ctx.save();
+    // ท่าทางระหว่างเข้าท่า: ส่วนปลายตามหลังลำตัว (หาง/ขาช้ากว่าแขนนิด) — offL = off ที่หน่วงไว้
+    const offL = Math.max(off, Math.min(1, off * 1.25));
+    if (role === 'arm-left') mojiAt(ctx, P['arm-left'], 0.1 * Math.sin(T * 3.6) - 0.95 * off);
+    else if (role === 'arm-right') mojiAt(ctx, P['arm-right'], 0.025 * Math.sin(T * 2.1) + 0.55 * off);
+    else if (role === 'leg-left') mojiAt(ctx, P['leg-left'], -0.09 * Math.sin(T * 3.6 + 1.2) - 0.75 * offL);
+    else if (role === 'leg-right') mojiAt(ctx, P['leg-right'], 0.05 * Math.sin(T * 3.6 + 2.4) + 0.12 * offL);
+    else if (role === 'tail') mojiAt(ctx, P.tail, 0.16 * Math.sin(T * 6) - 0.05 - 0.45 * offL);
+    drawOps(ctx, ops, pal, {}, opt);
+    ctx.restore();
+  }
+}
+// ══ ท่ากระโดดชั้นแรกของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-jump.svg) ══
+// สี่จังหวะจากไฟล์: 1 ย่อตัวเตรียมถีบ (และย่อรับน้ำหนักตอนลงพื้น) · 2 ถีบพุ่งขึ้น ขาหลังเหยียด · 3 ลอยบนยอด ตัวยืดยาว · 4 ขาลง ยื่นเท้าหน้ารอแตะพื้น
+// เลือกจังหวะใน cat2-run.js (stepRunAnim → r.jump) ตามความเร็วแนวตั้งจริงของกระโดดครั้งเดียว · กระโดดชั้นสอง = ท่าเดิม (ตีลังกา/หมุนตัว)
+// เปิดเฉพาะหน้าทดลอง (run-lab / gameplay-lab ตั้ง MOJI_JUMP.on = true) — ผู้ใช้ตรวจแล้วค่อยเปิดในเกมจริง · น้องส้มไม่ใส่ชุดเท่านั้น (เหมือนท่าวิ่งโมจิ)
+export const MOJI_JUMP = { on: false };
+// จุดหมุนของแต่ละจังหวะ (x จากกลางหัว · y จากพื้น · วัดจากภาพ): neck = ใต้คาง · tail = โคนหาง · mid = กลางตัว (เอียงทั้งตัว/ยืดหด)
+const MOJI_JUMP_PIV = {
+  1: { neck: [-10, -238], tail: [-189, -152], mid: [-50, -150] },
+  2: { neck: [-10, -233], tail: [-176, -137], mid: [-60, -140] },
+  3: { neck: [-10, -192], tail: [-178, -147], mid: [-70, -130] },
+  4: { neck: [-10, -226], tail: [-190, -157], mid: [-70, -150] },
+};
+const mojiJumpCache = {};
+const mojiJumpPartsOf = (frame) => (mojiJumpCache[frame] ||= Object.entries(mojiModel('jump' + frame).parts).map(([id, ops]) => ({ role: id.replace(/-\d+$/, ''), ops: toCat2Ops(ops, LINE_K) })));
+/**
+ * วาดภาพกระโดดจังหวะ frame (1–4) — x, feetY, scale แบบเดียวกับ drawMojiRun (ขนาด/ตำแหน่งหัวตรงกับท่าวิ่ง ต่อกันไม่กระโดด)
+ * a: t วินาที · vy ความเร็วแนวตั้ง (ลบ = ขึ้น) · k = ความคืบหน้าในจังหวะ 0..1 · land = เพิ่งลงพื้น (จังหวะ 1 ตอนลง)
+ *   ตัวหดตอนย่อ ยืดตอนพุ่ง · ทั้งตัวเชิดหน้าตอนขึ้น ก้มหน้าตอนลง · หัวตามตัวช้ากว่านิด · หางตวัดตามแรง + คลื่นของตัวเอง
+ */
+export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
+  const parts = mojiJumpPartsOf(frame), PV = MOJI_JUMP_PIV[frame];
+  const t = a.t || 0, vy = a.vy || 0, k = clamp01(a.k ?? 0.5);
+  const up = clamp01(-vy / 13.9), dn = clamp01(vy / 13.9);
+  // ยืด/หด: ย่อ = เตี้ยกว้าง (คลายออกตาม k) · พุ่ง = ยืดสูงตามแรงขึ้น · ยอด = กลมนิ่ง · ขาลง = ยืดนิดตามแรงตก
+  const sq = frame === 1 ? 0.07 * (1 - k) * (a.land ? 1.3 : 1) : frame === 2 ? -0.05 * up : frame === 4 ? -0.025 * dn : 0;
+  // เอียงทั้งตัวรอบกลางตัว: ขึ้น = เชิดหน้า (หมุนทวนเข็ม) · ลง = ก้มหน้ารอแตะพื้น
+  const pitch = frame === 1 ? 0 : -0.07 * up + 0.06 * dn + (frame === 3 ? 0.012 * Math.sin(t * 6) : 0);
+  ctx.save();
+  ctx.translate(x, feetY);
+  const K = scale * UNIT * MOJI_RUN_K;
+  ctx.scale(K, K);
+  ctx.translate((MOJI_RUN_AT - 300) / MOJI_RUN_K, 0);
+  // ย่อ/ลงพื้น: หดรอบพื้น (เท้าติดพื้น) · กลางอากาศ: ยืด/หดรอบกลางตัว
+  const sp = frame === 1 ? [PV.mid[0], 0] : PV.mid;
+  ctx.translate(sp[0], sp[1]); ctx.rotate(pitch); ctx.scale(1 + sq * 0.7, 1 - sq); ctx.translate(-sp[0], -sp[1]);
+  const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
+  const at = (c, [px, py], ang, dy = 0) => { c.translate(px, py + dy); if (ang) c.rotate(ang); c.translate(-px, -py); };
+  for (const { role, ops } of parts) {
+    ctx.save();
+    if (role === 'head') at(ctx, PV.neck, -0.6 * pitch + 0.02 * Math.sin(t * 3.1), 2.5 * sq * 60 * (frame === 1 ? 1 : 0.4));
+    else if (role === 'tail') at(ctx, PV.tail, 0.22 * up - 0.18 * dn + 0.07 * Math.sin(t * 5.2));
+    drawOps(ctx, ops, MOJI_PAL, {}, opt);
+    ctx.restore();
+  }
+  ctx.restore();
+}
 const LOAF_HEAD_MOJI = 111;   // หัวลดลงตอนหมอบ (จูนซ้อนกับไฟล์โมจิ: ตา/จมูก/ปาก/หนวดตรงไฟล์) · ตัว/หางวางตาม FILES.loaf ใน moji-svg.js (ก้นแตะพื้นพอดี)
 const MOJI_LOAF_TAIL = [170, 612];   // โคนหาง (พิกัดตัว · ไฟล์ 1085,1455) — หางสะบัดเบา ๆ รอบจุดนี้
 let mojiLoafCache = null;
@@ -26920,6 +27037,23 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   ctx.scale(sc * (1 + pop + v('sx')), sc * (1 - pop * 0.6 + v('sy')));
   ctx.translate(-300, -FEET_Y);
   if (roll) rotAt(ctx, { x: 300, y: 470 }, roll * 1.25);   // นอนตะแคง (ลอยฟ้า)
+  // ท่าลอยฟ้าของโมจิ (ภาพจากไฟล์ · หน้าทดลองก่อน): พอเท้าพ้นพื้น (โพสเกิน 0.12) ตัวจากไฟล์ + หัวของตัววาด (วาดในกิ่ง floatMode ด้านล่าง)
+  //   roll ของท่าเดิม = เอียงโพส 0.36 + ไกวตามลม — ภาพในไฟล์เอียงอยู่แล้ว จึงหมุนกลับส่วนโพสออก เหลือแค่ไกว
+  //   ช่วงเข้า/ออกท่า (โพส < 1): ตัวยืดสูงนิด + เอียงกลับไปทางตั้งตรง แล้วค่อยเด้งเข้าท่าตามจังหวะโพส — ไม่สลับภาพแบบกระตุก
+  //   จังหวะเข้าท่า (ผู้ใช้ 29 พ.ย. "ให้สมส่วน มีจังหวะสวยงาม"): ผูกกับความสูงที่ลอย (lift ไล่แบบชะลอ) ไม่ใช่ค่าโพสที่พุ่งเร็ว —
+  //   เท้าพ้นพื้นแล้วตัวตั้งตรงยืดสูง แขน/ขาพับชิดตัว → ค่อย ๆ เอียงเข้าท่า แขนกาง ขาเตะ เลยท่าไปนิดแล้วเด้งกลับ (floatOff 1 → 0)
+  //   ขาลงพื้นไล่ย้อนทางเดียวกัน (lift ลดลง → หุบแขนขา ตั้งตัวตรง แล้วสลับเป็นท่ายืน)
+  const fpose = v('chinR');
+  const floatUp = clamp01(v('lift') / 17);
+  const floatMode = mojiFloatOn(moji, s, shape, kit) && floatUp > 0.2 && !turn;
+  const floatIn = clamp01((floatUp - 0.2) / 0.75);
+  const floatOff = 1 - E_BACK(floatIn);
+  if (floatMode) {
+    rotAt(ctx, { x: 300, y: 470 }, -fpose * 0.36 * 1.25 - floatOff * 0.32);
+    ctx.translate(300, 560);
+    ctx.scale(1 - 0.06 * floatOff, 1 + 0.09 * floatOff);
+    ctx.translate(-300, -560);
+  }
   // หมุนตัวรอบหนึ่ง: ตัวบีบแคบลง → พลิกเป็นด้านหลัง → บีบ → กลับด้านหน้า
   const cTurn = Math.cos(turn);
   // ── มุมข้าง: ช่วงที่ตัวหมุนผ่านด้านข้าง (หน้า/หลังบีบแคบกว่าครึ่ง) วาดตัวด้านข้างจริงแทน ──
@@ -27144,6 +27278,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     : headStand;
   const headK = 1 + (KIT.head - 1) * kit;   // ลูกแมว: หัวโตขึ้นรอบจุดคอ (คางอยู่ที่เดิมบนตัว)
   const head = (c) => {
+    if (floatMode) { mojiFloatHead(c, T); rotAt(c, M.piv.neck, tilt * 0.5); return; }   // ท่าลอยฟ้าของโมจิ: หัวไปอยู่ที่หัวในไฟล์
     rotAt(c, HIP, sway);
     c.translate(0, headDrop - breathLag * 2.2);
     if (headK !== 1) { const N = M.piv.neck; c.translate(N.x, N.y); c.scale(headK, headK); c.translate(-N.x, -N.y); }
@@ -28492,6 +28627,21 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     return;
   }
 
+  if (floatMode) {
+    // ท่าลอยฟ้าของโมจิ: หาง/แขนชู/ขา/ตัว จากไฟล์ → หัว+หน้าของตัววาด → แขนเท้าคาง (อุ้งเท้าอยู่หน้าคาง ตามไฟล์)
+    drawIntro('back');
+    drawMojiFloatParts(ctx, T, ['tail', 'arm-left', 'leg-right', 'leg-left', 'body'], pal, opt, floatOff);
+    drawHeadLayers();
+    ctx.save();
+    face(ctx);
+    drawFace();
+    drawEyewear();
+    ctx.restore();
+    drawMojiFloatParts(ctx, T, ['arm-right'], pal, opt, floatOff);
+    drawFront();
+    ctx.restore();
+    return;
+  }
   if (loafMode) {
     drawIntro('back');
     // ตัวผุดเป็นก้อนรับหัวที่ลดลงมา (โตจากพื้นขึ้นไป) + หายใจเบา ๆ
