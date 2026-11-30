@@ -8,7 +8,7 @@ import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBo
 import { startMusic, stopMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, musicIsWanted } from './music.js';
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
 import {
-  allCats, breedOf, BREEDS, levelOf, nameOf, sizeOf,
+  allCats, breedOf, BREEDS, levelOf, nameOf, sizeOf, catById,
   homePublic,
 } from './cats.js';
 import {
@@ -74,7 +74,9 @@ function drawStashCat(c, x, feetY, scale, s, t, opts = {}) {
   // เงาน้องที่ยังไม่เคยพบ — วาดทรงจริงแล้วระบายเป็นเงา
   if (s.shade) return drawShaded(c, (g) => drawStashCat(g, x, feetY, scale, { ...s, id: 'orange', shade: false }, t, opts));
   const { head = false, logical = 190 } = opts;
-  if (CAT2.stash && useCat2(s)) {
+  // ลูกแมวสายพันธุ์ลายเส้นใหม่ (ผู้ใช้ 30 พ.ย. 2026 หน้าลูกแมว): ตัววาดใหม่สัดส่วนลูกแมว (cat2 KIT จาก s.age) แทนตัววาดเดิม
+  const kitNew = CAT2.stash && s.age && !s.chibi && CAT2_BREEDS.some((b) => b.id === s.palette);
+  if (kitNew || (CAT2.stash && useCat2(s))) {
     if (MOJI_STYLE.ui) s = mojiSkin(s);   // น้องส้มสไตล์โมจิ (การ์ด/คลัง)
     // การ์ดเล็ก: โชว์แค่หัวน้องเต็มกรอบ (หู-หนวดพอดีกรอบ) ตัวล้นลงไปใต้กรอบ
     if (head) return drawCat2(c, logical / 2, logical * 1.42, logical / 50, s, t, s.chibi ? { headOnly: true } : null);   // จิบิ: ตัวเล็ก — การ์ดใช้ขนาดหัวเต็มกรอบ
@@ -772,7 +774,10 @@ registerFresh('treasure', () => TREASURES.filter((x) => ownsTreasure(x.id)).map(
 function refreshFreshDots() {
   document.getElementById('cardDot').classList.toggle('hidden', !hasFresh('skill', 'talent'));
   document.getElementById('stashDot').classList.toggle('hidden', !hasFresh('skin', 'outfit', 'treasure'));
-  setDot(document.getElementById('tabStashSkin'), hasFresh('skin'));
+  // น้องแมว / ลูกแมว ใช้ของใหม่ชุดเดียวกัน ('skin') — แยกจุดแดงตามว่าตัวใหม่อยู่หน้าไหน
+  const freshCats = catEntries().filter((x) => x.kind !== 'locked' && isFresh('skin', x.id));
+  setDot(document.getElementById('tabStashSkin'), freshCats.some((x) => x.kind !== 'raising'));
+  setDot(document.getElementById('tabStashKitten'), freshCats.some((x) => x.kind === 'raising'));
   setDot(document.getElementById('tabStashOutfit'), hasFresh('outfit'));
   setDot(document.getElementById('tabStashTreasure'), hasFresh('treasure'));
 }
@@ -3298,7 +3303,8 @@ function buildSkinStashGrid() {
   // น้องระบายสี (แบบเก่า) ซ่อนไว้ก่อน (ผู้ใช้ 7 พ.ย. 2026) — ข้อมูล/หน้าสร้างสรรค์ยังอยู่ครบ เปิดคืน = showPaintCat()
   // น้องที่ยังวาดด้วยลายเส้นเก่า (ลูกแมว/วัยรุ่นตัววาดเดิม · สายพันธุ์ที่ยังไม่ได้วาดใหม่) ซ่อนไว้ก่อน (ผู้ใช้ 14 พ.ย. 2026)
   //   ข้อมูลน้องยังอยู่ครบ (เลี้ยงที่บ้านน้องได้ตามเดิม) — โชว์ = น้องแบบใหม่ (useCat2) รวมน้องจิบิ
-  const all = catEntries().filter((x) => (showPaintCat() || x.kind !== 'paint') && (!x.cat || useCat2(x.skin)));
+  // ลูกแมว (กำลังเลี้ยง) ย้ายไปหน้า "ลูกแมว" แล้ว (ผู้ใช้ 30 พ.ย. 2026 · buildKittenGrid)
+  const all = catEntries().filter((x) => (showPaintCat() || x.kind !== 'paint') && x.kind !== 'raising' && (!x.cat || useCat2(x.skin)));
   const pinned = all.filter((x) => x.kind === 'main' || x.kind === 'paint');
   const rest = applyFilter('skin', all.filter((x) => !pinned.includes(x)), {
     owned: (x) => x.kind !== 'locked',
@@ -3345,6 +3351,54 @@ function buildSkinStashGrid() {
       openCatDetail(x.id, list.map((e) => e.id));
     });
 
+    grid.appendChild(card);
+  }
+  markScrollable(grid);
+}
+
+/**
+ * กริดหมวดลูกแมว (ผู้ใช้ 30 พ.ย. 2026) — น้องที่ยังไม่โต: กำลังเลี้ยงที่บ้าน · รอในกล่องหน้าประตู · รอบ้านใหม่
+ *   การ์ดแบบเดียวกับหน้าน้องแมว (ตัวเล็กตามวัย) · แตะ = หน้ารายละเอียดน้อง (openCatDetail)
+ *   ลูกแมวลายเส้นเก่าก็โชว์ที่นี่ (หน้าน้องแมวยังซ่อนตัวลายเส้นเก่า) · ยังไม่มีลูกแมว = ข้อความบอกทางไปหาน้อง
+ */
+function buildKittenGrid() {
+  const grid = document.getElementById('kittenGrid');
+  grid.innerHTML = '';
+  const all = catEntries().filter((x) => x.kind === 'raising');
+  const list = applyFilter('kitten', all, {
+    owned: () => true,
+    rank: (x) => breedOf(x.cat.breed).w,
+    order: () => all.map((x) => x.id),
+    level: (x) => levelOf(x.cat),
+  });
+  if (!list.length) {
+    const empty = document.createElement('p');
+    empty.className = 'kitten-empty';
+    empty.textContent = 'ยังไม่มีลูกแมว — เจอกล่องระหว่างวิ่งแล้วพาน้องกลับมาเลี้ยงที่บ้านน้องได้เลย';
+    grid.appendChild(empty);
+    return;
+  }
+  for (const x of list) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'ck-card cat-card kind-raising';
+    card.innerHTML = '<span class="ck-face"><canvas width="140" height="140"></canvas></span><b></b>';
+    card.querySelector('b').textContent = nameOf(x.cat);
+    const sex = document.createElement('i');
+    sex.className = 'sex-tag ' + x.cat.sex;
+    sex.textContent = x.cat.sex === 'f' ? '♀' : '♂';
+    sex.setAttribute('aria-label', x.cat.sex === 'f' ? 'ตัวเมีย' : 'ตัวผู้');
+    card.appendChild(sex);
+    const k = sizeOf(levelOf(x.cat));   // ตัวเล็กตามวัย
+    paintMini(card.querySelector('canvas'), 200, (c) => { c.scale(200 / 140, 200 / 140); drawStashCat(c, 80, 128, 2.19 * k, x.skin, 60, { head: true, logical: 140 }); });
+    setDot(card, isFresh('skin', x.id));
+    card.addEventListener('click', () => {
+      unlockAudio();
+      sfx.fish();
+      stashSel.kitten = x.id;
+      markSeen('skin', x.id);
+      openCatDetail(x.id, list.map((e) => e.id));
+    });
     grid.appendChild(card);
   }
   markScrollable(grid);
@@ -6699,7 +6753,8 @@ function paintOutfitDetail() {
   if (odCat) { paintCatDetail(); return; }
   const o = outfitById(odCurrent);
   if (!o) return;
-  odPanel.classList.remove('cat-mode');
+  odPanel.classList.remove('cat-mode', 'od-v2');
+  document.getElementById('odWear').classList.remove('jelly');
   document.getElementById('odMore').hidden = true;
   const got = isOwned(o.id);
   const on = got && o.id === getSkin().outfit.id;
@@ -6839,10 +6894,127 @@ function openCatDetail(id, list = null) {
   paintOdNav();
   setOdMax(false);
   paintCatDetail();
+  odEnterAnim();
   swapPanel(stashPanel, odPanel);
   odStart();
   if (!odRAF) odRAF = requestAnimationFrame(odFrame);
 }
+
+/**
+ * พรติดตัวน้อง (GAME_PLAN.md ข้อ 13 · ยังไม่มีระบบจริง) — ข้อมูลสมมุติไว้ออกแบบหน้า UI (ผู้ใช้ 30 พ.ย. 2026)
+ *   ผู้ใช้ตั้ง: น้องวิเชียรมาศที่ผู้เล่นไอดี ZRTKTQD8 เลี้ยงจนโต สรุปแรงค์ S ได้พลัง "ขาไว" วิ่งเร็วขึ้น 6%
+ *   ระบบจริง: เก็บที่ตัวน้อง (cat.trait = { id, rank, value, from, at }) ตอนสรุปแรงค์ — แล้วลบตารางนี้ทิ้ง
+ *   ช่องที่ต้องมี: แรงค์การเลี้ยง · ชื่อพลัง · ผล (ตัวเลขตามแรงค์) · ช่วงค่าของพรนี้ (C → SS+) · มาจากการเลี้ยงแบบไหน · ผู้เลี้ยง/วันที่สรุป
+ */
+const TRAIT_MOCK = [
+  { player: 'ZRTKTQD8', breed: 'siamese', rank: 'S', name: 'ขาไว', effect: 'วิ่งเร็วขึ้น 6%', range: 'C 2% → SS+ 10%', from: 'เล่นของเล่นบ่อย' },
+];
+const RANKS = ['C', 'B', 'A', 'S', 'SS', 'SS+'];
+function catTraitOf(cat) {
+  if (!cat || cat.state !== 'grown') return null;   // พรติดตัวได้ตอนโตเต็มวัย + สรุปแรงค์แล้วเท่านั้น
+  const code = pfMyCode || (import.meta.env.DEV ? loadPref('trait-demo-code', '') : '');   // หน้าทดสอบในเครื่อง: ตั้งไอดีจำลองได้
+  return TRAIT_MOCK.find((m) => m.player === code && m.breed === cat.breed) || null;
+}
+/** แถวรายละเอียดพรติดตัว (หน้าเรื่องราว ส่วน "พรและการเลี้ยง") */
+function catTraitRows(t) {
+  return [
+    ['แรงค์การเลี้ยง', t.rank + '  (ระดับ ' + RANKS.join(' · ') + ')'],
+    ['พรติดตัว', t.name],
+    ['ผล', t.effect + ' (ทำงานเองตลอดรอบวิ่ง)'],
+    ['ช่วงค่าของพรนี้', t.range],
+    ['ได้มาจาก', t.from],
+    ['ผู้เลี้ยง', 'ไอดี ' + t.player],
+  ];
+}
+/**
+ * หน้ารายละเอียดน้อง: บรรทัดสรุปพรติดตัว (ผู้ใช้ 30 พ.ย. 2026 เลือกแบบ "สรุปที่นี่ · รายละเอียดในหน้าเรื่องราว")
+ *   ป้ายแรงค์ + ชื่อพลัง + ผล · แตะ = เปิดหน้าเรื่องราว (ส่วนพรและการเลี้ยงอยู่บนสุด)
+ */
+function paintCatTrait(x) {
+  const box = document.getElementById('odTrait');
+  const t = catTraitOf(x?.cat);
+  box.hidden = !t;
+  box.innerHTML = '';
+  if (!t) return;
+  box.innerHTML = '<i class="od-trait-rank"></i><b></b><span></span><em aria-hidden="true">›</em>';
+  box.querySelector('i').textContent = t.rank;
+  box.querySelector('b').textContent = t.name;
+  box.querySelector('span').textContent = t.effect;
+  box.setAttribute('aria-label', 'พรติดตัว ' + t.name + ' แรงค์ ' + t.rank + ' ' + t.effect + ' — ดูรายละเอียด');
+}
+/**
+ * หน้าน้องแบบใหม่ (แบบของผู้ใช้ 1 ธ.ค. 2026) — ตอนนี้เปิดเฉพาะน้องที่มีพรติดตัว (ร่าง TRAIT_MOCK) น้องอื่นใช้หน้าเดิม
+ *   หัวเรื่อง = สายพันธุ์ + สัญลักษณ์เพศ · การ์ดซ้ายล่าง = เหรียญแรงค์ + ป้ายชื่อ + คำบรรยาย + ดินสอแก้ชื่อ
+ *   ขวาบน = กล่องพรติดตัว (ดูเพิ่มเติม = หน้าเรื่องราว) · ปุ่มหลัก "เลือกน้อง"
+ */
+const RANK_MEDAL = { S: '/ui/rank-medal-s.webp' };   // ภาพเหรียญจากผู้ใช้ — แรงค์อื่นรอภาพ (ไม่มีภาพ = ไม่โชว์เหรียญ)
+const SEX_ICON = {
+  m: '<svg class="od-sex m" viewBox="0 0 24 24" role="img" aria-label="ตัวผู้"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="14.5" r="6"/><path d="M14 10l6-6M14.6 4H20v5.4"/></g></svg>',
+  f: '<svg class="od-sex f" viewBox="0 0 24 24" role="img" aria-label="ตัวเมีย"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="6"/><path d="M12 14.6v7.4M8.4 18.6h7.2"/></g></svg>',
+};
+/** คำบรรยายน้องในการ์ด — จากเรื่องจริงของน้อง (ที่พบ/ผู้ส่ง + วันที่) */
+function catBlurb(c) {
+  const date = new Date(c.foundAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const met = c.from ? 'ได้รับน้องมาจาก ' + c.from + ' เมื่อ ' + date
+    : 'พบน้องในกล่องระหว่าง\u2060วิ่ง\u2060ผ่าน' + (c.where?.stageName || 'ริมทาง') + ' เมื่อ ' + date;
+  return met + ' โต\u2060เต็ม\u2060วัย\u2060แล้ว พร้อม\u2060ลง\u2060วิ่ง\u2060ไป\u2060ด้วย\u2060กัน';   // \u2060 = ห้ามตัดกลางคำ (ตัดคำไทยของเบราว์เซอร์แยก โต|เต็มวัย)
+}
+/** เล่นแอนิเมชันเข้า (กรอบ/ตัวหนังสือเด้งขึ้นทีละชิ้น — ผู้ใช้ 1 ธ.ค.) · CSS #odPanel.od-v2.od-enter */
+let odEnterT = 0;
+function odEnterAnim() {
+  odPanel.classList.remove('od-enter');
+  void odPanel.offsetWidth;   // เริ่มท่าใหม่ทุกครั้ง
+  odPanel.classList.add('od-enter');
+  clearTimeout(odEnterT);
+  odEnterT = setTimeout(() => odPanel.classList.remove('od-enter'), 1600);
+}
+function paintCatV2(x) {
+  const t = catTraitOf(x?.cat);
+  const v2 = !!t;
+  odPanel.classList.toggle('od-v2', v2);
+  document.getElementById('odWear').classList.toggle('jelly', v2);   // เด้งดึ๋งแบบปุ่มลุยหน้าแรก (ผู้ใช้ 1 ธ.ค.)
+  document.getElementById('odCard').hidden = !v2;
+  document.getElementById('odBless').hidden = !v2;
+  if (!v2) return;
+  const c = x.cat;
+  const title = document.getElementById('odName');
+  title.textContent = x.skin.breedName;
+  title.insertAdjacentHTML('beforeend', SEX_ICON[c.sex === 'f' ? 'f' : 'm']);
+  const medal = RANK_MEDAL[t.rank];
+  document.getElementById('odMedal').hidden = !medal;
+  if (medal) document.getElementById('odMedalImg').src = medal;
+  document.getElementById('odCardName').textContent = nameOf(c);
+  document.getElementById('odDesc').textContent = catBlurb(c);
+  document.getElementById('odBlessName').textContent = t.name;
+  document.getElementById('odBlessRank').textContent = 'ระดับแรงค์การเลี้ยงดู : ' + t.rank;
+  document.getElementById('odBlessFx').textContent = 'พรติดตัว : ' + t.effect;
+  const wear = document.getElementById('odWear');
+  if (!wear.disabled) wear.textContent = 'เลือกน้อง';
+}
+// ไอคอนวุ้นของหน้าแบบใหม่ (ปิดตา · ปากกา) — SVG จาก render/lobby-icons.js ชุดเดียวกับปุ่มหน้าแรก
+for (const im of document.querySelectorAll('#odPanel img[data-jicon]')) im.src = lobbyIconImage(im.dataset.jicon).src;
+document.getElementById('odBlessMore').addEventListener('click', () => {
+  const x = odCat ? catEntryById(odCat) : null;
+  if (!x?.cat) return;
+  unlockAudio();
+  sfx.fish();
+  openCatStory(x.cat.id);
+});
+// ดินสอ = แก้ชื่อน้อง — หน้าตั้งชื่อเดิมของห้องเลี้ยง (ขึ้นทับหน้านี้) บันทึกแล้ววาดหน้านี้ + คลังน้องใหม่
+document.getElementById('odPen').addEventListener('click', () => {
+  const x = odCat ? catEntryById(odCat) : null;
+  if (!x?.cat) return;
+  unlockAudio();
+  sfx.fish();
+  catRoomUI.openFound(x.cat.id, 'rename', { after: () => { paintCatDetail(); refreshStash(); } });
+});
+document.getElementById('odTrait').addEventListener('click', () => {
+  const x = odCat ? catEntryById(odCat) : null;
+  if (!x?.cat) return;
+  unlockAudio();
+  sfx.fish();
+  openCatStory(x.cat.id);
+});
 
 function paintCatDetail() {
   const x = catEntryById(odCat);
@@ -6890,14 +7062,23 @@ function paintCatDetail() {
     wear.classList.toggle('ghost', on);
   }
   document.getElementById('odMore').hidden = !x.cat;
+  paintCatTrait(locked ? null : x);
+  paintCatV2(locked ? null : x);
   // แต่งหน้า: เฉพาะแมวที่มีชุดหน้าของนักวาดแล้ว (ตอนนี้น้องส้มตัวหลัก) และเป็นของเราแล้ว
-  document.getElementById('odFace').hidden = locked || x.kind === 'raising' || !canEditFace(x.id);
+  // หน้าแบบใหม่ (.od-v2) โชว์ปุ่มเสมอ (ผู้ใช้ 1 ธ.ค.) — น้องที่ยังไม่มีชุดหน้า กดแล้วบอกว่ารออัปเดต (ดู odFace ข้างล่าง)
+  document.getElementById('odFace').hidden = locked || x.kind === 'raising' || (!canEditFace(x.id) && !odPanel.classList.contains('od-v2'));
   setMsg(document.getElementById('odMsg'), '');
 }
 
 document.getElementById('odFace').addEventListener('click', () => {
   const x = odCat ? catEntryById(odCat) : null;
-  if (!x || !canEditFace(x.id)) return;
+  if (!x) return;
+  if (!canEditFace(x.id)) {   // หน้าแบบใหม่: ปุ่มมีแล้วแต่หน้าแต่งหน้าของน้องตัวนี้ยังไม่มา
+    unlockAudio();
+    sfx.fish();
+    setMsg(document.getElementById('odMsg'), 'แต่งหน้าน้องตัวนี้ รออัปเดตเร็ว ๆ นี้นะ');
+    return;
+  }
   unlockAudio();
   sfx.fish();
   openFaceEditor(document.querySelector('#odPanel .od-pop'), x.id, x.skin, {
@@ -6957,6 +7138,7 @@ function odNav(dir) {
     stashSel.skin = id;
     markSeen('skin', id);
     paintCatDetail();
+    odEnterAnim();
   } else {
     odCurrent = id;
     if (odFrom === stashPanel) { stashSel.outfit = id; markSeen('outfit', id); }
@@ -7004,11 +7186,12 @@ document.addEventListener('keydown', (e) => {
 // ซ่อน/โชว์ให้ถูกอัน แล้วเรียกตัวสร้างกริดเดิมของหมวดนั้นตามปกติ
 
 let stashTab = 'skin';                         // หมวดที่เปิดอยู่
-const stashSel = { skin: null, outfit: null, treasure: null };   // ของที่เลือกไว้ในแต่ละหมวด
+const stashSel = { skin: null, kitten: null, outfit: null, treasure: null };   // ของที่เลือกไว้ในแต่ละหมวด
 
 // หัวเรื่อง / แถบกรอง / กริด ของแต่ละหมวด — สลับหมวดคือซ่อนทุกอันแล้วโชว์ของหมวดนั้น
 const STASH_TABS = {
   skin: { title: 'คลังน้องแมว', tab: 'tabStashSkin', filter: 'skinFilter', grid: 'skinStashGrid' },
+  kitten: { title: 'ลูกแมว', tab: 'tabStashKitten', filter: 'kittenFilter', grid: 'kittenGrid' },
   outfit: { title: 'ชุดแมว', tab: 'tabStashOutfit', filter: 'outfitFilter', grid: 'outfitGrid' },
   treasure: { title: 'สมบัติ', tab: 'tabStashTreasure', filter: 'treasureFilter', grid: 'treasureGrid' },
 };
@@ -7040,7 +7223,7 @@ function setStashTab(tab) {
   // หมวดชุด: ไม่มีช่องพรีวิวซ้าย — การ์ดใหญ่เต็มแถว แตะแล้วเข้าหน้ารายละเอียดเลย (style.css .outfit-mode)
   stashPanel.classList.toggle('outfit-mode', tab === 'outfit');
   // หมวดน้องแมวก็เหมือนกันแล้ว (ผู้ใช้ 6 พ.ย. 2026) — แตะการ์ด = หน้ารายละเอียดน้องเต็มตัว (openCatDetail)
-  stashPanel.classList.toggle('cat-mode', tab === 'skin');
+  stashPanel.classList.toggle('cat-mode', tab === 'skin' || tab === 'kitten');
   if (tab === 'outfit') syncOutfitCards();   // รูปการ์ดจากหลังบ้าน (ไม่รอ — ได้แล้ววาดการ์ดใหม่เอง)
   stashDream.kick();
   paintStashCount(tab);
@@ -7060,10 +7243,13 @@ function paintStashCount(tab) {
   // จากสายพันธุ์ทั้งหมด + น้องส้มกับน้องระบายสีที่ทุกคนมี
   const seenBreeds = new Set(allCats().map((c) => c.breed)).size;
   const pin = showPaintCat() ? 2 : 1;   // น้องส้ม (+ น้องระบายสีถ้าไม่ได้ซ่อน)
-  const got = tab === 'skin' ? pin + seenBreeds
+  // ลูกแมว: นับตัวที่ยังไม่โต (ไม่มี "ทั้งหมด" ตายตัว — ซ่อนส่วน / ทั้งหมด ด้วยคลาส .solo)
+  const kitten = tab === 'kitten', kits = kitten ? allCats().filter((c) => c.state !== 'grown').length : 0;
+  document.querySelector('#stashPanel .count-pill')?.classList.toggle('solo', kitten);
+  const got = kitten ? kits : tab === 'skin' ? pin + seenBreeds
     : tab === 'outfit' ? OUTFITS.filter((o) => isOwned(o.id)).length
     : TREASURES.filter((t) => ownsTreasure(t.id)).length;
-  const all = tab === 'skin' ? pin + BREEDS.length : tab === 'outfit' ? OUTFITS.length : TREASURES.length;
+  const all = kitten ? kits : tab === 'skin' ? pin + BREEDS.length : tab === 'outfit' ? OUTFITS.length : TREASURES.length;
   document.getElementById('stashGot').textContent = got;
   document.getElementById('stashAll').textContent = all;
 }
@@ -7075,6 +7261,7 @@ function refreshStash() {
   // จะไม่มีการ์ดใบไหนถูกไฮไลต์เลย ทั้งที่ช่องซ้ายโชว์ของอยู่
   if (!stashSel[stashTab]) stashSel[stashTab] = stashDefault(stashTab);
   if (stashTab === 'skin') buildSkinStashGrid();
+  else if (stashTab === 'kitten') buildKittenGrid();
   else if (stashTab === 'outfit') buildOutfitGrid();
   else buildTreasureGrid();
   paintStashCount(stashTab);
@@ -7091,6 +7278,7 @@ function refreshStash() {
  */
 function stashDefault(tab) {
   if (tab === 'skin') return catEntryById(getSkin().id) ? getSkin().id : 'orange';
+  if (tab === 'kitten') return null;
   if (tab === 'outfit') return getSkin().outfit.id;
   const eq = getEquipped().filter(Boolean);
   return eq[0] || TREASURES[0].id;
@@ -7830,7 +8018,9 @@ function openCatRoom(id) {
 
 /** เรื่องราวของน้อง เปิดทับหน้าที่อยู่ (คลังน้อง / บ้านน้อง) */
 function openCatStory(id) {
-  catRoomUI.openStory(id);
+  // พรติดตัว (ร่าง) → ส่วน "พรและการเลี้ยง" บนสุดของหน้าเรื่องราว
+  const t = catTraitOf(catById(id));
+  catRoomUI.openStory(id, t ? { traitRows: catTraitRows(t) } : {});
 }
 
 // นาฬิกาเกมต้องตรงเซิร์ฟเวอร์ (ระบบเลี้ยงน้องนับเวลาจริง) — ตอนเปิดเกมและตอนกลับเข้าแอป
@@ -7860,8 +8050,17 @@ function paintModeCard() {
   document.getElementById('modeBest').textContent = loadBest(st.id).toLocaleString('en-US');
   paintStageScene(document.getElementById('modeArt'), st, 420);
 }
+/** แอนิเมชันเข้าหน้าเลือกโหมด (ผู้ใช้ 1 ธ.ค. — แบบเดียวกับหน้าดูน้อง) · CSS #modePanel.md-enter */
+let mdEnterT = 0;
+function mdEnterAnim() {
+  modePanel.classList.remove('md-enter');
+  void modePanel.offsetWidth;
+  modePanel.classList.add('md-enter');
+  clearTimeout(mdEnterT);
+  mdEnterT = setTimeout(() => modePanel.classList.remove('md-enter'), 1800);
+}
 function showModes(on) {
-  if (on) { paintModeCard(); paintBossCard(); document.getElementById('modeScroll').scrollTop = 0; }
+  if (on) { paintModeCard(); paintBossCard(); document.getElementById('modeScroll').scrollTop = 0; mdEnterAnim(); }
   modePanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
   if (on) {
@@ -8550,6 +8749,9 @@ document.getElementById('stashMore').addEventListener('click', () => {
 
 document.getElementById('tabStashSkin').addEventListener('click', () => {
   unlockAudio(); sfx.fish(); setStashTab('skin');
+});
+document.getElementById('tabStashKitten').addEventListener('click', () => {
+  unlockAudio(); sfx.fish(); setStashTab('kitten');
 });
 document.getElementById('tabStashOutfit').addEventListener('click', () => {
   unlockAudio(); sfx.fish(); setStashTab('outfit');
@@ -10971,6 +11173,9 @@ setupFilterBar({
 });
 setupFilterBar({
   key: 'skin', bar: 'skinFilter', box: 'skinOnly', redraw: refreshStash,
+});
+setupFilterBar({
+  key: 'kitten', bar: 'kittenFilter', box: 'kittenOnly', redraw: refreshStash,
 });
 
 // Vite ตัดทิ้งทั้งบรรทัดตอน build จริง ไม่หลุดไปอยู่ใน bundle

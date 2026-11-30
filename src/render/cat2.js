@@ -20607,6 +20607,8 @@ const KEEPER_OUTFITS = {
   },
 };
 const outfitDef = (id) => CAT2_OUTFITS[id] || KEEPER_OUTFITS[id] || null;
+// เครื่องมือส่งออก SVG แยกเลเยอร์ชุด (design-src/outfits/ · ผู้ใช้ 1 ธ.ค. 2026) ห่อฟังก์ชันวาดแต่ละชิ้นเป็นเลเยอร์ — เกมไม่ได้ใช้
+export const CAT2_OUTFIT_TABLE = CAT2_OUTFITS;
 
 /**
  * ขอบสีนุ่ม: ตามขอบทุกรูปที่ลงสีใน ops ลากเส้นโปร่งหลายความกว้างซ้อนกัน

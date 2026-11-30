@@ -736,12 +736,29 @@ export function setupCatRoomUI(deps) {
     if (selectedId) openStory(selectedId);
   });
 
-  function openStory(id) {
+  function openStory(id, opts = {}) {
     const c = catById(id);
     if (!c) return;
     $('storyTitle').textContent = 'เรื่องราวของ ' + nameOf(c);
     const list = $('storyList');
     list.innerHTML = '';
+    // พรและการเลี้ยง (ผู้ใช้ 30 พ.ย. 2026 · ร่าง) — ผู้เรียกส่งแถว [หัวข้อ, ค่า] มา (main.js catTraitRows) · ไม่มี = ไม่โชว์
+    if (opts.traitRows?.length) {
+      const sec = document.createElement('div');
+      sec.className = 'story-ch story-trait';
+      const h = document.createElement('b');
+      h.textContent = 'พรและการเลี้ยง';
+      sec.appendChild(h);
+      for (const [k, v] of opts.traitRows) {
+        const row = document.createElement('div');
+        row.className = 'story-trait-row';
+        row.innerHTML = '<span></span><strong></strong>';
+        row.querySelector('span').textContent = k;
+        row.querySelector('strong').textContent = v;
+        sec.appendChild(row);
+      }
+      list.appendChild(sec);
+    }
     for (const ch of storyOf(c, fmtDate)) {
       const row = document.createElement('div');
       row.className = 'story-ch' + (ch.open ? '' : ' locked');
@@ -1057,6 +1074,7 @@ export function setupCatRoomUI(deps) {
 
   let foundId = null;
   let foundMode = 'found';
+  let foundAfter = null;   // openFound(..., { after }) — เรียกหลังบันทึกชื่อ (หน้ารายละเอียดน้องใน main.js)
   let foundRAF = 0;
   let foundT = 0;
 
@@ -1108,11 +1126,12 @@ export function setupCatRoomUI(deps) {
     else foundRAF = 0;
   }
 
-  function openFound(id, mode = 'found') {
+  function openFound(id, mode = 'found', opts = {}) {
     const c = catById(id);
     if (!c) return;
     foundId = id;
     foundMode = mode;
+    foundAfter = opts.after || null;
     const sex = $('foundSex');
     setSexText(sex, t(c.sex === 'f' ? '♀ ตัวเมีย' : '♂ ตัวผู้'));
     sex.classList.toggle('f', c.sex === 'f');
@@ -1164,6 +1183,8 @@ export function setupCatRoomUI(deps) {
       const c = catById(id);
       open(c ? id : null);
       if (c?.state === 'wait') showTip('waiting');
+    } else if (foundAfter) {
+      foundAfter();
     } else {
       room.sync();
       paintAll();

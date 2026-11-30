@@ -931,6 +931,9 @@
                    เลือกตัวน้องก่อน แล้วค่อยแต่งชุดกับติดสมบัติให้ตัวนั้น — ลำดับเดียวกับที่คนคิด -->
               <button type="button" class="stab on" id="tabStashSkin" role="tab">น้องแมว
               </button>
+              <!-- ลูกแมว (ผู้ใช้ 30 พ.ย. 2026): น้องที่ยังเลี้ยงไม่โต (กำลังเลี้ยง/รอในกล่อง/รอบ้านใหม่) แยกเป็นหน้าของตัวเอง ต่อจากน้องแมว -->
+              <button type="button" class="stab" id="tabStashKitten" role="tab">ลูกแมว
+              </button>
               <button type="button" class="stab" id="tabStashOutfit" role="tab">ชุดแมว
               </button>
               <!-- สมบัติเลิกใช้ในเกมแล้ว (เกมเพลย์ใหม่ 25 ต.ค. 2026) — ซ่อนแท็บไว้ ของในคลังยังอยู่ -->
@@ -957,6 +960,15 @@
                     <input type="checkbox" id="skinOnly">
                     <span>ดูเฉพาะสิ่งที่มี</span>
                   </label>
+                </div>
+                <!-- ลูกแมว: ทุกตัวเป็นของเราอยู่แล้ว — เรียงได้อย่างเดียว (ช่องติ๊กมีไว้ให้ตัวผูกแถบกรองใช้ร่วม แต่ซ่อน) -->
+                <div class="filterbar hidden" id="kittenFilter">
+                  <div class="fsort" role="group" aria-label="เรียงลำดับ">
+                    <button type="button" class="fchip" data-sort="recent">ล่าสุด</button>
+                    <button type="button" class="fchip" data-sort="level">เลเวล</button>
+                    <button type="button" class="fchip" data-sort="rarity">หายาก</button>
+                  </div>
+                  <input type="checkbox" id="kittenOnly" hidden>
                 </div>
                 <div class="filterbar hidden" id="outfitFilter">
                   <div class="fsort" role="group" aria-label="เรียงลำดับ">
@@ -1002,6 +1014,7 @@
 
                 <!-- ขวา: กริดของทั้งสามหมวด สลับโชว์ตามแถบซ้าย -->
                 <div class="skin-grid stash-grid" id="skinStashGrid"></div>
+                <div class="skin-grid stash-grid hidden" id="kittenGrid"></div>
                 <div class="skin-grid stash-grid hidden" id="outfitGrid"></div>
                 <div class="skin-grid stash-grid hidden" id="treasureGrid"></div>
               </div>
@@ -1301,6 +1314,8 @@
                 <path d="M4 20 20 4"/>
               </g>
             </svg>
+            <!-- หน้าน้องแบบใหม่ (.od-v2): ไอคอนวุ้นม่วงแบบปุ่มหน้าแรก (render/lobby-icons.js eyehide) แทนเส้น SVG ข้างบน -->
+            <img class="od-jicon" data-jicon="eyehide" alt="" aria-hidden="true">
           </button>
           <!-- ลูกศรเลื่อนดูตัวก่อน/ถัดไปในรายการที่เปิดมา (คลังชุด / คลังน้องแมว / สกินในตู้นี้) — main.js odNav · ผู้ใช้ 7 พ.ย. 2026 -->
           <button type="button" class="od-nav od-prev" id="odPrev" aria-label="ก่อนหน้า" hidden>
@@ -1319,6 +1334,38 @@
             <span class="od-tag" id="odTag"></span>
             <p class="odetail-sub" id="odSub"></p>
             <ul class="od-perks" id="odPerks"></ul>
+            <!-- พรติดตัวน้อง (GAME_PLAN ข้อ 13) — ร่างข้อความล้วนไว้ออกแบบ UI (ผู้ใช้ 30 พ.ย. 2026) · main.js paintCatTrait -->
+            <!-- หน้านี้โชว์แค่บรรทัดสรุป (แรงค์ · ชื่อพลัง · ผล) แตะ = หน้าเรื่องราว ส่วน "พรและการเลี้ยง" (รายละเอียดเต็ม) -->
+            <button type="button" class="od-trait" id="odTrait" hidden></button>
+          </div>
+          <!-- ══ หน้าน้องแบบใหม่ (แบบของผู้ใช้ 1 ธ.ค. 2026) — คลาส .od-v2 ที่ #odPanel · main.js paintCatV2
+               ตอนนี้เปิดเฉพาะน้องที่มีพรติดตัว (ร่าง: วิเชียรมาศ ไอดี ZRTKTQD8) น้องตัวอื่นยังใช้กล่องข้อมูลเดิม (.od-info)
+               หัวเรื่อง = สายพันธุ์ + สัญลักษณ์เพศ · ซ้ายล่าง = การ์ดน้อง · ขวาบน = พรติดตัว · ขวาล่าง = ปุ่มมีไอคอน + เลือกน้อง -->
+          <div class="od-card" id="odCard" hidden>
+            <!-- เหรียญแรงค์การเลี้ยง (ภาพจากผู้ใช้ public/ui/rank-medal-*.webp · ป้ายใต้เหรียญเว้นว่างไว้ให้เขียนเอง) -->
+            <div class="od-medal" id="odMedal">
+              <img id="odMedalImg" alt="" width="640" height="525" decoding="async">
+              <span>ระดับแรงค์การเลี้ยงดู</span>
+            </div>
+            <b class="od-cname" id="odCardName"></b>
+            <p class="od-desc" id="odDesc"></p>
+            <!-- ดินสอ = แก้ชื่อน้อง (เปิดหน้าตั้งชื่อเดิม catroom-ui openFound 'rename') -->
+            <button type="button" class="od-pen" id="odPen" aria-label="แก้ไขชื่อน้อง" title="แก้ไขชื่อน้อง">
+              <!-- ปากกาวุ้นชมพูแบบไอคอนหน้าแรก (render/lobby-icons.js pen) -->
+              <img class="od-jicon" data-jicon="pen" alt="" aria-hidden="true">
+            </button>
+          </div>
+          <div class="od-bless" id="odBless" hidden>
+            <b class="od-bless-tab">พรติดตัว</b>
+            <div class="od-bless-tile">
+              <img src="/ui/blessing-paw.webp" alt="" width="320" height="333" decoding="async">
+              <span id="odBlessName"></span>
+            </div>
+            <div class="od-bless-body">
+              <p id="odBlessRank"></p>
+              <p id="odBlessFx"></p>
+              <button type="button" class="od-bless-more" id="odBlessMore">ดูเพิ่มเติม</button>
+            </div>
           </div>
           <div class="od-act">
             <small class="form-msg" id="odMsg"></small>
@@ -1326,8 +1373,30 @@
                  ปุ่มหลัก = เลือกลงวิ่ง / ไปบ้านน้อง · ปุ่มรอง "เรื่องราว" มีเฉพาะน้องจากกล่อง -->
             <div class="od-btns">
               <!-- แต่งหน้า: ตัวแต่งหน้าน้อง (src/cat-face.js) เปิดเป็นลิ้นชักขวาในการ์ดนี้ — เฉพาะน้องที่มีชุดหน้าแล้ว -->
-              <button type="button" class="btn ghost od-face" id="odFace" hidden>แต่งหน้า</button>
-              <button class="btn ghost od-more" id="odMore" hidden>เรื่องราว</button>
+              <button type="button" class="btn ghost od-face" id="odFace" hidden><svg class="od-ico" viewBox="0 0 64 64" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="odMirror" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E4F1FF"/><stop offset="1" stop-color="#C6D9F5"/></radialGradient>
+                    <linearGradient id="odCompact" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC4E1"/><stop offset="1" stop-color="#F287BE"/></linearGradient>
+                  </defs>
+                  <circle cx="30" cy="22" r="17" fill="url(#odCompact)" stroke="#C94F97" stroke-width="2.2"/>
+                  <circle cx="30" cy="22" r="12.5" fill="url(#odMirror)"/>
+                  <path d="M23 18c2-4 5-5.5 8-5.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                  <path d="M14 39c0-3 7-5.5 16-5.5S46 36 46 39v4c0 3-7 6-16 6s-16-3-16-6z" fill="url(#odCompact)" stroke="#C94F97" stroke-width="2.2" stroke-linejoin="round"/>
+                  <ellipse cx="30" cy="39" rx="12" ry="3.2" fill="#FFE3F1"/>
+                  <path d="M48 30l1.6 3.4 3.4 1.6-3.4 1.6L48 40l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#FFE27A"/>
+                </svg>แต่งหน้า</button>
+              <button class="btn ghost od-more" id="odMore" hidden><svg class="od-ico" viewBox="0 0 64 64" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="odBook" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9D6FF"/><stop offset="1" stop-color="#B992F0"/></linearGradient>
+                  </defs>
+                  <g transform="rotate(-12 32 32)">
+                    <rect x="14" y="8" width="36" height="46" rx="5" fill="url(#odBook)" stroke="#7E4FC2" stroke-width="2.2"/>
+                    <rect x="20" y="13" width="26" height="36" rx="3" fill="#FFFFFF"/>
+                    <path d="M24 20h18M24 26h18M24 32h12" stroke="#C7B2EC" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M14 15h-4M14 23h-4M14 31h-4M14 39h-4M14 47h-4" stroke="#7E4FC2" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M41 47c-3.2-2.3-5.5-4.2-5.5-6.6 0-1.7 1.3-3 2.9-3 1.1 0 2 .6 2.6 1.5.6-.9 1.5-1.5 2.6-1.5 1.6 0 2.9 1.3 2.9 3 0 2.4-2.3 4.3-5.5 6.6z" fill="#FF7FBE" stroke="#D2468F" stroke-width="1.4"/>
+                  </g>
+                </svg>เรื่องราว</button>
               <button class="btn od-wear" id="odWear">ใส่ชุดนี้</button>
             </div>
           </div>

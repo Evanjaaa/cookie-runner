@@ -47,6 +47,29 @@ function hideSplash() {
   }));
 }
 
+/**
+ * มือถือเปิดเกมแล้วเห็นหน้าเปล่าไม่มีสไตล์ (ปุ่มเทา ๆ ตัวหนังสือดำ — ผู้ใช้ 1 ธ.ค. 2026 · ต้องรีหน้าเองถึงหาย)
+ *   ต้นเหตุ: ไฟล์โค้ดสักไฟล์โหลดไม่สำเร็จ (import main.js พัง) หรือโหลดช้าเกินตัวกันค้าง 15 วิ
+ *   → หน้าโหลดถูกถอดทั้งที่ style.css (มากับ main.js) ยังไม่มา
+ *   แก้: ถอดหน้าโหลดเมื่อ CSS เกมมาแล้วจริงเท่านั้น · ไม่มา = รีโหลดหน้าให้เอง (ไม่เกิน BOOT_RETRY ครั้งต่อแท็บ)
+ */
+const BOOT_RETRY = 2;
+const RETRY_KEY = 'boot-retry';
+/** style.css ของเกมมาแล้วหรือยัง — ดูตัวแปรที่ :root ในไฟล์นั้น (--plate-rim) */
+function gameCssReady() {
+  return !!getComputedStyle(document.documentElement).getPropertyValue('--plate-rim').trim();
+}
+/** รีโหลดหน้าเอง (นับครั้งใน sessionStorage กันวนไม่จบ) — คืน true ถ้ากำลังรีโหลด */
+function retryBoot() {
+  try {
+    const n = +(sessionStorage.getItem(RETRY_KEY) || 0);
+    if (n >= BOOT_RETRY) return false;
+    sessionStorage.setItem(RETRY_KEY, String(n + 1));
+  } catch { return false; }
+  location.reload();
+  return true;
+}
+
 async function boot() {
   if (cloudReady) {
     try {
@@ -60,15 +83,24 @@ async function boot() {
 
   try {
     await import('./main.js');
-  } finally {
-    // ใน finally เพราะถ้าโหลดเกมพัง หน้าโหลดต้องหายไปให้เห็นว่าเกิดอะไรขึ้น
-    // ไม่ใช่ค้างหมุนอยู่อย่างนั้นตลอดกาลโดยไม่มีใครรู้ว่ามันพังไปแล้ว
+  } catch (e) {
+    // โหลดเกมพัง (ส่วนมากไฟล์โหลดไม่ครบตอนเน็ต/Wi-Fi สะดุด) → ลองโหลดหน้าใหม่ก่อน ครบโควตาแล้วค่อยเปิดหน้าให้เห็นว่าพัง
+    if (retryBoot()) return;
     hideSplash();
+    throw e;
   }
+  try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ไม่มี sessionStorage ก็ไม่เป็นไร */ }
+  hideSplash();
 }
 
 // ตัวกันค้างขั้นสุดท้าย — ถ้าอะไรสักอย่างค้างจนไม่มีใครเรียก hideSplash เลย
 // อย่างน้อยผู้เล่นต้องได้เห็นหน้าเกม ไม่ใช่จ้องหน้าโหลดไปเรื่อย ๆ
-setTimeout(hideSplash, 15000);
+// แต่ถ้า CSS เกมยังไม่มา อย่าเปิดม่าน (จะเห็นหน้าเปล่าไม่มีสไตล์) — รอต่อ แล้วรีโหลดเองเมื่อนานเกิน
+setTimeout(function guard(waited = 15000) {
+  if (gameCssReady()) { hideSplash(); return; }
+  // 90 วิ: ตัวทดสอบในเครื่อง (ไฟล์ยังไม่รวม) เปิดครั้งแรกบนมือถือ/เครื่องช้าใช้ ~40 วิได้ — อย่ารีโหลดทิ้งตอนใกล้เสร็จ
+  if (waited >= 90000) { if (!retryBoot()) hideSplash(); return; }
+  setTimeout(() => guard(waited + 5000), 5000);
+}, 15000);
 
 boot();

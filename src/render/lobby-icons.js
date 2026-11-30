@@ -19,21 +19,21 @@ const P = {
  * layers = รูปทรงที่วาดซ้อนกัน (ตัวหลังทับตัวหน้า) — แต่ละชั้นได้ขอบ + เนื้อ + แสงฟุ้งของตัวเอง
  * shine  = แสงขาวมุมบนของชั้นสุดท้าย (ตัดตามรูปทรงชั้นนั้น) · after = รายละเอียดวาดทับบนสุด
  */
-function jelly(key, layers, { shine = '<ellipse cx="11.5" cy="9.5" rx="7" ry="2.3" transform="rotate(-24 11.5 9.5)"/>', after = '', under = '' } = {}) {
+function jelly(key, layers, { shine = '<ellipse cx="11.5" cy="9.5" rx="7" ry="2.3" transform="rotate(-24 11.5 9.5)"/>', after = '', under = '', pal = P } = {}) {
   const id = 'li' + key;
   const body = layers.map((shape, i) => `
-    <g fill="none" stroke="${P.line}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">${shape}</g>
+    <g fill="none" stroke="${pal.line}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">${shape}</g>
     <g fill="url(#${id}B)">${shape}</g>
     <g fill="url(#${id}G)">${shape}</g>
     ${i === layers.length - 1 ? `<g clip-path="url(#${id}C)" fill="url(#${id}W)">${shine}</g>` : ''}`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="152" height="152">
   <defs>
     <linearGradient id="${id}B" gradientUnits="userSpaceOnUse" x1="6" y1="3" x2="26" y2="29">
-      ${P.grad.map(([o, c]) => `<stop offset="${o}" stop-color="${c}" stop-opacity=".96"/>`).join('')}
+      ${pal.grad.map(([o, c]) => `<stop offset="${o}" stop-color="${c}" stop-opacity=".96"/>`).join('')}
     </linearGradient>
     <radialGradient id="${id}G" gradientUnits="userSpaceOnUse" cx="16" cy="30" r="13">
-      <stop offset="0" stop-color="${P.glow}" stop-opacity=".8"/>
-      <stop offset="1" stop-color="${P.glow}" stop-opacity="0"/>
+      <stop offset="0" stop-color="${pal.glow}" stop-opacity=".8"/>
+      <stop offset="1" stop-color="${pal.glow}" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="${id}W" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
@@ -278,7 +278,41 @@ const TROPHY = jelly('trophy', [
     ${dots(10.2, 6.4)}`,
 });
 
-export const LOBBY_ICON_SVG = { shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY };
+// ── ไอคอนปุ่มในหน้าน้องแบบใหม่ (ผู้ใช้ 1 ธ.ค. 2026) — เทมเพลตวุ้นเดียวกับปุ่มหน้าแรก แต่สีตามปุ่มเดิมของหน้านั้น (pal) ──
+//   ปิดตา (ซ่อนปุ่มทั้งหมด) = วุ้นม่วง · ปากกา (แก้ชื่อน้อง) = วุ้นชมพู · main.js ใส่ภาพลงปุ่ม #odMax / #odPen
+const PAL_PURPLE = { grad: [[0, '#F6E2FF'], [0.5, '#C690F6'], [1, '#9466E6']], line: '#5B2A86', glow: '#FBF2FF' };
+const PAL_PINK = { grad: [[0, '#FFE6F3'], [0.5, '#FFA2D2'], [1, '#F27DBD']], line: '#A0336F', glow: '#FFF6FB' };
+const EYE = 'M2.8 16C6.2 9.8 10.6 7 16 7s9.8 2.8 13.2 9c-3.4 6.2-7.8 9-13.2 9S6.2 22.2 2.8 16Z';
+const SLASH = '<rect x="14.3" y="1.6" width="3.4" height="28.8" rx="1.7" transform="rotate(45 16 16)"/>';
+const EYEHIDE = jelly('eyehide', [`<path d="${EYE}"/>`], {
+  pal: PAL_PURPLE,
+  shine: '<ellipse cx="11" cy="10.6" rx="5.4" ry="1.5" transform="rotate(-14 11 10.6)"/>',
+  after: `
+    <circle cx="16" cy="16" r="5.4" fill="#fff" stroke="${PAL_PURPLE.line}" stroke-width="1.1"/>
+    <circle cx="16" cy="16.4" r="3.1" fill="${PAL_PURPLE.line}"/>
+    <circle cx="14.7" cy="14.8" r="1.1" fill="#fff"/>
+    <g fill="none" stroke="${PAL_PURPLE.line}" stroke-width="2.3" stroke-linejoin="round">${SLASH}</g>
+    <g fill="url(#lieyehideB)">${SLASH}</g>
+    <path d="M7.6 23.2 22.6 8.2" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+    ${dots(6.6, 13.4)}`,
+});
+const PEN = jelly('pen', [
+  '<rect x="13.2" y="2.6" width="5.6" height="18.8" rx="1.9" transform="rotate(40 16 16)"/><path d="M13.2 21.4h5.6L16 28.8Z" transform="rotate(40 16 16)"/>',
+], {
+  pal: PAL_PINK,
+  shine: '<ellipse cx="14.9" cy="11.4" rx=".8" ry="6.4" transform="rotate(40 16 16)"/>',
+  after: `
+    <g transform="rotate(40 16 16)">
+      <rect x="13.2" y="6.2" width="5.6" height="2" fill="${P.pinkSoft}" stroke="${PAL_PINK.line}" stroke-width=".8"/>
+      <path d="M13.2 21.4h5.6" stroke="${PAL_PINK.line}" stroke-width=".8"/>
+      <path d="M15.1 26.6h1.8L16 28.8Z" fill="${PAL_PINK.line}"/>
+      <path d="M17.6 10.4v8.8" stroke="${P.pink}" stroke-width=".9" stroke-linecap="round" opacity=".6"/>
+    </g>
+    ${twinkle(25.6, 23.6, 2, P.yel)}
+    ${dots(8.2, 8.6)}`,
+});
+
+export const LOBBY_ICON_SVG = { eyehide: EYEHIDE, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY };
 
 const imgs = {};
 /** ภาพของไอคอน key (โหลดครั้งเดียว ใช้ซ้ำ) */

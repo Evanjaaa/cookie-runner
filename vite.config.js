@@ -24,7 +24,8 @@ export default defineConfig({
   plugins: [stripHtmlComments()],
   base: './',        // ทำให้ build แล้วเปิดจากโฟลเดอร์ไหนก็ได้
   // host: true = เปิดให้เครื่องอื่นใน WiFi เดียวกันเข้าได้ ไว้ทดสอบบนมือถือ
-  server: { open: true, host: true },
+  // warmup = แปลงไฟล์เกมรอไว้ตั้งแต่เปิดเซิร์ฟเวอร์ — มือถือเปิดครั้งแรกไม่ต้องรอแปลงไฟล์ใหญ่ (style.css cat2.js) จนโหลดไม่ทัน
+  server: { open: true, host: true, warmup: { clientFiles: ['./src/boot.js', './src/main.js'] } },
   build: {
     outDir: 'dist',
     // สามหน้าแยกกัน: เกม (index.html) / หน้าแอดมิน (admin.html)
