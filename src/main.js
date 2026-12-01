@@ -3374,7 +3374,7 @@ function buildKittenGrid() {
   if (!list.length) {
     const empty = document.createElement('p');
     empty.className = 'kitten-empty';
-    empty.textContent = 'ยังไม่มีลูกแมว — เจอกล่องระหว่างวิ่งแล้วพาน้องกลับมาเลี้ยงที่บ้านน้องได้เลย';
+    empty.textContent = 'ยังไม่มีลูกแมว — ช่วยน้องแมวคืนมาจากบอสในโหมด Weekly Boss แล้วพากลับมาเลี้ยงที่บ้านน้องได้เลย';
     grid.appendChild(empty);
     return;
   }
@@ -6887,6 +6887,7 @@ document.getElementById('odWear').addEventListener('click', () => {
 // ใช้แผงเดียวกับรายละเอียดชุด (odPanel) — เวทีห้องลาเวนเดอร์ น้องตัวนั้นยืนหายใจไม่ใส่ชุด (ลูกแมวตัวเล็กตามวัย)
 // กล่องซ้ายล่าง = สายพันธุ์ + เพศ/สถานะทีละบรรทัด · ขวาล่าง = เรื่องราว (น้องจากกล่อง) + เลือกลงวิ่ง / ไปบ้านน้อง
 function openCatDetail(id, list = null) {
+  closeTraitPop();   // ป๊อปอัปพรของน้องตัวก่อนไม่ค้าง
   odCat = id;
   odCurrent = 'none';
   odFrom = stashPanel;
@@ -6907,7 +6908,10 @@ function openCatDetail(id, list = null) {
  *   ช่องที่ต้องมี: แรงค์การเลี้ยง · ชื่อพลัง · ผล (ตัวเลขตามแรงค์) · ช่วงค่าของพรนี้ (C → SS+) · มาจากการเลี้ยงแบบไหน · ผู้เลี้ยง/วันที่สรุป
  */
 const TRAIT_MOCK = [
-  { player: 'ZRTKTQD8', breed: 'siamese', rank: 'S', name: 'ขาไว', effect: 'วิ่งเร็วขึ้น 6%', range: 'C 2% → SS+ 10%', from: 'เล่นของเล่นบ่อย' },
+  { player: 'ZRTKTQD8', breed: 'siamese', rank: 'S', name: 'ขาไว', effect: 'วิ่งเร็วขึ้น 6%', range: 'C 2% → SS+ 10%', from: 'เล่นของเล่นบ่อย',
+    // ป๊อปอัปดูเพิ่มเติม (แบบผู้ใช้ 1 ธ.ค.): ค่าพรทุกแรงค์ C→SS+ · ข้อความที่มาของพร
+    vals: ['2%', '3%', '5%', '6%', '8%', '10%'],
+    quote: 'ได้รับพรมาจากการเล่นของเล่นกับน้องบ่อยช่วงเวลาที่ผ่านมา น้องมีความสุขจึงได้รับจากน้อง คือ พรขาไวนั่นเอง❤️' },
 ];
 const RANKS = ['C', 'B', 'A', 'S', 'SS', 'SS+'];
 function catTraitOf(cat) {
@@ -6982,7 +6986,10 @@ function paintCatV2(x) {
   title.insertAdjacentHTML('beforeend', SEX_ICON[c.sex === 'f' ? 'f' : 'm']);
   const medal = RANK_MEDAL[t.rank];
   document.getElementById('odMedal').hidden = !medal;
-  if (medal) document.getElementById('odMedalImg').src = medal;
+  if (medal) {
+    document.getElementById('odMedalImg').src = medal;
+    document.getElementById('odMedal').style.setProperty('--medal', `url("${medal}")`);   // แสงวาบมาสก์ตามรูปเหรียญ (.om-glint)
+  }
   document.getElementById('odCardName').textContent = nameOf(c);
   document.getElementById('odDesc').textContent = catBlurb(c);
   document.getElementById('odBlessName').textContent = t.name;
@@ -6993,13 +7000,34 @@ function paintCatV2(x) {
 }
 // ไอคอนวุ้นของหน้าแบบใหม่ (ปิดตา · ปากกา) — SVG จาก render/lobby-icons.js ชุดเดียวกับปุ่มหน้าแรก
 for (const im of document.querySelectorAll('#odPanel img[data-jicon]')) im.src = lobbyIconImage(im.dataset.jicon).src;
+// ── ป๊อปอัป "พรติดตัวที่ได้รับจากการเลี้ยงดู" (ปุ่มดูเพิ่มเติม · แบบผู้ใช้ 1 ธ.ค. 2026) ── รายละเอียดเต็มอยู่หน้าเรื่องราว (ปุ่มเรื่องราว)
+const tpPop = document.getElementById('tpPop');
+function openTraitPop(t) {
+  const $t = (id) => document.getElementById(id);
+  $t('tpName').textContent = t.name;
+  $t('tpFx').textContent = t.effect + '  (ทำงานตลอดทั้งเกม)';
+  $t('tpQuote').textContent = '“ ' + (t.quote || ('ได้รับพรมาจากการ' + t.from + ' คือ พร' + t.name + 'นั่นเอง')) + ' ”';
+  $t('tpOf').textContent = 'พรติดตัว “' + t.name + '”';
+  $t('tpRanks').innerHTML = RANKS.map((r) => `<th${r === t.rank ? ' class="on"' : ''}>${r}</th>`).join('');
+  $t('tpVals').innerHTML = RANKS.map((r, i) => `<td${r === t.rank ? ' class="on"' : ''}>${t.vals?.[i] ?? '-'}</td>`).join('');
+  const medal = RANK_MEDAL[t.rank];
+  $t('tpMedal').hidden = !medal;
+  if (medal) $t('tpMedalImg').src = medal;
+  tpPop.hidden = false;
+  tpPop.classList.remove('tp-in'); void tpPop.offsetWidth; tpPop.classList.add('tp-in');
+}
+function closeTraitPop() { tpPop.hidden = true; }
 document.getElementById('odBlessMore').addEventListener('click', () => {
   const x = odCat ? catEntryById(odCat) : null;
-  if (!x?.cat) return;
+  const t = catTraitOf(x?.cat);
+  if (!t) return;
   unlockAudio();
   sfx.fish();
-  openCatStory(x.cat.id);
+  openTraitPop(t);
 });
+document.getElementById('tpClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); closeTraitPop(); });
+tpPop.addEventListener('click', (e) => { if (e.target === tpPop) closeTraitPop(); });   // แตะพื้นมืดนอกกล่อง = ปิด
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && !tpPop.hidden) { e.stopPropagation(); closeTraitPop(); } }, true);
 // ดินสอ = แก้ชื่อน้อง — หน้าตั้งชื่อเดิมของห้องเลี้ยง (ขึ้นทับหน้านี้) บันทึกแล้ววาดหน้านี้ + คลังน้องใหม่
 document.getElementById('odPen').addEventListener('click', () => {
   const x = odCat ? catEntryById(odCat) : null;
@@ -10425,7 +10453,8 @@ function showGameOver(quit = false) {
   // ── พบน้องแมวในกล่อง ── รับเข้าบ้านทันที (ตายหลังจากพบแล้วก็ยังนับ) แล้วค่อยเปิดหน้าตั้งชื่อ
   const found = game.boxFound;
   game.boxFound = null;
-  const kitten = catRoomUI.afterRun(found, {
+  // ไม่เจอกล่อง = ไม่เรียก (afterRun นับการันตีสะสมของกล่อง — โหมดวิ่งไม่รู้จบไม่มีกล่องแล้ว ไม่ต้องสะสม)
+  const kitten = found && catRoomUI.afterRun(found, {
     stage: game.stage.id,
     stageName: (game.scene && game.scene.name) || game.stage.name,
   }, curLevel());
@@ -10510,10 +10539,10 @@ function showIntro() {
   // จึงไปสั่งเพลงหน้าแรกมา ทั้งที่ฉากนี้ต้องเงียบ
   game.syncMusic();
 
-  // ── กล่องน้องแมว ── รอบนี้จะเจอไหมตัดสินตอนนี้ (Game เอาไปตั้งตอน start)
-  // กล่องแรกของบัญชี น้องส้มเล่าเองว่าได้ยินเสียงร้อง แทนประโยคสุ่มปกติ
-  const box = catRoomUI.planRun(curLevel());
-  game.pendingBox = box.plan;
+  // ── กล่องน้องแมว ── ปิดในโหมดวิ่งไม่รู้จบแล้ว (ผู้ใช้ 1 ธ.ค. 2026: เจอน้องแมวได้เฉพาะโหมดสู้บอส — ช่วยน้องคืนมา)
+  //   ระบบกล่องใน Game (pendingBox/boxPlan) + catRoomUI.planRun/afterRun ยังอยู่ ไว้ต่อกับโหมดบอส
+  const box = { plan: null, line: null };
+  game.pendingBox = null;
 
   introPanel.classList.remove('hidden');
   document.getElementById('introLine').textContent = box.line || pickLine();

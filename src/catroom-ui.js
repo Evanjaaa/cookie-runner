@@ -318,7 +318,7 @@ export function setupCatRoomUI(deps) {
     $('crActs').classList.toggle('hidden', empty);
     $('crEmptyText').textContent = visit
       ? 'บ้านนี้ยังไม่มีน้องเลย'
-      : 'ตอนวิ่งลองสังเกตกล่องกระดาษริมทางนะ น้องแมวตัวเล็ก ๆ อาจรออยู่';
+      : 'ไปช่วยน้องแมวคืนมาจากบอสในโหมด Weekly Boss นะ น้องตัวเล็ก ๆ รออยู่';
   }
 
   function paintChips() {

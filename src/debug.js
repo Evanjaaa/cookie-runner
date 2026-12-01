@@ -23,7 +23,7 @@ import { unlockAllSkills } from './skills.js';
 import { xpAtLevel, levelFromXp } from './progress.js';
 import { loadXp, saveXp } from './storage.js';
 import {
-  debugAge, debugExp, debugForceFind, debugAdopt, debugClearCats, roomCats, debugGrantGrown,
+  debugAge, debugExp, debugAdopt, debugClearCats, roomCats, debugGrantGrown,
 } from './cats.js';
 
 // false = โผล่เฉพาะตอนรัน dev server ส่วนเว็บที่ deploy จริงจะไม่มี
@@ -419,11 +419,7 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
   add('🪙 ทอง 999,999', () => fillGold(hooks));
 
   // ── น้องแมวจากกล่อง (cats.js) ──
-  add('📦 รอบหน้าเจอกล่อง', () => {
-    debugForceFind();
-    toast('📦 กดเล่นรอบหน้าจะเจอกล่องน้องแมว (ต้องเลเวล 5 ขึ้นไป)');
-    return true;
-  });
+  // ปุ่ม "📦 รอบหน้าเจอกล่อง" ถอดแล้ว (1 ธ.ค. 2026) — โหมดวิ่งไม่รู้จบไม่มีกล่องน้องแมวแล้ว (เจอน้องได้เฉพาะโหมดบอส)
   // เสกลูกแมวลายเส้นใหม่ (ผู้ใช้ 14 พ.ย. 2026): สุ่มสีที่วาดน้องจิบิไว้แล้ว · ไปดูที่บ้านลูกเหมียว (ห้องเลี้ยงแมวใหม่)
   add('🐱 เสกลูกแมวลายเส้นใหม่', () => {
     const NEW = ['pearl', 'calico', 'siamese', 'konja', 'wilat', 'supha', 'korat', 'salid', 'tortie', 'cow', 'manee', 'somsa', 'suea'];

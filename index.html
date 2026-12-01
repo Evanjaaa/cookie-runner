@@ -1343,9 +1343,17 @@
                หัวเรื่อง = สายพันธุ์ + สัญลักษณ์เพศ · ซ้ายล่าง = การ์ดน้อง · ขวาบน = พรติดตัว · ขวาล่าง = ปุ่มมีไอคอน + เลือกน้อง -->
           <div class="od-card" id="odCard" hidden>
             <!-- เหรียญแรงค์การเลี้ยง (ภาพจากผู้ใช้ public/ui/rank-medal-*.webp · ป้ายใต้เหรียญเว้นว่างไว้ให้เขียนเอง) -->
+            <!-- ประกายเหรียญ (ผู้ใช้ 1 ธ.ค. · ต่างจากการ์ดพร): รัศมีทองหมุนหลังเหรียญ · เหรียญลอยขึ้นลงเบา ๆ · แสงทองวาบพาดเหรียญ (มาสก์ตามภาพ --medal)
+                 · แฉกแสงไขว้กะพริบตามขอบเหรียญ/ปลายช่อมะกอก · กากเพชรทองร่วงรอบเหรียญ — CSS ท้าย style.css -->
             <div class="od-medal" id="odMedal">
-              <img id="odMedalImg" alt="" width="640" height="525" decoding="async">
-              <span>ระดับแรงค์การเลี้ยงดู</span>
+              <i class="om-rays" aria-hidden="true"></i>
+              <div class="om-body">
+                <img id="odMedalImg" alt="" width="640" height="525" decoding="async">
+                <i class="om-glint" aria-hidden="true"></i>
+                <i class="om-flares" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>
+                <span>ระดับแรงค์การเลี้ยงดู</span>
+              </div>
+              <i class="om-glitter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></i>
             </div>
             <b class="od-cname" id="odCardName"></b>
             <p class="od-desc" id="odDesc"></p>
@@ -1358,7 +1366,15 @@
           <div class="od-bless" id="odBless" hidden>
             <b class="od-bless-tab">พรติดตัว</b>
             <div class="od-bless-tile">
-              <img src="/ui/blessing-paw.webp" alt="" width="320" height="333" decoding="async">
+              <!-- ประกายการ์ดพร (ผู้ใช้ 1 ธ.ค.): แสงฟุ้งหลังไอคอน · แสงวาบพาดผ่าน (มาสก์ตามรูปไอคอน) · ดาววิบวับรอบการ์ด · ละอองลอยขึ้น — CSS ท้าย style.css -->
+              <div class="od-bless-art" aria-hidden="true">
+                <i class="bs-aura"></i>
+                <i class="bs-rim"></i>
+                <img src="/ui/blessing-paw.webp" alt="" width="320" height="333" decoding="async">
+                <i class="bs-shine"></i>
+                <i class="bs-stars"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i><i class="s7"></i></i>
+                <i class="bs-dots"><i></i><i></i><i></i><i></i><i></i></i>
+              </div>
               <span id="odBlessName"></span>
             </div>
             <div class="od-bless-body">
@@ -1413,6 +1429,41 @@
                     stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
+          <!-- ป๊อปอัป "พรติดตัวที่ได้รับจากการเลี้ยงดู" (ปุ่มดูเพิ่มเติมในกล่องพร · แบบผู้ใช้ 1 ธ.ค. public/พรติดตัวที่ได้รับจากการเลี้ยงดู.png)
+               แถบหัวชมพู + กากบาท · ซ้าย = ไอคอนพรใหญ่ (ประกายชุดเดียวกับกล่องพร) + เหรียญแรงค์มุมขวาบน + ชื่อพร + ผล
+               ขวา = ข้อความที่มาของพร · เส้นทอง · ตารางช่วงค่าพรทุกแรงค์ — main.js openTraitPop · CSS .tp- ท้าย style.css -->
+          <div class="tp-pop" id="tpPop" hidden role="dialog" aria-modal="true" aria-labelledby="tpTitle">
+            <div class="tp-box">
+              <header class="tp-head">
+                <h3 id="tpTitle">พรติดตัวที่ได้รับจากการเลี้ยงดู</h3>
+                <button type="button" class="xbtn tp-x" id="tpClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </header>
+              <div class="tp-body">
+                <section class="tp-left">
+                  <div class="tp-art">
+                    <div class="od-bless-art tp-icon" aria-hidden="true">
+                      <i class="bs-aura"></i>
+                      <i class="bs-rim"></i>
+                      <img src="/ui/blessing-paw.webp" alt="" width="320" height="333" decoding="async">
+                      <i class="bs-shine"></i>
+                      <i class="bs-stars"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i><i class="s7"></i></i>
+                      <i class="bs-dots"><i></i><i></i><i></i><i></i><i></i></i>
+                    </div>
+                    <div class="tp-medal" id="tpMedal" aria-hidden="true"><img id="tpMedalImg" alt="" width="640" height="525" decoding="async"></div>
+                  </div>
+                  <b class="tp-name" id="tpName"></b>
+                  <p class="tp-fx" id="tpFx"></p>
+                </section>
+                <section class="tp-right">
+                  <p class="tp-quote" id="tpQuote"></p>
+                  <hr class="tp-line">
+                  <h4 class="tp-sub">ช่วงค่าพรของระดับแรงค์ต่างๆ</h4>
+                  <p class="tp-of" id="tpOf"></p>
+                  <table class="tp-table"><thead><tr id="tpRanks"></tr></thead><tbody><tr id="tpVals"></tr></tbody></table>
+                </section>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
