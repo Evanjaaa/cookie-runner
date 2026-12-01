@@ -924,18 +924,29 @@
         <div class="pop stash-pop dream">
           <!-- พื้นหลังโลกพาสเทล (src/render/dreambg.js) — ทั้งสามหมวดของคลังน้อง (.dream) -->
           <canvas class="dream-bg" id="stashDream" aria-hidden="true"></canvas>
+          <!-- ปุ่มดาว "พรติดตัว" มุมขวาล่าง (แบบผู้ใช้ 1 ธ.ค. 2026) — โชว์เมื่อมีน้องที่ได้พรแล้ว (เลี้ยงจนโต/รับต่อมา) · main.js paintBlessBtn -->
+          <button type="button" class="sc-bless" id="stashBless" hidden aria-label="พรติดตัวของฉัน">
+            <img class="sc-bless-ico" data-jicon="blessstar" alt="" aria-hidden="true">
+            <span class="sc-bless-t"><b>พร</b><small>ติดตัว</small></span>
+          </button>
           <div class="stash-body">
             <!-- ซ้าย: เลือกหมวด อยู่นอกเส้นคั่น คู่กับปุ่มกลับที่มุมบน -->
-            <div class="stash-tabs" role="tablist" aria-label="เลือกหมวด">
-              <!-- แมวน้อยอยู่บนสุด และเป็นหมวดที่เปิดขึ้นมาก่อนเสมอ
-                   เลือกตัวน้องก่อน แล้วค่อยแต่งชุดกับติดสมบัติให้ตัวนั้น — ลำดับเดียวกับที่คนคิด -->
-              <button type="button" class="stab on" id="tabStashSkin" role="tab">น้องแมว
-              </button>
-              <!-- ลูกแมว (ผู้ใช้ 30 พ.ย. 2026): น้องที่ยังเลี้ยงไม่โต (กำลังเลี้ยง/รอในกล่อง/รอบ้านใหม่) แยกเป็นหน้าของตัวเอง ต่อจากน้องแมว -->
-              <button type="button" class="stab" id="tabStashKitten" role="tab">ลูกแมว
-              </button>
-              <button type="button" class="stab" id="tabStashOutfit" role="tab">ชุดแมว
-              </button>
+            <!-- ══ แถบเลือกหมวด = คอนโดแมวมินิมอล (แบบผู้ใช้ 1 ธ.ค. 2026 · public/ดีไซน์หน้าคลังน้องเเมวใหม่.png ไม่ commit) ══
+                 หัว "คลังน้อง" · ชั้นบนมีลูกบอลห้อย · ชั้นชมพู = น้องแมว · ชั้นเหลือง = ชุดแมว · กล่องบ้าน = ลูกแมว · ชั้นรุ้ง · ฐานกล่อง
+                 ปุ่มจริงคือป้าย+แผ่นชั้น (และกล่องบ้าน) — ชิ้นอื่นเป็นของตกแต่ง · ขนาด/ตำแหน่ง dvh (style.css .sc-*) -->
+            <div class="stash-tabs sc-condo" role="tablist" aria-label="เลือกหมวด">
+              <b class="sc-title" aria-hidden="true">คลังน้อง</b>
+              <i class="sc-pole sc-pole-a" aria-hidden="true"></i>
+              <i class="sc-pole sc-pole-b" aria-hidden="true"></i>
+              <i class="sc-shelf sc-top" aria-hidden="true"></i>
+              <i class="sc-toy" aria-hidden="true"></i>
+              <!-- แมวน้อยอยู่บนสุด และเป็นหมวดที่เปิดขึ้นมาก่อนเสมอ -->
+              <button type="button" class="stab sc-tab sc-skin on" id="tabStashSkin" role="tab"><span class="sc-label">น้องแมว</span><i class="sc-shelf sc-pink" aria-hidden="true"></i></button>
+              <button type="button" class="stab sc-tab sc-outfit" id="tabStashOutfit" role="tab"><span class="sc-label">ชุดแมว</span><i class="sc-shelf sc-yellow" aria-hidden="true"></i></button>
+              <!-- ลูกแมว (ผู้ใช้ 30 พ.ย. 2026): น้องที่ยังเลี้ยงไม่โต — กล่องบ้านแมวในคอนโด -->
+              <button type="button" class="stab sc-tab sc-kitten" id="tabStashKitten" role="tab"><span class="sc-label">ลูกแมว</span><i class="sc-door" aria-hidden="true"></i></button>
+              <i class="sc-shelf sc-rainbow" aria-hidden="true"></i>
+              <i class="sc-base" aria-hidden="true"></i>
               <!-- สมบัติเลิกใช้ในเกมแล้ว (เกมเพลย์ใหม่ 25 ต.ค. 2026) — ซ่อนแท็บไว้ ของในคลังยังอยู่ -->
               <button type="button" class="stab" id="tabStashTreasure" role="tab" style="display:none">สมบัติ
               </button>
@@ -943,7 +954,7 @@
 
             <div class="stash-main">
               <div class="panel-head">
-                <h2 class="skin-title" id="stashTitle">คลังน้องแมว</h2>
+                <h2 class="skin-title" id="stashTitle">น้องแมว</h2>
                 <!-- มีแล้วกี่ชิ้นจากทั้งหมด — ท่าเดียวกับป้ายจำนวนในหน้าพรสวรรค์ -->
                 <span class="count-pill" aria-label="สะสมแล้ว">
                   <b id="stashGot">0</b><span class="count-sep">/</span><span id="stashAll">0</span>
@@ -1295,6 +1306,99 @@
       <!-- รายละเอียดชุด — เข้าจากการ์ดในหน้าเลือกชุด
            การ์ดในกริดเลยเหลือแค่รูปกับชื่อ ข้อมูลที่เคยเบียดอยู่บนการ์ดมาอยู่ที่นี่
            น้องแมวใส่ชุดนี้ยืนหายใจกะพริบตาอยู่จริง ไม่ใช่รูปนิ่ง -->
+      <!-- ══ หน้า "พรติดตัวของฉัน" (แบบผู้ใช้ 2 ธ.ค. 2026 · public/หน้าพรติดตัวของฉัน.png + ตัวอย่างพื้นหลังที่จะให้วาดตาม.png ไม่ commit) ══
+           หน้าเต็มจอ เปิดจากปุ่มดาวในคลังน้อง · พื้นหลังวาดเป็น SVG ตามแบบ (ไล่ชมพู→เหลือง วงกลมฟ้า ดาวส้ม/เหลือง วงมิ้นต์ ประกาย)
+           แตะการ์ด = ป๊อปอัปพร (#tpPop ย้ายมาอยู่หน้านี้ตอนเปิด · หัวข้อ "พรติดตัวที่ได้รับจากน้อง “ชื่อ”") — main.js openBlessPage -->
+      <div class="panel hidden" id="blessPanel">
+        <div class="pop bl-pop" id="blPop">
+            <svg class="bl-bg" viewBox="0 0 1940 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="blBase" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#F6BDF0"/><stop offset=".38" stop-color="#F9CCE6"/><stop offset=".68" stop-color="#FCE0DC"/><stop offset="1" stop-color="#FEF1CF"/></linearGradient>
+                <radialGradient id="blBall" cx=".72" cy=".2" r=".95"><stop offset="0" stop-color="#D4F1FA"/><stop offset=".55" stop-color="#E4DDF8"/><stop offset="1" stop-color="#F5C9F2"/></radialGradient>
+                <radialGradient id="blMint" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#E2FBF0"/><stop offset="1" stop-color="#C9F1E6"/></radialGradient>
+                <linearGradient id="blStarA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE0B8"/><stop offset="1" stop-color="#FDD39E"/></linearGradient>
+                <linearGradient id="blStarB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6DC"/><stop offset="1" stop-color="#FFEDBE"/></linearGradient>
+                <radialGradient id="blGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".75"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+                <filter id="blSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
+                <filter id="blHaze" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="40"/></filter>
+              </defs>
+              <rect width="1940" height="1040" fill="url(#blBase)"/>
+              <!-- ก้อนสีฟุ้งด้านหลัง (เบลอแรง) ให้พื้นนุ่ม ไม่แบน -->
+              <g filter="url(#blHaze)" opacity=".7">
+                <circle cx="760" cy="300" r="260" fill="#FFD6EE"/>
+                <circle cx="1180" cy="190" r="200" fill="#FFF0D2"/>
+                <circle cx="1640" cy="880" r="300" fill="#FFF2B8"/>
+              </g>
+              <!-- วงกลมใหญ่ซ้ายล่าง: ฟ้าพาสเทล→ลาเวนเดอร์→ชมพู ขอบนุ่ม -->
+              <circle cx="60" cy="1040" r="800" fill="url(#blBall)" opacity=".92" filter="url(#blSoft)"/>
+              <circle cx="60" cy="1040" r="660" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="14"/>
+              <!-- วงมิ้นต์มุมขวาบน -->
+              <circle cx="1760" cy="250" r="200" fill="url(#blMint)" opacity=".72" filter="url(#blSoft)"/>
+              <circle cx="1530" cy="420" r="120" fill="url(#blMint)" opacity=".45" filter="url(#blSoft)"/>
+              <!-- ดาวคู่ขวา: พีชอ่อน + ครีมซ้อน มุมมน -->
+              <path d="M1258.9 209.9Q1273.6 152.2 1310.4 199.0L1467.0 397.5Q1503.9 444.2 1563.3 440.3L1815.6 423.9Q1875.0 420.0 1841.9 469.5L1701.5 679.8Q1668.5 729.3 1690.5 784.5L1784.1 1019.4Q1806.2 1074.7 1748.9 1058.6L1505.5 990.0Q1448.2 973.9 1402.5 1011.9L1208.0 1173.6Q1162.2 1211.6 1159.9 1152.1L1149.9 899.5Q1147.5 840.0 1097.2 808.2L883.4 673.2Q833.1 641.5 888.9 620.9L1126.1 533.3Q1181.9 512.6 1196.6 455.0Z" fill="url(#blStarA)" opacity=".7" filter="url(#blSoft)"/>
+              <path d="M1449.8 446.4Q1472.9 413.7 1486.1 451.5L1542.2 612.0Q1555.5 649.7 1593.7 661.6L1756.0 712.1Q1794.2 724.0 1762.4 748.2L1627.1 851.2Q1595.3 875.5 1595.8 915.5L1597.9 1085.5Q1598.4 1125.5 1565.5 1102.7L1425.7 1005.9Q1392.9 983.1 1355.0 995.9L1193.9 1050.5Q1156.0 1063.3 1167.5 1025.0L1216.5 862.2Q1228.0 823.9 1204.0 791.8L1102.4 655.5Q1078.5 623.4 1118.5 622.5L1288.5 618.7Q1328.5 617.8 1351.6 585.2Z" fill="url(#blStarB)" opacity=".85"/>
+              <path d="M1449.8 446.4Q1472.9 413.7 1486.1 451.5L1542.2 612.0Q1555.5 649.7 1593.7 661.6L1756.0 712.1Q1794.2 724.0 1762.4 748.2L1627.1 851.2Q1595.3 875.5 1595.8 915.5L1597.9 1085.5Q1598.4 1125.5 1565.5 1102.7L1425.7 1005.9Q1392.9 983.1 1355.0 995.9L1193.9 1050.5Q1156.0 1063.3 1167.5 1025.0L1216.5 862.2Q1228.0 823.9 1204.0 791.8L1102.4 655.5Q1078.5 623.4 1118.5 622.5L1288.5 618.7Q1328.5 617.8 1351.6 585.2Z" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="8"/>
+              <!-- แสงขาวฟุ้ง -->
+              <ellipse cx="420" cy="520" rx="320" ry="220" fill="url(#blGlow)" opacity=".55"/>
+              <ellipse cx="1450" cy="700" rx="260" ry="200" fill="url(#blGlow)" opacity=".6"/>
+              <!-- ละออง + ประกาย -->
+              <circle cx="0" cy="959" r="3.3" fill="#FFFFFF" opacity="0.46"/><circle cx="1415" cy="609" r="3.5" fill="#FFFFFF" opacity="0.73"/><circle cx="1465" cy="619" r="5.1" fill="#FFFFFF" opacity="0.67"/><circle cx="1585" cy="348" r="3.7" fill="#FFFFFF" opacity="0.70"/><circle cx="1354" cy="178" r="5.1" fill="#FFFFFF" opacity="0.58"/><circle cx="1789" cy="857" r="2.6" fill="#FFFFFF" opacity="0.61"/><circle cx="1791" cy="750" r="4.9" fill="#FFFFFF" opacity="0.64"/><circle cx="1769" cy="948" r="3.7" fill="#FFFFFF" opacity="0.52"/><circle cx="1624" cy="429" r="2.7" fill="#FFFFFF" opacity="0.50"/><circle cx="831" cy="395" r="6.2" fill="#FFFFFF" opacity="0.63"/><circle cx="1415" cy="920" r="2.3" fill="#FFFFFF" opacity="0.49"/><circle cx="1088" cy="588" r="3.9" fill="#FFFFFF" opacity="0.45"/><circle cx="1763" cy="179" r="3.6" fill="#FFFFFF" opacity="0.52"/><circle cx="1289" cy="962" r="4.3" fill="#FFFFFF" opacity="0.43"/><circle cx="787" cy="385" r="3.6" fill="#FFFFFF" opacity="0.56"/><circle cx="645" cy="608" r="4.8" fill="#FFFFFF" opacity="0.47"/><circle cx="1759" cy="542" r="5.9" fill="#FFFFFF" opacity="0.67"/><circle cx="1231" cy="595" r="4.3" fill="#FFFFFF" opacity="0.69"/><circle cx="1823" cy="487" r="5.2" fill="#FFFFFF" opacity="0.48"/><circle cx="1139" cy="446" r="3.5" fill="#FFFFFF" opacity="0.55"/><circle cx="1542" cy="920" r="2.5" fill="#FFFFFF" opacity="0.76"/><circle cx="151" cy="496" r="2.7" fill="#FFFFFF" opacity="0.39"/><circle cx="1933" cy="328" r="4.8" fill="#FFFFFF" opacity="0.42"/><circle cx="887" cy="664" r="2.6" fill="#FFFFFF" opacity="0.81"/><circle cx="1716" cy="932" r="6.0" fill="#FFFFFF" opacity="0.80"/><circle cx="1477" cy="378" r="2.0" fill="#FFFFFF" opacity="0.47"/><circle cx="148" cy="131" r="4.8" fill="#FFFFFF" opacity="0.47"/><circle cx="1438" cy="570" r="5.1" fill="#FFFFFF" opacity="0.47"/><circle cx="1711" cy="342" r="3.7" fill="#FFFFFF" opacity="0.80"/><circle cx="230" cy="570" r="2.0" fill="#FFFFFF" opacity="0.81"/><circle cx="1236" cy="960" r="2.1" fill="#FFFFFF" opacity="0.80"/><circle cx="365" cy="1002" r="4.5" fill="#FFFFFF" opacity="0.69"/><circle cx="517" cy="330" r="2.9" fill="#FFFFFF" opacity="0.63"/><circle cx="102" cy="822" r="5.2" fill="#FFFFFF" opacity="0.71"/><circle cx="966" cy="159" r="2.5" fill="#FFFFFF" opacity="0.81"/><circle cx="254" cy="749" r="6.0" fill="#FFFFFF" opacity="0.37"/><circle cx="1713" cy="905" r="6.5" fill="#FFFFFF" opacity="0.83"/><circle cx="1484" cy="508" r="3.1" fill="#FFFFFF" opacity="0.71"/><circle cx="1711" cy="488" r="3.1" fill="#FFFFFF" opacity="0.55"/><circle cx="1721" cy="633" r="3.6" fill="#FFFFFF" opacity="0.66"/><circle cx="1426" cy="432" r="5.3" fill="#FFFFFF" opacity="0.56"/><circle cx="385" cy="411" r="6.4" fill="#FFFFFF" opacity="0.85"/><circle cx="1227" cy="915" r="6.1" fill="#FFFFFF" opacity="0.45"/><circle cx="1252" cy="252" r="4.2" fill="#FFFFFF" opacity="0.63"/><circle cx="1497" cy="981" r="4.2" fill="#FFFFFF" opacity="0.44"/><circle cx="867" cy="279" r="5.0" fill="#FFFFFF" opacity="0.61"/>
+              <path d="M1480 176Q1483.8 196.2 1504 200Q1483.8 203.8 1480 224Q1476.2 203.8 1456 200Q1476.2 196.2 1480 176Z" fill="#F58FB4" opacity="0.85"/>
+              <path d="M1826 120Q1832.4 153.6 1866 160Q1832.4 166.4 1826 200Q1819.6 166.4 1786 160Q1819.6 153.6 1826 120Z" fill="#F58FB4" opacity="0.9"/>
+              <path d="M1650 300Q1653.2 316.8 1670 320Q1653.2 323.2 1650 340Q1646.8 323.2 1630 320Q1646.8 316.8 1650 300Z" fill="#F7A6C2" opacity="0.8"/>
+              <path d="M1560 530Q1564.8 555.2 1590 560Q1564.8 564.8 1560 590Q1555.2 564.8 1530 560Q1555.2 555.2 1560 530Z" fill="#F6A982" opacity="0.85"/>
+              <path d="M340 308Q343.5 326.5 362 330Q343.5 333.5 340 352Q336.5 333.5 318 330Q336.5 326.5 340 308Z" fill="#FFFFFF" opacity="0.9"/>
+              <path d="M620 744Q622.6 757.4 636 760Q622.6 762.6 620 776Q617.4 762.6 604 760Q617.4 757.4 620 744Z" fill="#FFFFFF" opacity="0.85"/>
+              <path d="M980 232Q982.9 247.1 998 250Q982.9 252.9 980 268Q977.1 252.9 962 250Q977.1 247.1 980 232Z" fill="#F7B6D6" opacity="0.85"/>
+              <path d="M1120 908Q1123.5 926.5 1142 930Q1123.5 933.5 1120 952Q1116.5 933.5 1098 930Q1116.5 926.5 1120 908Z" fill="#FFFFFF" opacity="0.8"/>
+              <path d="M200 626Q202.2 637.8 214 640Q202.2 642.2 200 654Q197.8 642.2 186 640Q197.8 637.8 200 626Z" fill="#F7B6D6" opacity="0.8"/>
+            </svg>
+          <header class="bl-head"><h2 class="bl-title">พรติดตัวของฉัน</h2>
+            <!-- หนังสือ = ตารางช่วงค่าพรของระดับแรงค์ต่าง ๆ (ผู้ใช้ 2 ธ.ค. 2026) -->
+            <button type="button" class="bl-book" id="blBook" aria-label="ตารางช่วงค่าพรของระดับแรงค์ต่าง ๆ" title="ตารางช่วงค่าพร">
+              <img class="od-jicon" data-jicon="book" alt="" aria-hidden="true">
+            </button>
+          </header>
+          <!-- ตารางช่วงค่าพร (แบบผู้ใช้ public/ตารางช่วงค่าพรของระดับแรงค์ต่างๆ.png ไม่ commit) · เลื่อนลงดูพรทุกแบบ — main.js openRankTable -->
+          <div class="rt-pop" id="rtPop" hidden role="dialog" aria-modal="true" aria-labelledby="rtTitle">
+            <div class="rt-box">
+              <header class="rt-head">
+                <h3 id="rtTitle">ตารางช่วงค่าพรของระดับแรงค์ต่าง ๆ</h3>
+                <!-- มีแล้วกี่แบบ / ทั้งหมด — ป้าย .count-pill ชุดเดียวกับคลังน้อง (ผู้ใช้ 2 ธ.ค.) -->
+                <span class="count-pill rt-count" aria-label="พรที่มีแล้ว จากทั้งหมด"><b id="rtGot">0</b><span class="count-sep">/</span><span id="rtAll">0</span></span>
+                <button type="button" class="xbtn rt-x" id="rtClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </header>
+              <div class="rt-scroll">
+                <table class="rt-table">
+                  <thead><tr><th>พลัง</th><th>ผลลัพธ์</th><th>C</th><th>B</th><th>A</th><th>S</th><th>SS</th><th>SS+</th></tr></thead>
+                  <tbody id="rtBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <!-- ตัวกรอง (ผู้ใช้ 2 ธ.ค. 2026 · แบบเดียวกับคลังน้อง): เรียง ล่าสุด/แรงค์/หายาก · ดูเฉพาะสิ่งที่มี (ไม่ติ๊ก = โชว์พรที่ยังไม่ได้เป็นการ์ดจาง) -->
+          <div class="filterbar bl-filter" id="blessFilter">
+            <div class="fsort" role="group" aria-label="เรียงลำดับ">
+              <button type="button" class="fchip" data-sort="recent">ล่าสุด</button>
+              <button type="button" class="fchip" data-sort="rank">แรงค์</button>
+              <button type="button" class="fchip" data-sort="rarity">หายาก</button>
+            </div>
+            <label class="fonly">
+              <input type="checkbox" id="blessOnly">
+              <span>ดูเฉพาะสิ่งที่มี</span>
+            </label>
+          </div>
+          <div class="bl-grid" id="blGrid"></div>
+          <button class="backbtn" id="blBack" aria-label="กลับ">
+            <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true">
+              <path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor"
+                    stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
       <div class="panel hidden" id="odPanel">
         <!-- หน้ารายละเอียดชุด (แบบของผู้ใช้ 15 ต.ค.) — ทั้งการ์ดเป็นเวที: ฉากหลังประจำสกิน + น้องเล่นท่าเปิดตัว
              แล้วยืนท่าแอ็คต่อเนื่อง (ชุดระดับ S ที่มีท่า) · ชุดอื่นยืนเฉย ๆ บนฉาก — วาดใน main.js (odFrame)
@@ -1315,7 +1419,8 @@
               </g>
             </svg>
             <!-- หน้าน้องแบบใหม่ (.od-v2): ไอคอนวุ้นม่วงแบบปุ่มหน้าแรก (render/lobby-icons.js eyehide) แทนเส้น SVG ข้างบน -->
-            <img class="od-jicon" data-jicon="eyehide" alt="" aria-hidden="true">
+            <img class="od-jicon od-eye-on" data-jicon="eyeopen" alt="" aria-hidden="true">
+            <img class="od-jicon od-eye-off" data-jicon="eyehide" alt="" aria-hidden="true">
           </button>
           <!-- ลูกศรเลื่อนดูตัวก่อน/ถัดไปในรายการที่เปิดมา (คลังชุด / คลังน้องแมว / สกินในตู้นี้) — main.js odNav · ผู้ใช้ 7 พ.ย. 2026 -->
           <button type="button" class="od-nav od-prev" id="odPrev" aria-label="ก่อนหน้า" hidden>
@@ -1464,8 +1569,43 @@
               </div>
             </div>
           </div>
+          <!-- ══ เรื่องราวที่ใช้ร่วมกับน้อง (แบบผู้ใช้ 1 ธ.ค. 2026 · public/เรื่องราวที่ใช้ร่วมกับน้อง.png ไม่ commit) ══
+               สมุดบันทึกเปิดทับหน้าน้อง (ปุ่ม "เรื่องราว") — main.js openCatTale · ขนาดทุกชิ้น cqw ของ .ct-box
+               กระดาษเหลืองเอียงข้างหลัง · โพสต์อิทหัวใจ · หน้าสมุดมีรูห่วง · คลิปหนีบ · รูป (รอภาพ) · วันแรกที่พบ · เนื้อเรื่อง · วันที่อยู่ด้วยกัน -->
+          <div class="ct-pop" id="ctPop" hidden role="dialog" aria-modal="true" aria-labelledby="ctTitle">
+            <div class="ct-box">
+              <div class="ct-back" aria-hidden="true"></div>
+              <div class="ct-note" aria-hidden="true">
+                <svg viewBox="0 0 40 36" width="46%" aria-hidden="true"><path d="M20 33C9 25 3 19 3 11.5 3 6.5 7 3 11.5 3c3.6 0 6.6 2.1 8.5 5.2C21.9 5.1 24.9 3 28.5 3 33 3 37 6.5 37 11.5 37 19 31 25 20 33Z" fill="#F4729E"/></svg>
+              </div>
+              <div class="ct-paper">
+                <h3 class="ct-title" id="ctTitle">เรื่องราวที่ใช้ร่วมกับน้อง</h3>
+                <div class="ct-pic" id="ctPic"><img id="ctPicImg" alt="" decoding="async" hidden><span>รูปภาพรอใส่</span></div>
+                <p class="ct-date" id="ctDate"></p>
+                <p class="ct-story" id="ctStory"></p>
+                <p class="ct-days" id="ctDays"></p>
+              </div>
+              <svg class="ct-clip" viewBox="0 0 60 130" aria-hidden="true">
+                <path d="M20 96V22a13 13 0 0 1 26 0v84a19 19 0 0 1-38 0V36" fill="none" stroke="#F4729E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M20 96V22a13 13 0 0 1 26 0v84a19 19 0 0 1-38 0V36" fill="none" stroke="#FFB3CF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+              </svg>
+              <button type="button" class="xbtn ct-x" id="ctClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <!-- แตะสมุด = หน้าอ่านเต็มจอ (ผู้ใช้ 1 ธ.ค. 2026): รูปใหญ่ไม่ครอปซ้าย · เนื้อหาตัวใหญ่ขวา · กากบาท = กลับหน้าสมุด -->
+            <div class="ct-full" id="ctFull" hidden>
+              <figure class="ctf-pic" id="ctfPic"><img id="ctfPicImg" alt="" decoding="async" hidden><span>รูปภาพรอใส่</span></figure>
+              <div class="ctf-text">
+                <h3 class="ctf-title">เรื่องราวที่ใช้ร่วมกับน้อง</h3>
+                <p class="ctf-date" id="ctfDate"></p>
+                <p class="ctf-story" id="ctfStory"></p>
+                <p class="ctf-days" id="ctfDays"></p>
+              </div>
+              <button type="button" class="xbtn ctf-x" id="ctfClose" aria-label="กลับหน้าสมุด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
         </div>
       </div>
+
 
       <!-- ── ระบบสมบัติ: 4 หน้าที่ต่อกันเป็นสาย ──────────────────
            รายการ → รายละเอียด → ตีบวก   และ   รายการ → ตู้สุ่ม

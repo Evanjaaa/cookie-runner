@@ -296,6 +296,46 @@ const EYEHIDE = jelly('eyehide', [`<path d="${EYE}"/>`], {
     <path d="M7.6 23.2 22.6 8.2" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
     ${dots(6.6, 13.4)}`,
 });
+// ตาเปิด (ตอนโชว์ปุ่มทั้งหมด — แตะ = ซ่อน) · ตาขีดฆ่า eyehide = ตอนซ่อนแล้ว (แตะ = โชว์กลับ) — ผู้ใช้ 1 ธ.ค.
+const EYEOPEN = jelly('eyeopen', [`<path d="${EYE}"/>`], {
+  pal: PAL_PURPLE,
+  shine: '<ellipse cx="11" cy="10.6" rx="5.4" ry="1.5" transform="rotate(-14 11 10.6)"/>',
+  after: `
+    <circle cx="16" cy="16" r="5.6" fill="#fff" stroke="${PAL_PURPLE.line}" stroke-width="1.1"/>
+    <circle cx="16" cy="16.4" r="3.3" fill="${PAL_PURPLE.line}"/>
+    <circle cx="14.6" cy="14.7" r="1.2" fill="#fff"/>
+    <circle cx="17.6" cy="17.9" r=".55" fill="#fff" opacity=".85"/>
+    ${dots(6.6, 13.4)}`,
+});
+// ดาว "พรติดตัว" มุมขวาล่างของคลังน้อง (ผู้ใช้ 2 ธ.ค. 2026) — วุ้นเหลืองทองอ้วนกลม · ตัวหนังสือ "พร ติดตัว" เป็น HTML ทับบน
+const PAL_GOLD = { grad: [[0, '#FFF7C9'], [0.5, '#FFD767'], [1, '#FFB23C']], line: '#B4661A', glow: '#FFFBE8' };
+const STAR = 'M16 2.4c.9 0 1.6.5 2 1.3l3.1 6.4 7 1c.9.1 1.6.7 1.9 1.5.3.9 0 1.7-.6 2.3l-5.1 5 1.2 7c.2.9-.2 1.7-.9 2.2-.7.5-1.6.6-2.4.2L16 26l-6.2 3.3c-.8.4-1.7.3-2.4-.2-.7-.5-1.1-1.3-.9-2.2l1.2-7-5.1-5c-.6-.6-.9-1.4-.6-2.3.3-.8 1-1.4 1.9-1.5l7-1L14 3.7c.4-.8 1.1-1.3 2-1.3Z';
+const BLESSSTAR = jelly('blessstar', [`<path d="${STAR}"/>`], {
+  pal: PAL_GOLD,
+  shine: '<ellipse cx="11.2" cy="10.6" rx="3.6" ry="1.4" transform="rotate(-38 11.2 10.6)"/>',
+  after: `
+    <path d="M16 9.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L16 19.4l-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill="#FFF6C8" opacity=".55"/>
+    ${dots(8.2, 13.6)}
+    ${twinkle(27.6, 4.6, 1.7)}`,
+});
+// หนังสือ "ตารางช่วงค่าพร" (หน้าพรติดตัวของฉัน · ผู้ใช้ 2 ธ.ค. 2026) — วุ้นชมพู ปกหนังสือเอียง สันหนา หัวใจกลางปก ที่คั่นทอง
+const BOOK = jelly('book', [
+  '<path d="M7.4 6.2c0-1.7 1.3-3 3-3h13.4c1 0 1.8.8 1.8 1.8v20.6c0 1-.8 1.8-1.8 1.8H10.4c-1.7 0-3-1.3-3-3Z" transform="rotate(-8 16 16)"/>',
+], {
+  pal: PAL_PINK,
+  shine: '<ellipse cx="14.6" cy="8.2" rx="5.4" ry="1.5" transform="rotate(-8 16 16)"/>',
+  under: `<path d="M9.4 26.8h14.6" transform="rotate(-8 16 16)" stroke="${PAL_PINK.line}" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M9.4 26.8h14.6" transform="rotate(-8 16 16)" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>`,
+  after: `
+    <g transform="rotate(-8 16 16)">
+      <path d="M10.8 3.6v24.4" stroke="${PAL_PINK.line}" stroke-width="1" opacity=".55"/>
+      <path d="M9.2 5.6v20" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>
+      <path d="M18.3 19.6c-2.6-1.9-4.4-3.4-4.4-5.3 0-1.3 1-2.3 2.3-2.3.9 0 1.6.5 2.1 1.2.5-.7 1.2-1.2 2.1-1.2 1.3 0 2.3 1 2.3 2.3 0 1.9-1.8 3.4-4.4 5.3Z" fill="#FFFFFF" stroke="${PAL_PINK.line}" stroke-width=".9"/>
+      <path d="M21.6 3.2v6.6l1.5-1.2 1.5 1.2V3.2Z" fill="${P.yel}" stroke="${P.yelLine}" stroke-width=".7" stroke-linejoin="round"/>
+    </g>
+    ${twinkle(27.6, 22.6, 1.8, P.yel)}
+    ${dots(5.4, 12.4)}`,
+});
 const PEN = jelly('pen', [
   '<rect x="13.2" y="2.6" width="5.6" height="18.8" rx="1.9" transform="rotate(40 16 16)"/><path d="M13.2 21.4h5.6L16 28.8Z" transform="rotate(40 16 16)"/>',
 ], {
@@ -312,7 +352,7 @@ const PEN = jelly('pen', [
     ${dots(8.2, 8.6)}`,
 });
 
-export const LOBBY_ICON_SVG = { eyehide: EYEHIDE, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY };
+export const LOBBY_ICON_SVG = { book: BOOK, blessstar: BLESSSTAR, eyehide: EYEHIDE, eyeopen: EYEOPEN, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY };
 
 const imgs = {};
 /** ภาพของไอคอน key (โหลดครั้งเดียว ใช้ซ้ำ) */

@@ -20274,6 +20274,8 @@ button.wkl-card:active { filter: brightness(.93); }
   position: absolute; inset: 0; z-index: 40;
   display: grid; place-items: center;
   background: radial-gradient(70% 70% at 50% 50%, rgba(70,30,90,.38), rgba(40,14,56,.58));
+  -webkit-backdrop-filter: blur(9px);   /* เบลอหน้าข้างหลังตอนเปิดป๊อปอัป (ผู้ใช้ 1 ธ.ค.) */
+  backdrop-filter: blur(9px);
 }
 #odPanel .tp-pop[hidden] { display: none; }
 #odPanel .tp-box {
@@ -20350,8 +20352,7 @@ button.wkl-card:active { filter: brightness(.93); }
 #odPanel .od-bless-art.tp-icon > img { width: 100%; height: auto; display: block; filter: drop-shadow(0 .8cqw 1.2cqw rgba(120,40,160,.35)); }
 #odPanel .tp-medal {
   position: absolute; z-index: 5; right: -6.5cqw; top: -2.6cqw;
-  width: 14cqw; aspect-ratio: 640 / 400; overflow: hidden;   /* ภาพเหรียญ 640×525 — ตัดป้ายล่างออก เหลือช่อ+วง */
-  -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent);
+  width: 14cqw; aspect-ratio: 480 / 402;   /* ตราไม่มีป้ายล่าง (rank-badge-*.webp · ผู้ใช้ 1 ธ.ค.) — ไม่ต้องตัดภาพแล้ว */
   filter: drop-shadow(0 .4cqw .6cqw rgba(150,90,20,.35));
   animation: omFloat 3.2s ease-in-out infinite;
 }
@@ -20399,4 +20400,1067 @@ button.wkl-card:active { filter: brightness(.93); }
 #odPanel .tp-table td + td { border-left: .18cqw solid #E8C8F0; }
 @media (prefers-reduced-motion: reduce) {
   #odPanel .tp-pop.tp-in, #odPanel .tp-pop.tp-in .tp-box, #odPanel .tp-medal { animation: none; }
+}
+
+/* ── หน้าน้องแบบใหม่: ปุ่มตาสลับซ่อน/โชว์ (ผู้ใช้ 1 ธ.ค. 2026) ──
+   โชว์ปุ่มอยู่ = ตาเปิด (แตะซ่อน) · ซ่อนแล้ว = ตาขีดฆ่าที่มุมเดิม (แตะโชว์กลับ) แทนกากบาท .od-x
+   ซ่อนแล้วชื่อสายพันธุ์ + สัญลักษณ์เพศหายด้วย (กฎหัวเรื่อง .od-v2 display:flex เคยทับกฎซ่อนของ .od-full) */
+#odPanel.od-v2 .od-max :is(.od-eye-on, .od-eye-off), #odPanel:not(.od-v2) .od-max :is(.od-eye-on, .od-eye-off) { display: none; }
+#odPanel.od-v2:not(.od-full) .od-max .od-eye-on { display: block; }
+#odPanel.od-v2.od-full .od-max .od-eye-off { display: block; }
+#stage #odPanel.od-v2.od-full h2.od-title { display: none; }
+#odPanel.od-v2.od-full .od-x { display: none; }
+#odPanel.od-v2.od-full .od-max { display: block; }
+
+/* ══ เรื่องราวที่ใช้ร่วมกับน้อง (แบบผู้ใช้ 1 ธ.ค. 2026 · main.js openCatTale) ══
+   สมุดบันทึกทับหน้าน้อง — ทุกขนาดเป็น cqw ของ .ct-box (= ความกว้างหน้าสมุด) จึงย่อขยายเป็นก้อนเดียว
+   ชั้นจากล่าง: กระดาษเหลืองเอียง → โพสต์อิทหัวใจ → หน้าสมุด (รูห่วงซ้าย) → คลิปหนีบ → ปุ่มปิด .xbtn (ตำแหน่งอย่างเดียว) */
+#odPanel .ct-pop {
+  position: absolute; inset: 0; z-index: 41;
+  display: grid; place-items: center;
+  background: radial-gradient(70% 70% at 50% 50%, rgba(70,30,90,.32), rgba(40,14,56,.55));
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+#odPanel .ct-pop[hidden] { display: none; }
+#odPanel .ct-pop.ct-in { animation: odFade .25s ease-out both; }
+#odPanel .ct-pop.ct-in .ct-box { animation: ctIn .5s cubic-bezier(.22,1.3,.36,1) both; }
+@keyframes ctIn { 0% { transform: translateY(6%) rotate(-3deg) scale(.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+#odPanel .ct-box {
+  position: relative;
+  width: min(56vw, 64dvh);
+  margin-top: 6dvh;   /* เผื่อโพสต์อิท/คลิปที่ยื่นพ้นขอบบน */
+  container-type: inline-size;
+  font-family: "Mali", sans-serif;
+}
+/* กระดาษเหลืองเอียงข้างหลัง + เงาเทาแข็ง */
+#odPanel .ct-back {
+  position: absolute; z-index: 0;
+  left: -3cqw; right: -11cqw; top: -4cqw; bottom: -4.5cqw;
+  background: #FBEBA6;
+  box-shadow: 1.6cqw 1.6cqw 0 rgba(60,50,40,.2);
+  transform: rotate(-5.5deg);
+  transform-origin: 40% 50%;
+}
+/* โพสต์อิทชมพูหัวใจ โผล่พ้นขอบบนขวา */
+#odPanel .ct-note {
+  position: absolute; z-index: 1;
+  right: 5.5cqw; top: -13cqw;
+  width: 21.5cqw; height: 18cqw;
+  display: grid; place-items: start center; padding-top: 2.4cqw;
+  background: #F7A8CB;
+  box-shadow: 1.2cqw 1.2cqw 0 rgba(60,50,40,.16);
+  transform: rotate(3deg);
+}
+#odPanel .ct-note svg { display: block; }
+/* หน้าสมุด: ครีมชมพู · รูห่วงแนวซ้าย (กระดาษเหลืองโผล่ + เงาเทาครึ่งซ้าย) · เงาเทาแข็งแบบในแบบ */
+#odPanel .ct-paper {
+  position: relative; z-index: 2;
+  padding: 11cqw 4.5cqw 6cqw 11cqw;
+  background:
+    radial-gradient(circle at 5.2cqw 50%, #F6E7A9 0 2.2cqw, rgba(0,0,0,0) 2.3cqw) 0 3.6cqw / 100% 11.3cqw repeat-y,
+    radial-gradient(circle at 4.7cqw 50%, #C9BE95 0 2.5cqw, rgba(0,0,0,0) 2.6cqw) 0 3.6cqw / 100% 11.3cqw repeat-y,
+    #FCF2EE;
+  box-shadow: 1.8cqw 1.8cqw 0 rgba(60,50,40,.18);
+  color: #9030B8;
+  text-align: left;
+}
+#stage #odPanel .ct-title {
+  margin: 0 0 3.6cqw;
+  padding: 0;
+  text-align: center;
+  font-family: "Mali", sans-serif;
+  font-weight: 800;
+  font-size: 4.8cqw;
+  line-height: 1.5;
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: .15em #6B2466;
+  paint-order: stroke fill;
+  text-shadow: none;
+  background: none;
+}
+#odPanel .ct-pic {
+  width: 65cqw; aspect-ratio: 644 / 323;
+  margin: 0 auto 5cqw;
+  display: grid; place-items: center;
+  border-radius: 4cqw;
+  background: #F0C2FB;
+}
+#odPanel .ct-pic span { color: #5E2A86; font-weight: 800; font-size: 5.6cqw; }
+/* มีรูปแล้ว: เต็มกรอบมุมมนเดิม ตัดบน-ล่างให้หน้าน้องอยู่กลาง · ขอบขาวบางแบบรูปติดสมุด */
+#odPanel .ct-pic { position: relative; overflow: hidden; }
+#odPanel .ct-pic.has-pic { box-shadow: 0 0 0 .7cqw #FFFFFF, 0 1cqw 2cqw rgba(120,60,140,.22); }
+#odPanel .ct-pic.has-pic span { display: none; }
+#odPanel .ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+#odPanel .ct-pic img[hidden] { display: none; }
+#stage #odPanel p:is(.ct-date, .ct-story, .ct-days) {
+  margin: 0;
+  color: #9030B8;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  font-weight: 700;
+  text-align: left;
+}
+#stage #odPanel p.ct-date { margin: 0 0 2.6cqw 2.6cqw; font-size: 3.2cqw; line-height: 1.5; }
+#stage #odPanel p.ct-story { font-size: 3.3cqw; line-height: 1.85; text-indent: 5em; }
+#stage #odPanel p.ct-days { margin-top: 5cqw; font-size: 3.2cqw; line-height: 1.5; text-align: right; }
+#odPanel .ct-story .ct-name { color: #FF6FB5; }
+#odPanel .ct-story .ct-boss { color: #4A1A5E; }
+#odPanel .ct-story :is(.ct-name, .ct-boss) { white-space: nowrap; }   /* ชื่อน้อง/ชื่อบอสไม่ตัดกลางคำ (ตัดคำไทยของเบราว์เซอร์แยก บอส|กล้วยราคี) */
+/* คลิปหนีบชมพู คร่อมขอบบนของหน้าสมุด */
+#odPanel .ct-clip {
+  position: absolute; z-index: 3;
+  left: 9.5cqw; top: -10cqw;
+  width: 13cqw; height: 28cqw;
+  transform: rotate(-8deg);
+  filter: drop-shadow(.3cqw .4cqw .3cqw rgba(120,40,80,.25));
+  pointer-events: none;
+}
+/* ปุ่มปิด = เทมเพลต .xbtn — ตั้งแค่ตำแหน่ง */
+#odPanel .ct-x { position: absolute; z-index: 4; left: auto; right: 3.6cqw; top: 3cqw; }
+/* สมุดเล็ก (มือถือ/จอเตี้ย — ผู้ใช้ 1 ธ.ค.): ปุ่มปิดย้ายออกนอกสมุด ริมบนขวาถัดกระดาษเหลือง ไม่ทับหัวข้อ */
+@container (max-width: 380px) {
+  #odPanel .ct-x { right: -27cqw; top: -2cqw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #odPanel .ct-pop.ct-in, #odPanel .ct-pop.ct-in .ct-box { animation: none; }
+}
+
+/* หัวเรื่องหน้าน้องแบบใหม่: กึ่งกลางแนวตั้งตรงกับปุ่มย้อนกลับเสมอ (ผู้ใช้ 1 ธ.ค. · มือถือเดิมลอยสูงกว่าปุ่ม) — กล่องสูงเท่าปุ่ม แล้วจัดกลาง */
+#stage #odPanel.od-v2 h2.od-title { top: var(--backbtn-y); height: var(--backbtn); line-height: 1.25; overflow: visible; }   /* ไม่ตัดสระบน/วรรณยุกต์ */
+
+/* ══ เรื่องราว: หน้าอ่านเต็มจอ (แตะสมุด · ผู้ใช้ 1 ธ.ค. 2026 · main.js openTaleFull) ══
+   กระดาษสมุดครีมเต็มจอ (เส้นบรรทัดจาง + แถบรูห่วงซ้าย) · ซ้าย = รูปเต็มไม่ครอป ขอบขาวแบบรูปติดสมุด เอียงนิด ๆ + เทปชมพู
+   ขวา = หัวข้อ/วันที่/เนื้อเรื่องตัวใหญ่ · กากบาท .xbtn (ตำแหน่งอย่างเดียว) = กลับหน้าสมุด */
+#odPanel .ct-paper { cursor: zoom-in; }
+#odPanel .ct-full {
+  position: absolute; inset: 0; z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4vw;
+  padding: 7dvh 6vw 6dvh 9vw;
+  background:
+    radial-gradient(circle at 3.2vw 50%, #F6E7A9 0 1.3dvh, rgba(0,0,0,0) 1.4dvh) 0 0 / 100% 9dvh repeat-y,
+    radial-gradient(circle at 2.9vw 50%, #C9BE95 0 1.5dvh, rgba(0,0,0,0) 1.6dvh) 0 0 / 100% 9dvh repeat-y,
+    repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 calc(7dvh - 1px), rgba(200,150,210,.22) calc(7dvh - 1px) 7dvh),
+    #FCF2EE;
+  font-family: "Mali", sans-serif;
+  overflow: hidden;
+}
+#odPanel .ct-full[hidden] { display: none; }
+#odPanel .ct-full.ctf-in { animation: ctfIn .4s cubic-bezier(.22,1.1,.36,1) both; }
+@keyframes ctfIn { 0% { opacity: 0; transform: scale(.94); } 100% { opacity: 1; transform: none; } }
+#odPanel .ctf-pic {
+  position: relative;
+  margin: 0;
+  justify-self: center;
+  width: 100%;
+  max-height: 80dvh;
+  aspect-ratio: 1402 / 1122;
+  display: grid; place-items: center;
+  border-radius: 2.2dvh;
+  background: #F0C2FB;
+  box-shadow: 0 0 0 1.2dvh #FFFFFF, 0 2dvh 4dvh rgba(120,60,140,.28);
+  transform: rotate(-2deg);
+}
+#odPanel .ctf-pic.has-pic { width: auto; height: min(78dvh, 100%); max-width: 100%; }
+#odPanel .ctf-pic::before {   /* เทปชมพูแปะมุมบน */
+  content: ''; position: absolute; z-index: 1; left: 50%; top: -2.6dvh;
+  width: 16dvh; height: 4.6dvh; translate: -50% 0; rotate: 3deg;
+  background: rgba(247,168,203,.85);
+  box-shadow: 0 .4dvh .8dvh rgba(150,60,110,.2);
+}
+#odPanel .ctf-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+#odPanel .ctf-pic img[hidden] { display: none; }
+#odPanel .ctf-pic.has-pic span { display: none; }
+#odPanel .ctf-pic span { color: #5E2A86; font-weight: 800; font-size: 5dvh; }
+#odPanel .ctf-text { align-self: center; min-width: 0; max-height: 86dvh; overflow-y: auto; scrollbar-width: none; text-align: left; padding-top: 2.4dvh; }   /* เว้นบน: สระ/วรรณยุกต์ซ้อน (เรื่อง ที่) ของหัวข้อเคยโดนกล่องเลื่อนตัดหาย */
+#stage #odPanel .ctf-title {
+  margin: 0 0 2.4dvh; padding: 0;
+  font-family: "Mali", sans-serif; font-weight: 800;
+  font-size: clamp(18px, 6dvh, 52px); line-height: 1.6;
+  color: #FFFFFF; -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: .15em #6B2466; paint-order: stroke fill;
+  text-shadow: none; background: none; text-align: left;
+}
+#stage #odPanel .ctf-text p { margin: 0; color: #9030B8; -webkit-text-fill-color: currentColor; text-shadow: none; font-weight: 700; text-align: left; }
+#stage #odPanel .ctf-text p.ctf-date { margin-bottom: 2dvh; font-size: clamp(12px, 3.6dvh, 30px); line-height: 1.5; }
+#stage #odPanel .ctf-text p.ctf-story { font-size: clamp(13px, 4dvh, 34px); line-height: 1.75; text-indent: 3em; }
+#stage #odPanel .ctf-text p.ctf-days { margin-top: 3dvh; font-size: clamp(12px, 3.6dvh, 30px); line-height: 1.5; text-align: right; }
+#odPanel .ctf-story .ct-name { color: #FF6FB5; }
+#odPanel .ctf-story .ct-boss { color: #4A1A5E; }
+#odPanel .ctf-story :is(.ct-name, .ct-boss) { white-space: nowrap; }
+#odPanel .ctf-x { position: absolute; z-index: 2; left: auto; right: var(--backbtn-x); top: var(--backbtn-y); }
+@media (prefers-reduced-motion: reduce) { #odPanel .ct-full.ctf-in { animation: none; } }
+
+/* ══ คลังน้อง: แถบเลือกหมวด = คอนโดแมวมินิมอล (แบบผู้ใช้ 1 ธ.ค. 2026) ══
+   ตำแหน่ง/ขนาดวัดจากแบบ (เวทีสูง 863 → หน่วย dvh) · --sy = ระยะจากขอบบนเวทีถึงขอบบนแถบ (ลบออกให้ตรงแบบ)
+   ปุ่มจริง = ป้าย + แผ่นชั้น (น้องแมว/ชุดแมว) และกล่องบ้าน (ลูกแมว) · หมวดที่เปิดอยู่ = ป้ายวุ้นชมพูสด ตัวขาวขอบพลัม
+   ปุ่มหน้าย่อย: กดแล้วแค่สว่างลด ไม่ยุบ (กฎ CLAUDE.md) */
+#stashPanel .stash-tabs.sc-condo {
+  --sy: 3dvh;
+  position: relative;
+  flex: 0 0 32.5dvh;
+  width: 32.5dvh;
+  align-self: stretch;
+  display: block;
+  padding: 0;
+  margin-left: calc(-1 * clamp(6px, 1.2vw, 16px));
+  text-shadow: none;
+}
+#stashPanel .sc-condo > * { position: absolute; translate: -2.6dvh 0; }   /* ทั้งคอนโดเลื่อนซ้าย ไม่ชิดเส้นคั่น (ผู้ใช้ 2 ธ.ค.) */
+#stashPanel .sc-condo > i { display: block; pointer-events: none; }
+/* พื้นหลังแถบคอนโด: ชมพูฟุ้งเบลอแบบในแบบ (ผู้ใช้ 2 ธ.ค.) — ยื่นถึงขอบจอซ้าย ไม่บังการกด */
+#stashPanel .sc-condo::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: -9dvh; right: -.5dvh; top: -6dvh; bottom: -6dvh;
+  background:
+    radial-gradient(60% 45% at 45% 30%, rgba(255,214,240,.75) 0%, rgba(255,214,240,0) 70%),
+    radial-gradient(70% 50% at 40% 75%, rgba(255,186,228,.7) 0%, rgba(255,186,228,0) 72%),
+    linear-gradient(180deg, rgba(255,200,236,.45), rgba(250,180,230,.5));
+  filter: blur(2.2dvh);
+}
+#stage #stashPanel .sc-title {   /* หัวคอนโด "คลังน้อง" — เด่นกว่าหัวข้อหมวด (ผู้ใช้ 2 ธ.ค.): ตัวใหญ่ ขาวขอบชมพูเข้มหนา เรืองชมพู */
+  left: 2.4dvh; top: calc(10.4dvh - var(--sy));
+  font-family: "Mali", sans-serif; font-weight: 800;
+  font-size: clamp(16px, 4.4dvh, 38px);   /* ผู้ใช้ 2 ธ.ค.: ลดจาก 5.2dvh */ line-height: 1.3;
+  color: #FFFFFF; -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: .17em #C2378E; paint-order: stroke fill;
+  filter: drop-shadow(0 .3dvh 0 #8E2A78) drop-shadow(0 0 1.2dvh rgba(255,150,214,.85));
+  white-space: nowrap;
+}
+/* เสาไม้อ่อน */
+#stashPanel .sc-pole {
+  border-radius: .5dvh;
+  background: linear-gradient(90deg, #F2CB93 0%, #FBE2B8 45%, #F0C68C 100%);
+  box-shadow: inset 0 0 0 1px rgba(214,160,96,.35);
+}
+#stashPanel .sc-pole-a { left: 7.6dvh; top: calc(18dvh - var(--sy)); width: 3.7dvh; height: 62dvh; }
+#stashPanel .sc-pole-b { left: 26.7dvh; top: calc(42dvh - var(--sy)); width: 2.1dvh; height: 38dvh; }
+/* แผ่นชั้น: วุ้นใสไล่สี + เงาวาวบน */
+#stashPanel .sc-shelf {
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.75);
+  box-shadow: 0 .6dvh 1.2dvh -.4dvh rgba(110,50,160,.35), inset 0 .35dvh .2dvh rgba(255,255,255,.75), inset 0 -.5dvh .8dvh -.3dvh rgba(120,60,180,.25);
+}
+#stashPanel .sc-top { left: 2dvh; top: calc(16.8dvh - var(--sy)); width: 29.2dvh; height: 2.7dvh; background: linear-gradient(90deg, #B9DCFF, #D3C4FF 55%, #C9B4FF); }
+/* ลูกบอลห้อยเชือก */
+#stashPanel .sc-toy {
+  left: 2.3dvh; top: calc(19.4dvh - var(--sy)); width: 3.6dvh; height: 12.6dvh;
+  background:
+    radial-gradient(circle at 50% calc(100% - 1.8dvh), rgba(255,255,255,.95) 0 .5dvh, rgba(255,255,255,0) .6dvh) 30% 0 / 100% 100% no-repeat,
+    radial-gradient(circle at 50% calc(100% - 1.8dvh), #D9F4FF 0 1.6dvh, #9FC7E6 1.75dvh, rgba(0,0,0,0) 1.85dvh),
+    linear-gradient(90deg, rgba(0,0,0,0) calc(50% - 1px), #FFFFFF calc(50% - 1px) calc(50% + 1px), rgba(0,0,0,0) calc(50% + 1px)) 0 0 / 100% calc(100% - 3.2dvh) no-repeat;
+  filter: drop-shadow(0 .3dvh .4dvh rgba(80,40,140,.3));
+}
+#stashPanel .sc-pink { background: linear-gradient(90deg, #F6A3E2, #E9A8F6 60%, #D9A6F6); }
+#stashPanel .sc-yellow { background: linear-gradient(90deg, #FFE69A, #FFF2BE 55%, #FFE08A); }
+#stashPanel .sc-rainbow {
+  left: 3.2dvh; top: calc(64.1dvh - var(--sy)); width: 28.7dvh; height: 3.7dvh;
+  background: linear-gradient(90deg, #BDF2E6 0%, #DFF5C6 30%, #FFF3B8 55%, #FFD3E6 80%, #E3CCFF 100%);
+}
+/* ฐานกล่องชมพู + ช่องในสว่าง + แถบล่าง */
+#stashPanel .sc-base {
+  left: 3dvh; top: calc(79.6dvh - var(--sy)); width: 29.2dvh; height: 18.5dvh;
+  border-radius: 1.6dvh 1.6dvh 0 0;
+  border: .5dvh solid #F7A6D6;
+  background:
+    linear-gradient(180deg, #FFE9F7, #F9C8EC) 2dvh 1.8dvh / calc(100% - 4dvh) calc(100% - 3.6dvh) no-repeat,
+    linear-gradient(180deg, #F9B5E0, #F49AD3);
+  box-shadow: inset 0 .4dvh .3dvh rgba(255,255,255,.6), 0 -.2dvh 0 rgba(255,255,255,.3);
+}
+/* ── ปุ่มหมวด: ล้างหน้าตา .stab เดิมทั้งหมด ── */
+#stage #stashPanel .stab.sc-tab {
+  display: block;
+  padding: 0; margin: 0;
+  border: 0; border-radius: 0;
+  background: none; box-shadow: none; text-shadow: none;
+  min-width: 0; min-height: 0;
+  cursor: pointer;
+  transition: filter .12s ease;
+}
+#stage #stashPanel .stab.sc-tab:active { transform: none; filter: brightness(.93); }
+#stage #stashPanel .stab.sc-tab:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; border-radius: 1dvh; }
+#stashPanel .sc-tab > .sc-shelf { position: absolute; }
+#stashPanel .sc-label {
+  position: absolute;
+  display: grid; place-items: center;
+  border-radius: 1.2dvh;
+  background: linear-gradient(180deg, rgba(255,246,252,.95), rgba(252,226,246,.92));
+  box-shadow: 0 .5dvh 1dvh -.4dvh rgba(120,40,140,.35), inset 0 .3dvh .2dvh rgba(255,255,255,.9);
+  color: #8A2DB0;
+  font-family: "Mali", sans-serif; font-weight: 800;
+  font-size: clamp(11px, 2.9dvh, 25px); line-height: 1;
+  white-space: nowrap;
+}
+#stashPanel .sc-tab.on .sc-label {
+  background: radial-gradient(90% 60% at 50% 115%, rgba(255,228,248,.9) 0%, rgba(255,228,248,0) 72%), linear-gradient(180deg, #FFAEDE, #F27EC5);
+  color: #FFFFFF;
+  -webkit-text-stroke: .13em #6B2466; paint-order: stroke fill;
+  box-shadow: 0 .6dvh 1.4dvh -.4dvh rgba(214,70,160,.6), inset 0 .3dvh .2dvh rgba(255,255,255,.7), 0 0 1.6dvh rgba(255,170,226,.75);
+}
+#stashPanel .sc-tab.on .sc-shelf { filter: brightness(1.06) drop-shadow(0 0 .9dvh rgba(255,255,255,.75)); }
+/* ชั้นน้องแมว: กล่องปุ่ม = ป้าย (บนขวา) + แผ่นชั้นชมพู (ล่าง) */
+#stashPanel .sc-skin { left: 7.2dvh; top: calc(23.5dvh - var(--sy)); width: 21.8dvh; height: 7dvh; }
+#stashPanel .sc-outfit { left: 7.6dvh; top: calc(36.2dvh - var(--sy)); width: 21.6dvh; height: 6.9dvh; }
+#stashPanel :is(.sc-skin, .sc-outfit) .sc-label { right: 0; top: 0; width: 14.1dvh; height: 4.6dvh; }
+#stashPanel :is(.sc-skin, .sc-outfit) .sc-shelf { left: 0; right: 0; bottom: 0; height: 2.2dvh; }
+/* กล่องบ้านลูกแมว: ป้ายบน + ประตูม่วงเข้ม */
+#stashPanel .sc-kitten {
+  left: 17.1dvh; top: calc(50.4dvh - var(--sy)); width: 15.1dvh; height: 13.7dvh;
+  border-radius: 1.6dvh 1.6dvh .6dvh .6dvh;
+}
+#stage #stashPanel .stab.sc-kitten {
+  border-radius: 2.4dvh 2.4dvh 1.6dvh 1.6dvh;   /* กล่องบ้านมุมมน (ผู้ใช้ 2 ธ.ค.) — ต้องอยู่ในกฎนี้ ไม่งั้นแพ้ border-radius: 0 ของ .stab.sc-tab */
+  border: .45dvh solid #F58BC9;
+  background: linear-gradient(180deg, #FBC3E8, #F6A9DC);
+  box-shadow: 0 .6dvh 1.2dvh -.4dvh rgba(150,40,120,.4), inset 0 .4dvh .3dvh rgba(255,255,255,.6);
+}
+#stashPanel .sc-kitten .sc-label { left: 50%; top: .9dvh; translate: -50% 0; background: none; box-shadow: none; padding: 0 .4dvh; }
+#stashPanel .sc-kitten.on .sc-label { background: none; box-shadow: none; }
+#stashPanel .sc-door {
+  position: absolute; left: 50%; bottom: 0; translate: -50% 0;
+  width: 8.6dvh; height: 6.4dvh;
+  border-radius: 2.4dvh 2.4dvh 0 0;
+  background: linear-gradient(180deg, #8C3FD0, #6A27A8);
+  box-shadow: inset 0 .6dvh 1dvh rgba(40,10,70,.45);
+}
+#stage #stashPanel .stab.sc-kitten.on { box-shadow: 0 .6dvh 1.4dvh -.4dvh rgba(214,70,160,.6), 0 0 1.8dvh rgba(255,170,226,.8), inset 0 .4dvh .3dvh rgba(255,255,255,.6); }
+/* จุดแดงของใหม่ — เกาะมุมขวาบนของป้าย */
+#stashPanel .sc-tab > .new-dot { top: -.6dvh; right: -.6dvh; }
+
+/* ── ปุ่มดาว "พรติดตัว" มุมขวาล่าง ── */
+#stashPanel .sc-bless {
+  position: absolute; z-index: 3;
+  right: 3.5dvh; bottom: 3.5dvh;
+  width: 19.5dvh; height: 18.7dvh; min-width: 70px; min-height: 67px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  filter: drop-shadow(0 .8dvh 1.2dvh rgba(180,100,20,.35));
+  animation: scStar 3.2s ease-in-out infinite;
+}
+#stashPanel .sc-bless[hidden] { display: none; }
+#stashPanel .sc-bless-ico { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#stashPanel .sc-bless:active { filter: drop-shadow(0 .8dvh 1.2dvh rgba(180,100,20,.35)) brightness(.93); }
+#stashPanel .sc-bless-t {
+  position: absolute; left: 0; right: 0; top: 36%;
+  display: flex; flex-direction: column; align-items: center;
+  font-family: "Mali", sans-serif; font-weight: 800; line-height: 1.05;
+  color: #F5479F; -webkit-text-stroke: .12em #FFFFFF; paint-order: stroke fill;
+}
+#stashPanel .sc-bless-t b { font-size: clamp(16px, 5dvh, 44px); }
+#stashPanel .sc-bless-t small { font-size: clamp(9px, 2.3dvh, 20px); }
+@keyframes scStar { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #stashPanel .sc-bless { animation: none; }
+}
+
+/* ══ สำเนากฎตัวแปรวุ้น + ประกายการ์ดพร + ป๊อปอัปพร ของหน้าน้อง ให้หน้า "พรติดตัวของฉัน" (#blessPanel) — ป๊อปอัปย้ายมาอยู่หน้านี้ตอนเปิด (main.js openTraitPop host) · แก้หน้าตาป๊อปอัปต้องแก้ทั้งสองชุด ══ */
+#blessPanel {
+  --v2-plum: #6B2466;
+  --v2-text: #5E3A80;
+  --v2-gloss:
+    radial-gradient(circle at 13% 46%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,0) 8.5%),
+    radial-gradient(circle at 24% 30%, rgba(255,255,255,.85) 0 4%, rgba(255,255,255,0) 5.5%),
+    linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.16) 70%, rgba(255,255,255,0) 100%);
+  --v2-pink:
+    radial-gradient(92% 60% at 50% 114%, rgba(255,228,248,.92) 0%, rgba(255,228,248,0) 72%),
+    radial-gradient(60% 45% at 24% 12%, rgba(255,255,255,.3) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(255,170,222,.9) 0%, rgba(247,134,206,.86) 52%, rgba(234,112,198,.92) 100%);
+  --v2-pink-shadow:
+    0 8px 14px -6px rgba(214,70,160,.55),
+    0 2px 5px rgba(90,20,70,.14),
+    inset 0 -8px 12px -4px rgba(255,214,244,.75),
+    inset 0 0 9px rgba(214,80,170,.32),
+    inset 0 2px 1px rgba(255,255,255,.72),
+    inset 0 0 0 1px rgba(255,255,255,.14);
+  --v2-glass:
+    radial-gradient(90% 55% at 50% 112%, rgba(255,214,246,.55) 0%, rgba(255,214,246,0) 72%),
+    radial-gradient(60% 40% at 22% 8%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.84) 0%, rgba(255,248,254,.74) 55%, rgba(252,236,252,.8) 100%);
+  --v2-glass-shadow:
+    0 10px 22px -8px rgba(150,70,180,.35),
+    0 2px 5px rgba(80,30,110,.1),
+    inset 0 2px 1px rgba(255,255,255,.95),
+    inset 0 -8px 14px -6px rgba(236,180,236,.6),
+    inset 0 0 8px rgba(255,255,255,.45);
+}
+
+/* ══ ประกายการ์ดพรติดตัว (ผู้ใช้ 1 ธ.ค. 2026 "เพิ่มเอฟเฟกต์ฟรุ้งฟริ้ง ให้สมกับเป็นการ์ดพร ดวงดาวสวยงาม") ══
+   .od-bless-art = กรอบขนาดเท่าไอคอน · bs-aura แสงฟุ้งรุ้งพาสเทลหายใจ+รัศมีหมุนช้า (หลังไอคอน)
+   bs-shine = แถบแสงวาบพาดเฉียง มาสก์ด้วยภาพไอคอนเอง (ไม่ล้นขอบมน) · bs-stars = ดาวสี่แฉกวิบวับรอบการ์ด (เหลื่อมจังหวะ)
+   bs-dots = ละอองแสงลอยขึ้นจาง · ลดการเคลื่อนไหว = ดาวนิ่งจาง ๆ ไม่มีแสงวาบ */
+#blessPanel .od-bless-art { position: relative; display: block; width: 11dvh; isolation: isolate; }
+#blessPanel .od-bless-art > img { position: relative; z-index: 1; }
+#blessPanel .od-bless-art i { position: absolute; display: block; pointer-events: none; font-style: normal; }
+#blessPanel .od-bless-art .bs-aura {
+  inset: -38%; z-index: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,246,200,.9) 26%, rgba(255,200,240,.6) 46%, rgba(255,214,140,.3) 60%, rgba(255,214,140,0) 70%),
+    repeating-conic-gradient(from 0deg, rgba(255,250,220,.85) 0deg 5deg, rgba(255,255,255,0) 5deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 34%, transparent 70%); mask-image: radial-gradient(circle, #000 34%, transparent 70%);
+  animation: bsAura 3.6s ease-in-out infinite, bsSpin 18s linear infinite;
+}
+/* ขอบรุ้งเรืองหลังไอคอน — สีไหลวนรอบ (พาสเทล ชมพู ทอง มิ้นต์ ม่วง) หายใจตามแสงฟุ้ง */
+#blessPanel .od-bless-art .bs-rim {
+  inset: -7%; z-index: 0; border-radius: 16%;
+  background: linear-gradient(120deg, #FF9EDB, #FFE27A, #9EF0DA, #C9A8FF, #FF9EDB, #FFE27A) 0 0 / 300% 300%;
+  filter: blur(.9dvh) saturate(1.2);
+  animation: bsRim 4s linear infinite, bsAura 3.6s ease-in-out infinite;
+}
+@keyframes bsRim { to { background-position: 300% 300%; } }
+#blessPanel .od-bless-art .bs-shine {
+  inset: 0; z-index: 2;
+  -webkit-mask: url("/ui/blessing-paw.webp") center / 100% 100% no-repeat; mask: url("/ui/blessing-paw.webp") center / 100% 100% no-repeat;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.85) 47%, rgba(255,246,200,.95) 50%, rgba(255,255,255,.85) 53%, rgba(255,255,255,0) 62%) -150% 0 / 250% 100% no-repeat;
+  mix-blend-mode: screen;
+  animation: bsShine 3.4s ease-in-out .9s infinite;
+}
+#blessPanel .od-bless-art .bs-stars { inset: 0; z-index: 3; filter: drop-shadow(0 0 .45dvh rgba(255,246,190,1)) drop-shadow(0 0 1.2dvh rgba(255,196,90,.85)) drop-shadow(0 0 2dvh rgba(255,150,220,.6)); }
+#blessPanel .od-bless-art .bs-stars i {
+  width: var(--z); aspect-ratio: 1;
+  clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
+  background: radial-gradient(circle, #FFFFFF 0 22%, var(--c) 62%);
+  transform: scale(0); opacity: 0;
+  animation: bsTwinkle var(--d) ease-in-out var(--w) infinite;
+}
+#blessPanel .od-bless-art .bs-stars .s1 { --z: 44%; --c: #FFD24A; --d: 2.4s; --w: 0s;   left: -26%; top: -20%; }
+#blessPanel .od-bless-art .bs-stars .s2 { --z: 26%; --c: #FFFFFF; --d: 2.0s; --w: .7s;  right: -20%; top: 2%; }
+#blessPanel .od-bless-art .bs-stars .s3 { --z: 24%; --c: #FF8FD4; --d: 2.6s; --w: 1.3s; left: -24%; bottom: 12%; }
+#blessPanel .od-bless-art .bs-stars .s4 { --z: 38%; --c: #FFD24A; --d: 2.8s; --w: 1.8s; right: -24%; bottom: -16%; }
+#blessPanel .od-bless-art .bs-stars .s5 { --z: 18%; --c: #C9A8FF; --d: 1.8s; --w: .35s; right: -30%; top: 42%; }
+#blessPanel .od-bless-art .bs-stars .s6 { --z: 22%; --c: #FFFFFF; --d: 2.2s; --w: 1.05s; left: 44%; top: -30%; }
+#blessPanel .od-bless-art .bs-stars .s7 { --z: 18%; --c: #FFD24A; --d: 2.5s; --w: 2.1s; left: 14%; bottom: -24%; }
+#blessPanel .od-bless-art .bs-dots { inset: 0; z-index: 3; }
+#blessPanel .od-bless-art .bs-dots i {
+  width: 9%; aspect-ratio: 1; border-radius: 50%; bottom: 8%;
+  background: radial-gradient(circle, #FFFFFF 0 35%, rgba(255,226,140,.9) 60%, rgba(255,226,140,0) 72%);
+  opacity: 0; animation: bsRise 3.2s ease-out infinite;
+}
+#blessPanel .od-bless-art .bs-dots i:nth-child(1) { left: 10%; animation-delay: 0s; }
+#blessPanel .od-bless-art .bs-dots i:nth-child(2) { left: 32%; animation-delay: 1.1s; width: 4.5%; }
+#blessPanel .od-bless-art .bs-dots i:nth-child(3) { left: 58%; animation-delay: .5s; }
+#blessPanel .od-bless-art .bs-dots i:nth-child(4) { left: 80%; animation-delay: 1.8s; width: 4%; }
+#blessPanel .od-bless-art .bs-dots i:nth-child(5) { left: 44%; animation-delay: 2.5s; width: 5%; }
+@keyframes bsAura { 0%, 100% { opacity: .75; scale: .94; } 50% { opacity: 1; scale: 1.06; } }
+@keyframes bsSpin { to { rotate: 360deg; } }
+@keyframes bsShine { 0% { background-position: -150% 0; } 45%, 100% { background-position: 250% 0; } }
+@keyframes bsTwinkle {
+  0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  18% { transform: scale(1.15) rotate(25deg); opacity: 1; }
+  34% { transform: scale(.85) rotate(45deg); opacity: .95; }
+  52% { transform: scale(0) rotate(90deg); opacity: 0; }
+}
+@keyframes bsRise {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-110%) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #blessPanel .od-bless-art :is(.bs-aura, .bs-rim, .bs-shine, .bs-stars i, .bs-dots i) { animation: none; }
+  #blessPanel .od-bless-art .bs-stars i { transform: scale(.8); opacity: .7; }
+  #blessPanel .od-bless-art .bs-shine { display: none; }
+}
+
+/* ══ ประกายเหรียญแรงค์การเลี้ยงดู (ผู้ใช้ 1 ธ.ค. 2026 "ให้แตกต่างกับการ์ดพรหน่อย") — โทนทองหรูแบบรางวัล ══
+   om-rays รัศมีทองหมุนช้าหลังเหรียญ · om-body ลอยขึ้นลง (img + แสงวาบ + แฉกแสง + ป้าย ลอยด้วยกัน)
+   om-glint แสงทองวาบคู่พาดเหรียญ มาสก์ด้วยภาพเหรียญเอง (--medal ตั้งใน main.js) · om-flares แฉกแสงไขว้ (แบบเลนส์แฟลร์ ไม่ใช่ดาวสี่แฉกแบบการ์ดพร)
+   om-glitter กากเพชรทองร่วงช้า ๆ ส่ายซ้ายขวารอบเหรียญ · ลดการเคลื่อนไหว = นิ่ง */
+#blessPanel .od-medal i { position: absolute; display: block; pointer-events: none; font-style: normal; }
+#blessPanel .od-medal .om-body { position: absolute; inset: 0; animation: omFloat 3.2s ease-in-out infinite; }
+#blessPanel .od-medal .om-rays {
+  left: 50%; top: 42%; width: 128%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; z-index: -1;
+  background:
+    radial-gradient(circle, rgba(255,250,215,.95) 0%, rgba(255,226,120,.55) 28%, rgba(255,214,100,0) 62%),
+    repeating-conic-gradient(from 0deg, rgba(255,214,90,.6) 0deg 7deg, rgba(255,240,180,0) 7deg 22.5deg);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 68%); mask-image: radial-gradient(circle, #000 30%, transparent 68%);
+  animation: bsSpin 24s linear infinite, omRays 4s ease-in-out infinite;
+}
+#blessPanel .od-medal .om-glint {
+  inset: 0;
+  -webkit-mask: var(--medal) center / 100% 100% no-repeat; mask: var(--medal) center / 100% 100% no-repeat;
+  background:
+    linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,240,.95) 46%, rgba(255,236,150,.9) 48%, rgba(255,255,255,0) 52%,
+      rgba(255,255,255,0) 55%, rgba(255,255,240,.7) 57%, rgba(255,255,255,0) 59%) -160% 0 / 260% 100% no-repeat;
+  mix-blend-mode: screen;
+  animation: omGlint 4.2s cubic-bezier(.45,0,.3,1) 1.2s infinite;
+}
+#blessPanel .od-medal .om-flares { inset: 0; filter: drop-shadow(0 0 .6dvh rgba(255,230,140,1)) drop-shadow(0 0 1.4dvh rgba(255,190,60,.8)); }
+#blessPanel .od-medal .om-flares i {
+  width: var(--z); aspect-ratio: 1; translate: -50% -50%;
+  background:
+    radial-gradient(circle, #FFFFFF 0 9%, rgba(255,246,200,.9) 16%, rgba(255,230,140,0) 34%),
+    linear-gradient(90deg, rgba(255,255,255,0), #FFFFFF 50%, rgba(255,255,255,0)) center / 100% 7% no-repeat,
+    linear-gradient(0deg, rgba(255,255,255,0), #FFFFFF 50%, rgba(255,255,255,0)) center / 7% 100% no-repeat;
+  transform: scale(0); opacity: 0;
+  animation: omFlare var(--d) ease-in-out var(--w) infinite;
+}
+#blessPanel .od-medal .om-flares i:nth-child(1) { --z: 40%; --d: 3.0s; --w: .3s;  left: 33%; top: 24%; }
+#blessPanel .od-medal .om-flares i:nth-child(2) { --z: 32%; --d: 2.6s; --w: 1.2s; left: 88%; top: 30%; }
+#blessPanel .od-medal .om-flares i:nth-child(3) { --z: 30%; --d: 2.8s; --w: 2.0s; left: 11%; top: 42%; }
+#blessPanel .od-medal .om-flares i:nth-child(4) { --z: 34%; --d: 3.4s; --w: .8s;  left: 50%; top: 3%; }
+#blessPanel .od-medal .om-flares i:nth-child(5) { --z: 26%; --d: 2.4s; --w: 1.7s; left: 66%; top: 58%; }
+#blessPanel .od-medal .om-glitter { inset: -10% -14% 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+#blessPanel .od-medal .om-glitter i {
+  width: 3.2%; aspect-ratio: 1; top: -4%; rotate: 45deg; border-radius: 1px;
+  background: linear-gradient(135deg, #FFFBE0, #FFD24A 55%, #E9A21A);
+  box-shadow: 0 0 .5dvh rgba(255,220,110,.9);
+  opacity: 0; animation: omFall var(--d) linear var(--w) infinite;
+}
+#blessPanel .od-medal .om-glitter i:nth-child(1) { --d: 4.6s; --w: 0s;   left: 4%; }
+#blessPanel .od-medal .om-glitter i:nth-child(2) { --d: 5.4s; --w: 1.6s; left: 16%; width: 2.4%; }
+#blessPanel .od-medal .om-glitter i:nth-child(3) { --d: 4.2s; --w: 3.1s; left: 90%; }
+#blessPanel .od-medal .om-glitter i:nth-child(4) { --d: 5.8s; --w: .9s;  left: 80%; width: 2.6%; }
+#blessPanel .od-medal .om-glitter i:nth-child(5) { --d: 5.0s; --w: 2.4s; left: 28%; width: 2%; }
+#blessPanel .od-medal .om-glitter i:nth-child(6) { --d: 4.8s; --w: 3.8s; left: 70%; width: 2.2%; }
+@keyframes omFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.9dvh; } }
+@keyframes omRays { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes omGlint { 0% { background-position: -160% 0; } 40%, 100% { background-position: 260% 0; } }
+@keyframes omFlare {
+  0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  14% { transform: scale(1.2) rotate(15deg); opacity: 1; }
+  30% { transform: scale(.9) rotate(30deg); opacity: .9; }
+  46% { transform: scale(0) rotate(45deg); opacity: 0; }
+}
+@keyframes omFall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: translate(.8dvh, 9dvh) rotate(180deg); }
+  88% { opacity: .9; }
+  100% { transform: translate(-.6dvh, 19dvh) rotate(360deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #blessPanel .od-medal :is(.om-body, .om-rays, .om-glint, .om-flares i, .om-glitter i) { animation: none; }
+  #blessPanel .od-medal .om-flares i { transform: scale(.7); opacity: .6; }
+  #blessPanel .od-medal :is(.om-glint, .om-glitter) { display: none; }
+}
+
+/* ══ ป๊อปอัป "พรติดตัวที่ได้รับจากการเลี้ยงดู" (ผู้ใช้ 1 ธ.ค. 2026 · แบบ public/พรติดตัวที่ได้รับจากการเลี้ยงดู.png) ══
+   ขนาดทั้งหมดเป็น cqw ของกล่อง (ตำแหน่ง/สัดส่วนวัดจากแบบ: แถบหัวกว้าง 1710 = 100cqw) → ย่อขยายตามจอได้สัดส่วนเดิม
+   กรอบ = วุ้นใสชุดเดียวกับหน้าน้องแบบใหม่ (--v2-pink แถบหัว · เนื้อโปร่งแสงไล่สี) ผู้ใช้ขอ "ความใส" · ไม่ใช้ backdrop-filter (ผ้าใบข้างหลังวาดทุกเฟรม)
+   ไอคอนพรใช้ประกายชุดเดียวกับกล่องพร (.od-bless-art) แค่ขยาย · เหรียญแรงค์ = ภาพเหรียญตัดป้ายล่างออก (เหลือช่อ+วง S) */
+#blessPanel .tp-pop {
+  position: absolute; inset: 0; z-index: 40;
+  display: grid; place-items: center;
+  background: radial-gradient(70% 70% at 50% 50%, rgba(70,30,90,.38), rgba(40,14,56,.58));
+  -webkit-backdrop-filter: blur(9px);   /* เบลอหน้าข้างหลังตอนเปิดป๊อปอัป (ผู้ใช้ 1 ธ.ค.) */
+  backdrop-filter: blur(9px);
+}
+#blessPanel .tp-pop[hidden] { display: none; }
+#blessPanel .tp-box {
+  position: relative;
+  width: min(90vw, 150dvh);
+  container-type: inline-size;
+  font-family: "Mali", sans-serif;
+  color: var(--v2-text);
+}
+#blessPanel .tp-pop.tp-in .tp-box { animation: tpIn .45s cubic-bezier(.22,1.3,.36,1) both; }
+#blessPanel .tp-pop.tp-in { animation: odFade .25s ease-out both; }
+@keyframes tpIn { 0% { transform: scale(.86) translateY(3%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* แถบหัวชมพู */
+#stage #blessPanel .tp-head {
+  position: relative; z-index: 2;
+  display: flex; align-items: center;
+  height: 11.1cqw;
+  padding: 0 2.6cqw 0 3.4cqw;
+  border-radius: 3.2cqw;
+  border: .3cqw solid rgba(255,244,196,.95);
+  background: var(--v2-pink);
+  box-shadow: var(--v2-pink-shadow), 0 0 0 .25cqw rgba(246,168,230,.75);
+  isolation: isolate;
+}
+#stage #blessPanel .tp-head::before {
+  content: ''; position: absolute; left: 2.5%; right: 2.5%; top: 8%; height: 38%; border-radius: 3cqw; z-index: -1;
+  background: var(--v2-gloss); opacity: .8; pointer-events: none;
+}
+#stage #blessPanel .tp-head h3 {
+  flex: 1; margin: 0; text-align: left;
+  font-weight: 800; font-size: 3.7cqw; line-height: 1.5; letter-spacing: .01em;
+  color: #FFFFFF; -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: .13em var(--v2-plum); paint-order: stroke fill;
+  text-shadow: none; white-space: nowrap;
+}
+/* กากบาท: ตำแหน่งในแถบหัว (กึ่งกลางแนวตั้ง) — เทมเพลต .xbtn ตั้ง left/top ตามมุมการ์ด ต้องล้างออก · ขนาดตามกล่องป๊อปอัป */
+#stage #blessPanel .tp-x { position: relative; left: auto; top: auto; align-self: center; width: 5.8cqw; height: 5.8cqw; flex: none; }
+/* เนื้อกล่อง: แคบกว่าแถบหัว (ขอบเยื้องเข้า 6%) ซ้อนใต้แถบหัว */
+#blessPanel .tp-body {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: 50% 50%;
+  margin: -1.2cqw 6.1cqw 0;
+  height: 50.3cqw;
+  border-radius: 0 0 3cqw 3cqw;
+  border: .2cqw solid rgba(255,255,255,.85);
+  border-top: 0;
+  overflow: hidden;
+  box-shadow: 0 2cqw 4cqw -1.5cqw rgba(120,40,150,.45), inset 0 -1cqw 2cqw -1cqw rgba(236,180,236,.7);
+}
+#blessPanel .tp-left {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  padding-top: 5.3cqw;
+  background:
+    radial-gradient(70% 50% at 45% 40%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+    linear-gradient(100deg, rgba(240,196,238,.95) 0%, rgba(246,214,232,.93) 55%, rgba(252,240,206,.95) 100%);
+  box-shadow: inset -.2cqw 0 0 rgba(255,255,255,.7);
+}
+#blessPanel .tp-right {
+  position: relative; text-align: left;
+  padding: 5.4cqw 3cqw 0 3.3cqw;
+  background:
+    radial-gradient(80% 40% at 60% 0%, rgba(255,255,255,.7), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(250,246,255,.96) 0%, rgba(238,243,255,.95) 60%, rgba(228,237,255,.96) 100%);
+}
+/* ไอคอนพรใหญ่ + เหรียญมุมขวาบน */
+#blessPanel .tp-art { position: relative; z-index: 1; width: 31cqw; }
+/* ชื่อพร + ผล อยู่ชั้นบนประกายของไอคอน (ดาว/ละอองไม่ทับตัวหนังสือ — ผู้ใช้ 1 ธ.ค.) */
+#blessPanel :is(.tp-name, .tp-fx) { position: relative; z-index: 6; }
+#blessPanel .od-bless-art.tp-icon { width: 31cqw; }
+#blessPanel .od-bless-art.tp-icon .bs-stars i { width: calc(var(--z) * .55); }   /* ไอคอนใหญ่ ดาวไม่ต้องโตตาม */
+#blessPanel .od-bless-art.tp-icon .bs-dots i { width: 4%; }
+#blessPanel .od-bless-art.tp-icon .bs-rim { inset: -4%; filter: blur(1.6cqw) saturate(1.1); }   /* ไอคอนใหญ่: เบลอขอบรุ้งตามขนาด ไม่งั้นเห็นเป็นปื้นสี */
+#blessPanel .od-bless-art.tp-icon > img { width: 100%; height: auto; display: block; filter: drop-shadow(0 .8cqw 1.2cqw rgba(120,40,160,.35)); }
+#blessPanel .tp-medal {
+  position: absolute; z-index: 5; right: -6.5cqw; top: -2.6cqw;
+  width: 14cqw; aspect-ratio: 480 / 402;   /* ตราไม่มีป้ายล่าง (rank-badge-*.webp · ผู้ใช้ 1 ธ.ค.) — ไม่ต้องตัดภาพแล้ว */
+  filter: drop-shadow(0 .4cqw .6cqw rgba(150,90,20,.35));
+  animation: omFloat 3.2s ease-in-out infinite;
+}
+#blessPanel .tp-medal[hidden] { display: none; }
+#blessPanel .tp-medal img { display: block; width: 100%; height: auto; }
+/* ชื่อพร (แถบฟุ้งจาง) + ผล */
+#stage #blessPanel .tp-name {
+  margin-top: 1.6cqw;
+  width: 23cqw; padding: .4cqw 0;
+  text-align: center;
+  font-weight: 800; font-size: 2.6cqw; line-height: 1.6;
+  color: #9A1FC0; -webkit-text-fill-color: #9A1FC0;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.7) 25%, rgba(255,255,255,.7) 75%, rgba(255,255,255,0)) top / 100% .25cqw no-repeat,
+    linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.7) 25%, rgba(255,255,255,.7) 75%, rgba(255,255,255,0)) bottom / 100% .25cqw no-repeat,
+    linear-gradient(90deg, rgba(255,226,242,0), rgba(255,226,242,.9) 30%, rgba(255,226,242,.9) 70%, rgba(255,226,242,0));
+  text-shadow: 0 0 .5cqw rgba(255,255,255,.9);
+}
+#blessPanel .tp-fx { margin: .9cqw 0 0; font-weight: 700; font-size: 2cqw; color: var(--v2-plum); white-space: pre; }
+/* ขวา: ข้อความที่มา · เส้นทอง · ตาราง */
+#blessPanel .tp-quote { margin: 0; font-size: 2.35cqw; line-height: 1.85; text-indent: 6cqw; color: #4E2A6E; }
+#blessPanel .tp-line {
+  margin: 2.2cqw 0 3.8cqw; height: .18cqw; border: 0;
+  background: linear-gradient(90deg, rgba(240,180,40,0), #F0B428 18%, #F0B428 82%, rgba(240,180,40,0));
+}
+#blessPanel .tp-sub { margin: 0; font-size: 2cqw; font-weight: 800; color: #5A2470; }
+#blessPanel .tp-of { margin: .4cqw 0 1.9cqw;   /* ท้ายตารางตรงบรรทัด "วิ่งเร็วขึ้น" ฝั่งซ้าย (ผู้ใช้ 1 ธ.ค.) */ font-size: 1.9cqw; color: #6A4A86; }
+#blessPanel .tp-table {
+  width: 100%; table-layout: fixed;
+  border-collapse: separate; border-spacing: 0;
+  border: .22cqw solid #E2B6EE; border-radius: 1.6cqw; overflow: hidden;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 .6cqw 1.2cqw -.6cqw rgba(160,80,190,.35);
+}
+#blessPanel .tp-table th {
+  height: 4.2cqw; text-align: center;
+  font-weight: 800; font-size: 1.95cqw; color: #5A2470;
+  background: linear-gradient(180deg, #FFF3B8 0%, #FFE07A 100%);
+  box-shadow: inset 0 .25cqw 0 rgba(255,255,255,.8), inset 0 -.2cqw 0 #E2B6EE;
+}
+#blessPanel .tp-table td {
+  height: 6.2cqw; text-align: center;
+  font-weight: 800; font-size: 1.95cqw; color: #5A2470;
+}
+#blessPanel .tp-table td + td { border-left: .18cqw solid #E8C8F0; }
+@media (prefers-reduced-motion: reduce) {
+  #blessPanel .tp-pop.tp-in, #blessPanel .tp-pop.tp-in .tp-box, #blessPanel .tp-medal { animation: none; }
+}
+
+
+/* ══ หน้า "พรติดตัวของฉัน" (เต็มจอ · แบบผู้ใช้ 2 ธ.ค. 2026 · main.js openTraitCollection) ══
+   พื้นหลัง = SVG วาดตามไฟล์ตัวอย่าง (cover เต็มจอ) · แถบหัวชมพูขอบเหลืองอ่อน · การ์ดพื้นครีมพีชขอบชมพู-ม่วง ตราแรงค์คร่อมมุมขวาบน */
+#stage #blessPanel.panel { padding: 0; }
+#stage #blessPanel.panel > .pop {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  display: block; overflow: hidden;
+  background: #F6C3E2;
+}
+#blessPanel .bl-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; animation: none; }
+#blessPanel .bl-head {   /* แถบหัวเต็มความกว้าง วุ้นชมพูใส (ผู้ใช้ 2 ธ.ค. รอบ 2) */
+  position: relative; z-index: 1;
+  display: grid; place-items: center;
+  height: 17dvh;
+  margin: 0;
+  border-radius: 0 0 4dvh 4dvh;
+  border-bottom: .45dvh solid rgba(255,244,196,.9);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 42%, rgba(255,255,255,0) 60%),
+    radial-gradient(90% 70% at 50% 120%, rgba(255,226,246,.85) 0%, rgba(255,226,246,0) 70%),
+    linear-gradient(180deg, rgba(255,150,214,.78), rgba(250,130,204,.72));
+  box-shadow:
+    0 1dvh 2.4dvh -1dvh rgba(200,60,140,.4),
+    inset 0 -.8dvh 1.4dvh -.4dvh rgba(255,220,244,.8),
+    inset 0 .4dvh .2dvh rgba(255,255,255,.5);
+  animation: none;
+}
+#stage #blessPanel .bl-title {
+  margin: 0; padding: 0; background: none;
+  font-family: "Mali", sans-serif; font-weight: 800;
+  font-size: clamp(17px, 5.2dvh, 46px); line-height: 1.5;   /* ผู้ใช้ 2 ธ.ค.: ลดจาก 6.4dvh */
+  color: #FFFFFF; -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: .14em #6B2466; paint-order: stroke fill; text-shadow: none;
+}
+#blessPanel .backbtn { z-index: 3; top: calc((17dvh - var(--backbtn)) / 2); }
+#blessPanel .bl-grid {
+  position: relative; z-index: 1;
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+  gap: 6.5dvh 6.7dvh;
+  height: calc(100% - 17dvh);
+  padding: 7.5dvh 6vw 6dvh;
+  overflow-y: auto; scrollbar-width: none;
+  animation: none;
+}
+#blessPanel .bl-card {
+  position: relative;
+  width: 33.6dvh;
+  display: flex; flex-direction: column; align-items: center; gap: 1.4dvh;
+  padding: 3.8dvh 3.8dvh 2.4dvh;
+  border-radius: 4dvh;
+  border: .5dvh solid transparent;
+  background:
+    linear-gradient(180deg, rgba(251,226,176,.9) 0%, rgba(252,238,214,.92) 55%, rgba(253,244,228,.94) 100%) padding-box,
+    linear-gradient(135deg, #E6A8F2, #F4A3C8 55%, #F79BB8) border-box;
+  box-shadow: 0 1.4dvh 2.6dvh -1.2dvh rgba(170,70,140,.4), inset 0 .4dvh .3dvh rgba(255,255,255,.7);
+  font: inherit; cursor: pointer;
+  transition: filter .12s ease;
+}
+#blessPanel .bl-card:active { filter: brightness(.93); }
+#blessPanel .bl-art { position: relative; display: block; width: 100%; }
+#blessPanel .bl-art > img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .8dvh 1dvh rgba(120,40,160,.3)); }
+#blessPanel .bl-rank { position: absolute; right: -14%; top: -12%; width: 42%; font-style: normal; }
+#blessPanel .bl-rank img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .4dvh .5dvh rgba(150,90,20,.35)); }
+#stage #blessPanel .bl-card > b {
+  color: #6A1F9A; -webkit-text-fill-color: #6A1F9A; text-shadow: none;
+  font-family: "Mali", sans-serif; font-weight: 800;
+  font-size: clamp(12px, 3.5dvh, 30px); line-height: 1.4;   /* ผู้ใช้ 2 ธ.ค.: ลดจาก 4.4dvh */
+}
+/* ป๊อปอัปพรในหน้านี้: อยู่เหนือหัว/การ์ด */
+#blessPanel .tp-pop { z-index: 5; }
+
+/* ══ แอนิเมชันตอนเปิดหน้า "พรติดตัวของฉัน" (ผู้ใช้ 2 ธ.ค. 2026 · main.js .bl-enter ถอดเองหลัง 2.4 วิ) ══
+   keyframes ชุดเดียวกับหน้าน้อง/หน้าเลือกโหมด (mdDrop odPop odFade) · การ์ดเด้งทีละใบตาม --i
+   ท่ากลาง cardRise ของลูก .pop ปิดในหน้านี้ — ไม่งั้นพอถอด .bl-enter แล้วเล่นซ้ำรอบสอง */
+#stage #blessPanel > .pop > * { animation: none; }
+@keyframes blBgIn { 0% { opacity: 0; scale: 1.08; } 100% { opacity: 1; scale: 1; } }
+@keyframes blCardIn {
+  0% { opacity: 0; translate: 0 7dvh; scale: .7; }
+  55% { opacity: 1; translate: 0 -1.2dvh; scale: 1.06; }
+  75% { translate: 0 .4dvh; scale: .97; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes blRankIn { 0% { opacity: 0; scale: .2; rotate: -40deg; } 60% { opacity: 1; scale: 1.25; rotate: 8deg; } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
+@keyframes blShine { 0% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+#stage #blessPanel.bl-enter .bl-bg { animation: blBgIn .9s cubic-bezier(.22,.8,.3,1) both; }
+#stage #blessPanel.bl-enter .bl-head { animation: mdDrop .6s cubic-bezier(.22,.8,.3,1) .05s both; }
+#stage #blessPanel.bl-enter .bl-title { animation: odPop .55s ease-out .3s both; }
+#stage #blessPanel.bl-enter > .pop > .backbtn { animation: odPop .5s ease-out .35s both; }
+#stage #blessPanel.bl-enter .bl-card { animation: blCardIn .65s cubic-bezier(.22,.8,.3,1) calc(.45s + var(--i, 0) * .09s) both; }
+#stage #blessPanel.bl-enter .bl-rank { animation: blRankIn .55s ease-out calc(.85s + var(--i, 0) * .09s) both; }
+/* แสงวาบกวาดผ่านการ์ดหนึ่งรอบหลังเด้งเข้า */
+#blessPanel .bl-card { overflow: visible; isolation: isolate; }
+#blessPanel .bl-card::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  border-radius: inherit; opacity: 0;
+  background: linear-gradient(110deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.75) 47%, rgba(255,255,255,0) 60%) no-repeat;
+  background-size: 250% 100%;
+}
+#stage #blessPanel.bl-enter .bl-card:not(.locked)::after { opacity: 1; animation: blShine .8s ease-out calc(1s + var(--i, 0) * .09s) both; }
+@media (prefers-reduced-motion: reduce) {
+  #stage #blessPanel.bl-enter :is(.bl-bg, .bl-head, .bl-title, .backbtn, .bl-card, .bl-rank) { animation: odFade .3s ease-out both; }
+  #stage #blessPanel.bl-enter .bl-card::after { animation: none; opacity: 0; }
+}
+
+/* ── การ์ดหน้า "พรติดตัวของฉัน": ออร่า/ประกายชุดการ์ดพร (.od-bless-art) รอบไอคอน · ตราแรงค์อยู่บนสุด ── */
+#blessPanel .bl-art.od-bless-art { width: 100%; }
+#blessPanel .bl-art.od-bless-art > img { position: relative; z-index: 1; }
+#blessPanel .bl-art .bs-stars i { width: calc(var(--z, 2dvh) * .8); }
+#blessPanel .bl-art .bs-rim { filter: blur(1.4dvh) saturate(1.1); }
+#blessPanel .bl-art .bl-rank { z-index: 6; }
+
+/* ══ คลังน้อง: ป้ายหมวดในคอนโด = วุ้นใสนุ่มเด้ง ให้รู้ว่ากดได้ (ผู้ใช้ 2 ธ.ค. 2026 · ทุกขนาดจอ) ══
+   ไม่เลือก = วุ้นขาวชมพูใส แคปซูลเงาวาว + จุดแสงลูกอม · เลือกอยู่ = วุ้นชมพูสด เรืองชมพู · กล่องบ้านลูกแมวก็วุ้นใสชุดเดียวกัน
+   ลอยหายใจเบา ๆ (เฉพาะที่ไม่ได้เลือก) ชวนกด · กดแล้วแค่สว่างลด ไม่ยุบ (กฎปุ่มหน้าย่อย) */
+#stashPanel .sc-label {
+  isolation: isolate;
+  border: 1.5px solid rgba(255,255,255,.85);
+  background:
+    radial-gradient(90% 60% at 50% 118%, rgba(255,214,242,.85) 0%, rgba(255,214,242,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.78) 0%, rgba(252,228,246,.62) 100%);
+  box-shadow:
+    0 .8dvh 1.4dvh -.6dvh rgba(150,50,160,.45),
+    inset 0 .35dvh .2dvh rgba(255,255,255,.95),
+    inset 0 -.7dvh 1dvh -.4dvh rgba(230,150,220,.55),
+    inset 0 0 .8dvh rgba(255,255,255,.5);
+}
+#stashPanel .sc-label::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: 9%; right: 9%; top: 8%; height: 40%; border-radius: 999px;
+  background:
+    radial-gradient(circle at 10% 50%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,0) 11%),
+    linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,0));
+}
+#stashPanel .sc-tab.on .sc-label {
+  border-color: rgba(255,255,255,.7);
+  background:
+    radial-gradient(90% 60% at 50% 118%, rgba(255,228,248,.9) 0%, rgba(255,228,248,0) 72%),
+    linear-gradient(180deg, rgba(255,170,222,.92), rgba(242,120,196,.9));
+}
+#stage #stashPanel .stab.sc-kitten {
+  background:
+    radial-gradient(90% 50% at 50% 112%, rgba(255,226,246,.9) 0%, rgba(255,226,246,0) 70%),
+    linear-gradient(180deg, rgba(253,206,238,.82), rgba(246,164,218,.8));
+  box-shadow:
+    0 .8dvh 1.4dvh -.6dvh rgba(150,40,120,.45),
+    inset 0 .4dvh .3dvh rgba(255,255,255,.75),
+    inset 0 -.8dvh 1.2dvh -.5dvh rgba(255,220,244,.8);
+}
+@keyframes scBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.45dvh; } }
+#stashPanel .sc-tab:not(.on) .sc-label { animation: scBob 2.6s ease-in-out infinite; }
+#stashPanel .sc-outfit:not(.on) .sc-label { animation-delay: -.9s; }
+#stashPanel .sc-kitten:not(.on) .sc-label { animation-delay: -1.7s; }
+#stashPanel .sc-tab:hover .sc-label { filter: brightness(1.05); }
+/* มือถือ/จอเตี้ย: ป้ายหมวดใหญ่ขึ้น กดง่าย */
+@media (max-height: 520px) {
+  #stashPanel :is(.sc-skin, .sc-outfit) .sc-label { width: auto; min-width: 16.5dvh; padding: 0 1.6dvh; height: 6dvh; right: -.6dvh; top: -1.4dvh; }   /* กว้างตามตัวหนังสือ ไม่ตัดคำ */
+  #stashPanel .sc-tab > .new-dot { top: -2.6dvh; right: -2.2dvh; }   /* จุดแดงเกาะมุมนอกป้าย ไม่ทับตัวหนังสือ */
+  #stashPanel .sc-label { font-size: clamp(13px, 3.6dvh, 25px); }
+  #stashPanel .sc-kitten { width: 16.6dvh; height: 15.4dvh; left: 16.3dvh; top: calc(48.8dvh - var(--sy)); }
+}
+@media (prefers-reduced-motion: reduce) { #stashPanel .sc-tab .sc-label { animation: none; } }
+
+/* กล่องบ้านลูกแมว = ตัวปุ่มทั้งหลัง (ผู้ใช้ 2 ธ.ค.): ป้ายข้างในเป็นตัวหนังสือเฉย ๆ ไม่มีเม็ดวุ้นซ้อน ไม่ลอย · บ้านเป็นวุ้นใสทั้งหลัง + แคปซูลเงาวาว
+   มือถือ/จอเตี้ย: ปุ่มดาวพรติดตัวใหญ่ขึ้น */
+#stage #stashPanel .sc-kitten .sc-label,
+#stage #stashPanel .sc-kitten.on .sc-label {
+  border: 0; background: none; box-shadow: none; animation: none;
+  left: 0; right: 0; top: 1.1dvh; translate: none; width: auto; height: auto;
+}
+#stashPanel .sc-kitten .sc-label::before { display: none; }
+#stage #stashPanel .stab.sc-kitten {
+  isolation: isolate;
+  border: 1.5px solid rgba(255,255,255,.85);
+  background:
+    radial-gradient(90% 45% at 50% 112%, rgba(255,230,248,.9) 0%, rgba(255,230,248,0) 70%),
+    linear-gradient(180deg, rgba(255,214,242,.6), rgba(248,170,222,.62));
+  box-shadow:
+    0 0 0 .35dvh rgba(246,150,206,.55),
+    0 .9dvh 1.6dvh -.6dvh rgba(150,40,120,.45),
+    inset 0 .4dvh .3dvh rgba(255,255,255,.9),
+    inset 0 -1dvh 1.4dvh -.6dvh rgba(255,220,244,.85),
+    inset 0 0 1.2dvh rgba(255,255,255,.45);
+  animation: scBob 2.6s ease-in-out -1.7s infinite;
+}
+#stage #stashPanel .stab.sc-kitten::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: 8%; right: 8%; top: 4%; height: 22%; border-radius: 999px;
+  background:
+    radial-gradient(circle at 8% 50%, rgba(255,255,255,.95) 0 8%, rgba(255,255,255,0) 10%),
+    linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0));
+}
+#stage #stashPanel .stab.sc-kitten.on {
+  animation: none;
+  background:
+    radial-gradient(90% 45% at 50% 112%, rgba(255,230,248,.9) 0%, rgba(255,230,248,0) 70%),
+    linear-gradient(180deg, rgba(255,170,222,.82), rgba(242,120,196,.8));
+}
+#stage #stashPanel .stab.sc-kitten.on .sc-label { color: #FFFFFF; -webkit-text-stroke: .13em #6B2466; paint-order: stroke fill; }
+@media (max-height: 520px) {
+  #stashPanel .sc-bless { width: 27dvh; height: 26dvh; right: 2.5dvh; bottom: 2.5dvh; }
+  #stashPanel .sc-bless-t b { font-size: clamp(18px, 7dvh, 44px); }
+  #stashPanel .sc-bless-t small { font-size: clamp(10px, 3.2dvh, 20px); }
+}
+@media (prefers-reduced-motion: reduce) { #stage #stashPanel .stab.sc-kitten { animation: none; } }
+
+/* ══ ปุ่มหนังสือ + ตารางช่วงค่าพรของระดับแรงค์ต่าง ๆ (หน้าพรติดตัวของฉัน · แบบผู้ใช้ 2 ธ.ค. 2026 · main.js openRankTable) ══
+   หนังสือ = ไอคอนวุ้นชมพู (render/lobby-icons.js book) ขวาในแถบหัว · ตาราง = กล่องหัวชมพู พื้นชมพูอ่อน เลื่อนลงดูพรทุกแบบ (หัวตารางติดบน) */
+#blessPanel .bl-book {
+  position: absolute; z-index: 2;
+  right: var(--backbtn-x); top: 50%; translate: 0 -50%;
+  width: 10.5dvh; height: 10.5dvh; min-width: 40px; min-height: 40px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  filter: drop-shadow(0 .5dvh .7dvh rgba(160,40,110,.35));
+  transition: filter .12s ease;
+}
+#blessPanel .bl-book .od-jicon { display: block; width: 100%; height: 100%; }
+#blessPanel .bl-book:hover { filter: drop-shadow(0 .5dvh .7dvh rgba(160,40,110,.35)) brightness(1.05); }
+#blessPanel .bl-book:active { filter: drop-shadow(0 .5dvh .7dvh rgba(160,40,110,.35)) brightness(.93); }
+#blessPanel .bl-book:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 1.4dvh; }
+#stage #blessPanel.bl-enter .bl-book { animation: odPop .5s ease-out .45s both; }
+
+#blessPanel .rt-pop {
+  position: absolute; inset: 0; z-index: 6;
+  display: grid; place-items: center;
+  background: radial-gradient(70% 70% at 50% 50%, rgba(70,30,90,.3), rgba(40,14,56,.52));
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+}
+#blessPanel .rt-pop[hidden] { display: none; }
+#blessPanel .rt-pop.rt-in { animation: odFade .25s ease-out both; }
+#blessPanel .rt-pop.rt-in .rt-box { animation: tpIn .45s cubic-bezier(.22,1.3,.36,1) both; }
+#blessPanel .rt-box {
+  width: min(94vw, 190dvh); height: min(90dvh, 100%);
+  display: flex; flex-direction: column;
+  border-radius: 4dvh;
+  background: linear-gradient(180deg, rgba(255,236,250,.97), rgba(255,228,248,.95));
+  box-shadow: 0 2dvh 4dvh rgba(80,30,110,.35), inset 0 .3dvh .2dvh #FFFFFF;
+  overflow: hidden;
+  font-family: "Mali", sans-serif;
+}
+#blessPanel .rt-head {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 2dvh;
+  height: 17dvh; padding: 0 2.6dvh 0 4.4dvh;
+  border-radius: 4dvh;
+  border: .45dvh solid rgba(255,241,176,.95);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,.06) 45%, rgba(255,255,255,0) 60%),
+    radial-gradient(90% 70% at 50% 120%, rgba(255,226,246,.85) 0%, rgba(255,226,246,0) 70%),
+    linear-gradient(180deg, #FF9AD8, #FF8CD0);
+  box-shadow: 0 1dvh 2dvh -1dvh rgba(200,60,140,.45), inset 0 -.8dvh 1.4dvh -.4dvh rgba(255,220,244,.8);
+}
+#stage #blessPanel .rt-head h3 {
+  margin: 0; padding: 0; background: none;
+  font-family: "Mali", sans-serif; font-weight: 800;
+  font-size: clamp(16px, 5.4dvh, 46px); line-height: 1.6;
+  color: #FFFFFF; -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: .14em #6B2466; paint-order: stroke fill; text-shadow: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#blessPanel .rt-x { position: relative; left: auto; top: auto; flex: none; }
+#blessPanel .rt-scroll {
+  flex: 1 1 auto; min-height: 0;
+  margin: 3.4dvh 3dvh 3dvh;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  scrollbar-width: thin; scrollbar-color: #E6B4EE transparent;
+}
+#blessPanel .rt-table {
+  width: 100%;
+  border-collapse: separate; border-spacing: 0;
+  border: .35dvh solid #E3B4EC;
+  color: #4A1A6E;
+  table-layout: fixed;
+}
+#blessPanel .rt-table col, #blessPanel .rt-table th:first-child { width: 15%; }
+#blessPanel .rt-table th:nth-child(2) { width: 24%; }
+#blessPanel .rt-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  height: 10dvh;
+  background: linear-gradient(180deg, #FFDF7E 0%, #FFF1C6 100%);
+  color: #8A1FB0;
+  font-weight: 800; font-size: clamp(12px, 3.8dvh, 32px);
+  border-bottom: .35dvh solid #E3B4EC;
+}
+#blessPanel .rt-table td {
+  height: 30dvh;
+  background: linear-gradient(180deg, #FFFFFF 0%, #DCEFFC 100%);
+  border-right: .35dvh solid #E3B4EC;
+  border-bottom: .35dvh solid #E3B4EC;
+  text-align: center; vertical-align: middle;
+  font-weight: 800;
+}
+#blessPanel .rt-table td:last-child { border-right: 0; }
+#blessPanel .rt-table tr:last-child td { border-bottom: 0; }
+#blessPanel .rt-table .rt-fx { padding: 0 2dvh; font-size: clamp(11px, 3.2dvh, 26px); line-height: 1.5; }
+#blessPanel .rt-table .rt-v { font-size: clamp(11px, 3.2dvh, 26px); }
+#blessPanel .rt-table .rt-pw { position: relative; padding: 0; vertical-align: bottom; }
+#blessPanel .rt-pw > img { display: block; width: 64%; height: auto; margin: 2.6dvh auto 1.6dvh; filter: drop-shadow(0 .6dvh .8dvh rgba(120,40,160,.3)); }
+#blessPanel .rt-pw > b {
+  display: block; padding: .8dvh .4dvh 1dvh;
+  background: #B8E8FF;
+  color: #4A1A6E; font-weight: 800; font-size: clamp(11px, 3.2dvh, 26px); line-height: 1.4;
+}
+#blessPanel .rt-rare {
+  position: absolute; top: 1dvh; left: 1dvh;
+  padding: .2dvh 1dvh; border-radius: 999px;
+  background: linear-gradient(180deg, #FFD86B, #F4A72A); color: #6A3A00;
+  font-style: normal; font-weight: 800; font-size: clamp(9px, 2dvh, 16px); line-height: 1.4;
+  box-shadow: 0 .3dvh .6dvh rgba(150,90,20,.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  #blessPanel .rt-pop.rt-in, #blessPanel .rt-pop.rt-in .rt-box { animation: none; }
+}
+
+/* ตารางช่วงค่าพร = หน้าใหญ่เต็มจอ (ผู้ใช้ 2 ธ.ค. รอบ 2) · แถบหัวเต็มความกว้างแบบหน้าพรติดตัว + ป้ายจำนวนพร */
+#blessPanel .rt-pop { place-items: stretch; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#blessPanel .rt-box {
+  width: 100%; height: 100%;
+  border-radius: 0; box-shadow: none;
+  background: linear-gradient(180deg, #FFF0FB 0%, #FDE6F6 100%);
+}
+#blessPanel .rt-head {
+  justify-content: flex-start;
+  padding: 0 var(--backbtn-x) 0 5dvh;
+  border-radius: 0 0 4dvh 4dvh;
+  border: 0; border-bottom: .45dvh solid rgba(255,241,176,.95);
+}
+#stage #blessPanel .rt-head h3 { flex: 0 1 auto; min-width: 0; }
+#stage #blessPanel .rt-count {   /* ป้าย มีแล้ว / ทั้งหมด (.count-pill ม่วงใส) */
+  flex: none; margin-right: auto;
+  padding: .4dvh 2dvh;
+  font-size: clamp(11px, 2.9dvh, 24px);
+}
+#blessPanel .rt-scroll { margin: 3.4dvh 4vw 3dvh; }
+
+/* ── หน้าพรติดตัวของฉัน: ตัวกรองมุมขวาใต้แถบหัว (ผู้ใช้ 2 ธ.ค. 2026) · การ์ดพรที่ยังไม่ได้ = จางสีเทาม่วง กดไม่ได้ ── */
+#blessPanel .bl-filter {
+  position: absolute; z-index: 2;
+  right: 3vw; top: calc(17dvh + 2.2dvh);
+  display: flex; align-items: center; gap: 1.4dvh;
+  animation: none;
+}
+#stage #blessPanel.bl-enter .bl-filter { animation: odFade .5s ease-out .5s both; }
+#blessPanel .bl-grid { padding-top: 11dvh; }
+#blessPanel .bl-card.locked { cursor: default; filter: saturate(.15) brightness(1.05) opacity(.72); }   /* จางผ่าน filter ไม่ใช่ opacity — ท่าเด้งเข้า (blCardIn) จบที่ opacity 1 เคยทำให้การ์ดเทาเข้มแวบแล้วค่อยจาง (ผู้ใช้ 2 ธ.ค.) */
+#blessPanel .bl-card.locked .bl-art > img { opacity: .55; }
+#stage #blessPanel .bl-card.locked > b { color: #7A6A8A; -webkit-text-fill-color: #7A6A8A; }
+#blessPanel .bl-card.locked > small { color: #8A7A99; font-weight: 700; font-size: clamp(10px, 2.2dvh, 18px); line-height: 1.3; margin-top: -.6dvh; }
+
+/* ── หน้าพรติดตัวของฉัน รอบ 3 (ผู้ใช้ 2 ธ.ค.): การ์ดเล็กลง 5 ใบต่อแถว · ตัวกรองเลื่อนไปกับการ์ด · ตัวกรองวุ้นชมพูใสเข้ากับหน้า ── */
+#blessPanel .bl-grid { display: grid; grid-template-columns: repeat(6, 25.5dvh); justify-content: center; align-content: start; padding-top: 2.6dvh; gap: 4.4dvh 4dvh; }   /* 6 ใบต่อแถวเสมอ (ผู้ใช้ 2 ธ.ค.) */
+#blessPanel .bl-grid > .bl-filter { grid-column: 1 / -1; }
+#blessPanel .bl-card { width: 25.5dvh; padding: 2.6dvh 2.6dvh 1.8dvh; border-width: .4dvh; border-radius: 3dvh; gap: 1dvh; }
+#blessPanel .bl-filter {
+  position: static; flex: 0 0 100%;
+  justify-content: flex-end;
+  margin-bottom: -.6dvh;
+}
+#stage #blessPanel .bl-filter :is(.fsort, .fonly) {
+  border: 1.5px solid rgba(255,255,255,.85);
+  background:
+    radial-gradient(90% 60% at 50% 118%, rgba(255,226,246,.85) 0%, rgba(255,226,246,0) 70%),
+    linear-gradient(180deg, rgba(255,176,224,.82), rgba(246,140,206,.78));
+  box-shadow:
+    0 .8dvh 1.4dvh -.6dvh rgba(200,60,140,.5),
+    inset 0 .35dvh .2dvh rgba(255,255,255,.75),
+    inset 0 -.6dvh 1dvh -.4dvh rgba(255,220,244,.8);
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(150,30,100,.55);
+}
+#stage #blessPanel .bl-filter .fsort .fchip { color: #FFFFFF; text-shadow: 0 1px 2px rgba(150,30,100,.55); transition: filter .12s ease; }
+#stage #blessPanel .bl-filter .fsort .fchip.on {
+  background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,236,250,.85));
+  color: #B02D84; text-shadow: none;
+  box-shadow: 0 .3dvh .6dvh rgba(180,40,120,.3), inset 0 .3dvh .2dvh #FFFFFF;
+}
+#stage #blessPanel .bl-filter :is(.fchip, .fonly):active { transform: none; filter: brightness(.93); }
+/* ช่องติ๊ก = เม็ดวุ้นขาวชมพูแบบปุ่มที่เลือกอยู่ (ผู้ใช้ 2 ธ.ค.) · ติ๊กแล้วเครื่องหมายถูกชมพูเข้ม */
+#stage #blessPanel .bl-filter .fonly input {
+  background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,236,250,.85));
+  border-color: #FFFFFF;
+  box-shadow: 0 .2dvh .5dvh rgba(180,40,120,.3), inset 0 .3dvh .2dvh #FFFFFF;
+}
+#stage #blessPanel .bl-filter .fonly input:checked { background: linear-gradient(180deg, #FFFFFF, #FFE6F6); border-color: #FFFFFF; }
+#stage #blessPanel .bl-filter .fonly input::after { border-left-color: #B02D84; border-bottom-color: #B02D84; }
+#stage #blessPanel .bl-card > b { font-size: clamp(11px, 2.7dvh, 24px); white-space: nowrap; }   /* การ์ดเล็กลง: ชื่อพรยาว (คอมโบเหนียว นักล่าเลเซอร์) อยู่บรรทัดเดียว */
+
+/* มือถือ/จอเตี้ย (ผู้ใช้ 2 ธ.ค.): ป้ายน้องแมว/ชุดแมวสูงเต็มช่องระหว่างชั้น กว้างเกือบเต็มแผ่นชั้น กดง่าย */
+@media (max-height: 520px) {
+  #stashPanel :is(.sc-skin, .sc-outfit) .sc-label { top: -3.3dvh; height: 7.6dvh; right: 0; min-width: 19dvh; border-radius: 1.6dvh; }   /* ตัวอักษรขนาดเดิม (ผู้ใช้ 2 ธ.ค.) */
 }
