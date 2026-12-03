@@ -9,11 +9,12 @@ import { drawCatAuto, cat2Backdrop, drawCat2Backdrop } from './cat2.js';
 /** ขนาดรูปบนการ์ด (หน่วย CSS) — สัดส่วนเดียวกับ .oc-art ใน src/style.css (200 / 248) */
 export const OC_W = 200, OC_H = 248;
 
-export function drawOutfitArt(c, s, o) {
+/** cat(c, x, feet) = วาดตัวน้องเอง (ไม่ใส่ = drawCatAuto) — แท็บน้องแมวในห้องแต่งตัวเมืองใช้ตัววาดโมจิ */
+export function drawOutfitArt(c, s, o, cat) {
   const W = OC_W, H = OC_H, feet = H * 0.885, sc = 3.35;
-  const high = o.rarity === 'high';
+  const high = o?.rarity === 'high';   // o = null → น้องตัวเปล่า (แท็บน้องแมวในห้องแต่งตัวเมือง)
   // drawCatAuto ย่อแบบใหม่ด้วย fit 0.86 — ฉากหลังต้องใช้สเกลเดียวกับตัวน้องที่วาดจริง
-  const drawn = cat2Backdrop(o.id) && drawCat2Backdrop(c, W / 2, feet, sc * 0.86, o.id);
+  const drawn = !!o && cat2Backdrop(o.id) && drawCat2Backdrop(c, W / 2, feet, sc * 0.86, o.id);
   if (!drawn) {
     const g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, high ? '#FDEBFA' : '#F5EBFF');
@@ -47,5 +48,6 @@ export function drawOutfitArt(c, s, o) {
     c.ellipse(W / 2, feet - 1, 46, 8, 0, 0, Math.PI * 2);
     c.fill();
   }
-  drawCatAuto(c, W / 2, feet, sc, { ...s, outfit: o }, 60);
+  if (cat) cat(c, W / 2, feet);
+  else drawCatAuto(c, W / 2, feet, sc, { ...s, outfit: o || null }, 60);
 }

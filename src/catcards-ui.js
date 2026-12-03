@@ -3,7 +3,7 @@
 // การ์ดส่งต่อน้อง — หาบ้านใหม่ให้ลูกแมว (Lv1-2) กับเพื่อน
 //
 // ── เรื่องของระบบ ──
-// บ้านจุน้องได้จำกัด (ห้อง 3 + กล่องหน้าประตู 1) ลูกแมวที่ยังเล็กส่งการ์ดหาบ้านใหม่กับเพื่อนได้
+// บ้านจุน้องได้จำกัด (ห้องเลี้ยง 5 ตัว · รับจากผู้เล่นอื่นวันละ 1 ตัว) ลูกแมวที่ยังเล็กส่งการ์ดหาบ้านใหม่กับเพื่อนได้
 // เพื่อนไปเยี่ยมดูน้องในบ้านเราก่อน แล้วค่อยกดรับ → เรายืนยัน (หรือตั้งส่งให้อัตโนมัติไว้)
 // → น้องย้ายไปบ้านเพื่อน เริ่มนับการเลี้ยงใหม่กับเจ้าของใหม่ · การ์ดหมดอายุใน 3 วัน
 // บ้านผู้รับเต็มอยู่ = กดรับไม่ได้
@@ -17,7 +17,7 @@
 import { drawCatFaceAuto } from './render/cat2.js';
 import {
   reloadCats, allCats, catById, canSend, cardSnapshot, setCard, handOver, receiveCat, cardReceived,
-  homeFull, levelOf, nameOf, fosterCats, SEND_MAX_LV,
+  homeFull, canAdoptToday, noteAdopt, levelOf, nameOf, SEND_MAX_LV,
 } from './cats.js';
 import { catSkin, skinById } from './skins.js';
 import { drawCatFace } from './render/entities.js';
@@ -37,7 +37,8 @@ function cardReason(reason) {
     case 'bad': return `ส่งต่อได้เฉพาะลูกแมว Lv1-${SEND_MAX_LV}`;
     case 'gone': return 'การ์ดใบนี้ถูกยกเลิกหรือตอบไปแล้ว';
     case 'expired': return 'การ์ดใบนี้หมดอายุแล้ว';
-    case 'full': return 'บ้านเต็มแล้ว รับน้องเพิ่มไม่ได้';
+    case 'full': return 'ห้องเลี้ยงเต็ม 5 ตัวแล้ว รอน้องโตจนเหลือ 4 ตัวก่อนนะ';
+    case 'daily': return 'วันนี้รับน้องจากผู้เล่นอื่นไปแล้ว 1 ตัว พรุ่งนี้รับได้อีกนะ';
     case 'schema': return 'ระบบการ์ดส่งต่อยังไม่พร้อม (ยังไม่ได้ตั้งค่าฐานข้อมูล)';
     default: return reasonText(reason);
   }
@@ -66,7 +67,6 @@ export function setupCatCardsUI(deps) {
   let list = [];              // การ์ดล่าสุดจากเซิร์ฟเวอร์
   let loaded = false;
   let reason = null;          // อ่านการ์ดไม่ได้เพราะอะไร (null = อ่านได้)
-  let friendCount = 0;        // มีเพื่อนให้ส่งต่อไหม (บ้านเต็มแล้วยังเจอกล่องได้ถ้ามี)
   let tab = 'in';
   let busy = false;
   let syncing = null;
@@ -95,7 +95,6 @@ export function setupCatCardsUI(deps) {
     reloadCats();
     const watch = allCats().map((c) => c.card?.id).filter(Boolean);
     const [r, f] = await Promise.all([api.fetchCatCards(watch), api.fetchFriends()]);
-    if (f.ok) friendCount = f.friends.length;
     if (!r.ok) {
       reason = r.reason;
       loaded = true;
@@ -359,9 +358,10 @@ export function setupCatCardsUI(deps) {
   function statusText(c) {
     const inbound = c.dir === 'in';
     switch (c.status) {
-      // บ้านเต็ม = ปุ่มรับน้องกดไม่ได้ — บอกเหตุผลตรงนี้ (มือถือไม่มี tooltip ให้อ่าน)
+      // ห้องเต็ม / วันนี้รับไปแล้ว = ปุ่มรับน้องกดไม่ได้ — บอกเหตุผลตรงนี้ (มือถือไม่มี tooltip ให้อ่าน)
       case 'open': return inbound
-        ? (homeFull() ? 'บ้านเต็มอยู่ ทำที่ว่างก่อนถึงจะรับน้องได้' : 'อยากหาบ้านใหม่ให้น้อง')
+        ? (homeFull() ? 'ห้องเลี้ยงเต็ม 5 ตัว รอน้องโตจนเหลือ 4 ตัวก่อนถึงจะรับได้'
+          : !canAdoptToday() ? 'วันนี้รับน้องไปแล้ว 1 ตัว พรุ่งนี้รับได้อีก' : 'อยากหาบ้านใหม่ให้น้อง')
         : 'รอเพื่อนตอบ';
       case 'accepted': return inbound
         ? `รอ ${c.from_name || 'เพื่อน'} ยืนยันส่งน้อง`
@@ -380,7 +380,7 @@ export function setupCatCardsUI(deps) {
   function actionsFor(c) {
     if (c.dir === 'in') {
       if (c.status === 'open') {
-        const full = homeFull();
+        const full = homeFull() || !canAdoptToday();
         return [
           { text: 'รับน้อง', kind: 'yes', disabled: full, run: () => respond(c, true) },
           { text: 'ไปดูน้อง', kind: 'soft', run: () => visitSender(c) },
@@ -413,9 +413,15 @@ export function setupCatCardsUI(deps) {
   }
 
   function respond(c, accept) {
-    if (accept && homeFull()) { say(cardReason('full'), true); return; }
+    // กติกา (ผู้ใช้ 3 ธ.ค. 2026): ห้องเต็ม 5 ตัวรับไม่ได้ · รับจากผู้เล่นอื่นได้วันละ 1 ตัว (นับตอนกดรับ)
+    if (accept) {
+      reloadCats();
+      if (homeFull()) { say(cardReason('full'), true); return; }
+      if (!canAdoptToday()) { say(cardReason('daily'), true); return; }
+    }
     act(() => api.respondCatCard(c.id, accept), (r) => {
       const name = c.cat?.name || 'น้อง';
+      if (accept && r.result !== 'declined') noteAdopt();
       if (r.result === 'declined') say(`ไม่ได้รับ${name}`);
       else if (r.result === 'done') { sfx.cheer?.(); say(`${name}กำลังมาที่บ้านเราแล้ว!`); }
       else { sfx.potion?.(); say(`รับ${name}แล้ว รอ ${c.from_name || 'เพื่อน'} ยืนยันนะ`); }
@@ -486,7 +492,6 @@ export function setupCatCardsUI(deps) {
     paintFriends(null);
     const r = await api.fetchFriends();
     if (sendCatId !== catId) return;
-    if (r.ok) friendCount = r.friends.length;
     paintFriends(r);
   }
 
@@ -577,8 +582,6 @@ export function setupCatCardsUI(deps) {
     // บ้านเราเปลี่ยน (ออกจากห้อง / พบน้องใหม่) — อัปเดตโปรไฟล์ให้เพื่อนที่มาเยี่ยมเห็นตรง
     // publishProfile ส่งเฉพาะตอนเนื้อหาเปลี่ยนจริง เรียกบ่อยได้
     publish: () => publishHome(),
-    canRehome: () => friendCount > 0,
-    hasFoster: () => fosterCats().length > 0,
   };
   if (import.meta.env.DEV) {
     window.__cards = { ui, room: catRoomUI, setApi: (a) => { api = { ...api, ...a }; }, get list() { return list; } };

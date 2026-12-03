@@ -1,5 +1,6 @@
 // src/main.js
 import './style.css';
+import { RANKS, TRAITS, CARE_GROUPS, traitEffect } from './rank.js';
 import './event-banner.css';
 import { VIEW, SCORING, BODY } from './config.js';
 import { Game, STATE, LOVE_BTN, CAT_TAP, HOME_BOX, HOME_BOX_SPOTS } from './game.js';
@@ -9,7 +10,7 @@ import { startMusic, stopMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, 
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
 import {
   allCats, breedOf, BREEDS, levelOf, nameOf, sizeOf, catById,
-  homePublic,
+  homePublic, bossBlocked, reloadCats, ROOM_SLOTS,
 } from './cats.js';
 import {
   CUSTOM_ID, REGIONS, SWATCHES, BLANK, palette, paint, setPalette,
@@ -59,10 +60,10 @@ import {
   sendLoginCode, verifyLoginCode, sendLinkCode, verifyLinkCode, signOut,
   fetchMyFriendCode, fetchProfileByCode, claimName, nameAvailable,
   friendStatus, sendFriendRequest, respondFriendRequest, cancelFriendRequest, removeFriend,
-  fetchFriends, fetchFriendRequests, countFriendRequests, searchPlayers, fetchGachaPromos, fetchOutfitCards, fetchEventArts, fetchEventBanners, fetchEventPages,
+  fetchFriends, fetchFriendRequests, countFriendRequests, searchPlayers, fetchGachaPromos, fetchEventArts, fetchEventBanners, fetchEventPages,
 } from './net/cloud.js';
 import { cropRect, cropStyle } from './crop.js';
-import { OC_W, OC_H, drawOutfitArt } from './render/outfit-art.js';
+import { paintOutfitArt, syncOutfitCards } from './outfit-cards.js';
 import { syncNews, newsUnread, markNewsSeen, renderNews } from './news.js';
 import { setupReport } from './report.js';
 import { drawCatPose, drawCatFace, drawObstacles } from './render/entities.js';
@@ -3237,8 +3238,9 @@ function showPaintCat() { return false; }
 function catEntries() {
   const out = [
     { id: 'orange', kind: 'main', skin: skinById('orange') },
-    { id: CUSTOM_ID, kind: 'paint', skin: skinById(CUSTOM_ID) },
   ];
+  // น้องระบายสีเอาออกจากคลังน้องทุกจุด (ผู้ใช้ 4 ธ.ค. 2026 — ห้องแต่งตัวในเมืองก็เอาออกด้วย) · เปิดคืน = showPaintCat()
+  if (showPaintCat()) out.push({ id: CUSTOM_ID, kind: 'paint', skin: skinById(CUSTOM_ID) });
   const cats = allCats().sort((a, b) => (a.foundAt || 0) - (b.foundAt || 0));
   for (const c of cats) {
     const grown = c.state === 'grown';
@@ -3283,9 +3285,7 @@ function catEntryHint(x) {
   const sex = x.cat ? (x.cat.sex === 'f' ? '♀ ตัวเมีย' : '♂ ตัวผู้') : '';
   if (x.kind === 'grown') return sex + ' · ' + x.skin.breedName + ' · โตเต็มวัยแล้ว ลงวิ่งได้';
   if (x.kind === 'raising') {
-    const where = x.cat.state === 'foster' ? 'รอบ้านใหม่ — ส่งการ์ดหาบ้านให้น้องได้ที่บ้านน้อง'
-      : x.cat.state === 'wait' ? 'รออยู่ในกล่องหน้าประตูบ้าน' : 'กำลังเลี้ยงอยู่ที่บ้านน้อง';
-    return sex + ' · ' + x.skin.breedName + ' · ' + where;
+    return sex + ' · ' + x.skin.breedName + ' · กำลังเลี้ยงอยู่ที่บ้านน้อง';
   }
   return 'สายพันธุ์ที่ยังไม่เคยพบ — อาจเจอในกล่องระหว่างวิ่ง';
 }
@@ -3357,7 +3357,7 @@ function buildSkinStashGrid() {
 }
 
 /**
- * กริดหมวดลูกแมว (ผู้ใช้ 30 พ.ย. 2026) — น้องที่ยังไม่โต: กำลังเลี้ยงที่บ้าน · รอในกล่องหน้าประตู · รอบ้านใหม่
+ * กริดหมวดลูกแมว (ผู้ใช้ 30 พ.ย. 2026) — น้องที่ยังไม่โต (กำลังเลี้ยงที่บ้าน)
  *   การ์ดแบบเดียวกับหน้าน้องแมว (ตัวเล็กตามวัย) · แตะ = หน้ารายละเอียดน้อง (openCatDetail)
  *   ลูกแมวลายเส้นเก่าก็โชว์ที่นี่ (หน้าน้องแมวยังซ่อนตัวลายเส้นเก่า) · ยังไม่มีลูกแมว = ข้อความบอกทางไปหาน้อง
  */
@@ -3481,116 +3481,7 @@ function confirmBox(opts) {
   });
 }
 
-/**
- * รูปบนการ์ดชุด — ตอนนี้ใช้ตัววาดจากหน้าทดสอบ (cat-lab) ไปก่อน ผู้ใช้จะทำรูปจริงมาแปะทีหลัง
- *
- * ชุดที่มีฉากหลังประจำสกิน (sweet / princess) ใช้ฉากนั้นเลยแบบในหน้าทดสอบ
- * ชุดอื่นเป็นห้องลาเวนเดอร์ + พื้นไม้อ่อน (ระดับ S เป็นชมพูอมม่วงมีประกาย)
- *
- * เก็บรูปที่วาดแล้วไว้ (ตัวแมว × ชุด × ความละเอียด) — กริดถูกสร้างใหม่บ่อย (กลับจากหน้ารายละเอียด
- * กดเรียง/กรอง) วาดน้อง 18 ตัวใหม่ทุกรอบเปลืองเครื่องโดยไม่ได้อะไร
- */
-const ocCache = new Map();
-
-// ── รูปการ์ดที่แอดมินอัปโหลดเอง (หลังบ้าน แท็บ "รูปการ์ดชุด" · supabase/outfit-cards.sql — ผู้ใช้ขอ 18 ต.ค.) ──
-// สกินละหนึ่งรูป ครอบตัดตามที่จัดไว้ (src/crop.js) · ไม่มีรูป / อ่านไม่ได้ = ภาพเดิมที่วาดเอง
-// จำรายการล่าสุดไว้ในเครื่อง เปิดหน้าครั้งหน้าขึ้นทันที · ระหว่างโหลดรูปโชว์ภาพเดิมไปก่อน แล้ววาดทับเมื่อรูปมา
-const OCARD_KEY = 'cookie-runner:outfit-cards';
-let ocCustom = (() => {
-  try { const c = JSON.parse(localStorage.getItem(OCARD_KEY) || 'null'); return c && typeof c === 'object' ? c : {}; } catch { return {}; }
-})();
-let ocSyncAt = 0;
-const ocImgs = new Map();
-/**
- * รูปการ์ดจากลิงก์ (โหลดครั้งเดียว) — โหลดเสร็จ/พลาดแล้ววาดการ์ดที่ยังรออยู่บนจอใหม่
- * คืนตัว Image เสมอ (ดูสถานะเอง: พร้อม = complete + naturalWidth · พลาด = failed)
- * ── รูปเก่าโผล่ (ผู้ใช้ 5 พ.ย. 2026: "เข้าเกมไปบางทีขึ้นรูปน้องยืนนิ่ง ๆ แบบเก่า") ──
- * เดิมระหว่างรอรูป วาดภาพน้องยืนแบบเก่าแทนไปก่อน และถ้าโหลดพลาดก็ค้างแบบเก่า
- * → ระหว่างรอ = กรอบโหลดน่ารัก (.oc-art.loading) · พลาด = ลองใหม่อีกครั้งก่อนค่อยยอมใช้ภาพวาด
- */
-function ocUrlImg(url) {
-  let im = ocImgs.get(url);
-  if (!im) {
-    im = new Image();
-    im.decoding = 'async';
-    im.onload = () => repaintOutfitCards();
-    im.onerror = () => {
-      if (!im.retried) {
-        im.retried = true;
-        setTimeout(() => { im.src = url + (url.includes('?') ? '&' : '?') + 'r=' + Date.now(); }, 1500);
-        return;
-      }
-      im.failed = true;
-      repaintOutfitCards();
-    };
-    im.src = url;
-    ocImgs.set(url, im);
-  }
-  return im;
-}
-/** โหลดรูปการ์ดชุดทุกใบรอไว้ล่วงหน้า (ตอนเปิดเกม/ได้รายการใหม่) — เปิดหน้าชุดแมวแล้วรูปพร้อมเลย */
-function preloadOutfitCards() {
-  for (const c of Object.values(ocCustom)) if (c?.image) ocUrlImg(c.image);
-}
-/** วาดรูปการ์ดทุกใบที่อยู่บนจอใหม่ (ไม่สร้างกริดใหม่ — ตำแหน่งเลื่อนไม่หาย) */
-function repaintOutfitCards() {
-  for (const cv of document.querySelectorAll('.oc-card canvas, .got-oc canvas')) if (cv.__oc) paintOutfitArt(cv, ...cv.__oc);
-}
-preloadOutfitCards();
-setTimeout(() => { syncOutfitCards(); }, 4000);
-async function syncOutfitCards() {
-  if (Date.now() - ocSyncAt < 60_000) return;
-  ocSyncAt = Date.now();
-  const got = await fetchOutfitCards();
-  if (!got || JSON.stringify(got) === JSON.stringify(ocCustom)) return;
-  ocCustom = got;
-  try { localStorage.setItem(OCARD_KEY, JSON.stringify(got)); } catch {}
-  preloadOutfitCards();
-  repaintOutfitCards();
-}
-function paintOutfitArt(canvas, s, o) {
-  canvas.__oc = [s, o];   // วาดใหม่ได้เมื่อรูปของแอดมินโหลดเสร็จ/เปลี่ยน (repaintOutfitCards)
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cus = ocCustom[o.id];
-  const im = cus ? ocUrlImg(cus.image) : null;
-  const pic = im && im.complete && im.naturalWidth ? im : null;
-  // มีรูปจากหลังบ้านแต่ยังโหลดไม่เสร็จ = กรอบโหลดน่ารัก (ไม่วาดภาพเก่าแทน) — โหลดเสร็จ repaintOutfitCards วาดทับเอง
-  const box = canvas.parentElement;
-  const waiting = Boolean(im && !pic && !im.failed);
-  box?.classList.toggle('loading', waiting);
-  if (waiting) {
-    canvas.width = OC_W * dpr;
-    canvas.height = OC_H * dpr;
-    const c = canvas.getContext('2d');
-    const g = c.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, '#FBEAFF');
-    g.addColorStop(1, '#EBD6FA');
-    c.fillStyle = g;
-    c.fillRect(0, 0, canvas.width, canvas.height);
-    return;
-  }
-  const key = pic ? `img|${o.id}|${cus.image}|${JSON.stringify(cus.crop)}|${dpr}` : s.id + '|' + o.id + '|' + dpr;
-  let img = ocCache.get(key);
-  if (!img) {
-    if (ocCache.size > 60) ocCache.clear();
-    img = document.createElement('canvas');
-    img.width = OC_W * dpr;
-    img.height = OC_H * dpr;
-    const c = img.getContext('2d');
-    if (pic) {
-      // รูปของแอดมิน: ปูเต็มกรอบการ์ดตามค่าครอบตัด (สูตรเดียวกับตัวอย่างในหลังบ้าน)
-      const r = cropRect(pic.naturalWidth, pic.naturalHeight, img.width, img.height, cus.crop);
-      c.drawImage(pic, r.x, r.y, r.w, r.h);
-    } else {
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawOutfitArt(c, s, o);
-    }
-    ocCache.set(key, img);
-  }
-  canvas.width = img.width;
-  canvas.height = img.height;
-  canvas.getContext('2d').drawImage(img, 0, 0);
-}
+// รูปบนการ์ดชุด (รูปจากหลังบ้าน + ภาพวาดเดิม) ย้ายไป src/outfit-cards.js — ห้องแต่งตัวในเมืองใช้ร่วมกัน
 /**
  * เรียง "หายาก" ในหมวดชุดแมว (ผู้ใช้ 7 พ.ย. 2026) — ระดับ S ตามลำดับที่ผู้ใช้กำหนด แล้วตามด้วยที่เหลือตามเดิม
  * หนุ่มไทยโจงกระเบน (ซ้าย) + สไบไทย (ขวา) ต้องติดกันในแถวเดียวกันเสมอ รูปน้องจะหันหน้าเข้าหากัน
@@ -6918,26 +6809,20 @@ const TRAIT_MOCK = [
     vals: ['2%', '3%', '5%', '6%', '8%', '10%'],
     quote: 'ได้รับพรมาจากการเล่นของเล่นกับน้องบ่อยช่วงเวลาที่ผ่านมา น้องมีความสุขจึงได้รับจากน้อง คือ พรขาไวนั่นเอง❤️' },
 ];
-const RANKS = ['C', 'B', 'A', 'S', 'SS', 'SS+'];
-/**
- * พรติดตัวทั้งหมด (GAME_PLAN.md ข้อ 13 · ร่าง 10 แบบ) — ตารางช่วงค่าพรในหน้า "พรติดตัวของฉัน"
- *   ช่วง C → SS+ มาจาก GAME_PLAN · ค่าแรงค์กลาง ๆ เกลี่ยด้วยสัดส่วนเดียวกับขาไว (2·3·5·6·8·10) — ตัวเลขร่าง ปรับตอนทำระบบจริง
- *   rare = พรหายาก (เพิ่มคะแนน/ทอง) · icon = ภาพไอคอนพร (ตอนนี้มีภาพเดียว ใช้ร่วมกันทุกพร)
- */
-const TRAITS = [
-  { name: 'ขาไว', fx: 'วิ่งเร็วขึ้น', vals: ['2%', '3%', '5%', '6%', '8%', '10%'] },
-  { name: 'ท้องไว', fx: 'เกจพุงอิ่มเต็มเร็วขึ้น', vals: ['5%', '8%', '13%', '15%', '20%', '25%'] },
-  { name: 'นักชิม', fx: 'คะแนนของกินเพิ่มขึ้น', vals: ['3%', '5%', '9%', '12%', '16%', '20%'], rare: true },
-  { name: 'คอมโบเหนียว', fx: 'พลาดแล้วคอมโบไม่หลุด (ครั้งต่อรอบ)', vals: ['1', '1', '2', '2', '3', '3'] },
-  { name: 'ใจแกร่ง', fx: 'หลังชนอมตะนานขึ้น (วินาที)', vals: ['0.3', '0.5', '0.8', '0.9', '1.2', '1.5'] },
-  { name: 'ตาไวปลาทอง', fx: 'ปลาทองโผล่บ่อยขึ้น', vals: ['5%', '8%', '13%', '15%', '20%', '25%'] },
-  { name: 'นักล่าเลเซอร์', fx: 'จุดเลเซอร์อยู่นานขึ้น (วินาที)', vals: ['0.3', '0.5', '0.8', '0.9', '1.2', '1.5'] },
-  { name: 'ร่มคู่ใจ', fx: 'เหตุการณ์ร้ายเบาลง', vals: ['10%', '15%', '25%', '30%', '40%', '50%'] },
-  { name: 'อุ้งเท้าทอง', fx: 'ทองต่อรอบเพิ่มขึ้น', vals: ['3%', '5%', '8%', '9%', '12%', '15%'], rare: true },
-  { name: 'ไฟแรง', fx: 'ปุ่มสกิลออกฤทธิ์นานขึ้น', vals: ['5%', '8%', '14%', '18%', '24%', '30%'] },
-];
+// RANKS / TRAITS (ตารางพรติดตัว 10 แบบ) ย้ายไป src/rank.js (4 ธ.ค. 2026) — ใช้ชุดเดียวกับพิธีสรุปแรงค์
 function catTraitOf(cat) {
   if (!cat || cat.state !== 'grown') return null;   // พรติดตัวได้ตอนโตเต็มวัย + สรุปแรงค์แล้วเท่านั้น
+  // พรจริง (cats.js sealRank ตอนโต · 4 ธ.ค. 2026) → รูปเดียวกับข้อมูลสมมุติเดิม (หน้าน้อง/ป๊อปอัปพร/หน้าพรติดตัวของฉันอ่านช่องเหล่านี้)
+  if (cat.trait && cat.rank) {
+    const T = TRAITS.find((x) => x.name === cat.trait.name);
+    const g = CARE_GROUPS[cat.trait.from];
+    if (T) return {
+      player: pfMyCode || '-', breed: cat.breed, rank: cat.rank, name: T.name,
+      effect: traitEffect({ ...cat.trait, fx: T.fx }), range: 'C ' + T.vals[0] + ' → SS+ ' + T.vals[T.vals.length - 1],
+      from: g?.label || '', vals: T.vals,
+      quote: 'ได้รับพรมาจากการ' + (g?.label || 'ดูแลน้อง') + 'ช่วงเวลาที่ผ่านมา น้องมีความสุขจึงมอบพร' + T.name + 'ให้❤️',
+    };
+  }
   const code = pfMyCode || (import.meta.env.DEV ? loadPref('trait-demo-code', '') : '');   // หน้าทดสอบในเครื่อง: ตั้งไอดีจำลองได้
   return TRAIT_MOCK.find((m) => m.player === code && m.breed === cat.breed) || null;
 }
@@ -8504,6 +8389,9 @@ document.getElementById('modeBoss').addEventListener('click', () => { unlockAudi
 document.getElementById('wkClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); closeWeekly(); });
 document.getElementById('wkGo').addEventListener('click', () => {
   unlockAudio(); sfx.fish();
+  // ห้องเลี้ยงเต็ม 5 ตัว (ยังไม่สรุปแรงค์) = ไปช่วยน้องจากบอสไม่ได้ จนกว่าน้องจะโตเหลือ 4 ตัว — กันดองน้อง (ผู้ใช้ 3 ธ.ค. 2026)
+  reloadCats();
+  if (bossBlocked()) { setMsg(document.getElementById('wkMsg'), `ห้องเลี้ยงน้องเต็ม ${ROOM_SLOTS} ตัวแล้ว · ยังไปช่วยน้องจากบอสไม่ได้\nรอน้องโตจนสรุปแรงค์ให้เหลือ ${ROOM_SLOTS - 1} ตัวก่อนนะ`); return; }
   // หน้าเตรียมพร้อม (เลือก/แต่งน้องก่อนวิ่ง) ยังไม่ได้ออกแบบ + ยังไม่มีโหมดบอสในเกม
   if (!WEEKLY.ready) { setMsg(document.getElementById('wkMsg'), 'หน้าเตรียมพร้อมกำลังจะมา — เร็ว ๆ นี้!'); return; }
 });

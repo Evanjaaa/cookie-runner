@@ -19,8 +19,9 @@
   <!-- แถบบน (ผู้ใช้ 15 พ.ย. 2026 ส่งแบบ UI ใหม่): ประตูออก (ซ้าย) · โหมด · [ทอง กระเป๋า — เฉพาะในเมือง] ไม้แขวนเสื้อ แผนที่ กล้อง หัวแมว(สมาชิก) ตั้งค่า (ขวา)
        ไอคอนวุ้นใสลาเวนเดอร์ (hud-icons.js · data-ico) — เทมเพลตเดียวกับไอคอนแถบบนหน้าแรก สีต่างกัน -->
   <div class="topbar">
-    <a class="backbtn hud-door" href="./index.html?from=town" aria-label="ออกกลับหน้าแรก"><span class="hico" data-ico="door"></span></a>
-    <span class="mode" id="modeTag">กำลังเชื่อมต่อ…</span>
+    <a class="backbtn hud-door" id="btnBack" href="./index.html?from=town" aria-label="กลับไปยังหน้าแรก"><span class="hico" data-ico="door"></span></a>
+    <!-- ข้างประตู = บอกว่ากดประตูแล้วกลับไปไหน (ผู้ใช้ 3 ธ.ค. 2026): ที่ที่เพิ่งมาล่าสุด · มาจากหน้าเกมตรง ๆ = หน้าแรก -->
+    <a class="backlab" id="backLab" href="./index.html?from=town" tabindex="-1" aria-hidden="true">กลับไปยังหน้าแรก</a>
     <!-- ปุ่มแต่ละที่ (ผู้ใช้ 15 พ.ย. 2026 · CSS ตาม body[data-w]): เมือง = กระเป๋า เพชร/ทอง ไม้แขวน แผนที่ กล้อง ตั้งค่า
          บ้าน/ห้องแมว = เพชร/ทอง ไม้แขวน แผนที่ กล้อง ตั้งค่า · ปราสาท = ไม้แขวน แผนที่ กล้อง หัวแมว ตั้งค่า (ไม่มีเงิน) -->
     <div class="twallet" id="twallet">
@@ -31,6 +32,8 @@
     <button type="button" class="hudico" id="btnWard" aria-label="ห้องแต่งตัว เปลี่ยนตัวละครและชุด"><span class="hico" data-ico="hanger"></span></button>
     <button type="button" class="hudico" id="btnMap" aria-label="แผนที่ปราสาท"><span class="hico" data-ico="map"></span></button>
     <button type="button" class="hudico" id="btnCam" aria-label="ถ่ายรูปตรงนี้"><span class="hico" data-ico="camera"></span></button>
+      <!-- ตา (ห้องน้องเหมียวเท่านั้น · ผู้ใช้ 3 ธ.ค. 2026): ซ่อน/โชว์ปุ่มบนจอทั้งหมด แบบหน้าเลือกตัว/ชุด -->
+      <button type="button" class="hudico" id="btnEye" aria-label="ซ่อนปุ่มบนจอ" aria-pressed="false"><span class="hico" data-ico="eye"></span></button>
     <button type="button" class="hudico" id="btnMembers" aria-label="รายชื่อสมาชิกในปราสาท"><span class="hico" data-ico="cat"></span><span class="mem-badge hidden" id="memNum"></span></button>
     <button type="button" class="hudico" id="btnSet" aria-label="ตั้งค่า"><span class="hico" data-ico="gear"></span></button>
   </div>
@@ -128,7 +131,27 @@
   <!-- ปุ่มซ่อน/แสดงแถบสอนปุ่ม (คอมเท่านั้น · แยกจากแถบ อยู่มุมขวาล่าง · กด H ก็ได้) -->
   <button type="button" class="khtoggle" id="khToggle" aria-pressed="false"><kbd>H</kbd><span id="khToggleText">ซ่อนปุ่มสอน</span></button>
 
+  <!-- ห้องน้องเหมียว ซ้ายบน (ผู้ใช้ 3 ธ.ค. 2026 ส่งแบบ "ห้องลูกเเมวเพิ่มปุ่มหน้าต่างๆมา"): สมุดน้องที่เคยเลี้ยง (ปุ่มใหญ่) + ใต้สมุด = ร้านค้าออนไลน์ · กระเป๋าของห้อง
+       ตอนนี้ทำแค่ปุ่ม — หน้าข้างในทำทีหลัง -->
+  <div class="nurse-ui" id="nurseUi">
+    <button type="button" class="nb-book" id="btnAlbum" aria-label="สมุดน้องที่เคยเลี้ยง"><span class="hico" data-ico="album"></span></button>
+    <div class="nb-row">
+      <button type="button" class="hudico" id="btnShopOnline" aria-label="ร้านค้าออนไลน์"><span class="hico" data-ico="basket"></span></button>
+      <button type="button" class="hudico" id="btnRoomBag" aria-label="กระเป๋าของห้อง"><span class="hico" data-ico="roombag"></span></button>
+    </div>
+    <!-- น้องโตแล้วรอฉลอง (พิธีสรุปแรงค์ · ผู้ใช้ 4 ธ.ค. 2026): ไม่เด้งกลางคัน ผู้เล่นแตะเปิดพิธีเองตอนพร้อม — main.js parcelTick / rank-party.js -->
+    <button type="button" class="nb-party" id="btnParty" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.1 6.7 19l1.1-6-4.4-4.1 6-.8Z" fill="#FFE27A" stroke="#E0A000" stroke-width="1.2" stroke-linejoin="round"/></svg><span>น้องรอฉลองอยู่!</span></button>
+    <!-- หลอดส่งของ (ผู้ใช้ 4 ธ.ค. 2026): วงเหลือง = นับถอยหลัง · รถวิ่งไปหาปราสาท · ของถึงแล้วจางหาย — main.js parcelTick -->
+    <div class="nb-ship" id="nbShip" role="status" aria-live="off">
+      <span class="tm"><b id="nbShipT"></b></span>
+      <span class="road"><i class="fill"></i><span class="truck" id="nbTruck"></span></span>
+      <span class="home" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M3 9.4h6v16H3Z" fill="#D9C4FF"/><path d="M19 9.4h6v16h-6Z" fill="#D9C4FF"/><path d="M7.4 13.4h13.2v12H7.4Z" fill="#EFE3FF"/><path d="M1.8 10 6 2.6l4.2 7.4Z" fill="#FF8FC0"/><path d="M17.8 10 22 2.6l4.2 7.4Z" fill="#FF8FC0"/><path d="M6.6 14 14 6.4l7.4 7.6Z" fill="#FFB3D2"/><path d="M14 6.6V1.8" stroke="#9B6BD6" stroke-width="1.1" stroke-linecap="round"/><path d="M14.2 1.8h3.4l-1 1.3 1 1.3h-3.4Z" fill="#FFD25E"/><path d="M11.4 25.4v-4.2a2.6 2.6 0 0 1 5.2 0v4.2Z" fill="#9B6BD6"/><circle cx="6" cy="14" r="1.2" fill="#9B6BD6"/><circle cx="22" cy="14" r="1.2" fill="#9B6BD6"/><path d="M2 25.4h24" stroke="#B48BE8" stroke-width="1.4" stroke-linecap="round"/><path d="M4 11.4h1.6M20 11.4h1.6" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".8"/></svg></span>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- ป้ายโหมด (เชื่อมเซิร์ฟเวอร์ / โหมดทดลอง) — โชว์กลางจอ 2–3 วิ ตอนเข้าแต่ละที่แล้วหาย (ผู้ใช้ 3 ธ.ค. 2026 · ไว้ช่วงเทส เกมเสร็จเอาออก) -->
+  <div class="mode" id="modeTag" role="status">กำลังเชื่อมต่อ…</div>
 
   <!-- ล่องเรือ: เลือกจุดแวะ (แตะเรียงตามลำดับ) — main.js หัวข้อล่องเรือ -->
   <div class="ov hidden" id="routeOv">

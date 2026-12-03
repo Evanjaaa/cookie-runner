@@ -19,7 +19,7 @@ import {
   shaded, drawFloorSegs, chandelier, drawPlantArt, label,
 } from './castle-hall.js';
 import { sky, windowSky, windowTwinkles } from './castle-sky.js';
-import { roomCats, fillRoom } from '../cats.js';
+import { roomCats } from '../cats.js';
 import { foam } from '../render/chibi-acts.js';
 
 // ── สี (จากภาพแบบ) ──────────────────────────────────────────────
@@ -1013,7 +1013,7 @@ export const NURSE_STAGE = (() => {
   if (q === 'starter') return 1;
   if (q === 'full') return 2;
   if (new URLSearchParams(location.search).get('kits')) return 2;   // น้องตัวอย่าง (home-cats.js) = ห้องของครบ
-  try { fillRoom(); return roomCats().length ? 2 : 0; } catch { return 0; }   // น้องที่รออยู่ย้ายเข้าห้องก่อน (home-cats.js ก็เรียก)
+  try { return roomCats().length ? 2 : 0; } catch { return 0; }
 })();
 const has = (tier) => NURSE_STAGE >= tier;
 
@@ -1042,7 +1042,6 @@ export const NURSE_SPOTS = {
 
 export const NURSE_PLACES = [
   { id: 'nDoor', kind: 'door', to: 'home', act: 'กลับห้องนอน', name: 'ประตูกลับห้องนอน', x: N.door - 50, w: 100, h: 214 },
-  { id: 'nBox', kind: 'box', name: 'กล่องต้อนรับ', x: N.box - 30, w: 60, h: 44 },
   ...(NURSE_STAGE === 0 ? [{ id: 'nSign', kind: 'soon', act: 'อ่านป้าย', name: 'ป้ายห้องว่าง', x: N.sign - 40, w: 80, h: 110, msg: 'ยังไม่มีน้องมาอยู่เลย · ไปเปิดตู้กาช่าหรือรับเลี้ยงน้องที่หน้าแรกของเกมได้นะ แล้วห้องนี้จะมีของใช้ให้น้อง' }] : []),
   ...(has(1) ? [{ id: 'nFood', kind: 'feed', act: 'ให้อาหาร', name: 'มุมให้อาหาร', x: N.cab - 70, w: 280, h: 100 }] : []),   // เปิดหน้าเทอาหาร (town/feed.js)
   ...(has(2) ? [
@@ -1920,7 +1919,7 @@ export function drawNurseWorld(c, camX, vw, t) {
     sunShaft(c, x, W, t);
   }
   if (has(1) && vis(N.cab - 90, N.cab + 90)) shaded(c, 'nurse:cab2', N.cab - 76, GY - 268, 152, 276, cabinetArt);
-  if (vis(N.box - 50, N.box + 50)) shaded(c, 'nurse:box3', N.box - 52, GY - 66, 104, 74, (g) => { boxArt(g, N.box); boxArt(g, N.box, 60, 40, true); });
+  // กล่องต้อนรับ (มุดเล่น) เอาออกแล้ว — ตรง N.box เป็นที่วางกล่องพัสดุจากร้านออนไลน์แทน (ผู้ใช้ 3 ธ.ค. 2026 · delivery.js PARCEL_X)
   if (NURSE_STAGE === 0 && vis(N.sign - 60, N.sign + 60)) {
     shaded(c, 'nurse:sign', N.sign - 70, GY - 130, 140, 138, signArt);
     label(c, N.sign, GY - 93, 'ยังไม่มีน้อง', 'rgba(255,255,255,0)', LV[4], 11);
@@ -1950,8 +1949,4 @@ export function drawNurseWorld(c, camX, vw, t) {
   for (const [x, k] of [[N.plant1, 0], [N.plant2, 1]]) if ((has(2) || k === 0) && vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); shaded(c, 'hall:plant3:' + k, -40, -130, 80, 132, (g) => drawPlantArt(g, k)); c.restore(); }
   if (vis(N.scon - 40, N.scon + 40)) glow(c, N.scon + 12, 156, 38, 0.4, t, 3);
   for (const [i, x] of [400, 1780].entries()) if (vis(x - 30, x + 30)) { shaded(c, 'home:lant', x - 16, BEAM_B - 2, 32, 132, (g) => hangLanternArt(g, x, 72)); glow(c, x, BEAM_B + 100, 46, 0.4, t, i + 5); }
-}
-/** ผนังหน้ากล่องทับน้องที่มุดกล่องต้อนรับอยู่ */
-export function drawNurseFront(c, camX, vw, t, inBox) {
-  if (inBox) shaded(c, 'nurse:boxfront3', N.box - 34, GY - 44, 68, 48, (g) => boxArt(g, N.box, 60, 40, true));
 }

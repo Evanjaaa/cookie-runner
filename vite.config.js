@@ -39,6 +39,8 @@ export default defineConfig({
         editor: resolve(__dirname, 'editor.html'),
         // เมืองแมวเหมียว — หน้าทดลองแยก ยังไม่มีลิงก์จากเกม (GAME_PLAN.md ข้อ 11)
         town: resolve(__dirname, 'town.html'),
+        // พิธีฉลองน้องโต / สรุปแรงค์ — หน้าทดสอบแยก (ผู้ใช้ขอลิงก์ไว้เทส 4 ธ.ค. 2026)
+        rankLab: resolve(__dirname, 'rank-lab.html'),
       },
     },
   },

@@ -29,8 +29,9 @@
 // ตำแหน่งที่นอน/ชาม/ม้านั่ง มาจาก home.js (NURSE_SPOTS) — ชุดของแต่ละแบบห้อง (โล่ง/เริ่มต้น/ครบ)
 // ─────────────────────────────────────────────────────────────
 import { GY } from './layout.js';
-import { drawChibi, chibiLookFor, CHIBI_INK } from '../render/chibi.js';
-import { roomCats, levelOf, sizeOf, nameOf, needNow, bowlCats, dishOf, eatDish, catById, fillRoom, care, petCat } from '../cats.js';
+import { drawChibi, chibiLookFor, kitLookOf, CHIBI_INK } from '../render/chibi.js';
+import { roomCats, levelOf, sizeOf, nameOf, needNow, bowlCats, dishOf, eatDish, catById, care, petCat, careInfo, dayChecklist } from '../cats.js';
+import { IC } from './care-icons.js';
 import { foamHead, foam, bubble, puff, sparkle, chibiRunPose, drawChibiAct, jumpSquash } from '../render/chibi-acts.js';
 import { NURSE_SPOTS, BOWL_TOP, drawNurseBowl, bedCave, litterDoor, drawNurseWater } from './home.js';
 import { label } from './castle-hall.js';
@@ -38,7 +39,6 @@ import { heart } from './world.js';
 
 const TAU = Math.PI * 2;
 /** สีขนเก่าในกล่อง → สีน้องจิบิที่ลงไว้แล้ว */
-const BREED_LOOK = { tabby: 'salid', midnight: 'konja', grey: 'korat', snow: 'manee' };
 const KID_K = 0.11;            // เท่าน้องจิบิในเกม (cat2.js drawChibiAs2): หน่วยชีท → ×SC
 const STRIDE = 30;             // หน่วยชีทต่อหนึ่งจังหวะเดิน (ท่าเดิน 4 จังหวะ)
 const BEAT = 12;               // เฟรมต่อจังหวะ — ก้าวถี่แบบลูกแมวขาสั้น
@@ -63,7 +63,7 @@ const laneY = (k) => {
 };
 const clampX = (x) => Math.max(NURSE_SPOTS.roam[0], Math.min(NURSE_SPOTS.roam[1], x));
 /** หน้าตาน้องจิบิตามสายพันธุ์ (หน้าเทอาหารใช้วาดรูปน้องบนชาม) */
-export const kitLook = (c) => chibiLookFor(BREED_LOOK[c.breed] || c.breed);
+export const kitLook = kitLookOf;   // สีขนเก่า → สีจิบิ อยู่ที่ render/chibi.js (BREED_LOOK)
 /** อาหารในชามของน้องตัวนี้ (ตัวอย่าง ?kits เก็บในตัวเอง ไม่บันทึก) */
 export const kitDish = (k) => (k.cat.demoLv ? (k.dish && !k.dish.eaten ? k.dish : null) : dishOf(catById(k.cat.id)));
 const bowlSpot = (k) => (k.bowl != null ? NURSE_SPOTS.bowls[k.bowl] || null : null);
@@ -73,7 +73,7 @@ const EAT_DX = -17;
 /** สร้างน้องในห้อง · SC = ขนาดตัวผู้เล่นในเมือง */
 export function createKittens(SC) {
   let list = [];
-  try { fillRoom(); list = roomCats(); } catch { list = []; }   // น้องที่รออยู่ย้ายเข้าห้องจนเต็ม 5 ช่องก่อน
+  try { list = roomCats(); } catch { list = []; }
   const q = new URLSearchParams(location.search).get('kits');
   if (!list.length && q) {
     list = DEMO.slice(0, Math.max(1, Math.min(5, +q || 5))).map(([breed, lv, name], i) => ({ id: 'demo' + i, breed, name, demoLv: lv }));
@@ -89,7 +89,7 @@ export function createKittens(SC) {
     const x = rnd(S.roam[0] + 60, S.roam[1] - 60);
     const lane = LANES[i % LANES.length];
     return {
-      cat: c, name: c.name || nameOf(c), look: chibiLookFor(BREED_LOOK[c.breed] || c.breed), k, lane,
+      cat: c, name: c.name || nameOf(c), look: kitLookOf(c), k, lane,
       x, y: GY + lane, dir: Math.random() < 0.5 ? -1 : 1,
       st: 'idle', t: 0, dur: rnd(30, 140), tx: x, ty: null, spot: null, ph: 0, tOff: Math.floor(Math.random() * 900),
       hop: null, other: null, mul: 1, hearts: [], seen: 0, cool: 0, meowT: -1, bowl, dish: null, eatK: 0,
@@ -1029,13 +1029,70 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
     }
   }
 }
-/** ป้ายชื่อน้องที่อยู่ใกล้ผู้เล่น (วาดบนสุด) */
-export function drawKittenNames(c, kits, px) {
+// ── ฟองความคิดเหนือหัวน้อง (ผู้ใช้ตกลง 3 ธ.ค. · ทำ 4 ธ.ค. 2026) ──
+// ไอคอนสิ่งที่น้องอยากได้ตอนนี้ ไม่ต้องอ่านตัวหนังสือ: อยากได้หลายอย่าง = โชว์อย่างที่ด่วนสุด (ค่าความต้องการต่ำสุด)
+// ทำครบรายการวันนี้แล้ว = หัวใจลอยแทน · ยังขาดแค่ลูบหัว = อุ้งเท้า · ขาดอย่างอื่นแต่น้องยังไม่ต้องการ (เช่นยังสะอาด) = ไม่โชว์
+// นับตามกฎเดียวกับรายการประจำวัน (cats.js dayChecklist / careInfo) · น้องตัวอย่าง ?kits ไม่มีฟอง
+const WANT_ACTS = [['feed', 'bowl'], ['drink', 'drop'], ['play', 'yarn'], ['bathe', 'bubble'], ['sleep', 'moon']];
+const wantImgs = {};
+function wantImg(key) {
+  if (!wantImgs[key]) {
+    const svg = IC[key].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ').replace(/currentColor/g, '#FF6FAE');
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    wantImgs[key] = im;
+  }
+  return wantImgs[key];
+}
+/** สิ่งที่น้องอยากได้ตอนนี้ → ชื่อไอคอน ('bowl' / 'heart' / 'paw' …) หรือ null */
+function wantOf(cat) {
+  if (!cat || cat.state !== 'room') return null;
+  const chk = dayChecklist(cat);
+  if (chk.done) return 'heart';
+  const left = new Set(chk.left.map((x) => x.key));
+  let best = null, bestV = Infinity;
+  for (const [act, ic] of WANT_ACTS) {
+    if (!left.has(act)) continue;
+    const info = careInfo(cat, act);
+    if (info.wants && info.value < bestV) { best = ic; bestV = info.value; }
+  }
+  return best || (left.has('pet') ? 'paw' : null);
+}
+const wantMemo = new Map();   // คิดใหม่ทุก ~0.5 วิ ต่อตัว (ค่าความต้องการเปลี่ยนช้า)
+// โผล่เฉพาะตอนผู้เล่นเดินผ่านใกล้ ๆ แบบป้ายชื่อเดิม (ผู้ใช้ 4 ธ.ค.: ใช้แทนป้ายชื่อ ไม่ขึ้นตลอด) — px = ตำแหน่งผู้เล่น
+export function drawKitWants(c, kits, tick, px) {
   for (const k of kits) {
-    const d = Math.abs(px - k.x);
-    if (d > 110 || k.st === 'held' || k.st === 'litter') continue;
-    c.save(); c.globalAlpha = Math.min(1, (110 - d) / 30);
-    label(c, k.x, k.y - 350 * k.k - 14, k.name, 'rgba(255,255,255,.92)', '#8A4FD0', 10);
+    if (k.cat?.demoLv || k.st === 'held' || k.st === 'litter' || k.bathing || k.st === 'dry') continue;
+    const near = Math.min(1, (110 - Math.abs(px - k.x)) / 30);
+    if (near <= 0) continue;
+    let m = wantMemo.get(k.cat.id);
+    if (!m || tick - m.t > 30) { m = { t: tick, ic: wantOf(catById(k.cat.id)) }; wantMemo.set(k.cat.id, m); }
+    if (!m.ic) continue;
+    const im = wantImg(m.ic);
+    if (!im.complete || !im.naturalWidth) continue;
+    const bob = Math.sin((tick + k.tOff) * 0.06) * 2.2;
+    const hx = k.x + 120 * k.k, hy = k.y - 330 * k.k - 18 + bob;   // มุมขวาบนของหัว
+    c.save();
+    c.globalAlpha = near;
+    if (m.ic === 'heart') {
+      // ครบแล้ว: หัวใจลอยขึ้นช้า ๆ วนซ้ำ ไม่มีฟอง
+      const p = ((tick + k.tOff) % 120) / 120;
+      c.globalAlpha = near * Math.sin(p * Math.PI) * 0.95;
+      c.drawImage(im, hx - 10, hy - p * 16 - 4, 20, 20);
+      c.restore();
+      continue;
+    }
+    // ฟองความคิด: วงกลมใหญ่ + ฟองเล็กสองลูกไล่ลงหาหัว
+    c.fillStyle = 'rgba(255,255,255,.95)';
+    c.strokeStyle = 'rgba(214,170,224,.9)';
+    c.lineWidth = 1.4;
+    c.shadowColor = 'rgba(110,50,140,.25)'; c.shadowBlur = 5; c.shadowOffsetY = 1.5;
+    for (const [dx, dy, r] of [[-15, 15, 3], [-9, 9, 4.6], [0, 0, 15]]) {
+      c.beginPath(); c.arc(hx + dx, hy + dy, r, 0, Math.PI * 2); c.fill();
+      c.save(); c.shadowColor = 'transparent'; c.stroke(); c.restore();
+    }
+    c.shadowColor = 'transparent';
+    c.drawImage(im, hx - 11, hy - 11, 22, 22);
     c.restore();
   }
 }
@@ -1297,6 +1354,8 @@ export function dropGrab(kits) {
     k.bathing = true; face(k, NURSE_SPOTS.tub.x); hopTo(k, NURSE_SPOTS.tub.x, NURSE_SPOTS.tub.y, 10, 16, 'bath');
   } else if (z?.kind === 'bed' && free(z.spot)) {
     k.spot = z.spot; hopTo(k, z.spot.x, z.spot.y, 8, 14, 'bed');
+    // ยกน้องไปวางที่นอน = พาเข้านอน (นับเข้ารายการประจำวันเมื่อน้องง่วงจริง · cats.js care 'sleep')
+    if (!k.cat.demoLv) { try { care(k.cat.id, 'sleep'); } catch { /* ไม่บันทึก */ } }
   } else if (z?.kind === 'perch' && free(z.spot)) {
     k.spot = z.spot; hopTo(k, z.spot.x, z.spot.y, 6, 12, 'perchland');
   } else if (z?.kind === 'shelf' && free(z.spot)) {
@@ -1308,6 +1367,15 @@ export function dropGrab(kits) {
   } else { fallTo(k); return null; }
   snd('kitHappy', k, 10);
   return z.label;
+}
+
+/** วันนี้ดูแลน้องตัวนี้ครบรายการแล้ว (ได้ดาวของวัน · cats.js 'cat-daystar') — หัวใจลอยเป็นชุด + ร้องดีใจ */
+export function cheerKit(kits, catId) {
+  const k = kits.find((x) => x.cat?.id === catId);
+  if (!k) return;
+  for (let i = 0; i < 4; i++) setTimeout(() => addHeart(k), i * 160);
+  k.meowT = 0;
+  snd('kitHappy', k, 10);
 }
 
 /** แตะน้อง (ไม่ได้ลาก) = ลูบ: หัวใจ + ร้องเหมียว + ครางเบา ๆ · น้องจริงได้ความผูกพัน (cats.js petCat วันละไม่เกิน 5) */

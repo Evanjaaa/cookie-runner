@@ -40,8 +40,100 @@ function jelly(pal, { shapes = '', tubes = '', shine = '', after = '', line = tr
 }
 const dots = (x, y) => `<circle cx="${x}" cy="${y}" r="1" fill="#fff"/><circle cx="${x + 1.8}" cy="${y - 1}" r=".5" fill="#fff"/>`;
 const L = PAL.lav.line;
+const EYE = 'M2.8 16C6.2 9.8 10.6 7 16 7s9.8 2.8 13.2 9c-3.4 6.2-7.8 9-13.2 9S6.2 22.2 2.8 16Z';
+const EYE_IN = `<circle cx="16" cy="16" r="5.6" fill="#fff" stroke="${L}" stroke-width="1.1"/>
+      <circle cx="16" cy="16.4" r="3.3" fill="#6A3FB0"/><circle cx="14.6" cy="14.7" r="1.2" fill="#fff"/><circle cx="17.6" cy="17.9" r=".55" fill="#fff" opacity=".85"/>`;
+/** ดาวแฉก (n แฉก) รอบจุด cx,cy — ประกายทองบนปกสมุด */
+const burst = (cx, cy, R, r, n) => 'M' + Array.from({ length: n * 2 }, (_, i) => {
+  const a = (i * Math.PI) / n - Math.PI / 2, d = i % 2 ? r : R;
+  return (cx + Math.cos(a) * d).toFixed(2) + ' ' + (cy + Math.sin(a) * d).toFixed(2);
+}).join('L') + 'Z';
+/**
+ * สมุดน้องที่เคยเลี้ยง (ปุ่มใหญ่ซ้ายบนห้องน้องเหมียว · ผู้ใช้ 3 ธ.ค. 2026 ส่งแบบ) — สมุดวุ้นชมพูหน้ายิ้ม
+ * แถบคั่นสามสีขอบขวา · ฟองหัวใจมุมขวาบน · ประกายทองมุมซ้ายบน · ดินสอเล็กมุมขวาล่าง · ขอบกระดาษซ้อนด้านล่าง
+ */
+function albumBook() {
+  const id = 'hb' + (uid++), LN = '#C2457F', INK = '#3A1C40';
+  const cover = '<rect x="4" y="6" width="80" height="96" rx="10"/>';
+  const tab = (y, c) => `<rect x="76" y="${y}" width="16" height="10.5" rx="3.6" fill="${c}" stroke="${LN}" stroke-width="1.8"/><path d="M84.6 ${y + 2.6}h4.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>`;
+  const heart = 'M0 4.4C-4.8 1.3-5.4-2.3-3.5-3.9-2-5.2-.4-4.4 0-3.3.4-4.4 2-5.2 3.5-3.9 5.4-2.3 4.8 1.3 0 4.4Z';
+  return `<svg viewBox="0 0 100 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="${id}B" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEAF4" stop-opacity=".97"/><stop offset=".55" stop-color="#FFC4DF" stop-opacity=".93"/><stop offset="1" stop-color="#F59AC6" stop-opacity=".97"/></linearGradient>
+    <radialGradient id="${id}G" gradientUnits="userSpaceOnUse" cx="44" cy="106" r="46"><stop offset="0" stop-color="#FFF4FA" stop-opacity=".9"/><stop offset="1" stop-color="#FFF4FA" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}W" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+    <linearGradient id="${id}P" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FCE3EF"/></linearGradient>
+    <linearGradient id="${id}S" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3A8"/><stop offset="1" stop-color="#FFB23E"/></linearGradient>
+    <clipPath id="${id}C">${cover}</clipPath>
+  </defs>
+  <rect x="8" y="12" width="80" height="99" rx="10" fill="url(#${id}P)" stroke="${LN}" stroke-width="2.6"/>
+  <path d="M13 104.6h70M13 108h68" stroke="#F2A9CB" stroke-width="1.3" stroke-linecap="round"/>
+  ${tab(26, '#A9EEF3')}${tab(40, '#FFD65E')}${tab(54, '#FFB4CF')}
+  <g fill="none" stroke="${LN}" stroke-width="2.8">${cover}</g><g fill="url(#${id}B)">${cover}</g><g fill="url(#${id}G)">${cover}</g>
+  <g clip-path="url(#${id}C)">
+    <ellipse cx="26" cy="15" rx="22" ry="5.2" transform="rotate(-8 26 15)" fill="url(#${id}W)"/>
+    <path d="M11.6 10v88" stroke="#fff" stroke-width="2" opacity=".45"/>
+    <path d="M14.6 10v88" stroke="${LN}" stroke-width=".9" opacity=".22"/>
+    <path d="M66 102 84 86.6V102Z" fill="#FFE3F0" opacity=".85"/><path d="M66 102 84 86.6" stroke="${LN}" stroke-width="1.2" opacity=".55"/>
+  </g>
+  <ellipse cx="31" cy="55" rx="6.4" ry="6.9" fill="${INK}"/><ellipse cx="57" cy="55" rx="6.4" ry="6.9" fill="${INK}"/>
+  <circle cx="33.3" cy="52.3" r="2.6" fill="#fff"/><circle cx="29.6" cy="57.8" r="1.1" fill="#fff"/>
+  <circle cx="59.3" cy="52.3" r="2.6" fill="#fff"/><circle cx="55.6" cy="57.8" r="1.1" fill="#fff"/>
+  <ellipse cx="22.6" cy="65.4" rx="5.4" ry="3.2" fill="#FF7FB0" opacity=".5"/><ellipse cx="65.4" cy="65.4" rx="5.4" ry="3.2" fill="#FF7FB0" opacity=".5"/>
+  <path d="M40.4 61.4q3.6 3.8 7.2 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M63.2 27.4 60.4 33l6.2-2.6Z" fill="#fff" stroke="#E68AB6" stroke-width="1.3" stroke-linejoin="round"/>
+  <circle cx="70" cy="21" r="10" fill="#fff" fill-opacity=".96" stroke="#E68AB6" stroke-width="1.4"/>
+  <path d="${heart}" transform="translate(70 21.4) scale(1.15)" fill="#FF4F8E"/>
+  <ellipse cx="67.4" cy="18.6" rx="1.6" ry="1" fill="#fff" opacity=".85"/>
+  <path d="${burst(17.5, 19.5, 8.4, 4, 8)}" fill="url(#${id}S)" stroke="#D9822A" stroke-width="1.1" stroke-linejoin="round"/>
+  <circle cx="17.5" cy="19.5" r="2.4" fill="#FFF8D8"/>
+  <circle cx="28" cy="14.6" r="1.7" fill="#FF7FB0"/><circle cx="26.6" cy="24.8" r="1.1" fill="#FFD65E"/>
+  <path d="M48 92.6q2.6-3.6 5.2 0t5.2 0" fill="none" stroke="#E07AAA" stroke-width="1.5" stroke-linecap="round"/>
+  <g transform="rotate(-38 71 88)">
+    <rect x="64.6" y="84.8" width="13.4" height="6.4" rx="1.2" fill="#FFD65E" stroke="#B9822A" stroke-width="1.1"/>
+    <rect x="77.4" y="84.8" width="3.8" height="6.4" rx="1.4" fill="#FF9CC6" stroke="#B9822A" stroke-width="1.1"/>
+    <path d="M64.6 84.8 59.6 88l5 3.2Z" fill="#FFE2BE" stroke="#B9822A" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M61.2 87 59.6 88l1.6 1Z" fill="#6B3A2A"/>
+    <path d="M66 86.4h10.4" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <circle cx="10" cy="40" r="1.6" fill="#fff"/><circle cx="12.6" cy="37.6" r=".8" fill="#fff"/>
+</svg>`;
+}
 
 export const HUD_ICONS = {
+  // ตา (ห้องน้องเหมียว · ผู้ใช้ 3 ธ.ค. 2026): ตาเปิด = ตอนโชว์ปุ่มทั้งหมด (แตะ = ซ่อน) · ตาขีดฆ่า = ตอนซ่อนแล้ว (แตะ = โชว์กลับ) — แบบเดียวกับปุ่มตาหน้าน้อง
+  eye: jelly('lav', {
+    shapes: `<path d="${EYE}"/>`,
+    shine: '<ellipse cx="11" cy="10.6" rx="5.4" ry="1.5" transform="rotate(-14 11 10.6)"/>',
+    after: `${EYE_IN}${dots(6.6, 13.4)}`,
+  }),
+  eyeoff: jelly('lav', {
+    shapes: `<path d="${EYE}"/>`,
+    shine: '<ellipse cx="11" cy="10.6" rx="5.4" ry="1.5" transform="rotate(-14 11 10.6)"/>',
+    after: `${EYE_IN}
+      <rect x="14.3" y="1.6" width="3.4" height="28.8" rx="1.7" transform="rotate(45 16 16)" fill="#D8C2FF" stroke="${L}" stroke-width="1.15"/>
+      <path d="M7.6 23.2 22.6 8.2" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>${dots(6.6, 13.4)}`,
+  }),
+  // สมุดน้องที่เคยเลี้ยง (ปุ่มใหญ่ · ภาพ 100×120)
+  album: albumBook(),
+  // ตะกร้า + จุดเขียว = ร้านค้าออนไลน์ (สั่งของมาส่งถึงห้อง)
+  basket: jelly('lav', {
+    tubes: '<path d="M9.8 13V11.4C9.8 7.2 12.6 4.8 16 4.8s6.2 2.4 6.2 6.6V13"/>',
+    shapes: '<rect x="3.6" y="11.8" width="24.8" height="4.6" rx="2.3"/><path d="M5.6 16.4h20.8l-2.3 9.6a2.6 2.6 0 0 1-2.5 2H10.4a2.6 2.6 0 0 1-2.5-2Z"/>',
+    shine: '<ellipse cx="11" cy="12.8" rx="6" ry="1.3"/>',
+    after: `<path d="M11 18.2l.7 7.8M16 18.2v7.8M21 18.2l-.7 7.8M7 21.6h18" fill="none" stroke="${L}" stroke-width=".9" stroke-linecap="round" opacity=".45"/>
+      <path d="M13.6 14.1h4.8" stroke="#FF8FC0" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="25.4" cy="25.6" r="3.6" fill="#5FD98C" stroke="#fff" stroke-width="1.4"/><circle cx="24.4" cy="24.6" r="1" fill="#fff" opacity=".85"/>${dots(8, 18.6)}`,
+  }),
+  // กระเป๋าของห้อง (เก็บของที่ใช้ในห้องน้องเหมียวเท่านั้น) — หูหิ้วโค้งบน กระเป๋าหน้าชมพูลายอุ้งเท้า
+  roombag: jelly('lav', {
+    tubes: '<path d="M11.6 10.6V8.8a4.4 4.4 0 0 1 8.8 0v1.8"/>',
+    shapes: '<rect x="5" y="10.4" width="22" height="18" rx="5.4"/>',
+    shine: '<ellipse cx="11.6" cy="13" rx="5.2" ry="1.4" transform="rotate(-10 11.6 13)"/>',
+    after: `<rect x="9.4" y="17.4" width="13.2" height="8.6" rx="3" fill="#FFC3E0" stroke="${L}" stroke-width=".85"/>
+      <ellipse cx="16" cy="22.8" rx="2.3" ry="1.8" fill="#fff"/><circle cx="13.3" cy="20.4" r=".9" fill="#fff"/><circle cx="15.1" cy="19.4" r=".9" fill="#fff"/><circle cx="16.9" cy="19.4" r=".9" fill="#fff"/><circle cx="18.7" cy="20.4" r=".9" fill="#fff"/>
+      <rect x="14.4" y="15.2" width="3.2" height="2.8" rx=".9" fill="#FFD86B" stroke="#B9822A" stroke-width=".5"/>${dots(8.2, 14.6)}`,
+  }),
   // ประตูโค้งไม้ม่วง + ลูกบิดทอง + อุ้งเท้า (ออก/กลับหน้าแรก)
   door: jelly('lav', {
     shapes: '<path d="M7.8 28.4V13.6a8.2 8.2 0 0 1 16.4 0v14.8Z"/>',

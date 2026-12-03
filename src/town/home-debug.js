@@ -73,7 +73,7 @@ export function mountHomeDebug(hooks) {
 
   // ── น้อง / ของ ──
   add('🐱 เสกลูกแมว 1 ตัว (โหลดห้องใหม่)', () => {
-    if (roomCats().length >= ROOM_SLOTS) { hooks.toast(`ห้องเต็มแล้ว (${ROOM_SLOTS} ตัว) — ตัวใหม่จะไปรอในกล่อง`); }
+    if (roomCats().length >= ROOM_SLOTS) { hooks.toast(`ห้องเต็มแล้ว (${ROOM_SLOTS} ตัว) — เสกเพิ่มไม่ได้ ต้องรอน้องโตก่อน`); return false; }
     const c = debugAdopt();
     if (!c) return false;
     hooks.toast('🐱 ได้น้อง ' + (c.name || 'ตัวใหม่') + ' แล้ว — กำลังโหลดห้องใหม่');

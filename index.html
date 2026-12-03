@@ -1961,7 +1961,7 @@
         <button type="button" class="cr-arrow left" id="crLeft" aria-label="เลื่อนห้องไปทางซ้าย">‹</button>
         <button type="button" class="cr-arrow right" id="crRight" aria-label="เลื่อนห้องไปทางขวา">›</button>
 
-        <!-- น้องในห้อง (สูงสุด 3) + น้องที่รอในกล่อง — แตะเพื่อเลือก -->
+        <!-- น้องในห้อง (สูงสุด 5) — แตะเพื่อเลือก -->
         <div class="cr-cats" id="crCats" role="tablist" aria-label="เลือกน้อง"></div>
 
         <div class="cr-card" id="crCard">
@@ -2042,13 +2042,7 @@
                   <button type="button" class="found-dice" id="foundDice" aria-label="สุ่มชื่อ">🎲</button>
                 </span>
               </label>
-              <small class="found-wait hidden" id="foundWait">ห้องเต็มแล้ว น้องจะนอนรอในกล่องหน้าประตูก่อน
-                พอมีที่ว่างก็ย้ายเข้าห้องเอง</small>
-              <!-- บ้านเต็มทั้งห้องและกล่อง = น้องรอบ้านใหม่ ส่งการ์ดหาเพื่อนได้เลยจากตรงนี้ -->
-              <small class="found-wait found-foster hidden" id="foundFoster">บ้านเต็มแล้ว น้องขอรอบ้านใหม่ก่อนนะ
-                ส่งการ์ดหาเพื่อนที่พร้อมดูแลน้องได้เลย</small>
               <div class="found-btns">
-                <button class="btn hidden" id="foundSend">💌 ส่งต่อให้เพื่อนเลย</button>
                 <button class="btn" id="foundGo">ไปบ้านน้อง</button>
                 <button class="btn ghost" id="foundLater">ไว้ทีหลัง</button>
               </div>

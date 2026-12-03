@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Rank Lab — ทดสอบพิธีฉลองน้องโต</title>
+  <!-- หน้าทดสอบพิธีสรุปแรงค์ (ผู้ใช้ขอลิงก์แยกไว้เทส 4 ธ.ค. 2026) — อยู่ใน rollupOptions.input จึงขึ้นเซิร์ฟเทสได้
+       ไม่อ่าน/ไม่เขียนข้อมูลน้องจริง ไม่แตะเซิร์ฟเวอร์ — ทุกอย่างสมมุติในหน้านี้
+       ตรรกะแรงค์/พร = src/rank.js ชุดเดียวกับเกม · ภาพพิธี = src/rank-ceremony.js -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 500 15px/1.5 "Mali", sans-serif; color: #4A2B66; text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: linear-gradient(160deg, #FBEFFF 0%, #F3E2FB 60%, #FFF3DC 100%) fixed;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+    }
+    input, select, textarea { text-wrap: wrap; font: inherit; color: inherit; }
+    h1 { margin: 0 0 4px; font-size: 26px; color: #7E2477; }
+    .lead { margin: 0 0 16px; color: #8A6AA2; font-size: 14px; }
+    .wrap { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+    .box { background: rgba(255,255,255,.82); border-radius: 22px; padding: 16px 18px; box-shadow: inset 0 0 0 1.5px #EBD3F6, 0 10px 24px -16px rgba(110,50,150,.45); }
+    .box + .box { margin-top: 14px; }
+    .box h2 { margin: 0 0 10px; font-size: 17px; color: #7E2477; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0; }
+    .row > label { display: inline-flex; align-items: center; gap: 6px; }
+    .row input[type=text], .row select { padding: 6px 10px; border-radius: 12px; border: 1.5px solid #E3C8F2; background: #FFFFFF; min-width: 0; }
+    .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 14px; border-radius: 999px; border: 0; cursor: pointer; font: 700 14px/1.3 "Mali", sans-serif; color: #7A4FB0;
+      background: linear-gradient(180deg, #FFFFFF, #F3E8FF); box-shadow: inset 0 0 0 1.5px #E3C8F2, inset 0 2px 2px rgba(255,255,255,.9);
+    }
+    .chip.on { color: #FFFFFF; background: linear-gradient(180deg, #C79BF5, #9E6BE6); box-shadow: inset 0 2px 3px rgba(255,255,255,.45), 0 6px 12px -8px rgba(120,60,200,.6); }
+    .chip:active, .play:active { filter: brightness(.93); }
+    .days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .day { border-radius: 16px; background: #FFFFFF; padding: 8px 6px; text-align: center; box-shadow: inset 0 0 0 1.5px #EBD3F6; }
+    .day b { display: block; font-size: 13px; color: #7E2477; }
+    .day label { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 13px; margin-top: 2px; cursor: pointer; }
+    .day.off { opacity: .35; pointer-events: none; }
+    .counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+    .counts label { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; }
+    .counts input { width: 64px; padding: 4px 8px; border-radius: 10px; border: 1.5px solid #E3C8F2; text-align: right; }
+    @media (max-width: 520px) { .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .days { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .result { display: flex; align-items: center; gap: 14px; }
+    .big { font: 700 44px/1 "Mali", sans-serif; color: #C98A12; min-width: 76px; text-align: center; }
+    .why { color: #8A6AA2; font-size: 14px; }
+    .bless { font-size: 18px; color: #6B2466; font-weight: 700; }
+    .bless small { display: block; font-weight: 600; color: #8A6AA2; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    td { padding: 3px 4px; border-bottom: 1px dashed #EBD3F6; }
+    td.p { text-align: right; font-weight: 700; color: #7A4FB0; white-space: nowrap; }
+    td .bar { display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #FFB3D6, #C79BF5); }
+    tr.rare td:first-child::after { content: " หายาก"; font-size: 11px; color: #C98A12; font-weight: 700; }
+    tr.pick td { background: #FFF4D6; }
+    .play {
+      display: block; width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 999px; cursor: pointer;
+      font: 700 20px/1.2 "Mali", sans-serif; color: #1F6E5C;
+      background: radial-gradient(80% 60% at 50% 10%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%), linear-gradient(180deg, #B9F7E4 0%, #7EE3C6 100%);
+      box-shadow: inset 0 3px 4px rgba(255,255,255,.9), inset 0 -6px 10px -5px rgba(40,150,120,.45), 0 10px 18px -10px rgba(40,150,120,.6);
+    }
+    .note { margin: 10px 0 0; font-size: 13px; color: #9A7AB2; }
+  </style>
+</head>
+<body>
+  <h1>ทดสอบพิธีฉลองน้องโต</h1>
+  <p class="lead">ตั้งค่าการเลี้ยงสมมุติ แล้วกด "เล่นพิธี" · แรงค์และพรคิดด้วยสูตรเดียวกับในเกม · หน้านี้ไม่แตะข้อมูลน้องจริง</p>
+  <div class="wrap">
+    <div>
+      <section class="box">
+        <h2>น้องแมว</h2>
+        <div class="row">
+          <label>ชื่อ <input type="text" id="name" value="มาศน้อย" maxlength="16"></label>
+          <label>สายพันธุ์ <select id="breed"></select></label>
+        </div>
+        <div class="row"><span>ตัวอย่างด่วน</span>
+          <span class="seg" id="presets">
+            <button type="button" class="chip" data-p="ssp">SS+ ครบ + มินิเกม</button>
+            <button type="button" class="chip" data-p="s">S ครบ 4/5</button>
+            <button type="button" class="chip" data-p="pot">ยาเร่ง 2/3</button>
+            <button type="button" class="chip" data-p="c">C ลืมบ่อย</button>
+          </span>
+        </div>
+      </section>
+      <section class="box">
+        <h2>วันที่เลี้ยง</h2>
+        <div class="row"><span>โตใน</span>
+          <span class="seg" id="len">
+            <button type="button" class="chip on" data-n="5">5 วัน (ปกติ)</button>
+            <button type="button" class="chip" data-n="3">3 วัน (ใช้ยาเร่งโต)</button>
+          </span>
+        </div>
+        <div class="days" id="days"></div>
+      </section>
+      <section class="box">
+        <h2>สมุดจดการเลี้ยง (มีผลกับพรที่สุ่มได้)</h2>
+        <div class="counts" id="counts"></div>
+      </section>
+    </div>
+    <div>
+      <section class="box">
+        <h2>ผลที่ได้</h2>
+        <div class="result">
+          <div class="big" id="rank">S</div>
+          <div><div class="why" id="rankWhy"></div>
+            <div class="row"><label>บังคับแรงค์ <select id="force"><option value="">ตามสูตร</option></select></label></div></div>
+        </div>
+        <div class="row"><div class="bless" id="bless"></div></div>
+        <div class="row"><button type="button" class="chip" id="reroll">สุ่มพรใหม่</button>
+          <label>เลือกพรเอง <select id="pick"><option value="">สุ่มตามสมุด</option></select></label></div>
+        <button type="button" class="play" id="play">เล่นพิธี</button>
+        <p class="note">ในพิธี: แตะที่ไหนก็ได้ = ไปต่อ · ปุ่ม "ข้าม" = ไปหน้าสรุป · Esc = ข้าม/ปิด</p>
+      </section>
+      <section class="box">
+        <h2>โอกาสได้พรแต่ละแบบ</h2>
+        <table><tbody id="odds"></tbody></table>
+        <p class="note">ทุกพรมีโอกาสพื้นฐานเท่ากัน + กลุ่มที่ดูแลบ่อยได้เพิ่มตามสัดส่วน · พรหายาก (นักชิม อุ้งเท้าทอง) โอกาสลดเหลือราวหนึ่งในสาม</p>
+      </section>
+    </div>
+  </div>
+  <script type="module" src="./src/rank-lab.js"></script>
+</body>
+</html>

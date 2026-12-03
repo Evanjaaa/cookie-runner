@@ -12,12 +12,13 @@
 // ─────────────────────────────────────────────────────────────
 import { drawCatFaceAuto } from './render/cat2.js';
 import {
-  roomCats, waitingCats, allCats, catById, care, petCat, renameCat, unlockToy, ownsToy, graduate,
-  settleHome, reloadCats, levelOf, expInfo, expLeftToday, needNow, isSad, heartsOf, nameOf, storyOf,
+  roomCats, allCats, catById, care, petCat, renameCat, unlockToy, ownsToy, graduate,
+  settleHome, reloadCats, levelOf, expInfo, expLeftToday, daysToGrow, careDueCount, needNow, isSad, heartsOf, nameOf, storyOf,
   careInfo, rollFind, rollBreed, adoptFound, noteRunNoFind, FOODS, TOYS, ACTIONS, NEEDS, NAME_IDEAS, GROWN_LV,
-  ROOM_SLOTS, fosterCats, canSend, visitorCat, cheerCat,
+  ROOM_SLOTS, canSend, visitorCat, cheerCat, partyCats,
 } from './cats.js';
-import { catSkin, skinById } from './skins.js';
+import { catSkin, skinById, setSkin, catSkinId } from './skins.js';
+import { openRankParty } from './rank-party.js';
 import { createCatWater } from './minigames/catwater.js';
 import { createGroom } from './minigames/groom.js';
 import { setRoomAudio, getRoomMix, setRoomMix } from './audio.js';
@@ -61,14 +62,12 @@ export function setupCatRoomUI(deps) {
   let picker = null;      // 'feed' | 'play' | null
   // ระบบการ์ดส่งต่อน้อง (catcards-ui.js) — สร้างทีหลังแล้วเสียบเข้ามาทาง setCards
   let cards = null;
-  // ไปเยี่ยมบ้านเพื่อน: { name, room: [น้อง], wait: น้อง|null, back } — null = บ้านของเรา
+  // ไปเยี่ยมบ้านเพื่อน: { name, room: [น้อง], back } — null = บ้านของเรา
   // น้องของเพื่อนเป็นข้อมูลดูอย่างเดียว (visitorCat) ไม่มีใน cats.js จึงแตะ/ดูแล/บันทึกอะไรไม่ได้
   let visit = null;
 
-  /** น้องที่โชว์เป็นชิปตอนนี้ — บ้านเพื่อน หรือบ้านเรา (ห้อง → กล่องหน้าประตู → รอบ้านใหม่) */
-  const listCats = () => (visit
-    ? [...visit.room, ...(visit.wait ? [visit.wait] : [])]
-    : [...roomCats(), ...waitingCats(), ...fosterCats()]);
+  /** น้องที่โชว์เป็นชิปตอนนี้ — บ้านเพื่อน หรือบ้านเรา */
+  const listCats = () => (visit ? visit.room : roomCats());
   const getCat = (id) => (visit ? listCats().find((c) => c.id === id) || null : catById(id));
 
   // ─────────────────────────────────────────────────────────
@@ -116,7 +115,7 @@ export function setupCatRoomUI(deps) {
     // ระหว่างเยี่ยมบ้านเพื่อนโดยไม่ผ่าน close() ถ้าไม่ล้างตรงนี้ เปิดบ้านครั้งหน้าจะเจอบ้านเพื่อน
     if (!keepVisit && visit) leaveVisitMode();
     reloadCats();
-    const settled = visit ? { grown: [], moved: null } : settleHome();
+    const settled = visit ? { grown: [] } : settleHome();
     closeAllPanels();
     startPanel.classList.add('hidden');
     // เปิดจากหน้าจบรอบ (ปุ่ม "ไปบ้านน้อง" ในหน้าพบน้อง) เกมยังค้างอยู่ในสถานะตาย
@@ -146,12 +145,14 @@ export function setupCatRoomUI(deps) {
     requestAnimationFrame(arrowLoop);
 
     if (visit) return;
-    if (!roomCats().length && !waitingCats().length) showTip('emptyRoom');
+    if (!roomCats().length) showTip('emptyRoom');
     else {
       showTip('room');
       if (roomCats().length) showTip('drag');
     }
-    if (settled.grown.length) showTip('grown');
+    // น้องโตตอนเราไม่อยู่ / โตในห้องเมืองแล้วยังไม่ได้ฉลอง → เข้าห้อง = เปิดพิธี (ผู้ใช้ 4 ธ.ค. 2026) · เปิดไม่ได้ = ป้ายสอนเดิม
+    const waiting = visit ? null : partyCats()[0];
+    if (waiting ? !party(waiting.id) && settled.grown.length : settled.grown.length) showTip('grown');
     if (cards) cards.sync();
   }
 
@@ -283,7 +284,7 @@ export function setupCatRoomUI(deps) {
     if (was && catById(id)?.state === 'room') {
       const got = petCat(id);
       room.pet(id);
-      if (got) room.floatHearts(id, 1);
+      if (got.aff) room.floatHearts(id, 1);
       paintCard();
     } else {
       sfx.mew();
@@ -328,13 +329,12 @@ export function setupCatRoomUI(deps) {
     for (const c of list) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cr-chip' + (c.id === selectedId ? ' on' : '') + (c.state !== 'room' ? ' wait' : '');
+      b.className = 'cr-chip' + (c.id === selectedId ? ' on' : '');
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', c.id === selectedId ? 'true' : 'false');
       b.innerHTML = '<canvas width="40" height="40"></canvas><span><b></b><small></small></span>';
       b.querySelector('b').textContent = nameOf(c);
-      b.querySelector('small').textContent = c.state === 'foster' ? 'รอบ้านใหม่'
-        : c.state === 'wait' ? 'รอในกล่อง' : 'Lv.' + levelOf(c);
+      b.querySelector('small').textContent = 'Lv.' + levelOf(c);
       paintMini(b.querySelector('canvas'), 40, (g) => drawCatFace(g, 20, 23, 0.95, catSkin(c)));
       // มีการ์ดส่งต่อค้างอยู่ = ป้ายจดหมายเล็ก ๆ มุมชิป
       if (c.card) {
@@ -376,7 +376,6 @@ export function setupCatRoomUI(deps) {
   function paintCard() {
     const c = getCat(selectedId);
     if (!c) return;
-    const waiting = c.state !== 'room';
     // ปุ่มส่งต่อให้เพื่อน — ลูกแมว Lv1-2 ที่ยังไม่มีการ์ดค้าง (บ้านเพื่อนไม่มีปุ่มนี้)
     $('crSend').classList.toggle('hidden', !!visit || !canSend(c));
     $('crName').textContent = nameOf(c);
@@ -404,19 +403,17 @@ export function setupCatRoomUI(deps) {
     let note;
     if (visit) note = c.card ? 'น้องกำลังรอบ้านใหม่อยู่นะ' : 'น้องของ ' + visit.name;
     else if (c.card) note = cards ? cards.noteFor(c) : 'มีการ์ดส่งต่อค้างอยู่';
-    else if (c.state === 'foster') note = 'บ้านเต็มแล้ว น้องรอบ้านใหม่อยู่ ส่งการ์ดหาเพื่อนที่พร้อมดูแลได้เลย';
-    else if (waiting) note = 'รออยู่ในกล่องหน้าประตู จะย้ายเข้าห้องเมื่อมีที่ว่าง';
-    else if (isSad(c)) note = 'น้องเหงา... ได้ EXP ครึ่งเดียวจนกว่าจะได้รับการดูแล';
-    else if (expLeftToday(c) <= 0) note = 'วันนี้โตเต็มเพดานแล้ว พรุ่งนี้มาเลี้ยงต่อนะ';
-    else note = 'วันนี้ยังโตได้อีก ' + expLeftToday(c) + ' EXP';
+    else if (isSad(c)) note = 'น้องเหงา... มาดูแลน้องหน่อยนะ';
+    else if (expLeftToday(c) <= 0) note = 'วันนี้ดูแลครบแล้ว! พรุ่งนี้มาเลี้ยงต่อนะ';
+    else note = 'อีก ' + daysToGrow(c) + ' วันจะโต (ดูแลครบทุกวัน)';
     $('crNote').textContent = note;
 
     const busy = room.isBusy(c.id);
     for (const b of document.querySelectorAll('#crActs .cr-act')) {
-      b.disabled = waiting || busy;
+      b.disabled = busy;
       // ปุ่มให้อาหารรวมน้ำไว้ด้วย — เรืองชวนกดเมื่อหิวหรือกระหายอย่างใดอย่างหนึ่ง
       const acts = b.dataset.act === 'feed' ? ['feed', 'drink'] : [b.dataset.act];
-      const wants = !waiting && acts.some((x) => careInfo(c, x).wants);
+      const wants = acts.some((x) => careInfo(c, x).wants);
       const capped = expLeftToday(c) <= 0;
       b.classList.toggle('want', wants && !capped);
       // ── เวลาที่เหลือก่อนดูแลแล้วได้ EXP อีก ── (ปุ่มรวมอาหาร/น้ำ ใช้อันที่ถึงก่อน)
@@ -426,8 +423,7 @@ export function setupCatRoomUI(deps) {
         cd.className = 'cr-cd';
         b.querySelector('b').after(cd);
       }
-      if (waiting) cd.textContent = '';
-      else if (capped) cd.textContent = 'เต็มวันนี้';
+      if (capped) cd.textContent = 'เต็มวันนี้';
       else if (wants) cd.textContent = 'ได้ EXP';
       else cd.textContent = waitText(Math.min(...acts.map((x) => minutesUntilWant(c, x))));
       cd.classList.toggle('ready', wants && !capped);
@@ -602,7 +598,7 @@ export function setupCatRoomUI(deps) {
     // ต้องคำนวณก่อน care() เพราะ care() เติมความต้องการเต็มหลอดทันที
     const before = catById(id);
     if (before) {
-      if (expLeftToday(before) <= 0) toast('วันนี้น้องโตเต็มที่แล้ว พรุ่งนี้มาเลี้ยงต่อนะ');
+      if (expLeftToday(before) <= 0) toast('วันนี้ดูแลน้องครบแล้ว พรุ่งนี้มาเลี้ยงต่อนะ');
       else if (!careInfo(before, act).wants) toast('ยังไม่ได้ EXP — ' + waitText(minutesUntilWant(before, act)) + ' ถึงจะได้อีกครั้ง');
     }
     const res = care(id, act, { aff });
@@ -629,7 +625,8 @@ export function setupCatRoomUI(deps) {
       setTimeout(() => room.floatText(id, 'Lv.' + res.after + '!', '#9DF2C8'), 760);
     }
     const c = catById(id);
-    if (c && expLeftToday(c) <= 0) showTip('roomCap');
+    if (res.star) setTimeout(() => { room.floatText(id, 'วันนี้ดูแลครบแล้ว! ⭐', '#FFE48A'); toast('วันนี้ดูแล' + nameOf(c) + 'ครบแล้ว! ได้ดาวของวัน ⭐'); }, 1100);
+    else if (c && expLeftToday(c) <= 0) showTip('roomCap');
     if (res.grew) growUp(id);
     paintAll();
   }
@@ -644,13 +641,20 @@ export function setupCatRoomUI(deps) {
     room.floatText(id, t('โตเต็มวัยแล้ว!'), '#FFE48A');
     setTimeout(() => {
       growing.delete(id);
-      const moved = graduate(id);
+      graduate(id);
       room.sync();
-      if (moved) room.floatText(moved.id, t('ย้ายเข้าห้องแล้ว!'), '#FFF6D8');
       paintAll();
-      showTip('grown');
       refreshDot();
+      // พิธีฉลองน้องโต / สรุปแรงค์ (ผู้ใช้ 4 ธ.ค. 2026) — ผู้เล่นอยู่ในห้องตอนน้องโต = เปิดพิธีต่อเลย · เปิดไม่ได้ = ป้ายสอนเดิม
+      if (!party(id)) showTip('grown');
     }, 2400);
+  }
+  /** เปิดพิธีของน้องตัวนี้ · ลงวิ่งกับน้องเลย = ตั้งเป็นตัววิ่งแล้วออกไปหน้าแรก */
+  function party(id) {
+    return openRankParty(id, {
+      onRun: (cat) => { setSkin(catSkinId(cat)); close(); },
+      onClose: () => { room.sync(); paintAll(); refreshDot(); },
+    });
   }
 
   // ─────────────────────────────────────────────────────────
@@ -691,12 +695,13 @@ export function setupCatRoomUI(deps) {
   function openVisit({ name, cats: list = [], focus = null, back = null }) {
     const all = list.map((p) => visitorCat(p));
     const pick = focus ? 'v:' + focus : null;
-    const inRoom = all.filter((c) => c.state === 'room').slice(0, ROOM_SLOTS);
-    const wait = all.find((c) => c.state !== 'room' && c.id === pick)
-      || all.find((c) => c.state !== 'room') || null;
+    // โปรไฟล์เพื่อนเครื่องเก่าอาจมีน้องเกิน 5 (เคยมีกล่องรอหน้าประตู) — น้องที่จะเลือกไว้ต้องอยู่ในห้องเสมอ
+    const inRoom = all.slice(0, ROOM_SLOTS);
+    const want = pick && all.find((c) => c.id === pick);
+    if (want && !inRoom.includes(want)) inRoom[inRoom.length - 1] = want;
     const wasOpen = !panel.classList.contains('hidden');
-    visit = { name: String(name || 'เพื่อน'), room: inRoom, wait, back, wasOpen };
-    room.source = { room: inRoom, wait };
+    visit = { name: String(name || 'เพื่อน'), room: inRoom, back, wasOpen };
+    room.source = { room: inRoom };
     panel.classList.add('visiting');
     $('crTitle').textContent = t('บ้านของ') + ' ' + visit.name;
     if (wasOpen) {
@@ -1139,13 +1144,6 @@ export function setupCatRoomUI(deps) {
     $('foundStory').textContent = storyOf(c, fmtDate)[0].text;
     $('foundName').value = c.name || '';
     const fresh = mode === 'found' || mode === 'gift';
-    $('foundWait').classList.toggle('hidden', !fresh || c.state !== 'wait');
-    // บ้านเต็มตอนพบ = น้องรอบ้านใหม่ — ทางลัดส่งการ์ดหาเพื่อนได้เลยจากหน้านี้
-    const foster = mode === 'found' && c.state === 'foster';
-    $('foundFoster').classList.toggle('hidden', !foster);
-    $('foundSend').classList.toggle('hidden', !foster || !cards);
-    // ปุ่มสามปุ่มล้นแถว — น้องรอบ้านใหม่ไม่ต้องมีปุ่มไปบ้าน (ชิปน้องยังอยู่ในบ้านให้กดส่งทีหลังได้)
-    $('foundGo').classList.toggle('hidden', foster && !!cards);
     document.querySelector('#foundPanel .found-title').textContent = mode === 'found' ? 'พบน้องแมว!'
       : mode === 'gift' ? 'น้องมาถึงบ้านแล้ว!' : 'ตั้งชื่อน้อง';
     // ตั้งชื่อน้องที่เพิ่งมาถึง: ปุ่มหลัก = บันทึกชื่อ แล้วพาไปหาน้องในบ้านต่อทันที (ดู foundGo ข้างล่าง)
@@ -1182,7 +1180,6 @@ export function setupCatRoomUI(deps) {
     if (foundMode === 'found' || foundMode === 'gift') {
       const c = catById(id);
       open(c ? id : null);
-      if (c?.state === 'wait') showTip('waiting');
     } else if (foundAfter) {
       foundAfter();
     } else {
@@ -1195,17 +1192,6 @@ export function setupCatRoomUI(deps) {
     sfx.fish();
     if (foundMode === 'found' || foundMode === 'gift') saveFoundName(true);
     $('foundPanel').classList.add('hidden');
-    const c = catById(foundId);
-    if (foundMode === 'found' && c?.state === 'wait') showTip('waiting');
-  });
-
-  // ทางลัด: น้องรอบ้านใหม่ → ส่งการ์ดหาเพื่อนเลย (ตั้งชื่อก่อน ชื่อจะได้ไปกับการ์ด)
-  $('foundSend').addEventListener('click', () => {
-    unlockAudio();
-    sfx.fish();
-    saveFoundName(true);
-    $('foundPanel').classList.add('hidden');
-    if (cards) cards.openSend(foundId);
   });
 
   // ─────────────────────────────────────────────────────────
@@ -1218,8 +1204,7 @@ export function setupCatRoomUI(deps) {
    */
   function planRun(playerLv) {
     reloadCats();
-    // บ้านเต็มแต่มีเพื่อนให้ส่งต่อ = ยังเจอกล่องได้ (น้องที่พบจะรอบ้านใหม่)
-    if (!rollFind(playerLv, { canRehome: !!cards && cards.canRehome() })) return { plan: null, line: null };
+    if (!rollFind(playerLv)) return { plan: null, line: null };   // ห้องเต็ม 5 ตัว = ไม่มีน้องใหม่
     const first = !allCats().length && !tipSeen('firstBox');
     const breed = rollBreed();
     const sex = Math.random() < 0.5 ? 'm' : 'f';
@@ -1244,11 +1229,18 @@ export function setupCatRoomUI(deps) {
   // ปุ่มล็อบบี้
   // ─────────────────────────────────────────────────────────
 
-  /** จุดแดงบนปุ่มบ้านน้อง = มีน้องที่ดูแลแล้วได้ EXP อยู่ตอนนี้ */
+  /**
+   * จุดแดงบนปุ่มห้องเลี้ยงน้อง (ผู้ใช้ตกลง 3 ธ.ค. 2026)
+   *   ตัวเลข = จำนวนน้องที่วันนี้ยังดูแลไม่ครบรายการ (cats.js careDueCount) — เห็นปุ๊บรู้ว่าควรเข้าไป
+   *   ไม่มีตัวเลขแต่มีเรื่องอื่นรออยู่ (น้องโตรอฉลอง / การ์ดส่งต่อ) = จุดเปล่าเหมือนเดิม
+   */
   function refreshDot() {
-    const on = roomCats().some(needsCare) || roomCats().some((c) => levelOf(c) >= GROWN_LV)
-      || fosterCats().some((c) => !c.card) || (!!cards && cards.pendingCount() > 0);
-    $('catRoomDot').classList.toggle('hidden', !on);
+    const due = careDueCount();
+    const other = partyCats().length > 0 || (!!cards && cards.pendingCount() > 0);   // น้องรอฉลอง (โตแล้วยังไม่เล่นพิธี) = จุดแดงที่กล่องแมว
+    const dot = $('catRoomDot');
+    dot.textContent = due > 0 ? String(due) : '';
+    dot.classList.toggle('hidden', !due && !other);
+    $('btnHomeBox').setAttribute('aria-label', due > 0 ? `ห้องเลี้ยงน้อง · วันนี้ยังดูแลไม่ครบ ${due} ตัว` : 'ห้องเลี้ยงน้อง');
   }
 
   /** ปุ่มบ้านน้องในแถวขวาถูกแทนด้วยกล่องแมวในฉากแล้ว (drawHomeBox) — ไม่มีไอคอนให้วาด

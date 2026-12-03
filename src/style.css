@@ -11183,7 +11183,6 @@ input.name-taken { border-color: #FF6B7D !important; box-shadow: 0 0 0 2px rgba(
 .cr-chip b { font-size: clamp(10px, 2.2dvh, 13px); max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-chip small { font-size: clamp(9px, 1.9dvh, 11px); opacity: .8; }
 .cr-chip.on { border-color: #FFE48A; background: rgba(122,53,99,.92); box-shadow: 0 0 0 2px rgba(255,228,138,.35); }
-.cr-chip.wait { border-style: dashed; }
 .cr-chip.empty {
   justify-content: center;
   width: clamp(28px, 6dvh, 36px);
@@ -11488,8 +11487,6 @@ input.name-taken { border-color: #FF6B7D !important; box-shadow: 0 0 0 2px rgba(
   cursor: pointer;
 }
 .found-dice:active { transform: translateY(calc(-50% + 2px)); box-shadow: none; }
-.found-wait { color: #FFD97A; font-size: clamp(10.5px, 2.2dvh, 12.5px); text-align: left; }
-.found-wait.hidden { display: none; }
 .found-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
 .found-btns .btn { margin-top: 0; }
 
@@ -12473,8 +12470,7 @@ input.name-taken { border-color: #FF6B7D !important; box-shadow: 0 0 0 2px rgba(
 .cr-chip-card { position: absolute; top: -7px; left: -5px; font-style: normal; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
 
 /* หน้าพบน้อง: บ้านเต็ม = น้องรอบ้านใหม่ */
-.found-foster { color: #FFB3CF; }
-#foundPanel #foundSend.hidden, #foundPanel #foundGo.hidden { display: none; }
+#foundPanel #foundGo.hidden { display: none; }
 
 /* ── เยี่ยมบ้านเพื่อน: ห้องเดียวกัน แต่ดูอย่างเดียว ── ซ่อนทุกอย่างที่แตะข้อมูลน้อง */
 #catRoomPanel.visiting .cr-acts,
@@ -13691,7 +13687,6 @@ input.name-taken { border-color: #FF6B7D !important; box-shadow: 0 0 0 2px rgba(
   background: linear-gradient(180deg, #FFF6C8 0%, #FFD9EC 100%);
 }
 #catRoomPanel .cr-chip.on canvas { box-shadow: 0 0 0 2px #FFC84A; }
-#catRoomPanel .cr-chip.wait { border-style: dashed; border-color: #F7B7C9; }
 #catRoomPanel .cr-chip.empty {
   opacity: 1;
   color: #B0477A;
@@ -18933,6 +18928,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #weeklyPanel .wk-link.on { background: repeating-linear-gradient(90deg, #F0508F 0 1.3cqh, transparent 1.3cqh 2.2cqh); }
 /* ข้อความใต้ปุ่ม: เม็ดขาวอ่านง่าย (ทับแถบชื่อบอสได้) */
 #weeklyPanel .wk-msg { left: auto; right: 0; padding: .6cqh 2cqh; border-radius: 999px; background: rgba(255,255,255,.94); box-shadow: 0 .6cqh 1.4cqh rgba(110,30,150,.25); white-space: nowrap; }
+/* ข้อความยาว (ห้องเลี้ยงเต็ม 5 ตัว · ผู้ใช้ 3 ธ.ค. 2026) = ขึ้นสองบรรทัดในป้ายเดียว ไม่ล้นจอ */
+#weeklyPanel .wk-msg { white-space: pre-line; width: max-content; max-width: 48cqw; border-radius: 2.2cqh; line-height: 1.35; }
 /* มือถือแนวนอน (จอเตี้ย กว้างมาก): ตัวอักษร/การ์ดใหญ่ขึ้น แผ่นข้อมูลกว้างขึ้น (ใช้ที่ว่างแนวนอน) */
 @media (max-height: 500px) {
   #weeklyPanel .wk-head { top: 2.4%; }

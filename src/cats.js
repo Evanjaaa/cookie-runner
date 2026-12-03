@@ -4,14 +4,15 @@
 //
 // ── เรื่องของระบบ ──
 // น้องในกล่องคือลูกแมวที่ถูกทิ้ง ผู้เล่นพบระหว่างวิ่ง แล้วพากลับมาเลี้ยงที่บ้าน
-// เลี้ยงจาก Lv1 ถึง Lv5 ราวหนึ่งสัปดาห์ โตเต็มวัยแล้วย้ายไปอยู่หน้าแรก เลือกลงวิ่งได้
+// เลี้ยงจาก Lv1 ถึง Lv5 ห้าวัน (ดูแลครบรายการประจำวัน · DAY_GOALS) โตเต็มวัยแล้วย้ายไปอยู่หน้าแรก เลือกลงวิ่งได้
 // น้องส้มไม่อยู่ในไฟล์นี้ — เป็นตัวหลักของเกม ไม่ต้องเลี้ยง ไม่กินช่องห้อง
 //
-// ── ช่อง ──
-//   ห้องเลี้ยง 5 ตัว (เดิม 3 — ผู้ใช้ 15 พ.ย. 2026) + ฝากรอในกล่องหน้าประตู 1 ตัว   (ตัวที่โตแล้วไม่นับ ไม่จำกัดจำนวน)
-//   ห้องกับกล่องเต็มทั้งคู่ = กล่องไม่โผล่ระหว่างวิ่ง — เว้นแต่มีเพื่อนให้ส่งต่อ
-//   ตอนนั้นน้องที่พบจะ "รอบ้านใหม่" (state 'foster') ไม่กินช่อง แต่ต้องส่งการ์ดหาบ้านให้
-//   มีน้องรอบ้านใหม่ได้ทีละตัว
+// ── ช่อง ── (ผู้ใช้ 3 ธ.ค. 2026: เลิกน้องรอในกล่องหน้าประตู / น้องรอบ้านใหม่)
+//   ห้องเลี้ยง 5 ตัว (ROOM_SLOTS · ตัวที่โตแล้ว/สรุปแรงค์แล้วไม่นับ ไม่จำกัดจำนวน)
+//   ห้องเต็ม 5 ตัว = เล่นโหมดบอสรายสัปดาห์ (ที่ได้น้องใหม่) ไม่ได้ และรับน้องจากผู้เล่นอื่นไม่ได้
+//     ต้องรอน้องในห้องโตจนสรุปแรงค์ให้เหลือ 4 ตัวก่อน — กันคนดองน้องไว้ไม่ยอมเลี้ยง (homeFull / bossBlocked)
+//   รับน้องจากผู้เล่นอื่นได้วันละ 1 ตัว (ADOPT_PER_DAY · วัน = ตัดเที่ยงคืนเวลาไทย · นับตอนกดรับการ์ด)
+//   ข้อมูลเก่าที่มีน้องรอในกล่อง ('wait') / รอบ้านใหม่ ('foster') ย้ายเข้าห้องตอนโหลด
 //
 // ── การ์ดส่งต่อน้อง ── (catcards-ui.js / supabase/cat_cards.sql)
 //   ลูกแมว Lv1-2 ส่งการ์ดหาบ้านใหม่กับเพื่อนได้ ระหว่างรอ cat.card บอกว่าการ์ดใบไหนค้างอยู่
@@ -33,9 +34,11 @@
 import { loadPref, savePref } from './storage.js';
 import { now, dayKey } from './clock.js';
 import { rollFaceId } from './faces.js';
+import { rankFor, rollTrait } from './rank.js';
 
 export const ROOM_SLOTS = 5;   // ห้องเลี้ยงรับได้ 5 ตัว (ผู้ใช้ 15 พ.ย. 2026 · เดิม 3) — ชามอาหาร 5 ใบ ใบละตัว (BOWL_MAX)
-export const WAIT_SLOTS = 1;
+/** รับน้องจากผู้เล่นอื่น (การ์ดส่งต่อ) ได้วันละเท่านี้ตัว (ผู้ใช้ 3 ธ.ค. 2026) */
+export const ADOPT_PER_DAY = 1;
 export const GROWN_LV = 5;
 /** ส่งต่อให้เพื่อนได้ถึงเลเวลนี้ (ลูกแมว) — โตกว่านี้ผูกพันกับบ้านแล้ว */
 export const SEND_MAX_LV = 2;
@@ -44,11 +47,24 @@ export const SEND_MAX_LV = 2;
 export const LV_EXP = [0, 0, 120, 300, 500, 700];
 
 /**
- * เพดาน EXP ต่อวัน — ตัวกำหนดว่าโตได้เร็วสุดแค่ไหน
- * 700 / 100 = เจ็ดวันพอดีถ้าดูแลเต็มเพดานทุกวัน ไม่มีทางรีบกว่านี้ (ไม่มียาเร่งโดยตั้งใจ)
- * ดูแลครบทุกอย่างในหนึ่งวันได้ราว 120 จึงเต็มเพดานได้โดยไม่ต้องเฝ้าจอ
+ * ── รายการประจำวัน (ผู้ใช้ตกลง 3 ธ.ค. · เริ่มทำ 4 ธ.ค. 2026) ──
+ * ต่อตัวต่อวัน: ข้าว 2 · น้ำ 2 · เล่น 1 · อาบน้ำ 1 · เข้านอน 1 · ลูบหัว 3 (+ มินิเกมโบนัส 1 ไม่นับเข้าดาว)
+ * นับเฉพาะตอนน้องต้องการจริง (ต่ำกว่าเกณฑ์ ACTIONS.below · ลูบนับ 3 ครั้งแรกของวัน) — กดรัวไม่ได้อะไร
+ * วัน = ตัดเที่ยงคืนเวลาไทย (dayKey) · นับได้ 24 ชั่วโมง
+ * ครบทุกช่อง (ไม่รวมโบนัส) = ดาวของวัน (cat.stars) · ลืมเลี้ยง = แค่ไม่ได้ดาววันนั้น ไม่ลงโทษเพิ่ม
+ *
+ * ── การโต: ดูแลครบรายการ 1 วัน = โต 1 วัน · ครบ 5 วัน = โต (GROW_DAYS) ──
+ * เก็บเป็น EXP เหมือนเดิม: 1 ช่องในรายการ = TICK_EXP · ครบวัน = DAY_EXP_CAP (140) · 700 / 140 = 5 วันพอดี
+ * ทำได้บางส่วน = โตตามสัดส่วน · ทำเกินรายการ (ข้าวมื้อที่ 3) ไม่ได้ EXP เพิ่ม
+ * เดิม (ก่อน 4 ธ.ค.) โต 7 วัน: เพดาน 100/วัน · EXP ตามชนิดการดูแล · น้องเหงาได้ครึ่งเดียว — เลิกแล้ว
  */
-export const DAY_EXP_CAP = 100;
+export const DAY_GOALS = { feed: 2, drink: 2, play: 1, bathe: 1, sleep: 1, pet: 3 };
+export const DAY_BONUS = { game: 1 };
+export const DAY_KEYS = Object.keys(DAY_GOALS);
+const DAY_TICKS = DAY_KEYS.reduce((n, k) => n + DAY_GOALS[k], 0);   // 10 ช่อง
+export const GROW_DAYS = 5;
+export const DAY_EXP_CAP = 700 / GROW_DAYS;   // 140
+const TICK_EXP = DAY_EXP_CAP / DAY_TICKS;     // 14
 
 /**
  * สายพันธุ์ที่พบได้ในกล่อง — โอกาสอิงสัดส่วนสีแมวที่พบบ่อยในโลกจริงแบบคร่าว ๆ
@@ -133,13 +149,11 @@ export const TOYS = [
 // ตอนนี้จดอย่างเดียว ยังไม่มีอะไรอ่าน/แสดง (ผู้เล่นไม่เห็นความต่าง)
 //   feed ป้อนอาหาร · drink น้ำ · play เล่นของเล่น · game มินิเกมด้วยกัน · bathe อาบน้ำ · sleep พาเข้านอน · pet ลูบหัว
 // นับเฉพาะครั้งที่ "มีความหมาย": ดูแลตอนน้องต้องการจริง (ต่ำกว่าเกณฑ์ ACTIONS.below) · ลูบเฉพาะครั้งที่ได้ความผูกพัน (วันละ PET_AFF_DAY)
-//   → กดรัว ๆ ตอนอิ่ม/สะอาดแล้วไม่ได้แต้ม · กลางคืน 22:00–07:00 ไม่นับ (ตามแผนแรงค์ข้อ 3)
+//   → กดรัว ๆ ตอนอิ่ม/สะอาดแล้วไม่ได้แต้ม · นับได้ตลอด 24 ชั่วโมง (ผู้ใช้ 3 ธ.ค. 2026 เลิกกฎกลางคืน 22:00–07:00 ไม่นับ)
+//   วันของการเลี้ยง = ตัดเที่ยงคืนเวลาไทย (clock.js dayKey) — ข้ามเที่ยงคืนเมื่อไร = ขึ้นวันใหม่
 // ส่งต่อน้องเด็ก = บ้านใหม่สร้างตัวใหม่จากสำเนา (receiveCat) สมุดเริ่มว่าง = รีเซ็ตตามกฎ (ผู้ใช้ 30 พ.ย.)
 export const CARE_LOG_KEYS = ['feed', 'drink', 'play', 'game', 'bathe', 'sleep', 'pet'];
-const CARE_NIGHT = [22, 7];
-function noteCare(cat, kind, t = now()) {
-  const h = new Date(t + 7 * 3600e3).getUTCHours();   // เวลาไทยตายตัว (แบบเดียวกับ dayKey) ไม่ตามเขตเวลาเครื่อง
-  if (h >= CARE_NIGHT[0] || h < CARE_NIGHT[1]) return;
+function noteCare(cat, kind) {
   if (!cat.log || typeof cat.log !== 'object') cat.log = {};
   cat.log[kind] = (cat.log[kind] || 0) + 1;
 }
@@ -173,7 +187,7 @@ const PREF = 'cats';
 
 function blank() {
   // got = การ์ดขาเข้าที่รับน้องเข้าบ้านไปแล้ว กันรับซ้ำ (เช่นส่งน้องตัวนั้นต่อไปอีกทอด แล้วซิงก์การ์ดเดิมเจออีก)
-  return { v: 1, list: [], finds: { since: 0, day: '', total: 0 }, toys: ['yarn'], got: [] };
+  return { v: 1, list: [], finds: { since: 0, day: '', total: 0 }, toys: ['yarn'], got: [], adopt: { day: '', n: 0 } };
 }
 
 /** อ่านก้อนข้อมูล — ทุกช่องที่หายหรือพังถูกเติมค่าตั้งต้น ไม่ปล่อยให้หน้าจอพังเพราะข้อมูลเก่า */
@@ -185,6 +199,7 @@ function load() {
   if (raw.finds && typeof raw.finds === 'object') st.finds = { ...st.finds, ...raw.finds };
   if (Array.isArray(raw.toys)) st.toys = [...new Set(['yarn', ...raw.toys])];
   if (Array.isArray(raw.got)) st.got = raw.got.filter((x) => typeof x === 'string').slice(-200);
+  if (raw.adopt && typeof raw.adopt === 'object') st.adopt = { day: String(raw.adopt.day || ''), n: Math.max(0, Number(raw.adopt.n) || 0) };
   return st;
 }
 
@@ -199,7 +214,7 @@ function fixCat(c) {
     ...c,
     exp: Math.max(0, Number(c.exp) || 0),
     aff: Math.max(0, Math.min(AFF_MAX, Number(c.aff) || 0)),
-    state: ['room', 'wait', 'grown', 'foster'].includes(c.state) ? c.state : 'room',
+    state: c.state === 'grown' ? 'grown' : 'room',   // 'wait' / 'foster' ของเดิม (เลิกแล้ว 3 ธ.ค. 2026) = อยู่ในห้อง
     card: c.card && typeof c.card === 'object' && c.card.id ? c.card : null,
     need,
     ...(c.log ? { log: careLogOf(c) } : {}),
@@ -223,17 +238,26 @@ export function reloadCats() {
 
 export const allCats = () => state.list.slice();
 export const roomCats = () => state.list.filter((c) => c.state === 'room');
-export const waitingCats = () => state.list.filter((c) => c.state === 'wait');
 export const grownCats = () => state.list.filter((c) => c.state === 'grown');
-/** น้องที่พบตอนบ้านเต็ม รอส่งการ์ดหาบ้านใหม่ (ไม่กินช่อง ดูแลไม่ได้ — น้องส้มดูแลให้) */
-export const fosterCats = () => state.list.filter((c) => c.state === 'foster');
 export const catById = (id) => state.list.find((c) => c.id === id) || null;
 export const ownsToy = (id) => state.toys.includes(id);
 export const breedOf = (id) => BREEDS.find((b) => b.id === id) || BREEDS[0];
 
-/** ห้อง + กล่องฝากเต็มทั้งคู่ */
+/** ห้องเลี้ยงเต็ม (น้องที่ยังไม่โตครบ 5 ตัว) — รับน้องใหม่ไม่ได้ทุกทาง: โหมดบอส / รับจากผู้เล่นอื่น */
 export function homeFull() {
-  return roomCats().length >= ROOM_SLOTS && waitingCats().length >= WAIT_SLOTS;
+  return roomCats().length >= ROOM_SLOTS;
+}
+/** โหมดบอสรายสัปดาห์ (ที่ได้น้องใหม่) ยังล็อกอยู่ไหม — ห้องเต็มต้องรอน้องโตสรุปแรงค์ให้เหลือ 4 ตัวก่อน */
+export const bossBlocked = () => homeFull();
+/** วันนี้รับน้องจากผู้เล่นอื่นได้อีกไหม (วันละ ADOPT_PER_DAY ตัว) */
+export function canAdoptToday() {
+  return state.adopt.day !== dayKey() || state.adopt.n < ADOPT_PER_DAY;
+}
+/** จดว่าวันนี้กดรับน้องจากผู้เล่นอื่นแล้ว (เรียกตอนกดรับการ์ดสำเร็จ) */
+export function noteAdopt() {
+  const d = dayKey();
+  state.adopt = { day: d, n: (state.adopt.day === d ? state.adopt.n : 0) + 1 };
+  save();
 }
 
 /** ค่าความต้องการ ณ ตอนนี้ (0-100) */
@@ -278,8 +302,9 @@ export function expInfo(cat) {
 
 /** EXP ที่ยังได้อีกวันนี้ */
 export function expLeftToday(cat) {
-  const today = dayKey();
-  return cat.expDay === today ? Math.max(0, DAY_EXP_CAP - (cat.expToday || 0)) : DAY_EXP_CAP;
+  // = ช่องที่ยังเหลือในรายการวันนี้ × TICK_EXP (ครบรายการ = วันนี้โตเต็มที่แล้ว)
+  const c = dayChecklist(cat);
+  return Math.round((c.total - c.ticks) * TICK_EXP);
 }
 
 /**
@@ -333,14 +358,10 @@ export function care(id, act, extra = {}) {
   const today = dayKey(t);
   const before = levelOf(cat);
 
-  let exp = 0;
+  let exp = 0, star = false, counted = false;
   if (needNow(cat, a.need, t) < a.below) {
     noteCare(cat, act, t);
-    if (cat.expDay !== today) { cat.expDay = today; cat.expToday = 0; }
-    const raw = isSad(cat, t) ? Math.ceil(a.exp / 2) : a.exp;
-    exp = Math.min(raw, DAY_EXP_CAP - cat.expToday);
-    cat.expToday += exp;
-    cat.exp += exp;
+    ({ exp, star, counted } = tick(cat, act, today));
   }
   cat.need[a.need] = [100, t];
   if (act === 'bathe') cat.cleanSlow = !!extra.shampoo;   // แชมพูหอม = ความสะอาดลดช้าลงครึ่งหนึ่ง (needNow) · อาบธรรมดา = กลับเป็นปกติ
@@ -351,31 +372,168 @@ export function care(id, act, extra = {}) {
 
   const after = levelOf(cat);
   save();
-  return { exp, aff, before, after, grew: after >= GROWN_LV && before < GROWN_LV };
+  return { exp, aff, before, after, grew: after >= GROWN_LV && before < GROWN_LV, star, counted };
 }
 
-/** เล่นมินิเกมด้วยกัน = หายเหงาทันที (แม้รอบนั้นไม่ได้รางวัล) — ดู isSad */
+/** เล่นมินิเกมด้วยกัน = หายเหงาทันที (แม้รอบนั้นไม่ได้รางวัล) — ดู isSad · นับช่องโบนัสของวัน */
 export function cheerCat(id) {
   const cat = catById(id);
   if (!cat) return;
   cat.caredAt = now();
-  if (cat.state === 'room') noteCare(cat, 'game', cat.caredAt);
+  if (cat.state === 'room') { noteCare(cat, 'game', cat.caredAt); tick(cat, 'game'); }
   save();
 }
 
-/** ลูบตัวน้อง — ได้ความผูกพันนิดหน่อย วันละไม่เกิน PET_AFF_DAY */
+/**
+ * ลูบตัวน้อง — ได้ความผูกพันนิดหน่อย วันละไม่เกิน PET_AFF_DAY · 3 ครั้งแรกของวันนับเข้ารายการประจำวัน
+ * คืน { aff, star, counted } (เดิมคืนเลข 0/1 — ผู้เรียกเดิมใช้แค่ truthy: ได้ความผูกพันไหม → ใช้ .aff)
+ */
 export function petCat(id) {
   const cat = catById(id);
-  if (!cat) return 0;
+  const out = { aff: 0, star: false, counted: false };
+  if (!cat) return out;
   const today = dayKey();
-  if (cat.petDay !== today) { cat.petDay = today; cat.petToday = 0; }
-  if (cat.petToday >= PET_AFF_DAY || cat.aff >= AFF_MAX) return 0;
-  cat.petToday++;
-  cat.aff++;
   cat.caredAt = now();   // ลูบแล้วหายเหงา (ดู isSad)
-  if (cat.state === 'room') noteCare(cat, 'pet', cat.caredAt);
+  if (cat.state === 'room' && todayOf(cat, today).pet < DAY_GOALS.pet) {
+    const r = tick(cat, 'pet', today);
+    out.star = r.star; out.counted = r.counted;
+  }
+  if (cat.petDay !== today) { cat.petDay = today; cat.petToday = 0; }
+  if (cat.petToday < PET_AFF_DAY && cat.aff < AFF_MAX) {
+    cat.petToday++;
+    cat.aff++;
+    out.aff = 1;
+    if (cat.state === 'room') noteCare(cat, 'pet', cat.caredAt);
+  }
   save();
-  return 1;
+  return out;
+}
+
+// ─────────────────────────────────────────────────────────────
+// รายการประจำวัน (ดูหัวข้อ DAY_GOALS ด้านบน)
+// ─────────────────────────────────────────────────────────────
+
+/** ตัวนับของวันนี้ (วันเก่า = เริ่มใหม่ทุกช่องเป็น 0) — แก้ cat.today ในตัว */
+function todayOf(cat, d = dayKey()) {
+  if (!cat.today || cat.today.d !== d) {
+    cat.today = { d };
+    for (const k of [...DAY_KEYS, ...Object.keys(DAY_BONUS)]) cat.today[k] = 0;
+  }
+  return cat.today;
+}
+
+/** นับหนึ่งช่อง (ถ้ายังไม่เต็มรายการ) → { exp, star, counted } · star = เพิ่งครบรายการวันนี้ (ได้ดาว) */
+function tick(cat, kind, d = dayKey()) {
+  const T = todayOf(cat, d);
+  const goal = DAY_GOALS[kind] ?? DAY_BONUS[kind] ?? 0;
+  if (!goal || T[kind] >= goal) return { exp: 0, star: false, counted: false };
+  const was = dayDone(T);
+  T[kind]++;
+  let exp = 0;
+  if (DAY_GOALS[kind] && levelOf(cat) < GROWN_LV) {
+    exp = Math.min(TICK_EXP, LV_EXP[GROWN_LV] - cat.exp);
+    cat.exp += exp;
+  }
+  const star = !was && dayDone(T);
+  // บันทึกรายวัน (พิธีสรุปแรงค์ · 4 ธ.ค. 2026): cat.days[วัน] = บิต 1 ได้ดาว · 2 เล่นมินิเกมโบนัส — ไว้โชว์ปฏิทิน + คิด SS+
+  if (star || (DAY_BONUS[kind] && T[kind] >= DAY_BONUS[kind])) {
+    if (!cat.days || typeof cat.days !== 'object') cat.days = {};
+    cat.days[d] = (cat.days[d] || 0) | (star ? 1 : 0) | (DAY_BONUS[kind] ? 2 : 0);
+  }
+  if (star) {
+    cat.stars = (cat.stars || 0) + 1;
+    cat.starDay = d;
+    // หน้าจอไหนเปิดอยู่ก็ฉลองได้ (ห้องในเมือง town/main.js ฟังอยู่) — ส่งหลังบันทึกเสร็จ
+    if (typeof window !== 'undefined') setTimeout(() => window.dispatchEvent(new CustomEvent('cat-daystar', { detail: { id: cat.id } })), 0);
+  }
+  return { exp, star, counted: true };
+}
+
+const dayDone = (T) => DAY_KEYS.every((k) => (T[k] || 0) >= DAY_GOALS[k]);
+
+/**
+ * รายการวันนี้ของน้อง (อ่านอย่างเดียว ไม่บันทึก)
+ * → { rows: [{ key, done, goal, bonus }], left: [{ key, n }], done, ticks, total }
+ *   left = ช่องที่ยังขาด (ไม่รวมโบนัส) เรียงตามลำดับรายการ
+ */
+export function dayChecklist(cat, d = dayKey()) {
+  const T = cat?.today?.d === d ? cat.today : {};
+  const rows = [
+    ...DAY_KEYS.map((key) => ({ key, done: Math.min(T[key] || 0, DAY_GOALS[key]), goal: DAY_GOALS[key], bonus: false })),
+    ...Object.keys(DAY_BONUS).map((key) => ({ key, done: Math.min(T[key] || 0, DAY_BONUS[key]), goal: DAY_BONUS[key], bonus: true })),
+  ];
+  const left = rows.filter((r) => !r.bonus && r.done < r.goal).map((r) => ({ key: r.key, n: r.goal - r.done }));
+  const ticks = rows.reduce((n, r) => n + (r.bonus ? 0 : r.done), 0);
+  return { rows, left, done: !left.length, ticks, total: DAY_TICKS };
+}
+
+/** วันนี้ดูแลน้องตัวนี้ครบรายการแล้วหรือยัง (น้องโตแล้ว = ถือว่าครบ ไม่ต้องดูแล) */
+export const dayDoneOf = (cat) => cat?.state !== 'room' || dayChecklist(cat).done;
+
+/** จำนวนน้องในห้องที่วันนี้ยังดูแลไม่ครบ (จุดแดงที่ปุ่มบ้านน้อง) */
+export const careDueCount = () => roomCats().filter((c) => !dayChecklist(c).done).length;
+
+/** อีกกี่วันจะโต (ดูแลครบทุกวัน) — ปัดขึ้น · โตแล้ว = 0 */
+export function daysToGrow(cat) {
+  if (!cat || levelOf(cat) >= GROWN_LV) return 0;
+  return Math.max(1, Math.ceil((LV_EXP[GROWN_LV] - cat.exp) / DAY_EXP_CAP - 1e-9));
+}
+
+// ── ยาเร่งโต (ผู้ใช้ตกลง 3 ธ.ค. · ทำ 4 ธ.ค. 2026) ──
+// ใช้ได้ 1 ขวดต่อน้อง 1 ตัว (ตัวใหม่ใช้ได้อีก · ส่งต่อน้อง = บ้านใหม่สร้างตัวใหม่ ใช้ได้ใหม่) · โตขึ้นทันที 2 วัน (5 → เร็วสุด 3 วัน)
+// ไม่นับเป็นวันดูแล ไม่ได้ดาว ไม่มีผลกับแรงค์ (แรงค์คิดจากสัดส่วนวันที่ได้ดาว) — ซื้อได้แค่เวลา
+// ซื้อด้วยทองในเกมเท่านั้น (ร้าน "ยา & ดูแล" / เหมียวช็อป — รอบเวลาขายอยู่ใน shop.js GROW_SALE)
+export const POTION_DAYS = 2;
+/** ใช้ยาเร่งโตกับน้องตัวนี้ได้ไหม → '' = ได้ · ไม่ได้ = ข้อความบอกเหตุผล */
+export function potionBlock(cat) {
+  if (!cat || cat.state !== 'room') return 'น้องโตแล้ว';
+  if (cat.potion) return 'น้องตัวนี้ใช้ยาเร่งโตไปแล้ว (ตัวละ 1 ขวด)';
+  if (levelOf(cat) >= GROWN_LV) return 'น้องโตแล้ว';
+  return '';
+}
+/** ใช้ยาเร่งโต (ผู้เรียกหักขวดจากกระเป๋าก่อน) → { before, after, grew, days } | null */
+export function usePotion(id) {
+  const cat = catById(id);
+  if (potionBlock(cat)) return null;
+  const before = levelOf(cat);
+  cat.exp = Math.min(LV_EXP[GROWN_LV], cat.exp + POTION_DAYS * DAY_EXP_CAP);
+  cat.potion = dayKey();
+  const after = levelOf(cat);
+  save();
+  return { before, after, grew: after >= GROWN_LV && before < GROWN_LV, days: daysToGrow(cat) };
+}
+
+const dayNum = (ms) => Math.floor((ms + 7 * 3600 * 1000) / 86400000);   // เลขวันตามเวลาไทย (ชุดเดียวกับ dayKey)
+/** วันที่เริ่มมีระบบดาว (4 ธ.ค. 2026 00:00 เวลาไทย) — น้องที่มาก่อนนับวันตั้งแต่วันนี้ ไม่งั้นวันก่อนมีระบบ (เก็บดาวไม่ได้) จะถูกนับเป็นวันไม่ได้ดาว */
+const STAR_START = Date.UTC(2026, 11, 3, 17);
+/** ดาวการเลี้ยง: { stars, days } — days = จำนวนวันที่น้องอยู่กับเรา (นับวันนี้ด้วย · น้องโตแล้วนับถึงวันที่โต · เริ่มนับไม่ก่อน STAR_START)
+ *  ใช้คิดความพอใจ/แรงค์เท่านั้น — ห้ามโชว์ตัวเลขดาว/วันให้ผู้เล่นเห็น (ผู้ใช้ 4 ธ.ค.: แรงค์เก็บเป็นความลับ โชว์แค่ป้ายความพอใจ) */
+export function starInfo(cat) {
+  const end = cat?.state === 'grown' && cat.grownAt ? cat.grownAt : now();
+  const from = cat?.foundAt ? Math.max(cat.foundAt, STAR_START) : 0;
+  const days = from ? Math.max(1, dayNum(end) - dayNum(from) + 1) : 1;
+  return { stars: cat?.stars || 0, days };
+}
+/**
+ * ข้อมูลสรุปแรงค์ของน้อง (พิธีฉลองน้องโต · rank.js rankFor) → { stars, days, bonus, list: [{ d, star, bonus }], potion }
+ *   list = ทุกวันตั้งแต่เริ่มนับ (STAR_START/foundAt) ถึงวันที่โต · bonus = วันที่ได้ดาวและเล่นมินิเกมโบนัสด้วย (นับ SS+)
+ *   ใช้ cat.stars เป็นหลัก (น้องที่ได้ดาวก่อนมีบันทึกรายวัน cat.days ยังนับครบ) — รายวันใช้แค่วาดปฏิทิน
+ */
+export function rankReview(cat) {
+  const { stars, days } = starInfo(cat);
+  const from = cat?.foundAt ? Math.max(cat.foundAt, STAR_START) : now();
+  const D = cat?.days || {};
+  const list = [];
+  for (let i = 0; i < days; i++) {
+    const d = dayKey(from + i * 86400000);
+    const v = D[d] || 0;
+    list.push({ d, star: !!(v & 1), bonus: !!(v & 2) });
+  }
+  // ดาวที่ได้ก่อนมีบันทึกรายวัน: เติมดาวให้วันแรก ๆ ที่ยังว่างจนเท่ายอดรวม (ปฏิทินตรงกับยอด)
+  let miss = stars - list.filter((x) => x.star).length;
+  for (const x of list) { if (miss <= 0) break; if (!x.star) { x.star = true; miss--; } }
+  const bonus = list.filter((x) => x.star && x.bonus).length;
+  return { stars: Math.min(stars, days), days, bonus, list, potion: !!cat?.potion };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -428,9 +586,11 @@ export function eatDish(id) {
   save();
 }
 
+/** ชื่อน้องยาวได้ไม่เกินเท่านี้ (นับทุกตัว สระ/วรรณยุกต์ด้วย) — ช่องตั้งชื่อทุกที่ใช้ค่านี้ */
+export const CAT_NAME_MAX = 16;
 export function renameCat(id, name) {
   const cat = catById(id);
-  const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, CAT_NAME_MAX);
   if (!cat || !clean) return false;
   cat.name = clean;
   save();
@@ -444,75 +604,60 @@ export function unlockToy(id) {
   save();
 }
 
-/**
- * ย้ายน้องที่ถึง Lv5 ไปหน้าแรก แล้วรับน้องจากกล่องฝากเข้าห้องแทน
- * คืนน้องที่เพิ่งย้ายเข้าห้อง (ถ้ามี) ให้หน้าจอบอกผู้เล่น
- */
+/** ย้ายน้องที่ถึง Lv5 ไปหน้าแรก (ห้องว่างหนึ่งช่อง) · คืน true ถ้าย้ายจริง */
 export function graduate(id) {
   const cat = catById(id);
-  if (!cat || levelOf(cat) < GROWN_LV || cat.state === 'grown') return null;
+  if (!cat || levelOf(cat) < GROWN_LV || cat.state === 'grown') return false;
   cat.state = 'grown';
   cat.grownAt = now();
-  const moved = promoteWaiting();
+  sealRank(cat);
   save();
-  return moved;
+  return true;
+}
+
+// ── สรุปแรงค์ + พรติดตัวตอนโต (พิธีฉลองน้องโต · ผู้ใช้สั่งต่อเข้าเกม 4 ธ.ค. 2026 · rank.js / rank-party.js) ──
+// ตัดสินครั้งเดียวตอนน้องโต แล้วเก็บที่ตัวน้อง: cat.rank · cat.trait = { name, fx, rank, value, rare, from, why, at }
+// cat.party = 1 → พิธียังไม่ได้เล่น (ป้าย "น้องรอฉลองอยู่!") · เล่นจบ/ข้ามแล้ว = ลบทิ้ง (markParty)
+// น้องที่โตก่อนมีระบบนี้ไม่มี cat.rank → ไม่มีพิธี (ไม่สุ่มย้อนหลัง)
+function sealRank(cat) {
+  if (!cat || cat.rank) return;
+  cat.rank = rankFor(rankReview(cat));
+  cat.trait = { ...rollTrait(careLogOf(cat), cat.rank), at: now() };
+  cat.party = 1;
+}
+/** น้องที่รอฉลอง: โตแล้วยังไม่ได้เล่นพิธี + น้องในห้องที่ถึงเลเวลโตแล้ว (ห้องในเมืองไม่ย้ายเอง — พิธีจะย้ายให้) */
+export const partyCats = () => state.list.filter((c) => c.party === 1 || (c.state === 'room' && levelOf(c) >= GROWN_LV));
+/** เตรียมน้องเข้าพิธี: ยังอยู่ในห้อง = ย้ายเป็นตัวโต + สรุปแรงค์ · คืนน้อง (null = ไม่มี/ยังไม่โต) */
+export function partyReady(id) {
+  const cat = catById(id);
+  if (!cat) return null;
+  if (cat.state === 'room' && levelOf(cat) >= GROWN_LV) graduate(id);
+  return cat.rank ? cat : null;
+}
+/** เล่นพิธีจบ (หรือกดข้าม) แล้ว */
+export function markParty(id) {
+  const cat = catById(id);
+  if (!cat || !cat.party) return;
+  delete cat.party;
+  save();
 }
 
 /**
- * จัดบ้านให้เรียบร้อยตอนเปิดห้อง — น้องที่ถึง Lv5 ค้างอยู่ (เช่นปิดแอปกลางฉากฉลอง)
- * ย้ายไปหน้าแรก แล้วรับน้องจากกล่องฝากเข้าห้องถ้ามีที่ว่าง
- * คืน { grown, moved } ให้หน้าจอบอกผู้เล่น
+ * จัดบ้านให้เรียบร้อยตอนเปิดห้อง — น้องที่ถึง Lv5 ค้างอยู่ (เช่นปิดแอปกลางฉากฉลอง) ย้ายไปหน้าแรก
+ * คืน { grown } ให้หน้าจอบอกผู้เล่น
  */
-/**
- * ย้ายน้องที่รออยู่ (กล่องหน้าประตู / รอบ้านใหม่) เข้าห้องจนเต็ม ROOM_SLOTS — ห้องเลี้ยงใหม่ในปราสาทเรียกตอนเปิดห้อง
- * (ผู้ใช้ 15 พ.ย. 2026: ห้องรับได้ 5 ตัวแล้วแต่ยังโชว์ 3 — น้องที่เกินเคยค้างอยู่ในกล่อง และห้องใหม่ไม่เคยย้ายเข้ามา)
- * ไม่ย้ายน้องที่โตแล้วออก (settleHome ทำ + มีฉากฉลองในห้องเก่า) · คืนจำนวนตัวที่ย้ายเข้า
- */
-export function fillRoom() {
-  let n = 0;
-  for (let i = 0; i < ROOM_SLOTS + 2 && roomCats().length < ROOM_SLOTS; i++) {
-    if (!promoteWaiting()) break;
-    n++;
-  }
-  if (n) save();
-  return n;
-}
-
 export function settleHome() {
   const grown = [];
   for (const c of roomCats()) {
     if (levelOf(c) >= GROWN_LV) {
       c.state = 'grown';
       c.grownAt = now();
+      sealRank(c);
       grown.push(c);
     }
   }
-  const moved = promoteWaiting();
-  if (grown.length || moved) save();
-  return { grown, moved };
-}
-
-/** ห้องมีที่ว่าง = รับน้องที่รออยู่ในกล่องเข้ามา */
-function promoteWaiting() {
-  const w = waitingCats()[0];
-  let moved = null;
-  if (w && roomCats().length < ROOM_SLOTS) {
-    w.state = 'room';
-    // นาฬิกาความต้องการเริ่มนับใหม่ตอนเข้าห้อง ไม่ใช่ตอนที่พบ — ช่วงที่รออยู่ในกล่อง
-    // น้องส้มดูแลให้อยู่ ถ้านับต่อจากวันที่พบ น้องจะเข้าห้องมาพร้อมความหิวเต็มหลอด
-    const t = now();
-    for (const k of NEED_KEYS) w.need[k] = [70, t];
-    moved = w;
-  }
-  // กล่องหน้าประตูว่าง = น้องที่รอบ้านใหม่ได้อยู่บ้านนี้เลย (การ์ดที่ค้างอยู่ยังส่งต่อได้ตามเดิม)
-  const f = fosterCats()[0];
-  if (f && !waitingCats().length) {
-    f.state = roomCats().length < ROOM_SLOTS ? 'room' : 'wait';
-    const t = now();
-    for (const k of NEED_KEYS) f.need[k] = [70, t];
-    moved = moved || f;
-  }
-  return moved;
+  if (grown.length) save();
+  return { grown };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -521,8 +666,7 @@ function promoteWaiting() {
 
 /** ส่งการ์ดหาบ้านใหม่ได้ไหม — ลูกแมว Lv1-2 ที่ยังไม่มีการ์ดค้าง */
 export function canSend(cat) {
-  return !!cat && ['room', 'wait', 'foster'].includes(cat.state)
-    && levelOf(cat) <= SEND_MAX_LV && !cat.card;
+  return !!cat && cat.state === 'room' && levelOf(cat) <= SEND_MAX_LV && !cat.card;
 }
 
 /** สำเนาน้องที่พกไปกับการ์ด — เท่าที่บ้านใหม่ต้องใช้สร้างตัวเดิม (ไม่มีค่าการเลี้ยง) */
@@ -542,12 +686,11 @@ export function setCard(catId, card) {
   save();
 }
 
-/** ย้ายบ้านเสร็จแล้ว (ฝั่งผู้ส่ง) — เอาน้องออกจากบ้าน แล้วรับน้องที่รออยู่เข้าแทน */
+/** ย้ายบ้านเสร็จแล้ว (ฝั่งผู้ส่ง) — เอาน้องออกจากบ้าน (ห้องว่างหนึ่งช่อง) */
 export function handOver(catId) {
   const i = state.list.findIndex((c) => c.id === catId);
   if (i < 0) return false;
   state.list.splice(i, 1);
-  promoteWaiting();
   save();
   return true;
 }
@@ -578,7 +721,7 @@ export function receiveCat(cardId, snap, fromName) {
     exp: 0,
     aff: 0,
     need,
-    state: roomCats().length < ROOM_SLOTS ? 'room' : 'wait',
+    state: 'room',
     seed: Number(snap?.seed) || Math.floor(Math.random() * 1e6),
     card: null,
   };
@@ -589,13 +732,13 @@ export function receiveCat(cardId, snap, fromName) {
 }
 
 /**
- * น้องในบ้าน (ห้อง + กล่องหน้าประตู + รอบ้านใหม่) แบบที่เพื่อนเห็นตอนมาเยี่ยม — ขึ้นไปกับโปรไฟล์สาธารณะ
+ * น้องในห้องเลี้ยง แบบที่เพื่อนเห็นตอนมาเยี่ยม — ขึ้นไปกับโปรไฟล์สาธารณะ
  * เท่าที่ต้องใช้วาด: ไม่มีค่าความต้องการหรือ EXP จริง (เพื่อนเห็นแค่หน้าตา ชื่อ เลเวล)
  */
 export function homePublic() {
-  return [...roomCats(), ...waitingCats(), ...fosterCats()].map((c) => ({
+  return roomCats().map((c) => ({
     id: c.id, breed: c.breed, sex: c.sex, face: c.face || null, name: c.name || '',
-    seed: c.seed || 0, lv: levelOf(c), wait: c.state !== 'room', card: !!c.card,
+    seed: c.seed || 0, lv: levelOf(c), wait: false, card: !!c.card,   // wait: เครื่องเก่ายังอ่านช่องนี้ (กล่องหน้าประตูเลิกแล้ว)
   }));
 }
 
@@ -608,7 +751,7 @@ export function visitorCat(p, t = now()) {
     id: 'v:' + p.id, breed: BREEDS.some((b) => b.id === p.breed) ? p.breed : 'tabby',
     sex: p.sex === 'm' ? 'm' : 'f', face: p.face || null, name: String(p.name || ''),
     seed: Number(p.seed) || 0, exp: LV_EXP[lv], aff: 0, need,
-    state: p.wait ? 'wait' : 'room', card: p.card ? { id: 'x' } : null, visitor: true,
+    state: 'room', card: p.card ? { id: 'x' } : null, visitor: true,
   };
 }
 
@@ -620,10 +763,9 @@ export function visitorCat(p, t = now()) {
  * รอบนี้กล่องจะโผล่ไหม — ถามครั้งเดียวตอนเริ่มวิ่ง
  * กล่องแรกการันตีเมื่อถึงเลเวล FIND_LEVEL / วันละไม่เกินหนึ่งกล่อง / มีการันตีสะสม
  */
-export function rollFind(playerLv, { canRehome = false } = {}) {
+export function rollFind(playerLv) {
   if (playerLv < FIND_LEVEL) return false;
-  // บ้านเต็ม: ยังเจอได้ถ้ามีเพื่อนให้ส่งต่อ และยังไม่มีน้องที่รอบ้านใหม่อยู่ก่อน
-  if (homeFull() && (!canRehome || fosterCats().length)) return false;
+  if (homeFull()) return false;   // ห้องเต็ม 5 ตัว = ไม่มีน้องใหม่ (โหมดบอสก็ล็อกไว้แล้ว)
   const f = state.finds;
   if (f.day === dayKey()) return false;
   if (!f.total) return true;
@@ -656,12 +798,10 @@ function newId() {
 /**
  * พบน้องในกล่อง — สร้างน้องตัวใหม่ (ยังไม่มีชื่อ หน้าจอจะถามชื่อทีหลัง)
  * @param where { stage, stageName } ด่านที่พบ ใช้เขียนเรื่องราวตอนแรกของน้อง
- * คืน null ถ้าห้องกับกล่องเต็ม (ไม่ควรเกิด เพราะกล่องไม่โผล่ตอนเต็ม แต่กันไว้)
+ * คืน null ถ้าห้องเต็ม (ไม่ควรเกิด เพราะห้องเต็มเล่นโหมดบอสไม่ได้ แต่กันไว้)
  */
 export function adoptFound(where = {}, pre = {}) {
-  // บ้านเต็ม = น้องรอบ้านใหม่ (ได้ทีละตัว) — มีน้องรอบ้านอยู่แล้วด้วย = ไม่รับ
-  const full = homeFull();
-  if (full && fosterCats().length) return null;
+  if (homeFull()) return null;
   const t = now();
   const need = {};
   // มาถึงแบบหิวนิด ๆ ง่วงหน่อย ตัวมอมแมม — การดูแลครั้งแรกได้ EXP ทันทีทุกอย่าง
@@ -678,7 +818,7 @@ export function adoptFound(where = {}, pre = {}) {
     exp: 0,
     aff: 0,
     need,
-    state: full ? 'foster' : roomCats().length < ROOM_SLOTS ? 'room' : 'wait',
+    state: 'room',
     seed: Math.floor(Math.random() * 1e6),
     card: null,
     ...(pre.chibi ? { chibi: true } : {}),   // ลูกแมวลายเส้นใหม่ (น้องจิบิ render/chibi.js) — ทุกหน้าที่วาดผ่าน catSkin เห็นแบบใหม่

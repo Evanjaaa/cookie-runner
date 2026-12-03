@@ -23,7 +23,7 @@ import {
   TREE_HOLE, drawHoleFront,
 } from './render/catroom.js';
 import { drawCatPose, drawPlayer } from './render/entities.js';
-import { roomCats, waitingCats, levelOf, sizeOf, isSad, nameOf } from './cats.js';
+import { roomCats, levelOf, sizeOf, isSad, nameOf } from './cats.js';
 import { catSkin } from './skins.js';
 import { drawItemIcon } from './render/items.js';
 import { sfx } from './audio.js';
@@ -37,8 +37,6 @@ const MAX_CAM = CATROOM_W - VIEW.W;
 const ADULT = 1.85;
 /** แกว่งน้องไปมาเร็ว ๆ ต่อเนื่องกี่เฟรมถึงจะเวียนหัว (300 = 5 วินาที) */
 const DIZZY_AFTER = 300;
-/** แตะปลุกน้องในกล่อง: ตื่นงัวเงีย หาว แล้วหลับต่อ ใช้เวลารวมเท่านี้ (≈ 2.7 วิ) */
-const WAKE_FRAMES = 160;
 const WALK = 1.15;   // หน่วยต่อเฟรม
 const RUN = 3.6;
 /** เดินไปทำกิจกรรมที่ผู้เล่นกด — เร็วกว่าเดินเล่น ห้องกว้างสองจอ ไม่งั้นต้องรอนาน */
@@ -227,7 +225,6 @@ export class CatRoom {
     this.drag = null;
     this.t = 0;
     this.actors = new Map();
-    this.waitActor = null;
     this.selected = null;
     this.fx = [];            // หัวใจ zzz ฟอง เศษอาหาร
     this.floats = [];        // ตัวเลขลอย +EXP
@@ -238,7 +235,7 @@ export class CatRoom {
     this.ball = { ang: 0, vel: 0 };   // ลูกบอลห้อยบนคอนโด (ดู TREE_BALL)
     this.onTapCat = null;
     this.onActDone = null;
-    // ไปเยี่ยมบ้านเพื่อน: { room: [น้อง], wait: น้อง|null } แทนน้องของเรา (ดู visitorCat ใน cats.js)
+    // ไปเยี่ยมบ้านเพื่อน: { room: [น้อง] } แทนน้องของเรา (ดู visitorCat ใน cats.js)
     // null = บ้านของเราเอง
     this.source = null;
   }
@@ -266,10 +263,8 @@ export class CatRoom {
       a.size = ADULT * sizeOf(levelOf(c));
       a.sad = isSad(c);
     });
-    const w = this.source ? this.source.wait : waitingCats()[0];
-    this.waitActor = w ? { id: w.id, cat: w, skin: catSkin(w), size: ADULT * sizeOf(1) } : null;
-    if (this.selected && !keep.has(this.selected) && this.waitActor?.id !== this.selected) this.selected = null;
-    if (!this.selected) this.selected = room[0]?.id || this.waitActor?.id || null;
+    if (this.selected && !keep.has(this.selected)) this.selected = null;
+    if (!this.selected) this.selected = room[0]?.id || null;
   }
 
   open(selectId = null) {
@@ -284,7 +279,6 @@ export class CatRoom {
 
   actorOf(id) {
     if (!id) return null;
-    if (this.waitActor?.id === id) return { ...this.waitActor, x: SPOTS.box.x, y: SPOTS.box.y - 24, waiting: true };
     return this.actors.get(id) || null;
   }
 
@@ -302,7 +296,7 @@ export class CatRoom {
   focus(id) {
     const a = this.actorOf(id);
     if (!a) return;
-    this.follow = a.waiting ? null : id;
+    this.follow = id;
     this.camGoal = clamp(a.x - VIEW.W / 2, 0, MAX_CAM);
   }
 
@@ -995,25 +989,7 @@ export class CatRoom {
     const hit = this.hitCat(x + this.cam, y);
     if (hit) {
       this.selected = hit;
-      if (hit === this.waitActor?.id) this.pokeWaiting();
       if (this.onTapCat) this.onTapCat(hit);
-    }
-  }
-
-  /**
-   * แตะน้องที่หลับอยู่ในกล่อง — แตะรัว ๆ (3 ครั้งภายในราว 1.5 วิ) = ตื่นมางัวเงีย หาว แล้วหลับต่อ
-   * แตะทีเดียวแค่กระดิกหูในฝัน ไม่ตื่น
-   */
-  pokeWaiting() {
-    const w = this.waitActor;
-    if (!w) return;
-    w.pokes = (w.pokes || []).filter((t) => this.t - t < 90);
-    w.pokes.push(this.t);
-    w.twitch = 14;
-    if (w.pokes.length >= 3 && !(w.wake > 0)) {
-      w.wake = WAKE_FRAMES;
-      w.pokes = [];
-      sfx.huh();
     }
   }
 
@@ -1027,7 +1003,6 @@ export class CatRoom {
       }
     };
     for (const a of this.actors.values()) test(a.id, a.x, a.y, a.size);
-    if (this.waitActor) test(this.waitActor.id, SPOTS.box.x, SPOTS.box.y - 20, this.waitActor.size);
     return best?.id || null;
   }
 
@@ -1261,16 +1236,6 @@ export class CatRoom {
     // แกว่งได้ไม่เกินระยะเสาที่อยู่ข้าง ๆ — ลูกบอลจะไม่ทะลุเสาไปอยู่หน้าไม้
     b.ang = clamp(b.ang + b.vel * dt, -0.42, 0.42);
     if (Math.abs(b.ang) >= 0.42) b.vel *= -0.5;
-
-    // น้องที่รออยู่ในกล่อง: หลับตลอดจนกว่าจะได้เข้าห้อง — zzz ลอยเป็นระยะ (ไม่ร้องเมี้ยวแล้ว)
-    const w = this.waitActor;
-    if (w) {
-      if (w.wake > 0) w.wake -= dt;
-      if (w.twitch > 0) w.twitch -= dt;
-      if (!(w.wake > 0) && Math.floor(this.t / 60) !== Math.floor((this.t - dt) / 60)) {
-        this.fx.push({ kind: 'zzz', x: SPOTS.box.x + 14, y: SPOTS.box.y - 46, vx: 0.3, vy: -0.5, t: 0, life: 90, r: 7, spin: 0 });
-      }
-    }
 
     if (this.toy) this.stepToy(dt);
 
@@ -1588,27 +1553,8 @@ export class CatRoom {
     ctx.save();
     ctx.translate(-cam, 0);
 
-    // น้องที่รออยู่ในกล่องหน้าประตู
-    // กล่องต้อนรับ: วาดด้านหน้ากล่องทุกครั้ง (เดิมวาดเฉพาะตอนมีน้องรอ กล่องเปล่าเลยเหลือแต่ฝาหลังลอยอยู่)
-    const w = this.waitActor;
-    if (w) {
-      // หลับขดในกล่อง หายใจช้า ๆ · ถูกแตะรัว ๆ = ลุกขึ้นนั่งงัวเงีย หาว แล้วค่อย ๆ หมอบหลับต่อ
-      const wake = w.wake > 0 ? 1 - w.wake / WAKE_FRAMES : -1;   // 0..1 ตลอดช่วงตื่น
-      const up = wake < 0 ? 0 : Math.min(1, wake / 0.15, (1 - wake) / 0.2);
-      const bob = Math.sin(this.t * 0.03) * 1.2 * (1 - up);
-      const yawn = wake > 0.3 && wake < 0.6;
-      const ear = w.twitch > 0 ? Math.sin(w.twitch * 0.9) * 0.5 : 0;
-      drawCatPose(ctx, SPOTS.box.x - 4, SPOTS.box.y - 22 + bob - (1 - up) * 9, w.size, w.skin, this.t, {
-        shape: up > 0
-          ? { loaf: 1 - up, sit: up, mouth: yawn ? 1 : 0, shut: yawn ? 1 : 0, ear: 0.3 + ear, tilt: Math.sin(this.t * 0.07) * 0.1 * up }
-          : { loaf: 1, shut: 1, ear: 0.2 + ear },
-        k: 1,
-        mood: up > 0 && !yawn ? 'tired' : '',
-        blink: up > 0 && !yawn ? undefined : true,
-      });
-    }
+    // กล่องต้อนรับ: วาดด้านหน้ากล่องทุกครั้ง (ไม่มีน้องรอในกล่องแล้ว — เลิก 3 ธ.ค. 2026)
     drawBoxFront(ctx);
-    if (w && this.selected === w.id) this.drawTag(ctx, SPOTS.box.x, SPOTS.box.y - 22 - 52 * w.size - 4, nameOf(w.cat));
 
     if (this.toy) this.drawToy(ctx);
     drawTreeBall(ctx, this.ball.ang);

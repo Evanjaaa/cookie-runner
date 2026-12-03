@@ -59,7 +59,7 @@ export const SHOP_ITEMS = {
     { id: 'mouse', icon: 'mouse', name: 'หนูของเล่น', desc: 'ซื้อครั้งเดียวเล่นได้ตลอด', price: 4000, tag: 'ใหม่' },
   ],
   care: [
-    { id: 'grow', icon: 'grow', name: 'ยาเร่งโต', desc: 'น้องโตเร็วขึ้น 1 ขั้น', price: 3000 },
+    { id: 'grow', icon: 'grow', name: 'ยาเร่งโต', desc: 'น้องโตขึ้นทันที 2 วัน · ใช้ได้ตัวละ 1 ขวด', price: 3000, tag: 'ขายเป็นรอบ' },
     { id: 'shampoo', icon: 'shampoo', name: 'แชมพูหอม', desc: 'อาบน้ำแล้วสะอาดนานขึ้น', price: 500 },
     { id: 'vitamin', icon: 'vitamin', name: 'วิตามินขนสวย', desc: 'ความผูกพัน +2 วันละครั้ง', price: 800 },
   ],
@@ -69,6 +69,30 @@ export const SHOP_ITEMS = {
     { id: 'tree', icon: 'tree', name: 'คอนโดแมวสูง', desc: 'เล่นสนุกขึ้น ความผูกพัน +1', price: 10000 },
   ],
 };
+
+// ── ยาเร่งโต: ขายเป็นรอบเวลา (ผู้ใช้ตกลง 3 ธ.ค. · ทำ 4 ธ.ค. 2026) ──
+// วันละ 2 รอบตามเวลาไทย · ซื้อได้วันละ 1 ขวด (เก็บสะสมได้) · ทองในเกมเท่านั้น ไม่มีเงินจริง
+// ⚠ ต้องตรงกับ town_grow_take ใน supabase/town.sql (เซิร์ฟเวอร์ตัดสินจริง — ค่าตรงนี้ใช้โชว์หน้าจอ/โหมดทดลอง)
+// ป้ายบอกเวลาเปิดขายเป็นเวลาจริงของรอบถัดไป ไม่ใช่นับถอยหลังเร่งให้ซื้อ (กฎ Play · ผู้เล่นเด็ก)
+export const GROW_SALE = {
+  item: 'grow',
+  windows: [[12, 13], [19, 21]],   // [ชั่วโมงเริ่ม, ชั่วโมงปิด) เวลาไทย
+  perDay: 1,
+};
+const TH = 7 * 3600 * 1000, DAY = 86400000, HOUR = 3600000;
+/**
+ * สถานะร้านยาเร่งโต ณ เวลา ms → { open, until, next }
+ *   open = ขายอยู่ · until = เวลาปิดรอบนี้ (ms) · next = เวลาเปิดรอบถัดไป (ms · ตอนปิดอยู่)
+ */
+export function growSale(ms = Date.now()) {
+  const local = ms + TH, day0 = Math.floor(local / DAY) * DAY, h = (local - day0) / HOUR;
+  for (const [a, b] of GROW_SALE.windows) if (h >= a && h < b) return { open: true, until: day0 + b * HOUR - TH, next: 0 };
+  const later = GROW_SALE.windows.find(([a]) => h < a);
+  const next = later ? day0 + later[0] * HOUR - TH : day0 + DAY + GROW_SALE.windows[0][0] * HOUR - TH;
+  return { open: false, until: 0, next };
+}
+/** "12:00–13:00 · 19:00–21:00" */
+export const growSaleText = () => GROW_SALE.windows.map(([a, b]) => `${a}:00–${b}:00`).join(' · ');
 
 // ── ค่าขนมที่เก็บได้วันนี้ (รวมทุกรอบ ไม่เกินเพดาน) ──
 const DAY_PREF = 'shopDay';

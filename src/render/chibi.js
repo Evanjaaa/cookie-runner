@@ -45,6 +45,10 @@ export const EYE_PRESETS = {
 export const EYE_PRESET_NAMES = { hawkBlue: 'ตาเหยี่ยวสีฟ้า' };
 /** สีจิบิของสายพันธุ์นี้ (ลงสีแล้ว) — ยังไม่มี = 'soft' (ขาวนวล) */
 export const chibiLookFor = (id) => (CHIBI_LOOKS[id] && CHIBI_LOOKS[id].deco ? id : 'soft');
+/** สีขนเก่าในกล่อง → สีน้องจิบิที่ลงไว้แล้ว (ย้ายมาจาก town/home-cats.js 4 ธ.ค. — พิธีฉลองน้องโตในหน้าแรกใช้ด้วย) */
+const BREED_LOOK = { tabby: 'salid', midnight: 'konja', grey: 'korat', snow: 'manee' };
+/** หน้าตาลูกแมว (จิบิ) ของน้องจากกล่องตัวนี้ */
+export const kitLookOf = (c) => chibiLookFor(BREED_LOOK[c?.breed] || c?.breed);
 
 /** สีตัว · sketch = ขาวตามแบบลายเส้น · soft = ขาวนวล หูในชมพู แก้มชมพูจาง ๆ */
 export const CHIBI_LOOKS = {

@@ -90,6 +90,41 @@ drop policy if exists "ดูยอดค่าขนมตัวเอง" on p
 create policy "ดูยอดค่าขนมตัวเอง" on public.treat_days for select using (auth.uid() = player_id);
 grant select on public.treat_days to authenticated;
 
+-- ── ยาเร่งโต: ขายเป็นรอบเวลา + วันละ 1 ขวด (ผู้ใช้ตกลง 3 ธ.ค. · ทำ 4 ธ.ค. 2026) ──
+-- รอบขาย (เวลาไทย) 12:00–13:00 และ 19:00–21:00 · ต้องตรงกับ GROW_SALE ใน src/shop.js
+create table if not exists public.grow_buys (
+  player_id uuid    not null references public.players on delete cascade,
+  day       date    not null,
+  n         integer not null default 0 check (n >= 0),
+  primary key (player_id, day)
+);
+alter table public.grow_buys enable row level security;
+drop policy if exists "ดูยอดซื้อยาเร่งโตตัวเอง" on public.grow_buys;
+create policy "ดูยอดซื้อยาเร่งโตตัวเอง" on public.grow_buys for select using (auth.uid() = player_id);
+grant select on public.grow_buys to authenticated;
+
+-- จองโควตายาเร่งโต p_qty ขวดของวันนี้ (เรียกจาก town_buy / town_order ในธุรกรรมเดียวกัน — ซื้อไม่สำเร็จ = ย้อนกลับเอง)
+create or replace function public.town_grow_take(p_uid uuid, p_qty integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_h   numeric := extract(hour from (now() at time zone 'Asia/Bangkok'));
+  v_n   integer;
+begin
+  if p_qty <= 0 then return; end if;
+  if not ((v_h >= 12 and v_h < 13) or (v_h >= 19 and v_h < 21)) then raise exception 'ยาเร่งโตยังไม่เปิดขาย'; end if;
+  insert into public.grow_buys (player_id, day, n) values (p_uid, public.town_today(), 0)
+  on conflict (player_id, day) do nothing;
+  update public.grow_buys set n = n + p_qty
+  where player_id = p_uid and day = public.town_today() and n + p_qty <= 1
+  returning n into v_n;
+  if v_n is null then raise exception 'วันนี้ซื้อยาเร่งโตครบแล้ว'; end if;
+end;
+$fn$;
+
 -- ── สถานะทั้งหมดที่หน้าเมืองต้องใช้ (ทอง · กระเป๋า · ยอดวันนี้ · รายการสินค้า) ──
 create or replace function public.town_state()
 returns jsonb
@@ -100,14 +135,16 @@ as $fn$
 declare
   v_uid  uuid := auth.uid();
   v_gold bigint;
+  v_gems bigint;
   v_bag  jsonb;
   v_got  bigint := 0;
   v_used bigint := 0;
   v_cat  jsonb;
+  v_grow integer := 0;
 begin
   if v_uid is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
 
-  select p.gold into v_gold from public.players p where p.id = v_uid;
+  select p.gold, p.gems into v_gold, v_gems from public.players p where p.id = v_uid;
   if not found then raise exception 'ไม่พบข้อมูลผู้เล่น'; end if;
 
   select coalesce(jsonb_object_agg(i.item_id, i.qty), '{}'::jsonb) into v_bag
@@ -121,11 +158,15 @@ begin
          ) order by c.tab, c.sort), '[]'::jsonb) into v_cat
   from public.shop_catalog c where c.active;
 
+  select g.n into v_grow from public.grow_buys g where g.player_id = v_uid and g.day = public.town_today();
+
   return jsonb_build_object(
     'gold', v_gold,
+    'gems', coalesce(v_gems, 0),
     'bag', v_bag,
     'today', jsonb_build_object('got', coalesce(v_got, 0), 'used', coalesce(v_used, 0), 'cap', 5000000),
-    'catalog', v_cat
+    'catalog', v_cat,
+    'grow_today', coalesce(v_grow, 0)
   );
 end;
 $fn$;
@@ -171,6 +212,8 @@ begin
     from public.inventory i where i.player_id = v_uid and i.item_id = v_c.gives;
     if coalesce(v_have, 0) >= v_c.max_own then raise exception 'มีของชิ้นนี้แล้ว'; end if;
   end if;
+
+  if v_c.gives = 'grow' then perform public.town_grow_take(v_uid, v_c.qty); end if;   -- ยาเร่งโต: รอบเวลา + วันละ 1 ขวด
 
   -- หักทองในคำสั่งเดียว: ทองไม่พอ = ไม่มีแถวถูกแก้
   update public.players p set gold = p.gold - v_c.price
@@ -238,6 +281,74 @@ begin
 end;
 $fn$;
 
+-- ── ร้านค้าออนไลน์ (ห้องน้องเหมียว · ผู้ใช้ 3 ธ.ค. 2026 · src/town/eshop.js) ──
+-- สั่งหลายรายการทีเดียว + ค่าส่งตายตัว (v_fee — ต้องตรงกับ DELIVERY_FEE ใน src/town/wallet.js)
+-- p_items = { "รหัสสินค้า": จำนวน } · ราคามาจาก shop_catalog เท่านั้น · หักทองรวมในคำสั่งเดียว ทองไม่พอ = ไม่มีอะไรเปลี่ยน
+-- ของเข้า inventory ทันที (การ "เดินไปรับกล่องพัสดุ" เป็นฉากฝั่งเกม ไม่เกี่ยวกับยอดของ)
+-- p_pay = 'gold' (ค่าเริ่ม) | 'gems' → จ่ายอัญมณีชมพู = ยอดทองรวม ÷ v_rate ปัดขึ้น (ผู้ใช้ 4 ธ.ค. 2026 · ต้องตรงกับ GEM_RATE ใน wallet.js)
+drop function if exists public.town_order(jsonb);
+create or replace function public.town_order(p_items jsonb, p_pay text default 'gold')
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid   uuid := auth.uid();
+  v_fee   constant bigint := 50;
+  v_total bigint := 50;
+  v_rate  constant bigint := 10;
+  v_gem   bigint;
+  v_n     integer := 0;
+  v_q     integer;
+  v_have  integer;
+  r       record;
+  v_c     public.shop_catalog%rowtype;
+begin
+  if v_uid is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'object' then raise exception 'ไม่มีสินค้านี้'; end if;
+  if p_pay is null or p_pay not in ('gold', 'gems') then raise exception 'ไม่มีสินค้านี้'; end if;
+
+  for r in select key, value from jsonb_each_text(p_items) loop
+    if r.value !~ '^[0-9]{1,2}$' then raise exception 'ไม่มีสินค้านี้'; end if;
+    v_q := r.value::integer;
+    if v_q < 1 then raise exception 'ไม่มีสินค้านี้'; end if;
+    select * into v_c from public.shop_catalog c where c.id = r.key and c.active;
+    if not found then raise exception 'ไม่มีสินค้านี้'; end if;
+    if v_c.max_own is not null then
+      select coalesce(i.qty, 0) into v_have
+      from public.inventory i where i.player_id = v_uid and i.item_id = v_c.gives;
+      if coalesce(v_have, 0) + v_c.qty * v_q > v_c.max_own then raise exception 'มีของชิ้นนี้แล้ว'; end if;
+    end if;
+    v_total := v_total + v_c.price::bigint * v_q;
+    v_n := v_n + 1;
+    if v_c.gives = 'grow' then perform public.town_grow_take(v_uid, v_c.qty * v_q); end if;   -- ยาเร่งโต: รอบเวลา + วันละ 1 ขวด
+  end loop;
+  if v_n = 0 or v_n > 20 then raise exception 'ไม่มีสินค้านี้'; end if;
+
+  if p_pay = 'gems' then
+    v_gem := (v_total + v_rate - 1) / v_rate;
+    update public.players p set gems = p.gems - v_gem
+    where p.id = v_uid and coalesce(p.gems, 0) >= v_gem;
+    if not found then raise exception 'อัญมณีไม่พอ'; end if;
+  else
+    update public.players p set gold = p.gold - v_total
+    where p.id = v_uid and p.gold >= v_total;
+    if not found then raise exception 'ทองไม่พอ'; end if;
+  end if;
+
+  for r in select key, value from jsonb_each_text(p_items) loop
+    select * into v_c from public.shop_catalog c where c.id = r.key;
+    insert into public.inventory (player_id, item_id, qty)
+    values (v_uid, v_c.gives, v_c.qty * r.value::integer)
+    on conflict (player_id, item_id) do update
+      set qty = public.inventory.qty + excluded.qty, updated_at = now();
+  end loop;
+
+  return public.town_state() || jsonb_build_object('fee', v_fee, 'total', v_total, 'pay', p_pay, 'gems_paid', coalesce(v_gem, 0));
+end;
+$fn$;
+
 revoke all on function public.town_today() from public;
 revoke all on function public.town_state() from public;
 revoke all on function public.town_report_treats(bigint) from public;
@@ -250,6 +361,9 @@ grant execute on function public.town_buy(text) to authenticated;
 grant execute on function public.town_exchange(bigint) to authenticated;
 revoke all on function public.town_use_item(text) from public;
 grant execute on function public.town_use_item(text) to authenticated;
+revoke all on function public.town_order(jsonb, text) from public;
+revoke all on function public.town_grow_take(uuid, integer) from public, anon, authenticated;   -- เรียกได้เฉพาะจากฟังก์ชันซื้อ (ไม่ให้ผู้เล่นเรียกตรง)
+grant execute on function public.town_order(jsonb, text) to authenticated;
 
 -- ── เช็คผล (ควรเห็นสินค้า 14 แถว) ──
 select tab, count(*) as items from public.shop_catalog group by tab order by tab;
