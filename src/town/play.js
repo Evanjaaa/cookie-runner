@@ -575,7 +575,7 @@ export function drawBoat(c, x, dir, t, passenger, moving = false) {
   // ก้นจมในลำเรือ (ไม่ลอย) · อกกับปกกะลาสีพ้นขอบเรือ · ฉากมีชั้นแสง = วาดผ่านแสงขอบ (main.js ตั้ง setBoatLit — ผู้ใช้ 16 พ.ย.)
   const capt = (g) => drawCat2(g, -46, -10, 0.86, FERRY, t, { k: 1, shape: { sit: 1, turn: -0.2, noHang: 1 } });
   if (FERRY) {
-    if (boatLit) boatLit(c, capt, { x0: -120, x1: 30, y0: -125, y1: 4 }, { x: x - dir * 46, y: y - 40, lx: -46, ly: -40, neck: -36, gain: 1.5, tint: 0.5 });
+    if (boatLit) boatLit(c, capt, { x0: -120, x1: 30, y0: -125, y1: 4 }, { x: x - dir * 46, y: y - 40, lx: -46, ly: -40, neck: -36, gain: 1.5, tint: 0.5, sprite: 'ferry' });
     else capt(c);
   }
   // ด้านในลำเรือ (ขอบหลัง)

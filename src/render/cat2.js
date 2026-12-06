@@ -23,6 +23,7 @@ import { drawChibi, chibiLookFor } from './chibi.js';
 import { gfxLevel } from '../graphics.js';
 import { track as ktrack, env as kenv, E as KE, mixShape as kmix } from '../home-moves.js';
 import { mojiModel, mojiPart, toCat2Ops, findOp as mojiFind } from './moji-svg.js';
+import { phase as perfPhase, phaseEnd as perfPhaseEnd } from '../perf-hud.js';   // ?perf=gpu วัดเวลาทาสีทีละขั้น (ไม่เปิด = ไม่ทำอะไร)
 
 /** หน้าที่ใช้น้องแบบใหม่ — ปิด (false) = กลับไปใช้แมวเดิมทันที · run = ตอนวิ่งในด่าน (ท่าวิ่ง cat2-run.js · ผู้ใช้สั่งลองในเกมจริง 18 ต.ค.) */
 export const CAT2 = { home: true, stash: true, ui: true, run: true };
@@ -24852,27 +24853,78 @@ function abMask(c, m, box, items, dy = 0) {
  * หลายชั้นใช้แผ่นรูปทรง (mask) กับแผ่น "นอกก้อน" ชุดเดียวกัน — เดิมเรียกทีละชั้นแล้วสร้างสองแผ่นนี้ซ้ำทุกชั้น
  * (เติมรูปทุกชิ้นใหม่ + แปะภาพอีกรอบ ทุกชั้นทุกเฟรม) ภาพที่ได้เท่าเดิมทุกพิกเซล
  */
+/**
+ * ทดลอง (perf · 6 ธ.ค. 2026 · ยังไม่เปิด รอผู้ใช้ดูภาพเทียบ): ใช้ภาพเบลอของเงาพ่นสีซ้ำ n เฟรม
+ * iPhone วัดจริง: เงาพ่นสีขอบใน = ส่วนที่หนักที่สุดของตัวน้อง (สลับผ้าใบย่อ-ขยายหลายสิบรอบต่อเฟรม)
+ * เฟรมที่ใช้ซ้ำ: ยังตัดด้วยรูปทรงของเฟรมนี้ทุกเฟรม (เงาไม่ล้นนอกตัว) — ต่างจากเดิมแค่ความฟุ้งตามรูปทรงช้าไป ≤ n−1 เฟรม
+ * ใช้ซ้ำเฉพาะตอนตำแหน่ง/ขนาดบนจอเท่าเดิม (ยืนอยู่กับที่) · n = 1 (ค่าเริ่ม) = คิดใหม่ทุกเฟรมแบบเดิมทุกอย่าง
+ */
+export const AB_REUSE = { n: 1 };
+const abReuse = new Map();
+let abSeq = 0;
+function abEntry(kind, m, box, W, H, sig, nCv) {
+  const N = (import.meta.env.DEV && window.__abReuseN) || AB_REUSE.n;   // __abReuseN = ทดสอบ headless เท่านั้น
+  if (!(N > 1)) return null;
+  const key = kind + (abSeq++) + '@' + box.x0 + ',' + box.y0;   // แยกตามตัว (กรอบตรึงตาราง 16px นิ่งตอนยืน)
+  let e = abReuse.get(key);
+  const p = e?.m;
+  const same = e && e.sig === sig && e.W === W && e.H === H && e.x0 === box.x0 && e.y0 === box.y0
+    && Math.abs(p.a - m.a) < 1e-4 && Math.abs(p.b - m.b) < 1e-4 && Math.abs(p.c - m.c) < 1e-4 && Math.abs(p.d - m.d) < 1e-4
+    && Math.abs(p.e - m.e) < 0.25 && Math.abs(p.f - m.f) < 0.25;
+  if (!e) {
+    if (abReuse.size > 48) abReuse.clear();
+    e = { cvs: [] };
+    abReuse.set(key, e);
+  }
+  // เห็นครั้งแรก/ตำแหน่งเปลี่ยน = วาดแบบเดิม (ไม่สร้างผ้าใบให้ตัวที่กำลังเดิน) · เห็นซ้ำที่เดิมแล้วค่อยเริ่มเก็บ
+  if (!same) { Object.assign(e, { m, sig, W, H, x0: box.x0, y0: box.y0, uses: 0 }); return null; }
+  while (e.cvs.length < nCv) e.cvs.push(document.createElement('canvas').getContext('2d'));
+  e.fresh = e.uses++ % N === 0;
+  if (e.fresh) for (const c of e.cvs.slice(0, nCv)) {
+    if (c.canvas.width < W || c.canvas.height < H) { c.canvas.width = Math.max(W, c.canvas.width); c.canvas.height = Math.max(H, c.canvas.height); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+  }
+  return e;
+}
 function rimShade(ctx, items, rgba, passes) {
   const m = ctx.getTransform();
   const box = abBox(m);
   const sc = Math.hypot(m.c, m.d) * AB_RES;   // สเกลแนวตั้ง: ไม่แกว่งตอนตัวหมุน (หมุน = บีบแนวนอน)
   const W = Math.ceil(box.w * AB_RES) + 4, H = Math.ceil(box.h * AB_RES) + 4;
   if (W < 4 || H < 4 || W > 4000 || H > 4000) return;
+  const ent = abEntry('r', m, box, W, H, `${rgba}|${passes}|${items.length}`, passes.length);
   const mask = abCanvas('a', W, H);
   abMask(mask, m, box, items);
   // นอกก้อน = สีเงา
-  const out = abCanvas('b', W, H);
-  out.fillStyle = rgba;
-  out.fillRect(0, 0, W, H);
-  out.globalCompositeOperation = 'destination-out';
-  out.drawImage(mask.canvas, 0, 0);
-  for (const [blur, alpha] of passes) {
+  let out = null;
+  if (!ent || ent.fresh) {
+    out = abCanvas('b', W, H);
+    out.fillStyle = rgba;
+    out.fillRect(0, 0, W, H);
+    out.globalCompositeOperation = 'destination-out';
+    out.drawImage(mask.canvas, 0, 0);
+  }
+  for (let pi = 0; pi < passes.length; pi++) {
+    const [blur, alpha] = passes[pi];
     // เบลอด้วยการย่อ-ขยาย (blurInto) แล้วเหลือเฉพาะในก้อน
-    const rim = abCanvas('c', W, H);
-    blurInto(rim, out, W, H, Math.max(1, blur * sc));
-    rim.globalCompositeOperation = 'source-in';
-    rim.fillStyle = rgba;
-    rim.fillRect(0, 0, W, H);
+    let rim;
+    if (ent) {
+      const keep = ent.cvs[pi];
+      if (ent.fresh) {
+        blurInto(keep, out, W, H, Math.max(1, blur * sc));
+        keep.globalCompositeOperation = 'source-in';
+        keep.fillStyle = rgba;
+        keep.fillRect(0, 0, W, H);
+      }
+      rim = abCanvas('c', W, H);
+      rim.drawImage(keep.canvas, 0, 0, W, H, 0, 0, W, H);
+    } else {
+      rim = abCanvas('c', W, H);
+      blurInto(rim, out, W, H, Math.max(1, blur * sc));
+      rim.globalCompositeOperation = 'source-in';
+      rim.fillStyle = rgba;
+      rim.fillRect(0, 0, W, H);
+    }
     rim.globalCompositeOperation = 'destination-in';
     rim.drawImage(mask.canvas, 0, 0);
     ctx.save();
@@ -24888,18 +24940,35 @@ function rimShade(ctx, items, rgba, passes) {
  * op = วิธีทาเงาลงผ้าใบ ('multiply' = คูณสี: แมวลายวัว — เงาสีอ่อนของพื้นขาวทาทับปื้นดำแล้วเป็นหมอกขาว · คูณสีแล้วบนดำยังดำ)
  */
 function castShade(ctx, caster, receiver, rgba, blur, dy, op = 'source-over') {
+  perfPhase('· น้อง: เงาหัวตกอก', ctx);
   const m = ctx.getTransform();
   const box = abBox(m);
   const sc = Math.hypot(m.c, m.d) * AB_RES;   // สเกลแนวตั้ง: ไม่แกว่งตอนตัวหมุน (หมุน = บีบแนวนอน)
   const W = Math.ceil(box.w * AB_RES) + 4, H = Math.ceil(box.h * AB_RES) + 4;
   if (W < 4 || H < 4 || W > 4000 || H > 4000) return;
-  const cast = abCanvas('a', W, H);
-  abMask(cast, m, box, caster, dy);
-  const sh = abCanvas('b', W, H);
-  blurInto(sh, cast, W, H, Math.max(1, blur * sc));
-  sh.globalCompositeOperation = 'source-in';
-  sh.fillStyle = rgba;
-  sh.fillRect(0, 0, W, H);
+  const ent = abEntry('c', m, box, W, H, `${rgba}|${blur}|${dy}|${caster.length}|${receiver.length}`, 1);
+  let sh;
+  if (ent) {
+    const keep = ent.cvs[0];
+    if (ent.fresh) {
+      const cast = abCanvas('a', W, H);
+      abMask(cast, m, box, caster, dy);
+      blurInto(keep, cast, W, H, Math.max(1, blur * sc));
+      keep.globalCompositeOperation = 'source-in';
+      keep.fillStyle = rgba;
+      keep.fillRect(0, 0, W, H);
+    }
+    sh = abCanvas('b', W, H);
+    sh.drawImage(keep.canvas, 0, 0, W, H, 0, 0, W, H);
+  } else {
+    const cast = abCanvas('a', W, H);
+    abMask(cast, m, box, caster, dy);
+    sh = abCanvas('b', W, H);
+    blurInto(sh, cast, W, H, Math.max(1, blur * sc));
+    sh.globalCompositeOperation = 'source-in';
+    sh.fillStyle = rgba;
+    sh.fillRect(0, 0, W, H);
+  }
   const rec = abCanvas('c', W, H);
   abMask(rec, m, box, receiver);
   sh.globalCompositeOperation = 'destination-in';
@@ -24909,6 +24978,7 @@ function castShade(ctx, caster, receiver, rgba, blur, dy, op = 'source-over') {
   ctx.globalCompositeOperation = op;
   ctx.drawImage(sh.canvas, 0, 0, W, H, box.x0, box.y0, W / AB_RES, H / AB_RES);
   ctx.restore();
+  perfPhaseEnd(ctx);
 }
 /** สีเงาพ่นของสกิน (ส้มเข้มอมน้ำตาล) เป็น rgba */
 function shadeRgba(pal, a) {
@@ -24919,6 +24989,7 @@ function shadeRgba(pal, a) {
 }
 
 function drawLayer(ctx, items, pal, hooks, opt) {
+  perfPhase('· น้อง: เส้นรอบ', ctx);
   // 1) เส้นรอบนอก: ทุกชิ้นลงเส้นหนาสองเท่าไว้ข้างใต้ (ครึ่งในจะถูกเนื้อทับ เหลือเส้นแค่รอบนอก)
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = LW * 2;
@@ -24929,6 +25000,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     for (const p of it.sil) ctx.stroke(p);
     ctx.restore();
   }
+  perfPhase('· น้อง: สีพื้น+สีพ่น', ctx);
   // 2) เนื้อของทุกชิ้น — ทับเส้นที่อยู่ในรอยต่อจนหมด
   ctx.fillStyle = pal.cat;
   for (const it of items) {
@@ -25004,6 +25076,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     }
     ctx.restore();
   }
+  perfPhase('· น้อง: สีไล่ของชิ้น (โมจิ)', ctx);
   // 2') สไตล์โมจิ: ชิ้นที่มีสีไล่ของตัวเอง (it.fill — จากไฟล์นักวาด: พีชสว่างกลางชิ้น → ส้มเข้มที่ขอบ) ทาตามลำดับชั้น
   //     ทาหลังสนามสีพ่น (2b): ชิ้นหลังที่ใช้สนามสี (หู) ล้นเข้าไปใต้หัว — หัวต้องทาทับส่วนนั้น ไม่งั้นเห็นรูปหูเป็นรอยเหลี่ยมบนหัว
   //     เว้นชิ้นที่อยู่หน้ากว่าแต่ใช้สนามสี (ชิ้นนั้นต้องอยู่บนสุด) · ชิ้นหน้าที่มีสีไล่ของตัวเองทาทับเอง (แขนทับตัว) แบบในไฟล์
@@ -25032,6 +25105,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     ctx.restore();
   }
   if (pal.patchOver === 'rim') paintPatches();
+  perfPhase('· น้อง: เงาพ่นสีขอบใน', ctx);
   // 2c) เงาขอบด้านในแบบพ่นสี — ขอบก้อนไล่เข้มเข้าไปด้านในตามรูปทรง (ทั้งชั้นเป็นก้อนเดียว ไม่มีรอยต่อ)
   if (airbrushOn() && !opt?.noAirbrush) {
     // วาดสองชั้น: ฟุ้งกว้างจาง + ฟุ้งแคบเข้มกว่าที่ขอบ (เหมือนพ่นสีหลายรอบ)
@@ -25043,6 +25117,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     rimShade(ctx, ab, shadeRgba(pal, 1), small ? [[16, 0.55 * rk], [7, 0.4 * rk]] : [[42, 0.85 * rk], [14, 0.6 * rk]]);
   }
   if (pal.patchOver === 'top') paintPatches();
+  perfPhase('· น้อง: ลาย/หน้าตา', ctx);
   // 3) รายละเอียดของแต่ละชิ้น ตัดให้อยู่ในเนื้อของชิ้นตัวเอง (ลายไม่ล้นออกนอกเส้น)
   //    และเว้นบริเวณที่ชิ้นข้างหน้าบังอยู่ — ไม่งั้นลาย/เงาของหางจะโผล่ทับขา ดูเหมือนหางมาอยู่ข้างหน้า
   const m0 = ctx.getTransform();
@@ -25078,6 +25153,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     }
     ctx.restore();
   }
+  perfPhaseEnd(ctx);
 }
 
 /** หมุนรอบจุด (หน่วยในไฟล์ออกแบบ) */
@@ -26062,6 +26138,33 @@ export function mojiRunFrame(s, runBody) {
  * a (ให้มีชีวิต · ผู้ใช้ 28 พ.ย. "ไม่แข็งเกินไป"): t วินาที · k = ความคืบหน้าในจังหวะนี้ 0..1 · air 0..1 ลอยอยู่ · land 0..1 เพิ่งลงพื้น
  *   ตัวยุบรับน้ำหนักตอนเท้าลง (จังหวะ 2/4) ยืดตอนก้าวยาว (1/3) · หัวโยกตามช้ากว่าตัว เอียงนิด ๆ · หางสะบัดเป็นคลื่นตลอด · แขนแกว่งสวนกัน
  */
+/**
+ * แคชภาพชิ้นท่าวิ่งของโมจิ (perf · 4 ธ.ค. 2026 · ผู้ใช้ตกลง "ท่าวิ่งน้องส้มในแมพเดินเล่นก่อน")
+ * แต่ละชิ้น (หัว หาง แขน ตัว+ขา) ของแต่ละจังหวะวาดเส้นเวกเตอร์ครั้งเดียวลงภาพที่ความคมเท่าจอจริง
+ * แล้วทุกเฟรมแปะภาพด้วยการหมุน/ยุบตัวเดิมทุกอย่าง (ท่าทาง จังหวะ หัวโยก หางสะบัด แขนแกว่ง เหมือนเดิม)
+ * ชิ้นในท่าวิ่งวาดทับกันแบบธรรมดา (ไม่มีโหมดผสมสีกับของข้างใต้) จึงแยกเก็บทีละชิ้นได้ผลเท่าวาดสด
+ * ต่างจากวาดสดแค่การเกลี่ยพิกเซลตอนแปะภาพที่หมุน/เลื่อนเศษพิกเซล (ขอบนุ่มลงนิดเดียว)
+ * on = false (ค่าเริ่ม) = วาดสดแบบเดิมทุกอย่าง · ตอนนี้เปิดเฉพาะแมพเดินเล่น (town/main.js) — เกมวิ่งหลักยังวาดสด
+ */
+export const MOJI_RUN_CACHE = { on: false };
+const mojiRunBmp = new Map();
+function mojiRunBitmap(frame, i, ops, s, opt) {
+  const key = frame + ':' + i + ':' + s.toFixed(4);
+  let b = mojiRunBmp.get(key);
+  if (b) return b;
+  if (mojiRunBmp.size > 96) mojiRunBmp.clear();   // เปลี่ยนขนาดจอบ่อย ๆ = ไม่สะสมภาพเก่าไม่จำกัด
+  const bx = opsBox(ops), pad = 16;   // เผื่อความหนาเส้น (เส้นลายพ่นสีกว้าง 2.6 เท่า) + ขอบเกลี่ย
+  const x0 = Math.floor(bx.x0 - pad), y0 = Math.floor(bx.y0 - pad);
+  const W = Math.max(1, Math.ceil((Math.ceil(bx.x1 + pad) - x0) * s)), H = Math.max(1, Math.ceil((Math.ceil(bx.y1 + pad) - y0) * s));
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.setTransform(s, 0, 0, s, -x0 * s, -y0 * s);
+  drawOps(g, ops, MOJI_PAL, {}, opt);
+  b = { cv, x0, y0, w: W / s, h: H / s };
+  mojiRunBmp.set(key, b);
+  return b;
+}
 export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   const parts = mojiRunPartsOf(frame), PV = MOJI_RUN_PIV[frame];
   const t = a.t || 0, kb = a.k ?? ((t * 8) % 1), down = frame % 2 === 0;
@@ -26074,10 +26177,13 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   const k = scale * UNIT * MOJI_RUN_K;
   ctx.scale(k, k);
   ctx.translate((MOJI_RUN_AT - 300) / MOJI_RUN_K, 0);
+  // ความคมของภาพแคช = พิกเซลจอต่อหน่วยไฟล์ ก่อนยุบตัว/หมุนชิ้น (ปัดเพื่อไม่สร้างภาพใหม่ทุกเศษทศนิยม)
+  const cacheS = MOJI_RUN_CACHE.on ? (() => { const M = ctx.getTransform(); return Math.round(Math.hypot(M.a, M.b) * 1000) / 1000; })() : 0;
   ctx.scale(1 + sq * 0.6, 1 - sq);
   const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
   const at = (c, [px, py], ang, dx = 0, dy = 0) => { c.translate(px + dx, py + dy); if (ang) c.rotate(ang); c.translate(-px, -py); };
-  for (const { role, ops, dy } of parts) {
+  for (let pi = 0; pi < parts.length; pi++) {
+    const { role, ops, dy } = parts[pi];
     ctx.save();
     if (dy) ctx.translate(0, dy);
     if (role === 'head') {
@@ -26092,7 +26198,12 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
     } else if (role === 'arm-left') {
       at(ctx, PV.armB, -0.1 * Math.sin(step) * ground + 0.1 * air);
     }
-    drawOps(ctx, ops, MOJI_PAL, {}, opt);
+    if (cacheS > 0.05) {
+      const b = mojiRunBitmap(frame, pi, ops, cacheS, opt);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(b.cv, b.x0, b.y0, b.w, b.h);
+    } else drawOps(ctx, ops, MOJI_PAL, {}, opt);
     ctx.restore();
   }
   ctx.restore();
@@ -27109,6 +27220,7 @@ function kitTuftPath(fx = (x) => x) {
 const WAVE_SH = { drop: 4, blend: [392, 426, 50, 0.55], color: [240, 164, 98], plug: [5, 3.2, 1.7] };   // วงรีอุดใต้จุดหักไหล่ [กว้าง, สูง, เลื่อนลงจากจุดหัก]
 export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   if (s?.chibi) return drawChibiAs2(ctx, x, feetY, scale, s, t, idle);
+  abSeq = 0;   // ลำดับเงาพ่นสีในตัวนี้ (AB_REUSE) — ตัวที่วาดต่อกันในเฟรมเดียวใช้ช่องซ้ำได้ (เช็ครูปทรง/ตำแหน่งก่อนใช้)
   s = withBreed(s);   // น้องจากกล่องสายพันธุ์แบบใหม่: เติมจานสี/ตา/ลาย
   // ลูกแมว (KIT): idle.kitten บังคับค่าได้ (หน้าทดลอง) · ไม่งั้นอ่านจากวัยของน้อง
   const kit = idle?.kitten ?? (s?.age === 'baby' ? 1 : s?.age === 'young' ? 0.5 : 0);

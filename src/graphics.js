@@ -92,11 +92,19 @@ export function sceneCfg(sc = scene) {
   return cfg.scenes[cfg.same ? 'home' : sc] || cfg.scenes.home;
 }
 
-/** ค่าของหน้าที่กำลังเล่น (หรือหน้าที่ระบุ) — { scale, fps, bloom, parts } */
+/**
+ * ค่าของหน้าที่กำลังเล่น (หรือหน้าที่ระบุ) — { scale, fps, bloom, parts }
+ * ถูกเรียกหลายครั้งต่อเฟรม → ใช้ object เดิมซ้ำจนกว่าค่าตั้งของหน้านั้นจะเปลี่ยน (perf M1 · 4 ธ.ค. 2026)
+ * ผู้เรียกทุกที่แค่อ่านค่า — ห้ามแก้ object ที่ได้ไป (จะไปเปลี่ยนค่าของคนอื่นด้วย)
+ */
+const QMEMO = new WeakMap();
 export function quality(sc = scene) {
   const c = sceneCfg(sc);
+  const m = QMEMO.get(c);
+  if (m && m.level === c.level && m.fps === c.fps && m.res === c.res) return m.q;
   const q = { ...ACTIVE[c.level], fps: c.fps };
   if (RES[c.res]) q.scale = RES[c.res].scale;
+  QMEMO.set(c, { level: c.level, fps: c.fps, res: c.res, q });
   return q;
 }
 

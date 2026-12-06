@@ -18,21 +18,22 @@
 //   ลงจากที่สูง: ลากจอยลง / ↓ / S · พื้นสะพานโค้ง (groundY) เป็นพื้นแข็งเหมือนถนน
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
-import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawClouds, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache } from './world.js';
+import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawClouds, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, SKY_CACHE } from './world.js';
 import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
 import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from './bridge.js';
 import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoat, drawBoatFront, boatSeat, mooredX, pierDir, ferryHead, setBoatLit, BOAT_Y as RIVER_BOAT_Y } from './play.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
-import { createRunAnim, stepRunAnim, drawCat2Run, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
+import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
-import { drawCat2, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin } from '../render/cat2.js';
+import { drawCat2 as drawCat2Raw, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
 import { grownCats, catById, nameOf, partyCats } from '../cats.js';
 import { openRankParty, rankPartyOpen } from '../rank-party.js';
 import { OUTFITS, wearable, isOwned, getOutfit, setOutfit, RARITY, outfitById } from '../outfits.js';
 import { CAT_LOOK, CAT_ANIM } from '../config.js';
+import { quality, framePacer } from '../graphics.js';
 import { drawItemIcon } from '../render/items.js';
 import { SHOP_TABS, SHOP_ITEMS, EXCHANGE, growSale, growSaleText } from '../shop.js';
 import { initWallet, wallet, catalogItem, buy, exchange, growBuyable } from './wallet.js';
@@ -50,8 +51,8 @@ import { LW, L_PLACES, L_SURFACES, L_SPAWN, L_STAIRS_X, SNACK_POP, lampOn, toggl
 import { SNACKS, startAct, stepAct, actPose, randomSnack, drawSnackFlight, burst, stepActFx, drawActFx } from './castle-acts.js';
 import { openScope, scopeStep, scopeDrag, scopeZoom, drawScope, lensOf } from './castle-scope.js';
 import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights } from './castle-roof.js';
-import { drawLightFx, toggleLightFx, lightFxOn, lightFxLevel, setLightFxLevel } from './light-fx.js';
-import { drawWithRim, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
+import { drawLightFx as drawLightFxRaw, toggleLightFx, lightFxOn, lightFxLevel, setLightFxLevel, FX_SKIP } from './light-fx.js';
+import { drawWithRim as drawWithRimRaw, RIM_GL, RIM_FIT, RIM_REUSE, RIM_SPRITE, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
 import { emoteList, emoteId, emotePeak, emoteHolds, startEmote, stopEmote, stepEmote, emotePose, emoteLift, emoteAnchors, drawEmoteFx, emoteAge, emoteShapeAt } from './emotes.js';
 import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp } from './online.js';
 import { initChat, chatReceive, chatSayNo, chatReset, bubbleOf, drawBubble, toggleChat, closeChat, chatOpen, paintChat, focusChat } from './chat.js';
@@ -61,7 +62,7 @@ import {
   drawHomeBack, drawHomeWorld, drawNurseBack, drawNurseWorld, recordOn, toggleRecord, homeRug, NURSE_SPOTS,
   homeLightMap, nurseLightMap,
 } from './home.js';
-import { createKittens, stepKittens, drawKittens, drawBowlFood, callToBowl, callToTub, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
+import { createKittens, stepKittens, drawKittens as drawKittensRaw, drawBowlFood, callToBowl, callToTub, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
 import { openFeed, closeFeed } from './feed.js';
 import { openBath, closeBath } from './bath.js';
 import { openToys, closeToys } from './toys.js';
@@ -73,9 +74,46 @@ import { paintOutfitImg, syncOutfitCards } from '../outfit-cards.js';
 import { OC_W, OC_H, drawOutfitArt } from '../render/outfit-art.js';
 import { drawParcels, stepParcels, claimAll, atDoor, shipping, slotX, SHIP_MS } from './delivery.js';
 import { getGems } from '../vault.js';
+import { PERF, prof, off as perfOff, toggle as perfToggle, rafTick as perfRaf, begin as perfBegin, end as perfEnd, frameStart as perfFrameStart, frameEnd as perfFrameEnd, setInfo as perfInfo, setFlush as perfSetFlush, phase as perfPhase, phaseEnd as perfPhaseEnd } from '../perf-hud.js';
+// ตัววัดบนจอ ?perf=1 (perf-hud.js) — ไม่เปิด = ใช้ฟังก์ชันเดิมตัวเดียวกัน ไม่มีผลอะไร
+// เปิด = จับเวลา + ปุ่มปิดทีละส่วน (perfOff.xxx) ไว้ดูว่าปิดอะไรแล้ว FPS ขึ้น (ทดสอบเท่านั้น ไม่บันทึกค่า)
+const drawCat2Run = PERF ? prof('ตัวน้อง (ท่าวิ่ง/เดิน)', (...a) => { if (!perfOff.cat) drawCat2RunRaw(...a); }) : drawCat2RunRaw;
+const drawCat2 = PERF ? prof('ตัวน้อง (ท่ายืน/ท่าทาง)', (...a) => { if (!perfOff.cat) drawCat2Raw(...a); }) : drawCat2Raw;
+const drawWithRim = PERF ? prof('แสงขอบ (ส่วนของมันเอง)', (c, box, fn, ...a) => (perfOff.rim ? fn(c) : drawWithRimRaw(c, box, fn, ...a))) : drawWithRimRaw;
+const drawLightFx = PERF ? prof('แสงเต็มจอ', (...a) => { if (!perfOff.fx) drawLightFxRaw(...a); }) : drawLightFxRaw;
+// ท่าวิ่งน้องส้ม (โมจิ) ใช้ภาพแคชทีละชิ้นแทนวาดเส้นใหม่ทุกเฟรม (perf · 4 ธ.ค. 2026 — ต้นแบบ รอผู้ใช้ดูภาพเทียบ)
+// ?runcache=0 = วาดสดแบบเดิม (ไว้เทียบ) · เกมวิ่งหลักไม่เปิด (ค่าเริ่มใน cat2.js = ปิด)
+MOJI_RUN_CACHE.on = new URLSearchParams(location.search).get('runcache') !== '0';
+// เส้นแสงขอบให้การ์ดจอคิดรวดเดียว (rim-gl.js · สูตรเดิม) — ทดลองเท่านั้น ?rimgl=1 · iPhone วัดแล้วช้ากว่าทาง 2D (4 ธ.ค.)
+RIM_GL.on = new URLSearchParams(location.search).get('rimgl') === '1';
+// ตอนยืนนิ่ง: เงาพ่นสี + แถบแสงขอบคิดใหม่ทุก 3 เฟรม · กัปตันเรือเป็นภาพซ้ำ 3 เฟรม (ผู้ใช้อนุมัติ 6 ธ.ค. 2026 หลังดูภาพเทียบ + ลองบน iPhone)
+// เฉพาะหน้าเมือง — เกมวิ่งหลักยังคิดทุกเฟรม (ค่าเริ่มใน cat2.js / rim-light.js = 1) · ปุ่มเทียบใหม่⇄เดิมอยู่ใน ?perf
+AB_REUSE.n = RIM_REUSE.n = RIM_SPRITE.n = 3;
+if (PERF) {
+  const css = (id, rule) => (on) => {
+    let el = document.getElementById(id);
+    if (on && !el) { el = document.createElement('style'); el.id = id; el.textContent = rule; document.head.appendChild(el); }
+    if (!on && el) el.remove();
+  };
+  perfToggle('cache', ['ท่าวิ่ง: ภาพแคช (ใหม่) ⇄', 'ท่าวิ่ง: วาดสด (เดิม) ⇄'], (isOff) => { MOJI_RUN_CACHE.on = !isOff; });
+  if (!MOJI_RUN_CACHE.on) perfOff.cache = true;
+  perfToggle('fit', ['แสงขอบ: กรอบพอดีตัว (ใหม่) ⇄', 'แสงขอบ: กรอบเดิม ⇄'], (isOff) => { RIM_FIT.on = !isOff; });
+  perfToggle('skip', ['ฟ้าภาพสำเร็จ + แสงเว้นที่ไม่เปลี่ยนสี (ใหม่) ⇄', 'ฟ้าวาดสด + แสงทาเต็มจอ (เดิม) ⇄'], (isOff) => { FX_SKIP.on = !isOff; SKY_CACHE.on = !isOff; });
+  perfToggle('ab', ['เงาพ่นสี+แถบแสงขอบ: ใช้ซ้ำ 3 เฟรม (ใหม่) ⇄', 'เงาพ่นสี+แถบแสงขอบ: คิดทุกเฟรม (เดิม) ⇄'], (isOff) => { AB_REUSE.n = RIM_REUSE.n = isOff ? 1 : 3; });
+  perfToggle('sprite', ['กัปตันเรือ: ภาพซ้ำ 3 เฟรม (ใหม่) ⇄', 'กัปตันเรือ: วาดสด (เดิม) ⇄'], (isOff) => { RIM_SPRITE.n = isOff ? 1 : 3; });
+  perfToggle('cap', 'ตัวคุมเฟรม');
+  perfToggle('rim', 'แสงขอบ');
+  perfToggle('fx', 'แสงเต็มจอ');
+  perfToggle('cat', 'ตัวน้อง');
+  perfToggle('blur', 'ปุ่มเบลอ', css('perfNoBlur', '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'));
+  perfToggle('ui', 'ปุ่ม/หน้าต่างทั้งหมด', css('perfNoUi', 'body *{visibility:hidden!important} #town,#perfHud,#perfHud *{visibility:visible!important}'));
+  perfToggle('res', 'ความละเอียดเต็ม', () => resize());
+}
+const drawKittens = prof('ลูกแมวในห้อง (ส่วนของมันเอง)', drawKittensRaw);
 
 const cv = document.getElementById('town');
 const ctx = cv.getContext('2d');
+if (PERF) perfSetFlush(ctx);   // ?perf=gpu: บังคับวาดผ้าใบนี้ทุกจุดจับเวลา
 const $ = (id) => document.getElementById(id);
 
 const WALK = 2.6;            // หน่วยโลกต่อเฟรม (60fps)
@@ -255,8 +293,14 @@ function townSkin() {
 }
 
 // ── ขนาดจอ ────────────────────────────────────────────────────
+/**
+ * ความคมผ้าใบเมือง (พิกเซลจริงต่อพิกเซล CSS) — ตามตั้งค่า "ความละเอียด" ของหน้า "บ้านแมว+มินิเกม" (graphics.js · ชุดเดียวกับมินิเกม)
+ * เพดาน = ค่า scale ของระดับนั้น: สูง 2 (= ค่าเดิมของเมืองพอดี · ค่าเริ่มต้น ภาพไม่เปลี่ยน) · กลาง 1.4 · ต่ำ 1 · สูงสุด 2.6
+ * (perf C1 · 4 ธ.ค. 2026 — เดิมตายตัว Math.min(2, devicePixelRatio) ไม่สนตั้งค่าผู้เล่น)
+ */
+const townDpr = () => (PERF && perfOff.res ? 1 : Math.min(quality('room').scale, window.devicePixelRatio || 1));   // perfOff.res = ทดสอบ ?perf เท่านั้น
 function resize() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = townDpr();
   const w = window.innerWidth, h = window.innerHeight;
   cv.width = Math.round(w * dpr);
   cv.height = Math.round(h * dpr);
@@ -272,7 +316,7 @@ resize();
 // ── ที่ที่ใช้งานได้ ────────────────────────────────────────────
 /** ที่ที่ใช้งานได้ตอนนี้ — ต้องยืนบนพื้นระดับเดียวกับประตู (อยู่บนหลังคา/ของ = ใช้งานไม่ได้) */
 /** ขอบจอในพิกัดโลกสำหรับป้าย "กด E" — เว้นขวาไว้ให้ปุ่มมุมขวาบน (ราว 84px จอ) ป้ายประตูปลายโลกจะไม่ตกขอบ/มุดใต้ปุ่ม */
-function promptView() { const px = Math.min(2, window.devicePixelRatio || 1) / k; return [camX + 10 * px, camX + vw - 84 * px]; }
+function promptView() { const px = townDpr() / k; return [camX + 10 * px, camX + vw - 84 * px]; }
 
 function nearPlace() {
   if (ride || !cat.P.onGround) return null;
@@ -1497,17 +1541,31 @@ function myActivity() {
   if (chatOpen()) return 'chat';
   return '';
 }
-let netKey = '', netAt = -1e9, netDirty = false, lookKey = '', netLookAt = -1e9;
+let netAt = -1e9, netDirty = false, lookKey = '', netLookAt = -1e9;
+// สถานะล่าสุดที่เทียบ "เปลี่ยนไหม" — เดิมต่อเป็นสตริงด้วย join('|') ทุกเฟรม · ตอนนี้เทียบทีละช่องใน array เดิม (perf M1 · 4 ธ.ค. 2026)
+// ค่าเริ่มเป็น null (ไม่เท่ากับสตริงใด ๆ) = เฟรมแรกนับว่าเปลี่ยนเสมอ เหมือนเดิมที่ netKey = ''
+const netPrev = new Array(9).fill(null);
+/** ใส่ค่าลงช่อง i — คืน true ถ้าต่างจากเดิม (แปลงเป็นสตริงแบบเดียวกับ join เดิม: null/undefined = '') */
+function netSet(i, v) {
+  const s = v == null ? '' : String(v);
+  if (netPrev[i] === s) return false;
+  netPrev[i] = s;
+  return true;
+}
+/** ฟังก์ชันทักทายตอนต่อห้อง — สร้างครั้งเดียว (เดิมสร้าง closure ใหม่ทุกเฟรม) · เรียกตอนต่อจริงเท่านั้น ได้ค่าล่าสุดเหมือนเดิม */
+const helloMsg = () => ({ ...netLook(), ...netState() });
 let myAura = WD === HALL || WD === LOUNGE || WD === ROOF ? performance.now() : 0;   // ออร่าของเราเอง (เข้าปราสาท/ขึ้นลงชั้น)
 /** ทุกเฟรม: อยู่ในปราสาท = ต่อห้อง · สถานะเปลี่ยน = ส่ง (ห่างกันอย่างน้อย 3 เฟรม) · เดิน/ลอยอยู่ = ย้ำทุก 90 เฟรม */
 function syncOnline() {
   if (!IN_CASTLE()) { leaveCastle(); paintOnline(); return; }
-  joinCastle(() => ({ ...netLook(), ...netState() }));
+  joinCastle(helloMsg);
   paintOnline();
   if (!online()) return;
   const P = cat.P;
-  const key = [WD.id, cat.moving ? cat.dir : 0, cat.moving ? +running : 0, P.onGround ? 0 : 1, P.jumps, cat.on?.id || '', cat.sit?.id || '', emoteId() || '', myActivity()].join('|');
-  if (key !== netKey) { netKey = key; netDirty = true; }
+  // ใช้ | ไม่ใช่ || — ต้องอัปเดตครบทุกช่องทุกเฟรมเหมือนเดิมที่ต่อสตริงทั้งก้อน
+  const ch = netSet(0, WD.id) | netSet(1, cat.moving ? cat.dir : 0) | netSet(2, cat.moving ? +running : 0) | netSet(3, P.onGround ? 0 : 1)
+    | netSet(4, P.jumps) | netSet(5, cat.on?.id || '') | netSet(6, cat.sit?.id || '') | netSet(7, emoteId() || '') | netSet(8, myActivity());
+  if (ch) netDirty = true;
   if (!netDirty && (cat.moving || !P.onGround) && tick - netAt > 90) netDirty = true;
   if (netDirty && tick - netAt >= 3) { sendState(netState()); netAt = tick; netDirty = false; }
   if (tick - netLookAt > 60) {
@@ -1695,7 +1753,7 @@ function peerBody(c, q, skin, P, x, y, D) {
   // ประกาย/ของโปรยชุดระดับ S (TRAIL) แบบเดียวกับตัวเรา — ค้างในฉากตามจุดที่เขาเดินผ่าน
   if (q.mv || q.air || P.squash > 0.05) {
     trailMark(q.A);
-    const r = stepRunAnim(q.A, P, { catId: skin.id, dt: 1, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !q.mv });
+    const r = stepAnim(q.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !q.mv });
     trailWorld(q.A, r, D, x);
     if (D < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
     drawCat2Run(c, x, y, SC, skin, T, r, null);
@@ -1703,7 +1761,7 @@ function peerBody(c, q, skin, P, x, y, D) {
     let trail = null;
     if (q.A.parts?.length || q.A.ribbon?.length) {
       trailMark(q.A);
-      trail = stepRunAnim(q.A, P, { catId: skin.id, dt: 1, outfit: skin.outfit?.id, speed: 0, scale: SC, dead: true });
+      trail = stepAnim(q.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, dead: true });
       trailWorld(q.A, trail, D, x);
     } else q.A = createRunAnim();
     if (D < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
@@ -1850,10 +1908,14 @@ function nameTag(c, x, y, name, member = 0) {
 }
 /** ป้าย "แมวในปราสาท N ตัว · ชั้นนี้ M" ใต้ป้ายโหมด (ต่อห้องได้เท่านั้น) */
 let onlineTxt = null;
+const FLOOR_NO = { hall: 1, lounge: 2, roof: 3 };
+/** ตั้งข้อความเฉพาะตอนต่างจากเดิม — ข้อความเท่าเดิม = ไม่แตะ DOM (ไม่ต้องจัดหน้าใหม่) */
+function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
 function paintOnline() {
   const on = online() && IN_CASTLE();
   paintMemBadge(on);
-  $('cfTitle').textContent = 'แชตชั้นที่ ' + ({ hall: 1, lounge: 2, roof: 3 }[WD.id] || 1);
+  // เขียนลง DOM เฉพาะตอนข้อความเปลี่ยน (perf M4 · 4 ธ.ค. 2026) — เดิมเขียนทุกเฟรมแม้ข้อความเดิม
+  setText($('cfTitle'), 'แชตชั้นที่ ' + (FLOOR_NO[WD.id] || 1));
   let here = 1;
   if (on) for (const q of peers.values()) if (q.w === WD.id) here++;
   const rc = onlineRoom();
@@ -1995,7 +2057,7 @@ function drawCatBody(c) {
   // เดิน / ลอยกลางอากาศ / ยังตัวแบนจากการลงพื้น = ท่าวิ่งของเกม (มีท่าถีบ ลอย ร่วง ลงพื้นครบ)
   if (cat.moving || !P.onGround || P.squash > 0.05) {
     trailMark(cat.A);
-    const r = stepRunAnim(cat.A, P, { catId: skin.id, dt: 1, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !cat.moving });
+    const r = stepAnim(cat.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !cat.moving });
     trailWorld(cat.A, r, cat.dir < 0 ? -1 : 1);
     c.save();
     faceFlip(c, x);   // หันซ้าย = กลับภาพท่าวิ่ง (ท่าวิ่งวาดหันขวา)
@@ -2008,7 +2070,7 @@ function drawCatBody(c) {
     let trail = null;
     if (cat.A.parts?.length || cat.A.ribbon?.length) {
       trailMark(cat.A);
-      trail = stepRunAnim(cat.A, P, { catId: skin.id, dt: 1, outfit: skin.outfit?.id, speed: 0, scale: SC, dead: true });
+      trail = stepAnim(cat.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, dead: true });
       trailWorld(cat.A, trail, cat.dir < 0 ? -1 : 1);
     }
     else cat.A = createRunAnim();
@@ -2101,8 +2163,15 @@ function drawCatRim(c) {
   }
   // ตัวน้องสูงราว 60·SC (เท้า → ปลายหู) · กรอบเผื่อท่าลอย/ของบนหัว · คอ ≈ 25·SC เหนือเท้า (หัว = แถบแสงบางกว่า)
   const box = { x0: cat.x - 95 * SC, x1: cat.x + 95 * SC, y0: cat.y - 140 * SC, y1: cat.y + 16 * SC };
+  // กรอบพอดีตัว (rim-light.js at.fit · perf 4 ธ.ค.): แสงขอบทาสีแค่ในกรอบนี้ ภาพเท่าเดิม — ใช้เฉพาะท่าที่วัดขอบเขตแล้ว
+  //   น้องส้มโมจิ ไม่ใส่ชุด ไม่ถือของ ไม่นั่ง ไม่ทำท่าทาง ไม่อยู่บนบันได เท้าติดพื้น (ยืน/เดิน/วิ่ง) · วัด 1,100 เฟรม: ตัวกว้าง ±48·SC สูง 67·SC ใต้เท้า 2·SC
+  //   กรอบ = ±60·SC · สูง 80·SC · ใต้เท้า 8·SC (เผื่อราว 20%) · ท่าอื่น = ทั้งกรอบแบบเดิม
+  const sk = townSkin();
+  const plain = sk.moji && sk.id === 'orange' && !sk.age && (!sk.outfit || sk.outfit.id === 'none') && !heldFlower && !act && !cat.sit && !onStairs && cat.P.onGround && !emotePose(tick)
+    && !(cat.A.parts?.length || cat.A.ribbon?.length);
+  const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
   noFloorShadow = true;
-  try { drawWithRim(c, box, drawCat, { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf }, { camX, camY, vw, H, ...sceneEnv() }); }
+  try { drawWithRim(c, box, drawCat, { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf, fit }, { camX, camY, vw, H, ...sceneEnv() }); }
   finally { noFloorShadow = false; }
 }
 
@@ -2165,23 +2234,30 @@ function draw() {
   if (WD === HOME) return drawHall(lay, drawHomeBack, drawHomeWorld);
   if (WD === NURSERY) return drawHall(lay, drawNurseBack, drawNurseWorld);
   const gap = riverGap(camX, vw);
+  perfPhase('· ฉาก: ฟ้า');
   drawSky(ctx, vw);
   // แม่น้ำ: น้ำตกเลื่อนเท่าต้นน้ำ (RIVER_SRC_P) · ลำน้ำวาดในพิกัดจอ (lay 0) แต่ละจุดเลื่อนตามความลึกของตัวเอง — ต่อกันตลอดตอนกล้องยกขึ้น
+  perfPhase('· ฉาก: ต้นน้ำ/รุ้ง/ปราสาทไกล/เมฆ');
   lay(RIVER_SRC_P);
   drawRiverSource(ctx, camX, vw, tick);
   lay(0.06);
   drawFar(ctx, camX, vw, tick);
   drawClouds(ctx, camX, vw, tick);
+  perfPhase('· ฉาก: เนินเขา');
   lay(0.2);
   drawHills(ctx, camX, vw, tick, gap);
+  perfPhase('· ฉาก: แม่น้ำไกล');
   lay(0);
   drawRiverFar(ctx, camX, camY, vw, tick);
+  perfPhase('· ฉาก: ต้นไม้กลาง');
   lay(0.55);
   drawMidTrees(ctx, camX, vw, gap);
+  perfPhase('· ฉาก: บ้านแถวหลัง');
   lay(0.72);
   drawBackRow(ctx, camX, vw, gap);
   lay(0);
   drawRiverFar(ctx, camX, camY, vw, tick, true);
+  perfPhase('· ฉาก: พื้น/สะพาน/ปราสาท/ถนน');
   ctx.setTransform(k, 0, 0, k, -camX * k, camY * k);
   drawGround(ctx, camX, vw, tick);
   drawRealmGround(ctx, camX, vw);   // ถนนหลวงปูกระเบื้อง + พรมหน้าประตูปราสาท
@@ -2192,6 +2268,7 @@ function draw() {
   drawBridgeArch(ctx, camX, vw);
   drawRealm(ctx, camX, vw, tick);   // ซุ้มประตูเขต รั้ว สวนหลวง โคม ปราสาท (castle.js)
   drawStreet(ctx, camX, vw, tick);
+  perfPhase('· ฉาก: ของเล่น/ตัวเรา/ป้าย');
   const inBox = cat.sit?.kind === 'box';
   drawPlay(ctx, camX, vw, tick, inBox);
   drawMark(ctx);
@@ -2205,11 +2282,13 @@ function draw() {
   drawBoatFront(ctx, camX, vw, tick, ride ? null : boat);   // เรือเปล่าในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
   drawBridgeFront(ctx, camX, vw, tick);
   drawEmoteFx(ctx);
+  perfPhase('· ฉาก: ชั้นหน้าสุด');
   // ชั้นหน้าสุด (ใกล้ตากว่าตัวน้อง) — เลื่อนเร็วกว่ากล้อง
   ctx.setTransform(k, 0, 0, k, 0, camY * 1.3 * k);
   drawFront(ctx, camX, vw, tick);
   if (ride) drawRide();
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  perfPhaseEnd();
   sceneLightFx();
   drawFerryTalk();
   drawFade();
@@ -2310,7 +2389,7 @@ let rideCv = null;
 function drawRideTrail(c) {
   const skin = townSkin();
   trailMark(cat.A);
-  const r = stepRunAnim(cat.A, cat.P, { catId: skin.id, dt: 1, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: true });
+  const r = stepAnim(cat.A, cat.P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: true });
   // หางแสงหัวคทา: เรือแล่นเร็ว หางที่ค้างในฉากจะยืดเป็นเส้นตรงยาวแบบเลเซอร์ — ตอนนั่งเรือไม่ต่อหางใหม่ หางเดิม (จากตอนกระโดดลง) หดหายจากปลาย
   if (cat.A.ribbon) { cat.A.ribbon.shift(); cat.A.ribbon.splice(-3); }
   trailWorld(cat.A, r, cat.dir < 0 ? -1 : 1);
@@ -2351,11 +2430,36 @@ function drawFade() {
   ctx.fillRect(0, 0, cv.width, cv.height);
 }
 
+// ── เพดานเฟรม (perf C1 · 4 ธ.ค. 2026) — ระบบเดียวกับหน้าเกมหลัก/มินิเกม (framePacer ใน graphics.js) ──
+// ค่าเฟรมเรทจากตั้งค่าหน้า "บ้านแมว+มินิเกม" (ค่าเริ่มต้น 60) · เดิมวาดทุกครั้งที่จอรีเฟรช (จอ 120Hz = 120 ครั้ง/วิ)
+// ตัดเฟรมก่อนคิด dt: เฟรมที่ข้ามไม่แตะ last → dt ของเฟรมถัดไปนับเวลาที่ข้ามรวมไปด้วย ความเร็วเดิน/ท่าทางจึงเท่าเดิมทุกเฟรมเรท
+// animSteps = ตัวคุมท่าวิ่ง/ประกายชุด S (stepRunAnim) ที่เดินในรอบวาด ก้าวกี่ครั้งในเฟรมนี้ — เดิมก้าว 1 ต่อการวาดเสมอ จึงเร็ว/ช้าตามจำนวนเฟรม
+//   ก้าวเป็นจำนวนเต็มตามเวลาที่สะสม (ปัดเศษ): 60 เฟรมบนจอ 60Hz = 1 ทุกเฟรม (เหมือนก่อนแก้ทุกพิกเซล) · 30 เฟรม = 2 · 45 = 1,1,2 · 120 เฟรม = 1,0,1,0
+//   0 ก้าว = ใช้ท่าของเฟรมก่อนซ้ำ (stepAnim) แบบเดียวกับ game.js drawRunCat ตอน dt = 0
+const pace = framePacer();
+let animSteps = 1, animAcc = 0;
+const animLast = new WeakMap();   // ตัวคุมท่า → ผลก้าวล่าสุด (ใช้ซ้ำในเฟรมที่ไม่ถึงคิวก้าว)
+function stepAnim(A, P, info) {
+  if (animSteps <= 0 && animLast.has(A)) return animLast.get(A);
+  const r = stepRunAnim(A, P, { ...info, dt: Math.max(1, animSteps) });
+  animLast.set(A, r);
+  return r;
+}
 function loop(now) {
+  if (PERF) perfRaf();
+  if (!(PERF && perfOff.cap) && !pace(now, quality('room').fps)) {
+    requestAnimationFrame(loop);
+    return;
+  }
   const dt = Math.min(3, (now - last) / (1000 / 60));
   last = now;
+  if (dt > 0) { animAcc += dt; animSteps = Math.round(animAcc); animAcc -= animSteps; }
+  else animSteps = 1;   // เฟรมแรก/เวลา rAF เก่ากว่า last = ก้าว 1 แบบก่อนแก้
+  if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
   update(dt);
+  if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
   draw();
+  if (PERF) { perfEnd(); perfInfo(`ผ้าใบ ${cv.width}×${cv.height} · เพดาน ${quality('room').fps} fps · คนอื่น ${peers.size} ตัว`); perfFrameEnd(); }
   requestAnimationFrame(loop);
 }
 
@@ -3908,7 +4012,7 @@ const ROOM_MAX = 20;
 function paintMemBadge(on) {
   const b = $('memNum');
   b.classList.toggle('hidden', !on);
-  if (on) b.textContent = `${peers.size + 1}/20`;   // ห้องละไม่เกิน 20 (ROOM_MAX — เขียนตรงนี้เพราะ paintOnline เรียกก่อนบรรทัดประกาศ)
+  if (on) setText(b, `${peers.size + 1}/20`);   // perf M4: เขียนเฉพาะตอนจำนวนเปลี่ยน   // ห้องละไม่เกิน 20 (ROOM_MAX — เขียนตรงนี้เพราะ paintOnline เรียกก่อนบรรทัดประกาศ)
 }
 function memDot(skinId) {
   const s = skinById(skinId) || SKINS[0];

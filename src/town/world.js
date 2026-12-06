@@ -1060,7 +1060,32 @@ function drawWelcome(c) {
 }
 
 // ── ฉากหลัง ───────────────────────────────────────────────────
+/**
+ * ฟ้า + แสงรอบดวงอาทิตย์ (perf · 6 ธ.ค. 2026): ภาพไม่ขึ้นกับกล้อง/เวลา — ขึ้นกับขนาดผ้าใบ/ความละเอียดเท่านั้น
+ * วาดลงผ้าใบสำรองขนาดเท่าจอครั้งเดียว แล้วแปะทั้งผืนที่พิกเซลตรงกันทุกเฟรม (ไม่ต้องคิดสีไล่ใหม่ทั้งจอทุกเฟรม)
+ * ฟ้าทึบเต็มจอ → ผลหลังวาดไม่ขึ้นกับของเดิมใต้มัน · แปะที่ตำแหน่งพิกเซลเดิม ไม่ย่อขยาย → ภาพเท่าเดิมทุกพิกเซล (เทียบแล้ว)
+ * ผ้าใบมี transform อื่น (หมุน/เลื่อน) = วาดตรงแบบเดิม
+ */
+let skyCache = null;
+export const SKY_CACHE = { on: true };   // ปุ่มทดสอบ ?perf (town/main.js) สลับกับวาดสดแบบเดิม
 export function drawSky(c, vw) {
+  const m = c.getTransform();
+  if (!SKY_CACHE.on || m.b || m.c || m.e || m.f || (import.meta.env.DEV && window.__noSkyCache)) { paintSky(c, vw); return; }
+  const W = c.canvas.width, Hc = c.canvas.height, key = `${W}x${Hc}|${m.a}|${m.d}|${vw}`;
+  if (skyCache?.key !== key) {
+    const cv = skyCache?.cv || document.createElement('canvas');
+    cv.width = W; cv.height = Hc;   // ตั้งขนาด = ล้างผืน
+    const g = cv.getContext('2d');
+    g.setTransform(m.a, 0, 0, m.d, 0, 0);
+    paintSky(g, vw);
+    skyCache = { key, cv };
+  }
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(skyCache.cv, 0, 0);
+  c.restore();
+}
+function paintSky(c, vw) {
   c.fillStyle = lg(c, 0, 0, 0, H, [[0, '#BCD8FF'], [0.45, '#E2D8FF'], [1, '#FFE9F3']]);
   c.fillRect(0, 0, vw, H);
   const sg = c.createRadialGradient(vw * 0.8, 64, 8, vw * 0.8, 64, 90);

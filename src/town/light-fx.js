@@ -12,6 +12,7 @@
 // เปิด/ปิด: ปุ่ม L (e.code KeyL) · ?fx=0 / ?fx=1 · จำในเครื่อง — ต้นแบบยังไม่อยู่ในหน้าตั้งค่า (ผู้เล่นเลือกเองทีหลัง — ห้ามปรับเองอัตโนมัติ)
 // ─────────────────────────────────────────────────────────────
 import { sky } from './castle-sky.js';
+import { phase as perfPhase, phaseEnd as perfPhaseEnd } from '../perf-hud.js';   // ?perf=gpu วัดเวลาทาสีทีละชั้น
 
 const KEY = 'cookie-runner:town:lightfx';
 // ระดับ: 0 ปิด · 1 อ่อน · 2 กลาง · 3 เข้ม (ผู้ใช้ 16 พ.ย.: "อ่อนไป แทบไม่ต่าง" → ทำสามระดับให้เลือกเทียบ)
@@ -53,6 +54,65 @@ function bokehSprite(col) {
   gr.addColorStop(0, `rgba(${col},.35)`); gr.addColorStop(0.78, `rgba(${col},.5)`); gr.addColorStop(0.9, `rgba(${col},.75)`); gr.addColorStop(1, `rgba(${col},0)`);
   g.fillStyle = gr; g.fillRect(0, 0, S, S);
   return (SPR[key] = cv);
+}
+/**
+ * แคชไล่สี (perf H1 · 4 ธ.ค. 2026) — ไล่สีเต็มจอ 3 ตัว (โทนทิศแสง · แสงอุ่น · ขอบจอมืด) ขึ้นกับสีฟ้า + ตำแหน่งแสง + ขนาดจอเท่านั้น
+ * ฟ้าคำนวณใหม่ทุก ~1 วิ (castle-sky.js) → เฟรมส่วนใหญ่ได้ค่าเดิม ใช้ตัวเดิมซ้ำ · ค่าเปลี่ยนแม้นิดเดียว = สร้างใหม่ (ภาพเท่าเดิมทุกพิกเซล)
+ * แยกตามผ้าใบ (เกมหลัก/เมือง) · ลำแสงส่ายตามเวลาทุกเฟรม แคชไม่ได้ — ยังสร้างใหม่ทุกเฟรมเหมือนเดิม
+ */
+const GRAD = new WeakMap();
+function cachedGrad(c, slot, key, make) {
+  let m = GRAD.get(c);
+  if (!m) GRAD.set(c, (m = {}));
+  const e = m[slot];
+  if (e && e.k === key) return e.g;
+  const g = make();
+  m[slot] = { k: key, g };
+  return g;
+}
+/**
+ * ทาสี่เหลี่ยม (x0, y0)–(x1, y1) เว้นบริเวณที่ชั้นนี้ไม่เปลี่ยนสีของข้างใต้อยู่แล้ว (perf · 6 ธ.ค. 2026)
+ *   inside = true  → เว้น "ในวงกลม" (cx, cy, r) เช่น ย้อมคูณด้วยขาวล้วน (×1) · ขอบจอมืดตรงกลางที่โปร่งใส 100%
+ *   inside = false → เว้น "นอกวงกลม" เช่น แสงอุ่นที่จางหมดเป็นโปร่งใส 100% ที่รัศมี r
+ * ทาก็ได้สีเดิม แต่การ์ดจอยังต้องผสมสีทุกพิกเซล — เว้นแล้วงานลดตามพื้นที่
+ * แบ่งเป็นแถบแนวนอน 16 แถบ แต่ละแถบทาเฉพาะช่วงที่ต้องทา · ขอบด้านในทุกเส้นตรงพิกเซลจอพอดี (ไม่มีพิกเซลเกลี่ยขอบซ้อน)
+ * เผื่อขอบวงกลมไว้ 2 หน่วย (ไม่ไปแตะช่วงที่ไล่สีเริ่มเปลี่ยน) · ขอบนอกยังเป็นพิกัดเดิม → ภาพเท่าเดิม (เทียบพิกเซลทั้งจอแล้ว)
+ */
+export const FX_SKIP = { on: true };   // ปุ่มทดสอบ ?perf (town/main.js) สลับกับทาเต็มแบบเดิม
+function fillCirc(c, x0, y0, x1, y1, cx, cy, r, inside) {
+  const m = c.getTransform();
+  if (!(r > 8) || !FX_SKIP.on || m.b || m.c || m.a <= 0 || m.d <= 0 || (import.meta.env.DEV && window.__fxNoSkip)) { c.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
+  const X = (px) => (px - m.e) / m.a, Y = (py) => (py - m.f) / m.d;   // พิกเซลจอ → หน่วยฉาก
+  const PX = (x) => m.a * x + m.e, PY = (y) => m.d * y + m.f;         // หน่วยฉาก → พิกเซลจอ
+  const rr = inside ? r - 2 : r + 2;
+  const top = PY(y0), bot = PY(y1), L0 = PX(x0), R0 = PX(x1);
+  const s = Math.max(top, PY(cy - rr)), e = Math.min(bot, PY(cy + rr));
+  // แถวบน/ล่างของแถบวงกลม (แถวเต็มพิกเซล — ถ้าวงเลยขอบนอก ใช้ขอบนอกเดิม)
+  const ra = s <= top ? top : Math.ceil(s), rb = e >= bot ? bot : Math.floor(e);
+  if (rb - ra < 2) { if (inside || rb > ra) c.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
+  const band = (ya, yb, xa, xb) => { if (xb > xa && yb > ya) c.fillRect(xa, ya, xb - xa, yb - ya); };
+  // นอกช่วงความสูงของวง: ในวง = ทาเต็มความกว้าง · นอกวง = ไม่ต้องทา
+  if (inside) { band(y0, Y(ra), x0, x1); band(Y(rb), y1, x0, x1); }
+  const hw = (y) => { const d = y - cy; return d * d < rr * rr ? Math.sqrt(rr * rr - d * d) : 0; };
+  const N = 16;
+  for (let i = 0; i < N; i++) {
+    const a = i ? Math.round(ra + (rb - ra) * i / N) : ra, b = i < N - 1 ? Math.round(ra + (rb - ra) * (i + 1) / N) : rb;
+    if (b <= a) continue;
+    const ya = a === top ? y0 : Y(a), yb = b === bot ? y1 : Y(b);
+    if (inside) {
+      // ช่วงที่เว้น = คอร์ดที่แคบสุดในแถบ หดเข้าหาพิกเซลเต็ม
+      const w = Math.min(hw(ya), hw(yb)), L = Math.ceil(PX(cx - w)), R = Math.floor(PX(cx + w));
+      if (!(w > 0) || R <= L || R <= L0 || L >= R0) { band(ya, yb, x0, x1); continue; }
+      band(ya, yb, x0, L > L0 ? X(L) : x0);
+      band(ya, yb, R < R0 ? X(R) : x1, x1);
+    } else {
+      // ช่วงที่ต้องทา = คอร์ดที่กว้างสุดในแถบ ขยายออกเป็นพิกเซลเต็ม
+      const w = ya <= cy && cy <= yb ? rr : Math.max(hw(ya), hw(yb));
+      if (!(w > 0)) continue;
+      const L = Math.floor(PX(cx - w)), R = Math.ceil(PX(cx + w));
+      band(ya, yb, L > L0 ? X(L) : x0, R < R0 ? X(R) : x1);
+    }
+  }
 }
 const hash = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const mix = (S, d, k, n) => d.map((v, i) => Math.round(v * S.day + k[i] * S.dusk + n[i] * S.night));
@@ -127,6 +187,7 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   // ── 1 โทนสีทั้งฉาก: ย้อมแบบคูณ (multiply) = สีอิ่มขึ้น ไม่ซีดเป็นหมอก · บนอุ่นกว่า ล่างมีน้ำหนัก ──
   // จุดแหล่งแสงบนจอ (ดวงอาทิตย์ตามเวลา · กลางคืน = ดวงจันทร์มุมขวาบน)
   const [lx, ly] = skyPoint(S, vw, camY, env);
+  perfPhase('· แสง: ย้อมทั้งจอ (คูณ)');
   if ((M & 1) && indoor) {
     // ── ในร่ม: ไม่มีทิศแดดบนจอ — ทั้งห้องย้อมตามเวลา (กลางวันแทบไม่เปลี่ยน · เย็นอุ่นขึ้น · กลางคืนมืดลงอมม่วง โคมเด่นขึ้น) ──
     c.globalCompositeOperation = 'multiply';
@@ -138,18 +199,31 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   // ── 1 แสงทิศทางเดียว: ฝั่งแหล่งแสงสว่างเท่าเดิม → อีกฝั่งค่อย ๆ มืดและอมสี (multiply) = ภาพมีมิติ ไม่แบน ──
   c.globalCompositeOperation = 'multiply';
   const far = mix(S, [236, 228, 246], [214, 176, 206], [168, 156, 220]).map((v) => Math.round(255 - (255 - v) * Math.min(2.2, K)));
-  const gx = c.createRadialGradient(lx, ly, 40, lx, ly, Math.hypot(vw, H) * 0.95);
-  gx.addColorStop(0, 'rgb(255,255,255)'); gx.addColorStop(0.45 - 0.08 * (K - 1), 'rgb(255,255,255)'); gx.addColorStop(1, `rgb(${far})`);
-  c.fillStyle = gx; c.fillRect(0, Y0, vw, YH);
+  const farR = Math.hypot(vw, H) * 0.95, farW = 0.45 - 0.08 * (K - 1);   // ไล่จากขาวล้วน (ถึงสัดส่วน farW) → สีฝั่งไกล
+  const gx = cachedGrad(c, 'far', `${lx},${ly},${vw},${H},${K},${far}`, () => {
+    const g = c.createRadialGradient(lx, ly, 40, lx, ly, farR);
+    g.addColorStop(0, 'rgb(255,255,255)'); g.addColorStop(farW, 'rgb(255,255,255)'); g.addColorStop(1, `rgb(${far})`);
+    return g;
+  });
+  // รอบแหล่งแสงคูณด้วยขาวล้วน = สีเดิม → เว้นไม่ทา
+  c.fillStyle = gx; fillCirc(c, 0, Y0, vw, Y0 + YH, lx, ly, farW > 0 ? 40 + (farR - 40) * farW : 0, true);
+  perfPhase('· แสง: แสงอุ่น (soft-light)');
   // ── แสงอุ่นรอบแหล่งแสง (soft-light — เพิ่มสีอิ่มฝั่งสว่าง: เย็นส้มทอง กลางคืนอมฟ้าม่วง) ──
   c.globalCompositeOperation = 'soft-light';
   const wc = mix(S, [255, 196, 110], [255, 120, 40], [140, 120, 255]);
-  const gw = c.createRadialGradient(lx, ly, 20, lx, ly, Math.max(vw, H) * 0.7);
-  gw.addColorStop(0, `rgba(${wc},${Math.min(0.9, (0.18 + 0.3 * d + 0.1 * n) * K)})`); gw.addColorStop(1, `rgba(${wc},0)`);   // ห้ามเข้มเกิน — soft-light สีอ่อนทาทั้งจอ = ภาพซีดเป็นหมอก
-  c.fillStyle = gw; c.fillRect(0, Y0, vw, YH);
+  const wa = Math.min(0.9, (0.18 + 0.3 * d + 0.1 * n) * K);
+  const warmR = Math.max(vw, H) * 0.7;
+  const gw = cachedGrad(c, 'warm', `${lx},${ly},${vw},${H},${wa},${wc}`, () => {
+    const g = c.createRadialGradient(lx, ly, 20, lx, ly, warmR);
+    g.addColorStop(0, `rgba(${wc},${wa})`); g.addColorStop(1, `rgba(${wc},0)`);   // ห้ามเข้มเกิน — soft-light สีอ่อนทาทั้งจอ = ภาพซีดเป็นหมอก
+    return g;
+  });
+  // นอกวง warmR โปร่งใส 100% = สีเดิม → เว้นไม่ทา
+  c.fillStyle = gw; fillCirc(c, 0, Y0, vw, Y0 + YH, lx, ly, warmR, false);
   }
 
   // ── 3 ดวงอาทิตย์/จันทร์: แสงฟุ้งใหญ่ + ลำแสงเฉียง ──
+  perfPhase('· แสง: ดวงอาทิตย์+ลำแสง');
   c.globalCompositeOperation = 'screen';
   if (sun && (M & 2)) {
     const u = S.sunU, sunVis = day + d;
@@ -172,6 +246,7 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
     }
   }
 
+  perfPhase('· แสง: แสงโคม');
   // ── 2 แสงฟุ้งรอบโคม/ไฟ (กลางคืนสว่าง · กลางวันจาง) ──
   // ในร่ม: โคมในฉากมีแสงฟุ้งของตัวเองอยู่แล้ว — กลางวันไม่เติม (ไม่งั้นทั้งห้องเป็นหมอก) · เย็น/กลางคืนค่อยเติม
   const la = (indoor ? 0.7 * n + 0.3 * d : 0.12 + 0.55 * n + 0.35 * d) * (0.7 + 0.4 * K);
@@ -184,6 +259,7 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
     const rr = L.r * (0.6 + 0.2 * K); c.drawImage(lspr, x - rr, y - rr, rr * 2, rr * 2);
   }
 
+  perfPhase('· แสง: วงแสงลอย');
   // ── 4 วงแสงลอย (โบเก้) — ชั้นหน้าสุด เลื่อนเร็วกว่ากล้อง ──
   const bcols = ['255,214,170', '255,190,220', '255,240,200', '220,210,255'];
   for (let i = 0; i < ((M & 8) ? (indoor ? 0 : 9) : 0); i++) {   // ในร่ม = ไม่มีวงแสงลอย (บนผนังดูเป็นคราบ)
@@ -196,12 +272,19 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   }
 
   // ── 5 ขอบจอมืดนิด ๆ ──
+  perfPhase('· แสง: ขอบจอมืด');
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
-  if (!(M & 16)) { c.restore(); return; }
-  const vg = c.createRadialGradient(vw / 2, H * 0.55, Math.min(vw, H) * 0.5, vw / 2, H * 0.55, Math.max(vw, H) * 0.75);
+  if (!(M & 16)) { c.restore(); perfPhaseEnd(); return; }
   const vc = mix(S, [90, 50, 70], [90, 40, 70], [20, 15, 50]);
-  vg.addColorStop(0, `rgba(${vc},0)`); vg.addColorStop(1, `rgba(${vc},${Math.min(0.85, (0.5 + 0.15 * n) * (0.75 + 0.25 * K))})`);
-  c.fillStyle = vg; c.fillRect(0, Y0, vw, YH);
+  const va = Math.min(0.85, (0.5 + 0.15 * n) * (0.75 + 0.25 * K));
+  const vg = cachedGrad(c, 'vign', `${vw},${H},${va},${vc}`, () => {
+    const g = c.createRadialGradient(vw / 2, H * 0.55, Math.min(vw, H) * 0.5, vw / 2, H * 0.55, Math.max(vw, H) * 0.75);
+    g.addColorStop(0, `rgba(${vc},0)`); g.addColorStop(1, `rgba(${vc},${va})`);
+    return g;
+  });
+  // กลางจอโปร่งใส 100% (ในวงใน) = สีเดิม → เว้นไม่ทา
+  c.fillStyle = vg; fillCirc(c, 0, Y0, vw, Y0 + YH, vw / 2, H * 0.55, Math.min(vw, H) * 0.5, true);
   c.restore();
+  perfPhaseEnd();
 }
