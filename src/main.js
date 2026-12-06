@@ -1,6 +1,6 @@
 // src/main.js
 import './style.css';
-import { RANKS, TRAITS, CARE_GROUPS, traitEffect, traitImg } from './rank.js';
+import { RANKS, TRAITS, CARE_GROUPS, traitEffect, traitImg, traitByName } from './rank.js';
 import { traitOf, traitsOf, RANK_BADGE, openTraitPop as openTraitPopAt, closeTraitPop, buildBlessCards, openRankTable as openRankTableAt, closeRankTable } from './bless-page.js';
 import './event-banner.css';
 import { VIEW, SCORING, BODY } from './config.js';
@@ -11,7 +11,7 @@ import { startMusic, stopMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, 
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
 import {
   allCats, breedOf, BREEDS, levelOf, nameOf, sizeOf, catById, daysToGrow, heartsOf, moodOfStars,
-  homePublic, bossBlocked, reloadCats, ROOM_SLOTS,
+  homePublic, bossBlocked, reloadCats, ROOM_SLOTS, settleCatsFor,
 } from './cats.js';
 import {
   CUSTOM_ID, REGIONS, SWATCHES, BLANK, palette, paint, setPalette,
@@ -31,7 +31,10 @@ import {
 import { getGold, addGold, pull, MULTI_PULLS, GOLD_RATE, DUPE_REFUND } from './gacha.js';
 import { loadBest, loadPref, savePref } from './storage.js';
 import { drawItemIcon } from './render/items.js';
-import { EXCHANGE, SHOP_TABS, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats } from './shop.js';
+import { EXCHANGE, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats, growSale } from './shop.js';
+import { initWallet, wallet, catalogItem, order, ownedQty, DELIVERY_FEE, growBuyable, gemCost, GEM_RATE } from './town/wallet.js';
+import { addParcel, orderBlock, shipping, atDoor, parcels, SHIP_MS, MAX_PARCELS } from './town/delivery.js';
+import { now as clockNow } from './clock.js';
 import { hasFace, saveFace, clearFace, setDraft, FACE_SIZE } from './face.js';
 import { levelFromXp, loadXp, awardRun, LEVEL_CAP } from './progress.js';
 import {
@@ -134,6 +137,7 @@ import { setupCatRoomUI } from './catroom-ui.js';
 import { setupCatCardsUI } from './catcards-ui.js';
 import { syncServerClock } from './net/cloud.js';
 import { initJelly } from './jelly-btn.js';   // ปุ่มเยลลี่เด้งดึ๋ง (.jelly ใน style.css)
+import { initHomeMenu } from './home-menu.js';   // ปุ่มสามขีดแถบบน → หน้ารวมทุกปุ่ม (ผู้ใช้ 7 ธ.ค. 2026)
 import { ZONES, WORLD_EXT, HOME_X, fitWorld, clampCam, zoneAt, drawWorldStatic, drawWorldLive, drawWildScene } from './render/world-map.js';   // แผนที่โลกเหมียว
 
 // หน้าจอระบบน้องแมว (บ้านน้อง หน้าพบน้อง เรื่องราว เคล็ดลับน้องส้ม) — สร้างทีหลังใน setupCatRoomUI
@@ -774,10 +778,17 @@ registerFresh('skin', () => catEntries().filter((x) => x.kind !== 'locked').map(
 registerFresh('outfit', () => OUTFITS.filter((x) => isOwned(x.id)).map((x) => x.id));
 registerFresh('treasure', () => TREASURES.filter((x) => ownsTreasure(x.id)).map((x) => x.id));
 
+// หมวดที่ผู้เล่นเปิดดูได้ในหน้าแพคเกจพุงอิ่ม = สกิลอย่างเดียว
+// พรสวรรค์เลิกใช้แล้ว (เกมเพลย์ใหม่ 25 ต.ค. 2026 · แท็บซ่อนใน index.html #tlTabs) แต่ยังปลดล็อกตามเลเวลอยู่เบื้องหลัง
+// → ถ้านับด้วย จุดแดงจะค้างตลอดเพราะไม่มีทางแตะดูให้หาย (บั๊กที่ผู้ใช้แจ้ง 7 ธ.ค. 2026) · เปิดแท็บพรสวรรค์คืนเมื่อไหร่ ให้เติม 'talent' กลับ
+const PACK_FRESH = ['skill'];
+
 /** จุดแดงบนปุ่มล็อบบี้กับแท็บหมวดในคลังน้อง — เรียกทุกครั้งที่อาจมีของใหม่หรือเพิ่งดูของไป */
 function refreshFreshDots() {
-  document.getElementById('cardDot').classList.toggle('hidden', !hasFresh('skill', 'talent'));
-  document.getElementById('stashDot').classList.toggle('hidden', !hasFresh('skin', 'outfit', 'treasure'));
+  document.getElementById('cardDot').classList.toggle('hidden', !hasFresh(...PACK_FRESH));
+  // การ์ดพลังย้ายเข้าคลังน้อง (ปุ่มแพคเกจพุงอิ่ม · ผู้ใช้ 7 ธ.ค. 2026) — การ์ดใหม่จึงขึ้นจุดที่ปุ่มคลังน้องหน้าแรกด้วย
+  document.getElementById('stashDot').classList.toggle('hidden', !hasFresh('skin', 'outfit', 'treasure', ...PACK_FRESH));
+  setDot(document.getElementById('stashTalent'), hasFresh(...PACK_FRESH));
   // น้องแมว / ลูกแมว ใช้ของใหม่ชุดเดียวกัน ('skin') — แยกจุดแดงตามว่าตัวใหม่อยู่หน้าไหน
   const freshCats = catEntries().filter((x) => x.kind !== 'locked' && isFresh('skin', x.id));
   setDot(document.getElementById('tabStashSkin'), freshCats.some((x) => x.kind !== 'raising'));
@@ -3935,7 +3946,11 @@ const hudTopEl = document.querySelector('.hud-top');
 let hudHomeAt = null;
 function rememberHudHome() {
   const w = walletEl?.getBoundingClientRect(), st = stageEl.getBoundingClientRect();
-  if (w?.width && !startPanel.classList.contains('hidden') && !stageEl.classList.contains('hud-keep')) hudHomeAt = { x: w.right - st.left, y: w.top - st.top };
+  if (w?.width && !startPanel.classList.contains('hidden') && !stageEl.classList.contains('hud-keep')) {
+    // x = ขอบขวาสุดของแถว (ปุ่มกลมสี่ปุ่ม) — หน้ากาช่า/ร้านซ่อนปุ่มพวกนี้ กระเป๋าเงินเลื่อนไปชิดขวาแทนที่ (ผู้ใช้ 6 ธ.ค.)
+    const b = hudTopEl.querySelector('.hudbtns')?.getBoundingClientRect();
+    hudHomeAt = { x: (b?.width ? b.right : w.right) - st.left, y: w.top - st.top };
+  }
 }
 /** หน้าตู้กาช่า: เลื่อนแถวบนให้กระเป๋าเงินอยู่ที่เดียวกับบนหน้าแรกเป๊ะ (หน้าแรกจัดกลางแถวกับของที่หน้ากาช่าไม่มี) */
 function alignHudToHome() {
@@ -4715,8 +4730,7 @@ function paintDockIcon(id, key) {
 }
 paintDockIcon('dockCats', 'castle');
 paintDockIcon('myHomeArt', 'myhome');
-/** ไอคอนปุ่มบ้านลูกเหมียว — วุ้นใสเทมเพลตเดียวกับปุ่มร้าน/กาช่า/คลัง/แผนที่ (lobby-icons.js khouse · ผู้ใช้ 14 พ.ย. 2026) */
-paintLobbyIcon('homeBoxIcon', 'khouse');
+paintDockIcon('nurseryArt', 'nursery');   // ห้องเลี้ยงลูกแมว ย้ายลงแถวล่าง (ผู้ใช้ 7 ธ.ค. 2026 — เดิมไอคอนวุ้น khouse บนปุ่มแถวขวา)
 initFitLabels();
 
 /** ไอคอนปุ่มกิจกรรม — กล่องของขวัญ ตัวเดิมที่เคยอยู่บนปุ่มสมบัติ */
@@ -6464,6 +6478,8 @@ function odStart() {
   od.last = performance.now();
   odVideoOff();
   od.vid = null;
+  odTapAt = 0;
+  setOdCine(od.mode === 'intro' && odPanel.classList.contains('od-skin'));   // หน้าสกินที่มีท่าเปิดตัว = ซ่อน UI ระหว่างคลิป
   if (od.mode !== 'intro') return;
   fadeSfx(0.05);
   const cast = odVideoCast(odCurrent, s.id);
@@ -6502,6 +6518,7 @@ function odToAct() {
   od.tBase = 600 + fs;
   od.f = 0;
   od.mode = cat2Act(odCurrent) ? 'act' : 'idle';
+  setOdCine(false);   // คลิปเปิดตัวจบ/ถูกข้าม = UI กลับมาเอง
 }
 
 function odDraw() {
@@ -6586,10 +6603,26 @@ function stopOdCat() {
   if (odMusicOff) { odMusicOff = false; startMusic(); setSfxBoost(1); }
 }
 
+// โหมดดูคลิปเปิดตัว (ผู้ใช้ 6 ธ.ค. 2026 · เฉพาะหน้าสกิน .od-skin ที่มีท่าเปิดตัว): เปิดหน้ามาซ่อน UI ทั้งหมด เหลือปุ่มกลับ (style.css .od-cine)
+//   แตะ 1 ครั้ง = UI กลับมา (คลิปเล่นต่อ) · แตะ 2 ครั้งติดกันระหว่างคลิป = UI กลับ + ข้ามไปท่าแอ็ค · คลิปจบเอง = UI กลับมาเอง (odToAct)
+const OD_DBL_TAP = 380;   // มิลลิวินาที — แตะสองครั้งห่างไม่เกินนี้ = ดับเบิลแตะ
+let odTapAt = 0;
+function setOdCine(on) {
+  const was = odPanel.classList.contains('od-cine');
+  odPanel.classList.toggle('od-cine', on);
+  if (was && !on) odEnterAnim();   // UI เด้งกลับเข้ามาแบบตอนเปิดหน้า
+}
+
 // แตะเวทีระหว่างท่าเปิดตัว = ข้าม (ไหลเข้าท่าแอ็ค เสียงจางออก) — ตอนวิดีโอเล่น ตัวที่โดนแตะคือวิดีโอ
+//   หน้าสกิน: ต้องแตะสองครั้งถึงข้าม (ครั้งเดียว = เรียก UI กลับเฉย ๆ)
 function odSkip() {
-  if (performance.now() - odSwipeAt < 450) return;   // ปัดเปลี่ยนตัว ไม่ใช่แตะข้ามท่า
+  const now = performance.now();
+  if (now - odSwipeAt < 450) return;   // ปัดเปลี่ยนตัว ไม่ใช่แตะข้ามท่า
+  const dbl = now - odTapAt < OD_DBL_TAP;
+  odTapAt = dbl ? 0 : now;
+  if (odPanel.classList.contains('od-cine')) setOdCine(false);
   if (od.mode !== 'intro') return;
+  if (odPanel.classList.contains('od-skin') && !dbl) return;
   if (od.vplay && odVideo.classList.contains('on')) od.f = Math.min(cat2Intro(odCurrent).dur, odVideo.currentTime * 60);
   fadeSfx(0.3);
   odToAct();
@@ -6966,18 +6999,23 @@ function paintCatV2(x) {
   const c = x.cat;
   title.textContent = x.skin.breedName;
   title.insertAdjacentHTML('beforeend', SEX_ICON[c.sex === 'f' ? 'f' : 'm']);
-  const medal = RANK_BADGE[t.rank];   // ตราไม่มีแผ่นป้าย ลอยขวาใต้ชื่อ (จัดวางใหม่ ผู้ใช้ 5 ธ.ค.)
-  document.getElementById('odMedal').hidden = !medal;
-  document.getElementById('odMedal').dataset.rank = t.rank;   // สีตัวหนังสือบนแผ่นป้ายตามสีเหรียญ (style.css)
-  if (medal) {
-    document.getElementById('odMedalImg').src = medal;
-    document.getElementById('odMedal').style.setProperty('--medal', `url("${medal}")`);   // แสงวาบมาสก์ตามรูปเหรียญ (.om-glint)
-  }
+  // ตราแรงค์ย้ายไปแปะมุมขวาบนการ์ดพร (ผู้ใช้ 6 ธ.ค. — เดิมลอยขวาใต้ชื่อ) · ตราลอยเดิมซ่อนไว้
+  const medal = RANK_BADGE[t.rank];
+  document.getElementById('odMedal').hidden = true;
+  const badge = document.getElementById('odBlessBadge');
+  badge.hidden = !medal;
+  if (medal) badge.firstElementChild.src = medal;
   document.getElementById('odCardName').textContent = nameOf(c);
   document.getElementById('odDesc').textContent = catBlurb(c);
   document.getElementById('odBlessName').textContent = t.name;
   document.querySelector('#odBless .od-bless-art img').src = traitImg(t.name);   // รูปการ์ดของพรนี้ (ผู้ใช้ 5 ธ.ค. 2026)
-  document.getElementById('odBlessRank').textContent = 'ระดับแรงค์การเลี้ยงดู : ' + t.rank;
+  document.querySelector('#odBless .od-bless-art').classList.toggle('bs-gold', !!traitByName(t.name)?.rare);   // พรหายากกรอบทอง = แสงทอง (ผู้ใช้ 6 ธ.ค.)
+  // ตัวอักษรแรงค์เป็นสีของแรงค์นั้น (S = ทอง ฯลฯ — style.css .od-rk[data-rank])
+  const rankEl = document.getElementById('odBlessRank'), rk = document.createElement('b');
+  rk.className = 'od-rk';
+  rk.dataset.rank = t.rank;
+  rk.textContent = t.rank;
+  rankEl.replaceChildren('ระดับแรงค์การเลี้ยงดู : ', rk);
   document.getElementById('odBlessFx').textContent = 'พรติดตัว : ' + t.effect;
   const wear = document.getElementById('odWear');
   if (!wear.disabled) wear.textContent = 'เลือกน้อง';
@@ -8139,6 +8177,7 @@ function goHome() {
 // ตัวหน้าจออยู่ใน talent-ui.js ทั้งหมด ที่นี่แค่ส่งของที่มันต้องใช้ให้ แล้วสลับแผงกับล็อบบี้
 // ติดตั้งแล้วบันทึกทันที และมีผลตอนเริ่มวิ่งตาถัดไป (game.reset อ่านใบที่ติดตั้งใหม่ทุกตา)
 const talentPanel = document.getElementById('talentPanel');
+let talentFrom = null;   // 'stash' = เปิดจากปุ่มแพคเกจพุงอิ่มในคลังน้อง → กดกลับแล้วมาคลังน้อง (ไม่ใช่หน้าแรก)
 const talentUI = setupTalentUI({
   panel: talentPanel,
   sfx,
@@ -8146,6 +8185,7 @@ const talentUI = setupTalentUI({
   markScrollable,
   onBack: () => {
     talentPanel.classList.add('hidden');
+    if (talentFrom === 'stash') { talentFrom = null; stashPanel.classList.remove('hidden'); return; }
     startPanel.classList.remove('hidden');
     refreshHome();
   },
@@ -8201,8 +8241,16 @@ new MutationObserver(() => skillMagic.kick()).observe(talentPanelEl, { attribute
 document.getElementById('btnTalent').addEventListener('click', () => {
   // แตะเมนูก็นับเป็น gesture แล้ว เพลงหน้าแรกจึงเริ่มได้โดยไม่ต้องกดเริ่มวิ่งก่อน
   unlockAudio(); startMusic(); sfx.fish();
+  talentFrom = null;
   startPanel.classList.add('hidden');
   // ปุ่มล็อบบี้ชื่อ "สกิล" เปิดมาเจอหมวดสกิลเสมอ
+  skillUI.open('skill');
+});
+// ปุ่ม "แพคเกจพุงอิ่ม" ในคลังน้อง (ผู้ใช้ 7 ธ.ค. 2026 — ข้างดาวพรติดตัว) → หน้าการ์ดพลังเดิม · กดกลับมาคลังน้อง
+document.getElementById('stashTalent').addEventListener('click', () => {
+  unlockAudio(); startMusic(); sfx.fish();
+  talentFrom = 'stash';
+  stashPanel.classList.add('hidden');
   skillUI.open('skill');
 });
 // ── หน้าเลือกโหมด (ผู้ใช้ 3 พ.ย.) ── ปุ่ม ลุย~ หน้าแรก → เลือกโหมด → เลือกด่าน → ลุย~ เริ่มวิ่ง
@@ -9234,20 +9282,67 @@ function showCreateLock(on) {
   startPanel.classList.toggle('hidden', on);
 }
 
-// ── ร้านเหมียว — ปุ่มบนตู้กาช่า (ข้อมูล/ราคาอยู่ใน shop.js · ตอนนี้หน้าตาอย่างเดียว ปุ่มแลก/ซื้อยังไม่ทำงาน) ──
+// ── ร้านเหมียว — ปุ่มบนตู้กาช่า + ปุ่มกระเป๋าบนหน้าแรก (ผู้ใช้ 7 ธ.ค. 2026: จัดใหม่เหลือสามหมวด) ──
+//   แลกทอง = ค่าขนมวันนี้ ➜ ทอง (shop.js · แลกจริงเฉพาะ SHOP_LIVE)
+//   ช็อปออนไลน์ = ของชุดเดียวกับเหมียวช็อปในบ้านลูกเหมียว (town/eshop.js) — ตะกร้า + ค่าส่ง + จ่ายทอง/เพชร
+//     สั่งผ่าน wallet.js order() แล้ว delivery.js addParcel() → พัสดุเก็บใน pref townParcels ที่บ้านลูกเหมียวอ่านอยู่
+//     สั่งจากหน้านี้ = บ้านลูกเหมียวขึ้น "กำลังส่ง" ด้วย · ของรอบก่อนยังไม่ถึง/กล่องครบ = สั่งเพิ่มไม่ได้ (orderBlock ตัวเดียวกัน)
+//   คลังของ = กระเป๋าห้องน้องเหมียว (W.bag) + กล่องที่กำลังส่ง/รอเปิดหน้าประตู
+// ยอดกระเป๋า/คลังดึงจากเซิร์ฟเวอร์ตอนเปิดหน้าเท่านั้น (initWallet ครั้งเดียวต่อการเปิด · ไม่โพล — รักษาโควตา Supabase)
 const shopPanel = document.getElementById('shopPanel');
-const fmtN = (n) => n.toLocaleString('en-US');
+const fmtN = (n) => Math.floor(n).toLocaleString('en-US');
+const SHOP_PAGES = [
+  { id: 'exchange', name: 'แลกทอง', title: 'แลกค่าขนมเป็นทอง' },
+  { id: 'online', name: 'ช็อปออนไลน์', title: 'เหมียวช็อป ออนไลน์' },
+  { id: 'bag', name: 'คลังของ', title: 'คลังของน้องเหมียว' },
+];
+const SO_CATS = [['food', 'อาหาร'], ['care', 'ดูแลน้อง'], ['toy', 'ของเล่น'], ['home', 'ของแต่งห้อง']];
+const SB_CATS = [['all', 'ทั้งหมด'], ...SO_CATS];
+const SO_ITEMS = Object.fromEntries(Object.values(SHOP_ITEMS).flat().map((it) => [it.id, it]));
+/** รหัสของในกระเป๋า (gives) → ข้อมูลของ (ชื่อ/ไอคอน) + หมวด — แพ็กให้ของชิ้นเดี่ยวตัวเดียวกัน */
+const SB_ITEM = {}, SB_TAB = {};
+for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) if (!it.pack) { SB_ITEM[it.id] = it; SB_TAB[it.id] = tab; }
+const SB_HINT = { food: 'เทใส่ชามที่มุมให้อาหารในบ้านลูกเหมียว', care: 'ใช้ตอนดูแลน้องในบ้านลูกเหมียว', toy: 'เล่นได้ที่หีบของเล่นในบ้านลูกเหมียว', home: 'ของแต่งห้องน้องในบ้านลูกเหมียว' };
+const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้องในบ้านลูกเหมียว' };
+const SO_BLOCK = {
+  ship: ['ของรอบก่อนยังส่งไม่ถึง · ถึงแล้วค่อยสั่งเพิ่มได้นะ', 'รอของถึงก่อนนะ'],
+  full: [`กล่องพัสดุรอเปิดครบ ${MAX_PARCELS} กล่องแล้ว · ไปเปิดที่บ้านลูกเหมียวก่อนนะ`, 'เปิดกล่องเก่าก่อนนะ'],
+};
+const SO_TRUCK = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2.6 5.4h15.6v12.2H2.6Z" fill="#FFB3D2" stroke="#C94F7E" stroke-width="1.3" stroke-linejoin="round"/><path d="M18.2 9h5.6l4.4 4.6v4H18.2Z" fill="#C9B2FF" stroke="#6E4BC2" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 10.6h3.2l2.6 2.8H20Z" fill="#fff"/><circle cx="8" cy="18.6" r="2.6" fill="#5A3A6A" stroke="#fff" stroke-width="1.2"/><circle cx="23" cy="18.6" r="2.6" fill="#5A3A6A" stroke="#fff" stroke-width="1.2"/><path d="M8.6 9.8c1 0 1.7.6 1.7 1.2s-.7.9-1.7.9-1.7-.3-1.7-.9.7-1.2 1.7-1.2Z" fill="#fff"/></svg>';
+const SO_BOX = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12.5h22v13.2a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" fill="#E8B987"/><path d="M3.6 8.6h24.8v4.6H3.6Z" fill="#F2C995"/><path d="M14 8.6h4v19.1h-4Z" fill="#FF8FC0"/><path d="M16 8.4c-2.6-4.4-7.2-3.6-6 .2M16 8.4c2.6-4.4 7.2-3.6 6 .2" fill="none" stroke="#D9578F" stroke-width="2" stroke-linecap="round"/></svg>';
 let shopTab = 'exchange';
 let shopStep = EXCHANGE.steps[EXCHANGE.steps.length - 1];
+let soCat = 'food', soCart = {}, soBusy = false, soGem = false;
+let sbCat = 'all', sbSel = null;
+let shopTimer = 0, shopWalletAt = 0, shopWalletBusy = null;
+let soRoadTimer = 0;   // ซ่อนข้อความ "ส่งถึงแล้ว" บนหลอดส่งของช็อปออนไลน์
+const shopIcons = new Map();
+/** ไอคอนของ (render/items.js) วาดครั้งเดียวเก็บเป็นภาพ */
+function shopIconSrc(icon) {
+  if (!/^[a-z]+$/.test(icon)) return null;
+  let u = shopIcons.get(icon);
+  if (!u) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 120;
+    const g = c.getContext('2d');
+    g.scale(3, 3);
+    drawItemIcon(g, icon);
+    u = c.toDataURL();
+    shopIcons.set(icon, u);
+  }
+  return u;
+}
+const shopEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const shopIco = (icon) => { const src = shopIconSrc(icon); return src ? `<img alt="" src="${src}">` : shopEsc(icon); };
 {
   const tabs = document.getElementById('shopTabs');
-  for (const tb of SHOP_TABS) {
+  for (const tb of SHOP_PAGES) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'stab';
     b.setAttribute('role', 'tab');
     b.dataset.shop = tb.id;
-    b.textContent = tr(tb.name);   // แท็บไม่มีอีโมจิแล้ว (ผู้ใช้ 7 พ.ย. 2026)
+    b.innerHTML = `${shopEsc(tr(tb.name))}<i class="dot hidden" aria-hidden="true"></i>`;
     b.addEventListener('click', () => { unlockAudio(); sfx.fish(); shopTab = tb.id; paintShop(); });
     tabs.appendChild(b);
   }
@@ -9257,64 +9352,316 @@ let shopStep = EXCHANGE.steps[EXCHANGE.steps.length - 1];
     b.type = 'button';
     b.className = 'fchip';
     b.dataset.step = k;
-    b.textContent = k === 1 ? tr('ทั้งหมด') : k === 0.5 ? '½' : '¼';
+    b.textContent = k === 1 ? tr('ทั้งหมด') : k === 0.5 ? tr('ครึ่ง') : '¼';
     b.addEventListener('click', () => { unlockAudio(); sfx.fish(); shopStep = k; paintShop(); });
     steps.appendChild(b);
   }
+  const cats = (el, list, on) => {
+    el.innerHTML = list.map(([id, nm]) => `<button type="button" role="tab" data-cat="${id}">${shopEsc(tr(nm))}<i></i></button>`).join('');
+    el.addEventListener('click', (e) => { const b = e.target.closest('button[data-cat]'); if (!b) return; unlockAudio(); sfx.fish(); on(b.dataset.cat); paintShop(); });
+  };
+  cats(document.getElementById('soCats'), SO_CATS, (c) => { soCat = c; });
+  cats(document.getElementById('sbCats'), SB_CATS, (c) => { sbCat = c; sbSel = null; });
+  document.getElementById('soRoadTruck').innerHTML = SO_TRUCK;
 }
-/** การ์ดสินค้าหนึ่งใบ — ไอคอน (ภาพวาดจาก items.js หรืออีโมจิ) · ชื่อ · คำอธิบาย · ราคา · ปุ่มซื้อ (ยังไม่เปิด) */
-function shopCard(it) {
-  const el = document.createElement('div');
-  el.className = 'shop-card';
-  const ico = document.createElement('div');
-  ico.className = 'shop-ico';
-  if (/^[a-z]+$/.test(it.icon)) {
-    const cv = document.createElement('canvas');
-    cv.width = 40; cv.height = 40;
-    paintMini(cv, 40, (c) => drawItemIcon(c, it.icon));
-    ico.appendChild(cv);
-  } else ico.textContent = it.icon;
-  if (it.pack) {
-    const p = document.createElement('i');
-    p.className = 'shop-pack';
-    p.textContent = '×' + it.pack[0];
-    ico.appendChild(p);
+
+// ── ช็อปออนไลน์ ──
+/** ใส่ตะกร้าได้สูงสุดกี่ชิ้น — ของเล่น/ของแต่งห้องมีได้ชิ้นเดียว · ยาเร่งโตขายเป็นรอบวันละ 1 · อื่น ๆ 99 */
+function soMax(id) {
+  const c = catalogItem(id);
+  if (!c) return 0;
+  if (c.max_own) return Math.max(0, Math.floor((c.max_own - ownedQty(c.gives)) / c.qty));
+  if (c.gives === 'grow') return growBuyable().left;
+  return 99;
+}
+const soPrice = (id) => catalogItem(id)?.price ?? SO_ITEMS[id]?.price ?? 0;
+const soAmt = (gold) => (soGem ? gemCost(gold) : gold);
+const soCur = () => (soGem ? '<span class="gem" aria-hidden="true"></span>' : '<i class="shop-coin" aria-hidden="true"></i>');
+/** ทองที่มีตอนนี้ — เซิร์ฟเวอร์ = ทองในเกม (ซิงก์ขึ้นคลาวด์อยู่แล้ว) · ทดลอง = ทองทดลองของบ้านลูกเหมียว */
+const soHave = () => { const W = wallet(); return soGem ? (W.mode === 'server' ? getGems() : W.gems) : (W.mode === 'server' ? getGold() : W.gold); };
+function soGrowNote() {
+  const g = growBuyable(), sale = growSale(clockNow());
+  if (g.why === 'closed') return `ยังไม่เปิดขาย · รอบถัดไป ${new Date(sale.next + 7 * 3600e3).toISOString().slice(11, 16)} น.`;
+  if (g.why === 'done') return 'วันนี้ซื้อครบ 1 ขวดแล้ว · พรุ่งนี้มาใหม่นะ';
+  return SO_ITEMS.grow.desc;
+}
+function soSay(msg = '') {
+  const m = document.getElementById('soMsg');
+  m.textContent = msg;
+  m.classList.toggle('on', !!msg);
+  m.classList.remove('ok');
+}
+function soStep(id, d) {
+  const n = Math.max(0, Math.min(soMax(id), (soCart[id] || 0) + d));
+  if (n === (soCart[id] || 0)) { if (d > 0) soSay(soMax(id) === 0 ? 'มีของชิ้นนี้แล้ว' : 'ใส่ตะกร้าได้เท่านี้แล้ว'); return; }
+  soSay();
+  unlockAudio(); sfx.fish();
+  if (n) soCart[id] = n; else delete soCart[id];
+  paintShop();
+}
+for (const id of ['soGrid', 'soLines']) {
+  document.getElementById(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-step]');
+    if (b) soStep(b.closest('[data-id]').dataset.id, +b.dataset.step);
+  });
+}
+document.getElementById('soSwap').addEventListener('click', () => { unlockAudio(); sfx.fish(); soGem = !soGem; soSay(); paintShop(); });
+document.getElementById('soPay').addEventListener('click', async () => {
+  if (soBusy || !Object.keys(soCart).length) return;
+  unlockAudio();
+  const blk = SO_BLOCK[orderBlock()];
+  if (blk) { soSay(blk[0]); return; }
+  soBusy = true;
+  soSay();
+  paintShop();
+  await shopWallet();
+  const items = { ...soCart };
+  const res = await order(items, soGem ? 'gems' : 'gold');
+  soBusy = false;
+  if (!res.ok) { sfx.fish(); soSay('สั่งไม่สำเร็จ · ' + res.msg); paintShop(); return; }
+  addParcel(res.gives, items, res.total);
+  soCart = {};
+  sfx.bonus();
+  refreshGold();
+  paintShop();
+  soSay('-');
+  document.getElementById('soMsg').classList.add('ok');
+  document.getElementById('soMsg').textContent = tr('สั่งแล้ว! รถส่งของออกเดินทางไปบ้านลูกเหมียวแล้ว');
+});
+function paintOnline() {
+  // หมวด + การ์ดสินค้า
+  for (const b of document.querySelectorAll('#soCats button')) { const on = b.dataset.cat === soCat; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+  const grid = document.getElementById('soGrid');
+  grid.replaceChildren();
+  for (const it of SHOP_ITEMS[soCat] || []) {
+    const n = soCart[it.id] || 0, max = soMax(it.id), owned = max === 0 && !n;
+    const d = document.createElement('div');
+    d.className = 'so-card' + (n ? ' in' : '') + (owned ? ' owned' : '');
+    d.dataset.id = it.id;
+    d.innerHTML = `<span class="ic">${shopIco(it.icon)}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : ''}</span>`
+      + (it.tag ? `<em class="tag">${shopEsc(tr(it.tag))}</em>` : '')
+      + `<b class="nm">${shopEsc(tr(it.name))}</b><small class="ds">${shopEsc(tr(it.id === 'grow' ? soGrowNote() : it.desc))}</small>`
+      + `<span class="pr">${soCur()}${fmtN(soAmt(soPrice(it.id)))}</span>`
+      + (owned ? `<span class="have">${tr(it.id === 'grow' ? (growBuyable().why === 'done' ? 'ซื้อแล้ววันนี้' : 'ยังไม่เปิดขาย') : 'มีแล้ว')}</span>`
+        : `<span class="qty"><button type="button" data-step="-1" aria-label="ลด"${n ? '' : ' disabled'}>−</button><i>${n}</i><button type="button" data-step="1" aria-label="เพิ่ม"${n >= max ? ' disabled' : ''}>+</button></span>`);
+    grid.appendChild(d);
   }
-  el.appendChild(ico);
-  if (it.tag) {
-    const t = document.createElement('b');
-    t.className = 'shop-tag';
-    t.textContent = tr(it.tag);
-    el.appendChild(t);
+  // ตะกร้า
+  const ids = Object.keys(soCart);
+  const lines = document.getElementById('soLines');
+  lines.replaceChildren();
+  for (const id of ids) {
+    const it = SO_ITEMS[id];
+    const li = document.createElement('li');
+    li.dataset.id = id;
+    li.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><span class="nm">${shopEsc(tr(it.name))}</span>`
+      + `<span class="qty sm"><button type="button" data-step="-1" aria-label="ลด">−</button><i>${soCart[id]}</i><button type="button" data-step="1" aria-label="เพิ่ม"${soCart[id] >= soMax(id) ? ' disabled' : ''}>+</button></span>`
+      + `<b>${fmtN(soAmt(soPrice(id) * soCart[id]))}</b>`;
+    lines.appendChild(li);
   }
-  const nm = document.createElement('b');
-  nm.className = 'shop-name';
-  nm.textContent = tr(it.name);
-  const ds = document.createElement('small');
-  ds.className = 'shop-desc';
-  ds.textContent = tr(it.desc) + (it.pack ? ' · ' + tr('ลด') + ' ' + it.pack[1] + '%' : '');
-  const buy = document.createElement('button');
-  buy.type = 'button';
-  buy.className = 'shop-buy';
-  buy.disabled = true;
-  buy.innerHTML = `<i class="shop-coin" aria-hidden="true"></i>${fmtN(it.price)}`;
-  buy.title = tr('ร้านยังไม่เปิด');
-  el.append(nm, ds, buy);
-  return el;
+  document.getElementById('soEmpty').classList.toggle('hidden', ids.length > 0);
+  const sub = ids.reduce((a, id) => a + soPrice(id) * soCart[id], 0);
+  const tot = sub + DELIVERY_FEE;
+  document.getElementById('soSub').textContent = fmtN(soAmt(sub));
+  document.getElementById('soFee').textContent = fmtN(soAmt(DELIVERY_FEE));
+  const cost = soAmt(tot);
+  document.getElementById('soTot').innerHTML = `${soCur()}${fmtN(cost)}`;
+  const sw = document.getElementById('soSwap');
+  sw.setAttribute('aria-pressed', String(soGem));
+  sw.setAttribute('aria-label', soGem ? 'สลับไปจ่ายด้วยทอง' : 'สลับไปจ่ายด้วยเพชรชมพู');
+  sw.title = `ทอง ${GEM_RATE} = เพชร 1`;
+  // ปุ่มสั่ง: กำลังส่ง/กล่องครบ = ล็อก · ของไม่พอ = บอกตรง ๆ
+  const pay = document.getElementById('soPay');
+  const poor = ids.length && cost > soHave();
+  const blk = SO_BLOCK[orderBlock()];
+  const msg = document.getElementById('soMsg');
+  if (blk && !soBusy && !msg.classList.contains('ok')) soSay(blk[0]);
+  else if (!blk && !soBusy && Object.values(SO_BLOCK).some((x) => x[0] === msg.textContent)) soSay();
+  pay.disabled = soBusy || !ids.length || poor || !!blk;
+  pay.innerHTML = soBusy ? tr('กำลังสั่ง…') : blk ? tr(blk[1]) : !ids.length ? tr('สั่งซื้อ') : poor ? tr(soGem ? 'เพชรไม่พอ' : 'ทองไม่พอ') : `${tr('สั่งซื้อ')} · ${soCur()}${fmtN(cost)}`;
+  document.getElementById('soNote').textContent = tr(`ค่าส่ง ${fmtN(soAmt(DELIVERY_FEE))} ${soGem ? 'เพชร' : 'ทอง'} · ส่งถึงหน้าประตูบ้านลูกเหมียวใน ${Math.round(SHIP_MS / 1000)} วินาที`);
+  paintShip();
+}
+/** สถานะพัสดุ
+ *  ช็อปออนไลน์ = หลอดส่งของ #soRoad ข้างแถบหมวด (แบบห้องเลี้ยงลูกแมว · ผู้ใช้ 7 ธ.ค. 2026): วงเหลืองนับถอยหลัง ─ รถวิ่งไปปราสาท
+ *    ถึงแล้ว = รถเข้าปราสาท หลอดจาง → "ส่งถึงห้องเลี้ยงลูกแมวแล้วนะ" ~2.5 วิ แล้วหาย (ไม่ค้างบอกกล่องรอเปิด — ดูได้ที่คลังของ)
+ *  คลังของ = ไม่มีแถบแยกบนหัว (เดิม #soShip ดันหมวด/ของลงมา) — สถานะอยู่ในกรอบที่มีอยู่แล้ว ดู paintBag
+ *    ที่นี่แค่เดินวินาทีถอยหลัง (.sb-left) ระหว่างส่ง + ตัวเลขกล่องรอเปิดบนแท็บคลังของ */
+function paintShip() {
+  const t = Date.now(), ship = shipping(t), door = atDoor(t);
+  paintRoad(t, ship);
+  if (shopTab === 'bag' && ship.length) {
+    const sub = sbShipInfo(t)?.sub || '';
+    for (const el of document.querySelectorAll('#shopBag .sb-left')) el.textContent = sub;
+  }
+  const dot = document.querySelector('#shopTabs .stab[data-shop="bag"] .dot');
+  if (dot) { dot.textContent = door.length ? String(door.length) : ''; dot.classList.toggle('hidden', !door.length); }
+}
+/** ข้อความสถานะพัสดุ (คลังของ) — null = ไม่มีพัสดุ · ship = กำลังส่ง · door = จำนวนกล่องรอเปิดหน้าประตู */
+function sbShipInfo(t = Date.now()) {
+  const ship = shipping(t), door = atDoor(t).length;
+  if (ship.length) {
+    const p0 = ship.reduce((a, b) => (b.eta < a.eta ? b : a));
+    const left = Math.max(1, Math.ceil((p0.eta - t) / 1000));
+    return { ship: true, door, title: tr('กำลังส่งไปบ้านลูกเหมียว'), sub: tr(`อีก ${left} วินาทีถึงหน้าประตู`) };
+  }
+  if (door) return { ship: false, door, title: tr(`ของถึงบ้านลูกเหมียวแล้ว ${door} กล่อง`), sub: tr('ไปเปิดกล่องที่หน้าประตู ของจะเข้าคลังทันที') };
+  return null;
+}
+
+/** หลอดส่งของช็อปออนไลน์ — .on = กำลังส่ง (คลาสนี้คือตัวจำว่าเพิ่งส่งอยู่) · .done = เพิ่งถึง โชว์ข้อความ */
+function paintRoad(t, ship) {
+  const road = document.getElementById('soRoad');
+  if (ship.length) {
+    const p0 = ship.reduce((a, b) => (b.eta < a.eta ? b : a));
+    const span = Math.max(1, p0.eta - (p0.at || p0.eta - SHIP_MS));
+    // เพิ่งสั่ง/เพิ่งเปิดหน้า: วางรถที่ตำแหน่งจริงทันที ไม่ให้เห็นรถวิ่งถอยจากปลายทางของรอบก่อน
+    const snap = !road.classList.contains('on');
+    if (snap) road.classList.add('snap');
+    road.style.setProperty('--p', Math.min(1, Math.max(0, (t - (p0.eta - span)) / span)).toFixed(3));
+    road.style.setProperty('--left', Math.min(1, Math.max(0, (p0.eta - t) / span)).toFixed(3));
+    document.getElementById('soRoadT').textContent = Math.max(1, Math.ceil((p0.eta - t) / 1000));
+    if (snap) { void road.offsetWidth; road.classList.remove('snap'); }
+    clearTimeout(soRoadTimer);
+    road.classList.remove('done');
+    road.classList.add('on');
+  } else if (road.classList.contains('on')) {
+    road.style.setProperty('--p', '1');
+    road.style.setProperty('--left', '0');
+    document.getElementById('soRoadT').textContent = '0';
+    document.getElementById('soRoadMsg').textContent = tr('ส่งถึงห้องเลี้ยงลูกแมวแล้วนะ');
+    if (document.getElementById('soMsg').classList.contains('ok')) soSay();   // "สั่งแล้ว! รถออกเดินทาง…" ในตะกร้าหมดหน้าที่แล้ว
+    road.classList.remove('on');
+    road.classList.add('done');
+    clearTimeout(soRoadTimer);
+    soRoadTimer = setTimeout(soRoadOff, 3400);   // รถเข้าปราสาท ~0.9 วิ + ข้อความ ~2.5 วิ
+  }
+}
+function soRoadOff() {
+  clearTimeout(soRoadTimer);
+  const road = document.getElementById('soRoad');
+  road.classList.remove('on', 'done');
+  document.getElementById('soRoadMsg').textContent = '';
+}
+
+// ── คลังของ ──
+document.getElementById('sbGrid').addEventListener('click', (e) => {
+  const c = e.target.closest('.sb-card');
+  if (!c || c.dataset.id === sbSel) return;
+  unlockAudio(); sfx.fish();
+  sbSel = c.dataset.id;
+  paintShop();
+});
+for (const id of ['sbEmpty', 'sbWait']) {
+  document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('.sb-home'); if (b) goTown('nursery', b); });
+}
+document.getElementById('sbEmpty').addEventListener('click', (e) => {
+  if (!e.target.closest('.sb-shop')) return;
+  unlockAudio(); sfx.fish();
+  shopTab = 'online';
+  paintShop();
+});
+document.getElementById('sbDetail').addEventListener('click', (e) => {
+  const b = e.target.closest('.sb-go');
+  if (b) goTown('nursery', b);
+});
+function paintBag() {
+  const W = wallet();
+  const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
+  const tabOf = (id) => SB_TAB[id] || 'care';
+  const total = ids.reduce((a, id) => a + W.bag[id], 0);
+  for (const b of document.querySelectorAll('#sbCats button')) {
+    const n = b.dataset.cat === 'all' ? total : ids.filter((id) => tabOf(id) === b.dataset.cat).length;
+    b.querySelector('i').textContent = n ? String(n) : '';
+    const on = b.dataset.cat === sbCat;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  }
+  const shown = ids.filter((id) => sbCat === 'all' || tabOf(id) === sbCat);
+  if (!shown.includes(sbSel)) sbSel = shown[0] || null;
+  const grid = document.getElementById('sbGrid');
+  grid.replaceChildren();
+  for (const id of shown) {
+    const it = SB_ITEM[id] || { icon: id, name: id };
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'sb-card' + (id === sbSel ? ' on' : '');
+    d.dataset.id = id;
+    d.setAttribute('role', 'option');
+    d.setAttribute('aria-selected', String(id === sbSel));
+    d.setAttribute('aria-label', `${tr(it.name)} ×${W.bag[id]}`);
+    d.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><em class="q">×${W.bag[id]}</em>`;
+    grid.appendChild(d);
+  }
+  // พัสดุ (ผู้ใช้ 7 ธ.ค. 2026 "อย่าดันกรอบอื่น · พยายามไม่สร้างกรอบใหม่"): คลังยังว่าง = บอกกลางกรอบว่าง แทน "ยังไม่มีของในคลังเลย"
+  //   มีของแล้ว = รวมในแถบล่าง "ในกล่องพัสดุ" ที่มีอยู่แล้ว · ปุ่มไปบ้านลูกเหมียวขึ้นเมื่อมีกล่องรอเปิด
+  const box = {};
+  for (const p of parcels()) for (const [k, v] of Object.entries(p.gives)) box[k] = (box[k] || 0) + v;
+  const keys = Object.keys(box);
+  const info = keys.length ? sbShipInfo() : null;
+  const mid = !!info && !ids.length;
+  const minis = keys.map((k) => `<span class="sb-mini" title="${shopEsc(tr((SB_ITEM[k] || { name: k }).name))}">${shopIco((SB_ITEM[k] || { icon: k }).icon)}<em>×${box[k]}</em></span>`).join('');
+  const home = (cls) => (info?.door ? `<button type="button" class="btn ${cls} sb-home">${shopEsc(tr('ไปบ้านลูกเหมียว'))}</button>` : '');
+  const empty = document.getElementById('sbEmpty');
+  if (mid) {
+    empty.innerHTML = `<span class="sb-box sb-big">${info.ship ? SO_TRUCK : SO_BOX}</span>`
+      + `<span><b class="sb-st">${shopEsc(info.title)}</b><br><small class="sb-left">${shopEsc(info.sub)}</small></span>`
+      + `<span class="sb-minis" aria-label="${shopEsc(tr('ในกล่องพัสดุ ยังไม่เข้าคลัง'))}">${minis}</span>${home('sb-homebig')}`;
+  } else empty.innerHTML = `<span>${shopEsc(tr(sbCat === 'all' ? 'ยังไม่มีของในคลังเลย' : 'หมวดนี้ยังไม่มีของ'))}<br><small>${shopEsc(tr('สั่งจากช็อปออนไลน์ ของจะไปส่งที่บ้านลูกเหมียว'))}</small></span><button type="button" class="btn sb-shop">${shopEsc(tr('ไปช็อปออนไลน์'))}</button>`;
+  empty.classList.toggle('on', !shown.length);
+  empty.classList.toggle('ship', mid && info.ship);
+  const det = document.getElementById('sbDetail');
+  det.classList.toggle('on', !!sbSel);
+  if (sbSel) {
+    const it = SB_ITEM[sbSel] || { icon: sbSel, name: sbSel };
+    det.innerHTML = `<div class="sb-pic">${shopIco(it.icon)}<em class="q">×${W.bag[sbSel]}</em></div>`
+      + `<b class="nm">${shopEsc(tr(it.name))}</b><span class="ht">${shopEsc(tr(SB_ITEM_HINT[sbSel] || SB_HINT[tabOf(sbSel)] || ''))}</span>`
+      + (it.desc ? `<small class="ds">${shopEsc(tr(it.desc))}</small>` : '')
+      + `<button type="button" class="btn sb-go">${tr('ไปใช้ที่บ้านลูกเหมียว')}</button>`;
+  } else det.innerHTML = '';
+  // แถบล่าง (มีของในคลังแล้ว): สถานะ + ของในกล่อง + ปุ่มไปเปิดกล่อง
+  const wait = document.getElementById('sbWait');
+  wait.hidden = !info || mid;
+  wait.classList.toggle('ship', !!info?.ship);
+  if (!wait.hidden) {
+    wait.innerHTML = `<span class="sb-box">${info.ship ? SO_TRUCK : SO_BOX}</span><b class="sb-st">${shopEsc(info.title)}</b><small class="sb-left">${shopEsc(info.sub)}</small>`
+      + `<span class="sb-minis" aria-label="${shopEsc(tr('ในกล่องพัสดุ ยังไม่เข้าคลัง'))}">${minis}</span>${home('ghost')}`;
+  }
+  paintShip();
+}
+
+/** ดึงกระเป๋า/ราคาจากเซิร์ฟเวอร์ (ครั้งเดียวต่อการเปิดหน้า · ซ้ำได้หลัง 20 วินาที) */
+function shopWallet(force = false) {
+  if (shopWalletBusy) return shopWalletBusy;
+  if (!force && shopWalletAt && Date.now() - shopWalletAt < 20000) return Promise.resolve();
+  // ส่งทองที่รอขึ้นคลาวด์ให้เสร็จก่อน — initWallet เขียนยอดเซิร์ฟเวอร์ทับในเครื่อง
+  shopWalletBusy = import('./net/sync.js').then((m) => m.settleCloud()).catch(() => {}).then(() => initWallet()).catch(() => {}).then(() => {
+    shopWalletAt = Date.now();
+    shopWalletBusy = null;
+    refreshGold();
+    if (!shopPanel.classList.contains('hidden')) paintShop();
+  });
+  return shopWalletBusy;
 }
 function paintShop() {
-  const tab = SHOP_TABS.find((x) => x.id === shopTab) || SHOP_TABS[0];
+  const tab = SHOP_PAGES.find((x) => x.id === shopTab) || SHOP_PAGES[0];
   for (const b of document.querySelectorAll('#shopTabs .stab')) b.classList.toggle('on', b.dataset.shop === tab.id);
   document.getElementById('shopTitle').textContent = tr(tab.title);
-  document.getElementById('shopSoon').textContent = tr(SHOP_LIVE && tab.id === 'exchange'
-    ? 'โหมดทดสอบ — แลกทองได้จริงเฉพาะเซิร์ฟเวอร์ทดสอบ (เกมจริงยังปิดอยู่)'
-    : 'ร้านยังไม่เปิดจริง — ราคาและตัวเลขเป็นค่าทดลอง ยังกดซื้อไม่ได้');
-  document.getElementById('goldShop').textContent = fmtN(getGold());
-  const ex = tab.id === 'exchange';
-  document.getElementById('shopEx').classList.toggle('hidden', !ex);
-  const grid = document.getElementById('shopGrid');
-  grid.classList.toggle('hidden', ex);
-  if (ex) {
+  shopPanel.dataset.tab = tab.id;
+  const W = wallet();
+  const demo = W.mode !== 'server' && tab.id !== 'exchange';
+  document.getElementById('shopSoon').textContent = tab.id === 'exchange'
+    ? tr(SHOP_LIVE ? 'โหมดทดสอบ — แลกทองได้จริงเฉพาะเซิร์ฟเวอร์ทดสอบ (เกมจริงยังปิดอยู่)' : 'แลกทองยังไม่เปิดในเกมจริง — เร็ว ๆ นี้')
+    : !demo ? ''
+    : tab.id === 'online' ? tr(`โหมดทดลอง (${W.reason || 'ยังไม่ได้เชื่อมเซิร์ฟเวอร์'}) — ใช้ทองทดลองของบ้านลูกเหมียว ไม่หักทองจริง`)
+    : tr(`โหมดทดลอง (${W.reason || 'ยังไม่ได้เชื่อมเซิร์ฟเวอร์'}) — คลังของทดลองของบ้านลูกเหมียว`);
+  document.getElementById('goldShop').textContent = fmtN(tab.id === 'online' ? soHave() : getGold());
+  document.getElementById('shopEx').classList.toggle('hidden', tab.id !== 'exchange');
+  document.getElementById('shopOn').classList.toggle('hidden', tab.id !== 'online');
+  document.getElementById('shopBag').classList.toggle('hidden', tab.id !== 'bag');
+  if (tab.id === 'online') paintOnline();
+  else if (tab.id === 'bag') paintBag();
+  else {
     const { got, used, left, cap } = shopToday();
     document.getElementById('shopGot').textContent = fmtN(got);
     document.getElementById('shopCap').textContent = fmtN(cap);
@@ -9331,9 +9678,9 @@ function paintShop() {
     document.getElementById('shopPickG').textContent = fmtN(treatsToGold(pick));
     const go = document.getElementById('shopExGo');
     go.disabled = !SHOP_LIVE || pick < per;
-    go.innerHTML = SHOP_LIVE ? tr('แลกเลย') : tr('แลกเลย') + ' <small>(' + tr('เร็ว ๆ นี้') + ')</small>';
-  } else {
-    grid.replaceChildren(...(SHOP_ITEMS[tab.id] || []).map(shopCard));
+    go.innerHTML = !SHOP_LIVE ? tr('แลกเลย') + ' <small>(' + tr('เร็ว ๆ นี้') + ')</small>'
+      : pick < per ? tr('ค่าขนมยังไม่พอแลก') : `${tr('แลกเป็นทอง')} <i class="shop-coin" aria-hidden="true"></i>${fmtN(treatsToGold(pick))}`;
+    paintShip();
   }
 }
 document.getElementById('shopExGo').addEventListener('click', () => {
@@ -9351,15 +9698,42 @@ document.getElementById('shopExGo').addEventListener('click', () => {
   }
   paintShop();
 });
-function openShop(on) {
-  if (on) { shopTab = 'exchange'; document.getElementById('shopExMsg').textContent = ''; paintShop(); }
+/** เปิด/ปิดร้าน · tab = หมวดที่จะเปิด (ปุ่มกระเป๋า = 'bag') */
+function openShop(on, tab = 'exchange', keep = false) {
+  clearInterval(shopTimer);
+  if (!on) soRoadOff();   // ปิดร้านกลางทาง → เปิดใหม่ทีหลังไม่ขึ้น "ส่งถึงแล้ว" ย้อนหลัง
+  if (on && keep) paintShop();
+  else if (on) {
+    shopTab = tab;
+    document.getElementById('shopExMsg').textContent = '';
+    soSay();
+    paintShop();
+    shopWallet(true);
+  }
+  // นับถอยหลังพัสดุ / ปลดล็อกปุ่มสั่งตอนของถึง — ในเครื่องล้วน ไม่แตะเน็ต
+  if (on) {
+    let was = '';
+    shopTimer = setInterval(() => {
+      if (shopPanel.classList.contains('hidden')) { clearInterval(shopTimer); return; }
+      const t = Date.now(), ship = shipping(t).length;
+      const key = orderBlock(t) + '|' + atDoor(t).length + '|' + ship;
+      if (key !== was) { was = key; paintShop(); }   // ของออกเดินทาง/ถึงแล้ว = วาดหมวดใหม่ (ปุ่มสั่งปลดล็อกเอง)
+      else if (ship) paintShip();                      // ระหว่างส่ง = เดินหลอด + วินาทีถอยหลัง
+    }, 250);
+  }
   shopPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
 }
 initJelly();   // ปุ่มเยลลี่ (ต้นแบบที่ปุ่มร้านเหมียว — ผู้ใช้ 2 พ.ย.) กดยุบ ปล่อยเด้ง · คลิกเลื่อนไปนิดให้เห็นท่าเด้งก่อนหน้าต่างเปิด
+initHomeMenu({ sound: () => { unlockAudio(); sfx.fish(); } });   // หน้ารวมเมนู — ปุ่มข้างในกดปุ่มตัวจริงบนหน้าแรกแทน (src/home-menu.js)
 document.getElementById('btnShop').addEventListener('click', () => {
   unlockAudio(); sfx.fish(); startMusic();
   openShop(true);
+});
+// กระเป๋าบนหน้าแรก (ผู้ใช้ 7 ธ.ค. 2026) → ร้านเหมียว หมวดคลังของ
+document.getElementById('btnBag').addEventListener('click', () => {
+  unlockAudio(); sfx.fish(); startMusic();
+  openShop(true, 'bag');
 });
 document.getElementById('shopBack').addEventListener('click', () => { unlockAudio(); sfx.fish(); openShop(false); });
 // ── ห้องปราสาทออนไลน์ (ผู้ใช้ 10 พ.ย. 2026) — ปุ่มใหญ่แถวล่าง → หน้าเลือกห้อง (src/castle-lobby.js · ห้องอยู่ที่ realtime/) ──
@@ -10993,7 +11367,7 @@ document.getElementById('settingsBack').addEventListener('click', () => showSett
 const HUD_KEEP_PAGES = [
   { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false) },
   // เปิดคืนโดยไม่รีเซ็ตหมวดที่ดูค้างไว้ (openShop(true) จะกลับไปหมวดแลกทอง)
-  { el: () => shopPanel, head: '.panel-head', open: () => { shopPanel.classList.remove('hidden'); startPanel.classList.add('hidden'); }, close: () => openShop(false), self: '#goldPlus' },
+  { el: () => shopPanel, head: '.panel-head', open: () => openShop(true, shopTab, true), close: () => openShop(false), self: '#goldPlus' },
 ];
 const hudKeepPage = () => HUD_KEEP_PAGES.find((p) => !p.el().classList.contains('hidden')) || null;
 let hudBackTo = null;
@@ -11406,6 +11780,9 @@ setInterval(async () => {
   const r = await fetchMyFriendCode().catch(() => ({ ok: false }));
   if (!r.ok) return;
   if (!pfMyCode) pfMyCode = r.code;
+  // น้องรุ่นเก่าก่อนมีแรงค์/พร (ผู้ใช้ 6 ธ.ค.): ไอดี dev สุ่มพรให้ · ไอดีอื่นล้างครั้งเดียว — cats.js settleCatsFor
+  //   keep = ตัวที่ใช้พรตัวอย่าง (TRAIT_MOCK · ยังไม่มี cat.rank) เช่นวิเชียรมาศ S — ตัวที่มีแรงค์แล้วต้องให้ cats.js ตัดสินเอง
+  settleCatsFor(r.code, (c) => !c.rank && !!traitOf(c, r.code));
   if (TESTER_CODES.includes(r.code)) setupDebug(game, debugHooks, { force: true });
 }, 4000);
 

@@ -352,7 +352,47 @@ const PEN = jelly('pen', [
     ${dots(8.2, 8.6)}`,
 });
 
-export const LOBBY_ICON_SVG = { book: BOOK, blessstar: BLESSSTAR, eyehide: EYEHIDE, eyeopen: EYEOPEN, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY };
+// ── ไอคอนหน้ารวมเมนู (ปุ่มสามขีดใต้หัวใจ · ผู้ใช้ 7 ธ.ค. 2026) — ปุ่มที่บนหน้าแรกวาดด้วย CSS (เช็คอิน) หรือไม่มีไอคอน (เล่น · กิจกรรม) ──
+// อุ้งเท้า = ปุ่มเล่นเลย (วุ้นชมพู สามเหลี่ยมเล่นบนเบาะ) · ปฏิทิน = เช็คอินรายวัน (ห่วงทอง ตีนแมวปั๊ม) · ตั๋ว = กิจกรรม (รอยปรุ ดาวทอง)
+const PAW_TOES = '<ellipse cx="7.4" cy="13.6" rx="3.2" ry="3.9" transform="rotate(-22 7.4 13.6)"/><ellipse cx="12.5" cy="7.6" rx="3.4" ry="4.2" transform="rotate(-6 12.5 7.6)"/><ellipse cx="19.5" cy="7.6" rx="3.4" ry="4.2" transform="rotate(6 19.5 7.6)"/><ellipse cx="24.6" cy="13.6" rx="3.2" ry="3.9" transform="rotate(22 24.6 13.6)"/>';
+const PAW_PAD = 'M16 13.8c4.6 0 9 3.6 9.4 8 .3 3.4-2.2 5.6-5.2 5.4-1.7-.1-2.6-.9-4.2-.9s-2.5.8-4.2.9c-3 .2-5.5-2-5.2-5.4.4-4.4 4.8-8 9.4-8Z';
+const PAW = jelly('paw', [PAW_TOES, `<path d="${PAW_PAD}"/>`], {
+  pal: PAL_PINK,
+  shine: '<ellipse cx="12.6" cy="16.8" rx="3.6" ry="1.3" transform="rotate(-20 12.6 16.8)"/>',
+  after: `
+    <path d="M14.3 18.4v6l5-3Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+    <ellipse cx="11.6" cy="5.6" rx="1.3" ry=".7" transform="rotate(-20 11.6 5.6)" fill="#fff" opacity=".85"/>
+    <ellipse cx="18.6" cy="5.6" rx="1.3" ry=".7" transform="rotate(-10 18.6 5.6)" fill="#fff" opacity=".85"/>
+    ${twinkle(28, 4.4, 1.7, P.yel)}`,
+});
+const CALENDAR = jelly('calendar', [
+  '<rect x="4.4" y="7" width="23.2" height="21.4" rx="3.8"/>',
+], {
+  pal: PAL_PINK,
+  shine: '<ellipse cx="11" cy="15.4" rx="5" ry="1.2"/>',
+  after: `
+    <clipPath id="liCalC"><rect x="4.4" y="7" width="23.2" height="21.4" rx="3.8"/></clipPath>
+    <rect x="4.4" y="7" width="23.2" height="6.4" fill="${P.pink}" opacity=".7" clip-path="url(#liCalC)"/>
+    <path d="M4.6 13.4h22.8" stroke="${PAL_PINK.line}" stroke-width=".85" opacity=".55"/>
+    <rect x="9.2" y="3.4" width="3" height="6.6" rx="1.5" fill="${P.yel}" stroke="${P.yelLine}" stroke-width=".85"/>
+    <rect x="19.8" y="3.4" width="3" height="6.6" rx="1.5" fill="${P.yel}" stroke="${P.yelLine}" stroke-width=".85"/>
+    <g fill="#fff"><ellipse cx="16" cy="22.6" rx="3.4" ry="2.7"/><circle cx="12.4" cy="18.9" r="1.3"/><circle cx="14.7" cy="17.2" r="1.35"/><circle cx="17.3" cy="17.2" r="1.35"/><circle cx="19.6" cy="18.9" r="1.3"/></g>
+    ${twinkle(27.8, 4.8, 1.6, P.yel)}`,
+});
+const TICKET = 'M5.2 8.6h21.6a2.4 2.4 0 0 1 2.4 2.4v3.2a2.3 2.3 0 0 0 0 4.6v3.2a2.4 2.4 0 0 1-2.4 2.4H5.2a2.4 2.4 0 0 1-2.4-2.4v-3.2a2.3 2.3 0 0 0 0-4.6v-3.2a2.4 2.4 0 0 1 2.4-2.4Z';
+const EVENT = jelly('event', [`<path d="${TICKET}" transform="rotate(-10 16 16.5)"/>`], {
+  shine: '<ellipse cx="11" cy="11.4" rx="6" ry="1.3" transform="rotate(-10 16 16.5)"/>',
+  after: `
+    <g transform="rotate(-10 16 16.5)">
+      <path d="M21.6 10v13" stroke="#fff" stroke-width="1.1" stroke-dasharray="1.5 1.3" stroke-linecap="round" opacity=".85"/>
+      <path d="M12.4 11.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="${P.yel}" stroke="${P.line}" stroke-width=".85" stroke-linejoin="round"/>
+      <circle cx="25.2" cy="16.4" r="1.3" fill="${P.pinkSoft}" stroke="${P.line}" stroke-width=".6"/>
+    </g>
+    ${twinkle(27.6, 4.6, 1.7, P.yel)}
+    ${dots(5.6, 25.4)}`,
+});
+
+export const LOBBY_ICON_SVG = { book: BOOK, blessstar: BLESSSTAR, eyehide: EYEHIDE, eyeopen: EYEOPEN, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY, paw: PAW, calendar: CALENDAR, event: EVENT };
 
 const imgs = {};
 /** ภาพของไอคอน key (โหลดครั้งเดียว ใช้ซ้ำ) */

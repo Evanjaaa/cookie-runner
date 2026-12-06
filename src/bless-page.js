@@ -54,7 +54,9 @@ export function openTraitPop(t, opts = {}) {
   $t('tpName').textContent = t.name;
   const pic = tpPop.querySelector('.tp-icon img');
   if (pic) pic.src = traitImg(t.name);
-  $t('tpFx').textContent = t.effect + (t.rank ? '  ' : '\n') + '(ทำงานตลอดทั้งเกม)';   // ยังไม่ได้ = ผลเป็นช่วงยาวกว่า → ขึ้นบรรทัดใหม่ (white-space: pre)
+  tpPop.querySelector('.tp-icon')?.classList.toggle('bs-gold', !!traitByName(t.name)?.rare);   // พรหายากกรอบทอง = แสงทอง ไม่ใช่รุ้ง (ผู้ใช้ 6 ธ.ค.)
+  // ผลยาว (เช่น "ชนแล้วคอมโบไม่หลุด…") = วงเล็บขึ้นบรรทัดใหม่ ไม่ล้นกรอบ (ผู้ใช้ 6 ธ.ค.)
+  $t('tpFx').textContent = t.effect + (t.rank && t.effect.length <= 16 ? '  ' : '\n') + '(ทำงานตลอดทั้งเกม)';   // ยังไม่ได้ = ผลเป็นช่วงยาวกว่า → ขึ้นบรรทัดใหม่ (white-space: pre)
   $t('tpQuote').textContent = '“ ' + (t.quote || ('ได้รับพรมาจากการ' + t.from + ' คือ พร' + t.name + 'นั่นเอง')) + ' ”';
   $t('tpOf').textContent = 'พรติดตัว “' + t.name + '”';
   $t('tpRanks').innerHTML = RANKS.map((r) => `<th${r === t.rank ? ' class="on"' : ''}>${r}</th>`).join('');
@@ -90,7 +92,7 @@ export function buildBlessCards(st, code = '', tap = () => {}) {
     b.className = 'bl-card';
     b.style.setProperty('--i', grid.children.length);   // ลำดับเด้งเข้า (แอนิเมชันตอนเปิด)
     // ประกาย/ออร่ารอบการ์ด = ชุดเดียวกับการ์ดพรในหน้าน้อง (.od-bless-art · ผู้ใช้ 2 ธ.ค.)
-    b.innerHTML = '<span class="bl-art od-bless-art"><i class="bs-aura"></i><i class="bs-rim"></i><img alt="" src="' + traitImg(t.name) + '" width="420" height="420">'
+    b.innerHTML = '<span class="bl-art od-bless-art' + (traitByName(t.name)?.rare ? ' bs-gold' : '') + '"><i class="bs-aura"></i><i class="bs-rim"></i><img alt="" src="' + traitImg(t.name) + '" width="420" height="420">'
       + '<i class="bs-shine"></i><i class="bs-stars"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i><i class="s7"></i></i>'
       + '<i class="bs-dots"><i></i><i></i><i></i><i></i><i></i></i><i class="bl-rank"></i></span><b></b>';
     const rank = b.querySelector('.bl-rank');

@@ -34,7 +34,7 @@
 import { loadPref, savePref } from './storage.js';
 import { now, dayKey } from './clock.js';
 import { rollFaceId } from './faces.js';
-import { rankFor, rollTrait } from './rank.js';
+import { rankFor, rollTrait, RANKS } from './rank.js';
 
 export const ROOM_SLOTS = 5;   // ห้องเลี้ยงรับได้ 5 ตัว (ผู้ใช้ 15 พ.ย. 2026 · เดิม 3) — ชามอาหาร 5 ใบ ใบละตัว (BOWL_MAX)
 /** รับน้องจากผู้เล่นอื่น (การ์ดส่งต่อ) ได้วันละเท่านี้ตัว (ผู้ใช้ 3 ธ.ค. 2026) */
@@ -186,10 +186,12 @@ export const NAME_IDEAS = [
 // ─────────────────────────────────────────────────────────────
 
 const PREF = 'cats';
+const WIPE = 'v2';   // เปลี่ยนค่านี้ = ล้างรอบใหม่
 
 function blank() {
   // got = การ์ดขาเข้าที่รับน้องเข้าบ้านไปแล้ว กันรับซ้ำ (เช่นส่งน้องตัวนั้นต่อไปอีกทอด แล้วซิงก์การ์ดเดิมเจออีก)
-  return { v: 1, list: [], finds: { since: 0, day: '', total: 0 }, toys: ['yarn'], got: [], adopt: { day: '', n: 0 } };
+  // wipe = รอบล้างน้องรุ่นเก่าที่ผ่านแล้ว (settleCatsFor) — ข้อมูลใหม่เอี่ยมถือว่าผ่านแล้ว ไม่ต้องล้าง
+  return { v: 1, list: [], finds: { since: 0, day: '', total: 0 }, toys: ['yarn'], got: [], adopt: { day: '', n: 0 }, wipe: WIPE };
 }
 
 /** อ่านก้อนข้อมูล — ทุกช่องที่หายหรือพังถูกเติมค่าตั้งต้น ไม่ปล่อยให้หน้าจอพังเพราะข้อมูลเก่า */
@@ -201,6 +203,7 @@ function load() {
   if (raw.finds && typeof raw.finds === 'object') st.finds = { ...st.finds, ...raw.finds };
   if (Array.isArray(raw.toys)) st.toys = [...new Set(['yarn', ...raw.toys])];
   if (Array.isArray(raw.got)) st.got = raw.got.filter((x) => typeof x === 'string').slice(-200);
+  st.wipe = typeof raw.wipe === 'string' ? raw.wipe : '';   // ข้อมูลเก่าไม่มีช่องนี้ = ยังไม่ได้ล้าง
   if (raw.adopt && typeof raw.adopt === 'object') st.adopt = { day: String(raw.adopt.day || ''), n: Math.max(0, Number(raw.adopt.n) || 0) };
   return st;
 }
@@ -235,6 +238,43 @@ function save() {
 /** ข้อมูลอาจถูกเทลงมาใหม่จากคลาวด์ (เข้าบัญชีอื่น) — หน้าจอเรียกก่อนเปิดห้องทุกครั้ง */
 export function reloadCats() {
   state = load();
+  applyOwner();
+}
+
+// ── น้องรุ่นเก่าก่อนมีแรงค์/พรติดตัว (ผู้ใช้ 6 ธ.ค. 2026: ทุกตัวต้องเป็นหน้าแบบใหม่) ──
+//   ไอดี dev (ZRTKTQD8) = น้องโตที่ยังไม่มีแรงค์ → สรุปแรงค์ + สุ่มพรให้ย้อนหลัง (ไม่มีพิธีฉลอง) · ตัวที่มีพรตัวอย่างอยู่แล้ว (keep) ไม่แตะ
+//   ไอดีอื่น = ลบน้องทั้งหมดครั้งเดียว (ลูกแมว + น้องโต · แมวส้มตัวหลักไม่ได้อยู่ในรายการนี้) แล้วจด wipe ไว้ ไม่ลบซ้ำ
+//   ทำเฉพาะตอนรู้ไอดีจากคลาวด์แน่ ๆ แล้ว (main.js เรียกหลังอ่านรหัสเพื่อน) — ไม่รู้ไอดี/ออฟไลน์ = ไม่ทำอะไร
+const DEV_CODE = 'ZRTKTQD8';
+let owner = null;
+/** code = รหัสเพื่อนของบัญชีนี้ · keep(cat) = ตัวที่ไม่ต้องสุ่มให้ (มีพรอยู่แล้ว) · คืน true ถ้าข้อมูลเปลี่ยน */
+export function settleCatsFor(code, keep = () => false) {
+  if (!code) return false;
+  owner = { code, keep };
+  return applyOwner();
+}
+function applyOwner() {
+  if (!owner) return false;
+  let changed = false;
+  if (owner.code === DEV_CODE) {
+    for (const c of state.list) {
+      if (c.state !== 'grown' || owner.keep(c)) continue;
+      // ผู้ใช้ 6 ธ.ค. (รอบ 2): ตัวที่สุ่มย้อนหลังได้ C หมด (ไม่มีประวัติเลี้ยง) → สุ่มแรงค์คละ C–SS+ ให้เห็นหลายแบบ · retro = สุ่มแล้ว ไม่สุ่มซ้ำ
+      const old = !c.rank || (!c.retro && (!c.grownAt || !c.trait?.at || c.trait.at - c.grownAt > 60000));   // สรุปตอนโตจริง = เวลาเดียวกับ grownAt · น้องรุ่นแรกไม่มี grownAt = สุ่มย้อนหลังแน่ ๆ
+      if (!old) continue;
+      c.rank = RANKS[Math.floor(Math.random() * RANKS.length)];
+      c.trait = { ...rollTrait(careLogOf(c), c.rank), at: now() };
+      c.retro = 1;
+      delete c.party;
+      changed = true;
+    }
+  } else if (state.wipe !== WIPE) {
+    state.list = [];
+    state.wipe = WIPE;
+    changed = true;
+  }
+  if (changed) save();
+  return changed;
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -177,11 +177,22 @@ function localHasProgress(local, bests) {
 
 let timer = null;
 let online = false;
+let lastPush = Promise.resolve();
 
 function flush() {
   clearTimeout(timer);
   timer = null;
-  if (online) pushPlayer(readLocal());
+  if (online) lastPush = Promise.resolve(pushPlayer(readLocal())).catch(() => false);
+}
+
+/**
+ * ส่งของที่รอรวบอยู่ขึ้นคลาวด์ทันที แล้วรอจนส่งเสร็จ
+ * ใช้ก่อนอ่านยอดทองจากเซิร์ฟเวอร์ (ร้านเหมียว → town/wallet.js initWallet ซึ่งเขียนยอดเซิร์ฟเวอร์ทับในเครื่อง)
+ * ไม่งั้นทองที่เพิ่งได้จากรอบวิ่ง (ยังรอส่ง 900ms) จะโดนยอดเก่าทับหาย
+ */
+export function settleCloud() {
+  if (timer) flush();
+  return lastPush;
 }
 
 function schedule() {

@@ -576,7 +576,7 @@
                ตอนเปิดแผงนั้น ๆ (ความคืบหน้ากาช่าอยู่ใน .gacha-owned / ชื่อชุดกับ
                ชื่อด่านอยู่บนการ์ดที่เลือกอยู่) จึงไม่มีข้อมูลไหนหายไปจริง ๆ -->
           <!-- ร้านเหมียว — บนสุดของแถวซ้าย เหนือตู้กาช่า (ผู้ใช้ 25 ต.ค. 2026)
-               เปิดหน้าร้าน (#shopPanel · openShop ใน main.js) — ตอนนี้หน้าตาอย่างเดียว ยังซื้อไม่ได้ -->
+               เปิดหน้าร้าน (#shopPanel · openShop ใน main.js) — แลกทอง · ช็อปออนไลน์ส่งบ้านลูกเหมียว · คลังของ -->
           <button class="lobby-btn jelly" id="btnShop">
             <canvas id="shopIcon" width="76" height="76"></canvas>
             <b>ร้านเหมียว</b>
@@ -629,13 +629,9 @@
             <canvas id="mapIcon" width="76" height="76"></canvas>
             <b>แผนที่</b>
           </button>
-          <!-- ห้องเลี้ยงน้อง (เดิมชื่อ "บ้านลูกเหมียว" — ผู้ใช้ 15 พ.ย. 2026 เปลี่ยนชื่อ ไม่ให้ซ้ำกับ "บ้านของฉัน") (ผู้ใช้ 14 พ.ย. 2026): เดิมเป็นกล่องแมววางบนพื้นหน้าแรก → ย้ายมาเป็นปุ่มข้างปุ่มแผนที่
-               ไอคอน = กล่องแมวตัวเดิม (drawHomeBox) · กดแล้วเข้าห้องแมวเหมือนเดิม (catroom-ui.js) · จุดแดง = มีน้องที่ดูแลแล้วได้ EXP -->
-          <button class="lobby-btn jelly" id="btnHomeBox" aria-label="ห้องเลี้ยงน้อง">
-            <canvas id="homeBoxIcon" width="76" height="76"></canvas>
-            <b>ห้องเลี้ยงน้อง</b>
-            <i class="dot hidden" id="catRoomDot" aria-hidden="true"></i>
-          </button>
+          <!-- ปุ่มว่างรอของใหม่ (ผู้ใช้ 7 ธ.ค. 2026): ห้องเลี้ยงน้องย้ายลงแถวล่างแล้ว ตรงนี้เว้นกรอบไว้ใส่อย่างอื่นทีหลัง — กดแล้วยังไม่ทำอะไร
+               ซ่อนไว้ก่อน (ผู้ใช้ 7 ธ.ค. 2026 รอบ 2) เอา style ออกก็กลับมา -->
+          <button type="button" class="lobby-btn jelly slot-empty" id="btnSlotR" aria-label="เร็ว ๆ นี้" style="display:none"></button>
         </div>
 
         <!-- กรอบทางเข้ากิจกรรม ใต้แถวปุ่มตั้งค่า (ผู้ใช้ 9 พ.ย. 2026) · ตำแหน่ง main.js placeEvBanner · มีหลายกิจกรรม = สลับเองพร้อมจุดบอกหน้า -->
@@ -664,6 +660,15 @@
             <span class="dock-shine" aria-hidden="true"></span>
             <i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i>
             <b>บ้านของฉัน</b>
+          </button>
+          <!-- ห้องเลี้ยงลูกแมว (ผู้ใช้ 7 ธ.ค. 2026 ย้ายจากแถวปุ่มขวาลงมาแถวล่าง — เดิมชื่อ "ห้องเลี้ยงน้อง" / "บ้านลูกเหมียว")
+               id เดิม btnHomeBox (catroom-ui.js / goTown('nursery') ผูกกับ id นี้) · ภาพ = src/render/dock-art.js nursery · จุดแดง = มีน้องที่ดูแลแล้วได้ EXP -->
+          <button type="button" class="lobby-btn jelly dock-btn dock2" id="btnHomeBox" aria-label="ห้องเลี้ยงลูกแมว">
+            <span class="dock-art" aria-hidden="true"><img id="nurseryArt" alt="" draggable="false"></span>
+            <span class="dock-shine" aria-hidden="true"></span>
+            <i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i>
+            <b>ห้องเลี้ยงลูกแมว</b>
+            <i class="dot hidden" id="catRoomDot" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -706,7 +711,66 @@
         <!-- ผู้ใช้ 3 พ.ย.: ไม่มีป้าย "ให้หัวใจ" แล้ว — ป้ายโผล่เฉพาะตอนนับถอยหลัง (refreshLove ใส่/ถอดคลาส off) -->
         <b class="love-tag off" id="loveTag" aria-hidden="true"></b>
 
-        <button class="btn play jelly" id="startBtn">ลุย~</button>
+        <!-- ปุ่มเล่น = อุ้งเท้าวุ้น "เล่นเลย" (ผู้ใช้ 7 ธ.ค. 2026 ส่งแบบ — เดิมแคปซูลมิ้นต์ "ลุย~")
+             รอบ 2 (ผู้ใช้ 7 ธ.ค.): โทนมิ้นต์แบบปุ่มลุยเดิม ผสมเหลืองอ่อน (แสงเหลืองนวลมุมบนแต่ละนิ้ว) · อ้วนกลมขึ้น หัวใจชมพูบนเบาะ หายใจเด้งเบา ๆ (ไม่มีดาวกะพริบ — ผู้ใช้ไม่เอา)
+             ภาพอุ้งเท้าเป็น SVG ในตัว (นิ้วสี่ + เบาะใหญ่) ตัวหนังสือ HTML ทับเบาะ · ท่ากด/เด้ง = .jelly เดิม -->
+        <button class="btn play jelly pawbtn" id="startBtn">
+          <span class="paw-body">
+          <svg class="paw-art" viewBox="-4 -3 128 110" aria-hidden="true">
+            <defs>
+              <linearGradient id="ppB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6FFEC"/><stop offset=".32" stop-color="#78F0DD"/><stop offset=".72" stop-color="#3CD4C6"/><stop offset="1" stop-color="#22BCB0"/></linearGradient>
+              <radialGradient id="ppY" cx=".34" cy=".22" r=".46"><stop offset="0" stop-color="#FFF39C" stop-opacity=".85"/><stop offset=".6" stop-color="#FFF39C" stop-opacity=".22"/><stop offset="1" stop-color="#FFF6BE" stop-opacity="0"/></radialGradient>
+              <radialGradient id="ppG" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#DDFFF7" stop-opacity=".6"/><stop offset="1" stop-color="#DDFFF7" stop-opacity="0"/></radialGradient>
+              <linearGradient id="ppT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".32" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <linearGradient id="ppR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <filter id="ppSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter>
+              <g id="ppShapes">
+                <ellipse cx="15" cy="41" rx="13" ry="15.5" transform="rotate(-28 15 41)"/>
+                <ellipse cx="43" cy="20" rx="14" ry="16.5" transform="rotate(-8 43 20)"/>
+                <ellipse cx="77" cy="20" rx="14" ry="16.5" transform="rotate(8 77 20)"/>
+                <ellipse cx="105" cy="41" rx="13" ry="15.5" transform="rotate(28 105 41)"/>
+                <path d="M60 47C86 47 108 62 109 81C110 97 97 104 83 102C73 101 68 98 60 98C52 98 47 101 37 102C23 104 10 97 11 81C12 62 34 47 60 47Z"/>
+              </g>
+              <clipPath id="ppC">
+                <ellipse cx="15" cy="41" rx="13" ry="15.5" transform="rotate(-28 15 41)"/>
+                <ellipse cx="43" cy="20" rx="14" ry="16.5" transform="rotate(-8 43 20)"/>
+                <ellipse cx="77" cy="20" rx="14" ry="16.5" transform="rotate(8 77 20)"/>
+                <ellipse cx="105" cy="41" rx="13" ry="15.5" transform="rotate(28 105 41)"/>
+                <path d="M60 47C86 47 108 62 109 81C110 97 97 104 83 102C73 101 68 98 60 98C52 98 47 101 37 102C23 104 10 97 11 81C12 62 34 47 60 47Z"/>
+              </clipPath>
+            </defs>
+            <use href="#ppShapes" fill="none" stroke="#FFFFFF" stroke-opacity=".92" stroke-width="5" stroke-linejoin="round"/>
+            <use href="#ppShapes" fill="url(#ppB)"/>
+            <use href="#ppShapes" fill="url(#ppY)"/>
+            <g clip-path="url(#ppC)"><use href="#ppShapes" fill="none" stroke="#119C90" stroke-opacity=".3" stroke-width="9" transform="translate(0 -5)" filter="url(#ppSoft)"/></g>
+            <use href="#ppShapes" fill="url(#ppG)"/>
+            <use href="#ppShapes" fill="url(#ppT)"/>
+            <g clip-path="url(#ppC)"><use href="#ppShapes" fill="none" stroke="url(#ppR)" stroke-width="2.6"/></g>
+            <g fill="#FFFFFF">
+              <ellipse cx="10.6" cy="33" rx="3.2" ry="5.4" transform="rotate(-28 10.6 33)" opacity=".78"/>
+              <ellipse cx="38.4" cy="11.4" rx="3.6" ry="6" transform="rotate(-8 38.4 11.4)" opacity=".78"/>
+              <ellipse cx="72" cy="11.2" rx="3.6" ry="6" transform="rotate(8 72 11.2)" opacity=".78"/>
+              <ellipse cx="101.2" cy="33.4" rx="3" ry="5" transform="rotate(28 101.2 33.4)" opacity=".62"/>
+              <circle cx="46.4" cy="25.4" r="1.5" opacity=".9"/><circle cx="80.4" cy="25.4" r="1.5" opacity=".9"/>
+              <ellipse cx="42" cy="57.6" rx="15" ry="4.4" transform="rotate(-14 42 57.6)" opacity=".62"/>
+              <circle cx="22.6" cy="71" r="2.8" opacity=".95"/><circle cx="27.2" cy="66.4" r="1.4" opacity=".9"/>
+            </g>
+            <path d="M87 61.6c-3.7-2.6-6.2-4.7-6.2-7.2 0-1.8 1.4-3.2 3.2-3.2 1.3 0 2.3.7 3 1.7.7-1 1.7-1.7 3-1.7 1.8 0 3.2 1.4 3.2 3.2 0 2.5-2.5 4.6-6.2 7.2Z" fill="#FFA3CD" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/>
+            <ellipse cx="84.6" cy="54.2" rx="1.3" ry=".8" transform="rotate(-30 84.6 54.2)" fill="#fff" opacity=".9"/>
+          </svg>
+          <b class="paw-txt">เล่นเลย</b>
+          </span>
+        </button>
+      </div>
+
+      <!-- หน้ารวมเมนู (ผู้ใช้ 7 ธ.ค. 2026 — ปุ่มสามขีดแถบบน #btnMenu) · กระจกใสคลุมหน้าแรก หน้าแรกยังอยู่ข้างหลัง
+           ปุ่มทั้งหมดสร้างจาก MENU ใน src/home-menu.js — แตะแล้วปิดหน้านี้แล้วกดปุ่มตัวจริงบนหน้าแรกแทน (ไม่มีทางเปิดหน้าของตัวเอง ทุกอย่างทำงานเหมือนกดจากหน้าแรก) -->
+      <div class="panel hidden" id="menuPanel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+        <div class="pop menu-pop">
+          <button type="button" class="xbtn menu-x" id="menuClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <h2 class="menu-title" id="menuTitle">เมนูทั้งหมด</h2>
+          <div class="menu-groups" id="menuGroups"></div>
+        </div>
       </div>
 
       <!-- หน้าเลือกด่าน ภาพตัวอย่างคือฉากจริงของด่านนั้นย่อส่วนลงมา -->
@@ -928,6 +992,12 @@
           <button type="button" class="sc-bless" id="stashBless" hidden aria-label="พรติดตัวของฉัน">
             <img class="sc-bless-ico" data-jicon="blessstar" alt="" aria-hidden="true">
             <span class="sc-bless-t"><b>พร</b><small>ติดตัว</small></span>
+          </button>
+          <!-- ปุ่ม "แพคเกจพุงอิ่ม" เหนือดาวพรติดตัว เล็กกว่าดาว (ผู้ใช้ 7 ธ.ค. 2026 · รอบ 2 ย้ายจากซ้ายดาวขึ้นไปข้างบน) — หน้าการ์ดพลัง "กินจนเกจพุงอิ่มเต็ม" ตัวเดิม (#talentPanel)
+               ไอคอน = การ์ดสองใบ (lobby-icons.js talent ตัวเดียวกับปุ่ม #btnTalent ที่ซ่อนบนหน้าแรก) · กดกลับแล้วมาคลังน้อง (main.js talentFrom) -->
+          <button type="button" class="sc-pack" id="stashTalent" aria-label="แพคเกจพุงอิ่ม">
+            <img class="sc-pack-ico" data-jicon="talent" alt="" aria-hidden="true">
+            <span class="sc-pack-t">แพคเกจพุงอิ่ม</span>
           </button>
           <div class="stash-body">
             <!-- ซ้าย: เลือกหมวด อยู่นอกเส้นคั่น คู่กับปุ่มกลับที่มุมบน -->
@@ -1399,9 +1469,14 @@
                 <span class="count-pill rt-count" aria-label="พรที่มีแล้ว จากทั้งหมด"><b id="rtGot">0</b><span class="count-sep">/</span><span id="rtAll">0</span></span>
                 <button type="button" class="xbtn rt-x" id="rtClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               </header>
-              <div class="rt-scroll">
-                <table class="rt-table">
+              <!-- หัวตารางแยกออกมาอยู่นิ่งนอกกล่องเลื่อน (ผู้ใช้ 6 ธ.ค.: หัวแบบ sticky บนมือถือมีแถบเนื้อหาโผล่กะพริบเหนือหัวตอนเลื่อน) — ความกว้างคอลัมน์ตรงกันด้วย style.css -->
+              <div class="rt-headwrap">
+                <table class="rt-table rt-headtable">
                   <thead><tr><th>พลัง</th><th>ผลลัพธ์</th><th>C</th><th>B</th><th>A</th><th>S</th><th>SS</th><th>SS+</th></tr></thead>
+                </table>
+              </div>
+              <div class="rt-scroll">
+                <table class="rt-table rt-bodytable">
                   <tbody id="rtBody"></tbody>
                 </table>
               </div>
@@ -1543,6 +1618,8 @@
                 <i class="bs-shine"></i>
                 <i class="bs-stars"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i><i class="s7"></i></i>
                 <i class="bs-dots"><i></i><i></i><i></i><i></i><i></i></i>
+                <!-- ตราแรงค์แปะมุมขวาบนการ์ดพร (ผู้ใช้ 6 ธ.ค. — แทนตราลอยกลางฉาก) แบบเดียวกับ .bl-rank หน้าพรติดตัว -->
+                <i class="od-bless-rank" id="odBlessBadge" hidden><img alt="" width="480" height="402" decoding="async"></i>
               </div>
               <span id="odBlessName"></span>
             </div>
@@ -3098,8 +3175,8 @@
 
       <!-- ── ร้านเหมียว ──────────────────────────────────────
            โครงเดียวกับคลังน้อง (stash-pop / stash-tabs / stash-main): หมวดซ้าย เนื้อหาขวา
-           หมวดแลกทอง = ยอดค่าขนมวันนี้เทียบเพดาน + อัตราแลก + เลือกจำนวน · หมวดอื่น = การ์ดสินค้า (สร้างจาก SHOP_ITEMS ใน shop.js)
-           ตอนนี้หน้าตาอย่างเดียว — ปุ่มแลก/ซื้อยังไม่ทำงาน (ดูหัวไฟล์ shop.js) -->
+           สามหมวด (ผู้ใช้ 7 ธ.ค. 2026): แลกทอง · ช็อปออนไลน์ (สั่งของส่งบ้านลูกเหมียว) · คลังของ (กระเป๋าห้องน้องเหมียว)
+           ปุ่มกระเป๋าบนหน้าแรก (#btnBag) เปิดหน้านี้ที่หมวดคลังของ -->
       <div class="panel hidden" id="shopPanel">
         <div class="pop stash-pop shop-pop">
           <div class="stash-body">
@@ -3113,43 +3190,87 @@
                 </span>
               </div>
 
-              <!-- ── หมวดแลกทอง ── -->
+              <!-- ── แลกทอง (ผู้ใช้ 7 ธ.ค. 2026: จัดให้ง่าย · ค่าขนม ➜ ทอง ก้อนเดียว ปุ่มใหญ่ปุ่มเดียว) ── -->
               <div class="shop-ex" id="shopEx">
-                <div class="shop-ex-card">
-                  <div class="shop-ex-row">
-                    <span class="shop-ex-lab">ค่าขนมที่เก็บได้วันนี้</span>
-                    <span class="shop-ex-num"><b id="shopGot">0</b> / <span id="shopCap">0</span></span>
+                <div class="sx-today">
+                  <div class="sx-row">
+                    <span class="sx-lab"><i class="shop-fish" aria-hidden="true"></i>ค่าขนมที่วิ่งเก็บได้วันนี้</span>
+                    <span class="sx-num"><b id="shopGot">0</b> / <span id="shopCap">0</span></span>
                   </div>
                   <div class="shop-bar"><i id="shopBar"></i></div>
-                  <div class="shop-ex-row shop-ex-left">
-                    <span>แลกไปแล้ว <b id="shopUsed">0</b></span>
-                    <span>ยังแลกได้ <b id="shopLeft">0</b></span>
-                  </div>
-                  <small class="shop-ex-note">เพดานต่อวัน — เก็บเกินนี้จะไม่นับเพิ่ม เริ่มนับใหม่ทุกเที่ยงคืน</small>
+                  <small class="sx-note">แลกไปแล้ว <b id="shopUsed">0</b> · นับได้วันละไม่เกินเพดาน เริ่มนับใหม่ทุกเที่ยงคืน</small>
                 </div>
-                <div class="shop-ex-card shop-rate">
-                  <span class="shop-chip treat"><i class="shop-fish" aria-hidden="true"></i><b id="shopRateT">1,000,000</b></span>
-                  <span class="shop-arrow" aria-hidden="true">➜</span>
-                  <span class="shop-chip gold"><i class="shop-coin" aria-hidden="true"></i><b id="shopRateG">10,000</b></span>
+                <div class="sx-trade">
+                  <div class="sx-side treat">
+                    <small>ใช้ค่าขนม</small>
+                    <span class="sx-big"><i class="shop-fish" aria-hidden="true"></i><b id="shopPickT">0</b></span>
+                    <small class="sx-sub">ยังแลกได้ <b id="shopLeft">0</b></small>
+                  </div>
+                  <span class="sx-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h14M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <div class="sx-side gold">
+                    <small>ได้ทอง</small>
+                    <span class="sx-big"><i class="shop-coin" aria-hidden="true"></i><b id="shopPickG">0</b></span>
+                    <small class="sx-sub"><b id="shopRateT">0</b> ค่าขนม = <b id="shopRateG">0</b> ทอง</small>
+                  </div>
                 </div>
-                <div class="shop-ex-card">
-                  <div class="shop-ex-row">
-                    <span class="shop-ex-lab">เลือกจำนวนที่จะแลก</span>
-                    <div class="shop-steps" id="shopSteps" role="group" aria-label="จำนวนที่จะแลก"></div>
+                <div class="sx-pick">
+                  <span class="sx-lab">แลกแค่ไหนดี</span>
+                  <div class="shop-steps" id="shopSteps" role="group" aria-label="จำนวนที่จะแลก"></div>
+                </div>
+                <button type="button" class="btn buy shop-go" id="shopExGo" disabled>แลกเลย</button>
+                <small class="shop-ex-msg" id="shopExMsg" aria-live="polite"></small>
+              </div>
+
+              <!-- ── ช็อปออนไลน์ (ผู้ใช้ 7 ธ.ค. 2026: รวมหมวดของกิน/ของเล่น/ยา/แต่งบ้าน เป็นหน้าเดียว แบบเหมียวช็อปในบ้านลูกเหมียว) ──
+                   สั่งชุดเดียวกับ src/town/eshop.js: wallet.js order() + ค่าส่ง → delivery.js addParcel (pref townParcels ใช้ร่วมกัน)
+                   สั่งจากหน้านี้ = บ้านลูกเหมียวเห็น "กำลังส่ง" ด้วย · ของรอบก่อนยังไม่ถึง/กล่องครบ = สั่งเพิ่มไม่ได้ (orderBlock) -->
+              <div class="shop-on hidden" id="shopOn">
+                <div class="so-body">
+                  <div class="so-main">
+                    <div class="so-top">
+                      <nav class="so-cats" id="soCats" role="tablist" aria-label="หมวดสินค้า"></nav>
+                      <!-- หลอดส่งของ (ผู้ใช้ 7 ธ.ค. 2026): แบบเดียวกับห้องเลี้ยงลูกแมว (town.html #nbShip) วางแถวเดียวกับหมวด ชิดขวาเหนือตะกร้า
+                           สั่งแล้ว = วงเหลืองนับถอยหลัง ─ รถวิ่งไปปราสาท · ถึงแล้ว = ข้อความ "ส่งถึงห้องเลี้ยงลูกแมวแล้วนะ" ~2.5 วิ แล้วหาย — main.js paintShip -->
+                      <div class="so-road" id="soRoad">
+                        <span class="sr-run" aria-hidden="true">
+                          <span class="tm"><b id="soRoadT"></b></span>
+                          <span class="road"><i class="fill"></i><span class="truck" id="soRoadTruck"></span></span>
+                          <span class="home"><svg viewBox="0 0 28 28"><path d="M3 9.4h6v16H3Z" fill="#D9C4FF"/><path d="M19 9.4h6v16h-6Z" fill="#D9C4FF"/><path d="M7.4 13.4h13.2v12H7.4Z" fill="#EFE3FF"/><path d="M1.8 10 6 2.6l4.2 7.4Z" fill="#FF8FC0"/><path d="M17.8 10 22 2.6l4.2 7.4Z" fill="#FF8FC0"/><path d="M6.6 14 14 6.4l7.4 7.6Z" fill="#FFB3D2"/><path d="M14 6.6V1.8" stroke="#9B6BD6" stroke-width="1.1" stroke-linecap="round"/><path d="M14.2 1.8h3.4l-1 1.3 1 1.3h-3.4Z" fill="#FFD25E"/><path d="M11.4 25.4v-4.2a2.6 2.6 0 0 1 5.2 0v4.2Z" fill="#9B6BD6"/><circle cx="6" cy="14" r="1.2" fill="#9B6BD6"/><circle cx="22" cy="14" r="1.2" fill="#9B6BD6"/><path d="M2 25.4h24" stroke="#B48BE8" stroke-width="1.4" stroke-linecap="round"/><path d="M4 11.4h1.6M20 11.4h1.6" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".8"/></svg></span>
+                        </span>
+                        <span class="sr-done" role="status" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#5CD6B4"/><path d="M7.4 12.4l3 3 6.2-6.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="soRoadMsg"></span></span>
+                      </div>
+                    </div>
+                    <div class="so-grid" id="soGrid"></div>
                   </div>
-                  <div class="shop-ex-row shop-ex-sum">
-                    <span>แลก <b id="shopPickT">0</b> ค่าขนม</span>
-                    <span>ได้ <b class="shop-gold-txt" id="shopPickG">0</b> ทอง</span>
-                  </div>
-                  <button type="button" class="btn shop-go" id="shopExGo" disabled>แลกเลย</button>
-                  <small class="shop-ex-msg" id="shopExMsg" aria-live="polite"></small>
+                  <aside class="so-cart" aria-label="ตะกร้า">
+                    <h3>ตะกร้าของฉัน</h3>
+                    <ul class="so-lines" id="soLines"></ul>
+                    <p class="so-empty" id="soEmpty">ยังไม่มีของในตะกร้า<br><small>แตะ + ที่สินค้าเพื่อเพิ่ม</small></p>
+                    <div class="so-sum">
+                      <div><span>ค่าของ</span><b id="soSub">0</b></div>
+                      <div><span>ค่าส่ง</span><b id="soFee">0</b></div>
+                      <div class="tot"><span>รวม</span><span class="so-totr"><button type="button" class="so-swap" id="soSwap" aria-pressed="false" aria-label="สลับไปจ่ายด้วยเพชรชมพู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2h14.4M14.6 4.6 18.4 8.2 14.6 11.8" fill="none" stroke="#F27FC8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.8H5.6M9.4 12.2 5.6 15.8 9.4 19.4" fill="none" stroke="#B98BF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="soTot">0</b></span></div>
+                    </div>
+                    <p class="so-msg" id="soMsg" role="alert"></p>
+                    <button type="button" class="btn buy so-pay" id="soPay" disabled>สั่งซื้อ</button>
+                    <small class="so-note" id="soNote"></small>
+                  </aside>
                 </div>
               </div>
 
-              <!-- ── หมวดสินค้า ── -->
-              <div class="shop-grid hidden" id="shopGrid"></div>
+              <!-- ── คลังของ (ผู้ใช้ 7 ธ.ค. 2026) = กระเป๋าห้องน้องเหมียว (wallet.js W.bag) · ของในกล่องพัสดุยังไม่นับจนกว่าจะไปเปิดที่บ้านลูกเหมียว ── -->
+              <div class="shop-bag hidden" id="shopBag">
+                <nav class="so-cats" id="sbCats" role="tablist" aria-label="หมวดของ"></nav>
+                <div class="sb-body">
+                  <div class="sb-grid" id="sbGrid" role="listbox" aria-label="ของในคลัง"></div>
+                  <p class="sb-empty" id="sbEmpty"></p>
+                  <aside class="sb-detail" id="sbDetail" aria-live="polite"></aside>
+                </div>
+                <!-- พัสดุ (กำลังส่ง / รอเปิดหน้าประตู) + ของในกล่อง — คลังยังว่างย้ายไปบอกกลางกรอบ #sbEmpty แทน (main.js paintBag) -->
+                <div class="sb-wait" id="sbWait" hidden></div>
+              </div>
 
-              <small class="shop-soon" id="shopSoon">ร้านยังไม่เปิดจริง — ราคาและตัวเลขเป็นค่าทดลอง ยังกดแลก/ซื้อไม่ได้</small>
+              <small class="shop-soon" id="shopSoon"></small>
             </div>
           </div>
 
@@ -3422,6 +3543,11 @@
                อีโมจิ ⏸ 🔊 หน้าตาไม่เหมือนกันเลยระหว่าง iOS/Android/Windows
                และบางเครื่องขึ้นเป็นกล่องสี่เหลี่ยม -->
           <button id="btnPause" aria-label="หยุดชั่วคราว"></button>
+          <!-- กระเป๋า (ผู้ใช้ 7 ธ.ค. 2026): คลังของน้องเหมียว → ร้านเหมียว หมวดคลังของ (openShop ใน main.js)
+               ซ่อนไว้ก่อน (ผู้ใช้ 7 ธ.ค. 2026 รอบ 2 — ปุ่มสามขีดมาแทนที่) ยังเข้าได้จากหน้ารวมเมนู "คลังของ" · เอา style ออกก็กลับมา -->
+          <button class="jelly" id="btnBag" aria-label="กระเป๋า" style="display:none">
+            <svg class="ico-color ico-jelly" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="jbB" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="29"><stop offset="0" stop-color="#FFB8DC" stop-opacity=".92"/><stop offset=".55" stop-color="#FF7DBE" stop-opacity=".88"/><stop offset="1" stop-color="#E04E9A" stop-opacity=".94"/></linearGradient><radialGradient id="jbG" gradientUnits="userSpaceOnUse" cx="16" cy="30" r="13"><stop offset="0" stop-color="#FFE4F6" stop-opacity=".85"/><stop offset="1" stop-color="#FFE4F6" stop-opacity="0"/></radialGradient><linearGradient id="jbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient><linearGradient id="jbY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="1" stop-color="#F5AE35"/></linearGradient><clipPath id="jbC"><path d="M7.4 11.6h17.2a1.6 1.6 0 0 1 1.6 1.8l-1.5 12.2a2.8 2.8 0 0 1-2.8 2.5H10.1a2.8 2.8 0 0 1-2.8-2.5L5.8 13.4a1.6 1.6 0 0 1 1.6-1.8Z"/></clipPath><g id="jbS"><path d="M7.4 11.6h17.2a1.6 1.6 0 0 1 1.6 1.8l-1.5 12.2a2.8 2.8 0 0 1-2.8 2.5H10.1a2.8 2.8 0 0 1-2.8-2.5L5.8 13.4a1.6 1.6 0 0 1 1.6-1.8Z"/></g></defs><path d="M11.4 12V9.6a4.6 4.6 0 0 1 9.2 0V12" fill="none" stroke="#A22E6C" stroke-width="4.2" stroke-linecap="round"/><path d="M11.4 12V9.6a4.6 4.6 0 0 1 9.2 0V12" fill="none" stroke="#FF9ACB" stroke-width="2" stroke-linecap="round"/><use href="#jbS" fill="none" stroke="#A22E6C" stroke-width="2.3" stroke-linejoin="round"/><use href="#jbS" fill="url(#jbB)"/><use href="#jbS" fill="url(#jbG)"/><g clip-path="url(#jbC)"><ellipse cx="12.6" cy="13.4" rx="6.8" ry="1.9" fill="url(#jbW)"/><g class="ico-sheen"><path d="M2 -1h4.4L-4.6 33H-9Z" fill="#fff" opacity=".5"/><path d="M8 -1h1.6L-1.4 33H-3Z" fill="#fff" opacity=".4"/></g></g><circle cx="8.6" cy="14.8" r="0.95" fill="#fff"/><circle cx="10.4" cy="14.1" r="0.45" fill="#fff"/><path d="M6.6 16.6h18.8" stroke="#A22E6C" stroke-width="1" stroke-linecap="round" opacity=".32"/><g fill="url(#jbY)" stroke="#C98A1E" stroke-width=".7"><ellipse cx="16" cy="22.6" rx="2.6" ry="2"/><circle cx="12.9" cy="19.9" r="1.05"/><circle cx="14.9" cy="18.6" r="1.05"/><circle cx="17.1" cy="18.6" r="1.05"/><circle cx="19.1" cy="19.9" r="1.05"/></g><ellipse cx="15.2" cy="22" rx=".9" ry=".5" fill="#fff" opacity=".8"/></svg>
+          </button>
           <!-- เพื่อนแมว: หัวแมวเส้นขาว ทรงปุ่มเดียวกับจดหมาย/ตั้งค่า (.hudbtns button)
                ป้ายแดง = จำนวนคำขอเป็นเพื่อนที่รอเราตอบ -->
           <button class="jelly" id="btnFriends" aria-label="เพื่อนแมว">
@@ -3433,11 +3559,18 @@
             <svg class="ico-color ico-jelly" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="jnB" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="29"><stop offset="0" stop-color="#FFB8DC" stop-opacity=".92"/><stop offset=".55" stop-color="#FF7DBE" stop-opacity=".88"/><stop offset="1" stop-color="#E04E9A" stop-opacity=".94"/></linearGradient><radialGradient id="jnG" gradientUnits="userSpaceOnUse" cx="16" cy="30" r="13"><stop offset="0" stop-color="#FFE4F6" stop-opacity=".85"/><stop offset="1" stop-color="#FFE4F6" stop-opacity="0"/></radialGradient><linearGradient id="jnW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient><clipPath id="jnC"><path d="m9.6 20.6 1.9 6.2a1.3 1.3 0 0 0 1.6.9l1.4-.4a1.3 1.3 0 0 0 .9-1.6l-1.5-4.9Z"/><rect x="3" y="11.6" width="6.6" height="9.4" rx="2.4"/><path d="M9.2 12.2 21 5.4v21.8L9.2 20.4Z"/><ellipse cx="21.2" cy="16.3" rx="2.6" ry="10.9"/></clipPath><g id="jnS"><path d="m9.6 20.6 1.9 6.2a1.3 1.3 0 0 0 1.6.9l1.4-.4a1.3 1.3 0 0 0 .9-1.6l-1.5-4.9Z"/><rect x="3" y="11.6" width="6.6" height="9.4" rx="2.4"/><path d="M9.2 12.2 21 5.4v21.8L9.2 20.4Z"/><ellipse cx="21.2" cy="16.3" rx="2.6" ry="10.9"/></g></defs><use href="#jnS" fill="none" stroke="#A22E6C" stroke-width="2.3" stroke-linejoin="round"/><use href="#jnS" fill="url(#jnB)"/><use href="#jnS" fill="url(#jnG)"/><g clip-path="url(#jnC)"><ellipse cx="13.6" cy="10.6" rx="6.4" ry="1.9" transform="rotate(-30 13.6 10.6)" fill="url(#jnW)"/><g class="ico-sheen"><path d="M2 -1h4.4L-4.6 33H-9Z" fill="#fff" opacity=".5"/><path d="M8 -1h1.6L-1.4 33H-3Z" fill="#fff" opacity=".4"/></g></g><circle cx="6.2" cy="13.6" r="0.95" fill="#fff"/><circle cx="12.4" cy="12.6" r="0.55" fill="#fff"/><path d="M9.4 12.4v7.8" stroke="#B98CFF" stroke-width="1.6" stroke-linecap="round" opacity=".9"/><ellipse cx="21.2" cy="16.3" rx="1.6" ry="8.8" fill="#FFE3F2" opacity=".85"/><ellipse cx="21.5" cy="16.6" rx=".8" ry="6.6" fill="#E35A9F" opacity=".85"/><g fill="none" stroke="#B98CFF" stroke-width="2" stroke-linecap="round"><path d="M25.6 12.4q1.8 3.9 0 7.8"/><path d="M28.4 9.8q3 6.5 0 13"/></g><g fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".8"><path d="M26 13.2q.7 1.5.5 3"/><path d="M28.9 10.9q1 2.4.9 4.6"/></g></svg>
             <i class="dot hidden" id="newsDot" aria-hidden="true"></i>
           </button>
-          <!-- กล่องจดหมายอยู่ซ้ายของปุ่มตั้งค่า จุดแดงโผล่เมื่อมีของค้างรับหรือยังไม่อ่าน
+          <!-- กล่องจดหมายอยู่ซ้ายของปุ่มสามขีด (ถัดไปคือปุ่มตั้งค่า) จุดแดงโผล่เมื่อมีของค้างรับหรือยังไม่อ่าน
                ซองวาดด้วย SVG ในตัว ไม่ใช้อีโมจิ ✉ เพราะหน้าตาต่างกันทุกระบบ -->
           <button class="jelly" id="btnMail" aria-label="กล่องจดหมาย">
             <svg class="ico-color ico-jelly" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="jmB" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="29"><stop offset="0" stop-color="#FFB8DC" stop-opacity=".92"/><stop offset=".55" stop-color="#FF7DBE" stop-opacity=".88"/><stop offset="1" stop-color="#E04E9A" stop-opacity=".94"/></linearGradient><radialGradient id="jmG" gradientUnits="userSpaceOnUse" cx="16" cy="30" r="13"><stop offset="0" stop-color="#FFE4F6" stop-opacity=".85"/><stop offset="1" stop-color="#FFE4F6" stop-opacity="0"/></radialGradient><linearGradient id="jmW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient><clipPath id="jmC"><rect x="3.2" y="7.2" width="25.6" height="18.6" rx="3.6"/></clipPath><g id="jmS"><rect x="3.2" y="7.2" width="25.6" height="18.6" rx="3.6"/></g></defs><use href="#jmS" fill="none" stroke="#A22E6C" stroke-width="2.3" stroke-linejoin="round"/><use href="#jmS" fill="url(#jmB)"/><use href="#jmS" fill="url(#jmG)"/><g clip-path="url(#jmC)"><ellipse cx="11.6" cy="9.6" rx="7.4" ry="2" fill="url(#jmW)"/><g class="ico-sheen"><path d="M2 -1h4.4L-4.6 33H-9Z" fill="#fff" opacity=".5"/><path d="M8 -1h1.6L-1.4 33H-3Z" fill="#fff" opacity=".4"/></g></g><circle cx="6.6" cy="10.4" r="0.95" fill="#fff"/><circle cx="8.6" cy="9.6" r="0.45" fill="#fff"/><path d="M4.2 9 16 18.6 27.8 9a3 3 0 0 0-2.6-1.8H6.8A3 3 0 0 0 4.2 9Z" fill="#FFD6EC" opacity=".6"/><path d="M4.6 9.3 16 18.6 27.4 9.3" fill="none" stroke="#A22E6C" stroke-width="1.1" stroke-linejoin="round" opacity=".55"/><path d="M4.8 24.6 13 17.4M27.2 24.6 19 17.4" stroke="#A22E6C" stroke-width="1" stroke-linecap="round" opacity=".4"/><path d="M16 23.4s-4-2.4-4-5.1a2.1 2.1 0 0 1 4-1 2.1 2.1 0 0 1 4 1c0 2.7-4 5.1-4 5.1Z" fill="#9A5DF0" stroke="#5A28A6" stroke-width=".7" stroke-linejoin="round"/><ellipse cx="14.3" cy="18" rx="1.1" ry=".7" transform="rotate(-30 14.3 18)" fill="#fff" opacity=".85"/></svg>
             <i class="dot hidden" id="mailDot" aria-hidden="true"></i>
+          </button>
+          <!-- ปุ่มสามขีด = หน้ารวมทุกปุ่ม #menuPanel (src/home-menu.js · ผู้ใช้ 7 ธ.ค. 2026)
+               รอบ 2: ย้ายจากใต้หัวใจมาแถบบน (กระเป๋าซ่อน) · ลำดับ: เพื่อน · ข่าว · จดหมาย · สามขีด · ตั้งค่า (ผู้ใช้เลือก 7 ธ.ค. 2026) · ไอคอนวุ้นชมพูชุดเดียวกับเพื่อน/ข่าว/จดหมาย/ตั้งค่า (แท่งวุ้นสามแท่ง เว้นช่องระหว่างแท่ง — ผู้ใช้ 7 ธ.ค. ไม่ให้ติดกัน)
+               จุดแดง = ปุ่มไหนบนหน้าแรกมีจุดแดงอยู่ (รวมปุ่มที่อยู่ในเมนูอย่างเดียว เช่น การ์ดพลังใหม่) -->
+          <button class="jelly" id="btnMenu" aria-label="เมนูทั้งหมด" aria-haspopup="dialog">
+            <svg class="ico-color ico-jelly" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="jhB" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="29"><stop offset="0" stop-color="#FFB8DC" stop-opacity=".92"/><stop offset=".55" stop-color="#FF7DBE" stop-opacity=".88"/><stop offset="1" stop-color="#E04E9A" stop-opacity=".94"/></linearGradient><radialGradient id="jhG" gradientUnits="userSpaceOnUse" cx="16" cy="30" r="13"><stop offset="0" stop-color="#FFE4F6" stop-opacity=".85"/><stop offset="1" stop-color="#FFE4F6" stop-opacity="0"/></radialGradient><linearGradient id="jhW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient><clipPath id="jhC"><rect x="4" y="4.8" width="23.4" height="4.2" rx="2.1"/><rect x="4" y="13.9" width="23.4" height="4.2" rx="2.1"/><rect x="4" y="23" width="23.4" height="4.2" rx="2.1"/></clipPath><g id="jhS"><rect x="4" y="4.8" width="23.4" height="4.2" rx="2.1"/><rect x="4" y="13.9" width="23.4" height="4.2" rx="2.1"/><rect x="4" y="23" width="23.4" height="4.2" rx="2.1"/></g></defs><use href="#jhS" fill="none" stroke="#A22E6C" stroke-width="2.3" stroke-linejoin="round"/><use href="#jhS" fill="url(#jhB)"/><use href="#jhS" fill="url(#jhG)"/><g clip-path="url(#jhC)"><ellipse cx="11.4" cy="6" rx="5.8" ry=".85" fill="url(#jhW)"/><ellipse cx="11.4" cy="15.1" rx="5.8" ry=".8" fill="url(#jhW)" opacity=".85"/><ellipse cx="11.4" cy="24.2" rx="5.8" ry=".8" fill="url(#jhW)" opacity=".7"/><g class="ico-sheen"><path d="M2 -1h4.4L-4.6 33H-9Z" fill="#fff" opacity=".5"/><path d="M8 -1h1.6L-1.4 33H-3Z" fill="#fff" opacity=".4"/></g></g><circle cx="6.6" cy="7.4" r="0.75" fill="#fff"/><circle cx="8.1" cy="6.9" r="0.36" fill="#fff"/></svg>
+            <i class="dot hidden" id="menuDot" aria-hidden="true"></i>
           </button>
           <button class="jelly" id="btnSettings" aria-label="ตั้งค่า">
             <svg class="ico-color ico-jelly" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="jsB" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="29"><stop offset="0" stop-color="#FFB8DC" stop-opacity=".92"/><stop offset=".55" stop-color="#FF7DBE" stop-opacity=".88"/><stop offset="1" stop-color="#E04E9A" stop-opacity=".94"/></linearGradient><radialGradient id="jsG" gradientUnits="userSpaceOnUse" cx="16" cy="30" r="13"><stop offset="0" stop-color="#FFE4F6" stop-opacity=".85"/><stop offset="1" stop-color="#FFE4F6" stop-opacity="0"/></radialGradient><linearGradient id="jsW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient><clipPath id="jsC"><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(45 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(90 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(135 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(180 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(225 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(270 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(315 16 16)"/><circle cx="16" cy="16" r="9.6"/></clipPath><linearGradient id="jsY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="1" stop-color="#F5AE35"/></linearGradient><g id="jsS"><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(45 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(90 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(135 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(180 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(225 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(270 16 16)"/><rect x="13.2" y="2.4" width="5.6" height="7" rx="1.6" transform="rotate(315 16 16)"/><circle cx="16" cy="16" r="9.6"/></g></defs><use href="#jsS" fill="none" stroke="#A22E6C" stroke-width="2.3" stroke-linejoin="round"/><use href="#jsS" fill="url(#jsB)"/><use href="#jsS" fill="url(#jsG)"/><g clip-path="url(#jsC)"><ellipse cx="12.4" cy="10.4" rx="6.6" ry="2.6" transform="rotate(-28 12.4 10.4)" fill="url(#jsW)"/><g class="ico-sheen"><path d="M2 -1h4.4L-4.6 33H-9Z" fill="#fff" opacity=".5"/><path d="M8 -1h1.6L-1.4 33H-3Z" fill="#fff" opacity=".4"/></g></g><circle cx="9.4" cy="11.6" r="1" fill="#fff"/><circle cx="11" cy="9.9" r="0.5" fill="#fff"/><circle cx="16" cy="16" r="4.6" fill="url(#jsY)" stroke="#C98A1E" stroke-width=".8"/><circle cx="14.8" cy="14.7" r="1.25" fill="#fff" opacity=".9"/></svg>

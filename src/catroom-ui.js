@@ -1240,7 +1240,7 @@ export function setupCatRoomUI(deps) {
     const dot = $('catRoomDot');
     dot.textContent = due > 0 ? String(due) : '';
     dot.classList.toggle('hidden', !due && !other);
-    $('btnHomeBox').setAttribute('aria-label', due > 0 ? `ห้องเลี้ยงน้อง · วันนี้ยังดูแลไม่ครบ ${due} ตัว` : 'ห้องเลี้ยงน้อง');
+    $('btnHomeBox').setAttribute('aria-label', due > 0 ? `ห้องเลี้ยงลูกแมว · วันนี้ยังดูแลไม่ครบ ${due} ตัว` : 'ห้องเลี้ยงลูกแมว');
   }
 
   /** ปุ่มบ้านน้องในแถวขวาถูกแทนด้วยกล่องแมวในฉากแล้ว (drawHomeBox) — ไม่มีไอคอนให้วาด
