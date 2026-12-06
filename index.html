@@ -931,22 +931,52 @@
           </button>
           <div class="stash-body">
             <!-- ซ้าย: เลือกหมวด อยู่นอกเส้นคั่น คู่กับปุ่มกลับที่มุมบน -->
-            <!-- ══ แถบเลือกหมวด = คอนโดแมวมินิมอล (แบบผู้ใช้ 1 ธ.ค. 2026 · public/ดีไซน์หน้าคลังน้องเเมวใหม่.png ไม่ commit) ══
-                 หัว "คลังน้อง" · ชั้นบนมีลูกบอลห้อย · ชั้นชมพู = น้องแมว · ชั้นเหลือง = ชุดแมว · กล่องบ้าน = ลูกแมว · ชั้นรุ้ง · ฐานกล่อง
-                 ปุ่มจริงคือป้าย+แผ่นชั้น (และกล่องบ้าน) — ชิ้นอื่นเป็นของตกแต่ง · ขนาด/ตำแหน่ง dvh (style.css .sc-*) -->
-            <div class="stash-tabs sc-condo" role="tablist" aria-label="เลือกหมวด">
-              <b class="sc-title" aria-hidden="true">คลังน้อง</b>
-              <i class="sc-pole sc-pole-a" aria-hidden="true"></i>
-              <i class="sc-pole sc-pole-b" aria-hidden="true"></i>
-              <i class="sc-shelf sc-top" aria-hidden="true"></i>
-              <i class="sc-toy" aria-hidden="true"></i>
-              <!-- แมวน้อยอยู่บนสุด และเป็นหมวดที่เปิดขึ้นมาก่อนเสมอ -->
-              <button type="button" class="stab sc-tab sc-skin on" id="tabStashSkin" role="tab"><span class="sc-label">น้องแมว</span><i class="sc-shelf sc-pink" aria-hidden="true"></i></button>
-              <button type="button" class="stab sc-tab sc-outfit" id="tabStashOutfit" role="tab"><span class="sc-label">ชุดแมว</span><i class="sc-shelf sc-yellow" aria-hidden="true"></i></button>
-              <!-- ลูกแมว (ผู้ใช้ 30 พ.ย. 2026): น้องที่ยังเลี้ยงไม่โต — กล่องบ้านแมวในคอนโด -->
-              <button type="button" class="stab sc-tab sc-kitten" id="tabStashKitten" role="tab"><span class="sc-label">ลูกแมว</span><i class="sc-door" aria-hidden="true"></i></button>
-              <i class="sc-shelf sc-rainbow" aria-hidden="true"></i>
-              <i class="sc-base" aria-hidden="true"></i>
+            <!-- ══ แถบเลือกหมวด = ราวป้ายแขวน (แบบผู้ใช้ 5 ธ.ค. 2026 · public/ดีไซน์หน้าคลังน้องเเมวใหม่02.png ไม่ commit) ══
+                 แจกันดอกไม้บนป้าย "แมวโต" (ชมพูม่วง) · ไม้แขวนห้อยป้าย "เสื้อผ้า" (ฟ้าอ่อน) · ป้าย "ลูกแมว" (เหลือง-ชมพู) + จุกนม
+                 · เสาเหลืองครีมซ้าย · ลูกแก้วห้อยเชือก · ฐานล่าง — ปุ่มจริง = ป้าย 3 อัน (ไม้แขวนอยู่ในปุ่มเสื้อผ้า) · ขนาด/ตำแหน่ง dvh (style.css .sr-*) -->
+            <div class="stash-tabs sr-rack" role="tablist" aria-label="เลือกหมวด">
+              <i class="sr-pole" aria-hidden="true"></i>
+              <i class="sr-ball" aria-hidden="true"></i>
+              <i class="sr-base" aria-hidden="true"></i>
+              <svg class="sr-vase" viewBox="0 0 70 104" aria-hidden="true">
+                <defs>
+                  <linearGradient id="srVase" x1="0" x2="1"><stop offset="0" stop-color="#9FD8EE"/><stop offset=".45" stop-color="#C8EEFA"/><stop offset="1" stop-color="#8FCDE8"/></linearGradient>
+                  <radialGradient id="srPetal" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#FF9AA8"/><stop offset="1" stop-color="#F26A80"/></radialGradient>
+                </defs>
+                <path d="M33 64 C31 48 26 36 16 26 M37 64 C39 50 44 40 54 34" fill="none" stroke="#86C46A" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M30 52 C22 50 16 44 15 38 C22 40 28 44 30 52Z M39 54 C46 50 50 46 52 42 C46 43 41 47 39 54Z" fill="#9BD47C"/>
+                <g transform="translate(16 22)"><circle r="7.5" cx="0" cy="-7" fill="url(#srPetal)"/><circle r="7.5" cx="6.7" cy="-2.2" fill="url(#srPetal)"/><circle r="7.5" cx="4.1" cy="5.7" fill="url(#srPetal)"/><circle r="7.5" cx="-4.1" cy="5.7" fill="url(#srPetal)"/><circle r="7.5" cx="-6.7" cy="-2.2" fill="url(#srPetal)"/><circle r="4" fill="#E94F6C"/><circle r="1.6" cx="-1.2" cy="-1.2" fill="#FFC2CC"/></g>
+                <g transform="translate(55 30) scale(.72)"><circle r="7.5" cx="0" cy="-7" fill="#FFB2BE"/><circle r="7.5" cx="6.7" cy="-2.2" fill="#FFB2BE"/><circle r="7.5" cx="4.1" cy="5.7" fill="#FFB2BE"/><circle r="7.5" cx="-4.1" cy="5.7" fill="#FFB2BE"/><circle r="7.5" cx="-6.7" cy="-2.2" fill="#FFB2BE"/><circle r="4" fill="#EC5A74"/></g>
+                <path d="M26 62 H44 V68 C55 73 59 82 58 90 C57 99 50 103 35 103 C20 103 13 99 12 90 C11 82 15 73 26 68Z" fill="url(#srVase)"/>
+                <path d="M19 80 C19 74 23 71 27 70" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>
+                <rect x="25" y="61" width="20" height="4" rx="2" fill="#B5E3F4"/>
+              </svg>
+              <!-- แมวโต = หมวดน้องแมว (เปิดขึ้นมาก่อนเสมอ) -->
+              <button type="button" class="stab sr-tab sr-adult on" id="tabStashSkin" role="tab"><span class="sr-sign">แมวโต</span></button>
+              <!-- เสื้อผ้า = ชุดแมว · ไม้แขวนกับป้ายแกว่งด้วยกัน -->
+              <button type="button" class="stab sr-tab sr-wear" id="tabStashOutfit" role="tab">
+                <svg class="sr-hanger" viewBox="0 0 180 124" aria-hidden="true">
+                  <path d="M84 4 C70 4 70 22 86 22 C100 22 104 8 92 6" fill="none" stroke="#F07C9C" stroke-width="7" stroke-linecap="round"/>
+                  <path d="M80 26 C78 14 92 10 98 18 C104 26 96 34 90 40 V52" fill="none" stroke="#B062D6" stroke-width="7" stroke-linecap="round"/>
+                  <rect x="85" y="48" width="10" height="7" rx="2" fill="#F5A04A"/>
+                  <path d="M90 55 L12 102 C6 106 7 114 14 114 H166 C173 114 174 106 168 102 Z" fill="none" stroke="#B062D6" stroke-width="7" stroke-linejoin="round"/>
+                  <path d="M90 59 L22 100" fill="none" stroke="#E0B4F4" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="sr-sign">เสื้อผ้า</span>
+              </button>
+              <!-- ลูกแมว (ผู้ใช้ 30 พ.ย. 2026): น้องที่ยังเลี้ยงไม่โต · จุกนมมุมขวาบน -->
+              <button type="button" class="stab sr-tab sr-kit" id="tabStashKitten" role="tab">
+                <span class="sr-sign">ลูกแมว</span>
+                <svg class="sr-paci" viewBox="0 0 48 48" aria-hidden="true">
+                  <g transform="rotate(-38 24 24)">
+                    <rect x="17" y="2" width="14" height="13" rx="6.5" fill="#F4E6FA" stroke="#D6C2E6" stroke-width="1.2"/>
+                    <ellipse cx="24" cy="21" rx="15" ry="7" fill="#8ED0F0" stroke="#5FB4E0" stroke-width="1.4"/>
+                    <path d="M14 30 C14 42 34 42 34 30" fill="none" stroke="#6CC0E8" stroke-width="4.5" stroke-linecap="round"/>
+                    <ellipse cx="19" cy="19" rx="4.5" ry="1.8" fill="#FFFFFF" opacity=".75"/>
+                    <circle cx="21" cy="6" r="2.2" fill="#FFFFFF" opacity=".9"/>
+                  </g>
+                </svg>
+              </button>
               <!-- สมบัติเลิกใช้ในเกมแล้ว (เกมเพลย์ใหม่ 25 ต.ค. 2026) — ซ่อนแท็บไว้ ของในคลังยังอยู่ -->
               <button type="button" class="stab" id="tabStashTreasure" role="tab" style="display:none">สมบัติ
               </button>
@@ -954,7 +984,7 @@
 
             <div class="stash-main">
               <div class="panel-head">
-                <h2 class="skin-title" id="stashTitle">น้องแมว</h2>
+                <h2 class="skin-title" id="stashTitle">คลังน้องแมว</h2>
                 <!-- มีแล้วกี่ชิ้นจากทั้งหมด — ท่าเดียวกับป้ายจำนวนในหน้าพรสวรรค์ -->
                 <span class="count-pill" aria-label="สะสมแล้ว">
                   <b id="stashGot">0</b><span class="count-sep">/</span><span id="stashAll">0</span>
@@ -1467,6 +1497,40 @@
               <!-- ปากกาวุ้นชมพูแบบไอคอนหน้าแรก (render/lobby-icons.js pen) -->
               <img class="od-jicon" data-jicon="pen" alt="" aria-hidden="true">
             </button>
+          </div>
+          <!-- ══ หน้าดูลูกแมว (น้องที่ยังเลี้ยงอยู่ · แบบผู้ใช้ 5 ธ.ค. 2026) — คลาส .od-kit ที่ #odPanel · main.js paintCatV2
+               ฟองความคิดเหนือหัวน้อง = ความพอใจ (ชุดเดียวกับสมุดลูกแมวในบ้าน · cats.js moodOfStars)
+               ซ้ายล่าง = สมุดฟ้ามิ้นต์หลับตายิ้ม + หน้ากระดาษข้อมูล (โชว์เฉย ๆ กดไม่ได้ ต่างจากปุ่มสมุดในบ้าน) -->
+          <div class="od-think" id="odThink" hidden aria-live="polite"><span id="odMood"></span><i></i><i></i><i></i></div>
+          <div class="od-kit" id="odKit" hidden>
+            <span class="od-kit-book" id="odKitBook" aria-hidden="true"></span>
+            <div class="od-kit-page">
+              <p class="od-kit-hd"><b id="odKitName"></b><span class="od-kit-breed" id="odKitBreed"></span></p>
+              <p class="od-kit-grow" id="odKitGrow"></p>
+              <p class="od-kit-aff"><span>ความผูกพัน</span><span class="od-kit-hearts" id="odKitHearts"></span></p>
+              <i class="od-kit-tabs" aria-hidden="true"><i></i><i></i><i></i></i>
+              <!-- ปากกา = เปลี่ยนชื่อน้อง (หน้าตั้งชื่อเดิม catroom-ui openFound 'rename' · ผู้ใช้ 5 ธ.ค.) — กดได้ชิ้นเดียวในกล่องนี้ -->
+              <button type="button" class="od-kit-pen" id="odKitPen" aria-label="เปลี่ยนชื่อน้อง" title="เปลี่ยนชื่อน้อง"><img class="od-jicon" data-jicon="pen" alt="" aria-hidden="true"></button>
+            </div>
+          </div>
+          <!-- ══ หน้าสกินชุดระดับ S (แบบผู้ใช้ 5 ธ.ค. 2026) — คลาส .od-skin ที่ #odPanel · main.js paintSkinV2 · ข้อมูลโชว์ src/skin-show.js
+               หัวเรื่อง = ชื่อเล่นชุด (note) · ซ้ายล่าง = ป้ายชื่อสกิน + การ์ดชุด + ตรา S · ปุ่มลูกศรขอบขวา = กาง/พับ (จำไว้ในเครื่อง)
+               กางออก = เอฟเฟกต์ · โทนสี 6 จุด · ปุ่มกระโดด/หมอบประจำสกิน (ไอคอนร่าง รอของจริงจากผู้ใช้) -->
+          <div class="od-skin-card" id="odSkin" hidden>
+            <b class="osk-name" id="odSkinName"></b>
+            <div class="osk-box">
+              <span class="osk-art"><canvas id="odSkinArt" aria-hidden="true"></canvas><img class="osk-tier" id="odSkinTier" alt="ระดับ S" decoding="async"></span>
+              <div class="osk-info" id="odSkinInfo">
+                <p class="osk-fx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 16.6 2.6 13 2.6 9.2 2.6 6.3 4.8 4 7.6 4c1.8 0 3.4 1 4.4 2.6C13 5 14.6 4 16.4 4c2.8 0 5 2.3 5 5.2 0 3.8-2.9 7.4-9.4 11.8z" fill="#FF6FAE" stroke="#fff" stroke-width="1.6"/></svg><span id="odSkinFx"></span></p>
+                <p class="osk-hd" id="odSkinTone"></p>
+                <p class="osk-dots" id="odSkinDots"></p>
+                <p class="osk-hd" id="odSkinKeysHd"></p>
+                <p class="osk-keys" id="odSkinKeys"></p>
+              </div>
+              <button type="button" class="osk-tog" id="odSkinTog" aria-expanded="true" aria-label="พับรายละเอียดชุด">
+                <svg viewBox="0 0 24 24" width="58%" height="58%" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
           </div>
           <div class="od-bless" id="odBless" hidden>
             <b class="od-bless-tab">พรติดตัว</b>

@@ -2462,7 +2462,7 @@ body[data-w="home"] #btnEye { display: block; }
 
 /* กล่องครีม: แท็ก + หลอดความต้องการ */
 .al-card {
-  position: absolute; left: calc(var(--u) * 8.9); top: calc(var(--u) * 52.8); width: calc(var(--u) * 56); height: calc(var(--u) * 35.6);
+  position: absolute; left: calc(var(--u) * 8.9); top: calc(var(--u) * 52.8); width: calc(var(--u) * 67.7);   /* กว้างเต็มแถว (เอาหลอด EXP ขวาออก 4 ธ.ค.) */ height: calc(var(--u) * 35.6);
   padding: calc(var(--u) * 2) calc(var(--u) * 2.6);
   border-radius: calc(var(--u) * 2.4);
   background: #FDFCDB;
@@ -2470,20 +2470,6 @@ body[data-w="home"] #btnEye { display: block; }
   display: flex; flex-direction: column; gap: calc(var(--u) * 1.6);
   box-sizing: border-box;
 }
-.al-tags { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .9); }
-.al-tags .tg, .al-tags em {
-  display: inline-flex; align-items: center; gap: calc(var(--u) * .5);
-  padding: calc(var(--u) * .5) calc(var(--u) * 1.5);
-  border-radius: 999px; background: #FFFFFF; color: #8A3A86;
-  font: 700 max(10px, calc(var(--u) * 2.2))/1.25 "Mali", sans-serif; font-style: normal;
-  box-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .5) rgba(200,150,80,.2);
-}
-.al-tags .sx { font-style: normal; font-weight: 800; }
-.al-tags .sx.f { color: #F0609E; } .al-tags .sx.m { color: #4C9BEA; }
-.al-tags .mood { margin-left: auto; }
-.al-tags .mood.good { background: #E2F8EE; color: #23946A; }
-.al-tags .mood.low { background: #FFE4EC; color: #D2457A; }
-.al-tags .mood.ok { background: #F1ECFF; color: #6A4BB8; }
 .al-needs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: calc(var(--u) * 1) calc(var(--u) * 2.6); min-height: 0; }
 .al-needs .nd { display: grid; grid-template-columns: calc(var(--u) * 4.6) 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: calc(var(--u) * 1); row-gap: calc(var(--u) * .5); min-width: 0; }
 .al-needs .ic { grid-row: 1 / 3; width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
@@ -2500,59 +2486,414 @@ body[data-w="home"] #btnEye { display: block; }
 .hearts i.on { color: #FF6FA4; }
 .hearts svg { width: 100%; height: 100%; display: block; }
 .al-needs.grown { grid-template-columns: 1fr; grid-auto-rows: auto; align-content: center; }
-/* ── วันนี้ของน้อง ในกล่องครีม (ผู้ใช้ 4 ธ.ค. 2026 · แทนหลอด %) ── */
-.al-needs:not(.grown) { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 1); }
-.al-day-hd { display: flex; align-items: center; gap: calc(var(--u) * 1); min-width: 0; }
-.al-day-hd > b { font: 800 max(11px, calc(var(--u) * 2.4))/1.2 "Mali", sans-serif; color: #C03A8E; white-space: nowrap; }
-.al-day-hd .st {
-  display: inline-flex; align-items: center; gap: calc(var(--u) * .4);
-  padding: calc(var(--u) * .3) calc(var(--u) * 1.2) calc(var(--u) * .3) calc(var(--u) * .6); border-radius: 999px;
-  background: #FFF6CF; color: #8A5A00; font: 700 max(9.5px, calc(var(--u) * 1.85))/1.2 "Mali", sans-serif; white-space: nowrap;
+/* ── แบบใหม่ ผู้ใช้ 4 ธ.ค. 2026 (public/สมุดเเมวเด็กใหม่1.png) ──
+   ฟองความคิด = ความพอใจ · "♂ สายพันธุ์" เหนือป้ายชื่อ · กล่องครีม: หัว + แท่งงาน 6 แท่ง · เส้นคั่น · ความผูกพัน/ยา/ปุ่มขยาย */
+.al-think { position: absolute; z-index: 2; left: calc(var(--u) * 8.4); top: calc(var(--u) * 19); pointer-events: none; }
+.al-think .al-mood {
+  display: inline-block; padding: calc(var(--u) * .6) calc(var(--u) * 1.8);
+  border-radius: 999px; background: #FFE3EE; color: #C0407E;
+  font: 800 max(10px, calc(var(--u) * 2.1))/1.3 "Mali", sans-serif; white-space: nowrap;
+  box-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .6) rgba(230,120,170,.18);
 }
-.al-day-hd .st svg { width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3); }
-.al-day-hd .st em { font-style: normal; font-weight: 800; }
-.al-day-hd .gw { margin-left: auto; font: 800 max(9.5px, calc(var(--u) * 1.9))/1.2 "Mali", sans-serif; color: #B0458C; white-space: nowrap; }
-.al-day { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--u) * .7); }
-.al-day li {
-  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .3);
-  padding: calc(var(--u) * .7) calc(var(--u) * .2) calc(var(--u) * .8); border-radius: calc(var(--u) * 1.6);
-  background: #FFFFFF; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .2)) #FFDCEC, 0 calc(var(--u) * .25) calc(var(--u) * .6) rgba(200,150,80,.18);
+.al-think i { position: absolute; border-radius: 50%; background: #FFE3EE; }
+.al-think i:nth-of-type(1) { left: calc(var(--u) * 15.6); top: calc(100% + var(--u) * 1.2); width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.2); }
+.al-think i:nth-of-type(2) { left: calc(var(--u) * 18); top: calc(100% + var(--u) * 4.2); width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.6); }
+.al-think i:nth-of-type(3) { left: calc(var(--u) * 20); top: calc(100% + var(--u) * 6.6); width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.2); }
+.al-think[data-mood="great"] .al-mood, .al-think[data-mood="good"] .al-mood { background: #E2F8EE; color: #23946A; }
+.al-think[data-mood="great"] i, .al-think[data-mood="good"] i { background: #E2F8EE; }
+.al-think[data-mood="ok"] .al-mood, .al-think[data-mood="new"] .al-mood { background: #F1ECFF; color: #6A4BB8; }
+.al-think[data-mood="ok"] i, .al-think[data-mood="new"] i { background: #F1ECFF; }
+.al-sex {
+  position: absolute; z-index: 2; left: calc(var(--u) * 9.4); top: calc(var(--u) * 36.6);
+  display: inline-flex; align-items: center; gap: calc(var(--u) * .5);
+  padding: calc(var(--u) * .3) calc(var(--u) * 1.3); border-radius: calc(var(--u) * 1.2);
+  background: rgba(255,255,255,.85); color: #8A3A86;
+  font: 800 max(11px, calc(var(--u) * 2.5))/1.25 "Mali", sans-serif; white-space: nowrap;
 }
-.al-day li.full { background: #EAFBF4; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .2)) #B4EED8; }
-.al-day li.bonus { background: #FFFBEA; box-shadow: none; outline: max(1px, calc(var(--u) * .2)) dashed #F2CB5A; outline-offset: calc(var(--u) * -.2); }
-.al-day li .ic { width: calc(var(--u) * 3.3); height: calc(var(--u) * 3.3); }
-.al-day li .ic svg { width: 100%; height: 100%; display: block; }
-.al-day li b { font: 800 max(9px, calc(var(--u) * 1.75))/1.1 "Mali", sans-serif; color: #8A3A86; white-space: nowrap; }
-.al-day .dots { display: flex; gap: calc(var(--u) * .35); }
-.al-day .dots i { display: grid; width: max(10px, calc(var(--u) * 1.9)); height: max(10px, calc(var(--u) * 1.9)); border-radius: 50%; background: #FFFFFF; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #F49BC6; }
-.al-day .dots i.on { background: #FF6FAE; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #E0488F; }
-.al-day li.full .dots i.on { background: #36C995; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #20A57A; }
-.al-day li.bonus .dots i.on { background: #FFC93A; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #E0A000; }
-.al-needs .td-left { margin: 0; padding: calc(var(--u) * .7) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.4); background: #FFF0F7; color: #8A3A86; font: 700 max(9.5px, calc(var(--u) * 1.85))/1.4 "Mali", sans-serif; }
-.al-needs .td-left b { color: #C03A8E; font-weight: 800; }
-.al-needs .td-left.done { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 calc(var(--u) * .8); background: #FFF6CF; color: #8A5A00; font-weight: 800; }
-.al-needs .td-left.done svg { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); }
-/* แถวล่าง: หัวใจความผูกพัน (ซ้าย) + ยาเร่งโตแบบย่อ (ขวา) */
-.al-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1.2); min-height: calc(var(--u) * 4.4); }
+.al-sex .sx { font-style: normal; }
+.al-sex .sx.f { color: #F0609E; } .al-sex .sx.m { color: #4C9BEA; }
+
+.al-needs:not(.grown) { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.al-day-hd { display: flex; align-items: center; gap: calc(var(--u) * 1); min-width: 0; padding: 0 calc(var(--u) * .4); }
+.al-day-hd > b { font: 800 max(11px, calc(var(--u) * 2.5))/1.2 "Mali", sans-serif; color: #C03A8E; white-space: nowrap; }
+.al-day-hd .gw { margin-left: auto; font: 800 max(10px, calc(var(--u) * 2.2))/1.2 "Mali", sans-serif; color: #B0458C; white-space: nowrap; }
+/* แท่งงาน: ช่องติ๊กตามจำนวนครั้ง (ติ๊กจากล่างขึ้นบน) + ไอคอนล่าง · ยังไม่ครบ = ชมพูม่วง · ครบ = เขียว */
+.al-cols { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 2.2); --cb: calc(var(--u) * 4.2); }
+.al-cols li {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border-radius: calc(var(--u) * 1.4);
+  background: #FFE6FA; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #D98AE8;
+}
+.al-cols .bx { flex: 1; min-height: 0; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: calc(var(--cb) * .4); padding: calc(var(--cb) * .45) 0; }
+.al-cols .bx i {
+  flex: none; display: grid; place-items: center;
+  width: calc(var(--cb) * 1.08); height: var(--cb); border-radius: calc(var(--cb) * .22);
+  background: #DDF7FF; box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .05)) #3EC6E8;
+}
+.al-cols .bx i.on { background: linear-gradient(180deg, #5ADBF5, #3CC8EA); box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .05)) #239FC6, inset 0 calc(var(--cb) * -.1) 0 rgba(0,90,140,.18); }
+.al-cols .bx i svg { width: 82%; height: 82%; overflow: visible; filter: drop-shadow(0 1px 0 rgba(0,80,120,.25)); }
+.al-cols .ic {
+  flex: none; display: grid; place-items: center; width: auto; height: calc(var(--cb) * 1.35); grid-row: auto;
+  border-radius: calc(var(--u) * 1.4); background: #EBB8F7;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #D98AE8;
+}
+.al-cols .ic svg { width: auto; height: 78%; display: block; }
+.al-cols li.full { background: #CFFFDA; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #5CD27C; }
+.al-cols li.full .ic { background: #76F07F; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #3FBF5E; }
+/* แถวล่าง: เส้นคั่น · หัวใจความผูกพัน (ซ้าย) + ยาเร่งโตแบบย่อ + ปุ่มขยาย (ขวา) */
+.al-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1.2); min-height: calc(var(--u) * 4.4); padding-top: calc(var(--u) * 1.2); border-top: max(1.5px, calc(var(--u) * .25)) solid #C58BDD; }
+.al-card.grown .al-foot { border-top: 0; }
+.al-card.grown .al-expand { display: none; }
 .al-aff { display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.al-foot .al-pot { margin-left: auto; }
+.al-expand { flex: none; width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); padding: calc(var(--u) * .5); border: 0; border-radius: calc(var(--u) * 1); background: none; color: #B98AE6; }
+.al-expand svg { width: 100%; height: 100%; display: block; }
 /* ถามยืนยัน / ขึ้นผลการใช้ยา = ใช้ทั้งแถว (ซ่อนหัวใจชั่วคราว ไม่ให้ล้นกล่อง) */
 .al-foot:has(.td-pot-row, .td-pot-note.done) .al-aff { display: none; }
 .al-foot:has(.td-pot-row, .td-pot-note.done) .al-pot { flex: 1; justify-content: center; }
-/* จอเตี้ย (มือถือแนวนอน): กล่องครีมเล็กมาก — ช่องเหลือไอคอน+วงติ๊ก (ชื่อช่องย้ายไปเป็น aria-label) · ตัวอักษรขั้นต่ำเล็กลง */
+/* จอเตี้ย (มือถือแนวนอน): ตัวอักษรขั้นต่ำเล็กลง · ช่องติ๊กเล็กลง */
 @media (max-height: 460px) {
   .al-card { gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 1.6) calc(var(--u) * 2); }
-  .al-tags { flex-wrap: nowrap; gap: calc(var(--u) * .7); }
-  .al-tags .tg { font-size: max(8.5px, calc(var(--u) * 2.2)); padding: 1px calc(var(--u) * 1.3); white-space: nowrap; }
-  .al-day-hd > b, .al-day li b { display: none; }
-  .al-day-hd .st, .al-day-hd .gw, .al-aff b, .al-needs .td-left, .al-pot .td-btn, .al-pot .td-pot-q, .al-pot .td-pot-note { font-size: max(8.5px, calc(var(--u) * 1.85)); }
-  .al-day { gap: calc(var(--u) * .5); }
-  .al-day li { padding: calc(var(--u) * .6) 0 calc(var(--u) * .7); gap: calc(var(--u) * .5); }
-  .al-day .dots { gap: 1px; }
-  .al-day .dots i { width: max(7.5px, calc(var(--u) * 1.9)); height: max(7.5px, calc(var(--u) * 1.9)); }
-  .al-needs .td-left { padding: 2px calc(var(--u) * 1.2); line-height: 1.3; }
+  .al-day-hd > b, .al-day-hd .gw, .al-aff b, .al-pot .td-btn, .al-pot .td-pot-q, .al-pot .td-pot-note, .al-think .al-mood, .al-sex { font-size: max(8.5px, calc(var(--u) * 2)); }
+  .al-cols { gap: calc(var(--u) * 1.4); --cb: calc(var(--u) * 3.8); }
   .al-foot { min-height: 0; }
   .al-aff b, .al-pot .td-pot-q .long { display: none; }   /* หัวใจบอกตัวเองได้ · คำถามยืนยันเหลือแค่ "ใช้ยาเร่งโต?" */
 }
+
+/* ══ การ์ด "วันนี้ของน้อง" แบบใหญ่ (ปุ่มขยาย · ผู้ใช้ 4 ธ.ค. 2026 · public/สมุดเเมวเด็กใหม่2.png) ══
+   ซ้าย: ฟองความคิด + น้องบนเบาะ + ♂ สายพันธุ์ + ป้ายชื่อ · ขวา: หัว + x/8 · แท่งงาน · แถบชื่อเหลือง · ความผูกพัน / ยา / เหลือกี่วันจะโต */
+.al-bigov { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(40,14,60,.35); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.al-bigov.hidden { display: none; }
+.al-big {
+  --k: min(.94vw, 2.05dvh);
+  --u: var(--k);
+  position: relative;
+  width: calc(var(--k) * 100); height: calc(var(--k) * 44);
+  display: grid; grid-template-columns: calc(var(--k) * 31) 1fr; gap: calc(var(--k) * 2);
+  padding: calc(var(--k) * 4) calc(var(--k) * 4) calc(var(--k) * 3.4) calc(var(--k) * 3);
+  box-sizing: border-box;
+  border-radius: calc(var(--k) * 3.4);
+  background: #FDFCE6;
+  box-shadow: 0 calc(var(--k) * 1.4) calc(var(--k) * 4) rgba(80,20,70,.32), inset 0 calc(var(--k) * .4) calc(var(--k) * .6) rgba(255,255,255,.9), inset 0 0 0 max(1px, calc(var(--k) * .2)) rgba(240,215,140,.5);
+}
+.al-big button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.al-big button:active { filter: brightness(.93); }
+/* จุดฟองความคิดในการ์ดใหญ่: ไล่ลงมาหาน้อง (ใต้ฟองค่อนซ้าย) */
+.ab-left .al-think i:nth-of-type(1) { left: calc(var(--k) * 11.4); top: calc(100% + var(--k) * 1); }
+.ab-left .al-think i:nth-of-type(2) { left: calc(var(--k) * 10); top: calc(100% + var(--k) * 3.4); }
+.ab-left .al-think i:nth-of-type(3) { left: calc(var(--k) * 9); top: calc(100% + var(--k) * 5.4); }
+.al-big.ab-in { animation: alIn .32s cubic-bezier(.2,1.3,.4,1) both; }
+.ab-x { position: absolute; right: calc(var(--k) * -1.6); top: calc(var(--k) * -1.6); }
+.ab-left { position: relative; min-width: 0; }
+.ab-left .al-think { left: 0; top: 0; }
+.ab-left .al-think .al-mood { font-size: max(11px, calc(var(--k) * 2.3)); }
+.ab-stage { position: absolute; left: calc(var(--k) * 4); top: calc(var(--k) * 9); width: calc(var(--k) * 25); height: calc(var(--k) * 21.5); }
+.ab-stage .al-cushion { left: 0; right: 0; bottom: calc(var(--k) * -2.6); height: calc(var(--k) * 11.5); }
+.ab-cat { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--k) * 2.6); }
+.ab-left .al-sex { left: calc(var(--k) * 2); top: auto; bottom: calc(var(--k) * 8); font-size: max(11px, calc(var(--k) * 2.4)); }
+.ab-name {
+  position: absolute; left: calc(var(--k) * 2); bottom: calc(var(--k) * 1);
+  min-width: calc(var(--k) * 16); height: calc(var(--k) * 6); padding: 0 calc(var(--k) * 2.4);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: calc(var(--k) * 2.2);
+  background: linear-gradient(180deg, #FFBDE6, #FF9FDA);
+  box-shadow: inset 0 calc(var(--k) * .4) calc(var(--k) * .5) rgba(255,255,255,.6), 0 calc(var(--k) * .5) calc(var(--k) * 1) rgba(220,80,160,.25);
+}
+.ab-name { padding-right: calc(var(--k) * 5); }
+.ab-pen { right: calc(var(--k) * -2.2); bottom: calc(var(--k) * -1.6); width: calc(var(--k) * 6); height: calc(var(--k) * 6); }
+.ab-name .ab-name-txt { font: 800 max(14px, calc(var(--k) * 3.4))/1 "Mali", sans-serif; color: #FFFFFF; -webkit-text-stroke: max(2px, calc(var(--k) * .6)) #7E2477; paint-order: stroke fill; white-space: nowrap; }
+.ab-right { min-width: 0; display: flex; flex-direction: column; padding-top: calc(var(--k) * 1.4); }
+.ab-hd {
+  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--k) * 1);
+  padding: calc(var(--k) * 1) calc(var(--k) * 3);
+  border-radius: calc(var(--k) * 2) calc(var(--k) * 2) 0 0; background: #FFFFFF;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--k) * .2)) #D98AE8;
+}
+.ab-hd b { font: 800 max(13px, calc(var(--k) * 2.9))/1.2 "Mali", sans-serif; color: #C03A8E; white-space: nowrap; }
+.ab-cnt { font: 800 max(13px, calc(var(--k) * 2.9))/1.2 "Mali", sans-serif; color: #A6248E; }
+.ab-cols { margin: 0 calc(var(--k) * 2.6); gap: calc(var(--k) * 3.2); --cb: calc(var(--k) * 4.2); }
+.ab-cols li { border-radius: 0 0 calc(var(--k) * 1.2) calc(var(--k) * 1.2); }
+.ab-labels {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--k) * 3.2);
+  padding: calc(var(--k) * 1) calc(var(--k) * 2.6);
+  border-radius: calc(var(--k) * 2); background: #FFF59C;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--k) * .2)) #D98AE8;
+}
+.ab-labels span { text-align: center; font: 800 max(10px, calc(var(--k) * 2.2))/1.2 "Mali", sans-serif; color: #9A1FA6; white-space: nowrap; }
+.ab-foot { display: flex; align-items: center; gap: calc(var(--k) * 1.4); margin-top: calc(var(--k) * 2.2); padding: 0 calc(var(--k) * 2); }
+.ab-foot .al-aff b { font-size: max(11px, calc(var(--k) * 2.4)); }
+.ab-foot .al-aff { margin-right: auto; }   /* ยา + เหลือกี่วันจะโต ชิดขวา */
+.ab-grow { font: 800 max(11px, calc(var(--k) * 2.4))/1.2 "Mali", sans-serif; color: #B0458C; white-space: nowrap; }
+.ab-foot:has(.td-pot-row, .td-pot-note.done) .al-aff { display: none; }
+.ab-foot:has(.td-pot-row, .td-pot-note.done) .ab-pot { flex: 1; justify-content: center; }
+/* ── วุ้นใสนูน (ผู้ใช้ 4 ธ.ค. 2026: "ปุ่มต่าง ๆ ใสนูนน่ารัก") — นูนด้วยแสงในเนื้อ + เงาฟุ้ง ไม่มีฐานเงาทึบ ──
+   ใช้ทั้งหน้าสมุดและการ์ดใหญ่ · สีเดิม เพิ่มไล่สีบนสว่าง-ล่างเข้ม + แสงขาวขอบบน + เงาในขอบล่าง */
+.al-cols li {
+  background: linear-gradient(180deg, #FFF3FD, #FFE0F8 60%, #FCD4F4);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #DE9CEC, inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255,255,255,.85), 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(200,110,200,.18);
+}
+.al-cols li.full {
+  background: linear-gradient(180deg, #E8FFEE, #CFFCDA 60%, #BDF5CB);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #6AD58A, inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255,255,255,.85), 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(60,170,100,.18);
+}
+.al-cols .bx i {
+  background: linear-gradient(180deg, #F4FDFF, #D8F5FF);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .05)) #5CCFEB, inset 0 calc(var(--cb) * -.12) calc(var(--cb) * .16) rgba(60,170,210,.18), inset 0 calc(var(--cb) * .1) calc(var(--cb) * .1) #FFFFFF, 0 calc(var(--cb) * .08) calc(var(--cb) * .2) rgba(60,170,210,.2);
+}
+.al-cols .bx i.on {
+  position: relative;
+  background: linear-gradient(180deg, #8BE9FB, #46D1F0 55%, #2EBBE0);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .05)) #22A3CB, inset 0 calc(var(--cb) * -.14) calc(var(--cb) * .18) rgba(0,90,150,.25), 0 calc(var(--cb) * .1) calc(var(--cb) * .26) rgba(30,150,200,.35);
+}
+.al-cols .bx i.on::before { content: ""; position: absolute; left: 16%; right: 16%; top: 9%; height: 30%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,0)); pointer-events: none; }
+.al-cols .bx i.on svg { position: relative; }
+.al-cols .ic {
+  position: relative;
+  background: linear-gradient(180deg, #F6D2FC, #E6AEF6 60%, #DA9CEF);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #D28AE6, inset 0 calc(var(--u) * .45) calc(var(--u) * .5) rgba(255,255,255,.7), inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(150,60,180,.18);
+}
+.al-cols li.full .ic {
+  background: linear-gradient(180deg, #B4FFB8, #7CF084 60%, #5EDF6B);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .22)) #43C060, inset 0 calc(var(--u) * .45) calc(var(--u) * .5) rgba(255,255,255,.7), inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(30,130,60,.2);
+}
+.al-cols .ic svg { filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .2) rgba(90,40,110,.22)); }
+.al-expand { color: #B07FE6; filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .3) rgba(150,90,210,.3)); }
+.al-think .al-mood { box-shadow: inset 0 calc(var(--u) * .3) calc(var(--u) * .4) rgba(255,255,255,.8), 0 calc(var(--u) * .3) calc(var(--u) * .8) rgba(200,120,190,.2); }
+.al-sex { box-shadow: inset 0 calc(var(--u) * .2) calc(var(--u) * .3) #FFFFFF, 0 calc(var(--u) * .2) calc(var(--u) * .6) rgba(180,120,190,.18); }
+
+/* การ์ดใหญ่: กรอบหัว = ทรงมนเหมือนแถบเหลือง (ผู้ใช้ 4 ธ.ค.) · ตัวอักษรเล็กลง · วุ้นใส */
+.ab-hd {
+  margin-bottom: calc(var(--k) * .9);
+  padding: calc(var(--k) * .8) calc(var(--k) * 3);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFFFFF, #FFF6FD);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--k) * .2)) #DE9CEC, inset 0 calc(var(--k) * -.3) calc(var(--k) * .5) rgba(220,150,230,.18), 0 calc(var(--k) * .3) calc(var(--k) * .9) rgba(200,110,200,.16);
+}
+.ab-cols li { border-radius: calc(var(--k) * 1.4); }
+.ab-labels {
+  margin-top: calc(var(--k) * .9);
+  padding: calc(var(--k) * .8) calc(var(--k) * 2.6);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFFBC8, #FFF29A 60%, #FCEA80);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--k) * .2)) #DE9CEC, inset 0 calc(var(--k) * .35) calc(var(--k) * .4) rgba(255,255,255,.8), 0 calc(var(--k) * .3) calc(var(--k) * .9) rgba(200,170,60,.18);
+}
+.ab-hd b, .ab-cnt { font-size: max(12px, calc(var(--k) * 2.4)); }
+.ab-labels span { font-size: max(9.5px, calc(var(--k) * 1.85)); }
+.ab-foot .al-aff b, .ab-grow { font-size: max(10px, calc(var(--k) * 2)); }
+.ab-left .al-think .al-mood { font-size: max(10px, calc(var(--k) * 1.95)); }
+.ab-left .al-sex { font-size: max(10px, calc(var(--k) * 2)); }
+.ab-name .ab-name-txt { font-size: max(13px, calc(var(--k) * 2.9)); }
+.ab-name { height: calc(var(--k) * 5.2); }
+/* ผู้ใช้ 4 ธ.ค. 2026 รอบ 2: ลดเส้นขอบตัดกรอบ (หัว · แท่งงาน · บล็อกไอคอน · กล่องติ๊ก · แถบเหลือง) — ขอบเหลือแค่แสงในเนื้อ + เงาฟุ้ง */
+.al-cols li { box-shadow: inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255,255,255,.9), inset 0 calc(var(--u) * -.4) calc(var(--u) * .8) rgba(220,140,220,.16), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(200,110,200,.2); }
+.al-cols li.full { box-shadow: inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255,255,255,.9), inset 0 calc(var(--u) * -.4) calc(var(--u) * .8) rgba(70,190,110,.16), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(60,170,100,.2); }
+.al-cols .ic { box-shadow: inset 0 calc(var(--u) * .45) calc(var(--u) * .5) rgba(255,255,255,.75), inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(150,60,180,.18); }
+.al-cols li.full .ic { box-shadow: inset 0 calc(var(--u) * .45) calc(var(--u) * .5) rgba(255,255,255,.75), inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(30,130,60,.2); }
+.al-cols .bx i { box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .04)) rgba(92,207,235,.45), inset 0 calc(var(--cb) * -.12) calc(var(--cb) * .16) rgba(60,170,210,.16), inset 0 calc(var(--cb) * .1) calc(var(--cb) * .1) #FFFFFF, 0 calc(var(--cb) * .08) calc(var(--cb) * .2) rgba(60,170,210,.2); }
+.al-cols .bx i.on { box-shadow: inset 0 calc(var(--cb) * -.14) calc(var(--cb) * .18) rgba(0,90,150,.25), 0 calc(var(--cb) * .1) calc(var(--cb) * .26) rgba(30,150,200,.35); }
+.ab-hd { box-shadow: inset 0 calc(var(--k) * .3) calc(var(--k) * .4) #FFFFFF, inset 0 calc(var(--k) * -.3) calc(var(--k) * .6) rgba(220,150,230,.2), 0 calc(var(--k) * .3) calc(var(--k) * 1) rgba(200,110,200,.2); }
+.ab-labels { box-shadow: inset 0 calc(var(--k) * .35) calc(var(--k) * .4) rgba(255,255,255,.85), inset 0 calc(var(--k) * -.3) calc(var(--k) * .6) rgba(220,170,40,.2), 0 calc(var(--k) * .3) calc(var(--k) * 1) rgba(200,170,60,.22); }
+/* จุดฟองความคิด: อยู่ฝั่งซ้ายใต้ฟอง (ผู้ใช้ 4 ธ.ค. รอบ 2 — เดิมไปทับหูน้อง) · ใหญ่ → เล็ก ไล่ลงขวาเข้าหาน้อง */
+.al-think i:nth-of-type(1) { left: calc(var(--u) * 2.6); top: calc(100% + var(--u) * 1); }
+.al-think i:nth-of-type(2) { left: calc(var(--u) * 3.6); top: calc(100% + var(--u) * 3.8); }
+.al-think i:nth-of-type(3) { left: calc(var(--u) * 5.2); top: calc(100% + var(--u) * 6.2); }
+.ab-left .al-think i:nth-of-type(1) { left: calc(var(--k) * 3.4); top: calc(100% + var(--k) * 1); width: calc(var(--k) * 2.6); height: calc(var(--k) * 2.2); }
+.ab-left .al-think i:nth-of-type(2) { left: calc(var(--k) * 4.4); top: calc(100% + var(--k) * 4); width: calc(var(--k) * 1.9); height: calc(var(--k) * 1.6); }
+.ab-left .al-think i:nth-of-type(3) { left: calc(var(--k) * 6); top: calc(100% + var(--k) * 6.6); width: calc(var(--k) * 1.3); height: calc(var(--k) * 1.2); }
+/* ผู้ใช้ 5 ธ.ค. 2026: เอาขอบตัดคืนมาแบบบาง (ไม่หนา) — วงขอบ 1px บนแสงในเนื้อเดิม */
+.al-cols li { box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .14)) #E3A6EF, inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255,255,255,.9), inset 0 calc(var(--u) * -.4) calc(var(--u) * .8) rgba(220,140,220,.16), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(200,110,200,.2); }
+.al-cols li.full { box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .14)) #7FDC98, inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255,255,255,.9), inset 0 calc(var(--u) * -.4) calc(var(--u) * .8) rgba(70,190,110,.16), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(60,170,100,.2); }
+.al-cols .ic { box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .14)) #D493EA, inset 0 calc(var(--u) * .45) calc(var(--u) * .5) rgba(255,255,255,.75), inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(150,60,180,.18); }
+.al-cols li.full .ic { box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .14)) #4CC468, inset 0 calc(var(--u) * .45) calc(var(--u) * .5) rgba(255,255,255,.75), inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(30,130,60,.2); }
+.al-cols .bx i { box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .035)) #6FD3EE, inset 0 calc(var(--cb) * -.12) calc(var(--cb) * .16) rgba(60,170,210,.16), inset 0 calc(var(--cb) * .1) calc(var(--cb) * .1) #FFFFFF, 0 calc(var(--cb) * .08) calc(var(--cb) * .2) rgba(60,170,210,.2); }
+.al-cols .bx i.on { box-shadow: inset 0 0 0 max(1px, calc(var(--cb) * .035)) #24A6CE, inset 0 calc(var(--cb) * -.14) calc(var(--cb) * .18) rgba(0,90,150,.25), 0 calc(var(--cb) * .1) calc(var(--cb) * .26) rgba(30,150,200,.35); }
+.ab-hd { box-shadow: inset 0 0 0 max(1px, calc(var(--k) * .14)) #E3A6EF, inset 0 calc(var(--k) * .3) calc(var(--k) * .4) #FFFFFF, inset 0 calc(var(--k) * -.3) calc(var(--k) * .6) rgba(220,150,230,.2), 0 calc(var(--k) * .3) calc(var(--k) * 1) rgba(200,110,200,.2); }
+.ab-labels { box-shadow: inset 0 0 0 max(1px, calc(var(--k) * .14)) #E3A6EF, inset 0 calc(var(--k) * .35) calc(var(--k) * .4) rgba(255,255,255,.85), inset 0 calc(var(--k) * -.3) calc(var(--k) * .6) rgba(220,170,40,.2), 0 calc(var(--k) * .3) calc(var(--k) * 1) rgba(200,170,60,.22); }
+/* แก้ชื่อในการ์ดใหญ่ (ผู้ใช้ 5 ธ.ค.) — ช่องพิมพ์แทนที่ชื่อในป้าย · กฎตั้งชื่อขึ้นเหนือป้าย (ป้ายอยู่ขอบล่างการ์ด) */
+/* ผู้ใช้ 5 ธ.ค. 2026: พื้นแท่งงานเป็นสีขาว (สีชมพู/เขียวเหลือที่บล็อกไอคอนล่าง) · แตะได้ */
+.al-cols li { background: linear-gradient(180deg, #FFFFFF, #FFFDFF 70%, #FBF4FC); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.al-cols li.full { background: linear-gradient(180deg, #FFFFFF, #FDFFFD 70%, #F2FBF4); }
+.al-cols li:active { filter: brightness(.93); }
+.al-cols li:focus-visible { outline: 2px solid #C77BE0; outline-offset: 2px; }
+/* ป๊อปอัปเล็กเหนือแท่ง (ปิดเองใน ~3 วิ / แตะที่อื่น) */
+.al-tip {
+  position: fixed; z-index: 30; left: 0; top: 0; max-width: 220px;
+  padding: 8px 12px 9px; border-radius: 14px;
+  background: #FFFFFF; color: #7A3E86; font-family: "Mali", sans-serif;
+  box-shadow: inset 0 0 0 1px #EBC2F2, 0 6px 18px rgba(120,50,140,.25);
+  opacity: 0; transform: translateY(4px) scale(.96); pointer-events: none;
+  transition: opacity .15s ease, transform .18s cubic-bezier(.2,1.3,.4,1);
+  text-wrap: balance;
+}
+.al-tip.on { opacity: 1; transform: none; }
+.al-tip::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 7px); bottom: -6px; width: 14px; height: 14px; background: #FFFFFF; transform: rotate(45deg); box-shadow: 1px 1px 0 #EBC2F2; border-radius: 0 0 3px 0; }
+.al-tip.below::after { bottom: auto; top: -6px; box-shadow: -1px -1px 0 #EBC2F2; border-radius: 3px 0 0 0; }
+.al-tip b { display: block; font-size: 14px; font-weight: 800; color: #C03A8E; }
+.al-tip p { margin: 2px 0 0; font-size: 12.5px; font-weight: 700; line-height: 1.4; }
+.al-tip small { display: block; font-size: 11px; font-weight: 700; color: #A98AB4; }
+.al-tip small:empty { display: none; }
+.al-tip em { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #FFEAF4; color: #C03A8E; font-size: 11.5px; font-weight: 800; font-style: normal; }
+.al-tip em.ok { background: #DFF8E8; color: #23946A; }
+.al-tip { max-width: 250px; padding: 10px 14px 11px; }
+.al-tip b { font-size: 16px; }
+.al-tip p { font-size: 14px; }
+.al-tip p span, .al-tip small span { white-space: nowrap; }
+.al-tip small { font-size: 12.5px; }
+.al-tip em { font-size: 13px; padding: 2px 10px; }
+/* การ์ดใหญ่ทั้งหน้า ตัวอักษรเล็กลงอีก (ผู้ใช้ 5 ธ.ค. 2026) */
+.ab-hd b, .ab-cnt { font-size: max(11px, calc(var(--k) * 2)); }
+.ab-labels span { font-size: max(9px, calc(var(--k) * 1.6)); }
+/* สระบน/วรรณยุกต์ห้ามชนขอบกรอบ (ผู้ใช้ 5 ธ.ค.) — บรรทัดสูงพอให้ไม้โท/สระอิ/สระอำ ฟอนต์ Mali อยู่ในกรอบ */
+.ab-hd { padding-top: calc(var(--k) * .7); padding-bottom: calc(var(--k) * .5); }
+.ab-hd b, .ab-cnt, .ab-labels span { line-height: 1.75; }
+/* ปุ่ม ! หน้า "ความผูกพัน" (ผู้ใช้ 5 ธ.ค. 2026) — เม็ดวุ้นม่วงใสกลมเล็ก แตะแล้วป๊อปอัปบอกเป็นนัย · กดแค่สว่างลด */
+.al-info {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: max(18px, calc(var(--u) * 2.6)); height: max(18px, calc(var(--u) * 2.6));
+  margin-right: calc(var(--u) * -.4); padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  font: 900 max(11px, calc(var(--u) * 1.7))/1 "Mali", sans-serif; color: #FFFFFF;
+  text-shadow: 0 1px 1px rgba(110,40,150,.45);
+  background:
+    radial-gradient(90% 60% at 50% 115%, rgba(255,198,246,.9) 0%, rgba(255,198,246,0) 72%),
+    linear-gradient(180deg, rgba(214,160,250,.92) 0%, rgba(186,120,240,.92) 55%, rgba(160,92,226,.95) 100%);
+  box-shadow:
+    0 max(1px, calc(var(--u) * .25)) max(3px, calc(var(--u) * .6)) rgba(150,80,220,.35),
+    inset 0 -2px 3px -1px rgba(255,200,246,.75),
+    inset 0 1px 1px rgba(255,255,255,.7),
+    inset 0 0 0 1px rgba(255,255,255,.4);
+  -webkit-tap-highlight-color: transparent;
+}
+.al-info::before { content: ""; position: absolute; left: 22%; right: 22%; top: 9%; height: 32%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,0)); pointer-events: none; }
+.al-info:active { filter: brightness(.93); }
+.al-info:focus-visible { outline: 2px solid #C77BE0; outline-offset: 2px; }
+.ab-foot .al-info { width: max(18px, calc(var(--k) * 2.6)); height: max(18px, calc(var(--k) * 2.6)); font-size: max(11px, calc(var(--k) * 1.6)); margin-right: calc(var(--k) * -.3); }
+/* การ์ดใหญ่: กรอบหัว (ชมพูอ่อน) + แถบชื่องาน (เหลือง) = วุ้นใสนุ่มแบบปุ่มหน้าแรก (ผู้ใช้ 5 ธ.ค. 2026)
+   เนื้อโปร่งไล่สี + แสงเรืองจากก้น + ขอบใสบาง + แคปซูลแสงด้านบนมีจุดลูกอมสองเม็ดทางซ้าย + เงาฟุ้ง */
+.ab-hd, .ab-labels { position: relative; isolation: isolate; }
+.ab-hd {
+  background:
+    radial-gradient(70% 140% at 50% 150%, rgba(255,178,224,.75) 0%, rgba(255,178,224,0) 70%),
+    linear-gradient(180deg, rgba(255,238,249,.96) 0%, rgba(255,218,242,.94) 55%, rgba(255,200,234,.96) 100%);
+  box-shadow:
+    0 calc(var(--k) * .45) calc(var(--k) * 1.3) calc(var(--k) * -.2) rgba(225,110,190,.32),
+    inset 0 calc(var(--k) * -.7) calc(var(--k) * 1) calc(var(--k) * -.2) rgba(255,160,215,.55),
+    inset 0 calc(var(--k) * .25) calc(var(--k) * .15) rgba(255,255,255,.9),
+    inset 0 0 0 max(1px, calc(var(--k) * .14)) rgba(236,150,210,.75);
+}
+.ab-labels {
+  background:
+    radial-gradient(70% 140% at 50% 150%, rgba(255,206,120,.7) 0%, rgba(255,206,120,0) 70%),
+    linear-gradient(180deg, rgba(255,252,220,.96) 0%, rgba(255,242,158,.94) 55%, rgba(255,228,112,.96) 100%);
+  box-shadow:
+    0 calc(var(--k) * .45) calc(var(--k) * 1.3) calc(var(--k) * -.2) rgba(215,165,50,.32),
+    inset 0 calc(var(--k) * -.7) calc(var(--k) * 1) calc(var(--k) * -.2) rgba(255,190,90,.55),
+    inset 0 calc(var(--k) * .25) calc(var(--k) * .15) rgba(255,255,255,.9),
+    inset 0 0 0 max(1px, calc(var(--k) * .14)) rgba(236,150,210,.75);
+}
+.ab-hd::before, .ab-labels::before {
+  content: ""; position: absolute; z-index: -1; left: calc(var(--k) * 1.6); right: calc(var(--k) * 1.6); top: 9%; height: 40%;
+  border-radius: 999px; pointer-events: none;
+  background:
+    radial-gradient(circle calc(var(--k) * .5) at calc(var(--k) * 1.5) 58%, rgba(255,255,255,.95) 92%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle calc(var(--k) * .3) at calc(var(--k) * 2.6) 34%, rgba(255,255,255,.85) 90%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.2) 70%, rgba(255,255,255,0) 100%);
+}
+.ab-labels { padding-top: calc(var(--k) * .55); padding-bottom: calc(var(--k) * .35); }
+.ab-foot .al-aff b, .ab-grow { font-size: max(9.5px, calc(var(--k) * 1.7)); }
+.ab-foot .hearts i { width: calc(var(--k) * 2.7); height: calc(var(--k) * 2.7); }
+.ab-left .al-think .al-mood { font-size: max(9.5px, calc(var(--k) * 1.7)); }
+.ab-left .al-sex { font-size: max(9.5px, calc(var(--k) * 1.75)); }
+/* ป้ายพันธุ์ชิดป้ายชื่อขึ้น (ผู้ใช้ 5 ธ.ค.) — ป้ายชื่อสูง 4.8k จากขอบล่าง 1k → เว้นห่างแค่ ~.7k */
+.ab-left .al-sex { bottom: calc(var(--k) * 6.5); }
+/* การ์ดใหญ่แคบลง (ผู้ใช้ 5 ธ.ค. · ทุกขนาดจอ) 100k → 86k · ฝั่งน้องแคบลงนิด · แท่งงานชิดกันขึ้น */
+.al-big { width: calc(var(--k) * 86); grid-template-columns: calc(var(--k) * 27) 1fr; }
+.ab-cols { margin: 0 calc(var(--k) * 1.8); gap: calc(var(--k) * 2.4); }
+.ab-labels { gap: calc(var(--k) * 2.4); padding-left: calc(var(--k) * 1.8); padding-right: calc(var(--k) * 1.8); }
+/* มือถือแนวนอน (ผู้ใช้ 5 ธ.ค. 2026 ลองบน iPhone): จุดฟองความคิดไล่ลงขวาเข้าหาน้อง · คำ "ความผูกพัน" กลับมาโชว์ (มีปุ่ม ! แล้วต้องมีชื่อด้วย) */
+@media (max-height: 460px) {
+  .al-think i:nth-of-type(1) { left: auto; right: calc(var(--u) * 3.4); top: calc(100% + var(--u) * .8); }
+  .al-think i:nth-of-type(2) { left: auto; right: calc(var(--u) * 1.4); top: calc(100% + var(--u) * 3.2); }
+  .al-think i:nth-of-type(3) { left: auto; right: calc(var(--u) * -.4); top: calc(100% + var(--u) * 5.2); }
+  .al-aff b { display: inline; }
+  /* ผู้ใช้ 5 ธ.ค.: ช่องติ๊กฟ้า + บล็อกม่วงใหญ่/สูงขึ้น กินที่ว่างบนแท่ง (เดิมโล่งด้านบน) */
+  .al-cols { --cb: calc(var(--u) * 4.9); }
+  .al-cols .ic { height: calc(var(--cb) * 1.55); border-radius: calc(var(--cb) * .34); }
+  .al-cols .bx { gap: calc(var(--cb) * .32); justify-content: center; }
+  /* การ์ดใหญ่ใช้ขนาดเดิม (กฎข้างบนสำหรับหน้าสมุดเท่านั้น) */
+  .al-cols.ab-cols { --cb: calc(var(--k) * 4.2); }
+  .al-cols.ab-cols .ic { height: calc(var(--cb) * 1.35); border-radius: calc(var(--u) * 1.4); }
+  .al-cols.ab-cols .bx { gap: calc(var(--cb) * .4); justify-content: flex-start; }
+}
+.ab-name .ab-name-txt { font-size: max(12px, calc(var(--k) * 2.5)); }
+.ab-name { height: calc(var(--k) * 4.8); min-width: calc(var(--k) * 14); }
+.ab-pen { width: calc(var(--k) * 5.2); height: calc(var(--k) * 5.2); }
+/* ชื่อในป้ายอยู่กึ่งกลาง (ผู้ใช้ 5 ธ.ค.) — เว้นซ้าย-ขวาเท่ากัน ปากกาเกยขอบขวาเหมือนเดิม */
+.ab-name { padding: 0 calc(var(--k) * 3.6); }
+/* เวลารอ (คูลดาวน์) บนบล็อกไอคอน — ผู้ใช้ 5 ธ.ค. 2026 ส่งแบบ: วุ้นม่วงโปร่งท่วมจากล่าง (ลดลงตามเวลาที่ผ่าน) + เวลาตัวขาวกลางบล็อก */
+.al-cols .ic { overflow: hidden; }
+.al-cols li.cool .ic svg { opacity: .85; }
+.al-cols .cd { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.al-cols .cd i {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, rgba(196,120,230,.5), rgba(160,80,210,.62));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+  transition: height .9s linear;
+}
+.al-cols .cd b {
+  position: relative; display: grid; place-items: center; height: 100%;
+  font: 800 max(9px, calc(var(--cb) * .4))/1 "Mali", sans-serif; color: #FFFFFF; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(110,30,140,.55), 0 0 6px rgba(150,60,190,.45);
+}
+.al-cols .cd b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.al-cols .cd b small { font-size: .72em; font-weight: 800; }
+/* บล็อกไอคอนม่วง/เขียว = วุ้นใสนุ่มแบบปุ่มหน้าแรก (#startPanel .lobby-btn.jelly) — ผู้ใช้ 5 ธ.ค. 2026
+   เนื้อโปร่ง + แสงชมพู/เหลืองเรืองจากก้น + ขอบขาวใส + แคปซูลแสงด้านบนมีจุดลูกอม 2 เม็ด + เงาฟุ้ง */
+.al-cols .ic {
+  isolation: isolate;
+  background:
+    radial-gradient(92% 62% at 50% 116%, rgba(255,198,246,.9) 0%, rgba(255,198,246,0) 72%),
+    radial-gradient(60% 45% at 24% 12%, rgba(255,255,255,.3) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(228,184,253,.8) 0%, rgba(204,146,247,.78) 50%, rgba(180,114,238,.86) 100%);
+  box-shadow:
+    0 calc(var(--u) * .45) calc(var(--u) * 1) calc(var(--u) * -.2) rgba(150,80,220,.38),
+    inset 0 calc(var(--u) * -.9) calc(var(--u) * 1.2) calc(var(--u) * -.3) rgba(255,200,246,.75),
+    inset 0 0 calc(var(--u) * .8) rgba(140,70,210,.28),
+    inset 0 calc(var(--u) * .2) calc(var(--u) * .1) rgba(255,255,255,.7),
+    inset 0 0 0 max(1px, calc(var(--u) * .14)) rgba(255,255,255,.45);
+}
+.al-cols li.full .ic {
+  background:
+    radial-gradient(92% 62% at 50% 116%, rgba(224,255,170,.9) 0%, rgba(224,255,170,0) 72%),
+    radial-gradient(60% 45% at 24% 12%, rgba(255,255,255,.3) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(168,250,176,.82) 0%, rgba(112,232,132,.8) 50%, rgba(66,204,104,.88) 100%);
+  box-shadow:
+    0 calc(var(--u) * .45) calc(var(--u) * 1) calc(var(--u) * -.2) rgba(40,170,90,.36),
+    inset 0 calc(var(--u) * -.9) calc(var(--u) * 1.2) calc(var(--u) * -.3) rgba(232,255,180,.75),
+    inset 0 0 calc(var(--u) * .8) rgba(30,140,70,.26),
+    inset 0 calc(var(--u) * .2) calc(var(--u) * .1) rgba(255,255,255,.7),
+    inset 0 0 0 max(1px, calc(var(--u) * .14)) rgba(255,255,255,.45);
+}
+.al-cols .ic::before {
+  content: ""; position: absolute; left: 11%; right: 11%; top: 6%; height: 34%; z-index: 0;
+  border-radius: 999px; pointer-events: none;
+  background:
+    radial-gradient(circle at 13% 46%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,0) 8.5%),
+    radial-gradient(circle at 24% 28%, rgba(255,255,255,.85) 0 4%, rgba(255,255,255,0) 5.5%),
+    linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.16) 70%, rgba(255,255,255,0) 100%);
+}
+.al-cols .ic svg { position: relative; z-index: 1; }
+.al-cols .cd { z-index: 2; }
+/* เวลารอตัวเล็กลง ห่างขอบบล็อก (ผู้ใช้ 5 ธ.ค.) — เลขบรรทัดบน หน่วยบรรทัดล่าง · บรรทัดสูงพอให้สระ ี ไม่ชน */
+.al-cols .cd b { box-sizing: border-box; padding: calc(var(--cb) * .1) calc(var(--cb) * .14); gap: 0; font-size: max(8.5px, calc(var(--cb) * .3)); line-height: 1.15; }
+.al-cols .cd b small { font-size: .78em; line-height: 1.3; }
+/* เวลารอบรรทัดเดียว (ผู้ใช้ 5 ธ.ค.) — "21 นาที" / "1:33 ชม." ตัวเลข + หน่วยติดกัน */
+.al-cols .cd b { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: .22em; padding: 0 calc(var(--cb) * .1); font-size: max(8px, calc(var(--cb) * .27)); line-height: 1.4; }
+.al-cols .cd b small { font-size: .85em; line-height: 1.4; }
+/* ขนาดตัวเลขตามความกว้างบล็อก — บรรทัดเดียวพอดีทั้งการ์ดใหญ่และสมุดบนมือถือ เว้นขอบเสมอ */
+.al-cols .ic { container-type: inline-size; }
+.al-cols .cd b { font-size: clamp(7px, 21cqw, 18px); }
+.ab-name .al-name-in { width: calc(var(--k) * 15); height: calc(var(--k) * 4.2); font-size: max(13px, calc(var(--k) * 2.6)); }
+.ab-name .al-name-rule { top: auto; bottom: calc(100% + var(--k) * .8); max-width: calc(var(--k) * 56); font-size: max(10px, calc(var(--k) * 1.7)); }
 .al-aff b { font: 700 max(10px, calc(var(--u) * 2.1))/1.2 "Mali", sans-serif; color: #8A3A86; white-space: nowrap; }
 .al-pot.td-pot { margin: 0; flex-direction: row; justify-content: flex-end; }
 .al-pot .td-btn { min-width: 0; white-space: nowrap; padding: calc(var(--u) * .7) calc(var(--u) * 1.6); font-size: max(10px, calc(var(--u) * 1.9)); gap: calc(var(--u) * .5); border-width: 1px; }
@@ -2565,26 +2906,6 @@ body[data-w="home"] #btnEye { display: block; }
 .al-pot .td-pot-note svg { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
 .al-grown { margin: 0; font: 700 max(11px, calc(var(--u) * 2.5))/1.5 "Mali", sans-serif; color: #8A3A86; }
 .al-grown small { font-size: .82em; color: #B289B0; }
-
-/* หลอด EXP ตั้งขวา */
-.al-exp { position: absolute; left: calc(var(--u) * 67.6); top: calc(var(--u) * 52.6); width: calc(var(--u) * 9); height: calc(var(--u) * 36); display: flex; flex-direction: column; align-items: center; }
-.al-exp-num { font: 800 max(10px, calc(var(--u) * 2.2))/1.2 "Mali", sans-serif; color: #8E1FA6; white-space: nowrap; }
-.al-exp-tube {
-  position: relative; margin-top: calc(var(--u) * .8);
-  width: calc(var(--u) * 5.2); flex: 1;
-  border-radius: 999px; background: #F5DDFF;
-  box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * .3)) #C27BDB;
-  overflow: hidden;
-}
-.al-exp-fill {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #FFD36A, #FF9C9C 75%, #FF8FB4);
-  box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * .3)) #C27BDB;
-  transition: height .5s ease;
-}
-.al-exp-face { width: calc(var(--u) * 8); height: calc(var(--u) * 6.4); margin-top: calc(var(--u) * -3.6); position: relative; z-index: 1; }
-.al-exp-lv { font: 800 max(10px, calc(var(--u) * 2.2))/1.2 "Mali", sans-serif; color: #8E1FA6; }
 
 /* ── การ์ดรวม ── */
 .al-grid {
@@ -2635,20 +2956,82 @@ body[data-w="home"] #btnEye { display: block; }
 .cr-tile.best { background: #FFF6DE; box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * .35)) #FFC93C; }
 .cr-tile.fav { background: linear-gradient(180deg, #FFEAF4, #FFD6EA); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .25)) #FFB6D6; }
 .cr-note { margin: calc(var(--u) * 2.2) 0 0; font: 600 max(10px, calc(var(--u) * 1.9))/1.5 "Mali", sans-serif; color: #A98AA8; text-align: center; }
+/* หน้าจดการเลี้ยง ปรับใหม่ (ผู้ใช้ 5 ธ.ค. 2026): ดูง่าย สวย ตัวหนังสือไม่ชิดกัน
+   สรุปบน 3 ช่อง = วุ้นพาสเทล (เหลือง/ชมพู/มิ้นต์) · ช่องวิธีเลี้ยง = ไอคอนในวงวุ้นม่วง + ชื่อ + "N ครั้ง" บรรทัดเดียว
+   บ่อยสุด = ขอบทอง · น้องชอบที่สุด = วุ้นชมพู · บรรทัดสูงพอให้สระบน/ล่างไม่ชนกัน */
+.cr-top { gap: calc(var(--u) * 1.8); margin-bottom: calc(var(--u) * 2.4); }
+.cr-chip {
+  gap: calc(var(--u) * .5); padding: calc(var(--u) * 1.3) calc(var(--u) * 1) calc(var(--u) * 1.5);
+  border-radius: calc(var(--u) * 2.4);
+  background: linear-gradient(180deg, #FFFCEB, #FFF1C2);
+  box-shadow: inset 0 calc(var(--u) * .3) calc(var(--u) * .3) rgba(255,255,255,.95), inset 0 calc(var(--u) * -.5) calc(var(--u) * .9) rgba(240,190,70,.22), inset 0 0 0 1px rgba(240,200,110,.55), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(220,170,60,.18);
+}
+.cr-chip:nth-child(2) { background: linear-gradient(180deg, #FFF3F9, #FFDCEC); box-shadow: inset 0 calc(var(--u) * .3) calc(var(--u) * .3) rgba(255,255,255,.95), inset 0 calc(var(--u) * -.5) calc(var(--u) * .9) rgba(240,120,180,.2), inset 0 0 0 1px rgba(245,170,205,.6), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(230,110,170,.16); }
+.cr-chip:nth-child(3) { background: linear-gradient(180deg, #F1FFF8, #D6F7E8); box-shadow: inset 0 calc(var(--u) * .3) calc(var(--u) * .3) rgba(255,255,255,.95), inset 0 calc(var(--u) * -.5) calc(var(--u) * .9) rgba(60,180,130,.18), inset 0 0 0 1px rgba(140,215,180,.6), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(60,170,120,.16); }
+.cr-chip b { font: 700 max(10px, calc(var(--u) * 1.9))/1.6 "Mali", sans-serif; color: #A0752A; }
+.cr-chip:nth-child(2) b { color: #C04A8A; }
+.cr-chip:nth-child(3) b { color: #2E8E66; }
+.cr-chip > span { font: 800 max(12px, calc(var(--u) * 2.8))/1.5 "Mali", sans-serif; color: #7E2477; }
+.cr-chip .hearts { padding: calc(var(--u) * .25) 0; }
+.cr-chip .hearts i { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
+.cr-grid { gap: calc(var(--u) * 1.6); }
+.cr-tile {
+  gap: calc(var(--u) * .5); padding: calc(var(--u) * 1.4) calc(var(--u) * .6) calc(var(--u) * 1.3);
+  border-radius: calc(var(--u) * 2.4); background: linear-gradient(180deg, #FFFFFF, #FFF9FD);
+  box-shadow: inset 0 0 0 1px #F0D6EE, inset 0 calc(var(--u) * -.5) calc(var(--u) * .9) rgba(220,150,220,.12), 0 calc(var(--u) * .4) calc(var(--u) * 1.1) rgba(190,120,200,.16);
+}
+.cr-tile .ic {
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); border-radius: 50%;
+  background: radial-gradient(90% 60% at 50% 115%, rgba(255,210,246,.9) 0%, rgba(255,210,246,0) 72%), linear-gradient(180deg, #F8EAFF, #EBD3FB 60%, #DFC0F7);
+  box-shadow: inset 0 calc(var(--u) * -.4) calc(var(--u) * .6) rgba(190,120,230,.25), inset 0 calc(var(--u) * .2) calc(var(--u) * .2) #FFFFFF, 0 calc(var(--u) * .3) calc(var(--u) * .7) rgba(170,100,210,.22);
+}
+.cr-tile .ic::before { content: ""; position: absolute; z-index: -1; left: 22%; right: 22%; top: 8%; height: 30%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,0)); }
+.cr-tile .ic svg { width: 66%; height: 66%; }
+.cr-tile b { font: 700 max(9.5px, calc(var(--u) * 1.85))/1.6 "Mali", sans-serif; color: #8A3A86; }
+.cr-tile .n { display: inline-flex; align-items: baseline; gap: calc(var(--u) * .5); }
+.cr-tile em { font: 800 max(14px, calc(var(--u) * 3.2))/1.3 "Mali", sans-serif; font-style: normal; color: #7E2477; }
+.cr-tile small { font: 700 max(9px, calc(var(--u) * 1.6))/1.3 "Mali", sans-serif; color: #B289B0; }
+.cr-tile.best { background: linear-gradient(180deg, #FFFCEB, #FFF1C8); box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * .3)) #FFC93C, 0 calc(var(--u) * .4) calc(var(--u) * 1.2) rgba(240,180,40,.28); }
+.cr-tile.fav { justify-content: center; gap: calc(var(--u) * .6); background: linear-gradient(180deg, #FFF0F7, #FFD3E8); box-shadow: inset 0 0 0 1px #FFB6D6, inset 0 calc(var(--u) * .3) calc(var(--u) * .3) rgba(255,255,255,.9), 0 calc(var(--u) * .4) calc(var(--u) * 1.2) rgba(230,100,160,.22); }
+.cr-tile.fav b { color: #C03A8E; }
+.cr-tile.fav .ic { background: radial-gradient(90% 60% at 50% 115%, rgba(255,190,220,.9) 0%, rgba(255,190,220,0) 72%), linear-gradient(180deg, #FFFFFF, #FFE6F2); }
+.cr-tile em.w { font-size: max(11px, calc(var(--u) * 2.3)); line-height: 1.5; color: #C03A8E; }
+.cr-note { display: flex; flex-direction: column; gap: calc(var(--u) * .3); margin-top: calc(var(--u) * 2.4); font-size: max(10px, calc(var(--u) * 1.75)); line-height: 1.6; }
+.cr-note span { white-space: normal; }
+.cr-note i { font-style: normal; white-space: nowrap; }   /* ตัดบรรทัดได้แค่ระหว่างท่อน ไม่ตัดกลางคำ */
+/* ไม่มีวงกลมครอบไอคอน (ผู้ใช้ 5 ธ.ค.) — ไอคอนลอยเปล่า ขนาดใหญ่ขึ้นแทน */
+.cr-tile .ic, .cr-tile.fav .ic { background: none; box-shadow: none; width: calc(var(--u) * 5.6); height: calc(var(--u) * 5.6); }
+.cr-tile .ic::before { content: none; }
+.cr-tile .ic svg { width: 100%; height: 100%; filter: drop-shadow(0 calc(var(--u) * .25) calc(var(--u) * .3) rgba(150,80,170,.22)); }
+/* 6 วิธีเลี้ยง + น้องชอบที่สุดกว้าง 2 ช่อง (แถวล่าง: อาบน้ำ · นอน · [น้องชอบที่สุด]) */
+.cr-tile.fav { grid-column: span 2; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: calc(var(--u) * 1.6); row-gap: 0; align-content: center; justify-content: center; }
+.cr-tile.fav .ic { grid-column: 1; grid-row: 1 / 3; }
+.cr-tile.fav b { grid-column: 2; grid-row: 1; align-self: end; }
+.cr-tile.fav em.w { grid-column: 2; grid-row: 2; align-self: start; font-size: max(13px, calc(var(--u) * 2.9)); }
 
 /* ── หน้าชมพู: เรื่องราว ── */
+/* เรื่องราวเรื่องเดียว (ผู้ใช้ 4 ธ.ค. 2026 · แบบเดียวกับหน้า "เรื่องราวที่ใช้ร่วมกับน้อง" ในคลังน้อง) */
 .al-story { position: absolute; left: calc(var(--u) * 8.4); right: calc(var(--u) * 6); top: calc(var(--u) * 20.6); bottom: calc(var(--u) * 2); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #FFB6D6 transparent; }
-.st-meta { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); margin-bottom: calc(var(--u) * 2); }
-.st-meta span { padding: calc(var(--u) * .5) calc(var(--u) * 1.6); border-radius: 999px; background: #FFEAF3; color: #B03E80; font: 700 max(10px, calc(var(--u) * 2.1))/1.3 "Mali", sans-serif; }
-.st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); }
-.st-list li { display: flex; gap: calc(var(--u) * 1.6); align-items: flex-start; padding: calc(var(--u) * 1.6) calc(var(--u) * 2); border-radius: calc(var(--u) * 2); background: #FFF7FB; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .2)) #FFD6E8; }
-.st-list .n { flex: 0 0 auto; display: grid; place-items: center; width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); border-radius: 50%; background: linear-gradient(180deg, #FFB4D4, #FF86B8); color: #FFFFFF; font: 800 max(11px, calc(var(--u) * 2.4))/1 "Mali", sans-serif; font-style: normal; }
-.st-list b { font: 800 max(11px, calc(var(--u) * 2.3))/1.3 "Mali", sans-serif; color: #7E2477; }
-.st-list p { margin: calc(var(--u) * .3) 0 0; font: 600 max(10px, calc(var(--u) * 2.1))/1.55 "Mali", sans-serif; color: #7A5478; }
-.st-list li.lock { background: #F8F5FB; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .2)) #E6DDF0; }
-.st-list li.lock .n { background: #EFE9F6; }
-.st-list li.lock .n svg { width: 70%; height: 70%; }
-.st-list li.lock b, .st-list li.lock p { color: #A99BB8; }
+.st-pic {
+  position: relative; overflow: hidden;
+  width: min(100%, calc(var(--u) * 52)); aspect-ratio: 644 / 323;
+  margin: calc(var(--u) * 1) auto calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 3);
+  background: radial-gradient(ellipse at 50% 80%, #FFE3EE 0 30%, transparent 62%), linear-gradient(180deg, #FBE6FF, #F0C2FB);
+  box-shadow: 0 0 0 max(2px, calc(var(--u) * .6)) #FFFFFF, 0 calc(var(--u) * .8) calc(var(--u) * 1.8) rgba(120,60,140,.22);
+}
+.st-pic img, .st-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.st-pic img { object-fit: cover; object-position: 50% 42%; }
+.st-pic canvas { top: 8%; height: 92%; }   /* น้องนั่งชิดล่างกรอบ */
+.st-pic [hidden] { display: none; }
+.al-story p { margin: 0; color: #9030B8; font-family: "Mali", sans-serif; font-weight: 700; }
+.st-date { margin: 0 0 calc(var(--u) * 1.6) calc(var(--u) * 1.6) !important; font-size: max(11px, calc(var(--u) * 2.4)); line-height: 1.5; }
+.st-text { font-size: max(11px, calc(var(--u) * 2.5)); line-height: 1.85; text-indent: 4em; }
+.st-text .ct-name { color: #FF6FB5; }
+.st-text .ct-boss { color: #4A1A5E; }
+.st-text :is(.ct-name, .ct-boss) { white-space: nowrap; }   /* ชื่อน้อง/บอสไม่ตัดกลางคำ */
+.st-days { margin-top: calc(var(--u) * 3) !important; font-size: max(11px, calc(var(--u) * 2.4)); line-height: 1.5; text-align: right; }
 
 /* ── ยังไม่มีน้อง ── */
 .al-empty { position: absolute; inset: calc(var(--u) * 18) calc(var(--u) * 8) calc(var(--u) * 8); flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); text-align: center; }
@@ -3017,6 +3400,8 @@ body[data-w="home"] #btnEye { display: block; }
 .rb-detail .nm { margin-top: clamp(4px, 1dvh, 10px); font: 800 clamp(14px, 2.9dvh, 20px)/1.25 "Mali", sans-serif; color: #7E2477; }
 .rb-detail .ht { font: 600 clamp(11px, 2.1dvh, 14px)/1.35 "Mali", sans-serif; color: #A0457E; }
 .rb-detail .ds { font: 600 clamp(10px, 1.8dvh, 12px)/1.35 "Mali", sans-serif; color: #B887A8; }
+/* ป้าย ×N สีเหลือง: ตัวเลขม่วงเข้มแทนขาว อ่านง่ายบนเหลือง (ผู้ใช้ 5 ธ.ค. 2026 · ทุกขนาดจอ) */
+.rb-pic .q { color: #6A1F7A; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
 .rb-go {
   margin-top: auto; width: 86%; padding: clamp(8px, 1.8dvh, 14px) 12px;
   border: 1.5px solid #5FCDE6; border-radius: 999px; cursor: pointer;
@@ -3055,6 +3440,9 @@ body[data-w="home"] #btnEye { display: block; }
   .rb-shop i { width: 26px; height: 26px; }
   .roombag .rb-page { gap: 6px; padding: 10px 14px 4px; }
   .sheet.bag.roombag::before { border-width: 10px; border-radius: 22px 22px 0 0; width: 40%; }
+  /* ผู้ใช้ 5 ธ.ค. 2026: กระเป๋าแคบลง บีบให้ของเรียงได้ 5 วงต่อแถวพอ */
+  .sheet.bag.roombag { width: min(660px, calc(100vw - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 8px) - 24px)); }
+  .rb-grid { grid-template-columns: repeat(5, var(--rbc)); justify-content: space-between; }
 }
 
 /* ── การ์ด "วันนี้ของน้อง" (today-card.js · ผู้ใช้ตกลง 3 ธ.ค. 2026) ──
@@ -3105,7 +3493,7 @@ body.photo .td-peek { display: none; }
 
 .td-today { display: flex; align-items: flex-start; gap: 8px; }
 .td-today h4 { margin: 6px 0 0; font-size: 13px; font-weight: 800; white-space: nowrap; }
-.td-today ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }   /* 7 ช่องแถวเดียวเสมอ (การ์ดไม่สูงเกินบนมือถือแนวนอน) */
+.td-today ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }   /* 6 ช่อง (8 ภารกิจ · 4 ธ.ค.) แถวเดียวเสมอ (การ์ดไม่สูงเกินบนมือถือแนวนอน) */
 .td-today li { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 5px; border-radius: 12px; background: #FFF6FB; box-shadow: inset 0 0 0 1.5px #FFE0EF; }
 .td-today li.full { background: #E9FBF4; box-shadow: inset 0 0 0 1.5px #B4EED8; }
 .td-today li.bonus { background: #FFFBEA; box-shadow: none; outline: 1.5px dashed #F2CB5A; outline-offset: -1.5px; }
@@ -3144,6 +3532,75 @@ body.photo .td-peek { display: none; }
   .td-today li b { font-size: 10px; }
   .td-left { font-size: 11.5px; padding: 4px 8px; }
 }
+/* ══ การ์ดแตะน้อง แบบใหม่ (ผู้ใช้ 5 ธ.ค. 2026) — หน้าตาเดียวกับสมุดลูกแมว · ดูง่าย ══
+   บน: หน้า + ชื่อ ♀ สายพันธุ์ + ความพอใจ | ขวา: เหลือ N วันจะโต + ความผูกพัน ♡ · หัววุ้นชมพู "วันนี้เหลือทำอะไรบ้าง? x/8" · บล็อกวุ้น 6 ช่อง */
+.td-card { gap: 8px; border: 0; background: linear-gradient(180deg, #FFFFFF 0%, #FFF5FB 100%); box-shadow: inset 0 0 0 1.5px #F6C8E4, inset 0 2px 0 #FFFFFF, 0 10px 26px rgba(90,30,110,.28); }
+.td-top { align-items: center; gap: 10px; }
+.td-face { width: 54px; height: 54px; }
+.td-id { gap: 4px; align-items: flex-start; }
+.td-nm { display: flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 100%; }
+.td-name { flex: 0 1 auto; font-size: 17px; line-height: 1.5; color: #7E2477; }
+.td-sex { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; line-height: 1.5; color: #8A5AA8; white-space: nowrap; }
+.td-sex .sx { font-style: normal; font-weight: 800; }
+.td-sex .sx.f { color: #F06BA8; }
+.td-sex .sx.m { color: #4A9BE8; }
+.td-mood { padding: 1px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; line-height: 1.6; background: #FFE9F3; color: #C03A8E; box-shadow: inset 0 1px 1px rgba(255,255,255,.9); }
+.td-mood.great, .td-mood.good { background: #E2F8EE; color: #23946A; }
+.td-mood.ok, .td-mood.new { background: #F1ECFF; color: #6A4BB8; }
+.td-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.td-grow { font-size: 12px; font-weight: 800; line-height: 1.5; color: #B0458C; white-space: nowrap; }
+.td-aff { display: inline-flex; align-items: center; gap: 5px; }
+.td-aff > b { font-size: 11px; font-weight: 700; line-height: 1.5; color: #8A3A86; white-space: nowrap; }
+.td-hearts { display: inline-flex; gap: 1px; }
+.td-hearts i { width: 15px; height: 15px; color: #F4E3EC; }
+.td-hearts i.on { color: #FF6FA4; }
+.td-hearts svg { width: 100%; height: 100%; display: block; }
+/* หัว: วุ้นชมพูอ่อนแบบการ์ดใหญ่ในสมุด */
+.td-hd {
+  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 2px 14px; border-radius: 999px;
+  background: radial-gradient(70% 140% at 50% 150%, rgba(255,178,224,.75) 0%, rgba(255,178,224,0) 70%), linear-gradient(180deg, rgba(255,238,249,.96) 0%, rgba(255,218,242,.94) 55%, rgba(255,200,234,.96) 100%);
+  box-shadow: 0 3px 8px -3px rgba(225,110,190,.35), inset 0 -4px 6px -2px rgba(255,160,215,.5), inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(236,150,210,.75);
+}
+.td-hd::before { content: ""; position: absolute; z-index: -1; left: 10px; right: 10px; top: 10%; height: 40%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0)); pointer-events: none; }
+.td-hd b { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; line-height: 1.75; color: #C03A8E; white-space: nowrap; }
+.td-hd b.ok { color: #1E8A65; }
+.td-hd b svg { width: 16px; height: 16px; }
+.td-cnt { font-size: 13px; font-weight: 800; line-height: 1.75; color: #A6248E; }
+/* บล็อกงาน 6 ช่อง: วุ้นม่วงใส (ยัง) / วุ้นเขียว (ครบ) + ชื่อ + กล่องติ๊กฟ้า */
+.td-tiles { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.td-tiles li { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.td-tiles .ic {
+  position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; height: 34px; border-radius: 11px;
+  background: radial-gradient(92% 62% at 50% 116%, rgba(255,198,246,.9) 0%, rgba(255,198,246,0) 72%), linear-gradient(180deg, rgba(228,184,253,.85) 0%, rgba(204,146,247,.82) 50%, rgba(180,114,238,.9) 100%);
+  box-shadow: 0 3px 6px -3px rgba(150,80,220,.45), inset 0 -4px 6px -2px rgba(255,200,246,.75), inset 0 1px 1px rgba(255,255,255,.7), inset 0 0 0 1px rgba(255,255,255,.45);
+}
+.td-tiles li.full .ic {
+  background: radial-gradient(92% 62% at 50% 116%, rgba(224,255,170,.9) 0%, rgba(224,255,170,0) 72%), linear-gradient(180deg, rgba(168,250,176,.86) 0%, rgba(112,232,132,.84) 50%, rgba(66,204,104,.9) 100%);
+  box-shadow: 0 3px 6px -3px rgba(40,170,90,.45), inset 0 -4px 6px -2px rgba(232,255,180,.75), inset 0 1px 1px rgba(255,255,255,.7), inset 0 0 0 1px rgba(255,255,255,.45);
+}
+.td-tiles .ic::before { content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; top: 7%; height: 34%; border-radius: 999px; background: radial-gradient(circle 2.5px at 7px 55%, rgba(255,255,255,.95) 90%, rgba(255,255,255,0) 100%), linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0)); }
+.td-tiles .ic svg { width: auto; height: 74%; display: block; filter: drop-shadow(0 1px 1px rgba(90,40,110,.22)); }
+.td-tiles b { font-size: 11px; font-weight: 800; line-height: 1.6; color: #9A1FA6; white-space: nowrap; }
+.td-tiles .bx { display: flex; gap: 3px; }
+.td-tiles .bx i { width: 13px; height: 12px; border-radius: 4px; display: grid; background: #DDF7FF; box-shadow: inset 0 0 0 1px #6FD3EE, inset 0 1px 1px #FFFFFF; }
+.td-tiles .bx i.on { background: linear-gradient(180deg, #8BE9FB, #46D1F0 55%, #2EBBE0); box-shadow: inset 0 0 0 1px #24A6CE, 0 1px 2px rgba(30,150,200,.35); }
+.td-tiles .bx i svg { width: 100%; height: 100%; display: block; }
+@media (max-height: 460px) {
+  .td-card { gap: 5px; }
+  .td-peek { width: min(420px, 62vw); }
+  .td-face { width: 42px; height: 42px; }
+  .td-name { font-size: 14.5px; }
+  .td-sex, .td-grow { font-size: 11px; }
+  .td-mood { font-size: 10.5px; }
+  .td-aff > b { font-size: 10px; }
+  .td-hearts i { width: 13px; height: 13px; }
+  .td-hd b, .td-cnt { font-size: 11.5px; }
+  .td-tiles { gap: 4px; }
+  .td-tiles .ic { height: 26px; border-radius: 9px; }
+  .td-tiles b { font-size: 9.5px; }
+  .td-tiles .bx i { width: 11px; height: 10px; border-radius: 3px; }
+}
 /* ── ยาเร่งโต (ผู้ใช้ตกลง 3 ธ.ค. 2026): ป้ายรอบขายบนการ์ดร้าน + ปุ่มใช้ในการ์ดวันนี้ของน้อง ── */
 .sc-tag[data-kind="wait"], .sd-tag[data-kind="wait"] { background: linear-gradient(90deg, #9C7BE0, #C49BF0); font-variant-numeric: tabular-nums; }
 .sp-card.closed .sc-ico, .sp-card.closed .sc-price { opacity: .55; }
@@ -3168,3 +3625,24 @@ body.photo .td-peek { display: none; }
 .td-btn.gold { background: linear-gradient(180deg, #FFE38A 0%, #FFC23D 100%); color: #7A4A00; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
 .td-btn.mint { background: linear-gradient(180deg, #8FEFD0 0%, #3CCB9E 100%); }
 .td-btn.ghost { background: linear-gradient(180deg, #C9B2FF 0%, #9A78E6 100%); }
+/* หน้า "พรติดตัวของฉัน" เปิดซ้อนในเมือง (ผู้ใช้ 5 ธ.ค. 2026 · town/main.js btnBless → bless.html) — จางเข้าเมื่อหน้าในโหลดเสร็จ */
+.bless-ov { position: fixed; inset: 0; z-index: 40; background: rgba(40,14,60,.35); }
+.bless-ov iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .25s ease; background: transparent; }
+.bless-ov.on iframe { opacity: 1; }
+/* เข้า: พื้นมืดจางเข้า + หน้าพรจางเข้าซูมนุ่ม · ออก: ทั้งชั้นจางออกซูมเบา ๆ (ผู้ใช้ 5 ธ.ค. — เดิมวาปหาย) */
+.bless-ov { animation: blessOvIn .3s ease backwards; transition: opacity .4s ease; }   /* backwards ไม่ใช่ both — both ค้างค่า opacity 1 ทับการจางออก */
+.bless-ov iframe { transform: scale(1.03); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.9,.3,1); }
+.bless-ov.on iframe { transform: none; }
+.bless-ov.out { opacity: 0; pointer-events: none; }
+.bless-ov.out iframe { transform: scale(1.03); }
+@keyframes blessOvIn { from { opacity: 0; } to { opacity: 1; } }
+.bless-ov.idle { visibility: hidden; pointer-events: none; animation: none; }   /* โหลดรอไว้แบบซ่อน (town/main.js ensureBless) — ซ่อนแบบยังจัดหน้ารอไว้ เปิดแล้วขึ้นทันที · แอนิเมชันข้างในหยุด (bless-main.js bl-asleep) */
+.bless-ov:not(.idle) { animation: blessOvIn .3s ease backwards; }
+/* กดเร็วกว่าหน้าพรโหลดเสร็จ: จุดวุ้นสามเม็ดเด้งกลางจอ แทนจอมืดเฉย ๆ (หายเมื่อหน้าพรขึ้น .on) */
+.bless-ov::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%;
+  background: #FFE3F4; box-shadow: -18px 0 #E9D4FF, 18px 0 #C9F2E8; opacity: 0; pointer-events: none;
+  animation: blessWait .9s ease-in-out .35s infinite;
+}
+.bless-ov:is(.on, .idle)::after { animation: none; opacity: 0; }
+@keyframes blessWait { 0%, 100% { opacity: .9; translate: 0 0; } 50% { opacity: .9; translate: 0 -6px; } }

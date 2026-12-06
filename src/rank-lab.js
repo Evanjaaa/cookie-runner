@@ -16,7 +16,8 @@ const SFX = { sparkle: 'crystal', levelup: 'levelUp', ding: 'bonus', tick: 'tall
 
 const S = {
   len: 5,
-  days: Array.from({ length: 5 }, () => ({ star: true, bonus: false })),
+  days: Array.from({ length: 5 }, () => ({ star: true })),
+  hearts: 3,
   counts: { feed: 10, drink: 10, play: 6, bathe: 4, pet: 15, game: 2, sleep: 5 },
   seed: Math.random(),
   force: '',
@@ -32,16 +33,14 @@ $('counts').innerHTML = COUNT_KEYS.map(([k, n]) => `<label>${n}<input type="numb
 
 function paintDays() {
   $('days').innerHTML = S.days.map((d, i) => `<div class="day${i >= S.len ? ' off' : ''}"><b>วันที่ ${i + 1}</b>
-    <label><input type="checkbox" data-i="${i}" data-f="star"${d.star ? ' checked' : ''}> ดูแลครบ</label>
-    <label><input type="checkbox" data-i="${i}" data-f="bonus"${d.bonus ? ' checked' : ''}> มินิเกม</label></div>`).join('');
+    <label><input type="checkbox" data-i="${i}" data-f="star"${d.star ? ' checked' : ''}> ดูแลครบ 8 อย่าง</label></div>`).join('');
 }
 
 /** ผลตามค่าที่ตั้ง → { rank, trait, review } */
 function compute() {
-  const list = S.days.slice(0, S.len).map((d) => ({ star: d.star, bonus: d.bonus }));
+  const list = S.days.slice(0, S.len).map((d) => ({ star: d.star, bonus: false }));
   const stars = list.filter((x) => x.star).length;
-  const bonus = list.filter((x) => x.star && x.bonus).length;
-  const auto = rankFor({ stars, days: S.len, bonus });
+  const auto = rankFor({ stars, days: S.len, hearts: S.hearts });
   const rank = S.force || auto;
   let trait;
   if (S.pick) {
@@ -52,14 +51,14 @@ function compute() {
     const seeded = () => { const x = Math.sin((S.seed + n++) * 9301.7) * 49297.3; return x - Math.floor(x); };
     trait = rollTrait(S.counts, rank, seeded);
   }
-  return { rank, auto, trait, review: { list, stars, days: S.len, bonus, potion: S.len === 3 } };
+  return { rank, auto, trait, review: { list, stars, days: S.len, hearts: S.hearts, bonus: 0, potion: S.len === 3 } };
 }
 
 function paint() {
   const R = compute();
   $('rank').textContent = R.rank;
   const r = R.review;
-  $('rankWhy').textContent = `ดูแลครบ ${r.stars}/${r.days} วัน · มินิเกมวันที่ครบ ${r.bonus} วัน${S.force ? ` · (ตามสูตรได้ ${R.auto})` : ''}`;
+  $('rankWhy').textContent = `ดูแลครบ ${r.stars}/${r.days} วัน · ความผูกพัน ${r.hearts}/5 หัวใจ${S.force ? ` · (ตามสูตรได้ ${R.auto})` : ''}`;
   $('bless').innerHTML = '';
   const b = document.createElement('div');
   b.textContent = `พร${R.trait.name} · ${R.trait.fx} ${R.trait.value}${R.trait.rare ? ' · หายาก' : ''}`;
@@ -80,20 +79,21 @@ $('days').addEventListener('change', (e) => {
 });
 $('len').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; S.len = +c.dataset.n; paintDays(); paint(); });
 $('counts').addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; S.counts[k] = Math.max(0, +e.target.value || 0); paint(); });
+$('hearts').addEventListener('change', (e) => { S.hearts = +e.target.value; paint(); });
 $('force').addEventListener('change', (e) => { S.force = e.target.value; paint(); });
 $('pick').addEventListener('change', (e) => { S.pick = e.target.value; paint(); });
 $('reroll').addEventListener('click', () => { S.seed = Math.random(); S.pick = ''; $('pick').value = ''; paint(); });
 const PRESET = {
-  ssp: { len: 5, days: [1, 1, 1, 1, 1].map(() => ({ star: true, bonus: true })) },
-  s: { len: 5, days: [1, 1, 0, 1, 1].map((v) => ({ star: !!v, bonus: false })) },
-  pot: { len: 3, days: [1, 0, 1, 0, 0].map((v) => ({ star: !!v, bonus: false })) },
-  c: { len: 5, days: [0, 1, 0, 0, 0].map((v) => ({ star: !!v, bonus: false })) },
+  ssp: { len: 5, hearts: 5, days: [1, 1, 1, 1, 1].map(() => ({ star: true })) },
+  s: { len: 5, hearts: 3, days: [1, 1, 0, 1, 1].map((v) => ({ star: !!v })) },
+  pot: { len: 3, hearts: 2, days: [1, 0, 1, 0, 0].map((v) => ({ star: !!v })) },
+  c: { len: 5, hearts: 1, days: [0, 1, 0, 0, 0].map((v) => ({ star: !!v })) },
 };
 $('presets').addEventListener('click', (e) => {
   const c = e.target.closest('.chip');
   if (!c) return;
   const p = PRESET[c.dataset.p];
-  S.len = p.len; S.days = p.days.map((d) => ({ ...d })); S.force = ''; $('force').value = '';
+  S.len = p.len; S.days = p.days.map((d) => ({ ...d })); S.hearts = p.hearts; $('hearts').value = p.hearts; S.force = ''; $('force').value = '';
   paintDays(); paint();
 });
 

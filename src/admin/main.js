@@ -16,6 +16,7 @@
 import '../event-banner.css';
 import './admin.css';
 import { CROP0, CROP_ZMAX, normCrop, cropRect, cropStyle } from '../crop.js';
+import { shrinkImage, LONG_CACHE } from './shrink.js';   // ย่อ+WebP ก่อนอัป (โควตา Supabase egress · 6 ธ.ค. 2026)
 import { GUMBALL, createGumball, drawGumballFrame } from '../render/gumball.js';
 import { ALL_OUTFITS, OUTFITS } from '../outfits.js';
 import { SKINS } from '../skins.js';
@@ -1360,12 +1361,13 @@ async function uploadNewsImage(e) {
   if (!file) return;
   const msg = $('nImgMsg');
   if (!file.type.startsWith('image/')) return (msg.textContent = 'ไฟล์นี้ไม่ใช่รูปภาพ');
-  if (file.size > 5 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 5 MB ลองย่อก่อนนะ');
+  if (file.size > 25 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 25 MB');
   msg.textContent = 'กำลังอัปโหลด…';
   const c = await client();
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const img = await shrinkImage(file, 1600);
+  const ext = img.ext;
   const path = `${todayISO()}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-  const { error } = await c.storage.from('news').upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await c.storage.from('news').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
   if (error) {
     msg.textContent = 'อัปโหลดไม่ได้: ' + errText(error) + ' (รัน supabase/news.sql แล้วหรือยัง?)';
     return;
@@ -1874,11 +1876,12 @@ async function uploadPromos(e) {
   let firstId = null, done = 0;
   for (const file of files) {
     if (!file.type.startsWith('image/')) { toast(`${file.name} ไม่ใช่รูปภาพ — ข้าม`, 'bad'); continue; }
-    if (file.size > 8 * 1024 * 1024) { toast(`${file.name} ใหญ่เกิน 8 MB — ข้าม`, 'bad'); continue; }
+    if (file.size > 25 * 1024 * 1024) { toast(`${file.name} ใหญ่เกิน 25 MB — ข้าม`, 'bad'); continue; }
     msg.textContent = `กำลังอัปโหลด ${done + 1}/${files.length}…`;
-    const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+    const img = await shrinkImage(file, 1600);
+    const ext = img.ext;
     const path = `${todayISO()}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-    const up = await c.storage.from('promo').upload(path, file, { contentType: file.type, upsert: false });
+    const up = await c.storage.from('promo').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
     if (up.error) {
       msg.textContent = 'อัปโหลดไม่ได้: ' + errText(up.error) + ' (รัน supabase/gacha-promo.sql แล้วหรือยัง?)';
       return;
@@ -2020,7 +2023,8 @@ PAGES.cards = async () => {
   cardState.sel = null;
   cardState.fresh = '';
   $('page').innerHTML = `
-    ${pageHead('รูปการ์ดชุด', 'รูปบนการ์ดในหน้าชุดแมว (คลังน้อง) และหน้า "สกินในตู้นี้" ของตู้กาช่า — สกินละหนึ่งรูป · สกินที่ไม่มีรูปใช้ภาพเดิม')}
+    ${pageHead('รูปการ์ดชุด', 'รูปบนการ์ดในหน้าชุดแมว (คลังน้อง) และหน้า "สกินในตู้นี้" ของตู้กาช่า — สกินละหนึ่งรูป · สกินที่ไม่มีรูปใช้ภาพเดิม · อัปรูปใหม่ = ย่อเป็น WebP ให้เอง',
+      '<button class="btn ghost" type="button" id="cShrinkAll">ย่อรูปเดิมทั้งหมด</button>')}
 
     <div class="cardedit">
       <div class="mailform cardside">
@@ -2069,6 +2073,7 @@ PAGES.cards = async () => {
   $('cLocked').addEventListener('change', () => { cardState.locked = $('cLocked').checked; renderCardPreview(); });
   $('cSave').addEventListener('click', saveCard);
   $('cDel').addEventListener('click', deleteCard);
+  $('cShrinkAll').addEventListener('click', shrinkAllCards);
   loadCards();
 };
 
@@ -2174,12 +2179,13 @@ async function uploadCardImage(e) {
   if (!file || !cardState.sel) return;
   const msg = $('cMsg');
   if (!file.type.startsWith('image/')) return (msg.textContent = 'ไฟล์นี้ไม่ใช่รูปภาพ');
-  if (file.size > 5 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 5 MB ลองย่อก่อนนะ');
+  if (file.size > 25 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 25 MB');
   msg.textContent = 'กำลังอัปโหลด…';
   const c = await client();
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const img = await shrinkImage(file, 1100);
+  const ext = img.ext;
   const path = `${cardState.sel}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-  const { error } = await c.storage.from('cards').upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await c.storage.from('cards').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
   if (error) {
     msg.textContent = 'อัปโหลดไม่ได้: ' + errText(error) + ' (รัน supabase/outfit-cards.sql แล้วหรือยัง?)';
     return;
@@ -2222,6 +2228,54 @@ async function saveCard() {
   if (old && old.image_url !== row.image_url) await removeCardFile(old.image_url);   // เปลี่ยนรูป = ลบไฟล์รูปเก่า
   cardState.fresh = '';
   toast('บันทึกรูปการ์ดแล้ว — เกมจะเห็นภายในหนึ่งนาทีหลังเปิดหน้าชุด', 'good');
+  loadCards(cardState.sel);
+}
+
+/**
+ * ย่อรูปการ์ดที่อัปไว้แล้วทั้งหมดเป็น WebP (ผู้ใช้ 6 ธ.ค. 2026 — Supabase เตือน cached egress เกินโควตา: PNG เดิมรวม ~22MB โหลดทุกครั้งเปิดเกม)
+ * ทีละใบ: โหลดรูปเดิม → ย่อ (shrink.js) → อัปไฟล์ใหม่ → เปลี่ยนลิงก์ในแถว (ค่าจัดรูปเดิมใช้ต่อได้ — เป็นสัดส่วน) → ลบไฟล์เดิม
+ * ใบที่เป็น WebP อยู่แล้ว/ย่อแล้วไม่เล็กลง = ข้าม · พลาดกลางทาง = ใบนั้นยังใช้รูปเดิม ไม่เสียหาย
+ */
+async function shrinkAllCards() {
+  const mark = '/storage/v1/object/public/cards/';
+  const todo = [...cardState.rows.values()].filter((r) => r.image_url?.includes(mark) && !/\.webp(\?|$)/i.test(r.image_url));
+  if (!todo.length) return toast('รูปการ์ดเป็น WebP ครบแล้ว ไม่มีอะไรต้องย่อ', 'good');
+  const ok = await ask({
+    title: 'ย่อรูปการ์ดเดิมทั้งหมด?',
+    body: `จะแปลงรูป <b>${todo.length}</b> ใบเป็น WebP ขนาดเล็ก (ด้านยาวไม่เกิน 1100px) แล้วลบไฟล์ PNG เดิม<br>หน้าตาบนการ์ด/การจัดรูปเหมือนเดิม · ไฟล์เล็กลงมาก ช่วยประหยัดโควตา Supabase`,
+    okText: 'ย่อรูป',
+  });
+  if (!ok) return;
+  const btn = $('cShrinkAll');
+  btn.disabled = true;
+  const c = await client();
+  let done = 0, before = 0, after = 0;
+  for (const r of todo) {
+    btn.textContent = `กำลังย่อ ${done + 1}/${todo.length}…`;
+    try {
+      const res = await fetch(r.image_url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      const img = await shrinkImage(new File([blob], r.image_url.split('/').pop(), { type: blob.type }), 1100);
+      if (img.blob === blob || img.blob.size >= blob.size) continue;
+      const path = `${r.outfit_id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${img.ext}`;
+      const up = await c.storage.from('cards').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
+      if (up.error) throw up.error;
+      const url = c.storage.from('cards').getPublicUrl(path).data.publicUrl;
+      const { error } = await c.from('outfit_cards').update({ image_url: url, updated_at: new Date().toISOString() }).eq('outfit_id', r.outfit_id);
+      if (error) { await c.storage.from('cards').remove([path]); throw error; }
+      await removeCardFile(r.image_url);
+      before += blob.size;
+      after += img.blob.size;
+      done++;
+    } catch (e) {
+      toast(`ย่อรูป ${r.outfit_id} ไม่ได้: ${errText(e)} — ใบนี้ยังใช้รูปเดิม`, 'bad');
+    }
+  }
+  btn.disabled = false;
+  btn.textContent = 'ย่อรูปเดิมทั้งหมด';
+  const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
+  toast(`ย่อแล้ว ${done} ใบ · ${mb(before)} → ${mb(after)}`, 'good');
   loadCards(cardState.sel);
 }
 
@@ -2455,12 +2509,13 @@ async function putBannerFile(e, msg) {
   e.target.value = '';
   if (!file) return null;
   if (!file.type.startsWith('image/')) { msg.textContent = 'ไฟล์นี้ไม่ใช่รูปภาพ'; return null; }
-  if (file.size > 5 * 1024 * 1024) { msg.textContent = 'รูปใหญ่เกิน 5 MB ลองย่อก่อนนะ'; return null; }
+  if (file.size > 25 * 1024 * 1024) { msg.textContent = 'รูปใหญ่เกิน 25 MB'; return null; }
   msg.textContent = 'กำลังอัปโหลด…';
   const c = await client();
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const img = await shrinkImage(file, 1200);
+  const ext = img.ext;
   const path = `banners/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-  const { error } = await c.storage.from('promo').upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await c.storage.from('promo').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
   if (error) { msg.textContent = 'อัปโหลดไม่ได้: ' + errText(error) + ' (รัน supabase/gacha-promo.sql แล้วหรือยัง?)'; return null; }
   return c.storage.from('promo').getPublicUrl(path).data.publicUrl;
 }
@@ -2743,12 +2798,13 @@ async function onPageQuestFile(e) {
   e.target.value = '';
   if (!file || !q) return;
   if (!file.type.startsWith('image/')) return (msg.textContent = 'ไฟล์นี้ไม่ใช่รูปภาพ');
-  if (file.size > 2 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 2 MB ลองย่อก่อนนะ');
+  if (file.size > 25 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 25 MB');
   msg.textContent = 'กำลังอัปโหลด…';
   const c = await client(), owner = pg;
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const img = await shrinkImage(file, 512);
+  const ext = img.ext;
   const path = `events/${owner.id}/icons/${uid36()}.${ext}`;
-  const { error } = await c.storage.from('promo').upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await c.storage.from('promo').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
   if (error) return (msg.textContent = 'อัปโหลดไม่ได้: ' + errText(error));
   const url = c.storage.from('promo').getPublicUrl(path).data.publicUrl;
   owner.fresh.push(url);
@@ -2979,12 +3035,13 @@ async function uploadEventImage(e) {
   const msg = $('evMsg');
   if (eventState.isNew) return (msg.textContent = 'บันทึกกิจกรรมด้านบนก่อน แล้วค่อยใส่รูปใหญ่');
   if (!file.type.startsWith('image/')) return (msg.textContent = 'ไฟล์นี้ไม่ใช่รูปภาพ');
-  if (file.size > 8 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 8 MB ลองย่อก่อนนะ');
+  if (file.size > 25 * 1024 * 1024) return (msg.textContent = 'รูปใหญ่เกิน 25 MB');
   msg.textContent = 'กำลังอัปโหลด…';
   const c = await client();
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const img = await shrinkImage(file, 1600);
+  const ext = img.ext;
   const path = `events/${eventState.sel}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-  const { error } = await c.storage.from('promo').upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await c.storage.from('promo').upload(path, img.blob, { contentType: img.type, cacheControl: LONG_CACHE, upsert: false });
   if (error) return (msg.textContent = 'อัปโหลดไม่ได้: ' + errText(error));
   await dropFreshEvent();
   eventState.fresh = eventState.image = c.storage.from('promo').getPublicUrl(path).data.publicUrl;

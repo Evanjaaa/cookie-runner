@@ -3570,6 +3570,14 @@ function sprinklePickups(out, rnd) {
 //   shield  = วางโล่กลางท่อน
 //   magnet  = วางแม่เหล็ก
 // ─────────────────────────────────────────────────────────────
+/** เก็บเฉพาะของที่ผ่านเงื่อนไข โดยไม่สร้าง array ใหม่ (ลำดับเดิม) — ใช้กับ cull() ที่ทำทุกเฟรม */
+function keepIf(arr, ok) {
+  let w = 0;
+  for (let i = 0; i < arr.length; i++) { const v = arr[i]; if (ok(v)) arr[w++] = v; }
+  arr.length = w;
+  return arr;
+}
+
 export class Level {
   constructor(route = []) {
     this.route = route;
@@ -4264,19 +4272,21 @@ export class Level {
     const cut = camera - 200;
     // ชิ้นที่ถูกชนกระเด็นไม่ใช้เส้น cut ปกติ เพราะมันลอยสวนทางไปข้างหน้าได้
     // ต้องรอให้หมดอายุหรือร่วงพ้นจอล่างแทน
-    this.obstacles = this.obstacles.filter((o) => (o.smashed
+    // ลบในที่ (perf M1 · 4 ธ.ค. 2026) — เดิม filter() สร้าง array ใหม่ 11 ตัวทุกเฟรม · ผลเท่าเดิม (ลำดับเดิม ของที่เหลือชุดเดิม)
+    // ปลอดภัยเพราะไม่มีใครถือ array ของด่านค้างข้ามเฟรม (ทุกที่อ่าน this.level.xxx ใหม่ทุกครั้ง)
+    keepIf(this.obstacles, (o) => (o.smashed
       ? o.life > 0 && o.y < VIEW.H + 180
       : o.x + o.w > cut));
-    this.fishes = this.fishes.filter((f) => f.x > cut);
-    this.pits = this.pits.filter((p) => p.x + p.w > cut);
-    this.plats = this.plats.filter((p) => p.x + p.w > cut);
-    this.shields = this.shields.filter((s) => s.x > cut);
-    this.potions = this.potions.filter((p) => p.x > cut);
-    this.magnets = this.magnets.filter((m) => m.x > cut);
-    this.letters = this.letters.filter((l) => l.x > cut);
-    this.nips = this.nips.filter((n) => n.x > cut);
-    this.cans = this.cans.filter((c) => c.x > cut);
-    this.boxes = this.boxes.filter((b) => b.x > cut);
+    keepIf(this.fishes, (f) => f.x > cut);
+    keepIf(this.pits, (p) => p.x + p.w > cut);
+    keepIf(this.plats, (p) => p.x + p.w > cut);
+    keepIf(this.shields, (s) => s.x > cut);
+    keepIf(this.potions, (p) => p.x > cut);
+    keepIf(this.magnets, (m) => m.x > cut);
+    keepIf(this.letters, (l) => l.x > cut);
+    keepIf(this.nips, (n) => n.x > cut);
+    keepIf(this.cans, (c) => c.x > cut);
+    keepIf(this.boxes, (b) => b.x > cut);
   }
 
   isOverPit(worldX) {

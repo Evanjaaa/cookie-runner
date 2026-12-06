@@ -107,7 +107,11 @@ export class Particles {
       if (p.spinV) p.spin += p.spinV * dt;
       p.life -= dt;
     }
-    this.list = this.list.filter((p) => p.life > 0);
+    // ลบเม็ดที่หมดอายุในที่ (perf M1 · 4 ธ.ค. 2026) — เดิม filter() สร้าง array ใหม่ทุกเฟรม · ลำดับเม็ดเท่าเดิม = วาดทับกันเหมือนเดิม
+    const L = this.list;
+    let w = 0;
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.life > 0) L[w++] = p; }
+    L.length = w;
   }
 
   draw(ctx, camera) {

@@ -2,10 +2,9 @@
 // ─────────────────────────────────────────────────────────────
 // การ์ด "วันนี้ของน้อง" (ผู้ใช้ตกลง 3 ธ.ค. · ทำ 4 ธ.ค. 2026) — ตอบคำถาม "วันนี้เหลืออะไรที่ยังไม่ทำ"
 //
-//   น้องมาศน้อย   LV 3 ━━━━━░░░ เหลือ 2 วันจะโต
-//   ♥ ผูกพัน 62/100   พอใจ   (ไม่โชว์ดาว x/y วัน — เดาแรงค์ได้ · ผู้ใช้ 4 ธ.ค.)
-//   วันนี้  ข้าว ●○  น้ำ ●●  เล่น ●  อาบน้ำ ○  นอน ○  ลูบหัว ●●○   โบนัส ○
-//   เหลือ: ข้าว 1 มื้อ · อาบน้ำ · เข้านอน · ลูบหัว 1
+//   ผู้ใช้ 5 ธ.ค. 2026 ทำใหม่ตามสมุดลูกแมว: ชื่อ ♀ สายพันธุ์ · ความพอใจ · เหลือ N วันจะโต · หัวใจ 5 ดวง
+//   วันนี้เหลือทำอะไรบ้าง? x/8 → บล็อกวุ้น 6 ช่อง (ม่วง = ยัง · เขียว = ครบ) + กล่องติ๊กฟ้า
+//   ไม่มี LV/หลอด EXP · ไม่มีผูกพันตัวเลข · ไม่มีบรรทัด "เหลือ:" แล้ว (ไม่โชว์ดาว x/y วัน — เดาแรงค์ได้)
 //
 // เปิดได้สองทาง
 //   1. แตะ (ลูบ) น้องในห้องเลี้ยง → การ์ดเล็กลอยบนจอ ไม่หยุดเกม หายเองใน ~4.5 วิ (peekToday)
@@ -14,7 +13,8 @@
 // วงมีติ๊กถูก = ทำแล้ว (ผู้ใช้ 4 ธ.ค.) · วงว่าง = ยัง · นับตามกฎใน cats.js (DAY_GOALS — นับเฉพาะตอนน้องต้องการจริง)
 // แรงค์เป็นความลับลุ้นตอนโต → โชว์แค่ "ความพอใจของน้อง" แบบคลุม ๆ จากสัดส่วนวันที่ได้ดาว
 // ─────────────────────────────────────────────────────────────
-import { dayChecklist, daysToGrow, starInfo, expInfo, levelOf, nameOf, catById, potionBlock, usePotion, POTION_DAYS, AFF_MAX, GROWN_LV, LV_EXP } from '../cats.js';
+import { moodOfStars, dayChecklist, daysToGrow, starInfo, expInfo, levelOf, nameOf, catById, potionBlock, usePotion, heartsOf, BREED_SEX, POTION_DAYS, GROWN_LV, LV_EXP } from '../cats.js';
+import { SKINS } from '../skins.js';
 import { wallet, useItem } from './wallet.js';
 import { drawChibi } from '../render/chibi.js';
 import { kitLook } from './home-cats.js';
@@ -31,20 +31,11 @@ const ROW = {
   bathe: { label: 'อาบน้ำ', ic: 'bubble', left: () => 'อาบ⁠น้ำ' },
   sleep: { label: 'นอน', ic: 'moon', left: () => 'เข้านอน' },
   pet: { label: 'ลูบหัว', ic: 'paw', left: (n, g) => (g > 1 ? `ลูบหัว ${n}` : 'ลูบหัว') },
-  game: { label: 'โบนัส', ic: 'game', left: () => 'มินิเกม' },
+  game: { label: 'มินิเกม', ic: 'game', left: () => 'มินิเกม' },   // เป็นงานประจำวันแล้ว (4 ธ.ค. · เดิมโบนัส)
 };
 
-/** ความพอใจของน้อง (คลุม ๆ ไม่เฉลยแรงค์) — สัดส่วนวันที่ได้ดาว จากวันที่จบไปแล้ว (วันนี้ยังไม่จบ = ไม่นับถ้ายังไม่ครบ) */
-export function moodOfStars(cat, chk) {
-  const { stars, days } = starInfo(cat);
-  const ended = days - 1 + (chk.done ? 1 : 0);
-  if (ended < 1) return { txt: 'เพิ่งมาอยู่ด้วยกัน', cls: 'new' };
-  const r = stars / ended;
-  if (r >= 0.85) return { txt: 'มีความสุขมาก', cls: 'great' };
-  if (r >= 0.6) return { txt: 'พอใจ', cls: 'good' };
-  if (r >= 0.35) return { txt: 'เฉย ๆ', cls: 'ok' };
-  return { txt: 'อยากให้มาหาบ่อย ๆ', cls: 'low' };
-}
+/** ความพอใจของน้อง — ย้ายไป cats.js แล้ว (หน้าดูลูกแมวในคลังน้องใช้ด้วย) · ส่งต่อให้โค้ดเดิมที่ import จากที่นี่ */
+export { moodOfStars };
 
 /** วงทำแล้ว = วงกลมมีติ๊กถูกขาว (ผู้ใช้ 4 ธ.ค.) */
 const CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.1 6.3 5.2 8.4 9 4.2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -69,23 +60,38 @@ export function todayParts(cat) {
   return { lv, xp, grown, chk, stars, days, mood, aff, grow, rows, left };
 }
 
-/** เนื้อการ์ด (HTML) */
+/** เนื้อการ์ด (HTML) — ผู้ใช้ 5 ธ.ค. 2026: ทำใหม่ให้ตรงกับสมุดลูกแมวแบบใหม่ ดูง่าย
+ *   ตัดออก (ตามที่ตัดในสมุดแล้ว): LV + หลอด EXP · ผูกพันแบบตัวเลข x/100 (→ หัวใจ 5 ดวง) · บรรทัด "เหลือ: ..."
+ *   ┌ หน้า  ชื่อ ♀ สายพันธุ์                 เหลือ N วันจะโต ┐
+ *   │       (ความพอใจ)                     ความผูกพัน ♡♡♡♡♡ │
+ *   │ วันนี้เหลือทำอะไรบ้าง?                              x/8 │
+ *   └ [กินข้าว][กินน้ำ][เล่น][อาบน้ำ][นอน][มินิเกม] บล็อกวุ้น + ติ๊ก ┘ */
+const TILE = { feed: 'กินข้าว', drink: 'กินน้ำ', play: 'เล่น', bathe: 'อาบน้ำ', sleep: 'นอน', pet: 'ลูบหัว', game: 'มินิเกม' };
+const BOX_ON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.3 5.1 8.4 9 4.1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function cardHTML(cat) {
-  const { lv, xp, grown, mood, aff, grow, rows, left } = todayParts(cat);
+  const { grown, chk, mood, grow } = todayParts(cat);
+  const sex = (cat.sex || BREED_SEX[cat.breed]) === 'f' ? '<i class="sx f">♀</i>' : (cat.sex === 'm' ? '<i class="sx m">♂</i>' : '');
+  const h = heartsOf(cat);
+  const hearts = Array.from({ length: 5 }, (_, i) => `<i class="${i < h ? 'on' : ''}">${IC.heart}</i>`).join('');
+  const tiles = chk.rows.map((r) => {
+    const full = r.done >= r.goal;
+    const box = Array.from({ length: r.goal }, (_, i) => (i < r.done ? `<i class="on">${BOX_ON}</i>` : '<i></i>')).join('');
+    return `<li class="${full ? 'full' : ''}" aria-label="${TILE[r.key]} ทำแล้ว ${r.done} จาก ${r.goal}"><span class="ic">${IC[ROW[r.key].ic]}</span><b>${TILE[r.key]}</b><span class="bx">${box}</span></li>`;
+  }).join('');
+  const head = chk.done ? `<b class="ok">${STAR}วันนี้ดูแลครบแล้ว!</b>` : '<b>วันนี้เหลือทำอะไรบ้าง?</b>';
   return `
     <div class="td-top">
       <canvas class="td-face" aria-hidden="true"></canvas>
       <div class="td-id">
-        <b class="td-name"></b>
-        <div class="td-lv"><em>LV.${lv}</em><i class="td-bar"><i style="width:${(grown ? 100 : Math.max(0, Math.min(1, xp.ratio)) * 100).toFixed(1)}%"></i></i><small>${grow}</small></div>
+        <div class="td-nm"><b class="td-name"></b><span class="td-sex">${sex}<span class="td-breed"></span></span></div>
+        <span class="td-mood ${grown ? 'great' : mood.cls}">${grown ? 'โตเต็มวัยแล้ว' : mood.txt}</span>
+      </div>
+      <div class="td-side">
+        ${grown ? '' : `<small class="td-grow">${grow}</small>`}
+        <span class="td-aff"><b>ความผูกพัน</b><span class="td-hearts" aria-label="หัวใจ ${h} จาก 5">${hearts}</span></span>
       </div>
     </div>
-    <div class="td-chips">
-      <span class="td-chip aff"><span class="ic">${IC.heart}</span>ผูกพัน <b>${aff}/${AFF_MAX}</b></span>
-      <span class="td-chip mood ${mood.cls}">${mood.txt}</span>
-    </div>
-    ${grown ? '' : `<div class="td-today"><h4>วันนี้</h4><ul>${rows}</ul></div>`}
-    ${left}`;
+    ${grown ? '' : `<div class="td-hd">${head}<span class="td-cnt">${chk.ticks}/${chk.total}</span></div><ul class="td-tiles">${tiles}</ul>`}`;
 }
 
 function drawFace(cv, cat) {
@@ -99,6 +105,7 @@ function drawFace(cv, cat) {
 function fill(box, cat) {
   box.innerHTML = cardHTML(cat);
   box.querySelector('.td-name').textContent = nameOf(cat);
+  box.querySelector('.td-breed').textContent = SKINS.find((k) => k.id === cat.breed)?.name || 'น้องแมว';
   drawFace(box.querySelector('.td-face'), cat);
 }
 

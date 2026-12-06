@@ -58,13 +58,15 @@ export const LV_EXP = [0, 0, 120, 300, 500, 700];
  * ทำได้บางส่วน = โตตามสัดส่วน · ทำเกินรายการ (ข้าวมื้อที่ 3) ไม่ได้ EXP เพิ่ม
  * เดิม (ก่อน 4 ธ.ค.) โต 7 วัน: เพดาน 100/วัน · EXP ตามชนิดการดูแล · น้องเหงาได้ครึ่งเดียว — เลิกแล้ว
  */
-export const DAY_GOALS = { feed: 2, drink: 2, play: 1, bathe: 1, sleep: 1, pet: 3 };
-export const DAY_BONUS = { game: 1 };
+// ผู้ใช้ 4 ธ.ค. 2026 (แบบสมุดลูกแมวใหม่): วันละ 8 ภารกิจ — เอาลูบหัวออก (ยังลูบได้ ได้ความผูกพัน + นับสมุดจด แต่ไม่เป็นงานของวัน)
+//   มินิเกมเลิกเป็นโบนัส → เป็นงาน 1 ช่อง · เดิม { feed 2, drink 2, play 1, bathe 1, sleep 1, pet 3 } + โบนัส game 1
+export const DAY_GOALS = { feed: 2, drink: 2, play: 1, bathe: 1, sleep: 1, game: 1 };
+export const DAY_BONUS = {};
 export const DAY_KEYS = Object.keys(DAY_GOALS);
-const DAY_TICKS = DAY_KEYS.reduce((n, k) => n + DAY_GOALS[k], 0);   // 10 ช่อง
+const DAY_TICKS = DAY_KEYS.reduce((n, k) => n + DAY_GOALS[k], 0);   // 8 ช่อง
 export const GROW_DAYS = 5;
 export const DAY_EXP_CAP = 700 / GROW_DAYS;   // 140
-const TICK_EXP = DAY_EXP_CAP / DAY_TICKS;     // 14
+const TICK_EXP = DAY_EXP_CAP / DAY_TICKS;     // 17.5
 
 /**
  * สายพันธุ์ที่พบได้ในกล่อง — โอกาสอิงสัดส่วนสีแมวที่พบบ่อยในโลกจริงแบบคร่าว ๆ
@@ -203,6 +205,8 @@ function load() {
   return st;
 }
 
+/** สายพันธุ์ที่เพศตายตัว (ผู้ใช้ 5 ธ.ค. 2026: "ไข่มุก" ขาวมุกเป็นตัวเมียเสมอ) — น้องเก่าที่สุ่มผิดแก้ตอนโหลด */
+export const BREED_SEX = { pearl: 'f' };
 function fixCat(c) {
   const t = now();
   const need = {};
@@ -214,6 +218,7 @@ function fixCat(c) {
     ...c,
     exp: Math.max(0, Number(c.exp) || 0),
     aff: Math.max(0, Math.min(AFF_MAX, Number(c.aff) || 0)),
+    ...(BREED_SEX[c.breed] ? { sex: BREED_SEX[c.breed] } : {}),
     state: c.state === 'grown' ? 'grown' : 'room',   // 'wait' / 'foster' ของเดิม (เลิกแล้ว 3 ธ.ค. 2026) = อยู่ในห้อง
     card: c.card && typeof c.card === 'object' && c.card.id ? c.card : null,
     need,
@@ -375,7 +380,7 @@ export function care(id, act, extra = {}) {
   return { exp, aff, before, after, grew: after >= GROWN_LV && before < GROWN_LV, star, counted };
 }
 
-/** เล่นมินิเกมด้วยกัน = หายเหงาทันที (แม้รอบนั้นไม่ได้รางวัล) — ดู isSad · นับช่องโบนัสของวัน */
+/** เล่นมินิเกมด้วยกัน = หายเหงาทันที (แม้รอบนั้นไม่ได้รางวัล) — ดู isSad · นับช่องมินิเกมในรายการประจำวัน (เป็นงานแล้ว 4 ธ.ค.) */
 export function cheerCat(id) {
   const cat = catById(id);
   if (!cat) return;
@@ -394,7 +399,7 @@ export function petCat(id) {
   if (!cat) return out;
   const today = dayKey();
   cat.caredAt = now();   // ลูบแล้วหายเหงา (ดู isSad)
-  if (cat.state === 'room' && todayOf(cat, today).pet < DAY_GOALS.pet) {
+  if (cat.state === 'room' && DAY_GOALS.pet && todayOf(cat, today).pet < DAY_GOALS.pet) {   // ลูบหัวไม่เป็นงานของวันแล้ว (4 ธ.ค.) — เหลือไว้เผื่อเปิดกลับ
     const r = tick(cat, 'pet', today);
     out.star = r.star; out.counted = r.counted;
   }
@@ -514,9 +519,22 @@ export function starInfo(cat) {
   const days = from ? Math.max(1, dayNum(end) - dayNum(from) + 1) : 1;
   return { stars: cat?.stars || 0, days };
 }
+/** ความพอใจของน้อง (คลุม ๆ ไม่เฉลยแรงค์) — สัดส่วนวันที่ได้ดาว จากวันที่จบไปแล้ว (วันนี้ยังไม่จบ = ไม่นับถ้ายังไม่ครบ)
+ *  ใช้ทั้งในบ้านน้อง (town/today-card.js · สมุดลูกแมว) และหน้าดูลูกแมวในคลังน้อง (main.js) — ย้ายมาจาก today-card 5 ธ.ค. 2026 */
+export function moodOfStars(cat, chk = dayChecklist(cat)) {
+  const { stars, days } = starInfo(cat);
+  const ended = days - 1 + (chk.done ? 1 : 0);
+  if (ended < 1) return { txt: 'เพิ่งมาอยู่ด้วยกัน', cls: 'new' };
+  const r = stars / ended;
+  if (r >= 0.85) return { txt: 'มีความสุขมาก', cls: 'great' };
+  if (r >= 0.6) return { txt: 'พอใจ', cls: 'good' };
+  if (r >= 0.35) return { txt: 'เฉย ๆ', cls: 'ok' };
+  return { txt: 'อยากให้มาหาบ่อย ๆ', cls: 'low' };
+}
 /**
- * ข้อมูลสรุปแรงค์ของน้อง (พิธีฉลองน้องโต · rank.js rankFor) → { stars, days, bonus, list: [{ d, star, bonus }], potion }
- *   list = ทุกวันตั้งแต่เริ่มนับ (STAR_START/foundAt) ถึงวันที่โต · bonus = วันที่ได้ดาวและเล่นมินิเกมโบนัสด้วย (นับ SS+)
+ * ข้อมูลสรุปแรงค์ของน้อง (พิธีฉลองน้องโต · rank.js rankFor) → { stars, days, hearts, bonus, list: [{ d, star, bonus }], potion }
+ *   list = ทุกวันตั้งแต่เริ่มนับ (STAR_START/foundAt) ถึงวันที่โต · hearts = ความผูกพันตอนโต (เต็ม 5 + ครบทุกวัน = SS+ · ผู้ใช้ 4 ธ.ค.)
+ *   bonus = ของเดิม (มินิเกมโบนัส — เลิกแล้ว ไม่ใช้ตัดสิน)
  *   ใช้ cat.stars เป็นหลัก (น้องที่ได้ดาวก่อนมีบันทึกรายวัน cat.days ยังนับครบ) — รายวันใช้แค่วาดปฏิทิน
  */
 export function rankReview(cat) {
@@ -533,7 +551,7 @@ export function rankReview(cat) {
   let miss = stars - list.filter((x) => x.star).length;
   for (const x of list) { if (miss <= 0) break; if (!x.star) { x.star = true; miss--; } }
   const bonus = list.filter((x) => x.star && x.bonus).length;
-  return { stars: Math.min(stars, days), days, bonus, list, potion: !!cat?.potion };
+  return { stars: Math.min(stars, days), days, hearts: cat ? heartsOf(cat) : 0, bonus, list, potion: !!cat?.potion };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -823,6 +841,7 @@ export function adoptFound(where = {}, pre = {}) {
     card: null,
     ...(pre.chibi ? { chibi: true } : {}),   // ลูกแมวลายเส้นใหม่ (น้องจิบิ render/chibi.js) — ทุกหน้าที่วาดผ่าน catSkin เห็นแบบใหม่
   };
+  if (BREED_SEX[cat.breed]) cat.sex = BREED_SEX[cat.breed];
   // หน้าต้องตรงกับสายพันธุ์และเพศของตัวจริง — ลูกแมวที่ขี่คอระหว่างวิ่งใช้หน้าเดียวกันนี้
   if (!cat.face) cat.face = rollFaceId(cat.breed, cat.sex);
   state.list.push(cat);

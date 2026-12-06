@@ -53,16 +53,13 @@ function ocUrlImg(url) {
   }
   return im;
 }
-/** โหลดรูปการ์ดชุดทุกใบรอไว้ล่วงหน้า (ตอนเปิดเกม/ได้รายการใหม่) — เปิดหน้าชุดแมวแล้วรูปพร้อมเลย */
-function preloadOutfitCards() {
-  for (const c of Object.values(ocCustom)) if (c?.image) ocUrlImg(c.image);
-}
+// เลิกโหลดรูปการ์ดทุกใบรอตอนเปิดเกมแล้ว (ผู้ใช้ 6 ธ.ค. 2026 — Supabase เตือน cached egress เกินโควตา: เปิดเกมหนึ่งครั้ง = ~22MB)
+//   รูปโหลดตอนการ์ดใบนั้นถูกวาดจริง (ocUrlImg ใน paintOutfitArt/paintOutfitImg) ระหว่างรอ = กรอบโหลดน่ารักเดิม
 /** วาดรูปการ์ดทุกใบที่อยู่บนจอใหม่ (ไม่สร้างกริดใหม่ — ตำแหน่งเลื่อนไม่หาย) */
 function repaintOutfitCards() {
   for (const cv of document.querySelectorAll('.oc-card canvas, .got-oc canvas')) if (cv.__oc) paintOutfitArt(cv, ...cv.__oc);
   for (const im of document.querySelectorAll('img.oc-img')) if (im.__oc) paintOutfitImg(im, ...im.__oc);
 }
-preloadOutfitCards();
 setTimeout(() => { syncOutfitCards(); }, 4000);
 export async function syncOutfitCards() {
   if (Date.now() - ocSyncAt < 60_000) return;
@@ -71,7 +68,6 @@ export async function syncOutfitCards() {
   if (!got || JSON.stringify(got) === JSON.stringify(ocCustom)) return;
   ocCustom = got;
   try { localStorage.setItem(OCARD_KEY, JSON.stringify(got)); } catch {}
-  preloadOutfitCards();
   repaintOutfitCards();
 }
 export function paintOutfitArt(canvas, s, o) {

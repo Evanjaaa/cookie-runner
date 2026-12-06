@@ -13,12 +13,12 @@
 import './rank-ceremony.css';
 import { drawChibi } from './render/chibi.js';
 import { drawCatAuto, CAT2, useCat2, MOJI_STYLE, mojiSkin } from './render/cat2.js';
-import { RANK_LINE, traitEffect } from './rank.js';
+import { RANK_LINE, traitEffect, traitImg } from './rank.js';
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || './';
 /** ภาพเหรียญที่ผู้ใช้วาดแล้ว (แรงค์อื่นยังไม่มีภาพ → เหรียญ SVG ตัวอักษร) */
-const MEDAL_IMG = { S: 'ui/rank-badge-s.webp' };   // ตราแบบไม่มีป้ายล่าง (พิธีมีป้าย 'ระดับแรงค์การเลี้ยงดู' ของตัวเอง)
-const CARD_IMG = 'ui/blessing-paw.webp';
+const MEDAL_IMG = { C: 'ui/rank-badge-c.webp', B: 'ui/rank-badge-b.webp', A: 'ui/rank-badge-a.webp', S: 'ui/rank-badge-s.webp', SS: 'ui/rank-badge-ss.webp', 'SS+': 'ui/rank-badge-ssp.webp' };   // ตราแบบไม่มีป้ายล่าง (พิธีมีป้าย 'ระดับแรงค์การเลี้ยงดู' ของตัวเอง)
+const CARD_IMG = 'ui/blessing-paw.webp';   // สำรอง — พรที่รู้จักใช้รูปการ์ดของตัวเอง (rank.js TRAITS.img · ผู้ใช้ 5 ธ.ค. 2026)
 /** ความสูงร่างโต (drawCatAuto fit 1) ต่อสเกล 1 — ใช้ย่อให้พอดีผืน */
 const GROWN_H = 56;
 const SPIN_ORDER = ['C', 'B', 'A', 'S', 'SS', 'SS+'];
@@ -69,6 +69,7 @@ export function playRankCeremony(o) {
   const R = o.review || { list: [], stars: 0, days: 1 };
   const C = o.counts || {};
   const T = o.trait;
+  const cardImg = T ? BASE + traitImg(T.name).slice(1) : BASE + CARD_IMG;   // รูปการ์ดของพรนี้ (ผู้ใช้ 5 ธ.ค. 2026)
   const tier = tierOf(o.rank);
   const stat = [['ป้อนข้าว', C.feed], ['ให้น้ำ', C.drink], ['เล่น', C.play], ['อาบน้ำ', C.bathe], ['ลูบหัว', C.pet], ['มินิเกม', C.game]]
     .filter(([, n]) => n > 0).map(([k, n]) => `<span>${k} ${n}</span>`).join('<i>·</i>');
@@ -112,7 +113,7 @@ export function playRankCeremony(o) {
       <i class="rk-glow"></i>
       <button type="button" class="rk-card${T?.rare ? ' rare' : ''}" aria-label="แตะเพื่อพลิกการ์ดพร">
         <span class="back"><i></i></span>
-        <span class="front"><img alt="" src="${BASE + CARD_IMG}"></span>
+        <span class="front"><img alt="" src="${cardImg}"></span>
       </button>
       <div class="rk-bless">
         <p class="k">ได้รับพรติดตัว${T?.rare ? ' <em>หายาก</em>' : ''}</p>
@@ -128,7 +129,7 @@ export function playRankCeremony(o) {
       <div class="rk-sumrow">
         <figure class="rk-fig m"><div class="rk-medal still">${medalHTML(o.rank)}</div><figcaption>แรงค์ ${o.rank}</figcaption></figure>
         <div class="rk-catbox"><canvas class="rk-cat"></canvas></div>
-        <figure class="rk-fig c"><span class="rk-mini${T?.rare ? ' rare' : ''}"><img alt="" src="${BASE + CARD_IMG}"></span><figcaption class="tn"></figcaption></figure>
+        <figure class="rk-fig c"><span class="rk-mini${T?.rare ? ' rare' : ''}"><img alt="" src="${cardImg}"></span><figcaption class="tn"></figcaption></figure>
       </div>
       <div class="rk-btns">
         <button type="button" class="rk-btn sub" data-go="profile">ดูหน้าน้อง</button>

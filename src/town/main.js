@@ -2685,6 +2685,57 @@ function paintWardrobe() {
     grid.append(b);
   }
 }
+// ปุ่มดาวพรติดตัว (ผู้ใช้ 5 ธ.ค. 2026) — เปิดหน้า "พรติดตัวของฉัน" ซ้อนในหน้านี้เลย ไม่พาไปที่อื่น
+//   bless.html ใน iframe เต็มจอ (หน้าตา/ข้อมูลชุดเดียวกับหน้าแรก · src/bless-main.js) · ปุ่มกลับในหน้านั้นส่ง 'bless-close' มาปิด
+//   โหลดรอไว้ล่วงหน้าแบบซ่อน (?warm=1) ตั้งแต่เข้าเมือง แล้วเก็บไว้ใช้ซ้ำ — เดิมสร้างตอนกด ค้างหน้ามืดรอโหลดอยู่พักหนึ่ง (ผู้ใช้ 5 ธ.ค.)
+//   ตอนซ่อน = display: none (ไม่วาด ไม่กินเครื่อง) · เปิด = ส่ง bless-show → หน้าในวาดข้อมูลใหม่ + ท่าเข้า → ตอบ bless-ready แล้วจางเข้า
+let blessOv = null, blessBooted = false, blessOpen = false;
+function ensureBless() {
+  if (blessOv) return blessOv;
+  blessOv = document.createElement('div');
+  blessOv.className = 'bless-ov idle';
+  blessOv.innerHTML = '<iframe src="./bless.html?warm=1" title="พรติดตัวของฉัน"></iframe>';
+  document.body.appendChild(blessOv);
+  return blessOv;
+}
+const blessPost = (type) => blessOv?.querySelector('iframe').contentWindow?.postMessage({ type }, location.origin);
+function closeBless() {
+  if (!blessOpen || blessOv.classList.contains('out')) return;
+  // จางออกนุ่ม ๆ (ผู้ใช้ 5 ธ.ค.: เดิมวาปหาย) แล้วซ่อนเก็บไว้ใช้รอบหน้า + ให้ห้องเดินต่อ
+  const ov = blessOv, fr = ov.querySelector('iframe');
+  ov.classList.add('out');
+  const a1 = fr.animate([{ transform: 'none' }, { transform: 'scale(1.03)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  const a2 = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease', fill: 'forwards' });
+  const done = () => {
+    a1.cancel();
+    a2.cancel();
+    ov.classList.add('idle');
+    blessPost('bless-hide');
+    ov.classList.remove('on', 'out');
+    blessOpen = false;
+    paused = false;
+    window.focus();
+  };
+  a2.finished.then(done, done);
+}
+$('btnBless').addEventListener('click', () => {
+  if (paused || photo || blessOpen) return;
+  sfx('click');
+  toggleEmotes(false);
+  paused = true;
+  blessOpen = true;
+  ensureBless().classList.remove('idle');   // พื้นมืดจางเข้า (blessOvIn เริ่มใหม่ทุกครั้งที่เลิกซ่อน)
+  if (blessBooted) blessPost('bless-show');   // ยังโหลดไม่เสร็จ = รอ bless-booted แล้วค่อยส่ง
+  blessOv.querySelector('iframe').focus();
+});
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !blessOv) return;
+  if (e.data?.type === 'bless-booted') { blessBooted = true; if (blessOpen) blessPost('bless-show'); }
+  if (e.data?.type === 'bless-ready' && blessOpen) blessOv.classList.add('on');
+  if (e.data?.type === 'bless-close') closeBless();
+});
+// โหลดรอตอนเครื่องว่างหลังเข้าเมืองสักพัก — ไม่แย่งจังหวะตอนห้องเพิ่งเปิด
+setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => ensureBless(), { timeout: 4000 }), 2500);
 $('btnWard').addEventListener('click', () => {
   if (paused) return;
   toggleEmotes(false);
