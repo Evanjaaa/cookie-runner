@@ -50,9 +50,9 @@ function art(build) {
 }
 /**
  * ชิ้นวุ้นหนึ่งชิ้น (เหมือน special()/jelly() ใน lobby-icons.js)
- * shapes = รูปทรง SVG · pal = สามสีไล่ · shine = แสงรีเงาวาว (ตัดตามรูปทรง) · line/lw = เส้นขอบ · op = ความทึบเนื้อ
+ * shapes = รูปทรง SVG · pal = สามสีไล่ · shine = แสงรีเงาวาว (ตัดตามรูปทรง) · line/lw = เส้นขอบ · op = ความทึบเนื้อ · rim = ขอบในขาว (แถบรุ้งปุ่มดาวไม่เอา)
  */
-function J(shapes, pal, { shine = '', line = OL, lw = LW, op = 0.95 } = {}) {
+function J(shapes, pal, { shine = '', line = OL, lw = LW, op = 0.95, rim = true } = {}) {
   const id = 'j' + uid++;
   OUT.push(shapes);
   return `<linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1">${pal.map((c, i) => `<stop offset="${i / (pal.length - 1)}" stop-color="${c}" stop-opacity="${op}"/>`).join('')}</linearGradient>
@@ -61,7 +61,7 @@ function J(shapes, pal, { shine = '', line = OL, lw = LW, op = 0.95 } = {}) {
   <g fill="url(#jGlow)">${shapes}</g>
   <g fill="url(#jTop)">${shapes}</g>
   <clipPath id="${id}c">${shapes}</clipPath>
-  <g clip-path="url(#${id}c)" fill="none" stroke="url(#jRimG)" stroke-width="3.2" stroke-linejoin="round">${shapes}</g>
+  ${rim ? `<g clip-path="url(#${id}c)" fill="none" stroke="url(#jRimG)" stroke-width="3.2" stroke-linejoin="round">${shapes}</g>` : ''}
   ${shine ? `<g clip-path="url(#${id}c)" fill="url(#jShine)">${shine}</g>` : ''}`;
 }
 /** จุดแสงลูกอมคู่ (แบบไอคอนเมนู) */
@@ -130,39 +130,51 @@ function plaque(shapes) {
 }
 
 /** ก้อนเมฆวุ้น (วงกลมหลายวงรวมเป็นก้อนเดียว — ขอบในขาวคิดจากรูปรวม ไม่มีเส้นวงซ้อนข้างใน) */
-const cloud = (circles) => J(circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join(''), C.cloud, { op: 0.94 });
+const cloud = (circles, pal = C.cloud) => J(circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join(''), pal, { op: 0.94 });
 
 // ── ปราสาทออนไลน์ ──
+// สีแบบ 3 "ลาเวนเดอร์ฝัน" (ผู้ใช้เลือกจากแผ่นเทียบ 8 แบบ 7 ธ.ค. 2026) — ชุดสีของปราสาทอยู่ที่นี่ที่เดียว ภาพอื่นยังใช้ C เดิม
+//   ก่อนหน้า: หลังคากลาง C.aqua · หลังคาหอข้าง+ชายคา C.mint · ผนัง C.wall · ประตู/หน้าต่าง+หอหลัง C.lav · ธงซ้าย/กลาง C.pink ขวา C.gold · เมฆ C.cloud
+const CA = {
+  roof: ['#F4EAFF', '#CDB0FA', '#9F84EC'],    // หลังคากลาง ลาเวนเดอร์
+  troof: ['#FCE8FF', '#E8AEF6', '#C482E2'],   // หลังคาหอข้าง + ชายคา ม่วงกล้วยไม้
+  wall: ['#FFF8FC', '#FFE2F2', '#E6D8FF'],    // ผนังขาวอมชมพู ไล่ม่วงอ่อน
+  door: C.aqua,                               // ประตู + หน้าต่างหอ ฟ้า
+  back: ['#FFEEF6', '#FFBCDC', '#F292C4'],    // หอหลัง ชมพู
+  band: C.pink,                               // แถบใต้ชายคา + โบว์
+  flagL: C.gold, flagR: C.pink, flagC: C.gold,
+  cloud: ['#FFFFFF', '#F0E8FF', '#CFC0F2'],   // เมฆอมม่วง
+};
 const CASTLE_SHAPES = `<rect x="8" y="100" width="284" height="148" rx="46"/><circle cx="44" cy="116" r="28"/><circle cx="84" cy="104" r="22"/><circle cx="258" cy="112" r="24"/>`;
 const tower = (cx, flag) => `
   <path d="M${cx} 34 V14" stroke="${OL}" stroke-width="3.4" stroke-linecap="round"/>
   ${J(`<path d="M${cx + 1} 13 L${cx + 17} 19 L${cx + 1} 25Z"/>`, flag, { lw: 3.0 })}
-  ${J(`<rect x="${cx - 16}" y="82" width="32" height="70" rx="5"/>`, C.wall)}
-  ${J(`<path d="M${cx - 27} 86 L${cx} 34 L${cx + 27} 86 Q${cx} 95 ${cx - 27} 86Z"/>`, C.mint, { shine: `<ellipse cx="${cx - 9}" cy="62" rx="3.4" ry="14" transform="rotate(26 ${cx - 9} 62)"/>` })}
-  ${J(`<path d="M${cx - 6.5} 128 v-12 a6.5 6.5 0 0 1 13 0 v12z"/>`, C.lav, { lw: 3.0 })}`;
+  ${J(`<rect x="${cx - 16}" y="82" width="32" height="70" rx="5"/>`, CA.wall)}
+  ${J(`<path d="M${cx - 27} 86 L${cx} 34 L${cx + 27} 86 Q${cx} 95 ${cx - 27} 86Z"/>`, CA.troof, { shine: `<ellipse cx="${cx - 9}" cy="62" rx="3.4" ry="14" transform="rotate(26 ${cx - 9} 62)"/>` })}
+  ${J(`<path d="M${cx - 6.5} 128 v-12 a6.5 6.5 0 0 1 13 0 v12z"/>`, CA.door, { lw: 3.0 })}`;
 
 const CASTLE = art(() => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260">
 <defs>${DEFS}</defs>
 ${PLAQUE ? plaque(CASTLE_SHAPES) : ''}
 <!--OL-->
-${cloud([[50, 142, 20], [70, 132, 18], [248, 134, 18], [264, 146, 18]])}
-<!-- หอหลังลาเวนเดอร์โผล่ระหว่างหอกลางกับหอขวา -->
-${J('<rect x="178" y="58" width="26" height="70" rx="4"/><path d="M172 62 L191 26 L210 62 Q191 69 172 62Z"/>', C.lav)}
-${tower(86, C.pink)}
-${tower(214, C.gold)}
+${cloud([[50, 142, 20], [70, 132, 18], [248, 134, 18], [264, 146, 18]], CA.cloud)}
+<!-- หอหลัง (ชมพู) โผล่ระหว่างหอกลางกับหอขวา -->
+${J('<rect x="178" y="58" width="26" height="70" rx="4"/><path d="M172 62 L191 26 L210 62 Q191 69 172 62Z"/>', CA.back)}
+${tower(86, CA.flagL)}
+${tower(214, CA.flagR)}
 <!-- หอกลาง -->
 <path d="M150 14 V2" stroke="${OL}" stroke-width="3.4" stroke-linecap="round"/>
-${J('<path d="M151 2 L173 8.5 L151 15Z"/>', C.pink, { lw: 3.0 })}
-${J('<rect x="112" y="70" width="76" height="84" rx="6"/>', C.wall, { shine: '<ellipse cx="124" cy="112" rx="3" ry="30"/>' })}
-${J('<path d="M98 76 L150 14 L202 76 Q150 89 98 76Z"/>', C.aqua, { shine: '<ellipse cx="130" cy="46" rx="4.4" ry="22" transform="rotate(40 130 46)"/>' })}
-${J('<rect x="104" y="72" width="92" height="10" rx="5"/>', C.mint, { lw: 3.1 })}
-${J('<rect x="112" y="88" width="76" height="9" rx="2"/>', C.pink, { lw: 3.0 })}
-${J('<path d="M150 92 C138 78 124 82 126 92 C124 102 138 104 150 92Z M150 92 C162 78 176 82 174 92 C176 102 162 104 150 92Z"/>', C.pink, { lw: 3.1 })}
+${J('<path d="M151 2 L173 8.5 L151 15Z"/>', CA.flagC, { lw: 3.0 })}
+${J('<rect x="112" y="70" width="76" height="84" rx="6"/>', CA.wall, { shine: '<ellipse cx="124" cy="112" rx="3" ry="30"/>' })}
+${J('<path d="M98 76 L150 14 L202 76 Q150 89 98 76Z"/>', CA.roof, { shine: '<ellipse cx="130" cy="46" rx="4.4" ry="22" transform="rotate(40 130 46)"/>' })}
+${J('<rect x="104" y="72" width="92" height="10" rx="5"/>', CA.troof, { lw: 3.1 })}
+${J('<rect x="112" y="88" width="76" height="9" rx="2"/>', CA.band, { lw: 3.0 })}
+${J('<path d="M150 92 C138 78 124 82 126 92 C124 102 138 104 150 92Z M150 92 C162 78 176 82 174 92 C176 102 162 104 150 92Z"/>', CA.band, { lw: 3.1 })}
 ${goldStar(150, 92, 7, 0, 1.6)}
-${J('<path d="M136 154 V120 A14 14 0 0 1 164 120 V154Z"/>', C.lav, { shine: '<ellipse cx="143" cy="118" rx="4" ry="2" transform="rotate(-30 143 118)"/>' })}
+${J('<path d="M136 154 V120 A14 14 0 0 1 164 120 V154Z"/>', CA.door, { shine: '<ellipse cx="143" cy="118" rx="4" ry="2" transform="rotate(-30 143 118)"/>' })}
 ${paw(150, 137, 1.3, '#FF9FCB')}
 ${dots(120, 80, 0.8)}
-${cloud([[80, 158, 18], [104, 164, 14], [62, 166, 12], [198, 164, 14], [222, 158, 18], [240, 166, 12]])}
+${cloud([[80, 158, 18], [104, 164, 14], [62, 166, 12], [198, 164, 14], [222, 158, 18], [240, 166, 12]], CA.cloud)}
 ${dots(70, 150, 0.9)}${dots(214, 150, 0.9)}
 ${goldStar(36, 150, 19, -0.2, 2.2)}
 ${paw(36, 152, 1.05, '#FFFFFF')}
@@ -269,5 +281,130 @@ ${cloud([[94, 168, 14], [114, 174, 10], [186, 174, 10], [206, 168, 14]])}
 ${dots(78, 112, 0.9)}${dots(196, 118, 0.8)}
 </svg>`);
 
-export const DOCK_ART = { castle: CASTLE, myhome: HOME, nursery: NURSERY };
+// ── ไปที่อื่นกัน (ผู้ใช้ 7 ธ.ค. 2026 — แทนปุ่มบ้านของฉัน + ห้องเลี้ยงลูกแมว · แตะแล้วเปิดหน้าวาร์ป src/warp.js) ──
+// ทรงตามภาพแบบของผู้ใช้ (รอบ 2): ดาวอวบแฉกมน เอียงนิด ตาปิดยิ้ม ปากยิ้ม แก้มชมพู · หางรุ้งสี่แถบ ปลายหางมนยาวไม่เท่ากัน จุดขาวบนแถบ · ดาวน้อยหลับตาพริ้มข้างขวา
+//   ไม่มีเมฆ แสงฟุ้ง หรือแถบแสงขาวบนรุ้ง (ผู้ใช้วงไม่เอา) · สี/ผิว (รอบ 3) = วุ้นธีมหน้าแรก ดูที่ WARP_BANDS
+/** ดาวห้าแฉกมุมมน (ปลายแฉกโค้ง k = สัดส่วนขอบที่ใช้ทำโค้ง) */
+function roundStar(cx, cy, R, ri, rot = 0, k = 0.3) {
+  const P = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5 - Math.PI / 2 + rot, r = i % 2 ? ri : R;
+    P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  const f = (n) => n.toFixed(1);
+  let d = '';
+  P.forEach((v, i) => {
+    const pv = P[(i + 9) % 10], nx = P[(i + 1) % 10], kk = i % 2 ? k * 0.5 : k;
+    const a = [v[0] + (pv[0] - v[0]) * kk, v[1] + (pv[1] - v[1]) * kk];
+    const b = [v[0] + (nx[0] - v[0]) * kk, v[1] + (nx[1] - v[1]) * kk];
+    d += `${i ? 'L' : 'M'}${f(a[0])} ${f(a[1])}Q${f(v[0])} ${f(v[1])} ${f(b[0])} ${f(b[1])}`;
+  });
+  return d + 'Z';
+}
+/** ประกายสี่แฉก */
+const spark = (x, y, r, fill = '#fff') =>
+  `<path d="M${x} ${y - r}Q${x + r * 0.16} ${y - r * 0.16} ${x + r} ${y}Q${x + r * 0.16} ${y + r * 0.16} ${x} ${y + r}Q${x - r * 0.16} ${y + r * 0.16} ${x - r} ${y}Q${x - r * 0.16} ${y - r * 0.16} ${x} ${y - r}Z" fill="${fill}"/>`;
+
+// แถบรุ้ง บน → ล่าง: [สีวุ้นสามเฉด, t ปลายหาง (0 = ยาวสุด), จุดขาว (t)]
+// รอบ 3 (ผู้ใช้ 7 ธ.ค. 2026 "สไตล์สีเดียวกับหน้าแรก"): ทรงตามแบบเดิม แต่ผิว = วุ้นชุดเดียวกับไอคอนปราสาท (ขอบชมพูเข้ม OL · เนื้อใสไล่สามเฉด)
+//   สีรุ้ง = ชมพู · พีชแซลมอน (เข้ากับปุ่มอุ้งเท้า "เล่นเลย") · มิ้นต์ · ฟ้า · ไม่มีขอบในขาว/แถบแสงบนรุ้ง (ผู้ใช้วงไม่เอา)
+//   รอบ 2 (ขอบเข้ม #2B1B1E · รุ้งชมพู-ส้ม-เขียว-เขียวน้ำทะเลสีทึบ) = สีตามภาพแบบตรง ๆ
+const WARP_BANDS = [
+  [C.pink, 0.06, [0.42]],
+  [['#FFE4DC', '#FBA8A2', '#EE8086'], 0, [0.16, 0.6]],
+  [C.mint, 0.12, []],
+  [C.aqua, 0.24, []],
+];
+const WARP = art(() => {
+  // หางรุ้ง = เส้นโค้งกำลังสองจากปลายหาง (ซ้ายล่าง) เข้าไปจบใต้ตัวดาว · แต่ละแถบเลื่อนตั้งฉากจากเส้นกลาง ปลายหางมน
+  const P0 = [30, 146], P1 = [38, 126], P2 = [150, 84], BW = 15, PITCH = 17.2;
+  const at = (t, off) => {
+    const u = 1 - t;
+    const x = u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0];
+    const y = u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1];
+    const dx = 2 * u * (P1[0] - P0[0]) + 2 * t * (P2[0] - P1[0]);
+    const dy = 2 * u * (P1[1] - P0[1]) + 2 * t * (P2[1] - P1[1]);
+    const l = Math.hypot(dx, dy);
+    return [x - (dy / l) * off, y + (dx / l) * off];
+  };
+  const pt = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  /** แถบหนึ่งเป็นรูปปิด (ให้ J ทำวุ้นได้): ขอบบนไปทางดาว → ขอบล่างกลับ → ปลายหางโค้งครึ่งวงกลม */
+  const band = (off, t0) => {
+    const top = [], bot = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = t0 + (1 - t0) * (i / 24);
+      top.push(pt(at(t, off - BW / 2)));
+      bot.unshift(pt(at(t, off + BW / 2)));
+    }
+    return `M${top.join('L')}L${bot.join('L')}A${BW / 2} ${BW / 2} 0 0 1 ${top[0]}Z`;
+  };
+  const bands = WARP_BANDS.map(([pal, t0, dots], i) => {
+    const off = (i - 1.5) * PITCH;
+    return J(`<path d="${band(off, t0)}"/>`, pal, { lw: 2.8, rim: false })
+      + dots.map((t) => { const [x, y] = at(t, off - 1.5); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#fff"/>`; }).join('');
+  }).join('');
+  const BIG = roundStar(153, 82, 70, 40, -0.08, 0.3);
+  const SMALL = roundStar(240, 127, 33, 19, 0.11, 0.32);   // ชิดดาวใหญ่ (ผู้ใช้ 7 ธ.ค. 2026 — เดิม 255, 122)
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260">
+<defs>${DEFS}</defs>
+<!--OL-->
+${bands}
+<!-- ดาวใหญ่: วุ้นทอง ขอบชมพูเข้ม · เงาวาวรีบนแฉกบน + จุดแสงลูกอม · หน้ายิ้มสีม่วงแบบหน้าน้องแมวในภาพอื่น -->
+${J(`<path d="${BIG}"/>`, C.gold, { op: 0.97, shine: '<ellipse cx="150" cy="40" rx="4.6" ry="12" transform="rotate(16 150 40)"/>' })}
+<circle cx="161" cy="40" r="3" fill="#fff"/><circle cx="166" cy="47" r="1.7" fill="#fff"/>
+<g fill="none" stroke="#6A3FA8" stroke-width="3.2" stroke-linecap="round">
+  <path d="M130.4 77.2 Q136.6 69.4 142.8 76.4"/><path d="M172.6 75.6 Q178.8 67.8 185 74.8"/>
+  <path d="M151.4 80 Q158.6 88.4 165.8 79"/>
+</g>
+<ellipse cx="131.6" cy="87.6" rx="7.4" ry="5" fill="#FF9EC6" opacity=".9"/><ellipse cx="185" cy="85" rx="7.4" ry="5" fill="#FF9EC6" opacity=".9"/>
+<circle cx="129" cy="85.8" r="1.7" fill="#fff" opacity=".9"/><circle cx="182.4" cy="83.2" r="1.7" fill="#fff" opacity=".9"/>
+<!-- ดาวน้อย (ขวาล่างของดาวใหญ่): วุ้นทองเส้นบาง หลับตาพริ้ม · หน้าวาดที่ตำแหน่งเดิมแล้วเลื่อนตามตัวดาว (-15, +5) -->
+${J(`<path d="${SMALL}"/>`, C.gold, { lw: 2.6, op: 0.97, shine: '<ellipse cx="235" cy="111" rx="2" ry="5" transform="rotate(20 235 111)"/>' })}
+<g transform="translate(-15 5)">
+<g fill="none" stroke="#6A3FA8" stroke-width="1.9" stroke-linecap="round">
+  <path d="M243 117.6 Q246.8 121.4 250.6 117.6"/><path d="M258 118.6 Q261.8 122.4 265.6 118.6"/>
+  <path d="M251.4 124.6 Q254.4 127.8 257.4 124.6"/>
+</g>
+<ellipse cx="240.4" cy="122.6" rx="4.4" ry="3" fill="#FF9EC6" opacity=".9"/><ellipse cx="268" cy="124.4" rx="4.4" ry="3" fill="#FF9EC6" opacity=".9"/>
+</g>
+</svg>`;
+});
+
+// ── เมืองแมว (การ์ดในหน้าวาร์ป — ผู้ใช้ 7 ธ.ค. 2026): บ้านหลังคาหูแมวสองหลัง · ต้นไม้ดอกชมพู · โคมไฟถนน · เมฆฐาน ──
+const BARK = ['#FFF0DC', '#F2C694', '#D89C68'];
+const TOWN = art(() => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260">
+<defs>${DEFS}
+  <radialGradient id="tGlow"><stop offset="0" stop-color="#FFF3B8" stop-opacity=".9"/><stop offset="1" stop-color="#FFF3B8" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="240" cy="80" r="32" fill="url(#tGlow)"/>
+<!--OL-->
+<!-- ต้นไม้ดอกชมพู (ซ้าย) -->
+${J('<rect x="46" y="112" width="13" height="50" rx="4"/>', BARK, { lw: 3.1 })}
+${J('<circle cx="52" cy="92" r="27"/><circle cx="32" cy="110" r="17"/><circle cx="73" cy="110" r="17"/>', C.mint, { shine: '<ellipse cx="40" cy="78" rx="9" ry="3.4" transform="rotate(-32 40 78)"/>' })}
+<g fill="#FFB3D2"><circle cx="62" cy="84" r="4"/><circle cx="40" cy="104" r="3.4"/><circle cx="72" cy="108" r="3.4"/><circle cx="52" cy="70" r="3"/></g>
+<!-- บ้านหลัง (ลาเวนเดอร์ หลังคาโดมหูแมว) -->
+${J('<path d="M150 62 L147 30 Q148 24 154 27 L172 42Z M208 62 L211 30 Q210 24 204 27 L186 42Z"/>', C.pink, { lw: 3.2 })}
+${J('<rect x="148" y="70" width="62" height="92" rx="8"/>', C.lav)}
+${J('<path d="M140 80 C140 54 158 38 179 38 C200 38 218 54 218 80 Q179 88 140 80Z"/>', C.pink, { shine: '<ellipse cx="158" cy="54" rx="3.6" ry="11" transform="rotate(46 158 54)"/>' })}
+${J('<circle cx="190" cy="104" r="10"/>', C.lamp, { lw: 3.1 })}
+<path d="M190 94 V114 M180 104 H200" stroke="${OL}" stroke-width="2.2"/>
+<!-- บ้านหน้า (ครีม หลังคาฟ้า) -->
+${J('<rect x="86" y="100" width="76" height="64" rx="8"/>', C.wall, { shine: '<ellipse cx="96" cy="132" rx="3" ry="18"/>' })}
+${J('<path d="M76 106 L124 62 L172 106 Q124 115 76 106Z"/>', C.aqua, { shine: '<ellipse cx="104" cy="86" rx="3.6" ry="16" transform="rotate(48 104 86)"/>' })}
+${J('<path d="M124 96 C118 91 113 87 113 83 C113 79.5 116 77 119 77 C121.4 77 123.2 78.6 124 80.4 C124.8 78.6 126.6 77 129 77 C132 77 135 79.5 135 83 C135 87 130 91 124 96Z"/>', C.pink, { lw: 2.8 })}
+${J('<rect x="94" y="118" width="17" height="17" rx="4.5"/><rect x="137" y="118" width="17" height="17" rx="4.5"/>', C.lamp, { lw: 3.0 })}
+${J('<path d="M112 164 V142 A12 12 0 0 1 136 142 V164Z"/>', C.lav, { lw: 3.1 })}
+${paw(124, 152, 0.95, '#FF9FCB')}
+<!-- โคมไฟถนน (ขวา) -->
+${J('<ellipse cx="240" cy="162" rx="15" ry="5"/>', C.mint, { lw: 3.1 })}
+${J('<rect x="236" y="88" width="8" height="74" rx="3"/>', C.mint, { lw: 3.0 })}
+${J('<rect x="226" y="66" width="28" height="24" rx="9"/>', C.lamp, { op: 0.92, shine: '<ellipse cx="233" cy="74" rx="2.4" ry="7"/>' })}
+${J('<path d="M222 70 Q240 50 258 70Z"/>', C.mint, { lw: 3.1 })}
+${goldStar(240, 50, 7, 0, 1.5)}
+${dots(100, 112, 0.8)}${dots(156, 82, 0.8)}
+${cloud([[72, 166, 14], [94, 172, 10], [196, 172, 10], [218, 166, 13], [262, 168, 12]])}
+${spark(270, 108, 6, '#FFE68A')}
+</svg>`);
+
+export const DOCK_ART = { castle: CASTLE, myhome: HOME, nursery: NURSERY, warp: WARP, town: TOWN };
 export const dockArtURL = (key) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DOCK_ART[key]);

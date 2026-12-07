@@ -1,6 +1,6 @@
 // vite.lab.config.js — เว็บห้องทดสอบแยก ให้นักออกแบบเปิดดูน้องแมว/บอสบนเว็บ (ผู้ใช้สั่ง 20 พ.ย. 2026)
 // ─────────────────────────────────────────────────────────────
-// build เฉพาะหน้าห้องทดสอบ: cat-lab · run-lab · monster-lab · gameplay-lab (เพิ่ม 21 พ.ย.) → .lab-build/meowzing-lab/
+// build เฉพาะหน้าห้องทดสอบ: cat-lab · run-lab · monster-lab · gameplay-lab (เพิ่ม 21 พ.ย.) · item-lab (7 ธ.ค.) → .lab-build/meowzing-lab/
 // ไม่มีตัวเกม ไม่มีหน้าแอดมิน ไม่แตะ meowzing.vercel.app (ขึ้นเป็นโปรเจกต์ Vercel แยก ดู tools/deploy-lab.mjs)
 // publicDir ปิด: ทั้งสามหน้าไม่ได้โหลดไฟล์จาก public/ (ตรวจแล้ว 20 พ.ย.) — เว็บเล็ก ไม่ต้องอัปโหลดเสียง/ภาพเกม 98 MB
 // รูปแบบอ้างอิง (ref/ · docs/boss-stump/) เข้า build เองผ่าน <img src> และ new URL(..., import.meta.url)
@@ -20,6 +20,8 @@ export default defineConfig({
         runLab: resolve(__dirname, 'run-lab.html'),
         monsterLab: resolve(__dirname, 'monster-lab.html'),
         gameplayLab: resolve(__dirname, 'gameplay-lab.html'),
+        // ห้องสร้างของใช้ในเกม (ตั๋วกาช่า ฯลฯ — 7 ธ.ค. 2026) · ไม่ใช้ไฟล์จาก public/ เหมือนกัน
+        itemLab: resolve(__dirname, 'item-lab.html'),
       },
     },
   },

@@ -204,9 +204,10 @@ function schedule() {
 /** ให้ฝั่งกาช่าเรียกบันทึกประวัติได้ ไม่บังคับ ล้มเหลวก็ไม่กระทบอะไร */
 export function recordPulls(results) {
   if (!online || !results?.length) return;
+  // ตู้แยก (8 ธ.ค. 2026): ได้โทเคน = outfit_id เป็น id ตู้ · rarity 'token×จำนวน' (เช่น token×5) — ไม่ต้องเพิ่มคอลัมน์
   pushPulls(results.map((r) => ({
-    outfit_id: r.kind === 'gold' ? null : r.outfit.id,
-    rarity: r.kind === 'gold' ? 'gold' : r.outfit.rarity,
+    outfit_id: r.kind === 'outfit' ? r.outfit.id : r.kind === 'token' ? r.machine : null,
+    rarity: r.kind === 'outfit' ? r.outfit.rarity : r.kind === 'token' ? 'token×' + r.n : r.kind,
     gold_won: r.gold || 0,
     is_new: Boolean(r.isNew),
   })));

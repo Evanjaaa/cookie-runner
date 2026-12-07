@@ -43,6 +43,8 @@ export default defineConfig({
         rankLab: resolve(__dirname, 'rank-lab.html'),
         // หน้า "พรติดตัวของฉัน" แบบเปิดซ้อนในห้องน้องเหมียว (ผู้ใช้ 5 ธ.ค. 2026 · town/main.js ปุ่มดาว)
         bless: resolve(__dirname, 'bless.html'),
+        // ห้องสร้างของใช้ในเกม — ตั๋วกาช่าแจกวันกิจกรรม ฯลฯ (ผู้ใช้ 7 ธ.ค. 2026 · ภาพ = src/render/item-art.js)
+        itemLab: resolve(__dirname, 'item-lab.html'),
       },
     },
   },

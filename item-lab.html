@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Item Lab — ห้องสร้างของใช้ในเกม</title>
+  <!-- ห้องสร้าง "ของใช้ในเกม" เช่น ตั๋วสุ่มกาช่าไว้แจกวันกิจกรรม (ผู้ใช้สั่ง 7 ธ.ค. 2026) · ชิ้นแรก = ตั๋วกาช่าสกิน
+       ตั๋วสกินขนมหวาน + องค์หญิงหิมะ · 8 ธ.ค. เพิ่มโทเคนสะสมแลกสกิน (type: 'token' ใน ITEMS) · ภาพ = src/render/item-art.js (ตาราง ITEMS) · หน้านี้โชว์ภาพ บันทึกเป็น PNG และจำลองตอนอยู่ในเกม
+       ไม่อ่าน/ไม่เขียนข้อมูลผู้เล่น ไม่แตะเซิร์ฟเวอร์ · อยู่ใน rollupOptions.input (เซิฟเทส) + vite.lab.config.js (เว็บห้องทดสอบ) -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 500 15px/1.6 "Mali", sans-serif; color: #4A2B66; text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: linear-gradient(160deg, #FBEFFF 0%, #F3E2FB 60%, #FFF3DC 100%) fixed;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+      --bg: linear-gradient(160deg, #E2C6F6 0%, #C49BEA 100%);
+    }
+    input, select, textarea { text-wrap: wrap; font: inherit; color: inherit; }
+    main { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 26px; color: #7E2477; }
+    h1 small { font-size: 17px; color: #A0559A; margin-left: 6px; }
+    .lead { margin: 2px 0 12px; color: #8A6AA2; font-size: 14px; }
+    .wrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 12px; }
+    @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+    .box { background: rgba(255,255,255,.82); border-radius: 22px; padding: 16px 18px; box-shadow: inset 0 0 0 1.5px #EBD3F6, 0 10px 24px -16px rgba(110,50,150,.45); }
+    .box + .box, .wrap + .box { margin-top: 14px; }
+    .box h2 { margin: 0 0 10px; font-size: 18px; color: #7E2477; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 0; }
+    .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 14px; border-radius: 999px; border: 0; cursor: pointer; font: 700 14px/1.6 "Mali", sans-serif; color: #7A4FB0;
+      background: linear-gradient(180deg, #FFFFFF, #F3E8FF); box-shadow: inset 0 0 0 1.5px #E3C8F2, inset 0 2px 2px rgba(255,255,255,.9);
+    }
+    #bgChips .chip { padding: 5px 11px; font-size: 13px; }
+    /* แถวชิปไหลแบบข้อความ ให้ text-wrap: balance ของ body จัดบรรทัดให้ยาวใกล้กัน — ไม่มีชิปตกบรรทัดเดี่ยวทุกความกว้างจอ */
+    .flow { display: block; }
+    .flow > .seg { display: contents; }
+    .flow .chip, .flow .lbl { display: inline-block; margin: 0 3px 6px 0; vertical-align: middle; }
+    .row.flow { margin-bottom: -6px; }
+    .chip.on { color: #FFFFFF; background: linear-gradient(180deg, #C79BF5, #9E6BE6); box-shadow: inset 0 2px 3px rgba(255,255,255,.45), 0 6px 12px -8px rgba(120,60,200,.6); }
+    .chip:active, .save:active, .ok:active, .gbtn:active, .gold:active { filter: brightness(.93); }
+
+    /* เวที — พื้นเปลี่ยนตามปุ่ม (--bg) */
+    .stage { position: relative; display: grid; place-items: center; min-height: 340px; padding: 28px; border-radius: 18px; background: var(--bg); overflow: hidden; }
+    .stage .float { width: min(100%, 620px); }
+    @media (max-width: 600px) { .stage { min-height: 0; padding: 22px 14px; } }
+    .stage svg, .sz svg, .pic svg, .popart svg { display: block; width: 100%; height: auto; }
+
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14.5px; }
+    dt { color: #9A7AB2; }
+    dd { margin: 0; font-weight: 600; }
+    .nb { white-space: nowrap; }   /* คำที่ตัวตัดคำไทยไม่รู้จัก (กาช่า) ห้ามหั่นกลางคำ */
+    code { font: 600 13px/1.6 ui-monospace, Consolas, monospace; background: #F6ECFF; padding: 1px 8px; border-radius: 8px; color: #7A4FB0; }
+    .save {
+      display: block; width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 999px; cursor: pointer;
+      font: 700 18px/1.6 "Mali", sans-serif; color: #1F6E5C;
+      background: radial-gradient(80% 60% at 50% 10%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%), linear-gradient(180deg, #B9F7E4 0%, #7EE3C6 100%);
+      box-shadow: inset 0 3px 4px rgba(255,255,255,.9), inset 0 -6px 10px -5px rgba(40,150,120,.45), 0 10px 18px -10px rgba(40,150,120,.6);
+    }
+    .msg { font-size: 13px; color: #2E9C7E; }
+    .note { margin: 10px 0 0; font-size: 13px; color: #9A7AB2; }
+
+    /* ขนาดต่าง ๆ */
+    .sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 18px; border-radius: 18px; background: var(--bg); }
+    figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+    figcaption { font-size: 12.5px; color: #8A6AA2; background: rgba(255,255,255,.85); padding: 0 10px; border-radius: 999px; }
+    .mocks figure { justify-items: stretch; align-content: start; }
+    .mocks figcaption { justify-self: center; background: none; }
+
+    /* ตัวอย่างในเกม */
+    .mocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 860px) { .mocks { grid-template-columns: 1fr; } }
+    .mk { display: grid; place-items: center; min-height: 230px; padding: 18px; border-radius: 18px; background: linear-gradient(160deg, #E8CFF8, #C9A3EE); }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 8px; border-radius: 999px;
+      background: linear-gradient(180deg, #FFFFFF, #FBEFFF); box-shadow: inset 0 0 0 2px #FFFFFF, 0 6px 14px -8px rgba(110,50,150,.55); }
+    .pill .pic { width: 58px; }
+    .pill b { font: 700 20px/1.6 "Mali", sans-serif; color: #B0448C; min-width: 28px; }
+    .pill b small { font-size: 14px; color: #C27BB0; }
+    .pill .plus { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #FFFFFF; font: 700 20px/1 "Mali", sans-serif;
+      background: radial-gradient(circle at 40% 30%, #C8ECFF, #6CC3F5); box-shadow: inset 0 0 0 2px #FFFFFF; }
+    .gbtn { display: inline-flex; align-items: center; gap: 10px; padding: 8px 26px 8px 8px; border: 3px solid #FFFFFF; border-radius: 999px; cursor: pointer;
+      background: linear-gradient(180deg, #8AD3FF 0%, #4A9BF0 55%, #3A82E0 100%); box-shadow: inset 0 3px 4px rgba(255,255,255,.55), 0 10px 18px -10px rgba(40,90,190,.7); }
+    .gpaw { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #4C8EE6, #1F5FBF); box-shadow: inset 0 0 0 2px rgba(255,255,255,.5); }
+    .gpaw svg { width: 34px; }
+    .gtx { display: grid; justify-items: center; color: #FFFFFF; font-family: "Mali", sans-serif; }
+    .gtx i { display: inline-flex; align-items: center; gap: 4px; font: 700 18px/1.6 "Mali", sans-serif; font-style: normal;
+      -webkit-text-stroke: 3px #2A63B8; paint-order: stroke fill; }
+    .gtx i .pic { width: 46px; }
+    .gtx b { font: 700 26px/1.6 "Mali", sans-serif; -webkit-text-stroke: 4px #2A63B8; paint-order: stroke fill; }
+    .pop { width: min(100%, 260px); display: grid; justify-items: center; gap: 4px; padding: 14px 16px 16px; border-radius: 24px;
+      background: linear-gradient(180deg, #FFFFFF, #FFF2FA); box-shadow: inset 0 0 0 2px #FFFFFF, 0 14px 26px -14px rgba(110,50,150,.6); }
+    .pop h3 { margin: 0; font: 700 17px/1.6 "Mali", sans-serif; color: #C0388A; }
+    .popart { position: relative; width: 100%; }
+    .popart .cnt { position: absolute; right: 2px; bottom: 2px; padding: 0 10px; border-radius: 999px; font: 700 15px/1.6 "Mali", sans-serif; color: #FFFFFF;
+      background: linear-gradient(180deg, #FF8CC6, #E4559E); box-shadow: inset 0 0 0 2px #FFFFFF; }
+    .pop p { margin: 0; font-weight: 700; color: #7E2477; }
+    .ok { margin-top: 4px; padding: 6px 34px; border: 0; border-radius: 999px; cursor: pointer; font: 700 16px/1.6 "Mali", sans-serif; color: #1F6E5C;
+      background: radial-gradient(80% 60% at 50% 10%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%), linear-gradient(180deg, #B9F7E4 0%, #7EE3C6 100%);
+      box-shadow: inset 0 3px 4px rgba(255,255,255,.9), inset 0 -6px 10px -5px rgba(40,150,120,.45), 0 8px 14px -10px rgba(40,150,120,.6); }
+    /* การ์ดแลกสกินด้วยโทเคน — ปุ่มทอง = รับของ (CLAUDE.md) */
+    .trade { width: min(100%, 260px); display: grid; justify-items: center; gap: 6px; padding: 14px 16px 16px; border-radius: 24px;
+      background: linear-gradient(180deg, #FFFFFF, #FFF2FA); box-shadow: inset 0 0 0 2px #FFFFFF, 0 14px 26px -14px rgba(110,50,150,.6); }
+    .trade h3 { margin: 0; font: 700 17px/1.6 "Mali", sans-serif; color: #C0388A; }
+    .trade .tart { width: 80%; }
+    .trade .tart svg { display: block; width: 100%; height: auto; }
+    .trade p { margin: 0; font-size: 14px; font-weight: 700; color: #7E2477; }
+    .meter { display: flex; align-items: center; gap: 8px; width: 100%; }
+    .meter .trk { flex: 1; height: 14px; border-radius: 999px; overflow: hidden; background: #F3DDF0; box-shadow: inset 0 1px 3px rgba(150,60,130,.3); }
+    .meter .trk i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #FFB8DC, #F06AAE); box-shadow: inset 0 2px 2px rgba(255,255,255,.55); }
+    .meter b { font: 700 15px/1.6 "Mali", sans-serif; color: #B0448C; }
+    .gold { margin-top: 4px; padding: 6px 34px; border: 0; border-radius: 999px; cursor: pointer; font: 700 16px/1.6 "Mali", sans-serif; color: #8A5200;
+      background: radial-gradient(80% 60% at 50% 10%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%), linear-gradient(180deg, #FFE79A 0%, #FFC94A 100%);
+      box-shadow: inset 0 3px 4px rgba(255,255,255,.9), inset 0 -6px 10px -5px rgba(200,130,20,.5), 0 8px 14px -10px rgba(200,130,20,.6); }
+
+    /* ท่าขยับของภาพ (คลาสจาก item-art.js) */
+    .it-tw { transform-box: fill-box; transform-origin: center; animation: itTw 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+    @keyframes itTw { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.55); opacity: .5; } }
+    .it-shine { animation: itShine 3.6s ease-in-out infinite; }
+    @keyframes itShine { 0%, 40% { transform: translateX(0); } 100% { transform: translateX(580px); } }
+    .it-glow { animation: itGlow 2.6s ease-in-out infinite; }
+    @keyframes itGlow { 50% { opacity: .95; } }
+    .float { animation: itFloat 3.4s ease-in-out infinite; }
+    @keyframes itFloat { 50% { transform: translateY(-7px) rotate(-1deg); } }
+    .still .it-tw, .still .it-shine, .still .it-glow, .still .float { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .it-tw, .it-shine, .it-glow, .float { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Item Lab<small>ห้องสร้างของใช้ในเกม</small></h1>
+    <p class="lead">ของที่ผู้เล่นเก็บไว้ใช้ เช่น ตั๋วสุ่มกาช่าแจกวันกิจกรรม โทเคนสะสมไว้แลกสกิน · วาดด้วยโค้ด ขยายได้คมทุกขนาด · หน้านี้ไม่แตะข้อมูลผู้เล่น</p>
+    <nav class="flow" id="itemChips" aria-label="เลือกของ"></nav>
+    <div class="wrap">
+      <section class="box">
+        <div class="stage" id="stage"></div>
+        <div class="row flow">
+          <span class="lbl">พื้นหลัง</span>
+          <span class="seg" id="bgChips">
+            <button type="button" class="chip on" data-bg="grape">ม่วงเกม</button>
+            <button type="button" class="chip" data-bg="candy">ชมพูตู้กาช่า</button>
+            <button type="button" class="chip" data-bg="ice">ฟ้าน้ำแข็ง</button>
+            <button type="button" class="chip" data-bg="lobby">ล็อบบี้ทอง</button>
+            <button type="button" class="chip" data-bg="palace">สวนพระราชวัง</button>
+            <button type="button" class="chip" data-bg="clear">พื้นใส</button>
+            <button type="button" class="chip" data-bg="white">ขาว</button>
+            <button type="button" class="chip" data-bg="night">มืด</button>
+          </span>
+          <button type="button" class="chip on" id="animChip" aria-pressed="true">ขยับ</button>
+        </div>
+      </section>
+      <section class="box">
+        <h2 id="nm"></h2>
+        <dl id="info"></dl>
+        <button type="button" class="save" id="savePng">บันทึกเป็นภาพ PNG</button>
+        <div class="row"><button type="button" class="chip" id="copySvg">คัดลอกโค้ด SVG</button><span class="msg" id="msg" aria-live="polite"></span></div>
+        <p class="note">ภาพ PNG กว้าง 1600 px พื้นใส <span class="nb">ไม่มีแถบแสงกวาด</span> เอาไปใช้ทำโพสต์กิจกรรมได้เลย</p>
+      </section>
+    </div>
+    <section class="box">
+      <h2>ขนาดต่าง ๆ</h2>
+      <div class="sizes" id="sizes"></div>
+      <p class="note">ตั้งแต่ 48 px ลงไปใช้แบบไอคอน (ตัดของชิ้นเล็ก เช่น เมฆ หิมะ อุ้งเท้า ลูกไม้ ขนมลอย ประกายเล็ก ให้ดูไม่รก)</p>
+    </section>
+    <section class="box">
+      <h2>ตัวอย่างตอนอยู่ในเกม</h2>
+      <div class="mocks" id="mocks"></div>
+      <p class="note" id="mockNote">เป็นภาพจำลอง ยังไม่ได้ต่อเข้าเกมจริง</p>
+    </section>
+  </main>
+  <script type="module" src="./src/item-lab.js"></script>
+</body>
+</html>

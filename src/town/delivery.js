@@ -32,7 +32,9 @@ let list = load();
 let opening = [];        // กล่องที่เพิ่งเปิด กำลังเล่นฉากเปิด { slot, at }
 function load() {
   const d = loadPref(PREF, null);
-  const out = Array.isArray(d) ? d.filter((p) => p && p.id && p.gives && typeof p.eta === 'number') : [];
+  // กล่องเดียวกันซ้ำ (id ซ้ำ — ค้างจากบั๊กรวมลิสต์กับคลาวด์ก่อน 7 ธ.ค. 2026 ดู LOCAL_ONLY ใน storage.js) เก็บใบแรกใบเดียว
+  const ids = new Set();
+  const out = Array.isArray(d) ? d.filter((p) => p && p.id && p.gives && typeof p.eta === 'number' && !ids.has(p.id) && ids.add(p.id)) : [];
   // ข้อมูลรุ่นก่อนไม่มีช่อง → แจกช่องว่างให้ตามลำดับ
   const used = new Set();
   for (const p of out) if (Number.isInteger(p.slot) && p.slot >= 0 && p.slot < MAX_PARCELS && !used.has(p.slot)) used.add(p.slot); else p.slot = null;
@@ -53,6 +55,16 @@ function syncHold() {
   setHold(hold);
 }
 syncHold();
+
+/**
+ * อ่านพัสดุจากเครื่องใหม่ — หน้าแรกเรียกตอนเปิดร้าน/กระเป๋า (ผู้ใช้ 7 ธ.ค. 2026)
+ * หน้าเมืองเปิดกล่องไปแล้วระหว่างนั้นได้ (กลับมาด้วยปุ่มย้อนกลับ = หน้าเดิมจากแคช รายการในหน่วยความจำยังเป็นของเก่า)
+ * ห้ามเรียกในหน้าเมืองระหว่างเล่นฉากเปิดกล่อง (popAt อยู่ในหน่วยความจำ)
+ */
+export function reloadParcels() {
+  list = load();
+  syncHold();
+}
 
 /** พัสดุทั้งหมด (กำลังส่ง + ถึงแล้ว) */
 export const parcels = () => list.slice();

@@ -18,7 +18,8 @@ import { STATE } from './game.js';
 import { STAGES } from './stages.js';
 import { Level } from './level.js';
 import { addGems, getGems } from './vault.js';
-import { addGold, getGold } from './gacha.js';
+import { addGold, getGold, addTickets, addTokens, MACHINES } from './gacha.js';
+import { resetOwnedOutfits } from './outfits.js';
 import { unlockAllSkills } from './skills.js';
 import { xpAtLevel, levelFromXp } from './progress.js';
 import { loadXp, saveXp } from './storage.js';
@@ -417,6 +418,27 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
   // ── เพชรชมพู ──
   add('💎 เพชร 999,999', () => fillGems(hooks));
   add('🪙 ทอง 999,999', () => fillGold(hooks));
+  // ── ตู้กาช่าแยกตู้ (8 ธ.ค. 2026) — ลองระบบตั๋ว/แลกโทเคนก่อนมีกิจกรรมแจกจริง ──
+  add('🎟️ ตั๋วกาช่า +5 ทุกตู้', () => {
+    for (const m of MACHINES) addTickets(m.id, 5);
+    hooks.refreshCurrency?.();
+    toast('🎟️ ได้ตั๋วตู้ละ 5 ใบแล้ว');
+    return true;
+  });
+  // รีเซ็ตสกิน (ผู้ใช้ 8 ธ.ค. 2026): ไม่มีชุดสักชุด — ไว้ลองสุ่ม/แลกโทเคนใหม่ตั้งแต่ต้น · ถามก่อน (ล้างแล้วคืนไม่ได้)
+  add('🧥 รีเซ็ตสกิน (ไม่มีสักชุด)', () => {
+    if (!window.confirm('ล้างสกินที่มีทั้งหมด? (ถอดชุดที่ใส่อยู่ด้วย ย้อนกลับไม่ได้)')) return false;
+    resetOwnedOutfits();
+    hooks.refreshOutfits?.();
+    toast('🧥 ล้างสกินทั้งหมดแล้ว');
+    return true;
+  });
+  add('🎀 โทเคน +30 ทุกตู้', () => {
+    for (const m of MACHINES) addTokens(m.id, 30);
+    hooks.refreshCurrency?.();
+    toast('🎀 ได้โทเคนตู้ละ 30 อันแล้ว');
+    return true;
+  });
 
   // ── น้องแมวจากกล่อง (cats.js) ──
   // ปุ่ม "📦 รอบหน้าเจอกล่อง" ถอดแล้ว (1 ธ.ค. 2026) — โหมดวิ่งไม่รู้จบไม่มีกล่องน้องแมวแล้ว (เจอน้องได้เฉพาะโหมดบอส)

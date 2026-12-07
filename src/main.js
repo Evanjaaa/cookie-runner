@@ -25,15 +25,18 @@ import { currentWeek, WEEKLY, weeklyProgress, weeksSoFar, weekCleared } from './
 import { drawBananaBoss, loadBananaBoss } from './render/bosses/banana.js';
 import { drawBanana, loadBanana } from './render/minions/banana.js';
 import {
-  RARITY, OUTFITS, outfitById, setOutfit, pullPool, ownedCount, isOwned, OUTFIT_COST,
+  RARITY, OUTFITS, outfitById, setOutfit, ownedCount, isOwned, OUTFIT_COST,
   ownedOrder as outfitOrder,
 } from './outfits.js';
-import { getGold, addGold, pull, MULTI_PULLS, GOLD_RATE, DUPE_REFUND } from './gacha.js';
+import {
+  getGold, addGold, pull, MULTI_PULLS, DUPE_REFUND, MACHINES, MACHINE_ODDS, TOKEN_NEED, machineById, machinePool,
+  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW,
+} from './gacha.js';
 import { loadBest, loadPref, savePref } from './storage.js';
 import { drawItemIcon } from './render/items.js';
 import { EXCHANGE, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats, growSale } from './shop.js';
 import { initWallet, wallet, catalogItem, order, ownedQty, DELIVERY_FEE, growBuyable, gemCost, GEM_RATE } from './town/wallet.js';
-import { addParcel, orderBlock, shipping, atDoor, parcels, SHIP_MS, MAX_PARCELS } from './town/delivery.js';
+import { addParcel, orderBlock, shipping, atDoor, reloadParcels, SHIP_MS, MAX_PARCELS } from './town/delivery.js';
 import { now as clockNow } from './clock.js';
 import { hasFace, saveFace, clearFace, setDraft, FACE_SIZE } from './face.js';
 import { levelFromXp, loadXp, awardRun, LEVEL_CAP } from './progress.js';
@@ -115,7 +118,7 @@ import {
 } from './friends.js';
 import { lobbyReady, lobbyCount, roomInfo, newRoomCode } from './castle-lobby.js';
 import { lightFxLevel, setLightFxLevel } from './town/light-fx.js';
-import { albumBookSvg } from './town/hud-icons.js';
+import { albumBookSvg, HUD_ICONS } from './town/hud-icons.js';
 import { rimOn, setRimOn, castOn, setCastOn } from './town/rim-light.js';
 import { homeTimeMode, setHomeTimeMode } from './home-time.js';
 import { QUEST_EVENTS, applyEventPages, questList, questState, claimQuest, claimableCount, seasonText, daysLeft, msLeft, bonusState, claimBonus } from './quests.js';
@@ -138,6 +141,7 @@ import { setupCatCardsUI } from './catcards-ui.js';
 import { syncServerClock } from './net/cloud.js';
 import { initJelly } from './jelly-btn.js';   // ปุ่มเยลลี่เด้งดึ๋ง (.jelly ใน style.css)
 import { initHomeMenu } from './home-menu.js';   // ปุ่มสามขีดแถบบน → หน้ารวมทุกปุ่ม (ผู้ใช้ 7 ธ.ค. 2026)
+import { initWarp } from './warp.js';   // ปุ่มดาวสายรุ้ง "ไปที่อื่นกัน" แถวล่าง → หน้าวาร์ป (ผู้ใช้ 7 ธ.ค. 2026)
 import { ZONES, WORLD_EXT, HOME_X, fitWorld, clampCam, zoneAt, drawWorldStatic, drawWorldLive, drawWildScene } from './render/world-map.js';   // แผนที่โลกเหมียว
 
 // หน้าจอระบบน้องแมว (บ้านน้อง หน้าพบน้อง เรื่องราว เคล็ดลับน้องส้ม) — สร้างทีหลังใน setupCatRoomUI
@@ -1094,7 +1098,12 @@ function silhouette(c, w, h) {
 // ถ้าปล่อยให้แต่ละฟังก์ชันเช็ค gTab เองแล้วไปเรียกของโมดูลตรง ๆ
 // วันที่เพิ่มช่องที่สามจะต้องไล่แก้ทุกจุดในไฟล์แทนที่จะแก้แค่ตรงนี้
 const gIsT = () => gTab === 'treasure';
-const gPool = () => (gIsT() ? TREASURES : pullPool());
+// ตู้สกินที่เลือกอยู่ (1 ตู้ = 1 สกิน S · gacha.js MACHINES — ผู้ใช้ 8 ธ.ค. 2026) — เลือกจากการ์ดตั๋ว/ลูกศรป้าย
+let gMachine = MACHINES[0].id;
+// ภาพตั๋ว/โทเคน (render/item-art.js — ชุดเดียวกับ Item Lab) โหลดตอนเปิดหน้าตู้ครั้งแรก ไม่ถ่วงหน้าแรก · null = ยังไม่มา
+let gItemArt = null;
+const itemSvg = (id) => gItemArt?.ITEMS.find((x) => x.id === id)?.svg({ anim: false }) || '';
+const gPool = () => (gIsT() ? TREASURES : machinePool(gMachine));
 const gGot = (id) => (gIsT() ? ownsTreasure(id) : isOwned(id));
 const gHeroId = () => (gIsT() ? tHeroId : heroId);
 
@@ -1111,10 +1120,9 @@ const gWallet = () => (gIsT() ? getGems() : getGold());
 const gMsg = () => document.getElementById(gIsT() ? 'gachaMsg' : 'gpMsg');
 
 // ── ช่องสกิน: ป้ายโปรโมทสกินระดับ S (แบบของผู้ใช้ 15 ต.ค.) ──
-// โชว์ทีละชุด เปลี่ยนเองทุก PROMO_MS (ภาพจางสลับสองผ้าใบ) · ลูกศรเลื่อนเอง (นับเวลาใหม่) · แตะรูป = หน้ารายละเอียด
+// ป้าย = ตู้ที่เลือก (แยกตู้ 8 ธ.ค. 2026 — ไม่สลับเองแล้ว) · ลูกศร/ปัด = เปลี่ยนตู้ (ภาพจางสลับสองผ้าใบ) · แตะรูป = หน้ารายละเอียด
 // รูปวาดด้วยตัววาดเวทีหน้ารายละเอียด (od-stage) — ฉากประจำสกิน + น้องตัวที่เลือกยืนท่าแอ็ค วาดครั้งเดียวต่อขนาด เก็บไว้
 // ตำแหน่งน้องหลบตู้หัวแมวที่ทับขอบขวาของป้าย
-const PROMO_MS = 10000;
 const PROMO_T = 600;   // เวลาของท่าแอ็คที่ถ่ายเป็นรูป (ท่าหลัก ไม่ใช่ช่วงขยิบตา)
 const gpArts = [document.getElementById('gpArtA'), document.getElementById('gpArtB')];
 const promoCache = new Map();
@@ -1155,11 +1163,15 @@ function promoUrlImg(url) {
   }
   return im.complete && im.naturalWidth ? im : null;
 }
-const promoMs = () => (promoCustom?.slides?.length ? promoCustom.interval * 1000 : PROMO_MS);
-/** รายการบนป้าย: รูปของแอดมิน (custom) หรือชุดระดับ S — ชื่อ: title ที่ตั้งไว้ · null = ชื่อชุดที่ลิงก์ · '' = ไม่โชว์ */
-const promoList = () => (promoCustom?.slides?.length
-  ? promoCustom.slides.map((p) => ({ id: 'promo:' + p.id, custom: p, name: p.title ?? (outfitById(p.outfit).id === p.outfit ? outfitById(p.outfit).name : '') }))
-  : pullPool().filter((o) => o.rarity === 'high'));
+/**
+ * รายการบนป้าย = ตู้ละหนึ่งแผ่น เรียงตาม MACHINES (ตำแหน่ง promoI = ตู้ที่เลือก · ผู้ใช้ 8 ธ.ค. 2026)
+ * ตู้ที่แอดมินมีรูปป้ายลิงก์กับสกินของตู้ = ใช้รูปนั้น (แผ่นแรกที่ลิงก์) · ไม่มี = วาดสกิน S ของตู้
+ * ชื่อ: title ที่ตั้งไว้ · null = ชื่อชุด · '' = ไม่โชว์
+ */
+const promoList = () => MACHINES.map((m) => {
+  const p = promoCustom?.slides?.find((s) => s.outfit === m.id);
+  return p ? { id: 'promo:' + p.id, custom: p, name: p.title ?? outfitById(m.id).name } : outfitById(m.id);
+});
 // รูปโปรโมทจริงที่ผู้ใช้ทำมา (public/promo/) — ชุดที่มีรูปใช้รูปนี้ ชุดที่ยังไม่มีวาดจากตัววาดเวที
 // cx = จุดกลางตัวน้องในรูป (สัดส่วนความกว้าง) — จัดให้ตรงกลางพื้นที่ป้ายแบบเดียวกับรูปที่วาดเอง
 const PROMO_IMG = { sweet: { src: 'promo/promo-sweet.jpg', cx: 0.47 } };
@@ -1253,14 +1265,15 @@ function fitPromoName() {
 function paintPromo(step = 0) {
   const list = promoList();
   if (!list.length) return;
-  // เปิดหน้ามาครั้งแรก: เริ่มที่ชุดที่กำลังส่องอยู่ถ้าเป็นระดับ S
-  if (step === 0 && !paintPromo.started) {
-    const at = list[0]?.custom ? 0 : list.findIndex((o) => o.id === heroId);
-    if (at >= 0) promoI = at;
-    paintPromo.started = true;
-  }
+  // ป้าย = ตู้ที่เลือก (ลำดับเดียวกับ MACHINES) — วาดใหม่/เปิดหน้า: ตามตู้ที่เลือกไว้ · ลูกศร/ปัด: เปลี่ยนตู้
+  if (step === 0) promoI = Math.max(0, MACHINES.findIndex((m) => m.id === gMachine));
   promoI = (promoI + step + list.length) % list.length;
   const o = list[promoI];
+  if (gMachine !== MACHINES[promoI].id) {
+    gMachine = MACHINES[promoI].id;
+    setMsg(document.getElementById('gpMsg'), '');
+  }
+  paintMachine();
   const slot = step ? 1 - promoFront : promoFront;
   if (!drawPromoArt(gpArts[slot], o)) return;
   gpArts[slot].classList.add('on');
@@ -1270,12 +1283,58 @@ function paintPromo(step = 0) {
   document.getElementById('gpName').dataset.text = tr(o.name || '');   // ขอบขาวด้านหลัง (style.css .gp-name::before) — ข้อความเดียวกับตัวหน้า
   fitPromoName();
   document.getElementById('gpOpen').setAttribute('aria-label', o.name ? 'ดูรายละเอียด ' + o.name : 'ป้ายโปรโมท');
+  // ไม่สลับเองแล้ว — ป้ายคือ "ตู้ที่เลือก" เปลี่ยนเองแล้วกดสุ่มผิดตู้ได้ (แยกตู้ 8 ธ.ค. 2026)
   clearTimeout(promoTimer);
-  if (list.length < 2) return;   // รูปเดียว = ไม่ต้องสลับ
-  promoTimer = setTimeout(() => {
-    if (gachaPanel.classList.contains('hidden') || gIsT()) return;   // เปิดหน้ากลับมา refreshGacha นับใหม่เอง
-    paintPromo(1);
-  }, promoMs());
+}
+
+/**
+ * ทุกอย่างที่ขึ้นกับตู้ที่เลือก: การ์ดตั๋ว (ใบที่เลือกเรือง + จำนวนตั๋ว) · ป้ายโทเคน x/30 · ราคาบนปุ่มสุ่ม (ตั๋ว/ทอง)
+ * เรียกจาก paintPromo ทุกครั้ง (เปิดหน้า เปลี่ยนตู้ สุ่มเสร็จ แลกโทเคน)
+ */
+function paintMachine() {
+  const m = machineById(gMachine);
+  for (const b of document.querySelectorAll('#gTickets .gtk')) {
+    const on = b.dataset.skin === m.id;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const n = ticketCount(b.dataset.skin);
+    const badge = b.querySelector('.gtk-n');
+    if (badge) {
+      badge.textContent = '×' + n;
+      badge.classList.toggle('zero', !n);
+    }
+  }
+  const have = tokenCount(m.id);
+  const tok = document.getElementById('gpTok');
+  tok.querySelector('b').textContent = Math.min(have, 999) + '/' + TOKEN_NEED;
+  tok.querySelector('.gp-tok-bar i').style.width = Math.min(100, (have / TOKEN_NEED) * 100) + '%';
+  tok.classList.toggle('full', exchangeState(m.id) === 'ok');
+  // ช่องตั๋วข้างแถบเพชร/ทอง: ภาพตั๋วของตู้ที่เลือก + จำนวนตั๋ว (ทั้งแถวบนที่ยืมจากหน้าแรกและกระเป๋าของหน้าตู้เอง)
+  for (const id of ['tkTop', 'tkGacha']) {
+    const num = document.getElementById(id);
+    num.textContent = ticketCount(m.id).toLocaleString('en-US');
+    const ic = num.previousElementSibling;
+    if (gItemArt && ic.dataset.t !== m.ticket) { ic.innerHTML = itemSvg(m.ticket); ic.dataset.t = m.ticket; }
+  }
+  // ปุ่มแลกโทเคนล่างคอลัมน์ เรืองทอง + จุดทอง เมื่อมีตู้ไหนก็ได้ที่โทเคนครบแลกได้
+  document.getElementById('tokSwap').classList.toggle('ready', MACHINES.some((x) => exchangeState(x.id) === 'ok'));
+  tok.setAttribute('aria-label', tr('โทเคน') + ' ' + have + '/' + TOKEN_NEED + ' · ' + tr('แลกโทเคน'));
+  const art = tok.querySelector('.gp-tok-art');
+  if (gItemArt && art.dataset.tok !== m.token) {
+    art.innerHTML = itemSvg(m.token);
+    art.dataset.tok = m.token;
+  }
+  // ราคาบนปุ่มสุ่ม: มีตั๋วพอทั้งรอบ = โชว์ตั๋ว ×n แทนเหรียญ
+  for (const [id, n] of [['gpPull1', 1], ['gpPull5', gMulti()]]) {
+    const btn = document.getElementById(id);
+    const pay = payment(m.id, n);
+    const cur = btn.querySelector('.cur');
+    cur.className = 'cur ' + (pay.by === 'ticket' ? 'tkt' : 'coin');
+    cur.innerHTML = pay.by === 'ticket' && gItemArt ? itemSvg(pay.key === RAINBOW ? 'rainbowTicket' : m.ticket) : '';
+    btn.querySelector('b').textContent = pay.by === 'ticket' ? '×' + n : pay.cost.toLocaleString('en-US');
+  }
+  paintPullAfford();
+  buildOdds();   // หัวตาราง + อัตราของตู้ที่เลือก
 }
 new ResizeObserver(() => { if (!gachaPanel.classList.contains('hidden') && !gIsT()) paintPromo(0); })
   .observe(document.querySelector('.gp-banner'));
@@ -1449,21 +1508,28 @@ function buildOdds() {
   document.getElementById('gachaOdds').innerHTML = gIsT()
     ? Object.values(T_RARITY).map((r) => row(r.key, r.name, pct(r.rate))).join('')
       + '<div class="odds-note">ได้ซ้ำ คืนเพชร ' + T_GACHA.dupeGems + '</div>'
-    : row('high', 'ระดับสูง', pct(RARITY.high.rate))
-      + row('normal', 'ระดับกลาง', pct(RARITY.normal.rate))
-      + row('gold', 'เหรียญทอง', pct(GOLD_RATE))
-      + '<div class="odds-note">ได้ชุดซ้ำ คืนทอง '
-      + DUPE_REFUND.toLocaleString('en-US') + '</div>';
+    // ข้อความไทยล้วน — ตัวเฝ้าภาษา (i18n.js) แปลโหนดข้อความให้เอง · ชื่อชุดเป็นค่าคงที่ในโค้ด ไม่ใช่ข้อความผู้เล่น
+    : '<div class="odds-head">' + outfitById(gMachine).name + '</div>'
+      + MACHINE_ODDS.map((o) => (o.kind === 'skin'
+        ? row('high', 'สกินระดับ S ของตู้นี้', pctFine(o.rate))
+        : o.kind === 'a'
+          ? row('normal', 'สกินระดับ A', pctFine(o.rate))
+          : row('token', 'โทเคน ×' + o.n, pctFine(o.rate)))).join('')
+      + '<div class="odds-note"><span>สะสมโทเคนครบ ' + TOKEN_NEED + ' อัน แลกสกิน S ของตู้นี้ได้</span><br>'
+      + '<span>ได้ชุดซ้ำ คืนทอง ' + DUPE_REFUND.toLocaleString('en-US') + '</span></div>';
 }
+/** เปอร์เซ็นต์ละเอียดถึงทศนิยม (0.5% · 2.5%) — pct() ปัดเป็นจำนวนเต็ม ใช้กับอัตราตู้แยกไม่ได้ */
+const pctFine = (n) => +(n * 100).toFixed(2) + '%';
 
 function refreshGacha() {
   refreshGold();
+  buildGTickets();
 
   const t = gIsT();
   gachaPanel.classList.toggle('skin-mode', !t);   // ช่องสกิน = ป้ายโปรโมท + ตู้หัวแมว (style.css .gacha-promo)
   document.getElementById('tabTreasure').classList.toggle('on', t);
   document.getElementById('tabSkin').classList.toggle('on', !t);
-  document.getElementById('gachaMore').textContent = t ? 'ดูสมบัติอื่นๆ' : 'ดูสกินอื่นๆ';
+  document.getElementById('gachaMore').textContent = t ? 'ดูสมบัติอื่นๆ' : 'ดูของในตู้นี้';
   document.getElementById('gachaHint').textContent =
     t ? 'เปิดหีบด้วยเพชรชมพู' : 'หมุนตู้ด้วยเหรียญทอง';
 
@@ -1471,7 +1537,7 @@ function refreshGacha() {
   document.getElementById('tgChest').classList.toggle('hidden', !t);
   document.getElementById('gachaMachine').classList.toggle('hidden', t);
 
-  document.getElementById('ownedCount').textContent = t ? treasureCount() : ownedCount();
+  document.getElementById('ownedCount').textContent = t ? treasureCount() : gPool().filter((o) => isOwned(o.id)).length;   // ของในตู้นี้ที่มีแล้ว
   document.getElementById('totalCount').textContent = gPool().length;
 
   // ราคากับสกุลเงินบนปุ่มมาจากค่าจริง ไม่ได้พิมพ์ค้างไว้ใน HTML
@@ -1484,16 +1550,13 @@ function refreshGacha() {
   p1.querySelector('b').textContent = cost.toLocaleString('en-US');
   p5.querySelector('b').textContent = (cost * multi).toLocaleString('en-US');
   p5.querySelector('small').textContent = multi + ' ครั้ง!';
-  if (!t) {
-    document.getElementById('gpPull1').querySelector('b').textContent = cost.toLocaleString('en-US');
-    document.getElementById('gpPull5').querySelector('b').textContent = (cost * multi).toLocaleString('en-US');
-    document.getElementById('gpPull5').querySelector('small').textContent = multi + ' ครั้ง';
-  }
+  // ราคาบนปุ่มของช่องสกิน (ตั๋ว/ทองตามตู้) — paintMachine() ผ่าน paintPromo() ข้างล่าง
+  if (!t) document.getElementById('gpPull5').querySelector('small').textContent = multi + ' ครั้ง';
   paintPullAfford();
 
   buildOdds();
   if (t) drawShow();
-  else paintPromo();
+  else paintPromo();   // ช่องสกิน: paintMachine() สร้างตารางอัตราของตู้ที่เลือกซ้ำให้เอง
 }
 
 /**
@@ -1519,8 +1582,10 @@ function paintPullAfford() {
   p1.disabled = money < cost;
   p5.disabled = money < cost * gMulti();
   if (!gIsT()) {
-    document.getElementById('gpPull1').disabled = p1.disabled;
-    document.getElementById('gpPull5').disabled = p5.disabled;
+    // ช่องสกิน: มีตั๋วพอ = กดได้เสมอ · ไม่มีตั๋ว = ต้องมีทองพอ
+    const can = (n) => { const pay = payment(gMachine, n); return pay.by === 'ticket' || getGold() >= pay.cost; };
+    document.getElementById('gpPull1').disabled = !can(1);
+    document.getElementById('gpPull5').disabled = !can(gMulti());
   }
 }
 
@@ -1598,6 +1663,19 @@ function showOutfitResults(results, quiet = false) {
   const box = openResult(results.filter((r) => r.kind === 'outfit' && r.isNew).length, 'ชุด', quiet);
 
   for (const r of results) {
+    // โทเคนของตู้ — ช่องละก้อนตามที่สุ่มได้ (×1 ×3 ×5 ×8 ×10) · ไม่มีกรอบการ์ด (ผู้ใช้ 8 ธ.ค. 2026): ภาพโทเคน + ตัวคูณ
+    // ซ้อนเอียง 1/2/3 ชิ้นตามขนาดก้อน (หน้าตาเดียวกับหน้า "ของที่มีในตู้นี้") · ก้อน 8 ขึ้นไปมีแสงพาสเทลฟุ้งข้างหลัง
+    if (r.kind === 'token') {
+      const copies = r.n >= 8 ? 3 : r.n >= 3 ? 2 : 1;
+      pushGotCard(box, 'tok' + (r.n >= 8 ? ' big' : ''),
+        '<span class="got-tok-art" aria-hidden="true"><span class="gl-tok-stack c' + copies + '"></span></span><b></b>',
+        (card) => {
+          card.querySelector('b').textContent = '×' + r.n;
+          card.querySelector('.gl-tok-stack').innerHTML = Array.from({ length: copies }, () => '<span class="gl-tok-one">' + itemSvg(r.token) + '</span>').join('');
+          card.setAttribute('aria-label', 'โทเคน ×' + r.n);
+        });
+      continue;
+    }
     if (r.kind === 'gold') {
       pushGotCard(box, 'gold',
         '<span class="coin big" aria-hidden="true"></span><b></b><small>เหรียญทอง</small>',
@@ -1760,7 +1838,7 @@ document.getElementById('gachaCineSkip').addEventListener('click', () => {
 function doOPull(times) {
   if (pullProgress > 0 || cineRun || pullPending) return;   // กันกดรัวระหว่างแอนิเมชันยังไม่จบ
 
-  const res = pull(times);
+  const res = pull(times, gMachine);
   if (!res.ok) {
     setMsg(gMsg(),
       'ทองไม่พอ ขาดอีก ' + res.need.toLocaleString('en-US'), true);
@@ -1963,6 +2041,7 @@ function resetGachaAnim() {
   chestTarget = 0;
   closeResult();
   document.getElementById('oddsPop').classList.add('hidden');
+  document.getElementById('tokPop').classList.add('hidden');
 }
 
 function setTab(tab) {
@@ -2020,14 +2099,22 @@ function buildGList() {
   grid.innerHTML = '';
 
   const t = gIsT();
-  document.getElementById('glTitle').textContent = t ? 'สมบัติในตู้นี้' : 'สกินในตู้นี้';
-  document.getElementById('glOwned').textContent = t ? treasureCount() : ownedCount();
+  // ช่องสกิน = "ของที่มีในตู้นี้" (ผู้ใช้ 8 ธ.ค. 2026): สกิน S ของตู้ → สกินระดับ A → โทเคนทุกขนาดก้อน (ต่อท้าย)
+  document.getElementById('glTitle').textContent = t ? 'สมบัติในตู้นี้' : 'ของที่มีในตู้นี้';
+  document.getElementById('glOwned').textContent = t ? treasureCount() : gPool().filter((o) => isOwned(o.id)).length;   // ของในตู้นี้ที่มีแล้ว
   document.getElementById('glTotal').textContent = gPool().length;
 
   // สกิน: การ์ดแบบเดียวกับหน้าชุดแมวในคลังน้อง (.oc-card — ผู้ใช้ขอ 16 ต.ค.) · สมบัติ: การ์ดเดิม
   grid.classList.toggle('oc-grid', !t);
   if (!t) syncOutfitCards();   // รูปการ์ดจากหลังบ้าน (ไม่รอ — ได้แล้ววาดการ์ดใหม่เอง)
-  for (const item of gPool()) {
+  const pool = gPool();
+  const order = t ? pool : [...pool.filter((o) => o.rarity === 'high'), ...pool.filter((o) => o.rarity !== 'high'), GL_TOKENS];
+  for (const item of order) {
+    if (item === GL_TOKENS) {
+      const m = machineById(gMachine);
+      for (const o of MACHINE_ODDS.filter((x) => x.kind === 'token').sort((a, b) => a.n - b.n)) grid.appendChild(glTokenCard(m, o.n));
+      continue;
+    }
     const got = gGot(item.id);
     if (!t) {
       const card = document.createElement('button');
@@ -2078,6 +2165,23 @@ function buildGList() {
     grid.appendChild(card);
   }
   markScrollable(grid);
+}
+
+/** ป้ายแทนตำแหน่ง "แถวโทเคน" ในลำดับการ์ดของหน้า "ของที่มีในตู้นี้" */
+const GL_TOKENS = {};
+/**
+ * โทเคนหนึ่งขนาดก้อน (×1 ×3 ×5 ×8 ×10) — ไม่มีกรอบการ์ด (ผู้ใช้ 8 ธ.ค. 2026): ภาพโทเคนลอยกลางช่อง + ตัวคูณใต้ภาพ · กดไม่ได้
+ * ก้อนใหญ่ขึ้น = โทเคนซ้อนกันหลายชิ้นขึ้น (1 / 2 / 3 ชิ้น) · ภาพยังไม่โหลด = buildGTickets สร้างหน้าใหม่ให้เอง
+ */
+function glTokenCard(m, n) {
+  const card = document.createElement('div');
+  card.className = 'gl-tok';
+  const copies = n >= 8 ? 3 : n >= 3 ? 2 : 1;
+  card.innerHTML = '<span class="gl-tok-art"><span class="gl-tok-stack c' + copies + '">'
+    + Array.from({ length: copies }, () => '<span class="gl-tok-one">' + itemSvg(m.token) + '</span>').join('')
+    + '</span></span><b class="gl-tok-n">×' + n + '</b>';
+  card.setAttribute('aria-label', 'โทเคน ×' + n);
+  return card;
 }
 
 function showGList(on) {
@@ -4730,6 +4834,7 @@ function paintDockIcon(id, key) {
 }
 paintDockIcon('dockCats', 'castle');
 paintDockIcon('myHomeArt', 'myhome');
+paintDockIcon('warpArt', 'warp');   // ไปที่อื่นกัน = ดาวสายรุ้ง (ผู้ใช้ 7 ธ.ค. 2026 — แทนสองปุ่มบน/ล่างนี้ ซึ่งซ่อนไว้แล้ว)
 paintDockIcon('nurseryArt', 'nursery');   // ห้องเลี้ยงลูกแมว ย้ายลงแถวล่าง (ผู้ใช้ 7 ธ.ค. 2026 — เดิมไอคอนวุ้น khouse บนปุ่มแถวขวา)
 initFitLabels();
 
@@ -8865,10 +8970,12 @@ function goTown(spot, fromEl, room = '') {
   goingTown = true;
   unlockAudio(); sfx.fish();
   const wipe = document.getElementById('roomWipe');
-  const r = fromEl.getBoundingClientRect();
+  const r = fromEl?.getBoundingClientRect();
   const st = wipe.parentElement.getBoundingClientRect();
-  wipe.style.setProperty('--wx', ((r.left + r.width / 2 - st.left) / st.width * 100) + '%');
-  wipe.style.setProperty('--wy', ((r.top + r.height / 2 - st.top) / st.height * 100) + '%');
+  // ปุ่มที่ซ่อนอยู่ (ห้องเลี้ยงลูกแมว/บ้านของฉัน — ไปทางปุ่มดาวรุ้งแทนแล้ว แต่หน้ารวมเมนู/ทางลัดยังกด) ไม่มีขนาด → ม่านเริ่มกลางจอ
+  const has = r && r.width > 0;
+  wipe.style.setProperty('--wx', has ? ((r.left + r.width / 2 - st.left) / st.width * 100) + '%' : '50%');
+  wipe.style.setProperty('--wy', has ? ((r.top + r.height / 2 - st.top) / st.height * 100) + '%' : '50%');
   wipe.className = 'room-wipe in';
   const q = new URLSearchParams();
   if (spot === 'castle' || spot === 'hall' || spot === 'home' || spot === 'nursery') q.set('spot', spot);
@@ -9282,19 +9389,18 @@ function showCreateLock(on) {
   startPanel.classList.toggle('hidden', on);
 }
 
-// ── ร้านเหมียว — ปุ่มบนตู้กาช่า + ปุ่มกระเป๋าบนหน้าแรก (ผู้ใช้ 7 ธ.ค. 2026: จัดใหม่เหลือสามหมวด) ──
+// ── ร้านเหมียว — ปุ่มบนตู้กาช่า + ปุ่มกระเป๋าบนหน้าแรก (ผู้ใช้ 7 ธ.ค. 2026: จัดใหม่ · รอบ 2 เหลือสองหมวด + ปุ่มกระเป๋า) ──
 //   แลกทอง = ค่าขนมวันนี้ ➜ ทอง (shop.js · แลกจริงเฉพาะ SHOP_LIVE)
 //   ช็อปออนไลน์ = ของชุดเดียวกับเหมียวช็อปในบ้านลูกเหมียว (town/eshop.js) — ตะกร้า + ค่าส่ง + จ่ายทอง/เพชร
 //     สั่งผ่าน wallet.js order() แล้ว delivery.js addParcel() → พัสดุเก็บใน pref townParcels ที่บ้านลูกเหมียวอ่านอยู่
 //     สั่งจากหน้านี้ = บ้านลูกเหมียวขึ้น "กำลังส่ง" ด้วย · ของรอบก่อนยังไม่ถึง/กล่องครบ = สั่งเพิ่มไม่ได้ (orderBlock ตัวเดียวกัน)
-//   คลังของ = กระเป๋าห้องน้องเหมียว (W.bag) + กล่องที่กำลังส่ง/รอเปิดหน้าประตู
+//   คลังของ = ไม่ใช่หมวดแล้ว (ผู้ใช้ 7 ธ.ค. 2026) → ปุ่มกระเป๋าข้างหมวด "ของแต่งห้อง" เปิดกระเป๋าห้องน้องเหมียว #hbagPanel (W.bag + สถานะกล่องพัสดุ)
 // ยอดกระเป๋า/คลังดึงจากเซิร์ฟเวอร์ตอนเปิดหน้าเท่านั้น (initWallet ครั้งเดียวต่อการเปิด · ไม่โพล — รักษาโควตา Supabase)
 const shopPanel = document.getElementById('shopPanel');
 const fmtN = (n) => Math.floor(n).toLocaleString('en-US');
 const SHOP_PAGES = [
   { id: 'exchange', name: 'แลกทอง', title: 'แลกค่าขนมเป็นทอง' },
   { id: 'online', name: 'ช็อปออนไลน์', title: 'เหมียวช็อป ออนไลน์' },
-  { id: 'bag', name: 'คลังของ', title: 'คลังของน้องเหมียว' },
 ];
 const SO_CATS = [['food', 'อาหาร'], ['care', 'ดูแลน้อง'], ['toy', 'ของเล่น'], ['home', 'ของแต่งห้อง']];
 const SB_CATS = [['all', 'ทั้งหมด'], ...SO_CATS];
@@ -9302,8 +9408,9 @@ const SO_ITEMS = Object.fromEntries(Object.values(SHOP_ITEMS).flat().map((it) =>
 /** รหัสของในกระเป๋า (gives) → ข้อมูลของ (ชื่อ/ไอคอน) + หมวด — แพ็กให้ของชิ้นเดี่ยวตัวเดียวกัน */
 const SB_ITEM = {}, SB_TAB = {};
 for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) if (!it.pack) { SB_ITEM[it.id] = it; SB_TAB[it.id] = tab; }
-const SB_HINT = { food: 'เทใส่ชามที่มุมให้อาหารในบ้านลูกเหมียว', care: 'ใช้ตอนดูแลน้องในบ้านลูกเหมียว', toy: 'เล่นได้ที่หีบของเล่นในบ้านลูกเหมียว', home: 'ของแต่งห้องน้องในบ้านลูกเหมียว' };
-const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้องในบ้านลูกเหมียว' };
+// คำใบ้ในช่องรายละเอียดกระเป๋า = ชุดเดียวกับในห้อง (town/main.js RB_HINT / RB_ITEM_HINT) · ปุ่มข้างล่างบอก "ไปใช้ที่บ้านลูกเหมียว" อยู่แล้ว
+const SB_HINT = { food: 'เทใส่ชามที่มุมให้อาหาร', care: 'ใช้ตอนดูแลน้อง', toy: 'เล่นได้ที่หีบของเล่น', home: 'ของแต่งห้องน้อง' };
+const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง' };
 const SO_BLOCK = {
   ship: ['ของรอบก่อนยังส่งไม่ถึง · ถึงแล้วค่อยสั่งเพิ่มได้นะ', 'รอของถึงก่อนนะ'],
   full: [`กล่องพัสดุรอเปิดครบ ${MAX_PARCELS} กล่องแล้ว · ไปเปิดที่บ้านลูกเหมียวก่อนนะ`, 'เปิดกล่องเก่าก่อนนะ'],
@@ -9313,7 +9420,7 @@ const SO_BOX = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12.5h22v
 let shopTab = 'exchange';
 let shopStep = EXCHANGE.steps[EXCHANGE.steps.length - 1];
 let soCat = 'food', soCart = {}, soBusy = false, soGem = false;
-let sbCat = 'all', sbSel = null;
+let sbCat = 'all', sbSel = null;   // กระเป๋าห้องน้องเหมียว: หมวด + ของที่เลือก
 let shopTimer = 0, shopWalletAt = 0, shopWalletBusy = null;
 let soRoadTimer = 0;   // ซ่อนข้อความ "ส่งถึงแล้ว" บนหลอดส่งของช็อปออนไลน์
 const shopIcons = new Map();
@@ -9361,8 +9468,18 @@ const shopIco = (icon) => { const src = shopIconSrc(icon); return src ? `<img al
     el.addEventListener('click', (e) => { const b = e.target.closest('button[data-cat]'); if (!b) return; unlockAudio(); sfx.fish(); on(b.dataset.cat); paintShop(); });
   };
   cats(document.getElementById('soCats'), SO_CATS, (c) => { soCat = c; });
-  cats(document.getElementById('sbCats'), SB_CATS, (c) => { sbCat = c; sbSel = null; });
   document.getElementById('soRoadTruck').innerHTML = SO_TRUCK;
+  // กระเป๋าห้องน้องเหมียว: แท็บหมวด (ตัวเลขต่อท้าย) · ไอคอนปุ่มกระเป๋า/ตะกร้า = ตัวเดียวกับในห้องเลี้ยงลูกแมว (town/hud-icons.js)
+  const hbTabs = document.getElementById('hbTabs');
+  hbTabs.innerHTML = SB_CATS.map(([id, nm]) => `<button type="button" role="tab" data-cat="${id}">${shopEsc(tr(nm))}<i></i></button>`).join('');
+  hbTabs.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-cat]');
+    if (!b) return;
+    unlockAudio(); sfx.fish();
+    sbCat = b.dataset.cat; sbSel = null;
+    paintHomeBag();
+  });
+  document.getElementById('soBagIc').innerHTML = HUD_ICONS.roombag;
 }
 
 // ── ช็อปออนไลน์ ──
@@ -9485,19 +9602,16 @@ function paintOnline() {
 /** สถานะพัสดุ
  *  ช็อปออนไลน์ = หลอดส่งของ #soRoad ข้างแถบหมวด (แบบห้องเลี้ยงลูกแมว · ผู้ใช้ 7 ธ.ค. 2026): วงเหลืองนับถอยหลัง ─ รถวิ่งไปปราสาท
  *    ถึงแล้ว = รถเข้าปราสาท หลอดจาง → "ส่งถึงห้องเลี้ยงลูกแมวแล้วนะ" ~2.5 วิ แล้วหาย (ไม่ค้างบอกกล่องรอเปิด — ดูได้ที่คลังของ)
- *  คลังของ = ไม่มีแถบแยกบนหัว (เดิม #soShip ดันหมวด/ของลงมา) — สถานะอยู่ในกรอบที่มีอยู่แล้ว ดู paintBag
- *    ที่นี่แค่เดินวินาทีถอยหลัง (.sb-left) ระหว่างส่ง + ตัวเลขกล่องรอเปิดบนแท็บคลังของ */
+ *  กระเป๋าห้องน้องเหมียว = ท้ายแผงบอกสถานะกล่อง (paintHbFoot) · ตัวเลขกล่องรอเปิด = จุดชมพูบนปุ่มกระเป๋า #soBagDot */
 function paintShip() {
   const t = Date.now(), ship = shipping(t), door = atDoor(t);
   paintRoad(t, ship);
-  if (shopTab === 'bag' && ship.length) {
-    const sub = sbShipInfo(t)?.sub || '';
-    for (const el of document.querySelectorAll('#shopBag .sb-left')) el.textContent = sub;
-  }
-  const dot = document.querySelector('#shopTabs .stab[data-shop="bag"] .dot');
-  if (dot) { dot.textContent = door.length ? String(door.length) : ''; dot.classList.toggle('hidden', !door.length); }
+  if (!hbagPanel.classList.contains('hidden')) paintHbFoot(t);
+  const dot = document.getElementById('soBagDot');
+  dot.textContent = door.length ? String(door.length) : '';
+  dot.classList.toggle('hidden', !door.length);
 }
-/** ข้อความสถานะพัสดุ (คลังของ) — null = ไม่มีพัสดุ · ship = กำลังส่ง · door = จำนวนกล่องรอเปิดหน้าประตู */
+/** ข้อความสถานะพัสดุ (ท้ายกระเป๋า) — null = ไม่มีพัสดุ · ship = กำลังส่ง · door = จำนวนกล่องรอเปิดหน้าประตู */
 function sbShipInfo(t = Date.now()) {
   const ship = shipping(t), door = atDoor(t).length;
   if (ship.length) {
@@ -9505,7 +9619,7 @@ function sbShipInfo(t = Date.now()) {
     const left = Math.max(1, Math.ceil((p0.eta - t) / 1000));
     return { ship: true, door, title: tr('กำลังส่งไปบ้านลูกเหมียว'), sub: tr(`อีก ${left} วินาทีถึงหน้าประตู`) };
   }
-  if (door) return { ship: false, door, title: tr(`ของถึงบ้านลูกเหมียวแล้ว ${door} กล่อง`), sub: tr('ไปเปิดกล่องที่หน้าประตู ของจะเข้าคลังทันที') };
+  if (door) return { ship: false, door, title: tr(`ของถึงบ้านลูกเหมียวแล้ว ${door} กล่อง`), sub: tr('ไปเปิดกล่องที่หน้าประตู ของจะเข้ากระเป๋าทันที') };
   return null;
 }
 
@@ -9544,33 +9658,57 @@ function soRoadOff() {
   document.getElementById('soRoadMsg').textContent = '';
 }
 
-// ── คลังของ ──
-document.getElementById('sbGrid').addEventListener('click', (e) => {
-  const c = e.target.closest('.sb-card');
+// ── กระเป๋าห้องน้องเหมียว (#hbagPanel · ผู้ใช้ 7 ธ.ค. 2026 "ให้เป็นเหมือนหน้าห้องน้องเลี้ยงแมว" — แทนหมวดคลังของเดิม) ──
+//   หน้าตา/การกดชุดเดียวกับกระเป๋าในห้องเลี้ยงลูกแมว (town/main.js paintRoomBag): แท็บหมวด · การ์ดวงกลม (แตะ = เลือก) · รายละเอียดขวา
+//   ต่างจากในห้อง: ปุ่มในรายละเอียด = ไปใช้ที่บ้านลูกเหมียว · ท้ายแผงบอกสถานะกล่องพัสดุเมื่อมีกล่อง
+//     มีกล่องรอเปิด = ปุ่มท้ายเป็น "ไปเปิดกล่อง" (ประตู → บ้านลูกเหมียว) · ไม่มี = "สั่งของเพิ่ม" (ตะกร้า → ช็อปออนไลน์)
+//   ของ = wallet() W.bag (ยอดเซิร์ฟเวอร์ ดึงตอนเปิดร้าน — shopWallet) · ของในกล่องพัสดุยังไม่นับจนกว่าจะไปเปิดที่หน้าประตู
+const hbagPanel = document.getElementById('hbagPanel');
+const HB_EMPTY = { all: 'ยังไม่มีของเลย', food: 'ยังไม่มีอาหาร', care: 'ยังไม่มีของดูแลน้อง', toy: 'ยังไม่มีของเล่น', home: 'ยังไม่มีของแต่งห้อง' };
+const HB_NOTE = 'ของจากเหมียวช็อปต้องเปิดกล่องพัสดุหน้าประตูก่อน ถึงจะเข้ากระเป๋านะ';
+let hbLast = null;
+/** เปิด/ปิดกระเป๋า (ทับร้าน) */
+function openHomeBag(on) {
+  if (on) {
+    reloadParcels();
+    sbCat = 'all'; sbSel = null;
+    hbLast = document.activeElement;
+    paintHomeBag();
+  }
+  hbagPanel.classList.toggle('hidden', !on);
+  if (on) document.getElementById('hbagClose').focus({ preventScroll: true });
+  else if (hbLast?.isConnected) hbLast.focus({ preventScroll: true });
+}
+document.getElementById('soBagBtn').addEventListener('click', () => { unlockAudio(); sfx.fish(); openHomeBag(true); });
+document.getElementById('hbagClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); openHomeBag(false); });
+hbagPanel.addEventListener('click', (e) => { if (e.target === hbagPanel) { unlockAudio(); sfx.fish(); openHomeBag(false); } });   // แตะพื้นรอบกระเป๋า = ปิด
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && !hbagPanel.classList.contains('hidden')) { e.stopPropagation(); openHomeBag(false); } }, true);
+document.getElementById('hbGrid').addEventListener('click', (e) => {
+  const c = e.target.closest('.hb-card');
   if (!c || c.dataset.id === sbSel) return;
   unlockAudio(); sfx.fish();
   sbSel = c.dataset.id;
-  paintShop();
+  paintHomeBag();
 });
-for (const id of ['sbEmpty', 'sbWait']) {
-  document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('.sb-home'); if (b) goTown('nursery', b); });
-}
-document.getElementById('sbEmpty').addEventListener('click', (e) => {
-  if (!e.target.closest('.sb-shop')) return;
-  unlockAudio(); sfx.fish();
-  shopTab = 'online';
-  paintShop();
-});
-document.getElementById('sbDetail').addEventListener('click', (e) => {
-  const b = e.target.closest('.sb-go');
+document.getElementById('hbDetail').addEventListener('click', (e) => {
+  const b = e.target.closest('.hb-go');
   if (b) goTown('nursery', b);
 });
-function paintBag() {
+document.getElementById('hbShop').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (b.dataset.go === 'home') { goTown('nursery', b); return; }
+  unlockAudio(); sfx.fish();
+  openHomeBag(false);
+  if (shopPanel.classList.contains('hidden')) openShop(true, 'online');
+  else if (shopTab !== 'online') { shopTab = 'online'; paintShop(); }
+});
+function paintHomeBag() {
   const W = wallet();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   const tabOf = (id) => SB_TAB[id] || 'care';
   const total = ids.reduce((a, id) => a + W.bag[id], 0);
-  for (const b of document.querySelectorAll('#sbCats button')) {
+  // แท็บ "ทั้งหมด" = จำนวนชิ้นรวม · หมวดอื่น = จำนวนชนิดในหมวด (แบบในห้อง)
+  for (const b of document.querySelectorAll('#hbTabs button')) {
     const n = b.dataset.cat === 'all' ? total : ids.filter((id) => tabOf(id) === b.dataset.cat).length;
     b.querySelector('i').textContent = n ? String(n) : '';
     const on = b.dataset.cat === sbCat;
@@ -9579,55 +9717,53 @@ function paintBag() {
   }
   const shown = ids.filter((id) => sbCat === 'all' || tabOf(id) === sbCat);
   if (!shown.includes(sbSel)) sbSel = shown[0] || null;
-  const grid = document.getElementById('sbGrid');
+  const grid = document.getElementById('hbGrid');
   grid.replaceChildren();
   for (const id of shown) {
     const it = SB_ITEM[id] || { icon: id, name: id };
     const d = document.createElement('button');
     d.type = 'button';
-    d.className = 'sb-card' + (id === sbSel ? ' on' : '');
+    d.className = 'hb-card' + (id === sbSel ? ' on' : '');
     d.dataset.id = id;
     d.setAttribute('role', 'option');
     d.setAttribute('aria-selected', String(id === sbSel));
-    d.setAttribute('aria-label', `${tr(it.name)} ×${W.bag[id]}`);
+    d.setAttribute('aria-label', `${tr(it.name)} ×${W.bag[id]}`);   // การ์ดมีแค่ภาพ+จำนวน — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
     d.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><em class="q">×${W.bag[id]}</em>`;
     grid.appendChild(d);
   }
-  // พัสดุ (ผู้ใช้ 7 ธ.ค. 2026 "อย่าดันกรอบอื่น · พยายามไม่สร้างกรอบใหม่"): คลังยังว่าง = บอกกลางกรอบว่าง แทน "ยังไม่มีของในคลังเลย"
-  //   มีของแล้ว = รวมในแถบล่าง "ในกล่องพัสดุ" ที่มีอยู่แล้ว · ปุ่มไปบ้านลูกเหมียวขึ้นเมื่อมีกล่องรอเปิด
-  const box = {};
-  for (const p of parcels()) for (const [k, v] of Object.entries(p.gives)) box[k] = (box[k] || 0) + v;
-  const keys = Object.keys(box);
-  const info = keys.length ? sbShipInfo() : null;
-  const mid = !!info && !ids.length;
-  const minis = keys.map((k) => `<span class="sb-mini" title="${shopEsc(tr((SB_ITEM[k] || { name: k }).name))}">${shopIco((SB_ITEM[k] || { icon: k }).icon)}<em>×${box[k]}</em></span>`).join('');
-  const home = (cls) => (info?.door ? `<button type="button" class="btn ${cls} sb-home">${shopEsc(tr('ไปบ้านลูกเหมียว'))}</button>` : '');
-  const empty = document.getElementById('sbEmpty');
-  if (mid) {
-    empty.innerHTML = `<span class="sb-box sb-big">${info.ship ? SO_TRUCK : SO_BOX}</span>`
-      + `<span><b class="sb-st">${shopEsc(info.title)}</b><br><small class="sb-left">${shopEsc(info.sub)}</small></span>`
-      + `<span class="sb-minis" aria-label="${shopEsc(tr('ในกล่องพัสดุ ยังไม่เข้าคลัง'))}">${minis}</span>${home('sb-homebig')}`;
-  } else empty.innerHTML = `<span>${shopEsc(tr(sbCat === 'all' ? 'ยังไม่มีของในคลังเลย' : 'หมวดนี้ยังไม่มีของ'))}<br><small>${shopEsc(tr('สั่งจากช็อปออนไลน์ ของจะไปส่งที่บ้านลูกเหมียว'))}</small></span><button type="button" class="btn sb-shop">${shopEsc(tr('ไปช็อปออนไลน์'))}</button>`;
+  // หมวดว่าง: มีกล่องพัสดุค้างอยู่ = บอกให้ไปเปิดกล่อง · ไม่มี = ชวนสั่งของเพิ่ม (แบบในห้อง)
+  const info = sbShipInfo();
+  const empty = document.getElementById('hbEmpty');
+  empty.textContent = !info ? `${tr(HB_EMPTY[sbCat] || HB_EMPTY.all)} · ${tr('กด "สั่งของเพิ่ม" ข้างล่างได้เลย')}`
+    : info.ship ? tr('ของกำลังเดินทางไปบ้านลูกเหมียว · ถึงแล้วไปเปิดกล่องที่หน้าประตูนะ')
+    : tr('ของยังอยู่ในกล่องพัสดุหน้าประตูบ้านลูกเหมียว · ไปเปิดกล่องก่อนนะ');
   empty.classList.toggle('on', !shown.length);
-  empty.classList.toggle('ship', mid && info.ship);
-  const det = document.getElementById('sbDetail');
+  const det = document.getElementById('hbDetail');
   det.classList.toggle('on', !!sbSel);
   if (sbSel) {
     const it = SB_ITEM[sbSel] || { icon: sbSel, name: sbSel };
-    det.innerHTML = `<div class="sb-pic">${shopIco(it.icon)}<em class="q">×${W.bag[sbSel]}</em></div>`
+    det.innerHTML = `<div class="hb-pic">${shopIco(it.icon)}<em class="q">×${W.bag[sbSel]}</em></div>`
       + `<b class="nm">${shopEsc(tr(it.name))}</b><span class="ht">${shopEsc(tr(SB_ITEM_HINT[sbSel] || SB_HINT[tabOf(sbSel)] || ''))}</span>`
       + (it.desc ? `<small class="ds">${shopEsc(tr(it.desc))}</small>` : '')
-      + `<button type="button" class="btn sb-go">${tr('ไปใช้ที่บ้านลูกเหมียว')}</button>`;
+      + `<button type="button" class="hb-go">${shopEsc(tr('ไปใช้ที่บ้านลูกเหมียว'))}</button>`;
   } else det.innerHTML = '';
-  // แถบล่าง (มีของในคลังแล้ว): สถานะ + ของในกล่อง + ปุ่มไปเปิดกล่อง
-  const wait = document.getElementById('sbWait');
-  wait.hidden = !info || mid;
-  wait.classList.toggle('ship', !!info?.ship);
-  if (!wait.hidden) {
-    wait.innerHTML = `<span class="sb-box">${info.ship ? SO_TRUCK : SO_BOX}</span><b class="sb-st">${shopEsc(info.title)}</b><small class="sb-left">${shopEsc(info.sub)}</small>`
-      + `<span class="sb-minis" aria-label="${shopEsc(tr('ในกล่องพัสดุ ยังไม่เข้าคลัง'))}">${minis}</span>${home('ghost')}`;
+  paintHbFoot();
+}
+/** ท้ายกระเป๋า: ข้อความเดียวกับในห้อง · มีกล่อง = สถานะกล่อง (รถ/กล่อง + วินาทีถอยหลัง) และปุ่มท้ายพาไปเปิดกล่อง */
+function paintHbFoot(t = Date.now()) {
+  const info = sbShipInfo(t);
+  const kind = !info ? '' : info.ship ? 'ship' : 'door';
+  const box = document.getElementById('hbBox');
+  const foot = box.parentElement;
+  if (foot.dataset.kind !== kind) {
+    foot.dataset.kind = kind;
+    box.innerHTML = kind === 'ship' ? SO_TRUCK : kind === 'door' ? SO_BOX : '';
+    const go = document.getElementById('hbShop');
+    go.dataset.go = kind === 'door' ? 'home' : 'shop';
+    go.querySelector('span').textContent = tr(kind === 'door' ? 'ไปเปิดกล่องคลิกเลย' : 'สั่งของเพิ่มคลิกเลย');
+    document.getElementById('hbShopIc').innerHTML = kind === 'door' ? HUD_ICONS.door : HUD_ICONS.basket;
   }
-  paintShip();
+  document.getElementById('hbNote').textContent = info ? `${info.title} · ${info.sub}` : tr(HB_NOTE);
 }
 
 /** ดึงกระเป๋า/ราคาจากเซิร์ฟเวอร์ (ครั้งเดียวต่อการเปิดหน้า · ซ้ำได้หลัง 20 วินาที) */
@@ -9640,6 +9776,7 @@ function shopWallet(force = false) {
     shopWalletBusy = null;
     refreshGold();
     if (!shopPanel.classList.contains('hidden')) paintShop();
+    if (!hbagPanel.classList.contains('hidden')) paintHomeBag();
   });
   return shopWalletBusy;
 }
@@ -9653,14 +9790,11 @@ function paintShop() {
   document.getElementById('shopSoon').textContent = tab.id === 'exchange'
     ? tr(SHOP_LIVE ? 'โหมดทดสอบ — แลกทองได้จริงเฉพาะเซิร์ฟเวอร์ทดสอบ (เกมจริงยังปิดอยู่)' : 'แลกทองยังไม่เปิดในเกมจริง — เร็ว ๆ นี้')
     : !demo ? ''
-    : tab.id === 'online' ? tr(`โหมดทดลอง (${W.reason || 'ยังไม่ได้เชื่อมเซิร์ฟเวอร์'}) — ใช้ทองทดลองของบ้านลูกเหมียว ไม่หักทองจริง`)
-    : tr(`โหมดทดลอง (${W.reason || 'ยังไม่ได้เชื่อมเซิร์ฟเวอร์'}) — คลังของทดลองของบ้านลูกเหมียว`);
+    : tr(`โหมดทดลอง (${W.reason || 'ยังไม่ได้เชื่อมเซิร์ฟเวอร์'}) — ใช้ทองทดลองของบ้านลูกเหมียว ไม่หักทองจริง`);
   document.getElementById('goldShop').textContent = fmtN(tab.id === 'online' ? soHave() : getGold());
   document.getElementById('shopEx').classList.toggle('hidden', tab.id !== 'exchange');
   document.getElementById('shopOn').classList.toggle('hidden', tab.id !== 'online');
-  document.getElementById('shopBag').classList.toggle('hidden', tab.id !== 'bag');
   if (tab.id === 'online') paintOnline();
-  else if (tab.id === 'bag') paintBag();
   else {
     const { got, used, left, cap } = shopToday();
     document.getElementById('shopGot').textContent = fmtN(got);
@@ -9698,10 +9832,14 @@ document.getElementById('shopExGo').addEventListener('click', () => {
   }
   paintShop();
 });
-/** เปิด/ปิดร้าน · tab = หมวดที่จะเปิด (ปุ่มกระเป๋า = 'bag') */
+/** เปิด/ปิดร้าน · tab = หมวดที่จะเปิด · 'bag' = ช็อปออนไลน์ + เปิดกระเป๋าห้องน้องเหมียวทับ (ปุ่มคลังของ #btnBag) */
 function openShop(on, tab = 'exchange', keep = false) {
   clearInterval(shopTimer);
-  if (!on) soRoadOff();   // ปิดร้านกลางทาง → เปิดใหม่ทีหลังไม่ขึ้น "ส่งถึงแล้ว" ย้อนหลัง
+  if (!on) { soRoadOff(); hbagPanel.classList.add('hidden'); }   // ปิดร้านกลางทาง → เปิดใหม่ทีหลังไม่ขึ้น "ส่งถึงแล้ว" ย้อนหลัง
+  // กล่องพัสดุอ่านจากเครื่องใหม่ทุกครั้งที่เปิด — หน้าเมืองอาจเปิดกล่องไปแล้ว (บั๊ก 7 ธ.ค. 2026 "เปิดกล่องแล้วยังให้ไปเปิด")
+  if (on) reloadParcels();
+  const bag = tab === 'bag';
+  if (bag) tab = 'online';
   if (on && keep) paintShop();
   else if (on) {
     shopTab = tab;
@@ -9717,20 +9855,23 @@ function openShop(on, tab = 'exchange', keep = false) {
       if (shopPanel.classList.contains('hidden')) { clearInterval(shopTimer); return; }
       const t = Date.now(), ship = shipping(t).length;
       const key = orderBlock(t) + '|' + atDoor(t).length + '|' + ship;
-      if (key !== was) { was = key; paintShop(); }   // ของออกเดินทาง/ถึงแล้ว = วาดหมวดใหม่ (ปุ่มสั่งปลดล็อกเอง)
+      if (key !== was) { was = key; paintShop(); if (!hbagPanel.classList.contains('hidden')) paintHomeBag(); }   // ของออกเดินทาง/ถึงแล้ว = วาดหมวดใหม่ (ปุ่มสั่งปลดล็อกเอง)
       else if (ship) paintShip();                      // ระหว่างส่ง = เดินหลอด + วินาทีถอยหลัง
     }, 250);
   }
   shopPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
+  if (on && bag) openHomeBag(true);
 }
 initJelly();   // ปุ่มเยลลี่ (ต้นแบบที่ปุ่มร้านเหมียว — ผู้ใช้ 2 พ.ย.) กดยุบ ปล่อยเด้ง · คลิกเลื่อนไปนิดให้เห็นท่าเด้งก่อนหน้าต่างเปิด
-initHomeMenu({ sound: () => { unlockAudio(); sfx.fish(); } });   // หน้ารวมเมนู — ปุ่มข้างในกดปุ่มตัวจริงบนหน้าแรกแทน (src/home-menu.js)
+initHomeMenu({ sound: () => { unlockAudio(); sfx.fish(); } });
+// หน้าวาร์ป — แตะการ์ด = ไปหน้าเมืองตรงที่นั้น ม่านขยายจากการ์ด (src/warp.js · ที่ใหม่เพิ่มใน WARPS)
+initWarp({ sound: () => { unlockAudio(); startMusic(); sfx.fish(); }, go: (spot, el) => goTown(spot, el) });   // หน้ารวมเมนู — ปุ่มข้างในกดปุ่มตัวจริงบนหน้าแรกแทน (src/home-menu.js)
 document.getElementById('btnShop').addEventListener('click', () => {
   unlockAudio(); sfx.fish(); startMusic();
   openShop(true);
 });
-// กระเป๋าบนหน้าแรก (ผู้ใช้ 7 ธ.ค. 2026) → ร้านเหมียว หมวดคลังของ
+// กระเป๋าบนหน้าแรก / ปุ่มคลังของในหน้ารวมเมนู (ผู้ใช้ 7 ธ.ค. 2026) → ช็อปออนไลน์ + กระเป๋าห้องน้องเหมียวเปิดทับ
 document.getElementById('btnBag').addEventListener('click', () => {
   unlockAudio(); sfx.fish(); startMusic();
   openShop(true, 'bag');
@@ -10686,6 +10827,131 @@ document.getElementById('tabTreasure').addEventListener('click', () => {
 document.getElementById('tabSkin').addEventListener('click', () => {
   unlockAudio(); sfx.fish();
   setTab('skin');
+});
+
+// ── คอลัมน์ซ้ายหน้าตู้ (แบบผู้ใช้ 8 ธ.ค. 2026): ปุ่มแลกโทเคน + การ์ดตั๋วของแต่ละตู้ ──
+// 1 ตู้ = 1 สกิน S (gacha.js MACHINES) · กดตั๋ว = เลือกตู้นั้น (ป้ายโปรโมท ราคา โทเคน เปลี่ยนตาม — paintMachine)
+// มุมการ์ดบอกจำนวนตั๋วของตู้ (แจกในกิจกรรม) · ภาพตั๋ว/โทเคน = render/item-art.js โหลดตอนเปิดหน้าตู้ครั้งแรก · ภาพนิ่ง
+// (ฟังก์ชันประกาศล้วน ไม่มีตัวแปร let ข้างนอก — refreshGacha เรียกได้ทุกเวลา ไม่ติด TDZ)
+function buildGTickets() {
+  if (buildGTickets.done) return;
+  buildGTickets.done = true;
+  import('./render/item-art.js').then((mod) => {
+    gItemArt = mod;
+    document.getElementById('gTickets').innerHTML = MACHINES.map((m) => {
+      const it = mod.ITEMS.find((x) => x.id === m.ticket);
+      return it ? '<button type="button" class="gtk" data-skin="' + m.id + '" aria-label="' + tr(it.name) + '">'
+        + it.svg({ anim: false }) + '<span class="gtk-n zero" aria-hidden="true">×0</span></button>' : '';
+    }).join('');
+    if (!gachaPanel.classList.contains('hidden') && !gIsT()) paintMachine();
+    if (!document.getElementById('tokPop').classList.contains('hidden')) buildTokPop();   // เปิดหน้าแลกก่อนภาพโทเคนมา = วาดใหม่
+    if (!gListPanel.classList.contains('hidden')) buildGList();   // หน้า "ของที่มีในตู้นี้" ก็เหมือนกัน
+  }).catch(() => { buildGTickets.done = false; });
+}
+// กดตั๋ว = เลือกตู้ของตั๋วใบนั้น
+document.getElementById('gTickets').addEventListener('click', (e) => {
+  const b = e.target.closest('.gtk');
+  if (!b || gIsT()) return;
+  unlockAudio(); sfx.fish();
+  const at = MACHINES.findIndex((m) => m.id === b.dataset.skin);
+  if (at >= 0 && at !== promoI) paintPromo(at - promoI);
+});
+
+// ── หน้าแลกโทเคน (ปุ่ม "แลกโทเคน" + ป้ายโทเคนบนแบนเนอร์ · แบบผู้ใช้ 8 ธ.ค. 2026) ──
+// กรอบตั๋วชมพู + ริบบิ้นหัวเรื่อง + ดาวห้อย · ตู้ละการ์ด: รูปการ์ดสกิน S (ชุดเดียวกับคลังน้อง — paintOutfitArt)
+// ใต้การ์ด = ป้ายโทเคน x/30 + ปุ่ม: ทอง "แลกเลย" (ครบ) · เม็ดลาเวนเดอร์ "ยังไม่ครบ" · "มีแล้ว"
+// แลกได้ = ถามยืนยันก่อน (หักโทเคนคืนไม่ได้) → ได้ชุด → หน้ารับรางวัล + ท่าเปิดตัวแบบสุ่มได้
+const tokPop = document.getElementById('tokPop');
+/** ดาวห้อยเชือกเหนือกรอบ (ทองห้าแฉก + ประกายชมพู) — วาดครั้งเดียว · หลบกลางที่ริบบิ้นอยู่ */
+function tokStarsSvg() {
+  const pts = (cx, cy, n, r1, r2, rot = -Math.PI / 2) => Array.from({ length: n * 2 }, (_, i) => {
+    const r = i % 2 ? r2 : r1, t = rot + (i * Math.PI) / n;
+    return (cx + r * Math.cos(t)).toFixed(1) + ' ' + (cy + r * Math.sin(t)).toFixed(1);
+  }).join(' ');
+  // [x, ความยาวเชือก, ชนิด, ขนาด] — g = ดาวทอง · p = ประกายชมพูแปดแฉก · q = ประกายชมพูสี่แฉก
+  const S = [[30, 70, 'g', 30], [92, 30, 'p', 26], [140, 62, 'g', 20], [196, 26, 'q', 30], [258, 66, 'g', 24],
+    [742, 64, 'g', 26], [800, 24, 'p', 24], [852, 60, 'g', 20], [910, 28, 'q', 30], [968, 66, 'g', 24]];
+  return '<svg viewBox="0 0 1000 120" preserveAspectRatio="xMidYMin meet">'
+    + '<defs><linearGradient id="tkStG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1A8"/><stop offset="1" stop-color="#F6C445"/></linearGradient>'
+    + '<linearGradient id="tkStP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE0EC"/><stop offset="1" stop-color="#F7A6C8"/></linearGradient></defs>'
+    + S.map(([x, len, k, r], i) => '<g class="tk-st" style="transform-origin:' + x + 'px 0px;animation-delay:' + (-(i * 0.37) % 3).toFixed(2) + 's">'
+      + '<path d="M' + x + ' 0V' + (len - r * 0.6) + '" stroke="#E9A85A" stroke-width="2" stroke-linecap="round"/>'
+      + '<circle cx="' + x + '" cy="' + (len * 0.42).toFixed(1) + '" r="3.4" fill="#FFF6FA" stroke="#F4B6CE" stroke-width="1.3"/>'   // มุกร้อยบนเชือก
+      + (k === 'g'
+        ? '<polygon points="' + pts(x, len, 5, r, r * 0.46) + '" fill="url(#tkStG)" stroke="#F0B13A" stroke-width="1.5" stroke-linejoin="round"/>'
+        : '<polygon points="' + pts(x, len, k === 'p' ? 8 : 4, r, r * (k === 'p' ? 0.2 : 0.16)) + '" fill="url(#tkStP)" stroke="#F3A0C2" stroke-width="1.2" stroke-linejoin="round"/>')
+      + '</g>').join('')
+    + '</svg>';
+}
+function buildTokPop() {
+  const stars = document.getElementById('tokStars');
+  if (!stars.firstChild) stars.innerHTML = tokStarsSvg();
+  const list = document.getElementById('tokList');
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  list.innerHTML = MACHINES.map((m) => {
+    const st = exchangeState(m.id), have = tokenCount(m.id);
+    // ไม่มีปุ่มใต้ป้าย/ป้าย "ครบแล้ว" (ผู้ใช้ 8 ธ.ค. 2026: "ผู้เล่นทราบอยู่แล้ว") — ครบ = การ์ดเรืองแสงรุ้งพาสเทล แล้วแตะการ์ด/ป้ายโทเคนเพื่อแลก
+    // รับแล้ว (มีสกินแล้ว): ป้ายโทเคนขึ้นเต็มหลอดสีทอง + "รับแล้ว" แทนตัวเลข · ยังไม่ครบ: ตัวเลข x/30 อย่างเดียว
+    const cnt = st === 'owned'
+      ? '<span class="tok-st">' + CHECK + '<span>รับแล้ว</span></span>'
+      : '<span class="tok-n"><b>' + Math.min(have, 999) + '</b><i>/' + TOKEN_NEED + '</i></span>';
+    const fill = st === 'owned' ? 100 : Math.min(100, (have / TOKEN_NEED) * 100);
+    const tag = st === 'ok' ? 'button type="button" aria-label="แลก ' + outfitById(m.id).name + '"' : 'div';
+    return '<div class="tok-item' + (st === 'ok' ? ' ready' : '') + (st === 'owned' ? ' owned' : '') + '" data-m="' + m.id + '">'
+      + '<' + tag + ' class="tok-oc"><span class="oc-art"><canvas></canvas></span><b>' + outfitById(m.id).name + '</b>'
+      + '</' + tag.split(' ')[0] + '>'
+      + '<div class="tok-pill' + (st === 'owned' ? ' done' : '') + '"><span class="tok-art" aria-hidden="true">' + itemSvg(m.token) + '</span>'
+      + '<span class="tok-cnt">' + cnt
+      + '<span class="tok-bar" aria-hidden="true"><i style="width:' + fill + '%"></i></span></span></div>'
+      + '</div>';
+  }).join('');
+  // ป้ายระดับ S มุมการ์ด (ภาพเดียวกับการ์ดชุดทั้งเกม)
+  list.querySelectorAll('.tok-oc').forEach((card) => { const sign = tierSign('high'); if (sign) card.appendChild(sign); });
+  syncOutfitCards();   // รูปการ์ดจากหลังบ้าน (ไม่รอ — ได้แล้ววาดการ์ดใหม่เอง)
+  list.querySelectorAll('.tok-item canvas').forEach((cv, i) => paintOutfitArt(cv, getSkin(), outfitById(MACHINES[i].id)));
+}
+function showTokPop(on) {
+  if (on) buildTokPop();
+  tokPop.classList.toggle('hidden', !on);
+}
+document.getElementById('tokSwap').addEventListener('click', () => {
+  unlockAudio(); sfx.fish();
+  showTokPop(true);
+});
+document.getElementById('gpTok').addEventListener('click', () => {
+  unlockAudio(); sfx.fish();
+  showTokPop(true);
+});
+document.getElementById('tokClose').addEventListener('click', () => {
+  unlockAudio(); sfx.fish();
+  showTokPop(false);
+});
+document.getElementById('tokList').addEventListener('click', async (e) => {
+  const b = e.target.closest('.tok-item.ready');   // แตะการ์ดที่เรืองแสง (หรือป้ายโทเคนใต้การ์ด) = แลก
+  if (!b) return;
+  unlockAudio(); sfx.fish();
+  const id = b.dataset.m;
+  const name = outfitById(id).name;
+  const ok = await confirmBox({
+    title: 'แลกโทเคน',
+    body: 'ใช้โทเคน ' + TOKEN_NEED + ' อัน แลกสกิน ' + name + ' ไหม',
+    after: 'โทเคนคงเหลือหลังแลก ' + Math.max(0, tokenCount(id) - TOKEN_NEED),
+    okText: 'แลกเลย',
+  });
+  if (!ok || gachaPanel.classList.contains('hidden')) return;
+  const o = exchangeTokens(id);
+  if (!o) { buildTokPop(); return; }
+  showTokPop(false);
+  gMachine = o.id;
+  heroId = o.id;
+  closeResult();
+  sfx.bonus();
+  const results = [{ kind: 'outfit', outfit: o, isNew: true, refund: 0 }];
+  const reveals = skinRevealIds(results);
+  showOutfitResults(results, reveals.length > 0);
+  playSkinReveals(reveals);
+  refreshGacha();
+  refreshHome();
 });
 
 // หน้ารายการของทั้งตู้ — เข้าจากปุ่ม "ดูอื่นๆ" มุมขวาบนของกรอบตู้
@@ -11754,6 +12020,12 @@ const debugHooks = {
   refreshCurrency: () => {
     if (!gachaPanel.classList.contains('hidden')) refreshGacha();
     else refreshGold();
+  },
+  // ชุดที่มีถูกล้าง (รีเซ็ตสกิน) — น้องบนหน้าแรกถอดชุด · หน้าตู้/หน้าแลกที่เปิดอยู่วาดสถานะใหม่
+  refreshOutfits: () => {
+    refreshHome();
+    if (!gachaPanel.classList.contains('hidden')) refreshGacha();
+    if (!document.getElementById('tokPop').classList.contains('hidden')) buildTokPop();
   },
   // เลเวลเพิ่งถูกดัน — แถบเลเวลในล็อบบี้ ป้ายแดงรางวัล และหน้ารางวัลที่อาจเปิดค้างอยู่
   refreshLevel: () => {

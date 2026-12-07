@@ -653,9 +653,20 @@
             <span class="dock-live hidden" id="dockLive"><i aria-hidden="true"></i><span id="dockLiveNum">0</span></span>
             <b>ปราสาทออนไลน์</b>
           </button>
+          <!-- ไปที่อื่นกัน (ผู้ใช้ 7 ธ.ค. 2026): ดาวสายรุ้ง → หน้าวาร์ป #warpPanel (src/warp.js) ไปได้ทุกที่ — เมืองแมว ห้องนอน ห้องเลี้ยงลูกแมว และที่ใหม่ในอนาคต
+               แทนปุ่มบ้านของฉัน + ห้องเลี้ยงลูกแมว (สองปุ่มนั้นยังอยู่ข้างล่าง ซ่อนไว้ — โค้ดเดิมผูกกับ id และหน้ารวมเมนูยังกดแทนได้)
+               ภาพ = src/render/dock-art.js warp · จุดแดง = รวมจุดของปลายทางในหน้าวาร์ป (ตอนนี้ = ห้องเลี้ยงลูกแมว) -->
+          <button type="button" class="lobby-btn jelly dock-btn dock2" id="btnWarp" aria-label="ไปที่อื่นกัน" aria-haspopup="dialog">
+            <span class="dock-art" aria-hidden="true"><img id="warpArt" alt="" draggable="false"></span>
+            <span class="dock-shine" aria-hidden="true"></span>
+            <i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i>
+            <b>ไปที่อื่นกัน</b>
+            <i class="dot hidden" id="warpDot" aria-hidden="true"></i>
+          </button>
           <!-- บ้านของฉัน (ผู้ใช้ 14 พ.ย. 2026): ห้องนอน + ห้องเลี้ยงน้องในปราสาท (town.html?spot=home · src/town/home.js)
                ภาพหน้าต่างห้องนอน น้องแมวหลับ (src/render/dock-art.js myhome) -->
-          <button type="button" class="lobby-btn jelly dock-btn dock2" id="btnMyHome" aria-label="บ้านของฉัน">
+          <!-- ซ่อน (ผู้ใช้ 7 ธ.ค. 2026): ไปทางปุ่มดาวสายรุ้งแทน · เอา style ออกก็กลับมา -->
+          <button type="button" class="lobby-btn jelly dock-btn dock2" id="btnMyHome" aria-label="บ้านของฉัน" style="display:none">
             <span class="dock-art" aria-hidden="true"><img id="myHomeArt" alt="" draggable="false"></span>
             <span class="dock-shine" aria-hidden="true"></span>
             <i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i>
@@ -663,7 +674,8 @@
           </button>
           <!-- ห้องเลี้ยงลูกแมว (ผู้ใช้ 7 ธ.ค. 2026 ย้ายจากแถวปุ่มขวาลงมาแถวล่าง — เดิมชื่อ "ห้องเลี้ยงน้อง" / "บ้านลูกเหมียว")
                id เดิม btnHomeBox (catroom-ui.js / goTown('nursery') ผูกกับ id นี้) · ภาพ = src/render/dock-art.js nursery · จุดแดง = มีน้องที่ดูแลแล้วได้ EXP -->
-          <button type="button" class="lobby-btn jelly dock-btn dock2" id="btnHomeBox" aria-label="ห้องเลี้ยงลูกแมว">
+          <!-- ซ่อน (ผู้ใช้ 7 ธ.ค. 2026): ไปทางปุ่มดาวสายรุ้งแทน · จุดแดง #catRoomDot ยังคิดที่นี่ (catroom-ui.js) แล้วหน้าวาร์ปลอกไป -->
+          <button type="button" class="lobby-btn jelly dock-btn dock2" id="btnHomeBox" aria-label="ห้องเลี้ยงลูกแมว" style="display:none">
             <span class="dock-art" aria-hidden="true"><img id="nurseryArt" alt="" draggable="false"></span>
             <span class="dock-shine" aria-hidden="true"></span>
             <i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i><i class="dk-sp" aria-hidden="true"></i>
@@ -713,50 +725,48 @@
 
         <!-- ปุ่มเล่น = อุ้งเท้าวุ้น "เล่นเลย" (ผู้ใช้ 7 ธ.ค. 2026 ส่งแบบ — เดิมแคปซูลมิ้นต์ "ลุย~")
              รอบ 2 (ผู้ใช้ 7 ธ.ค.): โทนมิ้นต์แบบปุ่มลุยเดิม ผสมเหลืองอ่อน (แสงเหลืองนวลมุมบนแต่ละนิ้ว) · อ้วนกลมขึ้น หัวใจชมพูบนเบาะ หายใจเด้งเบา ๆ (ไม่มีดาวกะพริบ — ผู้ใช้ไม่เอา)
-             ภาพอุ้งเท้าเป็น SVG ในตัว (นิ้วสี่ + เบาะใหญ่) ตัวหนังสือ HTML ทับเบาะ · ท่ากด/เด้ง = .jelly เดิม -->
+             ภาพอุ้งเท้าเป็น SVG ในตัว (นิ้วสี่ + เบาะใหญ่ · ทรงวัดจากแบบผู้ใช้ 7 ธ.ค. 2026: นิ้วเว้นระยะไม่ชนกัน เบาะล่างเว้ากลาง) ตัวหนังสือ HTML ทับเบาะ · ท่ากด/เด้ง = .jelly เดิม -->
         <button class="btn play jelly pawbtn" id="startBtn">
           <span class="paw-body">
-          <svg class="paw-art" viewBox="-4 -3 128 110" aria-hidden="true">
+          <svg class="paw-art" viewBox="-5 -5 130 101" aria-hidden="true">
             <defs>
-              <linearGradient id="ppB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6FFEC"/><stop offset=".32" stop-color="#78F0DD"/><stop offset=".72" stop-color="#3CD4C6"/><stop offset="1" stop-color="#22BCB0"/></linearGradient>
-              <radialGradient id="ppY" cx=".34" cy=".22" r=".46"><stop offset="0" stop-color="#FFF39C" stop-opacity=".85"/><stop offset=".6" stop-color="#FFF39C" stop-opacity=".22"/><stop offset="1" stop-color="#FFF6BE" stop-opacity="0"/></radialGradient>
-              <radialGradient id="ppG" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#DDFFF7" stop-opacity=".6"/><stop offset="1" stop-color="#DDFFF7" stop-opacity="0"/></radialGradient>
+              <linearGradient id="ppB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD6D2"/><stop offset=".32" stop-color="#FBA4A4"/><stop offset=".72" stop-color="#EE8086"/><stop offset="1" stop-color="#DE6872"/></linearGradient>
+              <radialGradient id="ppY" cx=".34" cy=".22" r=".46"><stop offset="0" stop-color="#FFE9C8" stop-opacity=".8"/><stop offset=".6" stop-color="#FFE9C8" stop-opacity=".2"/><stop offset="1" stop-color="#FFF1DE" stop-opacity="0"/></radialGradient>
+              <radialGradient id="ppG" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#FFE4E6" stop-opacity=".55"/><stop offset="1" stop-color="#FFE4E6" stop-opacity="0"/></radialGradient>
               <linearGradient id="ppT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".32" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
               <linearGradient id="ppR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
               <filter id="ppSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter>
               <g id="ppShapes">
-                <ellipse cx="15" cy="41" rx="13" ry="15.5" transform="rotate(-28 15 41)"/>
-                <ellipse cx="43" cy="20" rx="14" ry="16.5" transform="rotate(-8 43 20)"/>
-                <ellipse cx="77" cy="20" rx="14" ry="16.5" transform="rotate(8 77 20)"/>
-                <ellipse cx="105" cy="41" rx="13" ry="15.5" transform="rotate(28 105 41)"/>
-                <path d="M60 47C86 47 108 62 109 81C110 97 97 104 83 102C73 101 68 98 60 98C52 98 47 101 37 102C23 104 10 97 11 81C12 62 34 47 60 47Z"/>
+                <ellipse cx="12.7" cy="43.4" rx="9.7" ry="13.5" transform="rotate(-45 12.7 43.4)"/>
+                <ellipse cx="41.85" cy="18.6" rx="13" ry="17.2" transform="rotate(-12.5 41.85 18.6)"/>
+                <ellipse cx="78.15" cy="18.6" rx="13" ry="17.2" transform="rotate(12.5 78.15 18.6)"/>
+                <ellipse cx="107.3" cy="43.4" rx="9.7" ry="13.5" transform="rotate(45 107.3 43.4)"/>
+                <path d="M60 44C73 44 84 50 90 60C94 66 96 72 95.6 78C95 86 90 91.2 82 91.2C74 91.4 68 86.4 60 86.4C52 86.4 46 91.4 38 91.2C30 91.2 25 86 24.4 78C24 72 26 66 30 60C36 50 47 44 60 44Z"/>
               </g>
               <clipPath id="ppC">
-                <ellipse cx="15" cy="41" rx="13" ry="15.5" transform="rotate(-28 15 41)"/>
-                <ellipse cx="43" cy="20" rx="14" ry="16.5" transform="rotate(-8 43 20)"/>
-                <ellipse cx="77" cy="20" rx="14" ry="16.5" transform="rotate(8 77 20)"/>
-                <ellipse cx="105" cy="41" rx="13" ry="15.5" transform="rotate(28 105 41)"/>
-                <path d="M60 47C86 47 108 62 109 81C110 97 97 104 83 102C73 101 68 98 60 98C52 98 47 101 37 102C23 104 10 97 11 81C12 62 34 47 60 47Z"/>
+                <ellipse cx="12.7" cy="43.4" rx="9.7" ry="13.5" transform="rotate(-45 12.7 43.4)"/>
+                <ellipse cx="41.85" cy="18.6" rx="13" ry="17.2" transform="rotate(-12.5 41.85 18.6)"/>
+                <ellipse cx="78.15" cy="18.6" rx="13" ry="17.2" transform="rotate(12.5 78.15 18.6)"/>
+                <ellipse cx="107.3" cy="43.4" rx="9.7" ry="13.5" transform="rotate(45 107.3 43.4)"/>
+                <path d="M60 44C73 44 84 50 90 60C94 66 96 72 95.6 78C95 86 90 91.2 82 91.2C74 91.4 68 86.4 60 86.4C52 86.4 46 91.4 38 91.2C30 91.2 25 86 24.4 78C24 72 26 66 30 60C36 50 47 44 60 44Z"/>
               </clipPath>
             </defs>
-            <use href="#ppShapes" fill="none" stroke="#FFFFFF" stroke-opacity=".92" stroke-width="5" stroke-linejoin="round"/>
+            <use href="#ppShapes" fill="none" stroke="#FFFFFF" stroke-opacity=".92" stroke-width="2.4" stroke-linejoin="round"/>
             <use href="#ppShapes" fill="url(#ppB)"/>
             <use href="#ppShapes" fill="url(#ppY)"/>
-            <g clip-path="url(#ppC)"><use href="#ppShapes" fill="none" stroke="#119C90" stroke-opacity=".3" stroke-width="9" transform="translate(0 -5)" filter="url(#ppSoft)"/></g>
+            <g clip-path="url(#ppC)"><use href="#ppShapes" fill="none" stroke="#B8475A" stroke-opacity=".3" stroke-width="9" transform="translate(0 -5)" filter="url(#ppSoft)"/></g>
             <use href="#ppShapes" fill="url(#ppG)"/>
             <use href="#ppShapes" fill="url(#ppT)"/>
-            <g clip-path="url(#ppC)"><use href="#ppShapes" fill="none" stroke="url(#ppR)" stroke-width="2.6"/></g>
+            <g clip-path="url(#ppC)"><use href="#ppShapes" fill="none" stroke="url(#ppR)" stroke-width="2"/></g>
             <g fill="#FFFFFF">
-              <ellipse cx="10.6" cy="33" rx="3.2" ry="5.4" transform="rotate(-28 10.6 33)" opacity=".78"/>
-              <ellipse cx="38.4" cy="11.4" rx="3.6" ry="6" transform="rotate(-8 38.4 11.4)" opacity=".78"/>
-              <ellipse cx="72" cy="11.2" rx="3.6" ry="6" transform="rotate(8 72 11.2)" opacity=".78"/>
-              <ellipse cx="101.2" cy="33.4" rx="3" ry="5" transform="rotate(28 101.2 33.4)" opacity=".62"/>
-              <circle cx="46.4" cy="25.4" r="1.5" opacity=".9"/><circle cx="80.4" cy="25.4" r="1.5" opacity=".9"/>
-              <ellipse cx="42" cy="57.6" rx="15" ry="4.4" transform="rotate(-14 42 57.6)" opacity=".62"/>
-              <circle cx="22.6" cy="71" r="2.8" opacity=".95"/><circle cx="27.2" cy="66.4" r="1.4" opacity=".9"/>
+              <ellipse cx="9.4" cy="37.2" rx="2.6" ry="4.6" transform="rotate(-45 9.4 37.2)" opacity=".78"/>
+              <ellipse cx="37.4" cy="10.4" rx="3.4" ry="6" transform="rotate(-12.5 37.4 10.4)" opacity=".78"/>
+              <ellipse cx="73.6" cy="10" rx="3.4" ry="6" transform="rotate(12.5 73.6 10)" opacity=".78"/>
+              <ellipse cx="104" cy="36.8" rx="2.4" ry="4.2" transform="rotate(45 104 36.8)" opacity=".62"/>
+              <circle cx="45.4" cy="24.4" r="1.4" opacity=".9"/><circle cx="81.6" cy="24.4" r="1.4" opacity=".9"/>
+              <ellipse cx="45" cy="53.4" rx="12.5" ry="3.6" transform="rotate(-18 45 53.4)" opacity=".62"/>
             </g>
-            <path d="M87 61.6c-3.7-2.6-6.2-4.7-6.2-7.2 0-1.8 1.4-3.2 3.2-3.2 1.3 0 2.3.7 3 1.7.7-1 1.7-1.7 3-1.7 1.8 0 3.2 1.4 3.2 3.2 0 2.5-2.5 4.6-6.2 7.2Z" fill="#FFA3CD" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/>
-            <ellipse cx="84.6" cy="54.2" rx="1.3" ry=".8" transform="rotate(-30 84.6 54.2)" fill="#fff" opacity=".9"/>
+            <!-- หัวใจบนเบาะ + จุดแสงลูกอมสองเม็ดถอดออก (ผู้ใช้ 7 ธ.ค. 2026) -->
           </svg>
           <b class="paw-txt">เล่นเลย</b>
           </span>
@@ -770,6 +780,24 @@
           <button type="button" class="xbtn menu-x" id="menuClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <h2 class="menu-title" id="menuTitle">เมนูทั้งหมด</h2>
           <div class="menu-groups" id="menuGroups"></div>
+        </div>
+      </div>
+
+      <!-- หน้าวาร์ป (ผู้ใช้ 7 ธ.ค. 2026 — ปุ่มดาวสายรุ้ง #btnWarp "ไปที่อื่นกัน") · กระจกใสคลุมหน้าแรกแบบหน้ารวมเมนู
+           การ์ดปลายทางสร้างจาก WARPS ใน src/warp.js — ที่ใหม่เพิ่มแถวในตารางนั้นที่เดียว · แตะการ์ด = ม่านอุ้งเท้าขยายจากการ์ด แล้วไปหน้าเมือง (main.js goTown) -->
+      <div class="panel hidden" id="warpPanel" role="dialog" aria-modal="true" aria-labelledby="warpTitle">
+        <div class="pop warp-pop">
+          <span class="warp-rainbow" aria-hidden="true"></span>
+          <i class="wtw" aria-hidden="true"></i><i class="wtw" aria-hidden="true"></i><i class="wtw" aria-hidden="true"></i><i class="wtw" aria-hidden="true"></i><i class="wtw" aria-hidden="true"></i>
+          <button type="button" class="xbtn warp-x" id="warpClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="warp-head">
+            <img class="warp-ic" id="warpIc" alt="" draggable="false" aria-hidden="true">
+            <div class="warp-htxt">
+              <h2 class="warp-title" id="warpTitle">อยากไปที่ไหนดีนะ?</h2>
+              <p class="warp-sub">แตะที่ที่อยากไป ดาวสายรุ้งจะพาวาร์ปไปเลย</p>
+            </div>
+          </div>
+          <div class="warp-list" id="warpList"></div>
         </div>
       </div>
 
@@ -1885,12 +1913,17 @@
           <canvas class="gacha-bg" id="gachaMagic" aria-hidden="true"></canvas>
           <div class="gacha-body">
             <!-- ซ้าย: เลือกว่าจะสุ่มตู้ไหน — อยู่นอกเส้นคั่น คู่กับปุ่มกลับที่มุมบน -->
-            <div class="gacha-tabs" role="tablist" aria-label="เลือกตู้">
+            <div class="gacha-tabs" aria-label="ตั๋วและโทเคน">
               <!-- ช่องสุ่มสมบัติปิดไว้ (ผู้ใช้ 5 พ.ย. 2026 "เอาหน้าสุ่มสมบัติออก") — ตู้เปิดที่สุ่มสกินเสมอ · โค้ดยังอยู่ ลบ style ออก = กลับมา -->
               <button type="button" class="gtab" id="tabTreasure" role="tab" style="display:none">สุ่มสมบัติ
               </button>
-              <button type="button" class="gtab on" id="tabSkin" role="tab">สุ่มสกิน
+              <!-- แท็บสุ่มสกินซ่อนไว้ (ผู้ใช้ 8 ธ.ค. 2026 แบบใหม่: คอลัมน์ซ้าย = ปุ่มแลกโทเคน + การ์ดตั๋ว) — ตู้เปิดที่สุ่มสกินเสมออยู่แล้ว · โค้ดยังอยู่ -->
+              <button type="button" class="gtab on" id="tabSkin" role="tab" style="display:none">สุ่มสกิน
               </button>
+              <!-- ปุ่มแลกโทเคน + การ์ดตั๋วกาช่าแต่ละตู้ (แบบผู้ใช้ 8 ธ.ค. 2026) — ภาพตั๋วจาก src/render/item-art.js เติมโดย main.js (buildGTickets)
+                   กดตั๋ว = เลือกตู้ (1 ตู้ = 1 สกิน S · gacha.js MACHINES) · มุมการ์ด = จำนวนตั๋ว · ปุ่มแลกโทเคน = หน้า #tokPop -->
+              <div class="gtk-list" id="gTickets"></div>
+              <button type="button" class="gtab tok-swap" id="tokSwap"><span class="tok-swap-fx" aria-hidden="true"></span><span class="tok-swap-txt">แลกโทเคน</span><span class="tok-swap-chip" aria-hidden="true"><svg class="tok-swap-ico" viewBox="0 0 24 24"><path d="M4 8.5h15l-3.6-3.6M20 15.5H5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
             </div>
 
             <!-- ขวาของเส้นคั่นคือเนื้อหาทั้งหมด: หัวเรื่อง + กระเป๋าเงิน แล้วค่อยเป็นการ์ดสองใบ
@@ -1904,6 +1937,7 @@
                 <!-- ชื่อสกินบนป้าย — อยู่เหนือกรอบรูป (ผู้ใช้ 5 พ.ย. 2026 · เดิมทับมุมซ้ายบนของรูป) ฟอนต์/สีเดิม -->
                 <b class="gp-name" id="gpName"></b>
                 <div class="wallet gacha-wallet">
+                  <div class="tktbar" aria-label="ตั๋วกาช่าของตู้นี้"><span class="tkt-ic" aria-hidden="true"></span><b id="tkGacha">0</b></div>
                   <div class="gembar" aria-label="เพชรชมพู">
                     <span class="gem" aria-hidden="true"></span>
                     <b id="gemGacha">0</b>
@@ -1927,7 +1961,9 @@
                   <canvas class="gp-art on" id="gpArtA" aria-hidden="true"></canvas>
                   <canvas class="gp-art" id="gpArtB" aria-hidden="true"></canvas>
                   <button type="button" class="gp-hit" id="gpOpen" aria-label="ดูรายละเอียดสกินนี้"></button>
-                  <button type="button" class="gp-more" id="gpMore">ดูสกินอื่นๆ</button>
+                  <button type="button" class="gp-more" id="gpMore">ดูของในตู้นี้</button>
+                  <!-- โทเคนของตู้ที่เลือก x/30 (แยกตู้ 8 ธ.ค. 2026 · main.js paintMachine) — กด = หน้าแลกโทเคน -->
+                  <button type="button" class="gp-tok" id="gpTok"><span class="gp-tok-art" aria-hidden="true"></span><span class="gp-tok-txt"><b>0/30</b><span class="gp-tok-bar" aria-hidden="true"><i></i></span></span></button>
                   <button type="button" class="gp-arrow gp-prev" id="gpPrev" aria-label="สกินก่อนหน้า"></button>
                   <button type="button" class="gp-arrow gp-next" id="gpNext" aria-label="สกินถัดไป"></button>
                   <div class="gp-buy">
@@ -2009,6 +2045,33 @@
             <b>อัตราการสุ่ม</b>
             <div class="odds" id="gachaOdds"></div>
             <button class="btn ghost" id="oddsClose">ปิด</button>
+          </div>
+
+          <!-- หน้าแลกโทเคน (แบบผู้ใช้ 8 ธ.ค. 2026): กรอบตั๋วชมพูมุมเว้า + ริบบิ้นหัวเรื่อง + ดาวห้อยด้านบน
+               การ์ดสกิน S ของแต่ละตู้ · ใต้การ์ด = ป้ายโทเคน x/30 + ปุ่มแลก · ล่าง = ที่ว่างของรางวัลอื่นในอนาคต
+               แถวการ์ดสร้างใน main.js (buildTokPop) จากรายการตู้ใน gacha.js -->
+          <div class="tok-pop hidden" id="tokPop" role="dialog" aria-modal="true" aria-label="แลกโทเคน">
+            <div class="tok-sheet">
+              <div class="tok-stars" id="tokStars" aria-hidden="true"></div>
+              <!-- กรอบสามชั้น: ขอบครีมประดับมุก → เส้นทองชมพู → พื้นชมพูลายหัวใจ/ประกาย + แสงพัดจากบน (มุมเว้าแบบตั๋วด้วย mask) -->
+              <div class="tok-frame">
+                <div class="tok-gild">
+                  <div class="tok-in">
+                    <div class="tok-list" id="tokList"></div>
+                    <div class="tok-more">
+                      <svg class="tok-gift" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="tkGiftB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9CCB"/><stop offset="1" stop-color="#EE5FA5"/></linearGradient><linearGradient id="tkGiftR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="1" stop-color="#F2B443"/></linearGradient></defs><path d="M20 12C15 4 8 5 9 10c1 3 6 3 11 2Zm0 0c5-8 12-7 11-2-1 3-6 3-11 2Z" fill="url(#tkGiftR)"/><rect x="8" y="19" width="24" height="17" rx="3" fill="url(#tkGiftB)"/><rect x="6" y="12" width="28" height="8" rx="3" fill="#FFB3D6"/><rect x="18" y="12" width="4" height="24" fill="url(#tkGiftR)"/><path d="M9.5 14.5h7" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/></svg>
+                      <span>ของรางวัลอื่น ๆ จะตามมาเร็ว ๆ นี้</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- ริบบิ้นหัวเรื่อง: แถบกลาง + หางพับสองข้าง + เส้นเย็บ + แสงวุ้น + หัวใจทองกลางบน (แสงขาวอยู่ในรูปทุกชิ้น) -->
+              <div class="tok-ribbon">
+                <svg class="tok-ribbon-art" viewBox="0 0 520 124" aria-hidden="true"><defs><linearGradient id="tkRbF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD3DB"/><stop offset=".55" stop-color="#FCA6B6"/><stop offset="1" stop-color="#F58AA2"/></linearGradient><linearGradient id="tkRbT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7A0B4"/><stop offset="1" stop-color="#E26C8E"/></linearGradient><linearGradient id="tkRbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".62"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><linearGradient id="tkRbH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0A8"/><stop offset="1" stop-color="#F3B33E"/></linearGradient></defs><path d="M104 40H10l30 34-30 34h94Z" fill="url(#tkRbT)" stroke="#FFF4F7" stroke-width="5" stroke-linejoin="round"/><path d="M416 40h94l-30 34 30 34h-94Z" fill="url(#tkRbT)" stroke="#FFF4F7" stroke-width="5" stroke-linejoin="round"/><path d="M62 96h42v13Z" fill="#B9466F"/><path d="M458 96h-42v13Z" fill="#B9466F"/><rect x="58" y="12" width="404" height="84" rx="14" fill="url(#tkRbF)" stroke="#FFF4F7" stroke-width="6"/><rect x="69" y="22" width="382" height="64" rx="9" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="2" stroke-dasharray="7 6"/><rect x="76" y="26" width="368" height="20" rx="10" fill="url(#tkRbG)"/><path d="M260 26c-10-7-17-12-17-19a8 8 0 0 1 17-3a8 8 0 0 1 17 3c0 7-7 12-17 19Z" fill="url(#tkRbH)" stroke="#FFF4F7" stroke-width="3" stroke-linejoin="round"/><ellipse cx="252.5" cy="5.5" rx="3" ry="2" fill="#FFFFFF" opacity=".85" transform="rotate(-30 252.5 5.5)"/></svg>
+                <b>แลกโทเคน</b>
+              </div>
+              <button type="button" class="xbtn tok-x" id="tokClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
           </div>
 
           <!-- ผลที่เพิ่งสุ่ม ลอยทับทั้งหน้า ใช้ร่วมกันทั้งสองช่อง
@@ -3229,6 +3292,9 @@
                   <div class="so-main">
                     <div class="so-top">
                       <nav class="so-cats" id="soCats" role="tablist" aria-label="หมวดสินค้า"></nav>
+                      <!-- ปุ่มกระเป๋า (ผู้ใช้ 7 ธ.ค. 2026 · แทนหมวดคลังของเดิม) → กระเป๋าห้องน้องเหมียว #hbagPanel · ไอคอน roombag ตัวเดียวกับในห้อง (town/hud-icons.js)
+                           จุดชมพู = กล่องพัสดุรอเปิดหน้าประตูบ้านลูกเหมียว -->
+                      <button type="button" class="so-bagbtn" id="soBagBtn" aria-label="กระเป๋าห้องน้องเหมียว" aria-haspopup="dialog"><span class="sbb-ic" id="soBagIc" aria-hidden="true"></span><i class="dot hidden" id="soBagDot" aria-hidden="true"></i></button>
                       <!-- หลอดส่งของ (ผู้ใช้ 7 ธ.ค. 2026): แบบเดียวกับห้องเลี้ยงลูกแมว (town.html #nbShip) วางแถวเดียวกับหมวด ชิดขวาเหนือตะกร้า
                            สั่งแล้ว = วงเหลืองนับถอยหลัง ─ รถวิ่งไปปราสาท · ถึงแล้ว = ข้อความ "ส่งถึงห้องเลี้ยงลูกแมวแล้วนะ" ~2.5 วิ แล้วหาย — main.js paintShip -->
                       <div class="so-road" id="soRoad">
@@ -3258,17 +3324,7 @@
                 </div>
               </div>
 
-              <!-- ── คลังของ (ผู้ใช้ 7 ธ.ค. 2026) = กระเป๋าห้องน้องเหมียว (wallet.js W.bag) · ของในกล่องพัสดุยังไม่นับจนกว่าจะไปเปิดที่บ้านลูกเหมียว ── -->
-              <div class="shop-bag hidden" id="shopBag">
-                <nav class="so-cats" id="sbCats" role="tablist" aria-label="หมวดของ"></nav>
-                <div class="sb-body">
-                  <div class="sb-grid" id="sbGrid" role="listbox" aria-label="ของในคลัง"></div>
-                  <p class="sb-empty" id="sbEmpty"></p>
-                  <aside class="sb-detail" id="sbDetail" aria-live="polite"></aside>
-                </div>
-                <!-- พัสดุ (กำลังส่ง / รอเปิดหน้าประตู) + ของในกล่อง — คลังยังว่างย้ายไปบอกกลางกรอบ #sbEmpty แทน (main.js paintBag) -->
-                <div class="sb-wait" id="sbWait" hidden></div>
-              </div>
+              <!-- คลังของ (เดิมเป็นหมวดที่สามทางซ้าย) ย้ายไปเป็นปุ่มกระเป๋าข้างหมวด "ของแต่งห้อง" → หน้ากระเป๋าห้องน้องเหมียว #hbagPanel (ผู้ใช้ 7 ธ.ค. 2026) -->
 
               <small class="shop-soon" id="shopSoon"></small>
             </div>
@@ -3280,6 +3336,30 @@
                     stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
+        </div>
+      </div>
+
+      <!-- กระเป๋าห้องน้องเหมียว (ผู้ใช้ 7 ธ.ค. 2026 "ให้เป็นเหมือนหน้าห้องน้องเลี้ยงแมว") — เปิดจากปุ่มกระเป๋าในเหมียวช็อปออนไลน์ (#soBagBtn) / ปุ่มคลังของ (#btnBag ในหน้ารวมเมนู)
+           หน้าตาชุดเดียวกับกระเป๋าในห้องเลี้ยงลูกแมว (town/main.js paintRoomBag · town.css "กระเป๋าห้องน้องเหมียว"): กรอบกระเป๋าถือม่วงไลแลค + หูหิ้ว · แผงขาวชมพู
+           ซ้าย = แท็บหมวด + การ์ดวงกลม · ขวา = รายละเอียด + ปุ่มไปใช้ที่บ้านลูกเหมียว · ท้าย = สถานะกล่องพัสดุ + "สั่งของเพิ่มคลิกเลย" (กลับไปช็อปออนไลน์)
+           เนื้อหา main.js paintHomeBag · กฎ CSS "#hbagPanel" ท้าย src/style.css -->
+      <div class="panel hidden" id="hbagPanel" role="dialog" aria-modal="true" aria-labelledby="hbagTitle">
+        <div class="hbag">
+          <div class="hb-page">
+            <button type="button" class="xbtn hb-x" id="hbagClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="hb-head"><h2 id="hbagTitle">กระเป๋าห้องน้องเหมียว</h2><small>ของที่รับจากกล่องพัสดุแล้ว ใช้เลี้ยงน้องในบ้านลูกเหมียวได้เลย</small></div>
+            <nav class="hb-tabs" id="hbTabs" role="tablist" aria-label="หมวดของ"></nav>
+            <div class="hb-body">
+              <div class="hb-grid" id="hbGrid" role="listbox" aria-label="ของในกระเป๋า"></div>
+              <p class="hb-empty" id="hbEmpty"></p>
+              <aside class="hb-detail" id="hbDetail" aria-live="polite"></aside>
+            </div>
+            <div class="hb-foot">
+              <span class="hb-box" id="hbBox" aria-hidden="true"></span>
+              <small id="hbNote">ของจากเหมียวช็อปต้องเปิดกล่องพัสดุหน้าประตูก่อน ถึงจะเข้ากระเป๋านะ</small>
+              <button type="button" class="hb-shop" id="hbShop"><span>สั่งของเพิ่มคลิกเลย</span><i aria-hidden="true" id="hbShopIc"></i></button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -3525,6 +3605,8 @@
         <!-- เพชรกับทองอยู่ในกล่องเดียวกัน จะได้ชิดกันเป็นกระเป๋าเงินก้อนเดียว
              ส่วนช่องไฟกับปุ่มตั้งค่ามาจาก gap ของ .hud-top ซึ่งกว้างกว่า -->
         <div class="wallet">
+          <!-- ตั๋วกาช่าของตู้ที่เลือก (ผู้ใช้ 8 ธ.ค. 2026) — โชว์เฉพาะตอนหน้าตู้กาช่าเปิด (style.css .tktbar · main.js paintMachine) -->
+          <div class="tktbar" aria-label="ตั๋วกาช่าของตู้นี้"><span class="tkt-ic" aria-hidden="true"></span><b id="tkTop">0</b></div>
           <div class="gembar" aria-label="เพชรชมพู">
             <span class="gem" aria-hidden="true"></span>
             <b id="gemTop">0</b>

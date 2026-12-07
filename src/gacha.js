@@ -1,37 +1,65 @@
 // src/gacha.js
 // ─────────────────────────────────────────────────────────────
-// ตู้กาช่า — สุ่มชุดหรือเหรียญทองด้วยเหรียญทอง
+// ตู้กาช่า — แยกเป็นตู้ละหนึ่งสกินระดับ S (ผู้ใช้ 8 ธ.ค. 2026)
+//
+//   1 ตู้ = 1 สกินระดับ S (4 ตู้: ขนมหวาน · องค์หญิงหิมะ · ลูกคุณหนูจอมซน · พี่ชาวี)
+//   ของในตู้ = สกิน S ของตู้ (โอกาสน้อยมาก) + สกินระดับ A + โทเคนของตู้นั้นเป็นก้อน 1/3/5/8/10 อัน
+//   โทเคน 1 อันออกง่ายสุด ก้อนใหญ่ขึ้นออกยากขึ้นตามลำดับ · สะสมครบ TOKEN_NEED (30) แลกสกิน S ของตู้ได้
+//   จ่ายด้วยตั๋วของตู้ (แจกในกิจกรรม) ก่อน → ตั๋วรุ้ง (ใช้ได้ทุกตู้) → ไม่มีตั๋วค่อยใช้เหรียญทอง
 //
 // สุ่ม "ประเภทรางวัล" ก่อน แล้วค่อยสุ่มของในประเภทนั้น ไม่ใช่สุ่มจากกองรวมทีเดียว
-// เพราะถ้าสุ่มจากกองรวม อัตราออกของแต่ละระดับจะเพี้ยนไปตามจำนวนชุด
-// ในระดับนั้นทันทีที่มีคนเพิ่มชุดใหม่ — สัดส่วนต้องคงที่ไม่ว่ามีกี่ชุด
-//
-// อัตราชุดอยู่ใน RARITY (outfits.js) ส่วนเหรียญทองคือ "ที่เหลือจาก 100%"
-// จึงไม่มีทางที่ผลรวมจะเกินหรือขาด ไม่ว่าจะไปแก้ตัวเลขไหน
+// สัดส่วนจึงคงที่ไม่ว่าสกิน A จะมีกี่ชุด · โทเคน 1 อัน = "ที่เหลือจาก 100%" ผลรวมไม่มีทางเกินหรือขาด
 // ─────────────────────────────────────────────────────────────
-import { RARITY, pullPool, grantOutfit, OUTFIT_COST } from './outfits.js';
-import { loadGold, saveGold } from './storage.js';
+import { pullPool, grantOutfit, isOwned, outfitById, OUTFIT_COST } from './outfits.js';
+import { loadGold, saveGold, loadPref, savePref } from './storage.js';
 
 export const DUPE_REFUND = 1200;   // ได้ชุดซ้ำ = คืนทองบางส่วน ไม่ให้รู้สึกเสียเปล่า
 export const MULTI_PULLS = 5;
-
-/** ส่วนที่เหลือจากชุดทั้งหมด = โอกาสได้เหรียญทอง */
-export const GOLD_RATE = Math.max(0, 1 - RARITY.high.rate - RARITY.normal.rate);
+export const TOKEN_NEED = 30;      // โทเคนที่ต้องใช้แลกสกิน S ของตู้
 
 /**
- * ช่วงเงินรางวัล เรียงจากออกง่ายไปออกยาก
- * น้ำหนักรวม 100 — ช่วง 500-5,000 กินไป 85 จึงเป็นก้อนที่เจอบ่อยที่สุด
- * ส่วน 5,000-10,000 เหลือ 15 ให้รู้สึกว่าเจอทีเป็นโชค
+ * ตู้ทั้งหมด — id ตู้ = id สกิน S ของตู้ · ticket/token = id ภาพใน render/item-art.js (ITEMS)
+ * ลำดับนี้ = ลำดับการ์ดตั๋วในคอลัมน์ซ้ายและป้ายโปรโมท · เพิ่มตู้ใหม่ = เพิ่มแถวที่นี่ + ภาพตั๋ว/โทเคน
  */
-const GOLD_BANDS = [
-  { weight: 55, min: 500, max: 2000 },
-  { weight: 30, min: 2000, max: 5000 },
-  { weight: 15, min: 5000, max: 10000 },
+export const MACHINES = [
+  { id: 'sweet', ticket: 'sweetTicket', token: 'sweetToken' },
+  { id: 'princess', ticket: 'snowTicket', token: 'snowToken' },
+  { id: 'noble', ticket: 'nobleTicket', token: 'nobleToken' },
+  { id: 'chawee', ticket: 'chaweeTicket', token: 'chaweeToken' },
+];
+export const machineById = (id) => MACHINES.find((m) => m.id === id) || MACHINES[0];
+export const RAINBOW = 'rainbow';  // ตั๋วรุ้ง — ใช้ได้ทุกตู้
+
+/**
+ * อัตราออกของทุกตู้ (เท่ากันทุกตู้) — เรียงจากหายากไปง่าย · ตารางในปุ่ม ! อ่านจากตรงนี้ที่เดียว
+ * โทเคน 1 อัน = ส่วนที่เหลือ (50%) · เฉลี่ยได้โทเคน ~2.2 อัน/ครั้ง → ครบ 30 ราว 14 ครั้ง
+ */
+const RARE_ODDS = [
+  { kind: 'skin', rate: 0.005 },          // สกิน S ของตู้ตรง ๆ ไม่ต้องแลก
+  { kind: 'a', rate: 0.12 },              // สกินระดับ A (สุ่ม 1 ชุดจากทั้งหมด)
+  { kind: 'token', n: 10, rate: 0.025 },
+  { kind: 'token', n: 8, rate: 0.04 },
+  { kind: 'token', n: 5, rate: 0.09 },
+  { kind: 'token', n: 3, rate: 0.22 },
+];
+export const MACHINE_ODDS = [
+  ...RARE_ODDS,
+  { kind: 'token', n: 1, rate: Math.max(0, 1 - RARE_ODDS.reduce((s, o) => s + o.rate, 0)) },
 ];
 
-const GOLD_TOTAL_WEIGHT = GOLD_BANDS.reduce((sum, b) => sum + b.weight, 0);
+/** ของในตู้ (หน้า "ดูสกินอื่นๆ"): สกิน S ของตู้ + สกินระดับ A ทั้งหมด */
+export function machinePool(id) {
+  const m = machineById(id);
+  return pullPool().filter((o) => o.id === m.id || o.rarity === 'normal');
+}
+
+// ── กระเป๋า: ทอง · โทเคน · ตั๋ว ─────────────────────────────
+// โทเคน/ตั๋วเก็บผ่าน savePref → ขึ้นคลาวด์เองในก้อน extra (net/sync.js) ไม่ต้องเพิ่มคอลัมน์
 
 let gold = loadGold();
+const tokens = loadPref('gachaTokens', {});
+const tickets = loadPref('gachaTickets', {});
+const count = (bag, k) => Math.max(0, Math.floor(Number(bag?.[k]) || 0));
 
 export function getGold() {
   return gold;
@@ -43,48 +71,84 @@ export function addGold(n) {
   return gold;
 }
 
-/** ปัดเป็นหลักร้อย ตัวเลขรางวัลจะได้อ่านง่ายไม่ใช่ 3,847 */
-function rollGold() {
-  let pick = Math.random() * GOLD_TOTAL_WEIGHT;
-  const band = GOLD_BANDS.find((b) => (pick -= b.weight) < 0) || GOLD_BANDS[0];
-  const raw = band.min + Math.random() * (band.max - band.min);
-  return Math.round(raw / 100) * 100;
+export const tokenCount = (id) => count(tokens, id);
+export function addTokens(id, n) {
+  tokens[id] = Math.max(0, tokenCount(id) + Math.floor(n));
+  savePref('gachaTokens', tokens);
+  return tokens[id];
 }
 
-function rollOutfit(tier) {
-  // เผื่อกรณีระดับนั้นยังไม่มีชุดเลย จะได้ไม่คืน undefined ออกไป
-  const pool = pullPool().filter((o) => o.rarity === tier);
-  const list = pool.length ? pool : pullPool();
+/** ตั๋วของตู้ id (หรือ RAINBOW) */
+export const ticketCount = (id) => count(tickets, id);
+/** แจกตั๋ว — กิจกรรมในอนาคตเรียกตัวนี้ (n ติดลบ = หัก) */
+export function addTickets(id, n) {
+  tickets[id] = Math.max(0, ticketCount(id) + Math.floor(n));
+  savePref('gachaTickets', tickets);
+  return tickets[id];
+}
 
-  const outfit = list[Math.floor(Math.random() * list.length)];
+/** สุ่ม times ครั้งที่ตู้ id จะจ่ายด้วยอะไร — ตั๋วตู้ → ตั๋วรุ้ง → ทอง (ตั๋วต้องพอทั้งรอบ ไม่จ่ายปนกัน) */
+export function payment(id, times) {
+  if (ticketCount(id) >= times) return { by: 'ticket', key: id, n: times };
+  if (ticketCount(RAINBOW) >= times) return { by: 'ticket', key: RAINBOW, n: times };
+  return { by: 'gold', cost: OUTFIT_COST * times };
+}
+
+// ── แลกโทเคน ────────────────────────────────────────────────
+
+/** 'ok' แลกได้ · 'owned' มีสกินแล้ว · 'short' โทเคนยังไม่ครบ */
+export function exchangeState(id) {
+  if (isOwned(id)) return 'owned';
+  return tokenCount(id) >= TOKEN_NEED ? 'ok' : 'short';
+}
+
+/** แลกโทเคนเป็นสกิน S ของตู้ — คืนชุดที่ได้ หรือ null ถ้าแลกไม่ได้ */
+export function exchangeTokens(id) {
+  if (exchangeState(id) !== 'ok') return null;
+  addTokens(id, -TOKEN_NEED);
+  grantOutfit(id);
+  return outfitById(id);
+}
+
+// ── สุ่ม ────────────────────────────────────────────────────
+
+function giveOutfit(outfit) {
   const isNew = grantOutfit(outfit.id);
   return { kind: 'outfit', outfit, isNew, refund: isNew ? 0 : DUPE_REFUND };
 }
 
-function rollOne() {
-  const r = Math.random();
-  if (r < RARITY.high.rate) return rollOutfit('high');
-  if (r < RARITY.high.rate + RARITY.normal.rate) return rollOutfit('normal');
-  return { kind: 'gold', gold: rollGold(), refund: 0 };
+function rollOne(m) {
+  let r = Math.random();
+  const hit = MACHINE_ODDS.find((o) => (r -= o.rate) < 0) || MACHINE_ODDS[MACHINE_ODDS.length - 1];
+  if (hit.kind === 'skin') return giveOutfit(outfitById(m.id));
+  if (hit.kind === 'a') {
+    const list = pullPool().filter((o) => o.rarity === 'normal');
+    if (list.length) return giveOutfit(list[Math.floor(Math.random() * list.length)]);
+  }
+  const n = hit.n || 1;
+  return { kind: 'token', machine: m.id, token: m.token, n, refund: 0 };
 }
 
 /**
- * สุ่ม times ครั้ง หักทองครั้งเดียวตอนต้น
+ * สุ่ม times ครั้งที่ตู้ id — หักตั๋ว/ทองครั้งเดียวตอนต้น
  * คืน { ok:false, need } ถ้าทองไม่พอ เพื่อให้ฝั่ง UI บอกได้ว่าขาดเท่าไหร่
  */
-export function pull(times = 1) {
-  const cost = OUTFIT_COST * times;
-  if (gold < cost) return { ok: false, need: cost - gold };
+export function pull(times = 1, id = MACHINES[0].id) {
+  const m = machineById(id);
+  const pay = payment(m.id, times);
+  if (pay.by === 'gold' && gold < pay.cost) return { ok: false, need: pay.cost - gold };
 
-  addGold(-cost);
+  if (pay.by === 'ticket') addTickets(pay.key, -pay.n);
+  else addGold(-pay.cost);
 
   const results = [];
-  for (let i = 0; i < times; i++) results.push(rollOne());
+  for (let i = 0; i < times; i++) results.push(rollOne(m));
 
-  // ทองที่ได้จากรางวัลกับที่คืนจากชุดซ้ำ จ่ายรวมทีเดียวตอนจบ
+  // โทเคนกับทองคืนจากชุดซ้ำ ใส่กระเป๋ารวมทีเดียวตอนจบ
+  const got = results.reduce((sum, r) => sum + (r.kind === 'token' ? r.n : 0), 0);
+  if (got) addTokens(m.id, got);
   const refund = results.reduce((sum, r) => sum + r.refund, 0);
-  const won = results.reduce((sum, r) => sum + (r.gold || 0), 0);
-  if (refund + won) addGold(refund + won);
+  if (refund) addGold(refund);
 
-  return { ok: true, cost, refund, won, results };
+  return { ok: true, pay, refund, tokens: got, machine: m.id, results };
 }

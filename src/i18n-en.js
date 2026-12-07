@@ -318,15 +318,27 @@ export const EN = {
   'ไปสุ่มกาช่ากัน!': 'Go roll the gacha!',
   'ไปสุ่มก่อน': 'Roll first',
   'ดูสกินอื่นๆ': 'See other cats',
+  'ดูของในตู้นี้': "What's inside",
   'ดูสมบัติอื่นๆ': 'See other treasures',
   'สมบัติในตู้นี้': 'Treasures in this machine',
   'สกินในตู้นี้': 'Outfits in this machine',
+  'ของที่มีในตู้นี้': 'Items in this machine',
+  'ครบแล้ว!': 'Ready!',
   'เอฟเฟคเม็ดโปรยประจำชุด': 'Outfit-themed pickup shower',
   'เอฟเฟคประกายโปรยตามตัว': 'Sparkle trail',
   'ฉากโบนัสไทม์ประจำชุด': 'Outfit-themed bonus stage',
 
   // ── ตู้กาช่า ──
   'สุ่มสกิน': 'Outfit roll',
+  'แลกโทเคน': 'Token exchange',
+  'โทเคน': 'Tokens',
+  'สกินระดับ S ของตู้นี้': "This machine's S-tier outfit",
+  'สกินระดับ A': 'A-tier outfit',
+  'ของรางวัลอื่น ๆ จะตามมาเร็ว ๆ นี้': 'More rewards coming soon',
+  'ตั๋วกาช่าสกินขนมหวาน': 'Wondrous Candy Kitty gacha ticket',
+  'ตั๋วกาช่าสกินองค์หญิงหิมะ': 'Snow Princess gacha ticket',
+  'ตั๋วกาช่าสกินลูกคุณหนูจอมซน': 'Mischievous Little Noble gacha ticket',
+  'ตั๋วกาช่าสกินพี่ชาวี': 'Agent Chawee gacha ticket',
   'สุ่มสมบัติ': 'Treasure roll',
   'เลือกตู้': 'Choose a machine',
   'หมุนตู้ด้วยเหรียญทอง': 'Roll with gold',
@@ -1160,6 +1172,23 @@ export const EN = {
   // หน้าแรกแบบใหม่ + หน้ารวมเมนู (ผู้ใช้ 7 ธ.ค. 2026)
   'ห้องเลี้ยงลูกแมว': 'Kitten Room',
   'ส่งถึงห้องเลี้ยงลูกแมวแล้วนะ': 'Delivered to the Kitten Room!',
+  // กระเป๋าห้องน้องเหมียวบนหน้าแรก (#hbagPanel · ผู้ใช้ 7 ธ.ค. 2026)
+  'กระเป๋าห้องน้องเหมียว': 'Kitten Room Bag',
+  'ของที่รับจากกล่องพัสดุแล้ว ใช้เลี้ยงน้องในบ้านลูกเหมียวได้เลย': 'Items from opened parcels, ready to use at the Kitten House',
+  'ของจากเหมียวช็อปต้องเปิดกล่องพัสดุหน้าประตูก่อน ถึงจะเข้ากระเป๋านะ': 'Meow Shop orders arrive in the bag once you open the parcel at the door',
+  'สั่งของเพิ่มคลิกเลย': 'Order more',
+  'ไปเปิดกล่องคลิกเลย': 'Open parcels',
+  'ไปใช้ที่บ้านลูกเหมียว': 'Use at the Kitten House',
+  // หน้าวาร์ป — ปุ่มดาวสายรุ้ง (src/warp.js · ผู้ใช้ 7 ธ.ค. 2026)
+  'ไปที่อื่นกัน': "Let's Go!",
+  'อยากไปที่ไหนดีนะ?': 'Where shall we go?',
+  'แตะที่ที่อยากไป ดาวสายรุ้งจะพาวาร์ปไปเลย': 'Tap a place and the rainbow star will warp you there',
+  'ออกไปเดินเล่นรอบเมือง': 'Take a stroll around town',
+  'ห้องนอนของฉัน': 'My Bedroom',
+  'ห้องส่วนตัวแสนอุ่น': 'Your own cozy room',
+  'ดูแลและเล่นกับลูกแมว': 'Care for and play with kittens',
+  'ที่เที่ยวใหม่กำลังมา': 'New places on the way',
+  'วาร์ปเลย': 'Warp!',
   'เล่นเลย': 'Play',
   'เมนูทั้งหมด': 'All Menus',
   'ร้านและคลัง': 'Shop & Storage',
@@ -1346,6 +1375,12 @@ export const EN = {
 // เรียงจาก "เจาะจงที่สุด" ไปหา "กว้างที่สุด" เพราะ t() ใช้กฎข้อแรกที่ตรง
 // $1 $2 ที่จับได้จะถูกส่งกลับเข้า t() อีกรอบ ชื่อของจึงถูกแปลตามไปด้วยเอง
 export const EN_RULES = [
+  // ── ตู้กาช่าแยกตู้ / แลกโทเคน ──
+  { re: /^โทเคน ×(\d+)$/, en: 'Tokens ×$1' },
+  { re: /^สะสมโทเคนครบ (\d+) อัน แลกสกิน S ของตู้นี้ได้$/, en: "Collect $1 tokens to get this machine's S-tier outfit" },
+  { re: /^ได้ชุดซ้ำ คืนทอง ([\d,]+)$/, en: 'Duplicate outfit: $1 gold back' },
+  { re: /^ใช้โทเคน (\d+) อัน แลกสกิน (.+) ไหม$/, en: 'Use $1 tokens to get $2?' },
+  { re: /^โทเคนคงเหลือหลังแลก (\d+)$/, en: 'Tokens left after: $1' },
   // ── การ์ดส่งต่อน้อง ──
   { re: /^เหลือ (\d+) วัน$/, en: '$1 days left' },
   { re: /^เหลือ (\d+) ชม\.$/, en: '$1 h left' },

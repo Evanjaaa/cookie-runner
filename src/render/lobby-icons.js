@@ -392,7 +392,22 @@ const EVENT = jelly('event', [`<path d="${TICKET}" transform="rotate(-10 16 16.5
     ${dots(5.6, 25.4)}`,
 });
 
-export const LOBBY_ICON_SVG = { book: BOOK, blessstar: BLESSSTAR, eyehide: EYEHIDE, eyeopen: EYEOPEN, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, trophy: TROPHY, paw: PAW, calendar: CALENDAR, event: EVENT };
+// ── ไปที่อื่นกัน (ผู้ใช้ 7 ธ.ค. 2026 — ปุ่มวาร์ปแถวล่าง · หน้ารวมเมนู): ดาวทองหน้ายิ้มย่อจาก STAR + หางสายรุ้งสามสี (ชมพู พีช มิ้นต์ ชุดเดียวกับปุ่มดาวรุ้ง) พุ่งจากซ้ายล่าง ──
+const WARP = jelly('warp', [`<path d="${STAR}" transform="translate(7.4 1.2) scale(.74)"/>`], {
+  pal: PAL_GOLD,
+  shine: '<ellipse cx="16.4" cy="7.6" rx="1.2" ry="3" transform="rotate(24 16.4 7.6)"/>',
+  under: `
+    <path d="M6 25.6Q9.2 19.4 15 16" fill="none" stroke="${PAL_PINK.line}" stroke-width="9.4" stroke-linecap="round"/>
+    <path d="M6 25.6Q9.2 19.4 15 16" transform="translate(-2 -2)" fill="none" stroke="#FF84C2" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M6 25.6Q9.2 19.4 15 16" fill="none" stroke="#FBA0A0" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M6 25.6Q9.2 19.4 15 16" transform="translate(2 2)" fill="none" stroke="#56CDBB" stroke-width="2.6" stroke-linecap="round"/>`,
+  after: `
+    <g fill="none" stroke="${PAL_GOLD.line}" stroke-width=".8" stroke-linecap="round"><path d="M16.2 14.4q1-1.1 2 0M21 14.4q1-1.1 2 0"/></g>
+    <path d="M18.4 16.2q1.2 1.3 2.4 0" fill="none" stroke="${PAL_GOLD.line}" stroke-width=".75" stroke-linecap="round"/>
+    <ellipse cx="15.2" cy="16.4" rx="1.2" ry=".7" fill="#FF8FBE" opacity=".75"/><ellipse cx="24" cy="16.4" rx="1.2" ry=".7" fill="#FF8FBE" opacity=".75"/>
+    ${twinkle(4.4, 6, 1.7, P.yel)}${twinkle(29.4, 26.4, 1.3, '#fff')}`,
+});
+export const LOBBY_ICON_SVG = { book: BOOK, blessstar: BLESSSTAR, eyehide: EYEHIDE, eyeopen: EYEOPEN, pen: PEN,  shop: SHOP, gacha: GACHA, talent: TALENT, stash: STASH, quest: QUEST, map: MAP, khouse: KHOUSE, castle: CASTLE, myhome: MYHOME, warp: WARP, trophy: TROPHY, paw: PAW, calendar: CALENDAR, event: EVENT };
 
 const imgs = {};
 /** ภาพของไอคอน key (โหลดครั้งเดียว ใช้ซ้ำ) */

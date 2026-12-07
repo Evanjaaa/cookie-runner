@@ -30,7 +30,7 @@ export const RARITY = {
     short: 'SS',
     color: '#FFC93C',
     foodBonus: 1000,   // บวกต่ออาหารหนึ่งเม็ด
-    rate: 0.1,         // โอกาสออกจากตู้กาช่า
+    rate: 0.1,         // ค่าเก่าสมัยตู้รวม — ไม่ได้ใช้แล้ว อัตราจริงอยู่ที่ MACHINE_ODDS ใน gacha.js (8 ธ.ค. 2026)
   },
   normal: {
     key: 'normal',
@@ -38,7 +38,7 @@ export const RARITY = {
     short: 'S',
     color: '#8DF3EA',
     foodBonus: 500,
-    rate: 0.6,   // ส่วนที่เหลือจาก 100% เป็นเหรียญทอง ดู GOLD_RATE ใน gacha.js
+    rate: 0.6,   // ค่าเก่า ไม่ได้ใช้แล้ว — ดู MACHINE_ODDS ใน gacha.js
   },
 };
 
@@ -1847,9 +1847,15 @@ export function outfitById(id) {
   return OUTFITS.find((o) => o.id === id) || OUTFITS[0];
 }
 
-/** ทุกชุดที่สุ่มได้ — ไม่รวม 'ขนล้วน' ซึ่งมีติดตัวมาแต่แรก */
+/**
+ * ชุดฟรีที่ไม่อยู่ในตู้กาช่า — สไบไทย + หนุ่มไทยโจงกระเบน (สกินคู่รักไทย) เคยใส่ตู้ไว้แค่ทดสอบ
+ * ผู้ใช้สั่ง 8 ธ.ค. 2026: เอาออกจากตู้แต่เก็บไว้ (ยังอยู่ในเกม คนที่ได้ไปแล้วใส่ได้ตามเดิม) — จะแจกฟรีทางอื่นทีหลัง
+ */
+export const FREE_OUTFITS = new Set(['sabai', 'jong']);
+
+/** ทุกชุดที่สุ่มได้ — ไม่รวม 'ขนล้วน' ซึ่งมีติดตัวมาแต่แรก และชุดฟรี (FREE_OUTFITS) */
 export function pullPool() {
-  return OUTFITS.filter((o) => o.rarity);
+  return OUTFITS.filter((o) => o.rarity && !FREE_OUTFITS.has(o.id));
 }
 
 // ── ครอบครอง ────────────────────────────────────────────────
@@ -1867,6 +1873,17 @@ export function grantOutfit(id) {
   owned.add(id);
   saveOwned([...owned]);
   return true;
+}
+
+/**
+ * ทิ้งชุดที่ได้มาทั้งหมด (เหลือแต่ "ขนล้วน") + ถอดชุดที่ใส่อยู่ — ปุ่มแผงทดสอบ "รีเซ็ตสกิน" (ผู้ใช้ 8 ธ.ค. 2026)
+ * บันทึกผ่าน saveOwned/saveOutfit ตามปกติ → ซิงก์ขึ้นคลาวด์ของบัญชีนั้นด้วย
+ */
+export function resetOwnedOutfits() {
+  owned.clear();
+  saveOwned([]);
+  chosen = 'none';
+  saveOutfit('none');
 }
 
 export function ownedCount() {

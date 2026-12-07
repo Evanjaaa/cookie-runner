@@ -14423,6 +14423,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   font-family: "Mali", sans-serif;
   font-weight: 700;
   font-size: clamp(9px, calc(var(--bh) * 0.024), 12.5px);
+  line-height: 1.6;   /* วรรณยุกต์ "นี้" ไม่ชนขอบป้าย (กฎสระไทยในกรอบ) */
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(120,40,140,.22);
   cursor: pointer;
@@ -18141,7 +18142,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    ตัวปุ่ม (พื้นที่กด) = ตัวป้ายพอดี — viewBox 300×260 ป้ายอยู่ x 8–292 · y 100–248 → ภาพวางเลยขอบปุ่มตามสัดส่วนนั้น
    ท่ากด/เด้ง = .jelly เดิม (jelly-btn.js) · ชี้/แตะ = ภาพยกขึ้นขยายนิด ประกายถี่ขึ้น · แสงวิ่งผ่านผิวป้ายเป็นครั้งคราว
    ขยับด้วย transform/opacity เท่านั้น (ภาพเป็นรูปนิ่ง ไม่วาดใหม่ทุกเฟรม) */
-#startPanel :is(#btnCatStore, #btnMyHome) {
+#startPanel :is(#btnCatStore, #btnMyHome, #btnWarp) {
   height: calc(var(--dock) * .521);
   padding: 0 0 calc(var(--dock) * .062);
   /* กรอบ = วุ้นม่วงของปุ่มเมนู (.lobby-btn.jelly) ทั้งสี ขอบ เงา เงาวาว ท่ากด (ผู้ใช้ 15 พ.ย. 2026) · ปุ่มกว้าง จึงใช้มุมมนเป็น px แทน 32% (กันมุมรี) */
@@ -18166,17 +18167,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 /* ชื่อปุ่ม = ขนาด/สี/เงาเดียวกับชื่อปุ่มเมนู (ผู้ใช้ 15 พ.ย. 2026) · id สองตัวชนะกฎ .lobby-btn.jelly.dock-btn b เดิม
    ปุ่มเมนูขยายด้วย zoom: var(--home-ui) แต่สองปุ่มนี้ zoom 1 → คูณ --home-ui เองให้ตัวอักษรเท่ากัน */
-#startPanel :is(#btnCatStore, #btnMyHome) > b {
+#startPanel :is(#btnCatStore, #btnMyHome, #btnWarp) > b {
   z-index: 3;
   font-size: calc(10.5px * var(--home-ui, 1));
   font-weight: 700;
   color: #FFF8FD;
   -webkit-text-stroke: 0;
   paint-order: normal;
-  text-shadow: 0 1px 0 rgba(84,34,150,.75), 0 0 6px rgba(84,34,150,.45);
+  /* ขอบแซลมอนเข้มชุดเดียวกับตัวหนังสือ "เล่นเลย" (.paw-txt #B84E5C) เข้ากับแผ่นรองแซลมอน (ผู้ใช้ 7 ธ.ค. 2026)
+     เดิมม่วง rgba(84,34,150,.75) / rgba(84,34,150,.45) ตอนแผ่นรองเป็นฟ้า */
+  text-shadow: 0 1px 0 rgba(184,78,92,.9), 0 0 1px rgba(184,78,92,.95), 0 0 6px rgba(150,50,64,.45);
 }
-@media (max-width: 560px) { #startPanel :is(#btnCatStore, #btnMyHome) > b { font-size: 9px; } }
-@media (max-height: 520px) { #startPanel :is(#btnCatStore, #btnMyHome) > b { font-size: 2.3dvh; } }   /* เท่า #startPanel .lobby-btn b จอเตี้ย */
+@media (max-width: 560px) { #startPanel :is(#btnCatStore, #btnMyHome, #btnWarp) > b { font-size: 9px; } }
+@media (max-height: 520px) { #startPanel :is(#btnCatStore, #btnMyHome, #btnWarp) > b { font-size: 2.3dvh; } }   /* เท่า #startPanel .lobby-btn b จอเตี้ย */
 /* แสงวิ่งผ่านผิวป้ายเป็นครั้งคราว (แถบขาวเฉียง · ปุ่มที่สองช้ากว่านิด ไม่วาบพร้อมกัน) */
 #startPanel .dock2 .dock-shine {
   position: absolute;
@@ -22193,7 +22196,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
    รอบ 2 (ผู้ใช้ 6 ธ.ค.): กระเป๋าเงินเลื่อนไปชิดขวาที่ปุ่มเคยอยู่ */
 .stage.hud-keep .hud-top .hudbtns { display: none !important; }   /* กระเป๋าเงินชิดขวาแทนที่ปุ่ม (main.js alignHudToHome วางขอบขวากระเป๋า = ขอบขวาปุ่มบนหน้าแรก) */
 /* ตอนสุ่ม (ฉากเปิดแคปซูล) + กล่องผลสุ่ม: ไม่โชว์อะไรบนแถวบนเลย ทั้งเพชร/ทอง */
-.stage.hud-keep:has(#gachaCine:not(.hidden), #gachaResult:not(.hidden)) .hud-top { visibility: hidden !important; pointer-events: none; }
+.stage.hud-keep:has(#gachaCine:not(.hidden), #gachaResult:not(.hidden), #tokPop:not(.hidden)) .hud-top { visibility: hidden !important; pointer-events: none; }
 
 /* ปุ่ม "ดูสกินอื่นๆ" (iPad/คอม · ผู้ใช้ 6 ธ.ค. ร่างลูกศรให้): ย้ายไปทางซ้ายพ้นหัวแมวของตู้ — เดิมอยู่มุมขวาบนป้ายทับหัวตู้
    ตู้ยื่นพ้นขอบขวาป้ายราว --ms · หัวแมวเริ่มที่ ~15% ของความกว้างตู้ → ขวาของปุ่ม = ระยะถึงหัวแมว + ช่องไฟ · มือถือใช้กฎเดิม */
@@ -22202,22 +22205,22 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 
 /* ปุ่มใหญ่แถวล่าง (ปราสาทออนไลน์ · บ้านของฉัน): ไม่มีกรอบวุ้นม่วง เหลือภาพประกอบ + ชื่อ (ผู้ใช้ 6 ธ.ค. 2026 — ชอบตอนลองถอดกรอบ เฉพาะสองปุ่มนี้)
    อยากได้กรอบคืน = ลบกฎชุดนี้ · ท่าเด้งตอนกดยังอยู่ */
-#startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome) {
+#startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome, #btnWarp) {
   border-color: transparent;
   background: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
 }
-#startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome):is(.jelly-press, :active) { box-shadow: none; }
-#startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome)::before, #startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome)::after { content: none; }
+#startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome, #btnWarp):is(.jelly-press, :active) { box-shadow: none; }
+#startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome, #btnWarp)::before, #startPanel .lobby-btn.jelly:is(#btnCatStore, #btnMyHome, #btnWarp)::after { content: none; }
 
-/* ══ ร้านเหมียวแบบใหม่ (ผู้ใช้ 7 ธ.ค. 2026): แลกทอง · ช็อปออนไลน์ · คลังของ ══════════════════════
+/* ══ ร้านเหมียวแบบใหม่ (ผู้ใช้ 7 ธ.ค. 2026): แลกทอง · ช็อปออนไลน์ (คลังของย้ายไปเป็นปุ่มกระเป๋า → #hbagPanel ท้ายไฟล์) ══════════════════════
    แลกทอง = ก้อนเดียว ค่าขนม ➜ ทอง ปุ่มใหญ่ปุ่มเดียว · ช็อปออนไลน์ = การ์ดสินค้า + ตะกร้าขวา (แบบเหมียวช็อปในบ้านลูกเหมียว)
-   คลังของ = การ์ดของ + รายละเอียดขวา · พัสดุ: ช็อป = หลอดส่งของข้างหมวด (.so-road) · คลัง = กลางกรอบว่าง / แถบล่าง .sb-wait (ไม่มีแถบแยกบนหัว)
+   พัสดุ: ช็อป = หลอดส่งของข้างหมวด (.so-road) · กระเป๋า = ท้ายแผง #hbagPanel .hb-foot
    การ์ดครีม ตัวหนังสือม่วงเข้ม ชุดเดียวกับการ์ดเดิมของร้าน · ข้อความในกรอบ line-height ≥ 1.6 (สระไทยไม่ชนขอบ) */
-#shopPanel :is(.shop-ex, .shop-on, .shop-bag) { flex: 1 1 auto; min-height: 0; }
-#shopPanel :is(.shop-ex, .shop-on, .shop-bag).hidden { display: none; }
+#shopPanel :is(.shop-ex, .shop-on) { flex: 1 1 auto; min-height: 0; }
+#shopPanel :is(.shop-ex, .shop-on).hidden { display: none; }
 #shopPanel .shop-soon:empty { display: none; }
 #shopTabs .stab { position: relative; justify-content: center; }
 #shopTabs .stab .dot {
@@ -22431,9 +22434,9 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 }
 #shopPanel .so-card.in { border-color: #F28DB7; }
 #shopPanel .so-card.owned { opacity: .72; }
-#shopPanel :is(.so-card, .so-lines li, .sb-card, .sb-pic, .sb-mini) .ic { display: grid; place-items: center; position: relative; }
+#shopPanel :is(.so-card, .so-lines li) .ic { display: grid; place-items: center; position: relative; }
 #shopPanel .so-card .ic { width: clamp(38px, 8dvh, 60px); height: clamp(38px, 8dvh, 60px); border-radius: 12px; background: #F1E8FF; }
-#shopPanel :is(.so-card, .so-lines li, .sb-card, .sb-pic, .sb-mini) img { width: 84%; height: 84%; object-fit: contain; }
+#shopPanel :is(.so-card, .so-lines li) img { width: 84%; height: 84%; object-fit: contain; }
 #shopPanel .so-card .pack {
   position: absolute; right: -8px; bottom: -4px;
   padding: 0 5px; border-radius: 999px;
@@ -22525,97 +22528,8 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 #shopPanel .so-pay .shop-coin { width: 1em; height: 1em; }
 #shopPanel .so-note { flex: none; color: #8A78B8; font-size: clamp(9px, 1.6dvh, 11.5px); line-height: 1.5; text-align: center; }
 
-/* ── คลังของ ── */
-#shopPanel .shop-bag { display: flex; flex-direction: column; gap: clamp(5px, 1.2dvh, 10px); }
-#shopPanel .sb-body { flex: 1 1 auto; min-height: 0; display: flex; gap: clamp(8px, 1.4vw, 16px); position: relative; }
-#shopPanel .sb-grid {
-  flex: 1 1 auto; min-width: 0;
-  overflow: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(64px, 9dvw, 96px), 1fr));
-  gap: clamp(6px, 1.2dvh, 10px);
-  align-content: start;
-  padding: 4px 2px;
-}
-#shopPanel .sb-card {
-  position: relative;
-  aspect-ratio: 1;
-  padding: 0;
-  border-radius: 14px;
-  border: 2px solid transparent;
-  background: rgba(255,250,242,.96);
-  cursor: pointer;
-  box-shadow: 0 6px 14px -8px rgba(60,20,110,.45);
-  -webkit-tap-highlight-color: transparent;
-}
-#shopPanel .sb-card .ic { width: 100%; height: 100%; }
-#shopPanel .sb-card img { width: 70%; height: 70%; }
-#shopPanel .sb-card.on { border-color: #B98BF0; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(185,139,240,.35), 0 6px 14px -8px rgba(60,20,110,.45); }
-#shopPanel .sb-card:active { filter: brightness(.95); }
-#shopPanel :is(.sb-card, .sb-pic) .q {
-  position: absolute; right: 5px; bottom: 3px;
-  font-style: normal; font-weight: 800; color: #6B4FB8;
-  font-size: clamp(10px, 1.9dvh, 14px); line-height: 1.4;
-  text-shadow: 0 1px 0 #FFFFFF;
-}
-#shopPanel .sb-empty {
-  display: none;
-  flex: 1 1 auto;
-  flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.4dvh, 12px);
-  margin: 0;
-  max-width: none;
-  border-radius: 16px;
-  background: rgba(255,250,242,.9);
-  color: #6B54B0; text-align: center;
-  font-size: clamp(11px, 2.2dvh, 16px); line-height: 1.6;
-}
-#shopPanel .sb-empty.on { display: flex; }
-#shopPanel .sb-empty.on ~ .sb-detail, #shopPanel .sb-body:has(.sb-empty.on) .sb-grid { display: none; }
-#shopPanel .sb-empty .btn { font-size: clamp(12px, 2.3dvh, 16px); line-height: 1.6; padding: clamp(3px, .8dvh, 7px) clamp(16px, 2vw, 26px); }
-#shopPanel .sb-detail {
-  flex: 0 0 clamp(170px, 26%, 290px);
-  display: flex; flex-direction: column; align-items: center; gap: clamp(2px, .6dvh, 6px);
-  padding: clamp(8px, 1.6dvh, 14px) clamp(9px, 1.2vw, 14px);
-  border-radius: 16px;
-  background: rgba(255,250,242,.97);
-  color: #3E2A78;
-  text-align: center;
-  overflow: auto;
-  box-shadow: 0 6px 14px -8px rgba(60,20,110,.45);
-}
-#shopPanel .sb-detail:not(.on) { visibility: hidden; }
-#shopPanel .sb-pic { position: relative; width: clamp(60px, 15dvh, 116px); height: clamp(60px, 15dvh, 116px); border-radius: 16px; background: #F1E8FF; }
-#shopPanel .sb-detail .nm { font-family: "Mali", sans-serif; font-size: clamp(12px, 2.5dvh, 18px); line-height: 1.6; }
-#shopPanel .sb-detail .ht { color: #6B54B0; font-weight: 700; font-size: clamp(10px, 1.9dvh, 13.5px); line-height: 1.6; }
-#shopPanel .sb-detail .ds { color: #8A78B8; font-size: clamp(9.5px, 1.7dvh, 12px); line-height: 1.5; }
-#shopPanel .sb-detail .sb-go { margin-top: auto; font-size: clamp(11px, 2.1dvh, 15px); line-height: 1.6; padding: clamp(2px, .6dvh, 6px) clamp(12px, 1.6vw, 20px); }
-#shopPanel .sb-wait {
-  flex: none;
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  padding: clamp(3px, .8dvh, 7px) clamp(8px, 1.2vw, 14px);
-  border-radius: 14px;
-  background: rgba(255,250,242,.82);
-  color: #6B54B0;
-  font-size: clamp(10px, 1.8dvh, 13px); line-height: 1.6;
-}
-#shopPanel .sb-wait[hidden] { display: none; }
-#shopPanel .sb-box { width: clamp(20px, 4dvh, 28px); height: clamp(20px, 4dvh, 28px); }
-#shopPanel .sb-box svg { width: 100%; height: 100%; display: block; }
-#shopPanel .sb-mini { position: relative; display: inline-grid; place-items: center; width: clamp(24px, 4.6dvh, 34px); height: clamp(24px, 4.6dvh, 34px); border-radius: 9px; background: #F1E8FF; }
-/* สถานะพัสดุในคลัง (ผู้ใช้ 7 ธ.ค. 2026): ไม่มีกรอบแยก — คลังว่าง = กลางกรอบว่าง (.sb-big) · มีของ = แถบล่าง .sb-wait */
-#shopPanel .sb-box.sb-big { width: clamp(40px, 10dvh, 72px); height: auto; }
-#shopPanel .sb-box svg { height: auto; }
-#shopPanel :is(.sb-wait, .sb-empty).ship .sb-box svg { animation: soTruck .5s ease-in-out infinite alternate; }   /* .ship = กำลังส่ง (รถเด้งเบา ๆ) */
+/* ── คลังของ ── ย้ายเป็นกระเป๋าห้องน้องเหมียว #hbagPanel (ท้ายไฟล์ · ผู้ใช้ 7 ธ.ค. 2026) · รถเด้งเบา ๆ ตอนกำลังส่ง ใช้ที่ท้ายกระเป๋า */
 @keyframes soTruck { from { transform: translateY(0); } to { transform: translateY(-2px); } }
-#shopPanel .sb-st { color: #3E2A78; font-weight: 800; }
-#shopPanel .sb-left { color: #8A78B8; }
-#shopPanel .sb-empty .sb-st { font-size: 1.08em; }
-#shopPanel .sb-empty .sb-left { font-size: .82em; }
-#shopPanel .sb-minis { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: clamp(6px, 1vw, 10px); }
-#shopPanel .sb-minis:empty { display: none; }
-#shopPanel .sb-wait .sb-home { margin: 0 0 0 auto; padding: 0 clamp(10px, 1.4vw, 18px); font-size: clamp(10.5px, 1.9dvh, 14px); line-height: 1.6; }
-@media (max-width: 760px) { #shopPanel .sb-wait .sb-left { display: none; } }   /* จอแคบ: แถบล่างอยู่บรรทัดเดียว (ปุ่มไปบ้านลูกเหมียวบอกแทนคำอธิบาย) */
-#shopPanel .sb-mini em { position: absolute; right: -4px; bottom: -5px; font-style: normal; font-weight: 800; font-size: 10px; color: #6B4FB8; text-shadow: 0 1px 0 #FFF, 0 -1px 0 #FFF; }
 
 /* มือถือแนวนอน (จอเตี้ย): ตัดคำอธิบายสินค้า · การ์ดเตี้ยลง ตะกร้าแคบลง */
 @media (max-height: 460px) {
@@ -22625,7 +22539,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   #shopPanel .sx-trade { padding-block: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #shopPanel .so-road.on .truck svg, #shopPanel .ship .sb-box svg { animation: none; }
+  #shopPanel .so-road.on .truck svg { animation: none; }
 }
 
 /* ══ หน้าแรกแบบใหม่ (ผู้ใช้ 7 ธ.ค. 2026 ส่งแบบ) ══════════════════════════════════
@@ -22634,7 +22548,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
    ③ ปุ่มสามขีด → หน้ารวมเมนู (#menuPanel · src/home-menu.js) — รอบ 2 ย้ายจากใต้หัวใจไปแถบบนแทนที่กระเป๋า (ใช้กฎปุ่มวุ้นชมพูแถบบน .hudbtns :is(#btnMenu, …))
    ④ ปุ่มเล่น = อุ้งเท้าวุ้น "เล่นเลย" แทนแคปซูล "ลุย~" — รอบ 2 โทนมิ้นต์ผสมเหลืองอ่อน · ⑤ แผ่นกระจกใสรองแถวปุ่มล่าง */
 
-/* ① ปุ่มห้องเลี้ยงลูกแมว = ทรง/ชื่อ/ประกายชุดเดียวกับสองปุ่มแถวล่าง (กฎ :is(#btnCatStore, #btnMyHome) ข้างบน) · ไม่มีกรอบวุ้น */
+/* ① ปุ่มห้องเลี้ยงลูกแมว = ทรง/ชื่อ/ประกายชุดเดียวกับสองปุ่มแถวล่าง (กฎ :is(#btnCatStore, #btnMyHome, #btnWarp) ข้างบน) · ไม่มีกรอบวุ้น */
 #startPanel #btnHomeBox {
   height: calc(var(--dock) * .521);
   padding: 0 0 calc(var(--dock) * .062);
@@ -22678,13 +22592,45 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   bottom: calc(var(--dock) * -.035);
   height: calc(var(--dock) * .42);
   border-radius: 999px;
-  border: 1.5px solid rgba(255,255,255,.55);
+  /* รอบ 5 (ผู้ใช้ 7 ธ.ค. 2026): วุ้นแซลมอนโทนอุ้งเท้า "เล่นเลย" (index.html ppB #FFD6D2 → #FBA4A4 → #EE8086 · เรืองพีช ppY #FFE9C8 · เงาใน #B8475A)
+     รอบ 5.1: จางลง + สว่างน้อยลง (ผู้ใช้) — สีหม่นลงนิด เนื้อใสขึ้น แสงเรืองก้น/แถบวาว (::after) เบาลง
+             สดเดิม = พื้น rgba(255,214,210,.82 → 251,164,164,.8 → 238,128,134,.88) · เรืองก้น rgba(255,233,200,.9) · ขอบ .5
+     รอบ 5.2: จางลงอีก (ผู้ใช้) — 5.1 = พื้น rgba(242,196,200,.62 → 228,152,160,.6 → 208,120,134,.72) · เรืองก้น rgba(255,224,204,.5) · ขอบ .36
+     รอบ 4 = มิ้นต์อมเหลือง: พื้น rgba(206,250,196,.8 → 138,230,192,.78 → 78,204,176,.86) · เรืองก้น rgba(255,250,178,.9)
+             เงา 0 2px 0 rgba(146,224,192,.9) / 0 4px 0 rgba(54,158,140,.74) / 0 11px 18px -6px rgba(36,136,118,.5) / inset 0 0 9px rgba(44,158,138,.3) · ขอบชื่อปุ่ม rgba(20,112,98)
+     รอบ 3 = วุ้นฟ้า: พื้น rgba(160,198,255,.62 → 126,162,242,.58 → 100,126,226,.7) · เรืองก้น rgba(206,238,255,.78)
+             เงา 0 2px 0 rgba(136,168,244,.9) / 0 4px 0 rgba(86,104,204,.72) / 0 11px 18px -6px rgba(82,92,212,.55) / inset 0 0 9px rgba(70,92,204,.32)
+     รอบ 2 = กระจกฟ้าเรียบ rgba(178,204,255,.6 → 146,174,240,.54) · รอบ 1 = ขาวใสอมชมพู */
+  border: 1.5px solid rgba(255,255,255,.3);
   background:
-    radial-gradient(60% 120% at 50% 120%, rgba(255,200,236,.32), rgba(255,200,236,0) 70%),
-    linear-gradient(180deg, rgba(255,255,255,.3), rgba(246,226,255,.14));
-  -webkit-backdrop-filter: blur(6px) saturate(1.2);
-  backdrop-filter: blur(6px) saturate(1.2);
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7), inset 0 -6px 12px -6px rgba(200,120,230,.35), 0 8px 18px -8px rgba(90,40,150,.4);
+    radial-gradient(70% 75% at 50% 118%, rgba(255,228,218,.32) 0%, rgba(255,228,218,0) 72%),
+    radial-gradient(40% 60% at 14% 10%, rgba(255,255,255,.1) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(234,202,212,.48) 0%, rgba(218,170,184,.46) 46%, rgba(198,142,164,.56) 100%);
+  -webkit-backdrop-filter: blur(5px) saturate(1.1);
+  backdrop-filter: blur(5px) saturate(1.1);
+  box-shadow:
+    0 2px 0 rgba(218,174,188,.7),
+    0 4px 0 rgba(156,98,128,.6),
+    0 11px 18px -6px rgba(150,84,124,.34),
+    0 2px 5px rgba(60,20,50,.18),
+    inset 0 -9px 13px -4px rgba(255,228,218,.28),
+    inset 0 0 9px rgba(146,72,110,.24),
+    inset 0 2px 1px rgba(255,255,255,.4),
+    inset 0 0 0 1px rgba(255,255,255,.08);
+  pointer-events: none;
+}
+/* แถบเงาวาวด้านบนของแผ่นวุ้นฟ้า (แบบ ::before ของปุ่มวุ้นม่วง · ไม่มีจุดแสงลูกอม) — อยู่บนแผ่น ใต้ปุ่ม */
+#startPanel .home-dock::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--dock) * .05);
+  right: calc(var(--dock) * .05);
+  bottom: calc(var(--dock) * (.42 - .035 - .022 - .15));
+  height: calc(var(--dock) * .15);
+  border-radius: 999px;
+  /* เบาลงตามแผ่นแซลมอนจาง — รอบ 5.2 (.24 / .06) · 5.1 (.32 / .08) · เดิม (.5 / .14) */
+  background: linear-gradient(180deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.06) 70%, rgba(255,255,255,0) 100%);
   pointer-events: none;
 }
 
@@ -22696,8 +22642,8 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
    ล้างแคปซูลมิ้นต์เดิมทั้งหมด (พื้น ขอบ เงา เงาวาว) · ขนาดตาม --dock ชุดเดียวกับแถวปุ่มล่าง (ไม่คูณ --home-ui ซ้ำ — --dock โตตามจออยู่แล้ว)
    ท่ากดยุบ/เด้ง = .jelly เดิม (jellyBoingSoft) ที่ตัวปุ่ม · ท่าหายใจอยู่ที่ .paw-body ข้างใน ไม่ชนกัน */
 #startPanel #startBtn.pawbtn {
-  width: calc(var(--dock) * 1.14);
-  height: calc(var(--dock) * 1.14 * 110 / 128);
+  width: calc(var(--dock) * 1.26);
+  height: calc(var(--dock) * 1.26 * 101 / 130);   /* สัดส่วน viewBox ภาพอุ้งเท้า */
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -22730,26 +22676,26 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 8px 10px rgba(30,150,140,.42)) drop-shadow(0 2px 3px rgba(16,90,84,.16));
+  filter: drop-shadow(0 8px 10px rgba(214,96,110,.42)) drop-shadow(0 2px 3px rgba(120,40,54,.16));
 }
 #startPanel #startBtn.pawbtn .paw-txt {
   position: absolute;
-  left: 9%;
-  right: 9%;
-  top: 70%;
+  left: 22%;   /* อยู่ในเบาะ ไม่ชนขอบอุ้งเท้า (ผู้ใช้ 7 ธ.ค.) */
+  right: 22%;
+  top: 71%;
   transform: translateY(-50%);
   font-family: "Mali", sans-serif;
-  font-size: calc(var(--dock) * .165);
+  font-size: calc(var(--dock) * .15);
   font-weight: 800;
   line-height: 1.6;
   text-align: center;
   white-space: nowrap;
   color: #FFFFFF;
   text-shadow:
-    0 2px 0 #1E7A72,
-    1.7px 0 0 #1E7A72, -1.7px 0 0 #1E7A72, 0 -1.7px 0 #1E7A72,
-    1.2px 1.2px 0 #1E7A72, -1.2px 1.2px 0 #1E7A72, 1.2px -1.2px 0 #1E7A72, -1.2px -1.2px 0 #1E7A72,
-    0 3px 8px rgba(20,100,92,.3);
+    0 2px 0 #B84E5C,
+    1.7px 0 0 #B84E5C, -1.7px 0 0 #B84E5C, 0 -1.7px 0 #B84E5C,
+    1.2px 1.2px 0 #B84E5C, -1.2px 1.2px 0 #B84E5C, 1.2px -1.2px 0 #B84E5C, -1.2px -1.2px 0 #B84E5C,
+    0 3px 8px rgba(150,50,64,.3);
 }
 @media (prefers-reduced-motion: reduce) {
   #startPanel #startBtn.pawbtn .paw-body { animation: none; }
@@ -22757,99 +22703,113 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 /* ดาวกะพริบรอบปุ่มใหญ่แถวล่าง (ปราสาทออนไลน์ · บ้านของฉัน · ห้องเลี้ยงลูกแมว) — ผู้ใช้ 7 ธ.ค. 2026 สั่งลบออก · อยากได้คืน = ลบกฎนี้ */
 #startPanel .dock2 .dk-sp { display: none; }
 
-/* ══ หน้ารวมเมนู (#menuPanel · src/home-menu.js) — กระจกใสคลุมหน้าแรก การ์ดวุ้นขาวใส ══
-   ปุ่มจัดเป็นกลุ่ม (เล่น · ร้านและคลัง · รางวัล · ไปเที่ยว · อื่น ๆ) แต่ละกลุ่มสีหัวข้อของตัวเอง
+/* ══ หน้ารวมเมนู (#menuPanel · src/home-menu.js) ══
+   รอบ 2 (ผู้ใช้ 7 ธ.ค. 2026 ส่งภาพแบบ): แผ่นม่วงหม่นทึบ ขอบขาวจาง · หัวเรื่อง "เมนูทั้งหมด" ครีมขอบพลัม
+   กลุ่ม = กล่องพาสเทลขอบชมพูม่วงบาง สองคอลัมน์ คอลัมน์ขวาเยื้องลง (col ใน MENU: ซ้าย เล่น · ร้านและคลัง · ไปเที่ยว / ขวา รางวัล · อื่น ๆ)
+   หัวกลุ่มตัวโต สีอ่อนขอบเข้มโทนเดียวกับกล่อง · ปุ่ม = ไอคอนวางบนกล่องตรง ๆ ไม่มีกรอบ ชื่อม่วงเล็กใต้ไอคอน (กล่องละไม่เกิน 5 ปุ่ม)
+   ทุกขนาดยืดตาม --ic (ขนาดไอคอน) · จอแคบ (≤600px) เรียงกล่องแถวเดียว ไม่เยื้อง
    ปุ่มในหน้านี้ = ปุ่มหน้าย่อย: กดแล้วแค่สว่างลดนิด (ไม่ยุบไม่เด้ง) · ชี้แล้วไอคอนลอยขึ้นนิด · เปิดหน้าแล้วปุ่มผุดไล่กันทีละใบ
-   ร่างแรก — ผู้ใช้จะออกแบบปุ่มใหม่ทีหลัง */
+   รอบ 1 = กระจกขาวใส + การ์ดวุ้นขาวทีละปุ่ม แถวยาวสองแถว (ดูใน git ก่อน 7 ธ.ค. 2026) */
 #menuPanel {
   background: radial-gradient(120% 90% at 50% 0%, rgba(255,214,240,.2), rgba(64,26,110,.42));
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
   backdrop-filter: blur(8px) saturate(1.2);
 }
 #menuPanel .menu-pop {
-  --mt: clamp(48px, min(6.6vw, 11dvh), 78px);   /* ความกว้างปุ่ม: 10 ปุ่มแถวบนพอดีการ์ดทุกจอ */
-  width: min(1080px, calc(100% - var(--card-inset) * 2));
-  padding: clamp(10px, 2.4dvh, 24px) clamp(12px, 2.2vw, 28px) clamp(12px, 2.6dvh, 26px);   /* ข้างไม่ต้องเว้นที่ปุ่มปิด — ปุ่มปิดอยู่แถวเดียวกับหัวเรื่อง กลุ่มปุ่มอยู่ใต้ลงมา */
-  gap: clamp(6px, 1.4dvh, 14px);
-  border-radius: clamp(20px, 3.4vw, 34px);
-  border: 2px solid rgba(255,255,255,.85);
+  --ic: clamp(26px, min(3.6vw, 6.9dvh), 54px);   /* ขนาดไอคอน — ระยะ/ตัวหนังสือทั้งหน้ายืดตามค่านี้ */
+  width: min(1180px, calc(100% - var(--card-inset) * 2));
+  padding: calc(var(--ic) * .22) calc(var(--ic) * .6) calc(var(--ic) * .42);
+  gap: calc(var(--ic) * .16);
+  border-radius: clamp(20px, 3.4vw, 40px);
+  border: 3px solid rgba(242,236,246,.86);
   background:
-    radial-gradient(80% 50% at 50% 0%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%),
-    linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,236,248,.5) 55%, rgba(236,222,255,.56));
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
+    radial-gradient(90% 55% at 50% 0%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%),
+    #C8ACC8;
   box-shadow:
-    0 24px 50px -14px rgba(80,30,140,.55),
-    inset 0 2px 0 rgba(255,255,255,.95),
-    inset 0 -12px 26px -12px rgba(220,140,230,.5);
+    0 24px 50px -14px rgba(40,14,80,.6),
+    inset 0 2px 0 rgba(255,255,255,.35),
+    inset 0 -12px 26px -16px rgba(110,50,120,.35);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 #menuPanel .menu-pop::-webkit-scrollbar { display: none; }
-#menuPanel .menu-title {
+/* #stage ซ้ำ = ชนะหัวเรื่องกลาง #stage .panel :is(h2, …) — หัวเรื่องหน้านี้ครีมขอบพลัมตามภาพแบบ */
+#stage #menuPanel .menu-title {
   margin: 0;
-  padding-bottom: 6px;
-  font-size: clamp(16px, 4.2dvh, 28px);
+  padding: 0;
+  background: none;
+  -webkit-text-fill-color: #FFF4BE;
+  font-size: max(16px, calc(var(--ic) * .7));
+  font-weight: 700;
   line-height: 1.6;
-  color: #8A47C9;
-  text-shadow: 0 1px 0 #FFFFFF, 0 0 10px rgba(255,255,255,.9);
-  background: linear-gradient(90deg, transparent, rgba(214,130,230,.8), transparent) bottom / 60% 2px no-repeat;
+  letter-spacing: .02em;
+  color: #FFF4BE;
+  -webkit-text-stroke: calc(var(--ic) * .1) #6C3473;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 4px rgba(80,30,90,.28);
 }
 #menuPanel .menu-groups {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: clamp(6px, 1.4dvh, 14px) clamp(6px, 1.1vw, 14px);
-  width: 100%;
+  gap: calc(var(--ic) * .85);
+  width: min(100%, 1060px);
 }
-#menuPanel .menu-group {
-  --tone: #8A55D8;
+#menuPanel .menu-col {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: clamp(4px, 1dvh, 8px) clamp(6px, .8vw, 10px) clamp(6px, 1.2dvh, 10px);
-  border-radius: clamp(16px, 2.4vw, 24px);
-  border: 1.5px solid rgba(255,255,255,.8);
-  background: linear-gradient(180deg, rgba(255,255,255,.5), color-mix(in srgb, var(--tone) 10%, rgba(255,255,255,.32)));
-  box-shadow: inset 0 1.5px 0 #FFFFFF, 0 8px 16px -10px color-mix(in srgb, var(--tone) 70%, transparent);
+  gap: calc(var(--ic) * .5);
 }
-#menuPanel .tone-mint { --tone: #23A79D; }
-#menuPanel .tone-gold { --tone: #D18A16; }
-#menuPanel .tone-purple { --tone: #8A55D8; }
-#menuPanel .tone-pink { --tone: #E0559F; }
-#menuPanel .tone-blue { --tone: #3F8BD8; }
+#menuPanel .menu-col + .menu-col { padding-top: calc(var(--ic) * 1.1); }   /* คอลัมน์ขวาเยื้องลงแบบภาพของผู้ใช้ */
+#menuPanel .menu-group {
+  --tone: #A852C4;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--ic) * .1) calc(var(--ic) * .4) calc(var(--ic) * .28);
+  border-radius: calc(var(--ic) * .5);
+  border: 1.5px solid #CE8AE2;
+  background: var(--box, #EAC7F0);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5), 0 5px 12px -8px rgba(90,40,110,.4);
+}
+/* สีต่อกลุ่ม: --box พื้นกล่อง · --tf หัวกลุ่ม · --ts ขอบหัวกลุ่ม · --tone ขอบโฟกัส */
+#menuPanel .tone-blue { --box: #CBE2F0; --tf: #82C6F5; --ts: #1E60C4; --tone: #1E60C4; }
+#menuPanel .tone-gold { --box: #EFE7DD; --tf: #FFD446; --ts: #D49512; --tone: #C8860E; }
+#menuPanel .tone-pink { --box: #F0CDE7; --tf: #FF8ECB; --ts: #DE378C; --tone: #DE378C; }
+#menuPanel .tone-purple { --box: #EAC7F0; --tf: #F4AAF0; --ts: #B84AC4; --tone: #B84AC4; }
+#menuPanel .tone-mint { --box: #DCE9E0; --tf: #A6F1D0; --ts: #1FA078; --tone: #1FA078; }
 #menuPanel .menu-gtitle {
   margin: 0;
-  padding-left: 6px;
-  font-size: clamp(9.5px, calc(var(--mt) * .15), 13px);
-  font-weight: 800;
+  padding-left: calc(var(--ic) * .1);
+  font-size: max(15px, calc(var(--ic) * .6));
+  font-weight: 700;
   line-height: 1.6;
   text-align: left;
-  color: var(--tone);
-  text-shadow: 0 1px 0 rgba(255,255,255,.9);
+  color: var(--tf);
+  -webkit-text-stroke: calc(var(--ic) * .085) var(--ts);
+  paint-order: stroke fill;
 }
-#menuPanel .menu-grid { display: flex; gap: clamp(4px, .6vw, 8px); }
+#menuPanel .menu-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(var(--ic) * .08);
+}
 #menuPanel .menu-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 1px;
-  width: var(--mt);
-  padding: calc(var(--mt) * .08) 3px calc(var(--mt) * .06);
-  border-radius: calc(var(--mt) * .26);
-  border: 1.5px solid rgba(255,255,255,.95);
-  background:
-    radial-gradient(70% 50% at 50% 110%, color-mix(in srgb, var(--tone) 22%, rgba(255,255,255,0)), rgba(255,255,255,0) 75%),
-    linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.62));
-  box-shadow:
-    inset 0 2px 0 #FFFFFF,
-    inset 0 -6px 10px -6px color-mix(in srgb, var(--tone) 45%, transparent),
-    0 6px 12px -7px color-mix(in srgb, var(--tone) 65%, transparent);
-  color: #5B2E8C;
+  gap: calc(var(--ic) * .04);
+  min-width: 0;
+  padding: calc(var(--ic) * .06) 0 0;
+  border: 0;
+  border-radius: calc(var(--ic) * .3);
+  background: none;
+  box-shadow: none;
+  color: #7A4A9C;
   font: inherit;
   cursor: pointer;
   transition: filter .15s ease;
@@ -22861,7 +22821,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 #menuPanel .menu-tile:hover { filter: brightness(1.04); }
 #menuPanel .menu-tile:active { filter: brightness(.93); }
 #menuPanel .menu-tile:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
-#menuPanel .mt-ic { display: grid; place-items: center; width: calc(var(--mt) * .58); aspect-ratio: 1; }
+#menuPanel .mt-ic { display: grid; place-items: center; width: var(--ic); aspect-ratio: 1; }
 #menuPanel .mt-ic img {
   display: block;
   width: 100%;
@@ -22869,7 +22829,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   object-fit: contain;
   -webkit-user-drag: none;
   user-select: none;
-  filter: drop-shadow(0 2px 2px rgba(120,40,120,.22));
+  filter: drop-shadow(0 2px 2px rgba(110,40,110,.24));
   transition: transform .28s cubic-bezier(.3,1.5,.5,1);
 }
 #menuPanel .mt-ic.avatar img { border-radius: 50%; border: 2px solid #FFFFFF; background: #FFE6F4; box-shadow: 0 2px 6px rgba(120,40,160,.3); filter: none; }
@@ -22877,16 +22837,18 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   #menuPanel .menu-tile:hover .mt-ic img { transform: translateY(-3px) scale(1.07); }
 }
 #menuPanel .menu-tile > b {
-  font-size: clamp(9.5px, calc(var(--mt) * .145), 12.5px);
+  max-width: 100%;
+  font-size: max(9.5px, calc(var(--ic) * .26));
   font-weight: 700;
   line-height: 1.6;
   text-align: center;
-  color: #5B2E8C;
+  color: #7A4A9C;
 }
+/* จุดแดงเกาะมุมขวาบนของไอคอน (ปุ่มกว้างกว่าไอคอน) */
 #menuPanel .menu-tile > .dot {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: -4px;
+  right: calc(50% - var(--ic) * .5 - 8px);
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
@@ -22901,7 +22863,13 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   text-align: center;
 }
 #menuPanel .menu-tile > .dot.hidden { display: none; }
-#menuPanel .menu-tile > .dot:empty { min-width: 13px; width: 13px; height: 13px; padding: 0; top: -3px; right: -3px; }
+#menuPanel .menu-tile > .dot:empty { min-width: 13px; width: 13px; height: 13px; padding: 0; top: -2px; right: calc(50% - var(--ic) * .5 - 5px); }
+/* จอแคบ (มือถือแนวตั้ง): กล่องเรียงแถวเดียว ไม่เยื้อง */
+@media (max-width: 600px) {
+  #menuPanel .menu-groups { flex-direction: column; align-items: stretch; gap: calc(var(--ic) * .5); }
+  #menuPanel .menu-col { flex: none; }
+  #menuPanel .menu-col + .menu-col { padding-top: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   #menuPanel:not(.hidden) .menu-tile { animation: none; }
   #menuPanel .mt-ic img { transition: none; }
@@ -22941,3 +22909,1239 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 }
 @media (prefers-reduced-motion: reduce) { #stashPanel .sc-pack-ico { transition: none; } }
 #stashPanel .sc-pack > .new-dot { top: 8%; right: 6%; }   /* การ์ดใหม่ที่ยังไม่ได้ดู — เกาะมุมการ์ดใบหน้า */
+/* ══ ปุ่มดาวสายรุ้ง "ไปที่อื่นกัน" (#btnWarp — ผู้ใช้ 7 ธ.ค. 2026) แทนบ้านของฉัน + ห้องเลี้ยงลูกแมว ══
+   ทรง/ชื่อ/ไม่มีกรอบวุ้น = กฎ :is(#btnCatStore, #btnMyHome, #btnWarp) ข้างบน · จุดแดง (รวมจากปลายทาง) เกาะมุมขวาบนของภาพ */
+#startPanel #btnWarp { margin-left: calc(var(--dock) * .14); }   /* ขยับห่างปราสาทไปทางขวา (ผู้ใช้ 7 ธ.ค. 2026) · แผ่นกระจกรองแถวยืดตามเอง */
+#startPanel #btnWarp .dock-art { top: calc(var(--dock) * -.29); }   /* ภาพต่ำลงกว่าปุ่มอื่นนิด ชิดชื่อปุ่ม (ผู้ใช้ 7 ธ.ค. 2026 · ค่าเดิมของแถว -.352) */
+#startPanel .lobby-btn.jelly.dock-btn#btnWarp > .dot { top: calc(var(--dock) * -.24); right: calc(var(--dock) * .06); z-index: 4; }
+
+/* ══ หน้าวาร์ป (#warpPanel · src/warp.js — ผู้ใช้ 7 ธ.ค. 2026) ══
+   กระจกใสคลุมหน้าแรกแบบหน้ารวมเมนู · การ์ดฟ้า-ชมพูพาสเทล สายรุ้งจางโค้งหลังหัวเรื่อง + ดาวกะพริบ
+   การ์ดปลายทาง = ปุ่มหน้าย่อย: กดแล้วแค่สว่างลดนิด (ไม่ยุบไม่เด้ง) · ชี้แล้วภาพลอยขึ้นนิด · เปิดหน้าแล้วการ์ดผุดไล่กันทีละใบ */
+#warpPanel {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255,214,240,.2), rgba(64,26,110,.42));
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+}
+#warpPanel .warp-pop {
+  --wc: clamp(124px, min(19vw, 38dvh), 214px);   /* ความกว้างการ์ดปลายทาง */
+  width: min(1000px, calc(100% - var(--card-inset) * 2));
+  padding: clamp(10px, 2.4dvh, 24px) clamp(12px, 2.2vw, 28px) clamp(14px, 3dvh, 30px);
+  gap: clamp(8px, 2dvh, 20px);
+  border-radius: clamp(20px, 3.4vw, 34px);
+  border: 2px solid rgba(255,255,255,.85);
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(222,238,255,.72), rgba(255,236,248,.6) 55%, rgba(236,222,255,.66));
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow:
+    0 24px 50px -14px rgba(80,30,140,.55),
+    inset 0 2px 0 rgba(255,255,255,.95),
+    inset 0 -12px 26px -12px rgba(150,170,240,.5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#warpPanel .warp-pop::-webkit-scrollbar { display: none; }
+#warpPanel .warp-pop > :not(.warp-rainbow, .wtw, .xbtn) { position: relative; z-index: 1; }
+/* สายรุ้งจางโค้งหลังหัวเรื่อง (วงแหวนซ้อน ครึ่งบนของวงกลม) */
+#warpPanel .warp-rainbow {
+  position: absolute;
+  left: 50%;
+  top: clamp(-30px, -2dvh, -10px);
+  width: min(78%, 620px);
+  aspect-ratio: 2 / 1;
+  transform: translateX(-50%);
+  border-radius: 999px 999px 0 0;
+  background: radial-gradient(circle at 50% 100%,
+    transparent 0 60%, rgba(140,203,246,.42) 60% 67%, rgba(164,237,207,.42) 67% 74%,
+    rgba(255,230,138,.46) 74% 81%, rgba(255,200,146,.42) 81% 88%, rgba(255,157,182,.42) 88% 95%, transparent 95%);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 92%);
+  pointer-events: none;
+}
+/* ดาวกะพริบ (ประกายสี่แฉก) */
+#warpPanel .wtw {
+  position: absolute;
+  width: var(--s, 12px);
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: var(--c, #FFE68A);
+  pointer-events: none;
+  animation: wtwBlink 2.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+#warpPanel .wtw:nth-of-type(1) { left: 6%; top: 10%; --s: 16px; }
+#warpPanel .wtw:nth-of-type(2) { left: 16%; top: 4%; --s: 9px; --c: #FFFFFF; --d: .7s; }
+#warpPanel .wtw:nth-of-type(3) { right: 15%; top: 16%; --s: 13px; --c: #FFB8D6; --d: 1.3s; }
+#warpPanel .wtw:nth-of-type(4) { right: 8%; bottom: 8%; --s: 10px; --c: #FFFFFF; --d: 1.9s; }
+#warpPanel .wtw:nth-of-type(5) { left: 4%; bottom: 12%; --s: 11px; --c: #A6D6FA; --d: 1s; }
+@keyframes wtwBlink {
+  0%, 100% { opacity: .25; transform: scale(.7) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(20deg); }
+}
+#warpPanel .warp-head { display: flex; align-items: center; justify-content: center; gap: clamp(6px, 1.2vw, 14px); }
+#warpPanel .warp-ic { width: clamp(38px, 9dvh, 66px); height: auto; aspect-ratio: 1; flex: none; filter: drop-shadow(0 3px 4px rgba(200,120,40,.3)); -webkit-user-drag: none; user-select: none; }
+#warpPanel .warp-htxt { text-align: left; }
+#warpPanel .warp-title {
+  margin: 0;
+  font-size: clamp(17px, 4.4dvh, 30px);
+  line-height: 1.6;
+  color: #8A47C9;
+  text-shadow: 0 1px 0 #FFFFFF, 0 0 10px rgba(255,255,255,.9);
+}
+#warpPanel .warp-sub { margin: 0; font-size: clamp(11px, 2.3dvh, 16px); font-weight: 700; line-height: 1.6; color: #7A63B8; }
+#warpPanel .warp-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(8px, 1.4vw, 18px);
+  width: 100%;
+}
+#warpPanel .warp-card {
+  --tone: #8A55D8;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: var(--wc);
+  padding: calc(var(--wc) * .05) calc(var(--wc) * .06) calc(var(--wc) * .07);
+  border-radius: calc(var(--wc) * .14);
+  border: 2px solid rgba(255,255,255,.95);
+  background:
+    radial-gradient(90% 55% at 50% 38%, color-mix(in srgb, var(--tone) 16%, rgba(255,255,255,0)), rgba(255,255,255,0) 72%),
+    radial-gradient(80% 40% at 50% 112%, color-mix(in srgb, var(--tone) 26%, rgba(255,255,255,0)), rgba(255,255,255,0) 75%),
+    linear-gradient(180deg, rgba(255,255,255,.94), rgba(255,255,255,.66));
+  box-shadow:
+    inset 0 2px 0 #FFFFFF,
+    inset 0 -8px 14px -8px color-mix(in srgb, var(--tone) 45%, transparent),
+    0 10px 18px -10px color-mix(in srgb, var(--tone) 70%, transparent);
+  color: #5B2E8C;
+  font: inherit;
+  cursor: pointer;
+  transition: filter .15s ease;
+}
+#warpPanel .tone-mint { --tone: #23A79D; }
+#warpPanel .tone-blue { --tone: #3F8BD8; }
+#warpPanel .tone-pink { --tone: #E0559F; }
+#warpPanel .tone-lav { --tone: #9A7FD8; }
+#warpPanel:not(.hidden) .warp-card { animation: menuTileIn .46s cubic-bezier(.3,1.5,.5,1) backwards; animation-delay: calc(.08s + var(--i) * 60ms); }
+#warpPanel .warp-card:not(.soon):hover { filter: brightness(1.04); }
+#warpPanel .warp-card:not(.soon):active { filter: brightness(.93); }
+#warpPanel .warp-card:focus-visible { outline: 2px solid var(--tone); outline-offset: 3px; }
+#warpPanel .wc-art { position: relative; display: block; width: 100%; aspect-ratio: 300 / 184; }
+#warpPanel .wc-art img {
+  position: absolute;   /* ไม่ให้ขนาดจริงของภาพดันกล่องสูงเกินสัดส่วน */
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  -webkit-user-drag: none;
+  user-select: none;
+  filter: drop-shadow(0 3px 3px rgba(120,40,120,.2));
+  transform-origin: 50% 80%;
+  transition: transform .28s cubic-bezier(.3,1.5,.5,1);
+}
+@media (hover: hover) {
+  #warpPanel .warp-card:not(.soon):hover .wc-art img { transform: translateY(-4%) scale(1.05); }
+}
+#warpPanel .wc-name { margin-top: calc(var(--wc) * .02); font-size: clamp(13px, calc(var(--wc) * .095), 19px); font-weight: 800; line-height: 1.6; color: #5B2E8C; }
+#warpPanel .wc-desc { font-size: clamp(10px, calc(var(--wc) * .068), 13.5px); font-weight: 700; line-height: 1.6; color: #8A6BB0; }
+/* ป้าย "วาร์ปเลย" = บอกว่าแตะได้ (ทั้งการ์ดเป็นปุ่ม ป้ายนี้แค่ภาพ) · มิ้นต์ = ทางหลัก */
+#warpPanel .wc-go {
+  margin-top: auto;
+  padding: 0 calc(var(--wc) * .1);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.9);
+  background: linear-gradient(180deg, #9EF0E2, #3FCBB8);
+  box-shadow: inset 0 2px 2px rgba(255,255,255,.65), inset 0 -3px 5px rgba(20,130,120,.3), 0 4px 8px -4px rgba(30,150,140,.6);
+  color: #FFFFFF;
+  font-size: clamp(10.5px, calc(var(--wc) * .07), 14px);
+  font-weight: 800;
+  line-height: 1.7;
+  text-shadow: 0 1px 0 rgba(20,120,110,.6);
+}
+#warpPanel .warp-card > .wc-desc { margin-bottom: calc(var(--wc) * .04); }
+/* การ์ด "เร็ว ๆ นี้": ขอบประ จาง กดไม่ได้ */
+#warpPanel .warp-card.soon {
+  cursor: default;
+  border-style: dashed;
+  border-color: rgba(154,127,216,.55);
+  background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(240,232,255,.42));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7);
+}
+#warpPanel .warp-card.soon .wc-name, #warpPanel .warp-card.soon .wc-desc { color: #9A86C2; }
+#warpPanel .wc-art:has(.wc-q) { display: grid; place-items: center; }
+#warpPanel .wc-q {
+  display: grid;
+  place-items: center;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px dashed rgba(154,127,216,.6);
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(226,214,255,.5));
+  color: #A58BE0;
+  font-size: calc(var(--wc) * .2);
+  font-weight: 800;
+  line-height: 1;
+}
+#warpPanel .warp-card > .dot {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #FF7A84, #E8434F 62%);
+  box-shadow: 0 0 6px rgba(232,67,79,.7), 0 1px 3px rgba(120,20,40,.35), inset 0 1px 0 rgba(255,255,255,.55);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 20px;
+  text-align: center;
+}
+#warpPanel .warp-card > .dot.hidden { display: none; }
+#warpPanel .warp-card > .dot:empty { min-width: 14px; width: 14px; height: 14px; padding: 0; top: -4px; right: -4px; }
+/* จอเตี้ย (มือถือแนวนอน): การ์ดเตี้ยลง สี่ใบยังอยู่แถวเดียว */
+@media (max-height: 520px) {
+  #warpPanel .warp-pop { --wc: clamp(112px, min(19.5vw, 40dvh), 190px); gap: clamp(6px, 1.6dvh, 12px); }
+  #warpPanel .wc-art { aspect-ratio: 300 / 172; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #warpPanel:not(.hidden) .warp-card { animation: none; }
+  #warpPanel .wtw { animation: none; opacity: .7; }
+  #warpPanel .wc-art img { transition: none; }
+}
+/* ══ ปุ่มเมนูข้างหน้าแรก (ร้านเหมียว · ตู้กาช่า · คลังน้อง · แผนที่) แบบใหม่ — ผู้ใช้ 7 ธ.ค. 2026 ส่งแบบ ══
+   กรอบ = แคปซูลแนวนอน (วัสดุวุ้นม่วงเดิมของ #startPanel .lobby-btn.jelly ทั้งสี ขอบ เงา ท่ากด) · ไอคอนนั่งบนขอบบน ครึ่งบนโผล่พ้นกรอบ · ชื่ออยู่ครึ่งล่าง
+   ขนาดทั้งหมดคิดจาก --lb-h ตัวเดิม (คอม 62px · มือถือแนวนอน 12.4dvh) · zoom ของจอสูงยังคูณให้ทั้งปุ่ม
+   margin-top = ส่วนไอคอนที่โผล่พ้นขอบ (ปุ่มบนสุดไม่โดนแถวตัด และระยะห่างระหว่างปุ่มนับรวมไอคอน)
+   เดิม: สี่เหลี่ยมมุมมน กว้าง --lb-h × 1.15 ไอคอนอยู่ในกรอบ — อยากได้คืน = ลบบล็อกนี้ */
+#startPanel .lobby > .lobby-btn.jelly:not(.dock-btn) {
+  --pi: calc(var(--lb-h) * .74);   /* ขนาดไอคอน · โผล่พ้นขอบบน 60% */
+  width: calc(var(--lb-h) * 1.34);
+  height: calc(var(--lb-h) * .68);
+  margin-top: calc(var(--pi) * .6);
+  padding: 0 3px calc(var(--lb-h) * .075);
+  justify-content: flex-end;
+  border-radius: 999px;
+  overflow: visible;
+}
+#startPanel .lobby > .lobby-btn.jelly:not(.dock-btn) > canvas {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pi) * -.6);
+  width: var(--pi);
+  height: var(--pi);
+  margin-left: calc(var(--pi) * -.5);
+  transition: translate .28s cubic-bezier(.3,1.5,.5,1);
+}
+#startPanel .lobby > .lobby-btn.jelly:not(.dock-btn) > b { font-size: calc(var(--lb-h) * .17); line-height: 1.15; }   /* ผู้ใช้ 7 ธ.ค. 2026 ลดลง (เดิม .2) */
+@media (hover: hover) {
+  #startPanel .lobby > .lobby-btn.jelly:not(.dock-btn):hover > canvas { translate: 0 -6%; }
+}
+#startPanel .lobby > .lobby-btn.jelly:not(.dock-btn) > .dot { top: -4px; right: -4px; }
+/* เงาวาวด้านบนเหลือแค่แถบขาวไล่จาง — ถอดจุดแสงลูกอมสองเม็ดออก (ผู้ใช้ 7 ธ.ค. 2026) */
+#startPanel .lobby > .lobby-btn.jelly:not(.dock-btn)::before { background: linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.16) 70%, rgba(255,255,255,0) 100%); }
+@media (prefers-reduced-motion: reduce) {
+  #startPanel .lobby > .lobby-btn.jelly:not(.dock-btn) > canvas { transition: none; }
+}
+/* ══ การ์ดโปรไฟล์หน้าแรก: ซ่อนหูแมวบนวงรูปหน้า + หางแมวท้ายการ์ด (ผู้ใช้ 7 ธ.ค. 2026 — ไม่ใช้แบบนี้แล้ว แต่เก็บโค้ดไว้) ══
+   โค้ดเดิมยังอยู่ครบ: หู = #profileCard .pf-face::before · หาง = .pf-cardwrap .pf-tail (HTML ใน index.html) · อยากได้คืน = ลบสองบรรทัดนี้ */
+#profileCard .pf-face::before { content: none; }
+.pf-cardwrap .pf-tail { display: none; }
+/* ══ การ์ดโปรไฟล์หน้าแรก สีใหม่ (ผู้ใช้ 7 ธ.ค. 2026): วุ้นฟ้าใสชุดเดียวกับแผ่นรองแถวปุ่มล่าง (#startPanel .home-dock::before) ══
+   เนื้อฟ้าใสไล่บน → ล่าง · แสงฟ้าอ่อนเรืองที่ก้น · ขอบขาวใสอมฟ้า · นูนด้วยแสงเงาในเนื้อ (ไม่มีฐานขอบล่าง) · ขนาด/ขอบหนาเท่าเดิม
+   ชื่อขอบน้ำเงินม่วง · ร่องหลอด EXP น้ำเงินใส (เนื้อหลอดชมพู ป้ายเลเวลทอง วงรูปหน้าชมพู = เดิม)
+   ลองม่วงแบบปุ่มแคปซูลแล้ว (ผู้ใช้ขอฟ้าแทน) · สีเดิม (รุ้งพาสเทล ฟ้า → เหลือง → ชมพู → ม่วง) ผู้ใช้สั่งเก็บไว้ = บล็อก "การ์ดโปรไฟล์ รอบ 2" ข้างบน — อยากได้คืน = ลบบล็อกนี้ */
+#profileCard {
+  background:
+    radial-gradient(60% 85% at 50% 120%, rgba(206,238,255,.78) 0%, rgba(206,238,255,0) 72%) padding-box,
+    radial-gradient(45% 70% at 20% 0%, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 70%) padding-box,
+    linear-gradient(180deg, rgba(160,198,255,.82) 0%, rgba(126,162,242,.8) 48%, rgba(100,126,226,.88) 100%) padding-box,
+    linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(214,230,255,.5) 100%) border-box;
+  box-shadow:
+    0 12px 20px -7px rgba(82,92,212,.6),
+    0 3px 7px rgba(20,16,72,.2),
+    inset 0 -10px 14px -5px rgba(206,238,255,.62),
+    inset 0 0 10px rgba(70,92,204,.34),
+    inset 0 2px 1px rgba(255,255,255,.66),
+    inset 0 0 0 1px rgba(255,255,255,.14);
+}
+#profileCard:is(.jelly-press, :active) {
+  box-shadow:
+    0 5px 10px -5px rgba(82,92,212,.55),
+    0 1px 3px rgba(20,16,72,.2),
+    inset 0 -8px 12px -5px rgba(206,238,255,.56),
+    inset 0 0 9px rgba(70,92,204,.3),
+    inset 0 2px 1px rgba(255,255,255,.52),
+    inset 0 0 0 1px rgba(255,255,255,.14);
+}
+#profileCard .pf-name {
+  text-shadow: 0 1.5px 0 #4A58B8, 1.2px 0 0 #4A58B8, -1.2px 0 0 #4A58B8, 0 -1.2px 0 #4A58B8,
+    .9px .9px 0 #4A58B8, -.9px .9px 0 #4A58B8, .9px -.9px 0 #4A58B8, -.9px -.9px 0 #4A58B8, 0 2px 5px rgba(40,50,150,.35);
+}
+#profileCard .pf-bar { background: rgba(36,46,130,.45); box-shadow: inset 0 1.5px 3px rgba(10,14,70,.5), 0 0 0 1.5px rgba(255,255,255,.55); }
+
+/* ══ ปุ่มกระเป๋าในเหมียวช็อปออนไลน์ + กระเป๋าห้องน้องเหมียวบนหน้าแรก (ผู้ใช้ 7 ธ.ค. 2026 — แทนหมวด "คลังของ" เดิมในร้าน) ══
+   ปุ่ม #soBagBtn = ไอคอนวุ้นกระเป๋าห้อง (town/hud-icons.js roombag) ต่อท้ายหมวด "ของแต่งห้อง" · จุดชมพู = กล่องพัสดุรอเปิดหน้าประตู
+   #hbagPanel = ลอกหน้าตาจากกระเป๋าในห้องเลี้ยงลูกแมว (town.css "กระเป๋าห้องน้องเหมียว" · .rb-* → .hb-*) — แก้ที่โน่นแล้วควรตามมาแก้ที่นี่ด้วย
+     กรอบ = กระเป๋าถือวุ้นม่วงไลแลค + หูหิ้ว · ข้างใน .hb-page แผงขาวชมพู · ซ้ายแท็บ + การ์ดวงกลม · ขวารายละเอียด
+     ท้ายแผง = ข้อความ/สถานะกล่องพัสดุ + ปุ่ม "สั่งของเพิ่ม" (ตะกร้า) หรือ "ไปเปิดกล่อง" (ประตู) เมื่อมีกล่องรอ
+   ปุ่มทุกปุ่มกดแล้วแค่สว่างลดนิด (ปุ่มหน้าย่อย) · ปุ่มปิด .xbtn เทมเพลตเดิม แก้แค่ตำแหน่ง · ข้อความในกรอบ line-height ≥ 1.6 */
+#shopPanel .so-bagbtn {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(30px, 6.2dvh, 44px);
+  height: clamp(30px, 6.2dvh, 44px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px rgba(120,60,170,.3));
+  -webkit-tap-highlight-color: transparent;
+}
+#shopPanel .so-bagbtn .sbb-ic,
+#shopPanel .so-bagbtn svg { display: block; width: 100%; height: 100%; }
+#shopPanel .so-bagbtn:active { filter: drop-shadow(0 3px 4px rgba(120,60,170,.3)) brightness(.93); }
+#shopPanel .so-bagbtn:focus-visible { outline: 3px solid #B67BE8; outline-offset: 2px; border-radius: 12px; }
+#shopPanel .so-bagbtn .dot {
+  position: absolute; top: -5px; right: -7px;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 999px;
+  display: grid; place-items: center;
+  background: #FF5C9A; color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
+  font-style: normal; font-size: 11px; font-weight: 800; line-height: 1;
+  box-shadow: 0 2px 6px rgba(200,40,110,.4);
+}
+#shopPanel .so-bagbtn .dot.hidden { display: none; }
+
+#hbagPanel {
+  padding: 8px;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255,214,240,.14), rgba(40,14,64,.5));
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  backdrop-filter: blur(6px) saturate(1.1);
+}
+#hbagPanel .hbag {
+  --bag-line: #A34DC8;
+  --hdl: clamp(44px, 13dvh, 112px);   /* ความสูงหูหิ้ว */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 94vw);
+  height: min(calc(94dvh - var(--hdl)), 600px);
+  margin-top: var(--hdl);
+  padding: clamp(14px, 3.4dvh, 30px) clamp(14px, 2.6vw, 32px);
+  border: 2.5px solid var(--bag-line);
+  border-radius: clamp(26px, 5.5dvh, 52px);
+  background:
+    radial-gradient(60% 30% at 22% 0%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, #E9B9F5 0%, #DDA4EF 100%);
+  box-shadow: 0 18px 44px -14px rgba(70,20,90,.6), inset 0 3px 4px rgba(255,255,255,.55), inset 0 -10px 18px -8px rgba(140,60,180,.35);
+  font-family: "Mali", sans-serif;
+  color: #6A2A6A;
+  text-align: left;
+}
+#hbagPanel:not(.hidden) .hbag { animation: cardIn .32s cubic-bezier(.2,.9,.3,1.12) backwards; }
+/* หูหิ้ว: วงม่วงหนา ขอบนอก+ขอบรูเป็นเส้นม่วงบาง · ขาจบที่ขอบบนตัวกระเป๋าพอดี (อยู่หลังตัวกระเป๋า) */
+#hbagPanel .hbag::before {
+  content: "";
+  position: absolute; z-index: -1; left: 50%; bottom: 100%;
+  width: 46%; height: calc(var(--hdl) + 2.5px);
+  transform: translateX(-50%);
+  clip-path: inset(-6px -6px 2.5px -6px);
+  box-sizing: border-box;
+  border: clamp(14px, 3.4dvh, 30px) solid #E3AEF3; border-bottom: 0;
+  border-radius: clamp(26px, 6dvh, 56px) clamp(26px, 6dvh, 56px) 0 0;
+  box-shadow: 0 0 0 2.5px var(--bag-line), inset 0 0 0 2.5px var(--bag-line), inset 0 4px 6px -2px rgba(120,40,160,.25);
+}
+#hbagPanel .hb-page {
+  position: relative; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: clamp(6px, 1.4dvh, 12px);
+  padding: clamp(12px, 2.6dvh, 24px) clamp(14px, 2vw, 26px) clamp(8px, 1.6dvh, 14px);
+  border-radius: clamp(20px, 4.4dvh, 40px);
+  background:
+    radial-gradient(50% 40% at 15% 0%, rgba(255,255,255,.9), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, #FFF6FB 0%, #F6ECFC 100%);
+  box-shadow: inset 0 2px 4px rgba(255,255,255,.9), inset 0 -6px 14px -8px rgba(160,100,210,.35), 0 3px 8px -4px rgba(120,40,160,.4);
+}
+#hbagPanel .hb-x { left: auto; right: clamp(-12px, -1.2vw, -6px); top: clamp(-12px, -1.6dvh, -6px); }
+#hbagPanel .hb-head { padding-right: calc(var(--backbtn) + 10px); }
+/* #stage ซ้ำ = ชนะหัวเรื่องกลาง #stage .panel :is(h2, …) (ตัวครีมขอบม่วง) — หัวเรื่องกระเป๋าเป็นม่วงเข้มเรียบแบบในห้อง */
+#stage #hbagPanel .hb-head h2 { margin: 0; padding: 0; background: none; color: #7E2477; -webkit-text-fill-color: #7E2477; text-shadow: none; font: 800 clamp(16px, 3.8dvh, 28px)/1.45 "Mali", sans-serif; }
+#hbagPanel .hb-head small { display: block; color: #A0709E; font: 600 clamp(10px, 2dvh, 13.5px)/1.5 "Mali", sans-serif; }
+/* แท็บหมวด */
+#hbagPanel .hb-tabs { display: flex; gap: clamp(4px, .8vw, 8px); flex-wrap: wrap; }
+#hbagPanel .hb-tabs button {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: clamp(2px, .5dvh, 5px) clamp(12px, 1.6vw, 18px);
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.8); color: #8A5AA8;
+  font: 700 clamp(11.5px, 2.2dvh, 14.5px)/1.6 "Mali", sans-serif;
+  box-shadow: inset 0 0 0 1.5px #E6D2FA, inset 0 1px 2px rgba(255,255,255,.9);
+  -webkit-tap-highlight-color: transparent;
+}
+#hbagPanel .hb-tabs button i { font-style: normal; min-width: 1.4em; padding: 0 5px; border-radius: 999px; background: #F1E6FF; color: #8A5AA8; font-size: .85em; line-height: 1.5; text-align: center; }
+#hbagPanel .hb-tabs button i:empty { display: none; }
+#hbagPanel .hb-tabs button.on {
+  color: #FFFFFF; background: linear-gradient(180deg, #D6B4FF, #A97BEA);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.55), inset 0 -3px 6px -2px rgba(100,50,170,.35), 0 4px 10px -5px rgba(120,60,190,.6);
+  text-shadow: 0 1px 2px rgba(90,40,150,.4);
+}
+#hbagPanel .hb-tabs button.on i { background: rgba(255,255,255,.3); color: #FFFFFF; }
+#hbagPanel :is(.hb-tabs button, .hb-card, .hb-go, .hb-shop):active { filter: brightness(.93); }
+#hbagPanel :is(.hb-tabs button, .hb-card, .hb-go, .hb-shop):focus-visible { outline: 3px solid #B67BE8; outline-offset: 2px; }
+/* ซ้ายการ์ด · ขวารายละเอียด */
+#hbagPanel .hb-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 34%, 320px); grid-template-rows: minmax(0, 1fr); gap: clamp(10px, 1.8vw, 22px); }
+#hbagPanel .hb-grid {
+  --rbc: clamp(58px, 10.5dvh, 78px);
+  grid-column: 1; grid-row: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, var(--rbc)); justify-content: space-evenly; align-content: start;
+  gap: clamp(12px, 2.2dvh, 18px) clamp(10px, 1.4vw, 16px); padding: 10px 8px 10px 4px;
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #D9BCF7 transparent;
+}
+#hbagPanel .hb-empty { grid-column: 1 / -1; grid-row: 1; display: none; place-items: center; margin: 0; max-width: none; text-align: center; color: #B39AB8; font: 700 clamp(11.5px, 2.2dvh, 14px)/1.6 "Mali", sans-serif; }
+#hbagPanel .hb-empty.on { display: grid; }
+#hbagPanel .hb-body:has(.hb-empty.on) .hb-detail { display: none; }   /* หมวดว่าง = ข้อความกลางกระเป๋าเต็มความกว้าง */
+/* การ์ดของ = วงกลมวุ้นมีไอคอน + ป้ายจำนวน · เลือกอยู่ = วงแหวนชมพู */
+#hbagPanel .hb-card {
+  position: relative; justify-self: center; display: grid; place-items: center;
+  width: var(--rbc); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+  background: none; cursor: pointer; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+#hbagPanel .hb-card .ic {
+  display: grid; place-items: center;
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #FFFFFF, #F3E8FF 72%);
+  box-shadow: inset 0 -4px 8px rgba(180,140,230,.3), inset 0 3px 4px rgba(255,255,255,.95), 0 6px 12px -7px rgba(120,60,170,.5);
+}
+#hbagPanel .hb-card.on .ic { background: radial-gradient(circle at 35% 28%, #FFFFFF, #FFE3F0 72%); box-shadow: 0 0 0 3px #FF9CCB, inset 0 -4px 8px rgba(240,120,170,.3), inset 0 3px 4px rgba(255,255,255,.95), 0 6px 14px -6px rgba(230,90,150,.55); }
+#hbagPanel .hb-card .ic img { width: 76%; height: 76%; object-fit: contain; }
+#hbagPanel :is(.hb-card, .hb-pic) .q {
+  position: absolute;
+  padding: 1px 8px; border-radius: 999px;
+  background: linear-gradient(180deg, #FFB3D2, #FF7FAF); color: #FFFFFF;
+  font: 800 clamp(10.5px, 2dvh, 13px)/1.4 "Mali", sans-serif; font-style: normal;
+  box-shadow: 0 2px 5px -1px rgba(220,70,130,.45);
+}
+#hbagPanel .hb-card .q { right: -12%; top: -6%; }
+/* รายละเอียดชิ้นที่เลือก */
+#hbagPanel .hb-detail {
+  grid-column: 2; grid-row: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: center; gap: clamp(4px, .9dvh, 8px);
+  padding: clamp(12px, 2.4dvh, 22px) clamp(12px, 1.6vw, 20px);
+  border-radius: clamp(18px, 3.4dvh, 30px); text-align: center;
+  background: linear-gradient(180deg, #FFE1EE 0%, #FFE9F3 100%);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.8), inset 0 -6px 12px -8px rgba(230,100,160,.35);
+}
+#hbagPanel .hb-detail:not(.on) { visibility: hidden; }
+#hbagPanel .hb-pic {
+  position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; display: grid; place-items: center;
+  border-radius: clamp(16px, 3dvh, 26px);
+  background: radial-gradient(60% 50% at 50% 20%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%), linear-gradient(180deg, #FFBCD8, #FFA9CB);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.6), inset 0 -6px 12px -6px rgba(220,70,140,.35);
+}
+#hbagPanel .hb-pic img { height: 74%; width: auto; filter: drop-shadow(0 4px 4px rgba(170,50,110,.25)); }
+/* ป้าย ×N สีเหลือง ตัวเลขม่วงเข้ม (อ่านง่ายบนเหลือง — แบบในห้อง) */
+#hbagPanel .hb-pic .q { right: -6px; top: -8px; padding: 2px 10px; background: linear-gradient(180deg, #FFE68A, #FFC93A); color: #6A1F7A; text-shadow: 0 1px 0 rgba(255,255,255,.55); box-shadow: 0 3px 6px -2px rgba(200,140,0,.55); }
+#hbagPanel .hb-detail .nm { margin-top: clamp(4px, 1dvh, 10px); font: 800 clamp(14px, 2.9dvh, 20px)/1.5 "Mali", sans-serif; color: #7E2477; }
+#hbagPanel .hb-detail .ht { font: 600 clamp(11px, 2.1dvh, 14px)/1.5 "Mali", sans-serif; color: #A0457E; }
+#hbagPanel .hb-detail .ds { font: 600 clamp(10px, 1.8dvh, 12px)/1.5 "Mali", sans-serif; color: #B887A8; }
+#hbagPanel .hb-go {
+  margin-top: auto; min-width: 86%; max-width: 100%; padding: clamp(4px, 1.2dvh, 10px) 12px; white-space: nowrap;
+  border: 1.5px solid #5FCDE6; border-radius: 999px; cursor: pointer;
+  background: radial-gradient(70% 50% at 50% 15%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%), linear-gradient(180deg, #E4FAFF, #C4F0FB);
+  color: #6A1F8A; font: 800 clamp(11px, 2.1dvh, 14.5px)/1.6 "Mali", sans-serif;
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.8), inset 0 -4px 8px -4px rgba(40,150,190,.35), 0 6px 14px -8px rgba(40,150,190,.6);
+  -webkit-tap-highlight-color: transparent;
+}
+/* ท้ายแผง */
+#hbagPanel .hb-foot { display: flex; align-items: center; gap: 10px; padding-top: clamp(4px, 1dvh, 8px); border-top: 1.5px dashed #EFD6EA; }
+#hbagPanel .hb-box { flex: none; width: clamp(22px, 4.4dvh, 30px); }
+#hbagPanel .hb-box:empty { display: none; }
+#hbagPanel .hb-box svg { display: block; width: 100%; height: auto; }
+#hbagPanel .hb-foot[data-kind="ship"] .hb-box svg { animation: soTruck .5s ease-in-out infinite alternate; }   /* กำลังส่ง = รถเด้งเบา ๆ */
+#hbagPanel .hb-foot small { flex: 1; min-width: 0; color: #A98AA8; font: 600 clamp(10px, 1.9dvh, 12.5px)/1.5 "Mali", sans-serif; }
+#hbagPanel .hb-foot:is([data-kind="ship"], [data-kind="door"]) small { color: #9A2DB8; font-weight: 700; }
+#hbagPanel .hb-shop {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: clamp(6px, 1vw, 10px);
+  padding: 2px 2px 2px 8px; border: 0; background: none; cursor: pointer;
+  color: #9A2DB8; font: 700 clamp(11px, 2.1dvh, 14px)/1.5 "Mali", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+#hbagPanel .hb-shop i { width: clamp(30px, 6.4dvh, 46px); height: clamp(30px, 6.4dvh, 46px); filter: drop-shadow(0 3px 4px rgba(120,60,170,.3)); }
+#hbagPanel .hb-shop i svg { width: 100%; height: 100%; display: block; }
+/* จอเตี้ย (มือถือแนวนอน): หูหิ้วเตี้ยลง · ช่องรายละเอียดแคบลง · ตัวเล็กลง แต่ข้อความครบ (แบบในห้อง) */
+@media (max-height: 460px) {
+  #hbagPanel .hbag {
+    --hdl: 42px;
+    width: min(660px, calc(100vw - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 8px) - 24px));
+    height: calc(100dvh - var(--hdl) - 16px);
+    padding: 10px 14px;
+  }
+  #hbagPanel .hbag::before { border-width: 10px; border-radius: 22px 22px 0 0; width: 40%; }
+  #hbagPanel .hb-page { gap: 6px; padding: 10px 14px 4px; }
+  #hbagPanel .hb-head small { font-size: 10px; line-height: 1.4; }
+  #hbagPanel .hb-foot small { font-size: 9.5px; line-height: 1.4; }
+  #hbagPanel .hb-detail .ds { font-size: 9.5px; line-height: 1.45; }
+  #hbagPanel .hb-body { grid-template-columns: minmax(0, 1fr) clamp(160px, 32%, 230px); }
+  #hbagPanel .hb-grid { --rbc: 54px; grid-template-columns: repeat(5, var(--rbc)); justify-content: space-between; }
+  #hbagPanel .hb-card .q { padding: 0 6px; font-size: 10px; }
+  #hbagPanel .hb-detail { overflow: hidden; padding: 8px 10px; gap: 3px; }
+  #hbagPanel .hb-pic { aspect-ratio: auto; flex: 1 1 0; min-height: 40px; max-height: 120px; }
+  #hbagPanel .hb-pic img { height: 74%; max-height: 96px; }
+  #hbagPanel .hb-detail .nm { margin-top: 2px; }
+  #hbagPanel .hb-detail .ht { font-size: 10.5px; line-height: 1.45; }
+  #hbagPanel .hb-go { padding: 3px 10px; font-size: 11.5px; }
+  #hbagPanel .hb-foot { padding-top: 2px; }
+  #hbagPanel .hb-shop i { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hbagPanel:not(.hidden) .hbag, #hbagPanel .hb-foot[data-kind="ship"] .hb-box svg { animation: none; }
+}
+
+/* ══ หน้าตู้กาช่า: คอลัมน์ซ้าย = ปุ่มแลกโทเคน + การ์ดตั๋วกาช่า (แบบผู้ใช้ 8 ธ.ค. 2026 · main.js buildGTickets) ══
+   ปุ่มแลกโทเคนใช้แบบวุ้นชมพูของแถบเมนูข้าง (.gtab) · ตั๋ว = ภาพ SVG จาก render/item-art.js ทั้งใบเป็นปุ่ม
+   ขนาดตั๋วคิดจากความสูงจอ — ปุ่ม + ตั๋ว 4 ใบต้องพอดีคอลัมน์ทั้งจอคอมและมือถือแนวนอน · กดแล้วแค่สว่างลดนิดเดียว ไม่ยุบไม่เด้ง */
+#gachaPanel .gacha-tabs { align-items: center; --gtk-h: clamp(46px, 13.5dvh, 88px); }
+#gachaPanel .gtk-list { display: flex; flex-direction: column; align-items: center; gap: clamp(2px, 1dvh, 8px); }
+/* ปุ่มแลกโทเคนติดล่างสุดของคอลัมน์ ขอบล่างตรงขอบล่างป้ายโปรโมท (ผู้ใช้ 8 ธ.ค. 2026) · ตั๋วอยู่กลางที่ว่างข้างบน
+   ป้ายจบสูงกว่าก้นคอลัมน์ ~2.2dvh (วัดจริง 8–17px ที่จอ 390–768) → เว้นล่างเท่านั้น ไม่เลยเส้นขอบป้าย */
+#gachaPanel.skin-mode .gacha-tabs { justify-content: flex-start; }
+#gachaPanel.skin-mode .gtk-list { flex: 1 1 auto; justify-content: center; }
+/* ขนาดตั๋วกำหนดตรง (กว้าง = สูง × 420/227) ไม่พึ่ง aspect-ratio — Safari บน iPhone นับ SVG ข้างในเป็นกว้าง 300px ตอนวัดคอลัมน์
+   คอลัมน์ซ้ายเลยกว้างเกินจนดันป้ายไปทางขวา (ผู้ใช้ 8 ธ.ค. 2026) · SVG ลอยทับเต็มปุ่ม จึงไม่มีส่วนในการวัดความกว้างเลย */
+#gachaPanel .gtk {
+  display: block;
+  flex: none;
+  height: var(--gtk-h);
+  width: calc(var(--gtk-h) * 420 / 227);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#gachaPanel .gtk svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+#gachaPanel .gtk:active { filter: brightness(.93); }
+#gachaPanel .gtk:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 14px; }
+/* ข้อความบนป้าย (#gpMsg) เป็นเม็ดขาว — ตัวหนังสือขาวของ .form-msg มองไม่เห็น (ข้อความแจ้งเฉย ๆ ที่ไม่ใช่ .bad) · ยาวได้ไม่ตัดที่ 40ch */
+#gachaPanel .gp-msg { max-width: min(48ch, 72%); color: #7A2E9E; }
+#gachaPanel .gp-msg.bad { color: var(--danger); }
+
+/* ══ ตู้กาช่าแยกตามสกิน S (ผู้ใช้ 8 ธ.ค. 2026 · gacha.js MACHINES) ══
+   การ์ดตั๋ว = ปุ่มเลือกตู้ (ใบที่เลือกเรืองชมพู ใบอื่นจางลงนิด) · มุมการ์ด = จำนวนตั๋ว
+   ป้ายโทเคน x/30 มุมซ้ายบนแบนเนอร์ · ราคาบนปุ่มสุ่มเป็นตั๋วเมื่อมีตั๋วพอ · หน้าแลกโทเคน #tokPop */
+#gachaPanel .gtk { position: relative; transition: filter .2s ease, opacity .2s ease; }
+#gachaPanel .gtk:not(.on) { opacity: .72; filter: saturate(.8); }
+#gachaPanel .gtk.on { filter: drop-shadow(0 0 7px rgba(255,120,200,.85)) drop-shadow(0 0 2px rgba(255,255,255,.9)); }
+#gachaPanel .gtk:not(.on):active { filter: saturate(.8) brightness(.93); }
+#gachaPanel .gtk.on:active { filter: drop-shadow(0 0 7px rgba(255,120,200,.85)) brightness(.93); }
+#gachaPanel .gtk-n {
+  position: absolute;
+  right: 4%;
+  bottom: 2%;
+  min-width: 1.9em;
+  padding: 0 .45em;
+  border-radius: 999px;
+  border: 1.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #FF8CC6, #E8559F);
+  color: #FFFFFF;
+  font: 800 clamp(9px, 1.9dvh, 13px)/1.6 "Mali", sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(120,30,90,.35);
+  pointer-events: none;
+}
+#gachaPanel .gtk-n.zero { background: linear-gradient(180deg, rgba(200,180,236,.95), rgba(160,132,212,.95)); }
+
+/* ป้ายโทเคนของตู้ที่เลือก (กด = หน้าแลกโทเคน) */
+#gachaPanel .gp-tok {
+  position: absolute;
+  z-index: 3;
+  top: clamp(8px, calc(var(--bh) * .036), 26px);
+  left: clamp(10px, calc(var(--bh) * .04), 28px);
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, calc(var(--bh) * .014), 9px);
+  padding: clamp(2px, calc(var(--bh) * .008), 5px) clamp(10px, calc(var(--bh) * .03), 16px) clamp(2px, calc(var(--bh) * .008), 5px) clamp(3px, calc(var(--bh) * .01), 6px);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.9);
+  background: linear-gradient(180deg, rgba(255,246,252,.94), rgba(255,220,240,.94));
+  box-shadow: 0 4px 10px -4px rgba(120,40,140,.4), inset 0 -4px 7px -4px rgba(220,110,180,.35);
+  cursor: pointer;
+}
+#gachaPanel .gp-tok:active { filter: brightness(.93); }
+#gachaPanel .gp-tok.full { animation: gpTokGlow 1.6s ease-in-out infinite; }
+@keyframes gpTokGlow { 0%, 100% { box-shadow: 0 0 10px rgba(255,170,225,.85), inset 0 -4px 7px -4px rgba(220,110,180,.35); } 50% { box-shadow: 0 0 16px rgba(170,205,255,.95), inset 0 -4px 7px -4px rgba(220,110,180,.35); } }
+#gachaPanel .gp-tok-art { width: clamp(30px, calc(var(--bh) * .13), 62px); aspect-ratio: 320 / 264; flex: none; }
+#gachaPanel .gp-tok-art svg { display: block; width: 100%; height: 100%; }
+#gachaPanel .gp-tok-txt { display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
+#gachaPanel .gp-tok-txt b { font: 800 clamp(11px, calc(var(--bh) * .045), 20px)/1.3 "Mali", sans-serif; color: #A03C8C; }
+#gachaPanel .gp-tok-bar {
+  display: block;
+  width: clamp(44px, calc(var(--bh) * .2), 96px);
+  height: clamp(4px, calc(var(--bh) * .018), 8px);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #F3D7EC;
+  box-shadow: inset 0 1px 2px rgba(150,60,130,.3);
+}
+#gachaPanel .gp-tok-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(180deg, #FFB8DC, #F06AAE); transition: width .4s ease; }
+#gachaPanel .gp-tok.full .gp-tok-bar i { background: linear-gradient(90deg, #FF9ED2, #FFC98E, #FFE97A, #8FE8C4, #8CCBFF, #C4A8FF); }
+
+/* ราคาเป็นตั๋ว: ภาพตั๋วของตู้แทนเหรียญ (สัดส่วนตั๋ว 420:227) */
+#gachaPanel .btn.pull.gp-pull .cur.tkt { width: calc(var(--h) * .56); height: calc(var(--h) * .3); background: none; }
+#gachaPanel .btn.pull.gp-pull .cur.tkt svg { display: block; width: 100%; height: 100%; }
+
+/* ตารางอัตรา: หัวเป็นชื่อตู้ · แถวโทเคนจุดชมพู */
+.odds-head { font: 700 clamp(11px, 1.9vh, 15px)/1.6 "Mali", sans-serif; color: #FFC4E6; text-align: center; }
+.odds-row.token i { background: #FF8FC8; }
+.odds-row.token b { color: #FFB3DA; }
+
+
+/* ── หน้าแลกโทเคน (แบบผู้ใช้ 8 ธ.ค. 2026 · อัปเกรดความสวยรอบ 2) ──
+   กรอบสามชั้น: ขอบครีม (มุกร้อยบน-ล่าง) → เส้นทองชมพู → พื้นชมพูลายหัวใจ/ประกาย + แสงพัดจากบน · มุมเว้าแบบตั๋วด้วย mask
+   ริบบิ้น SVG (หาง + เส้นเย็บ + แสงวุ้น + หัวใจทอง) · การ์ดขอบไล่สีทองชมพู + ป้าย S + ประกายวิ้ง · ป้ายโทเคนแคปซูลแก้ว + หลอด */
+#gachaPanel .tok-pop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(70% 70% at 50% 45%, rgba(110,40,120,.28), rgba(50,14,80,.5));
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: svidIn .2s ease backwards;
+}
+#gachaPanel .tok-pop.hidden { display: none; }
+#gachaPanel .tok-sheet {
+  --notch: clamp(22px, 7dvh, 56px);
+  --rim: clamp(10px, 2.4dvh, 18px);
+  --gild: clamp(2.5px, .55dvh, 4px);
+  --rbw: clamp(220px, 56dvh, 470px);
+  --rbh: calc(var(--rbw) * 124 / 520);
+  position: relative;
+  width: min(94%, 172dvh, 1080px);
+  padding-top: calc(var(--rbh) * .5);
+  animation: tkPopIn .32s cubic-bezier(.2,.9,.3,1.12) backwards;
+}
+@keyframes tkPopIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+#gachaPanel .tok-stars {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: calc(var(--rbh) * -.45);
+  height: clamp(40px, 13dvh, 110px);
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 5px rgba(255,236,170,.75));
+}
+#gachaPanel .tok-stars svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#gachaPanel .tk-st { animation: tkSway 3s ease-in-out infinite; }
+@keyframes tkSway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+/* มุมเว้า — แต่ละชั้นใช้ --r ของตัวเอง (ชั้นในเว้ากว้างขึ้นตามความหนาขอบ เส้นจึงขนานกันรอบมุม) */
+#gachaPanel :is(.tok-frame, .tok-gild, .tok-in) {
+  --r: var(--notch);
+  -webkit-mask:
+    radial-gradient(circle at 0 0, #0000 var(--r), #000 calc(var(--r) + .5px)) top left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 var(--r), #000 calc(var(--r) + .5px)) top right / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, #0000 var(--r), #000 calc(var(--r) + .5px)) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 var(--r), #000 calc(var(--r) + .5px)) bottom right / 51% 51% no-repeat;
+  mask:
+    radial-gradient(circle at 0 0, #0000 var(--r), #000 calc(var(--r) + .5px)) top left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 var(--r), #000 calc(var(--r) + .5px)) top right / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, #0000 var(--r), #000 calc(var(--r) + .5px)) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 var(--r), #000 calc(var(--r) + .5px)) bottom right / 51% 51% no-repeat;
+}
+#gachaPanel .tok-frame {
+  position: relative;
+  padding: var(--rim);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255,255,255,.9), rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #FFFDFE 0%, #FFEFF4 50%, #FFE0E9 100%);
+  filter: drop-shadow(0 16px 26px rgba(60,10,80,.42));
+}
+/* มุกร้อยตามขอบบน-ล่าง (เฉพาะช่วงตรง ไม่ไปโดนมุมเว้า · space = เม็ดเต็มทุกเม็ด) */
+#gachaPanel .tok-frame::before,
+#gachaPanel .tok-frame::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--notch) + 8px);
+  right: calc(var(--notch) + 8px);
+  height: var(--rim);
+  background: radial-gradient(circle, #FFFFFF 0 1.7px, #F6C3D7 2.3px 3.1px, rgba(246,195,215,0) 3.6px) center / 15px 100% space no-repeat;
+  background-repeat: space no-repeat;
+  pointer-events: none;
+}
+#gachaPanel .tok-frame::before { top: 0; }
+#gachaPanel .tok-frame::after { bottom: 0; }
+#gachaPanel .tok-gild {
+  --r: calc(var(--notch) + var(--rim) * .55);
+  padding: var(--gild);
+  background: linear-gradient(120deg, #FFE7A6 0%, #F7B2D0 22%, #FFF3CB 45%, #F4A3C8 68%, #FFE09A 88%, #F9BED8 100%);
+}
+#gachaPanel .tok-in {
+  --r: calc(var(--notch) + var(--rim) * .55 + var(--gild) * .7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2.6dvh, 24px);
+  padding: calc(var(--rbh) * .5 + clamp(8px, 2.4dvh, 22px)) clamp(16px, 4vw, 54px) clamp(12px, 3.6dvh, 34px);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 74'%3E%3Cpath d='M18 24c-5-4-8-6-8-10a4 4 0 0 1 8-2a4 4 0 0 1 8 2c0 4-3 6-8 10z' fill='%23fff' fill-opacity='.3'/%3E%3Cpath d='M55 47l1.6 5.4 5.4 1.6-5.4 1.6L55 61l-1.6-5.4L48 54l5.4-1.6z' fill='%23fff' fill-opacity='.38'/%3E%3Ccircle cx='56' cy='16' r='1.6' fill='%23fff' fill-opacity='.45'/%3E%3Ccircle cx='22' cy='58' r='1.2' fill='%23fff' fill-opacity='.4'/%3E%3C/svg%3E") 0 0 / clamp(56px, 13dvh, 96px),
+    repeating-conic-gradient(from 0deg at 50% -6%, rgba(255,255,255,.12) 0 5deg, rgba(255,255,255,0) 5deg 13deg),
+    radial-gradient(75% 55% at 50% 0%, rgba(255,248,251,.9), rgba(255,248,251,0) 72%),
+    linear-gradient(180deg, #FFD4DA 0%, #FDB9C4 50%, #F8A2B3 100%);
+  box-shadow: inset 0 0 30px rgba(225,95,135,.38);
+}
+/* ริบบิ้นหัวเรื่อง (ภาพ SVG ใน index.html) — ตัวหนังสือวางทับแถบกลาง */
+#gachaPanel .tok-ribbon {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 0;
+  width: var(--rbw);
+  aspect-ratio: 520 / 124;
+  translate: -50% 0;
+  filter: drop-shadow(0 6px 8px rgba(150,40,90,.32));
+}
+#gachaPanel .tok-ribbon-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }   /* หัวใจทองยื่นพ้นขอบบน */
+#gachaPanel .tok-ribbon b {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 9.7%;
+  height: 67.7%;
+  display: grid;
+  place-items: center;
+  font: 800 clamp(16px, 4.4dvh, 36px)/1.6 "Mali", sans-serif;
+  color: #FFF7FA;
+  -webkit-text-stroke: .15em #8A2A6E;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 4px rgba(130,30,90,.35);
+  white-space: nowrap;
+}
+#gachaPanel .tok-x { position: absolute; z-index: 4; top: calc(var(--rbh) * .5 + var(--rim) * .3); right: calc(var(--notch) * .15); }
+#gachaPanel .tok-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 2.6vw, 34px);
+  width: 100%;
+  justify-items: center;
+  align-items: stretch;
+}
+#gachaPanel .tok-item { width: 100%; max-width: clamp(70px, 26dvh, 210px); display: flex; flex-direction: column; align-items: center; gap: clamp(5px, 1.3dvh, 11px); }
+/* การ์ดสกิน: ชมพูสด ขอบไล่สีครีม-ชมพู-ทอง + วงชมพูเข้มบาง + ป้าย S มุมขวาบน + แสงวาวปาด + ประกายวิ้ง (ทุกใบสูงเท่ากัน) */
+#gachaPanel .tok-oc {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, .8dvh, 7px);
+  padding: clamp(4px, 1dvh, 8px) clamp(4px, 1dvh, 8px) clamp(3px, .8dvh, 7px);
+  border-radius: clamp(14px, 2.8dvh, 24px);
+  border: clamp(3px, .6dvh, 5px) solid transparent;
+  background:
+    linear-gradient(180deg, #FF8AC6 0%, #F45DAA 58%, #E2458F 100%) padding-box,
+    linear-gradient(135deg, #FFF4FA 0%, #FFC1E0 25%, #FFE9B0 50%, #F7B4E0 75%, #FFF6FB 100%) border-box;
+  box-shadow:
+    0 0 0 1.5px rgba(205,60,130,.55),
+    0 12px 20px -10px rgba(150,30,90,.65),
+    inset 0 2px 1px rgba(255,255,255,.55),
+    inset 0 -10px 14px -10px rgba(140,20,80,.5);
+}
+#gachaPanel .tok-oc .oc-art {
+  border-radius: clamp(10px, 2.1dvh, 18px);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(120,20,80,.35);
+}
+#gachaPanel .tok-oc .oc-art::after {
+  content: '';
+  position: absolute;
+  inset: -10% -60%;
+  background: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.4) 50%, transparent 58%);
+  transform: translateX(-70%);
+  animation: ocSheen 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+#gachaPanel .tok-item:nth-child(2) .oc-art::after { animation-delay: .5s; }
+#gachaPanel .tok-item:nth-child(3) .oc-art::after { animation-delay: 1s; }
+#gachaPanel .tok-item:nth-child(4) .oc-art::after { animation-delay: 1.5s; }
+#gachaPanel .tok-oc::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+  --st: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+  background:
+    var(--st) left 0 top 18% / 14px no-repeat,
+    var(--st) left 12% bottom 2px / 10px no-repeat,
+    var(--st) right -1px bottom 30% / 12px no-repeat;
+  filter: drop-shadow(0 0 3px rgba(255,214,246,.95));
+  animation: ocTwinkle 2.6s ease-in-out infinite;
+}
+#gachaPanel .tok-oc .tier-sign { width: 22%; min-width: 18px; max-width: 36px; top: -7px; right: -7px; z-index: 2; }
+#gachaPanel .tok-oc b {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: 800 clamp(9px, 1.9dvh, 15px)/1.6 "Mali", sans-serif;
+  color: #FFFFFF;
+  -webkit-text-stroke: .2em #7E1E66;
+  paint-order: stroke fill;
+}
+/* ป้ายโทเคน: แคปซูลแก้วขาวชมพู ภาพโทเคนเอียงล้นขอบซ้าย + ตัวเลข + หลอดความคืบหน้า */
+#gachaPanel .tok-pill {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, .8dvh, 8px);
+  padding: clamp(3px, .7dvh, 6px) clamp(12px, 2.4dvh, 22px) clamp(3px, .7dvh, 6px) 0;
+  border-radius: 999px;
+  border: 2px solid rgba(255,255,255,.95);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 48%),
+    linear-gradient(180deg, #FFFFFF 0%, #FFF0F6 55%, #FFE0EE 100%);
+  box-shadow: 0 8px 14px -8px rgba(190,50,120,.6), inset 0 -5px 8px -5px rgba(240,120,180,.45);
+}
+#gachaPanel .tok-pill .tok-art {
+  width: clamp(34px, 9.6dvh, 74px);
+  aspect-ratio: 320 / 264;
+  flex: none;
+  margin: -8% 0 -8% -9%;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0 3px 3px rgba(150,40,100,.3));
+}
+#gachaPanel .tok-pill .tok-art svg { display: block; width: 100%; height: 100%; }
+#gachaPanel .tok-cnt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(1px, .4dvh, 3px); }
+#gachaPanel .tok-n { font: 800 clamp(13px, 3.6dvh, 28px)/1.3 "Mali", sans-serif; white-space: nowrap; }
+/* ตัวเลขกับ "รับแล้ว" สูงเท่ากันเป๊ะ — ป้ายทุกใบสูงเท่ากัน การ์ดจึงยาวเท่ากัน */
+#gachaPanel :is(.tok-n, .tok-st) { height: clamp(19px, 4.7dvh, 37px); display: inline-flex; align-items: center; }
+#gachaPanel .tok-n b { color: #8B5CF6; }
+#gachaPanel .tok-n i { font-style: normal; background: linear-gradient(180deg, #B16CF0, #FF5FA2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* หลอดสั้นกว่าช่องนิด + เว้นขวาเพิ่ม — ไม่ชิดขอบแคปซูล (ผู้ใช้ 8 ธ.ค. 2026) */
+#gachaPanel .tok-bar { display: block; width: 82%; height: clamp(4px, 1dvh, 7px); border-radius: 999px; overflow: hidden; background: #F6D9E9; box-shadow: inset 0 1px 2px rgba(160,60,120,.3); }
+#gachaPanel .tok-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #FFB8DC, #F06AAE); box-shadow: inset 0 1.5px 1px rgba(255,255,255,.5); }
+#gachaPanel .tok-item.owned .tok-bar i { background: linear-gradient(180deg, #FFE48A, #F2B33A); }
+#gachaPanel .tok-item.ready .tok-bar i { background: linear-gradient(90deg, #FF9ED2, #FFC98E, #FFE97A, #8FE8C4, #8CCBFF, #C4A8FF); }
+/* ที่ว่างของรางวัลอื่นในอนาคต: ชั้นวางเส้นประใส + ไอคอนกล่องของขวัญ */
+#gachaPanel .tok-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.4dvh, 12px);
+  width: min(100%, 660px);
+  padding: clamp(5px, 1.4dvh, 12px) clamp(12px, 3dvh, 26px);
+  border-radius: clamp(14px, 3dvh, 26px);
+  border: 2px dashed rgba(255,255,255,.88);
+  background: rgba(255,255,255,.3);
+  box-shadow: inset 0 2px 10px rgba(220,90,130,.18);
+  font: 800 clamp(11px, 2.7dvh, 21px)/1.6 "Mali", sans-serif;
+  color: #9A3A7E;
+}
+#gachaPanel .tok-gift { width: clamp(22px, 5.4dvh, 40px); height: auto; flex: none; filter: drop-shadow(0 2px 3px rgba(160,40,100,.3)); }
+@media (prefers-reduced-motion: reduce) {
+  #gachaPanel .tk-st, #gachaPanel .gp-tok.full, #gachaPanel .tok-sheet, #gachaPanel .tok-item.ready .tok-oc,
+  #gachaPanel .tok-oc::after, #gachaPanel .tok-oc .oc-art::after { animation: none; }
+  #gachaPanel .tok-oc .oc-art::after { display: none; }
+}
+
+/* ══ ปุ่ม "แลกโทเคน" ล่างคอลัมน์ซ้ายหน้าตู้ (ผู้ใช้ 8 ธ.ค. 2026: "ใสเด้งน่ากด + ลาย สีพื้นให้เข้ากับหน้านี้") ══
+   วุ้นแคนดี้ชมพู-ลาเวนเดอร์ใส (โทนเดียวกับหน้าตู้/หน้าแลกโทเคน) · ลายหัวใจ + ประกาย + จุดจาง ๆ (ลายเดียวกับพื้นหน้าแลก)
+   นูนอวบด้วยแสงเงาในเนื้อ + แถบเงาวาวครึ่งบน (อยู่ในขอบ ไม่แตะขอบ) + ประกายวิ้งสองดวง (ไม่มีแสงปาดผ่าน — ผู้ใช้สั่ง)
+   ตัวหนังสือขาวขอบพลัม (แบบริบบิ้นหัวหน้าแลก) · ลูกศรสลับในเม็ดแก้วขาวมุมขวา
+   กว้างเท่าตั๋วพอดี (--gtk-h ของคอลัมน์) · กด = สว่างลดนิดเดียว ไม่ยุบไม่เด้ง (กฎปุ่มหน้าย่อย — ปุ่มเด้งดึ๋งมีแต่หน้าแรก)
+   มีตู้ที่โทเคนครบแลกได้ = เรืองชมพู-ฟ้าพาสเทลเป็นจังหวะ (main.js paintMachine ใส่ .ready · ไม่มีจุดบอก — ผู้ใช้ 8 ธ.ค.) */
+#gachaPanel.skin-mode .tok-swap { flex: none; margin-top: auto; margin-bottom: clamp(8px, 2.25dvh, 18px); }
+#stage .panel .gtab.tok-swap {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  box-sizing: border-box;
+  width: calc(var(--gtk-h) * 420 / 227);
+  height: clamp(30px, 7.4dvh, 54px);
+  padding: 0 calc(clamp(30px, 7.4dvh, 54px) * .12) 0 calc(clamp(30px, 7.4dvh, 54px) * .38);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3em;
+  border-radius: 999px;
+  border: 2px solid rgba(255,255,255,.9);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M11 15.6c-3.4-2.6-5.4-4-5.4-6.6a2.7 2.7 0 0 1 5.4-1.3a2.7 2.7 0 0 1 5.4 1.3c0 2.6-2 4-5.4 6.6z' fill='%23fff' fill-opacity='.34'/%3E%3Cpath d='M34 27l1.1 3.7 3.7 1.1-3.7 1.1L34 36.6l-1.1-3.7-3.7-1.1 3.7-1.1z' fill='%23fff' fill-opacity='.42'/%3E%3Ccircle cx='35' cy='9' r='1.3' fill='%23fff' fill-opacity='.5'/%3E%3Ccircle cx='13' cy='36' r='1' fill='%23fff' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / calc(clamp(30px, 7.4dvh, 54px) * .8),
+    radial-gradient(80% 70% at 50% 118%, rgba(255,240,252,.85) 0%, rgba(255,240,252,0) 70%),
+    linear-gradient(180deg, #FFDDF3 0%, #FBAEDB 46%, #EC8FD2 78%, #D88BE2 100%);
+  color: #FFFFFF;
+  font: 800 clamp(11px, 2.5dvh, 20px)/1.6 "Mali", sans-serif;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 1px rgba(214,100,176,.35),
+    0 10px 18px -9px rgba(160,50,140,.6),
+    0 0 16px rgba(255,170,225,.45),
+    inset 0 3px 4px rgba(255,255,255,.75),
+    inset 0 -9px 12px -6px rgba(176,64,150,.5),
+    inset 0 0 0 1px rgba(255,255,255,.25);
+  transition: filter .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage .panel .gtab.tok-swap:active { transform: none; filter: brightness(.93); }
+/* แถบเงาวาวครึ่งบน — เว้นจากขอบในทุกด้าน (แสงขาวต้องอยู่ในรูป) */
+#stage .panel .gtab.tok-swap::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 9%;
+  right: 30%;
+  top: 11%;
+  height: 34%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.88) 0%, rgba(255,255,255,.12) 100%);
+  pointer-events: none;
+}
+/* ประกายวิ้ง — อยู่ในชั้นที่ตัดตามขอบในของปุ่ม (ไม่มีแสงวาวปาดผ่าน — ผู้ใช้ไม่เอา 8 ธ.ค. 2026) */
+#stage .panel .gtab.tok-swap .tok-swap-fx {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+#stage .panel .gtab.tok-swap .tok-swap-fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --st: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 16 11 23 12C16 13 13 16 12 23C11 16 8 13 1 12C8 11 11 8 12 1Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+  background:
+    var(--st) left 14% top 16% / calc(clamp(30px, 7.4dvh, 54px) * .2) no-repeat,
+    var(--st) left 58% bottom 14% / calc(clamp(30px, 7.4dvh, 54px) * .15) no-repeat;
+  animation: ocTwinkle 2.4s ease-in-out infinite;
+}
+#stage .panel .gtab.tok-swap .tok-swap-txt {
+  position: relative;
+  white-space: nowrap;
+  -webkit-text-stroke: .17em #A23A86;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(140,30,100,.35);
+}
+/* ลูกศรสลับในเม็ดแก้วขาว */
+#stage .panel .gtab.tok-swap .tok-swap-chip {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(clamp(30px, 7.4dvh, 54px) * .66);
+  height: calc(clamp(30px, 7.4dvh, 54px) * .66);
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,.95);
+  background:
+    radial-gradient(60% 50% at 50% 22%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, #FFFFFF 0%, #FFE6F5 100%);
+  box-shadow: 0 3px 6px -2px rgba(160,50,130,.5), inset 0 -3px 5px -2px rgba(230,120,190,.45);
+  color: #E0509C;
+}
+#stage .panel .gtab.tok-swap .tok-swap-ico { width: 64%; height: 64%; display: block; }
+#stage .panel .gtab.tok-swap.ready { animation: tkSwapReady 1.8s ease-in-out infinite; }
+@keyframes tkSwapReady {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(214,100,176,.35), 0 10px 18px -9px rgba(160,50,140,.6), 0 0 14px rgba(255,170,225,.7), inset 0 3px 4px rgba(255,255,255,.75), inset 0 -9px 12px -6px rgba(176,64,150,.5), inset 0 0 0 1px rgba(255,255,255,.25); }
+  50% { box-shadow: 0 0 0 1px rgba(214,100,176,.35), 0 10px 18px -9px rgba(160,50,140,.6), 0 0 26px rgba(170,205,255,.95), inset 0 3px 4px rgba(255,255,255,.75), inset 0 -9px 12px -6px rgba(176,64,150,.5), inset 0 0 0 1px rgba(255,255,255,.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage .panel .gtab.tok-swap .tok-swap-fx::after,
+  #stage .panel .gtab.tok-swap.ready { animation: none; }
+}
+
+/* ══ หน้า "ของที่มีในตู้นี้" — โทเคน ×1 ×3 ×5 ×8 ×10 ต่อท้ายสกินระดับ A (ผู้ใช้ 8 ธ.ค. 2026 · main.js glTokenCard) ══
+   ไม่มีกรอบการ์ด: ภาพโทเคนลอยกลางช่อง (แสงฟุ้งขาวจาง ๆ ข้างหลัง) + ตัวคูณขาวขอบพลัมใต้ภาพ · ก้อนใหญ่ = โทเคนซ้อนเอียง 2–3 ชิ้น */
+#glGrid .gl-tok {
+  width: 100%;
+  max-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, .6dvh, 6px);
+  font-family: "Mali", sans-serif;
+}
+@media (pointer: coarse) and (max-height: 520px) { #glGrid .gl-tok { max-width: 130px; } }
+#glGrid .gl-tok-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgba(255,255,255,.75) 0%, rgba(255,240,250,.35) 55%, rgba(255,240,250,0) 100%);
+}
+:is(#glGrid, #gotRow) .gl-tok-stack { position: absolute; inset: 0; }
+:is(#glGrid, #gotRow) .gl-tok-one {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96%;
+  aspect-ratio: 320 / 264;
+  translate: -50% -50%;
+  filter: drop-shadow(0 5px 7px rgba(90,30,110,.25));
+}
+:is(#glGrid, #gotRow) .gl-tok-one svg { display: block; width: 100%; height: 100%; }
+/* ซ้อนเอียง: ชิ้นหลังเลื่อนขึ้นซ้าย/ขวา หมุนนิด ๆ — ชิ้นสุดท้ายในรายการอยู่หน้าสุด */
+:is(#glGrid, #gotRow) .gl-tok-stack.c2 .gl-tok-one:nth-child(1) { transform: translate(-9%, -13%) rotate(-9deg) scale(.88); filter: brightness(.96) drop-shadow(0 4px 6px rgba(90,30,110,.2)); }
+:is(#glGrid, #gotRow) .gl-tok-stack.c2 .gl-tok-one:nth-child(2) { transform: translate(5%, 8%); }
+:is(#glGrid, #gotRow) .gl-tok-stack.c3 .gl-tok-one:nth-child(1) { transform: translate(-12%, -19%) rotate(-11deg) scale(.8); filter: brightness(.94) drop-shadow(0 4px 6px rgba(90,30,110,.2)); }
+:is(#glGrid, #gotRow) .gl-tok-stack.c3 .gl-tok-one:nth-child(2) { transform: translate(11%, -9%) rotate(9deg) scale(.86); filter: brightness(.97) drop-shadow(0 4px 6px rgba(90,30,110,.2)); }
+:is(#glGrid, #gotRow) .gl-tok-stack.c3 .gl-tok-one:nth-child(3) { transform: translate(0, 11%); }
+#glGrid .gl-tok-n {
+  font: 800 clamp(18px, 4.4dvh, 34px)/1.3 "Mali", sans-serif;
+  color: #FFFFFF;
+  -webkit-text-stroke: .16em #A23A86;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 5px rgba(120,30,90,.35);
+}
+
+/* ══ หน้าแลกโทเคน: สถานะ "ครบแล้ว" / "รับแล้ว" (ผู้ใช้ 8 ธ.ค. 2026) ══
+   ครบ (แลกได้) = การ์ดเปล่งแสงรุ้งพาสเทล: แฉกแสงหมุนช้า + รัศมีหมุนวนรอบกรอบ + ขอบกรอบไล่รุ้ง + เรืองเป็นจังหวะ (ไม่มีป้ายบอก)
+   ไม่มีปุ่มใต้ป้าย — การ์ดที่ครบ (ปุ่มจริง) + ป้ายโทเคนใต้มันแตะแลกได้ · รับแล้ว = ป้ายโทเคนพื้นทองอ่อน หลอดเต็มสีทอง "✓ รับแล้ว" แทนตัวเลข */
+@property --tk-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+#gachaPanel .tok-item.ready .tok-oc {
+  background:
+    linear-gradient(180deg, #FF8AC6 0%, #F45DAA 58%, #E2458F 100%) padding-box,
+    linear-gradient(135deg, #FFD1EC 0%, #FFE6BC 20%, #FFF6C8 35%, #C9F5E6 52%, #C6E4FF 70%, #E2D0FF 86%, #FFD1EC 100%) border-box;
+  animation: tkReady 1.6s ease-in-out infinite;
+}
+@keyframes tkReady {
+  0%, 100% { box-shadow: 0 0 0 1.5px rgba(255,255,255,.8), 0 0 16px rgba(255,170,225,.8), 0 12px 20px -10px rgba(150,30,90,.6), inset 0 2px 1px rgba(255,255,255,.55), inset 0 -10px 14px -10px rgba(140,20,80,.5); }
+  50% { box-shadow: 0 0 0 1.5px rgba(255,255,255,.95), 0 0 30px rgba(180,200,255,.95), 0 12px 20px -10px rgba(150,30,90,.6), inset 0 2px 1px rgba(255,255,255,.55), inset 0 -10px 14px -10px rgba(140,20,80,.5); }
+}
+/* รัศมีหมุนวนหลังการ์ด (ทอง-ชมพู-ขาว ฟุ้ง) */
+#gachaPanel .tok-item.ready .tok-oc::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(clamp(9px, 2dvh, 18px) * -1);
+  border-radius: calc(clamp(14px, 2.8dvh, 24px) + 16px);
+  background: conic-gradient(from var(--tk-spin), #FFB8E0, #FFD9B0, #FFF1A8, #BFF3DD, #B4DEFF, #D9C6FF, #FFB8E0);
+  filter: blur(9px) saturate(1.15);
+  animation: tkSpin 3.2s linear infinite, tkHalo 1.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes tkSpin { to { --tk-spin: 360deg; } }
+@keyframes tkHalo { from { opacity: .65; } to { opacity: 1; } }
+/* แสงพุ่งเป็นแฉกรุ้งพาสเทลหมุนช้า ๆ ข้างหลังการ์ด (จางออกตามรัศมี) — "เปล่งแสง" (ผู้ใช้ 8 ธ.ค.: ไม่เอาเหลือง เอารุ้งพาสเทล) */
+#gachaPanel .tok-item.ready { position: relative; }
+#gachaPanel .tok-item.ready::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 36%;
+  width: 200%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background:
+    radial-gradient(closest-side, rgba(255,255,255,1) 0%, rgba(255,226,245,.65) 40%, rgba(255,226,245,0) 72%),
+    conic-gradient(from 0deg, #FFB8E0cc 0deg 5deg, rgba(255,255,255,.6) 5deg 6.5deg, rgba(255,255,255,0) 6.5deg 15deg, #FFD9B0cc 15deg 20deg, rgba(255,255,255,.6) 20deg 21.5deg, rgba(255,255,255,0) 21.5deg 30deg, #FFF1A8cc 30deg 35deg, rgba(255,255,255,.6) 35deg 36.5deg, rgba(255,255,255,0) 36.5deg 45deg, #BFF3DDcc 45deg 50deg, rgba(255,255,255,.6) 50deg 51.5deg, rgba(255,255,255,0) 51.5deg 60deg, #B4DEFFcc 60deg 65deg, rgba(255,255,255,.6) 65deg 66.5deg, rgba(255,255,255,0) 66.5deg 75deg, #D9C6FFcc 75deg 80deg, rgba(255,255,255,.6) 80deg 81.5deg, rgba(255,255,255,0) 81.5deg 90deg, #FFB8E0cc 90deg 95deg, rgba(255,255,255,.6) 95deg 96.5deg, rgba(255,255,255,0) 96.5deg 105deg, #FFD9B0cc 105deg 110deg, rgba(255,255,255,.6) 110deg 111.5deg, rgba(255,255,255,0) 111.5deg 120deg, #FFF1A8cc 120deg 125deg, rgba(255,255,255,.6) 125deg 126.5deg, rgba(255,255,255,0) 126.5deg 135deg, #BFF3DDcc 135deg 140deg, rgba(255,255,255,.6) 140deg 141.5deg, rgba(255,255,255,0) 141.5deg 150deg, #B4DEFFcc 150deg 155deg, rgba(255,255,255,.6) 155deg 156.5deg, rgba(255,255,255,0) 156.5deg 165deg, #D9C6FFcc 165deg 170deg, rgba(255,255,255,.6) 170deg 171.5deg, rgba(255,255,255,0) 171.5deg 180deg, #FFB8E0cc 180deg 185deg, rgba(255,255,255,.6) 185deg 186.5deg, rgba(255,255,255,0) 186.5deg 195deg, #FFD9B0cc 195deg 200deg, rgba(255,255,255,.6) 200deg 201.5deg, rgba(255,255,255,0) 201.5deg 210deg, #FFF1A8cc 210deg 215deg, rgba(255,255,255,.6) 215deg 216.5deg, rgba(255,255,255,0) 216.5deg 225deg, #BFF3DDcc 225deg 230deg, rgba(255,255,255,.6) 230deg 231.5deg, rgba(255,255,255,0) 231.5deg 240deg, #B4DEFFcc 240deg 245deg, rgba(255,255,255,.6) 245deg 246.5deg, rgba(255,255,255,0) 246.5deg 255deg, #D9C6FFcc 255deg 260deg, rgba(255,255,255,.6) 260deg 261.5deg, rgba(255,255,255,0) 261.5deg 270deg, #FFB8E0cc 270deg 275deg, rgba(255,255,255,.6) 275deg 276.5deg, rgba(255,255,255,0) 276.5deg 285deg, #FFD9B0cc 285deg 290deg, rgba(255,255,255,.6) 290deg 291.5deg, rgba(255,255,255,0) 291.5deg 300deg, #FFF1A8cc 300deg 305deg, rgba(255,255,255,.6) 305deg 306.5deg, rgba(255,255,255,0) 306.5deg 315deg, #BFF3DDcc 315deg 320deg, rgba(255,255,255,.6) 320deg 321.5deg, rgba(255,255,255,0) 321.5deg 330deg, #B4DEFFcc 330deg 335deg, rgba(255,255,255,.6) 335deg 336.5deg, rgba(255,255,255,0) 336.5deg 345deg, #D9C6FFcc 345deg 350deg, rgba(255,255,255,.6) 350deg 351.5deg, rgba(255,255,255,0) 351.5deg 360deg);
+  -webkit-mask: radial-gradient(closest-side, #000 40%, rgba(0,0,0,.75) 68%, transparent 100%);
+  mask: radial-gradient(closest-side, #000 40%, rgba(0,0,0,.75) 68%, transparent 100%);
+  animation: tkRays 16s linear infinite;
+  pointer-events: none;
+}
+@keyframes tkRays { to { rotate: 360deg; } }
+/* ประกายขาวเรืองชมพู-ฟ้าวิ้งรอบการ์ด */
+#gachaPanel .tok-item.ready .tok-oc::after {
+  --st: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+  background:
+    var(--st) left -2px top 14% / 18px no-repeat,
+    var(--st) right -3px top 46% / 14px no-repeat,
+    var(--st) left 10% bottom -2px / 12px no-repeat,
+    var(--st) right 18% bottom 4px / 10px no-repeat;
+  filter: drop-shadow(0 0 4px rgba(255,170,230,.95)) drop-shadow(0 0 2px rgba(170,200,255,.9));
+  animation-duration: 1.4s;
+}
+/* รับแล้ว: ป้ายโทเคนพื้นทองอ่อน + หลอดเต็มทอง + "✓ รับแล้ว" */
+#gachaPanel .tok-pill.done {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,0) 48%),
+    linear-gradient(180deg, #FFFDF3 0%, #FFF3CF 60%, #FFE6A6 100%);
+  box-shadow: 0 8px 14px -8px rgba(190,120,20,.55), inset 0 -5px 8px -5px rgba(225,160,40,.45);
+}
+#gachaPanel .tok-st {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  font: 800 clamp(11px, 2.9dvh, 22px)/1.6 "Mali", sans-serif;
+  color: #B4720E;
+  white-space: nowrap;
+}
+#gachaPanel .tok-st svg { width: 1.05em; height: 1.05em; flex: none; color: #E6A21E; }
+@media (prefers-reduced-motion: reduce) {
+  #gachaPanel .tok-item.ready .tok-oc, #gachaPanel .tok-item.ready .tok-oc::before, #gachaPanel .tok-item.ready::before { animation: none; }
+}
+/* การ์ดที่ครบเป็นปุ่ม: ล้างหน้าตาปุ่มของเบราว์เซอร์ · ทั้งช่อง (การ์ด + ป้ายโทเคน) แตะได้ · กด = สว่างลดนิดเดียว */
+#gachaPanel button.tok-oc { font: inherit; color: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#gachaPanel .tok-item.ready .tok-pill { cursor: pointer; }
+#gachaPanel .tok-item.ready:active :is(.tok-oc, .tok-pill) { filter: brightness(.93); }
+#gachaPanel button.tok-oc:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+
+/* ══ ช่องตั๋วกาช่าข้างแถบเพชร/ทอง (ผู้ใช้ 8 ธ.ค. 2026) ══
+   ภาพตั๋วของตู้ที่เลือก + จำนวนตั๋ว · โชว์เฉพาะตอนหน้าตู้กาช่า (ช่องสกิน) เปิดอยู่ — หน้าแรก/หน้าอื่นไม่มี
+   มีสองที่: แถวบนที่หน้าตู้ยืมจากหน้าแรก (.hud-keep) กับกระเป๋าของหน้าตู้เอง (ตอนไม่ได้ยืม) — ใบไหนโชว์ตามกระเป๋าที่โชว์
+   หน้าตาเดียวกับแถบเพชร (วุ้นขาวมุก ขอบขาว) ความสูง/ขนาดตัวเลขตามแถบเพชรทุกจอ · ไม่มีปุ่มบวก (ยังไม่มีที่ให้ได้ตั๋ว — แจกในกิจกรรมทีหลัง) */
+.tktbar { display: none; }
+.stage.hud-keep:has(#gachaPanel.skin-mode:not(.hidden)) .hud-top .wallet .tktbar,
+#gachaPanel.skin-mode .gacha-wallet .tktbar { display: flex; }
+.tktbar {
+  align-items: center;
+  gap: calc(var(--hud-h) * .2);
+  height: var(--hud-h);
+  padding: 0 calc(var(--hud-h) * .5) 0 calc(var(--hud-h) * .22);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.68);
+  background:
+    radial-gradient(70% 48% at 42% 14%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(80% 62% at 50% 118%, rgba(248,232,255,.9) 0%, rgba(248,232,255,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(250,246,253,.84) 52%, rgba(240,232,248,.9) 100%);
+  box-shadow:
+    0 3px 0 rgba(214,196,232,.95),
+    0 8px 14px -5px rgba(180,140,220,.4),
+    inset 0 2px 1px rgba(255,255,255,.95),
+    inset 0 -6px 9px -3px rgba(240,226,255,.6);
+  -webkit-backdrop-filter: blur(4px) saturate(1.35);
+  backdrop-filter: blur(4px) saturate(1.35);
+}
+/* ไอคอนตั๋วกำหนดกว้าง-สูงตรง (ไม่ใช้ aspect-ratio) + SVG ลอยทับ — Safari บน iPhone นับ SVG ข้างในเป็นกว้าง 300px
+   ตอนวัดขนาด ช่องตั๋วเลยยืดยาวจนดันชื่อสกินหาย (ผู้ใช้ 8 ธ.ค. 2026 — บั๊กเดียวกับการ์ดตั๋วคอลัมน์ซ้าย) */
+.tktbar .tkt-ic { position: relative; flex: none; height: calc(var(--hud-h) * .78); width: calc(var(--hud-h) * .78 * 420 / 227); min-width: 0; filter: drop-shadow(0 1px 2px rgba(120,60,140,.3)); }
+.tktbar .tkt-ic svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tktbar { flex: none; }
+.tktbar b {
+  font: 800 15px/1 "Mali", sans-serif;
+  letter-spacing: .01em;
+  color: #9A4FC0;
+  text-shadow: 0 1.5px 0 rgba(255,255,255,.9), 0 2px 4px rgba(154,79,192,.25);
+}
+/* แถวบนที่ยืมมา: สูง/ตัวเลขเท่าแถบเพชรของแถวนั้น (สูตรเดียวกับ .hud-top .wallet .gembar ทุกจอ) */
+.hud-top .wallet .tktbar { height: calc(var(--hud-h) * 1.34); }
+.hud-top .wallet .tktbar b { font-size: clamp(16.5px, 2.86dvh, 21px); }
+@media (hover: none) and (pointer: coarse) {
+  .hud-top .wallet .tktbar { height: calc(var(--hud-h) * 1.206); }
+  .hud-top .wallet .tktbar b { font-size: clamp(14.85px, 2.574dvh, 18.9px); }
+}
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
+  .stage.hud-keep .hud-top .wallet .tktbar { height: calc(var(--hud-h) * 1.39); }
+  .stage.hud-keep .hud-top .wallet .tktbar b { font-size: clamp(17px, 2.96dvh, 21.7px); }
+}
+
+/* ══ ปุ่มสุ่มฟ้า/ทอง รอบ 3 (ผู้ใช้ 8 ธ.ค. 2026: "คงสีฟ้า-เหลือง แต่ใช้สีผสม ให้สวย ใส น่ากด") ══
+   ฟ้า = อความารีน → ฟ้าใส → ฟ้าอมลาเวนเดอร์ (เข้ากับพื้นม่วงชมพูของหน้า) · ทอง = ครีม → ทอง → พีชอมชมพู
+   ขอบแก้วรุ้งบาง (ขาว-ฟ้า-ชมพู) · เงาวาวครึ่งบน + จุดแสงกลมเล็ก (อยู่ในขอบทุกชิ้น) · แสงลอดเรืองที่ก้น · ฟองอากาศจาง ๆ ด้านขวา
+   วงอุ้งเท้า = ลูกแก้วมันวาว (ไล่สีเข้มของปุ่ม) · ตัวหนังสือขาวขอบเรียบด้วย paint-order (แทนเงา 8 ทิศที่ขอบหยัก)
+   กด = สว่างลดนิดเดียว ไม่ยุบไม่เด้ง (กฎปุ่มหน้าย่อย) */
+#gachaPanel .btn.pull.gp-pull {
+  border: calc(var(--h) * .045) solid transparent;
+  -webkit-backdrop-filter: blur(5px) saturate(1.4);
+  backdrop-filter: blur(5px) saturate(1.4);
+}
+#gachaPanel .btn.pull.gp-one {
+  background:
+    radial-gradient(circle at 80% 30%, rgba(255,255,255,.55) 0 calc(var(--h) * .035), rgba(255,255,255,0) calc(var(--h) * .045)) padding-box,
+    radial-gradient(circle at 86% 50%, rgba(255,255,255,.38) 0 calc(var(--h) * .022), rgba(255,255,255,0) calc(var(--h) * .03)) padding-box,
+    radial-gradient(75% 50% at 50% 115%, rgba(200,246,255,.85) 0%, rgba(200,246,255,0) 70%) padding-box,
+    radial-gradient(90% 70% at 0% 0%, rgba(160,255,240,.45) 0%, rgba(160,255,240,0) 60%) padding-box,
+    linear-gradient(180deg, #9AF0FF 0%, #5CCBFF 38%, #4FA6F7 70%, #7B8CF2 100%) padding-box,
+    linear-gradient(135deg, #FFFFFF 0%, #C8F4FF 30%, #FFFFFF 50%, #F5D6FF 75%, #FFFFFF 100%) border-box;
+  box-shadow:
+    0 calc(var(--h) * .2) calc(var(--h) * .32) calc(var(--h) * -.12) rgba(70,110,230,.55),
+    0 0 calc(var(--h) * .28) rgba(120,200,255,.45),
+    inset 0 calc(var(--h) * -.18) calc(var(--h) * .22) calc(var(--h) * -.1) rgba(60,70,200,.38),
+    inset 0 calc(var(--h) * .12) calc(var(--h) * .16) calc(var(--h) * -.08) rgba(255,255,255,.8);
+}
+#gachaPanel .btn.pull.gp-five {
+  background:
+    radial-gradient(circle at 78% 30%, rgba(255,255,255,.6) 0 calc(var(--h) * .035), rgba(255,255,255,0) calc(var(--h) * .045)) padding-box,
+    radial-gradient(75% 50% at 50% 115%, rgba(255,246,220,.9) 0%, rgba(255,246,220,0) 70%) padding-box,
+    radial-gradient(90% 70% at 100% 0%, rgba(255,200,220,.45) 0%, rgba(255,200,220,0) 60%) padding-box,
+    linear-gradient(180deg, #FFF8C4 0%, #FFE46E 34%, #FFCC4A 66%, #FFB070 100%) padding-box,
+    linear-gradient(135deg, #FFFFFF 0%, #FFF0B8 30%, #FFFFFF 50%, #FFD6EA 75%, #FFFFFF 100%) border-box;
+  box-shadow:
+    0 calc(var(--h) * .2) calc(var(--h) * .32) calc(var(--h) * -.12) rgba(230,120,60,.55),
+    0 0 calc(var(--h) * .3) rgba(255,200,100,.55),
+    inset 0 calc(var(--h) * -.18) calc(var(--h) * .22) calc(var(--h) * -.1) rgba(220,100,60,.38),
+    inset 0 calc(var(--h) * .12) calc(var(--h) * .16) calc(var(--h) * -.08) rgba(255,255,255,.85);
+}
+/* เงาวาวครึ่งบน — แถบแก้วโค้ง เว้นจากขอบทุกด้าน */
+#gachaPanel .btn.pull.gp-pull::before {
+  left: 16%;
+  right: 24%;
+  top: 10%;
+  height: 28%;
+  background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.18) 100%);
+}
+/* วงอุ้งเท้า = ลูกแก้วมันวาว */
+#gachaPanel .gp-paw {
+  --paw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23FFFFFF'%3E%3Cellipse cx='20' cy='26' rx='8.5' ry='7'/%3E%3Cellipse cx='10.5' cy='16.5' rx='3.6' ry='4.4'/%3E%3Cellipse cx='16.5' cy='10.5' rx='3.6' ry='4.4'/%3E%3Cellipse cx='23.5' cy='10.5' rx='3.6' ry='4.4'/%3E%3Cellipse cx='29.5' cy='16.5' rx='3.6' ry='4.4'/%3E%3C/g%3E%3C/svg%3E");
+  border: calc(var(--h) * .03) solid rgba(255,255,255,.75);
+}
+#gachaPanel .gp-one .gp-paw {
+  background:
+    var(--paw) center 58% / 66% no-repeat,
+    radial-gradient(55% 32% at 50% 18%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle at 50% 30%, #6FC4FF 0%, #3C86EE 52%, #3D55C8 100%);
+  box-shadow: 0 2px 5px rgba(40,70,180,.4), inset 0 -3px 5px rgba(30,40,140,.35);
+}
+#gachaPanel .gp-five .gp-paw {
+  background:
+    var(--paw) center 58% / 66% no-repeat,
+    radial-gradient(55% 32% at 50% 18%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle at 50% 30%, #FFD36E 0%, #F6A532 52%, #E57F45 100%);
+  box-shadow: 0 2px 5px rgba(190,90,40,.4), inset 0 -3px 5px rgba(170,60,30,.35);
+}
+/* ตัวหนังสือ: ขาว ขอบเรียบสีเข้มของปุ่ม */
+#gachaPanel .btn.pull.gp-pull b,
+#gachaPanel .btn.pull.gp-pull small {
+  color: #FFFFFF;
+  paint-order: stroke fill;
+}
+#gachaPanel .btn.pull.gp-one b { -webkit-text-stroke: .16em #3557C2; text-shadow: 0 1px 2px rgba(30,50,150,.3); }
+#gachaPanel .btn.pull.gp-one small { -webkit-text-stroke: .15em #3150BE; text-shadow: 0 2px 3px rgba(30,50,150,.35); }
+#gachaPanel .btn.pull.gp-five b { -webkit-text-stroke: .16em #C06A12; text-shadow: 0 1px 2px rgba(170,70,20,.3); }
+#gachaPanel .btn.pull.gp-five small { -webkit-text-stroke: .15em #BC6514; text-shadow: 0 2px 3px rgba(170,70,20,.35); }
+
+/* ══ หน้ารับรางวัลตู้กาช่า: โทเคนไม่มีกรอบการ์ด (ผู้ใช้ 8 ธ.ค. 2026 · main.js showOutfitResults) ══
+   ภาพโทเคนซ้อนเอียง 1/2/3 ชิ้น (ชุดเดียวกับหน้า "ของที่มีในตู้นี้") + ตัวคูณขาวขอบพลัม · ก้อน 8 ขึ้นไป = แสงชมพู-ฟ้าพาสเทลฟุ้งข้างหลัง (ไม่ใช้เหลือง)
+   เขียนผ่าน #stage .panel.panel ให้ชนะแผ่นแก้วม่วงกลางของ .got-card (กฎรวมการ์ดทั้งเกม) */
+#stage .panel.panel .got-card.tok {
+  justify-content: center;
+  gap: clamp(2px, .6dvh, 6px);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#stage .panel.panel .got-card.tok .got-tok-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgba(255,255,255,.7) 0%, rgba(255,240,250,.3) 55%, rgba(255,240,250,0) 100%);
+}
+#stage .panel.panel .got-card.tok.big .got-tok-art {
+  background:
+    radial-gradient(closest-side, rgba(255,255,255,.95) 0%, rgba(255,205,240,.6) 38%, rgba(200,215,255,.4) 62%, rgba(200,215,255,0) 100%);
+}
+#stage .panel.panel .got-card.tok b {
+  font: 800 clamp(18px, 4.4dvh, 34px)/1.3 "Mali", sans-serif;
+  color: #FFFFFF;
+  -webkit-text-stroke: .16em #A23A86;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 5px rgba(120,30,90,.35);
+}

@@ -10,39 +10,42 @@
 //
 // ไอคอน: วุ้นชุดเดียวกับปุ่มหน้าแรก (lobby-icons.js) · ปุ่มกลมแถบบน (จดหมาย ข่าว เพื่อน ตั้งค่า กระเป๋า) ยืม SVG ตัวจริงบนปุ่มมาเป็นภาพ
 // จุดแดง: ปุ่มไหนบนหน้าแรกมีจุดแดง ปุ่มในหน้านี้ก็มีด้วย (ตัวเลขเดียวกัน) + ปุ่มสามขีดมีจุดเมื่อมีอย่างน้อยหนึ่งจุด
-// หน้าตาปุ่ม = ร่างแรก ผู้ใช้จะออกแบบใหม่ทีหลัง ("ตรงปุ่มสามารถออกแบบตามความเหมาะสมของเธอก่อนได้")
+// หน้าตา รอบ 2 (ผู้ใช้ 7 ธ.ค. 2026 ส่งภาพแบบ): แผ่นม่วงหม่น · กล่องพาสเทลต่อกลุ่ม สองคอลัมน์เยื้อง · ไอคอนไม่มีกรอบ — กฎ CSS "หน้ารวมเมนู" ใน src/style.css
 // ─────────────────────────────────────────────────────────────
 import { lobbyIconImage } from './render/lobby-icons.js';
 
 /**
- * กลุ่มปุ่ม (บนลงล่าง ซ้ายไปขวา) — ลำดับนี้ทำให้จอกว้างพอดีสองแถว: เล่น+ร้าน+รางวัล (10 ปุ่ม) · ไปเที่ยว+อื่น ๆ (9 ปุ่ม)
+ * กลุ่มปุ่ม — รอบ 2 (ผู้ใช้ 7 ธ.ค. 2026 ส่งภาพแบบ): กล่องพาสเทลสองคอลัมน์ คอลัมน์ขวาเยื้องลง
+ * col = คอลัมน์ (0 ซ้าย: เล่น · ร้านและคลัง · ไปเที่ยว / 1 ขวา: รางวัล · อื่น ๆ) · ในคอลัมน์เรียงตามลำดับในตารางนี้
+ * tone = สีกล่อง + หัวกลุ่ม (กฎ #menuPanel .tone-* ท้าย src/style.css) · กล่องหนึ่งใส่ได้ไม่เกิน 5 ปุ่ม (แถวเดียว)
  * id = ปุ่มตัวจริงที่จะกด · icon = ไอคอนวุ้น (lobby-icons.js) · hud = ยืม SVG จากปุ่มตัวจริง · avatar = ผ้าใบรูปโปรไฟล์
  * dot = จุดแดงของปุ่มตัวจริง · via = ปุ่มที่ต้องกดก่อน (เปิดหน้าที่ปุ่มนี้อยู่)
  */
 export const MENU = [
-  { title: 'เล่น', tone: 'mint', items: [
+  { title: 'เล่น', tone: 'blue', col: 0, items: [
     { id: 'startBtn', label: 'เล่นเลย', icon: 'paw' },
     { id: 'modeRank', label: 'อันดับ', icon: 'trophy', via: 'startBtn' },
   ] },
-  { title: 'ร้านและคลัง', tone: 'gold', items: [
+  { title: 'ร้านและคลัง', tone: 'gold', col: 0, items: [
     { id: 'btnShop', label: 'ร้านเหมียว', icon: 'shop' },
     { id: 'btnGacha', label: 'ตู้กาช่า', icon: 'gacha' },
     { id: 'btnStash', label: 'คลังน้อง', icon: 'stash', dot: 'stashDot' },
     { id: 'btnBag', label: 'คลังของ', hud: true },
     { id: 'btnTalent', label: 'แพคเกจพุงอิ่ม', icon: 'talent', dot: 'cardDot' },
   ] },
-  { title: 'รางวัล', tone: 'pink', items: [
+  { title: 'รางวัล', tone: 'pink', col: 1, items: [
     { id: 'evBanner', label: 'กิจกรรม', icon: 'event', dot: 'evBannerDot' },
     { id: 'btnDaily', label: 'เช็คอินรายวัน', icon: 'calendar', dot: 'dailyDot' },
     { id: 'btnLvGift', label: 'รางวัลเลเวล', icon: 'quest', dot: 'lvDot' },
   ] },
-  { title: 'ไปเที่ยว', tone: 'purple', items: [
+  { title: 'ไปเที่ยว', tone: 'purple', col: 0, items: [
     { id: 'btnMap', label: 'แผนที่', icon: 'map' },
+    { id: 'btnWarp', label: 'ไปที่อื่นกัน', icon: 'warp', dot: 'warpDot' },   // ดาวสายรุ้ง → หน้าวาร์ป (ผู้ใช้ 7 ธ.ค. 2026) · สองปุ่มข้างล่างซ่อนจากหน้าแรกแล้ว แต่ยังเป็นทางลัดที่นี่
     { id: 'btnHomeBox', label: 'ห้องเลี้ยงลูกแมว', icon: 'khouse', dot: 'catRoomDot' },
     { id: 'btnMyHome', label: 'บ้านของฉัน', icon: 'myhome' },
     { id: 'btnCatStore', label: 'ปราสาทออนไลน์', icon: 'castle' },
   ] },
-  { title: 'อื่น ๆ', tone: 'blue', items: [
+  { title: 'อื่น ๆ', tone: 'mint', col: 1, items: [
     { id: 'btnMail', label: 'จดหมาย', hud: true, dot: 'mailDot' },
     { id: 'btnNews', label: 'ข่าวสาร', hud: true, dot: 'newsDot' },
     { id: 'btnFriends', label: 'เพื่อนแมว', hud: true, dot: 'friendsDot' },
@@ -74,6 +77,13 @@ export function initHomeMenu({ sound = () => {} } = {}) {
   const tiles = [];   // { item, el, img, dot }
 
   // สร้างปุ่มครั้งเดียว — ไอคอนแถบบน/รูปโปรไฟล์เติมตอนเปิด (ตอนนั้นปุ่มตัวจริงวาดเสร็จแล้ว)
+  // สองคอลัมน์ (col ใน MENU) · จอแคบ CSS เรียงคอลัมน์ต่อกันเป็นแถวเดียว
+  const cols = [0, 1].map(() => {
+    const c = document.createElement('div');
+    c.className = 'menu-col';
+    groups.appendChild(c);
+    return c;
+  });
   let n = 0;
   for (const g of MENU) {
     const sec = document.createElement('section');
@@ -113,7 +123,7 @@ export function initHomeMenu({ sound = () => {} } = {}) {
       tiles.push({ item, el, img, dot });
     }
     sec.append(h, grid);
-    groups.appendChild(sec);
+    cols[g.col ? 1 : 0].appendChild(sec);
   }
 
   /** จุดแดงตามปุ่มตัวจริง + ปุ่มสามขีด */
