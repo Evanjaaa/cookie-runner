@@ -528,10 +528,14 @@
         <!-- หางแมวอยู่นอกปุ่ม (ชั้นหลังการ์ด) — การ์ดบังโคนหาง หางเลยดูงอกออกมาจากข้างหลังจริง ๆ (ผู้ใช้ 3 พ.ย.) -->
         <i class="pf-tail" aria-hidden="true"></i>
         <button type="button" class="profile jelly" id="profileCard" aria-label="ดูโปรไฟล์">
+          <!-- ลายแถบชื่อตามธีมพื้นหลังโปรไฟล์ (style.css #profileCard[data-theme] · main.js paintAvatar) -->
+          <i class="pf-theme" aria-hidden="true"></i>
           <!-- การ์ดโปรไฟล์แบบใหม่ (ผู้ใช้ 3 พ.ย.): รูปหน้าวงขาวมีหูแมว (style.css .pf-face::before)
                เลขเลเวลย้ายออกจากรูปมาเป็นป้ายทองหน้าชื่อ — ไม่บังหน้าน้องแล้ว · ตัวเลข EXP อยู่ในหลอด -->
           <span class="pf-face">
             <canvas id="pfAvatar" width="96" height="96"></canvas>
+            <!-- กรอบโปรไฟล์ที่ใส่อยู่ (render/frame-art.js · main.js paintFrame) — ว่าง = ไม่ใส่กรอบ -->
+            <span class="pf-frame" id="pfFrame" aria-hidden="true"></span>
           </span>
           <span class="pf-info">
             <span class="pf-namerow">
@@ -2057,10 +2061,15 @@
               <div class="tok-frame">
                 <div class="tok-gild">
                   <div class="tok-in">
+                    <!-- สองแท็บ (ผู้ใช้ 9 ธ.ค. 2026): สกิน S ของแต่ละตู้ · ของรางวัลอื่นจากโทเคนที่เหลือ (สีชุด · ของแต่งบ้าน · กรอบโปรไฟล์ · ตั๋วตู้อื่น — main.js buildTokRewards) -->
+                    <div class="tok-tabs" role="tablist" aria-label="แลกโทเคน">
+                      <button type="button" class="tok-tab on" role="tab" aria-selected="true" data-tab="skin">สกินระดับ S</button>
+                      <button type="button" class="tok-tab" role="tab" aria-selected="false" data-tab="more">ของรางวัลอื่น</button>
+                    </div>
                     <div class="tok-list" id="tokList"></div>
-                    <div class="tok-more">
-                      <svg class="tok-gift" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="tkGiftB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9CCB"/><stop offset="1" stop-color="#EE5FA5"/></linearGradient><linearGradient id="tkGiftR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="1" stop-color="#F2B443"/></linearGradient></defs><path d="M20 12C15 4 8 5 9 10c1 3 6 3 11 2Zm0 0c5-8 12-7 11-2-1 3-6 3-11 2Z" fill="url(#tkGiftR)"/><rect x="8" y="19" width="24" height="17" rx="3" fill="url(#tkGiftB)"/><rect x="6" y="12" width="28" height="8" rx="3" fill="#FFB3D6"/><rect x="18" y="12" width="4" height="24" fill="url(#tkGiftR)"/><path d="M9.5 14.5h7" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/></svg>
-                      <span>ของรางวัลอื่น ๆ จะตามมาเร็ว ๆ นี้</span>
+                    <div class="tok-rwpage hidden" id="tokRwPage">
+                      <div class="tok-mchips" id="tokMChips" role="group" aria-label="เลือกโทเคนของตู้"></div>
+                      <div class="tok-rw" id="tokRw"></div>
                     </div>
                   </div>
                 </div>
@@ -2071,6 +2080,23 @@
                 <b>แลกโทเคน</b>
               </div>
               <button type="button" class="xbtn tok-x" id="tokClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <!-- กล่องยืนยันการแลก / ได้รับแล้ว (ผู้ใช้ 9 ธ.ค. 2026: "สวยขึ้น อ่านเข้าใจง่าย" · main.js tokConfirm)
+                 ภาพของใหญ่ + ชื่อ · ราคาเป็นภาพโทเคน ×N · แถวโทเคน "ตอนนี้ → หลังแลก" · ปุ่มม่วง ยกเลิก / ทอง แลกเลย · ได้แล้ว = ปุ่มตกลงปุ่มเดียว -->
+            <div class="tok-cf hidden" id="tokCf" role="dialog" aria-modal="true" aria-labelledby="tokCfTitle">
+              <div class="tok-cf-card">
+                <b class="tok-cf-title" id="tokCfTitle">แลกของรางวัล</b>
+                <div class="tok-cf-art" id="tokCfArt" aria-hidden="true"></div>
+                <b class="tok-cf-name" id="tokCfName"></b>
+                <div class="tok-cf-deal" id="tokCfDeal">
+                  <span class="tok-cf-pay"><span class="tok-cf-tok" aria-hidden="true"></span><b id="tokCfCost">0</b></span>
+                  <span class="tok-cf-bal"><small>โทเคนของคุณ</small><span id="tokCfHave">0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="tokCfLeft">0</b></span>
+                </div>
+                <div class="tok-cf-btns">
+                  <button type="button" class="btn ghost" id="tokCfNo">ยกเลิก</button>
+                  <button type="button" class="btn buy" id="tokCfYes">แลกเลย</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2856,10 +2882,25 @@
 
           <!-- บนคอมเห็นครบทั้งสองแถวในจอเดียว
                บนมือถือ (จอเตี้ย) แบ่งเป็นสองหน้า เลื่อนลงดูกรอบล่าง -->
+          <!-- ตกแต่งโปรไฟล์: แท็บกรอบรูป + แท็บพื้นหลัง (ผู้ใช้ 9 ธ.ค. 2026 · main.js openFramePicker) — ไม่ใส่กรอบ + กรอบธีมตู้กาช่า 4 แบบ · ยังไม่ได้ = ล็อก (แลกได้ที่ตู้กาช่า) -->
+          <div class="pf-frames hidden" id="pfFrames" role="dialog" aria-modal="true" aria-labelledby="pfFramesTitle">
+            <div class="pf-frames-card">
+              <button type="button" class="xbtn pf-frames-x" id="pfFramesClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <b class="pf-frames-title" id="pfFramesTitle">ตกแต่งโปรไฟล์</b>
+              <div class="pf-dec-tabs" role="tablist" aria-label="ตกแต่งโปรไฟล์">
+                <button type="button" class="pf-dec-tab on" role="tab" aria-selected="true" data-tab="frame">กรอบรูป</button>
+                <button type="button" class="pf-dec-tab" role="tab" aria-selected="false" data-tab="bg">พื้นหลัง</button>
+              </div>
+              <div class="pf-frames-grid" id="pfFramesGrid"></div>
+              <small class="pf-frames-note" id="pfFramesNote">กรอบที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า</small>
+            </div>
+          </div>
           <div class="pf-body" id="pfBody">
             <section class="pf-page pf-top">
               <!-- ── การ์ดซ้าย: ตัวน้อง ── -->
               <div class="pf-card pf-cat">
+                <!-- พื้นหลังโปรไฟล์ธีมตู้กาช่า (render/card-bg-art.js · main.js paintBg) — ว่าง = พื้นม่วงเดิม -->
+                <span class="pf-catbg" id="pfCatBg" aria-hidden="true"></span>
                 <span class="pf-online" id="pfOnline">
                   <i aria-hidden="true"></i><b id="pfOnlineText">ใช้งานอยู่</b>
                 </span>
@@ -2882,6 +2923,10 @@
                 <div class="pf-stage">
                   <canvas id="pfShow" width="240" height="240"></canvas>
                 </div>
+                <!-- ตอนแก้ไข: ดินสอเปลี่ยนพื้นหลังการ์ด (เปิดกล่องตกแต่งโปรไฟล์ที่แท็บพื้นหลัง) -->
+                <button type="button" class="pf-pen pf-pen-bg" id="pfPenBg" aria-label="เปลี่ยนพื้นหลัง">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+                </button>
 
                 <span class="pf-chip" id="pfShowSub"></span>
 
@@ -2903,6 +2948,12 @@
                 </span>
 
                 <div class="pf-idrow">
+                  <!-- รูปหน้า + กรอบโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026) — ของเรา: แตะเพื่อเลือกกรอบ · ของคนอื่น: ดูอย่างเดียว -->
+                  <button type="button" class="pf-idface" id="pfIdFace" aria-label="ตกแต่งโปรไฟล์">
+                    <canvas id="pfIdAvatar" width="96" height="96"></canvas>
+                    <span class="pf-frame" id="pfIdFrame" aria-hidden="true"></span>
+                    <i class="pf-idface-pen" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></i>
+                  </button>
                   <div class="pf-idbar">
                     <b class="pf-id-name" id="pfShowName">แมวนิรนาม</b>
                     <b class="pf-id-lv" id="pfBigLv">Lv 1</b>

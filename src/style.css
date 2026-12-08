@@ -23736,22 +23736,6 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 #gachaPanel .tok-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #FFB8DC, #F06AAE); box-shadow: inset 0 1.5px 1px rgba(255,255,255,.5); }
 #gachaPanel .tok-item.owned .tok-bar i { background: linear-gradient(180deg, #FFE48A, #F2B33A); }
 #gachaPanel .tok-item.ready .tok-bar i { background: linear-gradient(90deg, #FF9ED2, #FFC98E, #FFE97A, #8FE8C4, #8CCBFF, #C4A8FF); }
-/* ที่ว่างของรางวัลอื่นในอนาคต: ชั้นวางเส้นประใส + ไอคอนกล่องของขวัญ */
-#gachaPanel .tok-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(6px, 1.4dvh, 12px);
-  width: min(100%, 660px);
-  padding: clamp(5px, 1.4dvh, 12px) clamp(12px, 3dvh, 26px);
-  border-radius: clamp(14px, 3dvh, 26px);
-  border: 2px dashed rgba(255,255,255,.88);
-  background: rgba(255,255,255,.3);
-  box-shadow: inset 0 2px 10px rgba(220,90,130,.18);
-  font: 800 clamp(11px, 2.7dvh, 21px)/1.6 "Mali", sans-serif;
-  color: #9A3A7E;
-}
-#gachaPanel .tok-gift { width: clamp(22px, 5.4dvh, 40px); height: auto; flex: none; filter: drop-shadow(0 2px 3px rgba(160,40,100,.3)); }
 @media (prefers-reduced-motion: reduce) {
   #gachaPanel .tk-st, #gachaPanel .gp-tok.full, #gachaPanel .tok-sheet, #gachaPanel .tok-item.ready .tok-oc,
   #gachaPanel .tok-oc::after, #gachaPanel .tok-oc .oc-art::after { animation: none; }
@@ -24145,3 +24129,589 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   paint-order: stroke fill;
   text-shadow: 0 3px 5px rgba(120,30,90,.35);
 }
+
+/* ══ หน้าแลกโทเคน: แท็บ "สกินระดับ S" / "ของรางวัลอื่น" (ผู้ใช้ 9 ธ.ค. 2026 · main.js setTokTab / buildTokRewards) ══
+   แท็บ = เม็ดวุ้นคู่กลางหัวกรอบ (เลือก = ชมพูเข้มตัวขาวขอบพลัม · ไม่เลือก = แก้วขาวตัวพลัม)
+   ของรางวัลอื่น: ชิปเลือกโทเคนของตู้ (ภาพ + จำนวน) แล้วการ์ด 6 ใบ (สีชุด · ของแต่งบ้าน · กรอบ · ตั๋วตู้อื่น ×3)
+   แลกได้ = ขอบรุ้งพาสเทลเรือง · ไม่พอ = จาง · ได้แล้ว = ป้ายทอง "✓ รับแล้ว" · ภาพชั่วคราวก่อนวาดของจริง
+   ภาพในการ์ดลอยทับกรอบที่กำหนดกว้าง-สูงแล้ว (ไม่ให้ SVG/ผ้าใบดันขนาด — บั๊ก Safari iPhone) */
+#gachaPanel .tok-list.hidden, #gachaPanel .tok-rwpage.hidden { display: none; }
+#gachaPanel .tok-tabs { display: flex; justify-content: center; gap: clamp(6px, 1.4dvh, 12px); margin-top: calc(clamp(4px, 1dvh, 10px) * -1); }
+#gachaPanel .tok-tab {
+  padding: 0 clamp(14px, 3dvh, 26px);
+  height: clamp(26px, 6dvh, 42px);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.9);
+  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,236,246,.75));
+  color: #A23A86;
+  font: 800 clamp(11px, 2.4dvh, 18px)/1.6 "Mali", sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 6px 10px -7px rgba(160,50,120,.5), inset 0 -4px 6px -4px rgba(230,120,180,.4);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#gachaPanel .tok-tab.on {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 50%),
+    linear-gradient(180deg, #FF9ACD 0%, #F263AE 100%);
+  color: #FFFFFF;
+  -webkit-text-stroke: .14em #A2307C;
+  paint-order: stroke fill;
+  box-shadow: 0 8px 14px -8px rgba(190,40,120,.65), inset 0 -5px 8px -5px rgba(160,30,100,.5), inset 0 2px 2px rgba(255,255,255,.6);
+  cursor: default;
+}
+#gachaPanel .tok-tab:active { filter: brightness(.93); }
+#gachaPanel .tok-rwpage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2.2dvh, 20px); }
+/* ชิปเลือกโทเคนของตู้ */
+#gachaPanel .tok-mchips { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(6px, 1.4dvh, 12px); }
+#gachaPanel .tok-mchip {
+  display: flex;
+  align-items: center;
+  gap: .3em;
+  height: clamp(28px, 6.4dvh, 46px);
+  padding: 0 clamp(10px, 2dvh, 16px) 0 clamp(4px, .8dvh, 8px);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.9);
+  background: rgba(255,255,255,.55);
+  color: #8B4FB8;
+  font: 800 clamp(12px, 2.6dvh, 19px)/1.3 "Mali", sans-serif;
+  box-shadow: 0 6px 10px -7px rgba(160,50,120,.45);
+  cursor: pointer;
+  opacity: .8;
+  -webkit-tap-highlight-color: transparent;
+}
+#gachaPanel .tok-mchip.on { opacity: 1; background: linear-gradient(180deg, #FFFFFF, #FFEAF5); box-shadow: 0 0 0 2px #F27DB8, 0 0 14px rgba(255,160,215,.75); }
+#gachaPanel .tok-mchip:active { filter: brightness(.93); }
+#gachaPanel .tok-mchip-art { position: relative; flex: none; height: calc(clamp(28px, 6.4dvh, 46px) * .82); width: calc(clamp(28px, 6.4dvh, 46px) * .82 * 320 / 264); }
+#gachaPanel .tok-mchip-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* การ์ดของรางวัล */
+#gachaPanel .tok-rw { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(6px, 1.6vw, 18px); width: 100%; justify-items: center; align-items: stretch; }
+#gachaPanel .rw-card {
+  position: relative;
+  width: 100%;
+  max-width: clamp(64px, 19dvh, 150px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2px, .6dvh, 6px);
+  padding: clamp(5px, 1.1dvh, 10px) clamp(4px, .8dvh, 8px) clamp(5px, 1.1dvh, 9px);
+  border-radius: clamp(12px, 2.4dvh, 20px);
+  border: 2px solid rgba(255,255,255,.95);
+  background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,236,246,.8));
+  box-shadow: 0 10px 16px -10px rgba(150,40,110,.55), inset 0 -6px 10px -6px rgba(230,130,190,.4);
+  font-family: "Mali", sans-serif;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#gachaPanel .rw-card:disabled { cursor: default; }
+#gachaPanel .rw-card.st-short { opacity: .62; filter: saturate(.7); }
+#gachaPanel .rw-card.st-ok {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,240,249,.9)) padding-box,
+    linear-gradient(135deg, #FFB8E0, #FFD9B0, #FFF1A8, #BFF3DD, #B4DEFF, #D9C6FF) border-box;
+  animation: rwGlow 1.8s ease-in-out infinite;
+}
+@keyframes rwGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(255,170,225,.8), 0 10px 16px -10px rgba(150,40,110,.55); }
+  50% { box-shadow: 0 0 20px rgba(170,205,255,.95), 0 10px 16px -10px rgba(150,40,110,.55); }
+}
+#gachaPanel .rw-card.st-ok:active { filter: brightness(.93); }
+#gachaPanel .rw-art { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: clamp(8px, 1.6dvh, 14px); overflow: hidden; }
+#gachaPanel .rw-art > * { position: absolute; }
+#gachaPanel .rw-ticket { background: radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,0)); overflow: visible; }
+#gachaPanel .rw-ticket svg { left: 0; top: 23%; width: 100%; height: 54%; }
+#gachaPanel .rw-color { background: linear-gradient(180deg, #F6EEFF, #E6D6FA); }
+#gachaPanel .rw-color canvas { left: 9.7%; top: 0; width: 80.6%; height: 100%; filter: hue-rotate(150deg) saturate(1.15); }
+#gachaPanel .rw-glyph { background: linear-gradient(160deg, var(--rw-a), var(--rw-b)); box-shadow: inset 0 3px 6px rgba(255,255,255,.45), inset 0 -6px 10px rgba(0,0,0,.08); }
+#gachaPanel .rw-glyph svg { left: 18%; top: 18%; width: 64%; height: 64%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
+#gachaPanel .rw-name {
+  font: 800 clamp(9px, 1.9dvh, 14px)/1.6 "Mali", sans-serif;
+  color: #8E2F78;
+  text-align: center;
+  text-wrap: balance;
+}
+#gachaPanel .rw-cost, #gachaPanel .rw-done {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .2em;
+  padding: 0 .6em 0 .2em;
+  border-radius: 999px;
+  font: 800 clamp(10px, 2.2dvh, 17px)/1.6 "Mali", sans-serif;
+}
+#gachaPanel .rw-cost { background: rgba(255,255,255,.85); color: #8B5CF6; box-shadow: inset 0 0 0 1px rgba(230,170,215,.7); }
+#gachaPanel .rw-cost i { font-style: normal; }
+#gachaPanel .rw-tok { position: relative; flex: none; height: 1.5em; width: calc(1.5em * 320 / 264); }
+#gachaPanel .rw-tok svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#gachaPanel .rw-done { padding: 0 .7em; background: linear-gradient(180deg, #FFFDF3, #FFE9AE); color: #B4720E; }
+#gachaPanel .rw-done svg { width: 1em; height: 1em; color: #E6A21E; }
+@media (prefers-reduced-motion: reduce) { #gachaPanel .rw-card.st-ok { animation: none; } }
+
+/* ══ กล่องยืนยันการแลก / ได้รับแล้ว ในหน้าแลกโทเคน (ผู้ใช้ 9 ธ.ค. 2026 · main.js tokConfirm) ══
+   การ์ดครีมชมพูขอบขาวหนา ลายหัวใจจาง · หัวเรื่องชมพูขอบขาว · ภาพของใหญ่มีแสงรุ้งพาสเทลฟุ้งข้างหลัง · ชื่อของ
+   ราคา = เม็ดม่วง [โทเคน] ×N · ใต้ราคา = "โทเคนของคุณ 19 → 9" · ปุ่มม่วง ยกเลิก / ทอง แลกเลย (ได้รับแล้ว = มิ้นต์ ตกลง ปุ่มเดียว) */
+#gachaPanel .tok-cf {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  background: rgba(70,20,90,.35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: svidIn .18s ease backwards;
+}
+#gachaPanel .tok-cf.hidden { display: none; }
+#gachaPanel .tok-cf-card {
+  position: relative;
+  width: min(88%, clamp(260px, 62dvh, 380px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1.2dvh, 10px);
+  padding: clamp(12px, 3dvh, 24px) clamp(16px, 3.4dvh, 28px) clamp(14px, 3.2dvh, 24px);
+  border-radius: clamp(22px, 4.6dvh, 34px);
+  border: 3px solid #FFFFFF;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 74'%3E%3Cpath d='M18 24c-5-4-8-6-8-10a4 4 0 0 1 8-2a4 4 0 0 1 8 2c0 4-3 6-8 10z' fill='%23fff' fill-opacity='.45'/%3E%3Cpath d='M55 47l1.6 5.4 5.4 1.6-5.4 1.6L55 61l-1.6-5.4L48 54l5.4-1.6z' fill='%23fff' fill-opacity='.55'/%3E%3C/svg%3E") 0 0 / clamp(56px, 13dvh, 90px),
+    radial-gradient(90% 55% at 50% 0%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, #FFF2F8 0%, #FFD9EC 55%, #EBD6FF 100%);
+  box-shadow: 0 18px 34px -14px rgba(90,20,110,.6), 0 0 0 1.5px rgba(240,150,200,.5), inset 0 -10px 18px -12px rgba(180,90,200,.45);
+  animation: tkPopIn .26s cubic-bezier(.2,.9,.3,1.12) backwards;
+}
+#gachaPanel .tok-cf-title {
+  font: 800 clamp(16px, 4dvh, 26px)/1.6 "Mali", sans-serif;
+  color: #F0559F;
+  -webkit-text-stroke: .16em #FFFFFF;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 6px rgba(200,60,140,.3);
+}
+#gachaPanel .tok-cf-art {
+  position: relative;
+  width: clamp(84px, 24dvh, 150px);
+  aspect-ratio: 1;
+}
+#gachaPanel .tok-cf-art::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  z-index: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #FFB8E0, #FFD9B0, #FFF1A8, #BFF3DD, #B4DEFF, #D9C6FF, #FFB8E0);
+  filter: blur(14px);
+  opacity: .75;
+  pointer-events: none;
+}
+#gachaPanel .tok-cf-art .rw-art { position: relative; z-index: 1; height: 100%; border-radius: clamp(14px, 2.8dvh, 22px); box-shadow: 0 0 0 3px #FFFFFF, 0 8px 16px -8px rgba(120,30,100,.5); }
+#gachaPanel .tok-cf-art .rw-ticket { box-shadow: none; }
+/* ของชิ้นเล็ก (ตั๋ว) แสงรุ้งเป็นวงรีแนวนอนแคบพอดีตัวตั๋ว ไม่ฟุ้งเต็มกรอบ (ผู้ใช้ 9 ธ.ค. 2026) — ตั๋วกินแถบกลาง 23–77% ของกรอบภาพ */
+/* กรอบภาพเตี้ยลงตามสัดส่วนตั๋ว (ไม่มีที่ว่างเหนือ-ใต้ตั๋ว) + แสงรุ้งวงรีแคบ จางลง พอดีตัวตั๋ว */
+#gachaPanel .tok-cf-art:has(.rw-ticket) { width: clamp(110px, 30dvh, 190px); aspect-ratio: 420 / 250; }
+#gachaPanel .tok-cf-art .rw-ticket svg { top: 4.5%; height: 91%; }
+#gachaPanel .tok-cf-art:has(.rw-ticket)::before { inset: 4% -6%; border-radius: 50%; filter: blur(10px) saturate(1.3); opacity: .72; }
+/* มือถือจอเล็ก: แสงดูจางกว่าบนคอม — เข้มขึ้นอีกนิด (ผู้ใช้ 9 ธ.ค. 2026) */
+@media (pointer: coarse) and (max-height: 520px) { #gachaPanel .tok-cf-art:has(.rw-ticket)::before { filter: blur(8px) saturate(1.45); opacity: .9; } }
+#gachaPanel .rw-skin { background: linear-gradient(180deg, #F6EEFF, #E6D6FA); }
+#gachaPanel .rw-skin canvas { left: 9.7%; top: 0; width: 80.6%; height: 100%; }
+#gachaPanel .tok-cf-name {
+  max-width: 100%;
+  text-align: center;
+  text-wrap: balance;
+  font: 800 clamp(14px, 3.2dvh, 22px)/1.6 "Mali", sans-serif;
+  color: #8E2F78;
+}
+#gachaPanel .tok-cf-deal { display: flex; flex-direction: column; align-items: center; gap: clamp(3px, .8dvh, 7px); }
+#gachaPanel .tok-cf-pay {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  padding: 0 .9em 0 .35em;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.95);
+  background: linear-gradient(180deg, #FFFFFF, #F4E8FF);
+  box-shadow: 0 6px 12px -8px rgba(120,60,170,.6), inset 0 -4px 6px -4px rgba(170,120,230,.4);
+  font: 800 clamp(16px, 3.8dvh, 26px)/1.6 "Mali", sans-serif;
+  color: #8B5CF6;
+}
+#gachaPanel .tok-cf-tok { position: relative; flex: none; height: 1.6em; width: calc(1.6em * 320 / 264); }
+#gachaPanel .tok-cf-tok svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#gachaPanel .tok-cf-bal {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  font: 700 clamp(11px, 2.4dvh, 16px)/1.6 "Mali", sans-serif;
+  color: #9A5A9A;
+}
+#gachaPanel .tok-cf-bal small { font: inherit; opacity: .85; }
+#gachaPanel .tok-cf-bal svg { width: 1.1em; height: 1.1em; color: #E07AB8; }
+#gachaPanel .tok-cf-bal b { color: #D23E8E; font-weight: 800; }
+#gachaPanel .tok-cf-btns { display: flex; gap: clamp(8px, 2dvh, 14px); width: 100%; margin-top: clamp(2px, .8dvh, 8px); }
+#gachaPanel .tok-cf-btns .btn:not(.play):not(.big):not(.pull) { flex: 1 1 0; min-width: 0; margin: 0; padding: clamp(6px, 1.4dvh, 11px) 0; font-size: clamp(13px, 2.8dvh, 19px); line-height: 1.6; }
+#gachaPanel .tok-cf.done .tok-cf-art { width: clamp(100px, 30dvh, 180px); }
+/* กรอบโปรไฟล์ในหน้าแลกของรางวัล (render/frame-art.js · ผู้ใช้ 9 ธ.ค. 2026): กรอบจริงครอบวงหน้าว่างสีพาสเทล บนพื้นจางสีตู้ */
+#gachaPanel .rw-frame { background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(255,255,255,.55) 55%, rgba(255,255,255,0) 72%), linear-gradient(160deg, color-mix(in srgb, var(--rw-a) 35%, #FFFFFF), color-mix(in srgb, var(--rw-b) 30%, #FFFFFF)); }
+#gachaPanel .rw-frame svg { left: 3%; top: 3%; width: 94%; height: 94%; }
+#gachaPanel .rw-frame-face { left: 50%; top: 50%; width: 60%; height: 60%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #FFFFFF 0%, #F6E8FF 55%, #E2CCF6 100%); }
+
+/* ══ กรอบโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026 · render/frame-art.js · main.js paintFrame / openFramePicker) ══
+   กรอบ = SVG 200×200 วางกลางรูปหน้า กว้าง 200/128 เท่าของรูปหน้า (วงแหวนพอดีขอบรูป ของประดับยื่นบน-ล่าง)
+   ใช้ที่: การ์ดโปรไฟล์หน้าแรก · รูปหน้าหน้าชื่อในหน้าโปรไฟล์ · ตัวอย่างในกล่องเลือกกรอบ */
+.pf-frame { position: absolute; left: 50%; top: 50%; width: 156.25%; height: 156.25%; translate: -50% -50%; pointer-events: none; z-index: 3; }
+.pf-frame:not(.on) { display: none; }
+.pf-frame svg { display: block; width: 100%; height: 100%; }
+/* หน้าโปรไฟล์: รูปหน้ากลมหน้าชื่อ (ของเราแตะเพื่อเปลี่ยนกรอบ — มีดินสอเล็กมุมขวาล่าง) */
+#pfPop .pf-idrow { align-items: center; }
+#pfPop .pf-idface {
+  position: relative;
+  flex: none;
+  width: clamp(40px, 9dvh, 64px);
+  height: clamp(40px, 9dvh, 64px);
+  margin: clamp(6px, 1.4dvh, 12px) clamp(10px, 2dvh, 18px) clamp(6px, 1.4dvh, 12px) clamp(4px, 1dvh, 10px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #FFF6EE;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 4px 8px rgba(80,30,110,.3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#pfPop .pf-idface:disabled { cursor: default; }
+#pfPop .pf-idface:not(:disabled):active { filter: brightness(.93); }
+#pfPop .pf-idface canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+#pfPop .pf-idface-pen {
+  position: absolute;
+  z-index: 4;
+  right: -10%;
+  bottom: -10%;
+  width: 42%;
+  height: 42%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #FF9ACD, #F263AE);
+  box-shadow: 0 2px 4px rgba(160,40,110,.4);
+}
+#pfPop .pf-idface-pen svg { width: 62%; height: 62%; fill: none; stroke: #FFFFFF; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#pfPop.other .pf-idface-pen, #pfPop .pf-idface:disabled .pf-idface-pen { display: none; }
+/* กล่องเลือกกรอบ */
+#pfPop .pf-frames { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(60,20,90,.4); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#pfPop .pf-frames.hidden { display: none; }
+#pfPop .pf-frames-card {
+  position: relative;
+  width: min(92%, 640px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2dvh, 16px);
+  padding: clamp(14px, 3.4dvh, 26px) clamp(14px, 3vw, 28px);
+  border-radius: clamp(22px, 4.6dvh, 32px);
+  border: 3px solid #FFFFFF;
+  background:
+    radial-gradient(90% 55% at 50% 0%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, #FFF2F8 0%, #FFDDEE 55%, #EBD6FF 100%);
+  box-shadow: 0 18px 34px -14px rgba(90,20,110,.6);
+  animation: tkPopIn .24s cubic-bezier(.2,.9,.3,1.12) backwards;
+}
+#pfPop .pf-frames-x { position: absolute; top: -12px; right: -12px; }
+#pfPop .pf-frames-title { font: 800 clamp(16px, 4dvh, 26px)/1.6 "Mali", sans-serif; color: #F0559F; -webkit-text-stroke: .16em #FFFFFF; paint-order: stroke fill; }
+#pfPop .pf-frames-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.6vw, 16px); width: 100%; }
+#pfPop .pf-fr-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1dvh, 8px);
+  padding: clamp(8px, 2dvh, 16px) 4px clamp(6px, 1.4dvh, 10px);
+  border-radius: clamp(14px, 2.6dvh, 20px);
+  border: 2px solid rgba(255,255,255,.95);
+  background: rgba(255,255,255,.6);
+  box-shadow: 0 8px 14px -10px rgba(150,40,110,.5);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#pfPop .pf-fr-opt.on { background: linear-gradient(180deg, #FFFFFF, #E9FFF8); box-shadow: 0 0 0 3px #5FD6B4, 0 0 14px rgba(95,214,180,.55); }
+#pfPop .pf-fr-opt:not(:disabled):active { filter: brightness(.93); }
+#pfPop .pf-fr-opt.locked { cursor: default; opacity: .62; filter: saturate(.6); }
+#pfPop .pf-fr-prev { position: relative; display: block; width: 52%; aspect-ratio: 1; margin: 18% 0 14%; border-radius: 50%; background: #FFF6EE; }
+#pfPop .pf-fr-prev canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+#pfPop .pf-fr-lock { position: absolute; z-index: 4; left: 50%; top: 50%; translate: -50% -50%; width: 46%; height: 46%; display: grid; place-items: center; border-radius: 50%; background: rgba(90,50,130,.75); color: #FFFFFF; }
+#pfPop .pf-fr-lock svg { width: 60%; height: 60%; }
+#pfPop .pf-fr-opt b { font: 800 clamp(10px, 2.2dvh, 15px)/1.6 "Mali", sans-serif; color: #8E2F78; text-align: center; }
+#pfPop .pf-frames-note { font: 700 clamp(10px, 2.1dvh, 14px)/1.6 "Mali", sans-serif; color: #9A5A9A; text-align: center; }
+
+/* ══ พื้นหลังโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026 · แทนของแต่งบ้าน · render/card-bg-art.js · main.js paintBg) ══
+   ภาพ SVG ฉากธีมตู้ ปูเต็มการ์ดซ้ายของหน้าโปรไฟล์ (การ์ดที่น้องยืน) ใต้ทุกอย่างในการ์ด · ว่าง = พื้นม่วงเดิม */
+.pf-catbg { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.pf-catbg:not(.on) { display: none; }
+.pf-catbg svg { display: block; width: 100%; height: 100%; }
+/* ฉากสว่าง (ขนมหวาน หิมะ) — ป้ายออนไลน์ตัวครีมต้องมีเม็ดรองให้อ่านออก */
+.pf-cat.has-bg .pf-online { padding: .12em .8em .12em .35em; border-radius: 999px; background: rgba(46,20,70,.5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.pf-cat.has-bg .pf-stage { background: none; }
+/* ดินสอเปลี่ยนพื้นหลัง (โผล่ตอนแก้ไข เหมือนดินสออื่น) มุมซ้ายล่างของการ์ดน้อง */
+.pf-pen-bg { position: absolute; z-index: 3; left: clamp(4px, .8vw, 10px); bottom: clamp(4px, 1dvh, 10px); }
+/* กล่องตกแต่งโปรไฟล์: แท็บกรอบรูป / พื้นหลัง */
+#pfPop .pf-dec-tabs { display: flex; justify-content: center; gap: clamp(6px, 1.4dvh, 12px); margin-top: calc(clamp(4px, 1dvh, 10px) * -1); }
+#pfPop .pf-dec-tab {
+  padding: 0 clamp(14px, 3dvh, 26px);
+  height: clamp(26px, 6dvh, 40px);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.9);
+  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,236,246,.75));
+  color: #A23A86;
+  font: 800 clamp(11px, 2.4dvh, 17px)/1.6 "Mali", sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 6px 10px -7px rgba(160,50,120,.5), inset 0 -4px 6px -4px rgba(230,120,180,.4);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#pfPop .pf-dec-tab.on {
+  background: linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 50%), linear-gradient(180deg, #FF9ACD 0%, #F263AE 100%);
+  color: #FFFFFF;
+  -webkit-text-stroke: .14em #A2307C;
+  paint-order: stroke fill;
+  box-shadow: 0 8px 14px -8px rgba(190,40,120,.65), inset 0 -5px 8px -5px rgba(160,30,100,.5), inset 0 2px 2px rgba(255,255,255,.6);
+}
+#pfPop .pf-dec-tab:active { filter: brightness(.93); }
+#pfPop .pf-bg-prev { position: relative; display: block; width: 92%; aspect-ratio: 4 / 3; margin: 8% 0 4%; border-radius: clamp(8px, 1.6dvh, 12px); overflow: hidden; background: linear-gradient(165deg, #8E52C9 0%, #7440AF 100%); box-shadow: 0 0 0 2px #FFFFFF; }
+#pfPop .pf-bg-prev .pf-fr-lock { width: 40%; height: auto; aspect-ratio: 1; }
+/* การ์ดของรางวัลในหน้าแลกโทเคน: ฉากเต็มช่อง (ช่องสี่เหลี่ยมจัตุรัส เห็นกลางฉาก) */
+#gachaPanel .rw-bg svg { left: 0; top: 0; width: 100%; height: 100%; }
+
+/* ══ แถบชื่อหน้าแรกตามธีมพื้นหลังโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026 · ได้พร้อมพื้นหลังโปรไฟล์ — ไม่ใช่ของรางวัลแยก) ══
+   main.js paintAvatar ใส่ data-theme = id ตู้ของพื้นหลังที่ใส่อยู่ (myBg) · ไม่มี = แถบฟ้าเดิม
+   ลายเรียบจาง ๆ (ชื่อ/เลเวล/หลอด EXP อ่านง่ายก่อน) · ของประดับขอบบนเล็ก ๆ · ประกายวิ้งดวงเดียว ไม่มีของร่วง
+   ชั้นลาย .pf-theme อยู่ใต้รูปหน้า/ชื่อ (z 0) — เงาวาวบน (::before) ยังทับอยู่เหมือนเดิม */
+:is(#profileCard, .pfp-mini) .pf-theme { display: none; }
+:is(#profileCard, .pfp-mini)[data-theme] .pf-theme { display: block; position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; background-repeat: repeat-x, repeat; }
+/* ประกายวิ้งดวงเดียวมุมขวา (ดาวสี่แฉก) */
+:is(#profileCard, .pfp-mini)[data-theme] .pf-theme::after {
+  content: '';
+  position: absolute;
+  right: 7%;
+  top: 22%;
+  width: calc(var(--pf) * .2);
+  aspect-ratio: 1;
+  background: #FFFFFF;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 3px rgba(255,255,255,.9));
+  animation: pfThTw 3.2s ease-in-out infinite;
+}
+@keyframes pfThTw { 0%, 55%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 70% { transform: scale(1) rotate(30deg); opacity: 1; } 85% { transform: scale(.4) rotate(45deg); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { :is(#profileCard, .pfp-mini)[data-theme] .pf-theme::after { animation: none; transform: scale(.8); } }
+
+/* ขนมหวาน: ชมพูพาสเทล · ครีมย้อยขอบบน · เม็ดสายรุ้งจาง */
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] {
+  background:
+    radial-gradient(60% 85% at 50% 120%, rgba(255,228,242,.8) 0%, rgba(255,228,242,0) 72%) padding-box,
+    linear-gradient(180deg, #FFC2E0 0%, #FFA6D0 55%, #F58ABF 100%) padding-box,
+    linear-gradient(180deg, #FFFFFF 0%, #FFE0F0 100%) border-box;
+  box-shadow: 0 12px 20px -7px rgba(214,80,150,.55), 0 3px 7px rgba(120,20,70,.18), inset 0 -10px 14px -5px rgba(255,228,242,.7), inset 0 0 10px rgba(220,90,160,.3), inset 0 2px 1px rgba(255,255,255,.7);
+}
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-theme {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 0H40V4C36 4 36 13 32 13S28 4 24 4H19C16 4 16 9 13 9S10 4 7 4H0Z' fill='%23FFFBF6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='36' viewBox='0 0 56 36'%3E%3Cg stroke-width='2.2' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M8 22l4-2' stroke='%23FFFFFF'/%3E%3Cpath d='M30 30l3 2' stroke='%2366D2FF'/%3E%3Cpath d='M44 18l4-1' stroke='%23FFE266'/%3E%3Cpath d='M20 34l2-3' stroke='%23B48CFF'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: calc(var(--pf) * .62) calc(var(--pf) * .22), calc(var(--pf) * .86) calc(var(--pf) * .56);
+}
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-name { text-shadow: 0 1.5px 0 #C23C80, 1.2px 0 0 #C23C80, -1.2px 0 0 #C23C80, 0 -1.2px 0 #C23C80, .9px .9px 0 #C23C80, -.9px .9px 0 #C23C80, .9px -.9px 0 #C23C80, -.9px -.9px 0 #C23C80, 0 2px 5px rgba(150,30,90,.35); }
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-bar { background: rgba(160,30,100,.38); box-shadow: inset 0 1.5px 3px rgba(110,10,60,.45), 0 0 0 1.5px rgba(255,255,255,.7); }
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-xp { text-shadow: 0 1px 0 rgba(150,20,90,.85), 1px 0 0 rgba(150,20,90,.6), -1px 0 0 rgba(150,20,90,.6), 0 -1px 0 rgba(150,20,90,.6); }
+
+/* องค์หญิงหิมะ: ฟ้าน้ำแข็ง → ลาเวนเดอร์ · หิมะเกาะขอบบน · เกล็ดหิมะจาง */
+:is(#profileCard, .pfp-mini)[data-theme="princess"] {
+  background:
+    radial-gradient(60% 85% at 50% 120%, rgba(232,246,255,.85) 0%, rgba(232,246,255,0) 72%) padding-box,
+    linear-gradient(180deg, #C4ECFF 0%, #ACC4FA 45%, #C2A4F0 100%) padding-box,
+    linear-gradient(180deg, #FFFFFF 0%, #DCEBFF 100%) border-box;
+  box-shadow: 0 12px 20px -7px rgba(90,110,220,.55), 0 3px 7px rgba(20,30,90,.18), inset 0 -10px 14px -5px rgba(232,246,255,.7), inset 0 0 10px rgba(90,120,220,.3), inset 0 2px 1px rgba(255,255,255,.7);
+}
+:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-theme {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='14' viewBox='0 0 60 14'%3E%3Cpath d='M0 0H60V7Q52 11 44 8Q36 5 28 9Q18 13 10 8Q5 6 0 8Z' fill='%23CFE0FF'/%3E%3Cpath d='M0 0H60V5Q52 9 44 6Q36 3 28 7Q18 11 10 6Q5 4 0 6Z' fill='%23FFFFFF'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='36' viewBox='0 0 50 36'%3E%3Cg fill='%23FFFFFF' opacity='.6'%3E%3Ccircle cx='9' cy='24' r='1.4'/%3E%3Ccircle cx='31' cy='31' r='1'/%3E%3Ccircle cx='42' cy='19' r='1.6'/%3E%3C/g%3E%3Cpath d='M22 16v6M19 19h6M20 17l4 4M24 17l-4 4' stroke='%23FFFFFF' stroke-width='.9' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E");
+  background-size: calc(var(--pf) * .9) calc(var(--pf) * .21), calc(var(--pf) * .78) calc(var(--pf) * .56);
+}
+:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-name { text-shadow: 0 1.5px 0 #4660C2, 1.2px 0 0 #4660C2, -1.2px 0 0 #4660C2, 0 -1.2px 0 #4660C2, .9px .9px 0 #4660C2, -.9px .9px 0 #4660C2, .9px -.9px 0 #4660C2, -.9px -.9px 0 #4660C2, 0 2px 5px rgba(40,60,160,.35); }
+:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-bar { background: rgba(50,70,160,.4); box-shadow: inset 0 1.5px 3px rgba(20,30,100,.45), 0 0 0 1.5px rgba(255,255,255,.7); }
+:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-bar i { background: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 50%), linear-gradient(90deg, #7FD4FF 0%, #B7E8FF 55%, #E2D2FF 100%); box-shadow: inset 0 -2px 3px rgba(60,120,210,.35); }
+:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-xp { text-shadow: 0 1px 0 rgba(40,60,160,.85), 1px 0 0 rgba(40,60,160,.6), -1px 0 0 rgba(40,60,160,.6), 0 -1px 0 rgba(40,60,160,.6); }
+
+/* ลูกคุณหนู: น้ำเงินกำมะหยี่ · ขอบทอง · ลายดอกทองจาง · หลอดทอง */
+:is(#profileCard, .pfp-mini)[data-theme="noble"] {
+  background:
+    radial-gradient(60% 85% at 50% 120%, rgba(120,150,255,.5) 0%, rgba(120,150,255,0) 72%) padding-box,
+    linear-gradient(180deg, #4A68D4 0%, #2E45A8 55%, #1E2B76 100%) padding-box,
+    linear-gradient(135deg, #FFF2C4 0%, #F5C94F 40%, #D49A2A 70%, #F9DA7A 100%) border-box;
+  box-shadow: 0 12px 20px -7px rgba(30,40,130,.6), 0 3px 7px rgba(10,14,60,.25), inset 0 -10px 14px -5px rgba(120,150,255,.4), inset 0 2px 1px rgba(255,255,255,.4);
+}
+:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-theme {
+  background-image:
+    linear-gradient(180deg, rgba(255,226,140,.55) 0, rgba(255,226,140,.55) 1.5px, rgba(255,226,140,0) 1.5px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg fill='%23F7CF5E' opacity='.22' transform='translate(5 5)'%3E%3Cpath d='M10 3C12 7 12 10 10 13C8 10 8 7 10 3Z M10 13C7 10 4 10 3 13C5 13 7 14 10 15Z M10 13C13 10 16 10 17 13C15 13 13 14 10 15Z M8 15H12V16.6H8Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, calc(var(--pf) * .46) calc(var(--pf) * .46);
+  background-position: 0 calc(var(--pf) * .12), 0 0;
+  background-repeat: no-repeat, repeat;
+}
+:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-name { text-shadow: 0 1.5px 0 #141C52, 1.2px 0 0 #141C52, -1.2px 0 0 #141C52, 0 -1.2px 0 #141C52, .9px .9px 0 #141C52, -.9px .9px 0 #141C52, .9px -.9px 0 #141C52, -.9px -.9px 0 #141C52, 0 2px 5px rgba(5,10,50,.4); }
+:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-bar { background: rgba(10,14,60,.55); box-shadow: inset 0 1.5px 3px rgba(0,0,30,.5), 0 0 0 1.5px rgba(247,207,94,.8); }
+:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-bar i { background: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 50%), linear-gradient(90deg, #E7A93A 0%, #F7CF5E 55%, #FFE9A6 100%); box-shadow: inset 0 -2px 3px rgba(160,100,20,.4); }
+:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-xp { text-shadow: 0 1px 0 rgba(20,28,82,.9), 1px 0 0 rgba(20,28,82,.7), -1px 0 0 rgba(20,28,82,.7), 0 -1px 0 rgba(20,28,82,.7); }
+
+/* พี่ชาวี: ดำเงา · ขอบทอง · ลายดาวทองจาง · หลอดทอง */
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] {
+  background:
+    radial-gradient(60% 85% at 50% 120%, rgba(140,120,190,.35) 0%, rgba(140,120,190,0) 72%) padding-box,
+    linear-gradient(180deg, #4A4E5E 0%, #22242D 55%, #0E0E14 100%) padding-box,
+    linear-gradient(135deg, #FFF2C4 0%, #F5C94F 40%, #D49A2A 70%, #F9DA7A 100%) border-box;
+  box-shadow: 0 12px 20px -7px rgba(10,8,20,.6), 0 3px 7px rgba(0,0,0,.3), inset 0 -10px 14px -5px rgba(140,120,190,.3), inset 0 2px 1px rgba(255,255,255,.3);
+}
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-theme {
+  background-image:
+    linear-gradient(180deg, rgba(242,198,90,.6) 0, rgba(242,198,90,.6) 1.5px, rgba(242,198,90,0) 1.5px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='32' viewBox='0 0 36 32'%3E%3Cg fill='%23F2C65A' opacity='.3'%3E%3Cpath d='M9 4Q9.6 7.4 13 8Q9.6 8.6 9 12Q8.4 8.6 5 8Q8.4 7.4 9 4Z'/%3E%3Cpath d='M27 20Q27.6 23.4 31 24Q27.6 24.6 27 28Q26.4 24.6 23 24Q26.4 23.4 27 20Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, calc(var(--pf) * .5) calc(var(--pf) * .44);
+  background-position: 0 calc(var(--pf) * .12), 0 0;
+  background-repeat: no-repeat, repeat;
+}
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-name { text-shadow: 0 1.5px 0 #000000, 1.2px 0 0 #000000, -1.2px 0 0 #000000, 0 -1.2px 0 #000000, .9px .9px 0 #000000, -.9px .9px 0 #000000, .9px -.9px 0 #000000, -.9px -.9px 0 #000000, 0 2px 5px rgba(0,0,0,.4); }
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-bar { background: rgba(0,0,0,.55); box-shadow: inset 0 1.5px 3px rgba(0,0,0,.6), 0 0 0 1.5px rgba(242,198,90,.8); }
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-bar i { background: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 50%), linear-gradient(90deg, #E7A93A 0%, #F7CF5E 55%, #FFE9A6 100%); box-shadow: inset 0 -2px 3px rgba(160,100,20,.4); }
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-xp { text-shadow: 0 1px 0 rgba(0,0,0,.9), 1px 0 0 rgba(0,0,0,.7), -1px 0 0 rgba(0,0,0,.7), 0 -1px 0 rgba(0,0,0,.7); }
+
+/* ตัวอย่างแถบชื่อจิ๋วในกล่องตกแต่งโปรไฟล์ แท็บพื้นหลัง (ผู้ใช้ 9 ธ.ค. 2026: "โชว์ตัวอย่างทั้ง 2 อย่าง") — ใช้สีธีมชุดเดียวกับแถบจริงข้างบน */
+.pfp-mini { --pf: 30px; position: relative; display: flex; align-items: center; gap: 4px; width: 96%; box-sizing: border-box; padding: 3px 7px 3px 3px; border: 2px solid transparent; border-radius: 999px; line-height: 1; }
+.pfp-mini:not([data-theme]) {
+  background: linear-gradient(180deg, #A0C6FF 0%, #7EA2F2 48%, #647EE2 100%) padding-box, linear-gradient(180deg, #FFFFFF 0%, #D6E6FF 100%) border-box;
+  box-shadow: 0 6px 10px -6px rgba(82,92,212,.6), inset 0 -6px 8px -4px rgba(206,238,255,.6), inset 0 2px 1px rgba(255,255,255,.66);
+}
+.pfp-mini canvas { position: relative; z-index: 1; flex: none; width: var(--pf); height: var(--pf); border-radius: 50%; background: #FFF6EE; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+.pfp-mini .pfm-info { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pfp-mini .pfm-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.pfp-mini .pfm-lv { flex: none; padding: 0 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,.9); background: linear-gradient(180deg, #FFE48C 0%, #FFCB52 100%); color: #7A4300; font: 800 8px/1.4 "Mali", sans-serif; }
+.pfp-mini .pf-name { min-width: 0; font-size: 11px; font-weight: 700; line-height: 1.6; color: #FFFFFF; }
+.pfp-mini:not([data-theme]) .pf-name { text-shadow: 0 1px 0 #4A58B8, 1px 0 0 #4A58B8, -1px 0 0 #4A58B8, 0 -1px 0 #4A58B8; }
+.pfp-mini .pf-bar { position: relative; flex: none; width: 100%; height: 7px; border-radius: 999px; overflow: hidden; }
+.pfp-mini:not([data-theme]) .pf-bar { background: rgba(36,46,130,.45); box-shadow: inset 0 1px 2px rgba(10,14,70,.5), 0 0 0 1px rgba(255,255,255,.55); }
+.pfp-mini .pf-bar i { display: block; height: 100%; border-radius: 999px; box-shadow: none; background: linear-gradient(90deg, #FF86C2 0%, #FFA8D4 60%, #FFC8E4 100%); }
+#pfPop .pf-frames-grid.bgs .pf-bg-prev { margin-bottom: 0; }
+#pfPop .pf-frames-grid.bgs .pf-fr-opt { gap: clamp(5px, 1.2dvh, 8px); }
+/* แท็บพื้นหลัง: แถวละ 3 ช่อง (ช่องกว้างพอให้แถบชื่อจิ๋วโชว์ชื่อครบ) · จอเตี้ยเลื่อนดูในกล่อง */
+#pfPop .pf-frames-card:has(.pf-frames-grid.bgs) { width: min(94%, 760px); }
+#pfPop .pf-frames-grid.bgs { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 56dvh; overflow-y: auto; padding: 4px; margin: -4px; overscroll-behavior: contain; }
+#pfPop .pf-frames-grid.bgs .pf-bg-prev { width: 92%; aspect-ratio: 16 / 9; margin-top: 2%; }
+#pfPop .pf-frames-grid.bgs .pf-fr-opt { padding-top: clamp(6px, 1.4dvh, 12px); }
+/* แถบจิ๋ว: ตัวหนังสือในช่องตัวเลือก (<b>) ไม่เอาสี/ฟอนต์ป้ายชื่อตัวเลือก · ขอบชื่อบางลงตามขนาด สีขอบตามธีม */
+.pfp-mini { --nm: #4A58B8; }
+.pfp-mini[data-theme="sweet"] { --nm: #C23C80; }
+.pfp-mini[data-theme="princess"] { --nm: #4660C2; }
+.pfp-mini[data-theme="noble"] { --nm: #141C52; }
+.pfp-mini[data-theme="chawee"] { --nm: #000000; }
+:is(#pfPop, #gachaPanel) .pfp-mini .pf-name { font: 700 clamp(10px, 2.4dvh, 13px)/1.6 "Mali", sans-serif; color: #FFFFFF; text-align: left; text-shadow: 0 1px 0 var(--nm), .8px 0 0 var(--nm), -.8px 0 0 var(--nm), 0 -.8px 0 var(--nm), 0 1px 3px rgba(0,0,0,.25); }
+:is(#pfPop, #gachaPanel) .pfp-mini .pfm-lv { font: 800 clamp(8px, 1.8dvh, 10px)/1.4 "Mali", sans-serif; color: #7A4300; }
+#pfPop .pf-frames-grid.bgs { max-height: 62dvh; scrollbar-width: thin; }
+#pfPop .pf-frames-grid.bgs .pf-bg-prev { aspect-ratio: 2 / 1; }
+
+/* หน้าแลกโทเคน: การ์ดพื้นหลังโปรไฟล์กว้างสองช่อง (ผู้ใช้ 9 ธ.ค. 2026) — ภาพฉากเต็มสัดส่วน 480×300 + แถบชื่อจิ๋ว · บอกว่าได้ 2 อย่าง */
+#gachaPanel .tok-rw { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#gachaPanel .rw-card.rw-wide { grid-column: span 2; max-width: calc(clamp(64px, 19dvh, 150px) * 2 + clamp(6px, 1.6vw, 18px)); }
+#gachaPanel .rw-art.rw-bg { aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(3px, .8dvh, 6px); overflow: visible; border-radius: 0; }
+#gachaPanel .rw-art.rw-bg > * { position: relative; }
+#gachaPanel .rw-bg-scene { display: block; width: 100%; aspect-ratio: 1.6; border-radius: clamp(8px, 1.6dvh, 14px); overflow: hidden; box-shadow: 0 0 0 2px #FFFFFF; }
+#gachaPanel .rw-bg-scene svg { display: block; width: 100%; height: 100%; }
+#gachaPanel .rw-bg .pfp-mini { flex: none; }
+#gachaPanel .rw-sub { font: 700 clamp(8px, 1.6dvh, 12px)/1.6 "Mali", sans-serif; color: #B0508F; text-align: center; }
+/* กล่องยืนยัน/ได้รับแล้วของพื้นหลัง: กว้างตามภาพฉาก ไม่ใช่ช่องจัตุรัส */
+#gachaPanel .tok-cf-art:has(.rw-bg) { width: clamp(170px, 44dvh, 300px); aspect-ratio: auto; }
+#gachaPanel .tok-cf-art:has(.rw-bg)::before { inset: -10% -8%; border-radius: 40%; }
+#gachaPanel .tok-cf-art .rw-art.rw-bg { height: auto; box-shadow: none; border-radius: 0; }
+#gachaPanel .tok-cf.done .tok-cf-art:has(.rw-bg) { width: clamp(170px, 44dvh, 300px); }
+/* ป้าย "ได้ 2 อย่าง" มุมขวาบนการ์ดพื้นหลัง (เม็ดชมพูขอบขาว) */
+#gachaPanel .rw-two { position: absolute; z-index: 3; top: clamp(-10px, -1.4dvh, -6px); right: clamp(-6px, -.8dvh, -4px); padding: 0 .8em; border-radius: 999px; border: 2px solid #FFFFFF; background: linear-gradient(180deg, #FF9ACD, #F263AE); color: #FFFFFF; font: 800 clamp(9px, 1.9dvh, 13px)/1.6 "Mali", sans-serif; font-style: normal; box-shadow: 0 4px 8px -4px rgba(190,40,120,.6); }
+#gachaPanel .rw-sub { margin-top: calc(clamp(2px, .6dvh, 6px) * -1); }
+
+/* ══ รอบ 2 (ผู้ใช้ 9 ธ.ค. 2026) ══
+   แถบชื่อจิ๋ว = สัดส่วนเดียวกับแถบจริงหน้าแรก (#profileCard): ทุกขนาดคิดจาก --pf (รูปหน้า) สูตรเดียวกัน · กว้างเต็มช่อง ≈ 5.9 เท่าของรูปหน้า
+   มีตัวเลข EXP ในหลอดเหมือนของจริง */
+#pfPop .pf-frames-grid.bgs .pf-fr-opt, #gachaPanel .rw-art.rw-bg { container-type: inline-size; }
+:is(#pfPop, #gachaPanel) .pfp-mini {
+  --pf: calc(94cqw / 5.9);
+  width: 94%;
+  gap: calc(var(--pf) * .2);
+  padding: calc(var(--pf) * .14) calc(var(--pf) * .3) calc(var(--pf) * .14) calc(var(--pf) * .14);
+  border-width: 2px;
+}
+:is(#pfPop, #gachaPanel) .pfp-mini canvas { width: var(--pf); height: var(--pf); box-shadow: 0 0 0 calc(var(--pf) * .035) rgba(255,190,222,.95), 0 2px 4px rgba(60,20,110,.3); }
+:is(#pfPop, #gachaPanel) .pfp-mini .pfm-info { gap: calc(var(--pf) * .12); }
+:is(#pfPop, #gachaPanel) .pfp-mini .pfm-row { gap: calc(var(--pf) * .1); }
+:is(#pfPop, #gachaPanel) .pfp-mini .pfm-lv { padding: calc(var(--pf) * .03) calc(var(--pf) * .1) calc(var(--pf) * .025); font-size: calc(var(--pf) * .2); line-height: 1.15; border-width: 1.5px; }
+:is(#pfPop, #gachaPanel) .pfp-mini .pf-name { font-size: calc(var(--pf) * .28); line-height: 1.3; }
+:is(#pfPop, #gachaPanel) .pfp-mini .pf-bar { height: calc(var(--pf) * .3); }
+.pfp-mini .pfm-xp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 calc(var(--pf) * .185)/1 "Mali", sans-serif; letter-spacing: .02em; color: #FFFFFF; text-shadow: 0 1px 0 var(--nm), .8px 0 0 var(--nm), -.8px 0 0 var(--nm), 0 -.8px 0 var(--nm); }
+/* หน้าแลกโทเคน: การ์ดอื่นไม่ยืดตามการ์ดพื้นหลัง (สูงตามของในการ์ด) · ห่างจากแถวโทเคนข้างบน (ป้าย "ได้ 2 อย่าง" ไม่ชิด) */
+#gachaPanel .tok-rw { align-items: start; margin-top: clamp(6px, 1.8dvh, 16px); }
+/* ตั๋ว: ไม่มีกรอบการ์ด เหลือภาพตั๋ว + ชื่อ + ราคา · แลกได้ = ตั๋วเรืองแสงรุ้งพาสเทลแทนขอบการ์ด */
+#gachaPanel .rw-card.rw-tk, #gachaPanel .rw-card.rw-tk.st-ok { border-color: transparent; background: none; box-shadow: none; animation: none; }
+#gachaPanel .rw-card.rw-tk.st-ok .rw-ticket svg { animation: rwTkGlow 1.8s ease-in-out infinite; }
+@keyframes rwTkGlow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(255,170,225,.95)) drop-shadow(0 0 8px rgba(255,200,235,.6)); }
+  50% { filter: drop-shadow(0 0 5px rgba(170,205,255,.95)) drop-shadow(0 0 10px rgba(200,225,255,.6)); }
+}
+@media (prefers-reduced-motion: reduce) { #gachaPanel .rw-card.rw-tk.st-ok .rw-ticket svg { animation: none; filter: drop-shadow(0 0 4px rgba(255,170,225,.95)); } }
+
+/* ══ รอบ 3 (ผู้ใช้ 9 ธ.ค. 2026) ══
+   ตำแหน่ง: พื้นหลังโปรไฟล์ใบใหญ่ซ้ายสุด (สูงสองแถว) · กรอบโปรไฟล์บน + สีชุดล่าง ซ้อนกันข้างขวา · ตั๋วสามใบเรียงต่อในแถวบน */
+#gachaPanel .tok-rw { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; }
+#gachaPanel .rw-card.rw-k-bg { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+#gachaPanel .rw-card.rw-k-frame { grid-column: 3; grid-row: 1; }
+#gachaPanel .rw-card.rw-k-color { grid-column: 3; grid-row: 2; }
+#gachaPanel .rw-card.rw-k-ticket { grid-row: 1; }
+/* ภาพ + ตรา "รับแล้ว" กลางภาพ: ติ๊กถูก + คำ ตัวขาวขอบชมพูเรืองแสง ไม่มีกรอบ · ม่านขาวจางคลุมภาพให้ตราอ่านง่าย */
+#gachaPanel .rw-artwrap { position: relative; display: block; width: 100%; }
+#gachaPanel .rw-card.st-owned .rw-artwrap::after { content: ''; position: absolute; inset: 0; border-radius: clamp(8px, 1.6dvh, 14px); background: rgba(255,250,253,.42); pointer-events: none; }
+#gachaPanel .rw-card.rw-k-bg.st-owned .rw-artwrap::after { bottom: auto; aspect-ratio: 1.6; }
+#gachaPanel .rw-stamp {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: .2em;
+  font: 800 clamp(12px, 2.8dvh, 20px)/1.6 "Mali", sans-serif;
+  color: #FFFFFF;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px rgba(255,140,200,.9)) drop-shadow(0 0 10px rgba(255,190,230,.8));
+}
+#gachaPanel .rw-stamp b { font: inherit; -webkit-text-stroke: .2em #E2559C; paint-order: stroke fill; }
+#gachaPanel .rw-stamp svg { width: 1.3em; height: 1.3em; color: #FFFFFF; stroke: currentColor; filter: drop-shadow(0 0 0 #E2559C) drop-shadow(1.5px 0 0 #E2559C) drop-shadow(-1.5px 0 0 #E2559C) drop-shadow(0 1.5px 0 #E2559C) drop-shadow(0 -1.5px 0 #E2559C); }
+/* พื้นหลัง: ตราอยู่กลางภาพฉาก (ไม่ใช่กลางฉาก + แถบชื่อ) */
+#gachaPanel .rw-card.rw-k-bg .rw-stamp { top: calc((100% - var(--plate-h, 0px)) / 2); }
+#gachaPanel .rw-card.rw-k-bg .rw-artwrap { --plate-h: 24%; }
+/* สองใบที่ซ้อนกัน (กรอบ + สีชุด) ย่อลงให้สูงรวมพอดีการ์ดพื้นหลัง · ตั๋วกินสองแถว จัดกลางแนวตั้ง (ไม่ดันแถวบนให้สูง) · ตราไม่ตกบรรทัด */
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) { max-width: clamp(50px, 13.5dvh, 108px); }
+#gachaPanel .rw-card.rw-k-ticket { grid-row: 1 / span 2; align-self: center; }
+#gachaPanel .tok-rw { row-gap: clamp(4px, 1.2dvh, 12px); }
+#gachaPanel .rw-stamp { width: max-content; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-stamp { font-size: clamp(10px, 2.2dvh, 16px); }
+/* คอลัมน์: พื้นหลังใหญ่ · กรอบ/สีชุด (การ์ดแนวนอน ภาพซ้าย ชื่อ+ราคาขวา) · ตั๋วสามใบ */
+#gachaPanel .tok-rw { grid-template-columns: 2.2fr 1.7fr 1fr 1fr 1fr; }
+#gachaPanel .rw-card.rw-k-bg { grid-column: 1; max-width: clamp(150px, 42dvh, 320px); }
+#gachaPanel .rw-card.rw-k-frame { grid-column: 2; }
+#gachaPanel .rw-card.rw-k-color { grid-column: 2; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) { max-width: clamp(110px, 32dvh, 240px); display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: clamp(4px, 1dvh, 10px); row-gap: clamp(2px, .6dvh, 6px); align-items: center; padding: clamp(5px, 1.1dvh, 10px); }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-artwrap { grid-column: 1; grid-row: 1 / span 2; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-name { grid-column: 2; grid-row: 1; align-self: end; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) :is(.rw-cost, .rw-done) { grid-column: 2; grid-row: 2; align-self: start; justify-self: center; }
+#gachaPanel .rw-card.st-owned:is(.rw-k-frame, .rw-k-color) .rw-name { grid-row: 1 / span 2; align-self: center; }
+/* ตรารับแล้วบนการ์ดเล็ก: ขนาดตามความกว้างภาพ (มือถือไม่ล้นขอบภาพ) */
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-artwrap { container-type: inline-size; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-stamp { font-size: clamp(8px, 15cqw, 15px); }
+/* กรอบ + สีชุด สูงเต็มแถว: สองใบรวมกันสูงเท่าการ์ดพื้นหลังใบใหญ่ (ผู้ใช้ 9 ธ.ค.) */
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) { align-self: stretch; grid-template-rows: 1fr auto auto 1fr; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-artwrap { grid-row: 1 / -1; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-name { grid-row: 2; }
+#gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) :is(.rw-cost, .rw-done) { grid-row: 3; margin-top: 0; }
+#gachaPanel .rw-card.st-owned:is(.rw-k-frame, .rw-k-color) .rw-name { grid-row: 2 / span 2; }

@@ -110,6 +110,59 @@ export function exchangeTokens(id) {
   return outfitById(id);
 }
 
+// ── ของรางวัลอื่นจากโทเคน (ผู้ใช้ 9 ธ.ค. 2026) ──────────────────
+// โทเคนที่เหลือ (มีสกิน S แล้ว / เก็บเกิน) แลกของธีมตู้นั้นได้ — ภาพของจริงจะวาดทีละอย่างทีหลัง
+//   สีชุดแบบใหม่ของสกิน S · พื้นหลังโปรไฟล์ธีมตู้ (แทนของแต่งบ้าน — ผู้ใช้ 9 ธ.ค. 2026) · กรอบโปรไฟล์ธีมตู้ = แลกได้ครั้งเดียว (จดใน tokenRewards)
+//   ตั๋วตู้อื่น 1 ใบ = แลกซ้ำได้ (ช่วยคนที่โชคไม่ดีไปลุ้นตู้อื่นต่อ)
+// เอฟเฟกต์อัปเลเวลไม่อยู่ที่นี่ — ผู้ใช้เก็บไว้ใช้กับสกิน SS ขึ้นไป
+export const REWARD_COST = { color: 50, bg: 15, frame: 10, ticket: 10 };
+export const BG_NAME = { sweet: 'ทุ่งขนมหวาน', princess: 'เมืองหิมะ', noble: 'ห้องโถงวัง', chawee: 'พรมแดง VIP' };
+const TICKET_NAME = { sweet: 'ตั๋วขนมหวาน', princess: 'ตั๋วองค์หญิงหิมะ', noble: 'ตั๋วลูกคุณหนู', chawee: 'ตั๋วพี่ชาวี' };
+const rewardsOwned = new Set(loadPref('tokenRewards', []));
+
+/** ของที่แลกได้ด้วยโทเคนตู้ id — { id, kind, name, cost, once, ticketFor? } */
+export function tokenRewards(id) {
+  const m = machineById(id);
+  return [
+    { id: m.id + ':color', kind: 'color', name: 'สีชุดแบบใหม่', cost: REWARD_COST.color, once: true },
+    { id: m.id + ':bg', kind: 'bg', name: 'พื้นหลังโปรไฟล์', cost: REWARD_COST.bg, once: true },
+    { id: m.id + ':frame', kind: 'frame', name: 'กรอบโปรไฟล์', cost: REWARD_COST.frame, once: true },
+    ...MACHINES.filter((o) => o.id !== m.id).map((o) => ({
+      id: m.id + ':ticket:' + o.id, kind: 'ticket', name: TICKET_NAME[o.id], cost: REWARD_COST.ticket, once: false, ticketFor: o.id,
+    })),
+  ];
+}
+
+/** ได้ของชิ้นนี้ไปแล้วหรือยัง (เฉพาะของที่แลกได้ครั้งเดียว) */
+export const rewardOwned = (rid) => rewardsOwned.has(rid);
+
+/** ให้ของรางวัลแบบครั้งเดียวตรง ๆ ไม่หักโทเคน — แผงทดสอบใช้ (เช่น ปลดกรอบโปรไฟล์ครบทุกตู้) */
+export function grantReward(rid) {
+  if (rewardsOwned.has(rid)) return false;
+  rewardsOwned.add(rid);
+  savePref('tokenRewards', [...rewardsOwned]);
+  return true;
+}
+
+/** 'ok' แลกได้ · 'owned' ได้แล้ว · 'short' โทเคนไม่พอ */
+export function rewardState(mid, r) {
+  if (r.once && rewardOwned(r.id)) return 'owned';
+  return tokenCount(mid) >= r.cost ? 'ok' : 'short';
+}
+
+/** แลกของรางวัล rid ด้วยโทเคนตู้ mid — คืนของที่ได้ หรือ null ถ้าแลกไม่ได้ */
+export function exchangeReward(mid, rid) {
+  const r = tokenRewards(mid).find((x) => x.id === rid);
+  if (!r || rewardState(mid, r) !== 'ok') return null;
+  addTokens(mid, -r.cost);
+  if (r.kind === 'ticket') addTickets(r.ticketFor, 1);
+  else {
+    rewardsOwned.add(r.id);
+    savePref('tokenRewards', [...rewardsOwned]);
+  }
+  return r;
+}
+
 // ── สุ่ม ────────────────────────────────────────────────────
 
 function giveOutfit(outfit) {

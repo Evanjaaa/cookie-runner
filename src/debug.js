@@ -18,7 +18,7 @@ import { STATE } from './game.js';
 import { STAGES } from './stages.js';
 import { Level } from './level.js';
 import { addGems, getGems } from './vault.js';
-import { addGold, getGold, addTickets, addTokens, MACHINES } from './gacha.js';
+import { addGold, getGold, addTickets, addTokens, MACHINES, grantReward } from './gacha.js';
 import { resetOwnedOutfits } from './outfits.js';
 import { unlockAllSkills } from './skills.js';
 import { xpAtLevel, levelFromXp } from './progress.js';
@@ -431,6 +431,11 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
     resetOwnedOutfits();
     hooks.refreshOutfits?.();
     toast('🧥 ล้างสกินทั้งหมดแล้ว');
+    return true;
+  });
+  add('🖼️ กรอบ + พื้นหลังโปรไฟล์ครบ 4 แบบ', () => {
+    for (const m of MACHINES) { grantReward(m.id + ':frame'); grantReward(m.id + ':bg'); }
+    toast('🖼️ ได้กรอบและพื้นหลังโปรไฟล์ครบแล้ว — เลือกใส่ที่หน้าโปรไฟล์');
     return true;
   });
   add('🎀 โทเคน +30 ทุกตู้', () => {

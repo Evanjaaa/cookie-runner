@@ -61,7 +61,7 @@ writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
   <a href="./run-lab.html"><i>🏃</i><span>Run Lab<small>ท่าวิ่ง กระโดด บนฉากด่านจริง</small></span></a>
   <a href="./gameplay-lab.html"><i>🎮</i><span>Gameplay Lab<small>ลองเล่น: ด่านวิ่ง → สู้ภูตตอไม้ → ช่วยน้อง</small></span></a>
   <a href="./monster-lab.html"><i>👾</i><span>Monster Lab<small>บอส: ท่าลอย เตรียมโจมตี เหนื่อย แพ้</small></span></a>
-  <a href="./item-lab.html"><i>🎟️</i><span>Item Lab<small>ของใช้ในเกม: ตั๋วกาช่าสกินขนมหวาน · องค์หญิงหิมะ · พี่ชาวี · ลูกคุณหนูจอมซน · ตั๋วรุ้ง (ทุกตู้) · โทเคนแลกสกิน 4 ชุด · บันทึกเป็นภาพได้</small></span></a>
+  <a href="./item-lab.html"><i>🎟️</i><span>Item Lab<small>ของใช้ในเกม: ตั๋วกาช่าสกินขนมหวาน · องค์หญิงหิมะ · พี่ชาวี · ลูกคุณหนูจอมซน · ตั๋วรุ้ง (ทุกตู้) · โทเคนแลกสกิน 4 ชุด · กรอบโปรไฟล์ 4 แบบ · พื้นหลังโปรไฟล์ 4 แบบ · บันทึกเป็นภาพได้</small></span></a>
 </main></body></html>
 `);
 

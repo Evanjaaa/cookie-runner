@@ -30,7 +30,7 @@ import {
 } from './outfits.js';
 import {
   getGold, addGold, pull, MULTI_PULLS, DUPE_REFUND, MACHINES, MACHINE_ODDS, TOKEN_NEED, machineById, machinePool,
-  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW,
+  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW, tokenRewards, rewardState, exchangeReward, rewardOwned, BG_NAME,
 } from './gacha.js';
 import { loadBest, loadPref, savePref } from './storage.js';
 import { drawItemIcon } from './render/items.js';
@@ -722,7 +722,127 @@ function paintStageScene(canvas, stage, logicalW) {
 function paintAvatar() {
   paintMini(document.getElementById('pfAvatar'), 96,
     (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
+  paintFrame(document.getElementById('pfFrame'), myFrame());
+  // แถบชื่อหน้าแรกเปลี่ยนตามธีมพื้นหลังโปรไฟล์ที่ใส่อยู่ (ได้มาพร้อมพื้นหลัง — ผู้ใช้ 9 ธ.ค. 2026)
+  const card = document.getElementById('profileCard'), th = myBg();
+  if (th) card.dataset.theme = th; else delete card.dataset.theme;
 }
+
+// ── กรอบโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026 · ภาพ = render/frame-art.js · ได้จากแลกโทเคน gacha.js tokenRewards 'frame') ──
+// เก็บ id ตู้ของกรอบที่ใส่ใน pref profileFrame (ขึ้นคลาวด์ผ่าน extra) · ส่งขึ้นภาพรวมโปรไฟล์ให้คนอื่นเห็น (profileSnapshot.frame)
+// ใส่ได้เฉพาะกรอบที่แลกแล้ว — ค่าค้างของกรอบที่ไม่มี = ไม่ใส่กรอบ
+// (ฟังก์ชันประกาศล้วน + เก็บโมดูลบนตัวฟังก์ชัน — paintAvatar เรียกได้ตั้งแต่เกมเพิ่งโหลด ไม่ติด TDZ)
+function myFrame() {
+  const f = loadPref('profileFrame', '');
+  return f && rewardOwned(f + ':frame') ? f : '';
+}
+function ensureFrameArt() {
+  if (ensureFrameArt.mod) return Promise.resolve(ensureFrameArt.mod);
+  return (ensureFrameArt.p ??= import('./render/frame-art.js').then((f) => (ensureFrameArt.mod = f)).catch((e) => { ensureFrameArt.p = null; throw e; }));
+}
+/** ใส่กรอบ id ลงช่อง el (ว่าง = ถอดกรอบ) — โหลดภาพกรอบครั้งแรกตอนต้องใช้ */
+function paintFrame(el, id) {
+  if (!el) return;
+  el.dataset.frame = id || '';
+  el.classList.toggle('on', Boolean(id));
+  if (!id) { el.innerHTML = ''; return; }
+  // ของร่วงข้างกรอบ — เครื่องที่ลดการเคลื่อนไหว = นิ่ง
+  ensureFrameArt().then((f) => { if (el.dataset.frame === id) el.innerHTML = f.PROFILE_FRAMES[id]?.({ anim: !matchMedia('(prefers-reduced-motion: reduce)').matches }) || ''; }).catch(() => {});
+}
+const FRAME_LABEL = { sweet: 'ขนมหวาน', princess: 'องค์หญิงหิมะ', noble: 'ลูกคุณหนู', chawee: 'พี่ชาวี' };
+
+// ── พื้นหลังโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026 · แทนของแต่งบ้าน · ภาพ = render/card-bg-art.js · แลกโทเคน tokenRewards 'bg') ──
+// โชว์ที่การ์ดซ้ายของหน้าโปรไฟล์ (การ์ดที่น้องยืน) · pref profileBg (ขึ้นคลาวด์ผ่าน extra) · ส่งขึ้นภาพรวมโปรไฟล์ (profileSnapshot.bg)
+function myBg() {
+  const b = loadPref('profileBg', '');
+  return b && rewardOwned(b + ':bg') ? b : '';
+}
+function ensureBgArt() {
+  if (ensureBgArt.mod) return Promise.resolve(ensureBgArt.mod);
+  return (ensureBgArt.p ??= import('./render/card-bg-art.js').then((f) => (ensureBgArt.mod = f)).catch((e) => { ensureBgArt.p = null; throw e; }));
+}
+/** ใส่พื้นหลัง id ลงช่อง el (ว่าง = พื้นม่วงเดิม) · still = ภาพนิ่ง (ตัวอย่างในกล่องเลือก) */
+function paintBg(el, id, still = false) {
+  if (!el) return;
+  el.dataset.bg = id || '';
+  el.classList.toggle('on', Boolean(id));
+  el.parentElement?.classList.toggle('has-bg', Boolean(id));
+  if (!id) { el.innerHTML = ''; return; }
+  const anim = !still && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ensureBgArt().then((f) => { if (el.dataset.bg === id) el.innerHTML = f.PROFILE_BGS[id]?.({ anim }) || ''; }).catch(() => {});
+}
+
+/**
+ * แถบชื่อหน้าแรกจิ๋วตามธีม id (ว่าง = แถบฟ้าเดิม) — ชื่อ เลเวล หลอด EXP ของเราจริง
+ * ใช้ในกล่องตกแต่งโปรไฟล์ (แท็บพื้นหลัง) + การ์ด/กล่องยืนยันพื้นหลังในหน้าแลกโทเคน — ใส่ลงหน้าแล้วเรียก paintMiniPlates
+ */
+function miniPlate(id) {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return '<span class="pfp-mini"' + (id ? ' data-theme="' + id + '"' : '') + ' aria-hidden="true"><i class="pf-theme"></i><canvas width="60" height="60"></canvas>'
+    + '<span class="pfm-info"><span class="pfm-row"><b class="pfm-lv">Lv' + esc(document.getElementById('pfLv').textContent) + '</b><b class="pf-name">' + esc(document.getElementById('pfName').textContent) + '</b></span>'
+    + '<span class="pf-bar"><i style="width:' + (document.getElementById('pfFill').style.width || '0%') + '"></i><small class="pfm-xp">' + esc(document.getElementById('pfXp').textContent) + '</small></span></span></span>';
+}
+function paintMiniPlates(root) {
+  root.querySelectorAll('.pfp-mini canvas').forEach((cv) => paintMini(cv, 60, (cx) => drawCatFaceAuto(cx, 30, 35, 1.56, getSkin())));
+}
+/** กล่องตกแต่งโปรไฟล์ของเรา: แท็บกรอบรูป (ไม่ใส่ + 4 แบบ) · แท็บพื้นหลัง (พื้นเดิม + 4 แบบ) — ยังไม่แลก = ล็อก */
+function openFramePicker(tab = openFramePicker.tab || 'frame') {
+  openFramePicker.tab = tab;
+  const isBg = tab === 'bg';
+  const cur = isBg ? myBg() : myFrame();
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const opts = isBg
+    ? [{ id: '', label: 'พื้นเดิม', own: true }, ...MACHINES.map((m) => ({ id: m.id, label: BG_NAME[m.id] || m.id, own: rewardOwned(m.id + ':bg') }))]
+    : [{ id: '', label: 'ไม่ใส่กรอบ', own: true }, ...MACHINES.map((m) => ({ id: m.id, label: FRAME_LABEL[m.id] || m.id, own: rewardOwned(m.id + ':frame') }))];
+  document.querySelectorAll('#pfFrames .pf-dec-tab').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.getElementById('pfFramesNote').textContent = isBg ? 'พื้นหลังที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า' : 'กรอบที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า';
+  const grid = document.getElementById('pfFramesGrid');
+  grid.classList.toggle('bgs', isBg);
+  const plate = miniPlate;
+  const prev = isBg ? '<span class="pf-bg-prev"><span class="pf-catbg"></span>' : '<span class="pf-fr-prev"><canvas width="96" height="96"></canvas><span class="pf-frame"></span>';
+  grid.innerHTML = opts.map((o) => '<button type="button" class="pf-fr-opt' + (o.id === cur ? ' on' : '') + (o.own ? '' : ' locked') + '" data-f="' + o.id + '"'
+    + (o.own ? '' : ' disabled') + ' aria-pressed="' + (o.id === cur) + '">' + prev
+    + (o.own ? '' : '<i class="pf-fr-lock">' + LOCK + '</i>') + '</span>' + (isBg ? plate(o.id) : '') + '<b>' + o.label + '</b></button>').join('');
+  grid.querySelectorAll('.pf-fr-opt').forEach((b) => {
+    if (isBg) {
+      paintBg(b.querySelector('.pf-catbg'), b.dataset.f, true);
+      paintMiniPlates(b);
+      return;
+    }
+    paintMini(b.querySelector('canvas'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
+    paintFrame(b.querySelector('.pf-frame'), b.dataset.f);
+  });
+  document.getElementById('pfFrames').classList.remove('hidden');
+}
+function closeFramePicker() { document.getElementById('pfFrames').classList.add('hidden'); }
+document.getElementById('pfIdFace').addEventListener('click', () => {
+  if (!pfView?.mine) return;
+  unlockAudio(); sfx.fish();
+  openFramePicker('frame');
+});
+document.getElementById('pfPenBg').addEventListener('click', () => {
+  if (!pfView?.mine) return;
+  unlockAudio(); sfx.fish();
+  openFramePicker('bg');
+});
+document.getElementById('pfFramesClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); closeFramePicker(); });
+document.getElementById('pfFrames').addEventListener('click', (e) => {
+  if (e.target.id === 'pfFrames') { closeFramePicker(); return; }
+  const t = e.target.closest('.pf-dec-tab');
+  if (t && t.dataset.tab !== openFramePicker.tab) { unlockAudio(); sfx.fish(); openFramePicker(t.dataset.tab); }
+});
+document.getElementById('pfFramesGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('.pf-fr-opt');
+  if (!b || b.disabled) return;
+  unlockAudio(); sfx.fish();
+  savePref(openFramePicker.tab === 'bg' ? 'profileBg' : 'profileFrame', b.dataset.f);
+  closeFramePicker();
+  paintAvatar();
+  const p = ownProfile();
+  renderProfile(p);
+  publishProfile(profileSnapshot(p));   // คนอื่นที่ส่องโปรไฟล์เห็นกรอบ/พื้นหลังใหม่
+});
+
 
 /**
  * ไอคอนปุ่มสมบัติในล็อบบี้ — โชว์สมบัติที่ติดตั้งอยู่ ไม่ใช่รูปนิ่ง
@@ -2042,6 +2162,7 @@ function resetGachaAnim() {
   closeResult();
   document.getElementById('oddsPop').classList.add('hidden');
   document.getElementById('tokPop').classList.add('hidden');
+  tokConfirm.cancel?.();   // กล่องยืนยันการแลกค้างอยู่ = ถือว่ายกเลิก
 }
 
 function setTab(tab) {
@@ -5286,6 +5407,8 @@ function ownProfile() {
         : { on: false, local: true, text: 'เล่นในเครื่อง' },
     stats: { score: s.score, runs: s.runs, seconds: s.seconds, meters: s.meters },
     best: { stageId: best.stage ? best.stage.id : null, stageName: best.stage ? best.stage.name : '', score: best.score },
+    frame: myFrame(),
+    bg: myBg(),
     counts: {
       // นับแบบเดียวกับป้ายในคลังน้อง: น้องส้ม + น้องระบายสี + สายพันธุ์ที่เคยพบ
       cats: [2 + new Set(allCats().map((c) => c.breed)).size, 2 + BREEDS.length],
@@ -5310,6 +5433,8 @@ function profileSnapshot(p) {
     stats: p.stats,
     best: { stage: p.best.stageId, score: p.best.score },
     counts: p.counts,
+    frame: p.frame || '',   // กรอบโปรไฟล์ที่ใส่อยู่ (id ตู้)
+    bg: p.bg || '',         // พื้นหลังโปรไฟล์ที่ใส่อยู่ (id ตู้)
     // น้องในบ้าน (ห้อง + กล่องหน้าประตู) — เพื่อนแวะมาเยี่ยมบ้านเราได้ (ดู openVisit ใน catroom-ui.js)
     home: homePublic(),
   };
@@ -5352,6 +5477,8 @@ function remoteProfile(row) {
     best: { stageId: stage ? stage.id : null, stageName: stage ? stage.name : '', score: num(snap.best?.score) },
     counts: { cats: pair(snap.counts?.cats), outfits: pair(snap.counts?.outfits), treasures: pair(snap.counts?.treasures) },
     rel: 'none',             // friends / sent / received / none — เติมทีหลังจากเซิร์ฟเวอร์
+    frame: MACHINES.some((m) => m.id === snap.frame) ? snap.frame : '',
+    bg: MACHINES.some((m) => m.id === snap.bg) ? snap.bg : '',
   };
 }
 
@@ -5414,6 +5541,11 @@ function renderProfile(p) {
 
   paintActionButton();
   paintPfCat();
+  // รูปหน้า + กรอบหน้าชื่อ · ของเราแตะเลือกกรอบได้ (ของคนอื่นปิดไว้)
+  paintMini(document.getElementById('pfIdAvatar'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, p.skin));
+  paintFrame(document.getElementById('pfIdFrame'), p.frame);
+  paintBg(document.getElementById('pfCatBg'), p.bg);   // พื้นหลังการ์ดน้อง
+  document.getElementById('pfIdFace').disabled = !p.mine;
 }
 
 function paintActionButton() {
@@ -10836,6 +10968,9 @@ document.getElementById('tabSkin').addEventListener('click', () => {
 function buildGTickets() {
   if (buildGTickets.done) return;
   buildGTickets.done = true;
+  ensureFrameArt().catch(() => {});
+  // ภาพพื้นหลังโปรไฟล์ (การ์ดของรางวัล) — มาทีหลังหน้าแลกเปิดอยู่ = วาดแท็บของรางวัลใหม่
+  ensureBgArt().then(() => { if (!document.getElementById('tokPop').classList.contains('hidden')) buildTokRewards(); }).catch(() => {});
   import('./render/item-art.js').then((mod) => {
     gItemArt = mod;
     document.getElementById('gTickets').innerHTML = MACHINES.map((m) => {
@@ -10910,8 +11045,140 @@ function buildTokPop() {
   syncOutfitCards();   // รูปการ์ดจากหลังบ้าน (ไม่รอ — ได้แล้ววาดการ์ดใหม่เอง)
   list.querySelectorAll('.tok-item canvas').forEach((cv, i) => paintOutfitArt(cv, getSkin(), outfitById(MACHINES[i].id)));
 }
+// ── หน้าแลกโทเคน แท็บ "ของรางวัลอื่น" (ผู้ใช้ 9 ธ.ค. 2026 · ข้อมูล = gacha.js tokenRewards) ──
+// ชิปเลือกโทเคนของตู้ (ภาพโทเคน + จำนวน) → การ์ดของรางวัลของตู้นั้น: สีชุดแบบใหม่ · ของแต่งบ้าน · กรอบโปรไฟล์ · ตั๋วตู้อื่น 3 ใบ
+// แลกได้ = เรืองรุ้งพาสเทล แตะแล้วถามยืนยัน · ได้แล้ว = "✓ รับแล้ว" · ไม่พอ = จางลง
+// ภาพตอนนี้เป็นภาพชั่วคราว (สีชุด = การ์ดสกินเปลี่ยนเฉดสี · ของแต่งบ้าน/กรอบ = ไอคอนขาวบนพื้นสีตู้) — วาดของจริงทีละอย่างทีหลัง
+// (ตัวแปรเก็บบนฟังก์ชัน ไม่มี let ข้างนอก — ไม่ติด TDZ)
+const RW_GLYPH = {
+  frame: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="9" fill="none" stroke="#FFFFFF" stroke-width="4.5"/><g fill="#FFFFFF"><circle cx="24" cy="21" r="5"/><path d="M14.5 35c1.8-5.4 5.4-7.6 9.5-7.6s7.7 2.2 9.5 7.6z"/></g></svg>',
+};
+function buildTokRewards() {
+  const mid = buildTokRewards.m || gMachine;
+  buildTokRewards.m = mid;
+  const m = machineById(mid);
+  document.getElementById('tokMChips').innerHTML = MACHINES.map((x) => '<button type="button" class="tok-mchip' + (x.id === mid ? ' on' : '')
+    + '" data-m="' + x.id + '" aria-pressed="' + (x.id === mid) + '" aria-label="โทเคน ' + outfitById(x.id).name + ' ' + tokenCount(x.id) + '">'
+    + '<span class="tok-mchip-art" aria-hidden="true">' + itemSvg(x.token) + '</span><b>' + Math.min(tokenCount(x.id), 999) + '</b></button>').join('');
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const box = document.getElementById('tokRw');
+  box.innerHTML = tokenRewards(m.id).map((r) => {
+    const st = rewardState(m.id, r);
+    const art = rwArt(m, r);
+    // ได้แล้ว = ติ๊กถูก + "รับแล้ว" แปะกลางภาพ ไม่มีกรอบ (ผู้ใช้ 9 ธ.ค. 2026 · อนาคตแทนด้วยตราปั๊มรับแล้วของเกม — แก้ที่ .rw-stamp ที่เดียว) · ยังไม่ได้ = ราคาข้างล่าง
+    const owned = st === 'owned';
+    const foot = owned ? '' : '<span class="rw-cost"><span class="rw-tok" aria-hidden="true">' + itemSvg(m.token) + '</span><i>' + r.cost + '</i></span>';
+    const stamp = owned ? '<span class="rw-stamp">' + CHECK + '<b>รับแล้ว</b></span>' : '';
+    // พื้นหลังโปรไฟล์ = การ์ดใหญ่ซ้ายสุด ภาพเต็ม + แถบชื่อจิ๋ว · บอกว่าได้ 2 อย่าง · กรอบโปรไฟล์/สีชุดซ้อนกันข้างขวา · ตั๋วต่อแถวบน (ผู้ใช้ 9 ธ.ค. 2026 — ตำแหน่งตั้งใน style.css .rw-k-*)
+    const wide = r.kind === 'bg';
+    return '<button type="button" class="rw-card rw-k-' + r.kind + ' st-' + st + (wide ? ' rw-wide' : '') + (r.kind === 'ticket' ? ' rw-tk' : '') + '" data-rid="' + r.id + '"' + (st === 'ok' ? '' : ' disabled')
+      + ' aria-label="' + r.name + (owned ? ' รับแล้ว' : ' ' + r.cost + ' โทเคน') + '"><span class="rw-artwrap">' + art + stamp + '</span><b class="rw-name">' + r.name + '</b>'
+      + (wide ? '<small class="rw-sub">การ์ดโปรไฟล์ + แถบชื่อหน้าแรก</small><i class="rw-two">ได้ 2 อย่าง</i>' : '') + foot + '</button>';
+  }).join('');
+  box.querySelectorAll('.rw-color canvas').forEach((cv) => paintOutfitArt(cv, getSkin(), outfitById(m.id)));
+  paintMiniPlates(box);
+}
+/** ภาพของรางวัล (การ์ดในแท็บ + กล่องยืนยัน) — ผ้าใบสีชุดต้องวาดหลังใส่ลงหน้า (paintOutfitArt) */
+function rwArt(m, r) {
+  const [bgA, bgB] = GL_TOK_BG_RW[m.id] || GL_TOK_BG_RW.sweet;
+  return r.kind === 'ticket' ? '<span class="rw-art rw-ticket">' + itemSvg(machineById(r.ticketFor).ticket) + '</span>'
+    : r.kind === 'color' ? '<span class="rw-art rw-color"><canvas></canvas></span>'
+      : r.kind === 'bg' && ensureBgArt.mod ? '<span class="rw-art rw-bg"><span class="rw-bg-scene">' + ensureBgArt.mod.PROFILE_BGS[m.id]({ anim: false }) + '</span>' + miniPlate(m.id) + '</span>'
+      : r.kind === 'frame' && ensureFrameArt.mod ? '<span class="rw-art rw-frame" style="--rw-a:' + bgA + ';--rw-b:' + bgB + '"><i class="rw-frame-face"></i>' + ensureFrameArt.mod.PROFILE_FRAMES[m.id]() + '</span>'
+      : '<span class="rw-art rw-glyph" style="--rw-a:' + bgA + ';--rw-b:' + bgB + '">' + RW_GLYPH[r.kind] + '</span>';
+}
+/**
+ * กล่องยืนยันของหน้าแลกโทเคน — คืน Promise<boolean> (แลก = true · ยกเลิก/แตะพื้นหลัง = false)
+ * { title, art (HTML ภาพ), color (id ชุดที่ต้องวาดลงผ้าใบในภาพ), name, m (ตู้ — ภาพโทเคน), cost, done (ได้รับแล้ว: ปุ่มตกลงปุ่มเดียว) }
+ */
+function tokConfirm({ title, art, color = null, name, m = null, cost = 0, done = false }) {
+  const box = document.getElementById('tokCf');
+  if (tokConfirm.cancel) tokConfirm.cancel();
+  document.getElementById('tokCfTitle').textContent = title;
+  const artBox = document.getElementById('tokCfArt');
+  artBox.innerHTML = art;
+  const cv = artBox.querySelector('canvas');
+  if (cv && color) paintOutfitArt(cv, getSkin(), outfitById(color));
+  paintMiniPlates(artBox);   // พื้นหลังโปรไฟล์: แถบชื่อจิ๋วใต้ภาพ
+  document.getElementById('tokCfName').textContent = name;
+  document.getElementById('tokCfDeal').style.display = done ? 'none' : '';   // style ไม่ใช่ hidden — กฎ CSS ตั้ง display เอง
+  if (!done && m) {
+    const have = tokenCount(m.id);
+    box.querySelector('.tok-cf-tok').innerHTML = itemSvg(m.token);
+    document.getElementById('tokCfCost').textContent = '×' + cost;
+    document.getElementById('tokCfHave').textContent = have;
+    document.getElementById('tokCfLeft').textContent = Math.max(0, have - cost);
+  }
+  const yes = document.getElementById('tokCfYes'), no = document.getElementById('tokCfNo');
+  yes.textContent = done ? 'ตกลง' : 'แลกเลย';
+  yes.classList.toggle('buy', !done);
+  yes.classList.toggle('okbtn', done);
+  no.style.display = done ? 'none' : '';
+  box.classList.toggle('done', done);
+  box.classList.remove('hidden');
+  return new Promise((resolve) => {
+    const end = (v) => {
+      tokConfirm.cancel = null;
+      box.classList.add('hidden');
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      box.removeEventListener('click', onBack);
+      resolve(v);
+    };
+    const onYes = () => { unlockAudio(); sfx.fish(); end(true); };
+    const onNo = () => { unlockAudio(); sfx.fish(); end(false); };
+    const onBack = (e) => { if (e.target === box) onNo(); };
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    box.addEventListener('click', onBack);
+    tokConfirm.cancel = () => end(false);
+  });
+}
+
+const GL_TOK_BG_RW = { sweet: ['#FFB3D9', '#F27DB8'], princess: ['#A9D2FF', '#6E9CF0'], noble: ['#B9B8F5', '#7E7ED8'], chawee: ['#E9C98A', '#B98A3C'] };
+function setTokTab(tab) {
+  const more = tab === 'more';
+  for (const b of document.querySelectorAll('#tokPop .tok-tab')) {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  document.getElementById('tokList').classList.toggle('hidden', more);
+  document.getElementById('tokRwPage').classList.toggle('hidden', !more);
+  if (more) buildTokRewards();
+}
+document.querySelector('#tokPop .tok-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tok-tab');
+  if (!b || b.classList.contains('on')) return;
+  unlockAudio(); sfx.fish();
+  setTokTab(b.dataset.tab);
+});
+document.getElementById('tokMChips').addEventListener('click', (e) => {
+  const b = e.target.closest('.tok-mchip');
+  if (!b || b.classList.contains('on')) return;
+  unlockAudio(); sfx.fish();
+  buildTokRewards.m = b.dataset.m;
+  buildTokRewards();
+});
+document.getElementById('tokRw').addEventListener('click', async (e) => {
+  const b = e.target.closest('.rw-card');
+  if (!b || b.disabled) return;
+  unlockAudio(); sfx.fish();
+  const mid = buildTokRewards.m, r = tokenRewards(mid).find((x) => x.id === b.dataset.rid);
+  if (!r) return;
+  const m = machineById(mid);
+  const ok = await tokConfirm({ title: 'แลกของรางวัล', art: rwArt(m, r), color: r.kind === 'color' ? m.id : null, name: r.name, m, cost: r.cost });
+  if (!ok || gachaPanel.classList.contains('hidden')) return;
+  const got = exchangeReward(mid, r.id);
+  buildTokRewards();
+  paintMachine();   // โทเคน/ตั๋วบนป้ายและช่องตั๋วข้างบนเปลี่ยน
+  if (!got) return;
+  sfx.bonus();
+  await tokConfirm({ title: 'ได้รับแล้ว!', art: rwArt(m, got), color: got.kind === 'color' ? m.id : null, name: got.name + (got.kind === 'ticket' ? ' ×1' : ''), done: true });
+});
 function showTokPop(on) {
-  if (on) buildTokPop();
+  if (!on) tokConfirm.cancel?.();
+  if (on) { buildTokPop(); buildTokRewards.m = gMachine; setTokTab('skin'); }   // เปิดใหม่ = แท็บสกิน S · โทเคนของตู้ที่เลือก
   tokPop.classList.toggle('hidden', !on);
 }
 document.getElementById('tokSwap').addEventListener('click', () => {
@@ -10932,12 +11199,7 @@ document.getElementById('tokList').addEventListener('click', async (e) => {
   unlockAudio(); sfx.fish();
   const id = b.dataset.m;
   const name = outfitById(id).name;
-  const ok = await confirmBox({
-    title: 'แลกโทเคน',
-    body: 'ใช้โทเคน ' + TOKEN_NEED + ' อัน แลกสกิน ' + name + ' ไหม',
-    after: 'โทเคนคงเหลือหลังแลก ' + Math.max(0, tokenCount(id) - TOKEN_NEED),
-    okText: 'แลกเลย',
-  });
+  const ok = await tokConfirm({ title: 'แลกสกินระดับ S', art: '<span class="rw-art rw-skin"><canvas></canvas></span>', color: id, name, m: machineById(id), cost: TOKEN_NEED });
   if (!ok || gachaPanel.classList.contains('hidden')) return;
   const o = exchangeTokens(id);
   if (!o) { buildTokPop(); return; }

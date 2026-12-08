@@ -125,6 +125,41 @@
     .it-glow { animation: itGlow 2.6s ease-in-out infinite; }
     @keyframes itGlow { 50% { opacity: .95; } }
     .float { animation: itFloat 3.4s ease-in-out infinite; }
+    /* กรอบโปรไฟล์: หน้าน้องในช่องกลาง (64% ของกรอบ) + ภาพจำลองการ์ดหน้าแรก/กล่องเลือกกรอบ */
+    .stage .float.fr { width: min(100%, 420px); }
+    .frwrap { position: relative; width: 100%; aspect-ratio: 1; }
+    .frwrap .frface { position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; translate: -50% -50%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 40% 32%, #FFFFFF 0%, #F6E8FF 55%, #E2CCF6 100%); }
+    .frwrap .frface img { display: block; width: 100%; height: 100%; }
+    .frwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .lcard { display: flex; align-items: center; gap: 4px; padding: 6px 22px 6px 4px; border-radius: 999px; border: 2px solid rgba(255,255,255,.85); background: linear-gradient(180deg, #CFE0FF, #9DB8F6); box-shadow: 0 8px 16px -8px rgba(60,70,160,.6); }
+    .lcard .frwrap { width: 96px; margin: -14px -6px; }
+    .lcinfo { display: grid; gap: 4px; }
+    .lcinfo b { font: 800 16px/1.6 "Mali", sans-serif; color: #FFFFFF; -webkit-text-stroke: .14em #4A5BB8; paint-order: stroke fill; }
+    .lcinfo b i { font-style: normal; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: #FFD45C; color: #8A5A00; -webkit-text-stroke: 0; font-size: 12px; }
+    .lcbar { padding: 0 12px; border-radius: 999px; background: #5B6FC8; color: #FFFFFF; font: 700 12px/1.6 "Mali", sans-serif; text-align: center; }
+    .fpick { display: flex; gap: 10px; padding: 14px; border-radius: 22px; border: 3px solid #FFFFFF; background: linear-gradient(180deg, #FFF2F8, #EBD6FF); }
+    .fopt { width: 104px; display: grid; justify-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 16px; border: 2px solid #FFFFFF; background: rgba(255,255,255,.6); }
+    .fopt.on { box-shadow: 0 0 0 3px #5FD6B4, 0 0 14px rgba(95,214,180,.55); background: linear-gradient(180deg, #FFFFFF, #E9FFF8); }
+    .fopt .frwrap { width: 84px; }
+    .fopt b { font: 800 13px/1.6 "Mali", sans-serif; color: #8E2F78; text-align: center; }
+    /* พื้นหลังโปรไฟล์: การ์ดน้องสัดส่วนเดียวกับหน้าโปรไฟล์บนคอม + น้องทั้งตัว + ป้าย */
+    .bgstage { width: min(100%, 620px); }
+    .bgcard { position: relative; width: 100%; aspect-ratio: 1.6; border-radius: 26px; overflow: hidden; border: 4px solid #FFC6E4; background: linear-gradient(165deg, #8E52C9, #7440AF); box-shadow: 0 10px 22px -10px rgba(60,20,90,.6); }
+    .bgcard > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .bgcard .bgcat { position: absolute; left: 50%; bottom: 0; height: 84%; translate: -52% 0; }
+    .bgcard .bgon { position: absolute; left: 3%; top: 5%; display: flex; align-items: center; gap: 6px; padding: 2px 12px 2px 5px; border-radius: 999px; background: rgba(46,20,70,.5); color: #FFF4DC; font: 400 15px/1.6 "Mali", sans-serif; }
+    .bgcard .bgon i { width: 14px; height: 14px; border-radius: 50%; background: #4CD964; box-shadow: 0 0 8px rgba(76,217,100,.8); }
+    .bgcard .bgchip { position: absolute; right: 3%; bottom: 5%; padding: 2px 14px; border-radius: 999px; background: #EBC6F7; color: #3A1D50; font: 400 14px/1.6 "Mali", sans-serif; }
+    .bgcard.sm { width: 250px; border-width: 3px; border-radius: 18px; }
+    .bgcard.sm .bgon, .bgcard.sm .bgchip { font-size: 10px; }
+    .bgcard.sm .bgon i { width: 9px; height: 9px; }
+    .bgprof { display: flex; gap: 8px; padding: 10px; border-radius: 20px; background: linear-gradient(180deg, #E9C9F8, #D3A8F0); }
+    .bgright { display: grid; align-content: start; gap: 8px; width: 120px; padding: 10px; border-radius: 18px; background: linear-gradient(160deg, #B774DE, #9656CD); color: #FFFFFF; font: 800 12px/1.6 "Mali", sans-serif; }
+    .bgright i { font-style: normal; padding: 0 6px; border-radius: 999px; background: #FFD45C; color: #8A5A00; }
+    .bgprev { display: block; width: 92px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px #FFFFFF; background: linear-gradient(165deg, #8E52C9, #7440AF); }
+    .bgprev svg { display: block; width: 100%; height: 100%; }
+    .popart.sq { width: 120px; aspect-ratio: 1; border-radius: 16px; overflow: hidden; }
+    .popart.sq svg { display: block; width: 100%; height: 100%; }
     @keyframes itFloat { 50% { transform: translateY(-7px) rotate(-1deg); } }
     .still .it-tw, .still .it-shine, .still .it-glow, .still .float { animation: none; }
     @media (prefers-reduced-motion: reduce) { .it-tw, .it-shine, .it-glow, .float { animation: none; } }
