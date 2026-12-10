@@ -1,0 +1,133 @@
+// tools/moji-fit-save.mjs — บันทึกจุดยึด "ชุดบนท่าวิ่งของโมจิ" จากหน้า run-lab ลงไฟล์เกม (ผู้ใช้ 10 ธ.ค. 2026: "จัดชุดท่าวิ่งด้วยตัวเอง")
+// ─────────────────────────────────────────────────────────────
+// หน้า run-lab โหมด "👗 จัดชุดเอง" กด 💾 บันทึกลงเกม → POST /__moji-fit → ตรวจรูปแบบ → เขียน src/render/moji-run-fit.js ทับทั้งไฟล์
+// มีเฉพาะตอน dev server (npm run dev · apply: 'serve') — เว็บจริง/เว็บแล็บที่ build แล้วไม่มีทางนี้ (หน้าแล็บจะบอกให้กด "คัดลอกค่า" แทน)
+// รับเฉพาะตัวเลขของชิ้นที่รู้จักเท่านั้น ไฟล์ปลายทางตายตัว · ปฏิเสธคำขอจากเว็บอื่น (Origin ไม่ตรงเครื่องนี้) + ต้องมีหัว x-moji-fit
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+export const FIT_FILE = resolve(import.meta.dirname, '../src/render/moji-run-fit.js');
+export const FIT_FRAMES = ['r1', 'r2', 'r3', 'r4', 'j1', 'j2', 'j3'];
+// ชิ้น → ช่องตัวเลข (ลำดับนี้ = ลำดับที่เขียนลงไฟล์) · p = จุดยึดแขนเสื้อ 3 จุด
+// sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง (ไม่มี = 0) — เพิ่มทุกชิ้น 10 ธ.ค. (กรอบจับมุม/ขอบในหน้าแล็บ)
+export const FIT_FIELDS = {
+  hat: ['x', 'y', 's', 'r', 'sx', 'k'],
+  ear: ['x', 'y', 's', 'r', 'sx', 'k'],
+  body: ['x', 'y', 'r', 's', 'sx', 'k'],
+  bow: ['x', 'y', 'r', 's', 'sx', 'k'],   // โบว์อก + ชายโบว์ + จี้ (แยกจากเสื้อ 10 ธ.ค.) · x y = ปมโบว์
+  collar: ['x', 'y', 'r', 's', 'sx', 'k'],   // ขนปุยคอเสื้อ (แยกจากเสื้อ 11 ธ.ค.) · x y = กลางขนสองก้อน
+  skirt: ['x', 'y', 'r', 's', 'sx', 'k'],
+  armF: ['p'],
+  armB: ['p'],
+  wand: ['x', 'y', 'r', 's', 'sx', 'k'],
+  tail: ['x', 'y', 'r', 's', 'sx', 'k'],
+  footN: ['x', 'y', 'r', 's', 'sx', 'k'],
+  footF: ['x', 'y', 'r', 's', 'sx', 'k'],
+};
+const OUTFITS = ['sweet'];
+// ลำดับชั้นต่อเฟรม (ไม่ใส่ = ลำดับตั้งต้น · cat2.js mrLayerOrder): ส่วนตัวแมว 7 ชิ้น + ชิ้นชุด
+export const FIT_LAYER_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm', 'tail', 'body', 'head',
+  'aura', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirt', 'bodice', 'tailBow', 'neck', 'bow', 'sparkle'];
+// ปัดเศษ: ตำแหน่ง 0.1 หน่วย · ขนาด/มุม 0.001
+const rnd = (v, k) => Math.round(v * k) / k;
+const num = (v, lo, hi, what) => {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi) throw new Error('ค่าไม่ถูกต้อง: ' + what);
+  return v;
+};
+
+/** ตรวจ + ปัดเศษ (ชิ้นที่ไม่รู้จัก/ตัวเลขแปลก = ปฏิเสธทั้งก้อน) */
+export function cleanFit(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('ไม่ใช่ข้อมูลจุดยึด');
+  for (const of of OUTFITS) if (!data[of]) throw new Error('ขาดชุด ' + of);   // ต้องครบทุกชุด — กันไฟล์ว่าง/ขาดชุดทับของเดิม
+  const out = {};
+  for (const of of Object.keys(data)) {
+    if (!OUTFITS.includes(of)) throw new Error('ไม่รู้จักชุด ' + of);
+    const src = data[of], dst = (out[of] = {});
+    for (const f of FIT_FRAMES) {
+      const fr = src?.[f];
+      if (!fr || typeof fr !== 'object') throw new Error('ขาดจังหวะ ' + f);
+      const o = (dst[f] = {});
+      for (const [pc, fields] of Object.entries(FIT_FIELDS)) {
+        const v = fr[pc];
+        if (!v || typeof v !== 'object') throw new Error(`ขาดชิ้น ${f}.${pc}`);
+        const q = (o[pc] = {});
+        for (const k of fields) {
+          if (k === 'p') {
+            if (!Array.isArray(v.p) || v.p.length !== 3) throw new Error(`จุดแขนเสื้อ ${f}.${pc}`);
+            q.p = v.p.map((pt, i) => {
+              if (!Array.isArray(pt) || pt.length !== 2) throw new Error(`จุดแขนเสื้อ ${f}.${pc}[${i}]`);
+              return pt.map((n) => rnd(num(n, -2000, 2000, `${f}.${pc}.p`), 10));
+            });
+          } else if (k === 'x' || k === 'y') q[k] = rnd(num(v[k], -2000, 2000, `${f}.${pc}.${k}`), 10);
+          else if (k === 'r') q[k] = rnd(num(v[k], -20, 20, `${f}.${pc}.r`), 1000);
+          else if (k === 'k') q[k] = rnd(num(v.k ?? 0, -5, 5, `${f}.${pc}.k`), 1000);
+          else if (k === 'sx') {
+            const sx = num(v.sx ?? 1, -5, 5, `${f}.${pc}.sx`);
+            if (Math.abs(sx) < 0.05) throw new Error(`ค่าไม่ถูกต้อง: ${f}.${pc}.sx`);
+            q.sx = rnd(sx, 1000);
+          } else q[k] = rnd(num(v[k] ?? 1, 0.05, 5, `${f}.${pc}.${k}`), 1000);
+        }
+      }
+      if (fr.layers != null) {
+        const L = fr.layers;
+        if (!Array.isArray(L) || L.length > FIT_LAYER_IDS.length || L.some((id) => !FIT_LAYER_IDS.includes(id)) || new Set(L).size !== L.length) throw new Error(`ลำดับชั้นไม่ถูกต้อง: ${f}`);
+        if (L.length) o.layers = [...L];
+      }
+    }
+  }
+  return out;
+}
+
+const HEAD = `// จุดยึดชุดบนท่าวิ่ง/กระโดดของโมจิ (ผู้ใช้ 10 ธ.ค. 2026) — cat2.js (mrOutfit) อ่านจากไฟล์นี้ ทั้งเกมและหน้าแล็บใช้ค่าชุดเดียวกัน
+// ไฟล์นี้เขียนใหม่ทั้งไฟล์จากหน้า run-lab (โหมด "👗 จัดชุดเอง" → 💾 บันทึกลงเกม · tools/moji-fit-save.mjs) — แก้มือได้ แต่ต้องคงรูปแบบเดิม
+// พิกัดจังหวะ: x จากกลางหัว (บวก = ไปทางหน้า/ขวาจอ) · y จากพื้น (ลบ = สูงขึ้น) · หน่วยภาพวิ่งของโมจิ · r = หมุน (เรเดียน ตามเข็มนาฬิกา)
+//   r1–r4 = วิ่ง 4 จังหวะ · j1–j3 = กระโดดชั้นแรก (j4 ขาลง = ภาพเดียวกับ r3 จึงใช้ค่า r3 · ตีลังกาชั่วคราวใช้ j1)
+//   hat = กลางก้นถ้วยหมวก · ear = ปมโบว์หู (s ย่อ · sx บีบแนวนอน)
+//   body = กลางอกเสื้อ (r เอียง) · bow = ปมโบว์อก (+ ชายโบว์ + จี้ · แยกจากเสื้อ) · collar = ขนปุยคอเสื้อ (แยกจากเสื้อ) · skirt = กระโปรง: x y เลื่อนจากกลางเอวเสื้อ (r เอียง · s ย่อ · sx บีบแนวนอน)
+//   armF = แขนเสื้อแขนที่ยื่นไปหน้า · armB = แขนเสื้อแขนถือคทา — p = จุดยึด 3 จุด [ไหล่, ตามแขน, ขวางแขนฝั่งบน]
+//   wand = จุดจับคทา + มุม + ขนาด · tail = สร้อยหาง (r = มุมหางโคน→ปลาย) · footN / footF = ปลอกข้อเท้าขาใกล้ / ขาไกล
+//   sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง · layers = ลำดับวาดล่าง → บน (ไม่มี = ตั้งต้น · ส่วนตัวแมว farArm farLeg nearLeg nearArm tail body head)
+`;
+
+/** ข้อมูล → เนื้อไฟล์ (ชิ้นละบรรทัด อ่านง่าย) */
+export function formatFit(data) {
+  const val = (k, v) => (k === 'p' ? `p: [${v.map((pt) => `[${pt.join(', ')}]`).join(', ')}]` : `${k}: ${v}`);
+  let s = HEAD + 'export const MOJI_RUN_FIT = {\n';
+  for (const [of, frames] of Object.entries(data)) {
+    s += `  ${of}: {\n`;
+    for (const f of FIT_FRAMES) {
+      s += `    ${f}: {\n`;
+      for (const pc of Object.keys(FIT_FIELDS)) s += `      ${pc}: { ${FIT_FIELDS[pc].map((k) => val(k, frames[f][pc][k])).join(', ')} },\n`;
+      if (frames[f].layers?.length) s += `      layers: [${frames[f].layers.map((id) => `'${id}'`).join(', ')}],\n`;   // ล่าง → บน
+      s += '    },\n';
+    }
+    s += '  },\n';
+  }
+  return s + '};\n';
+}
+
+/** ปลั๊กอิน dev server: POST /__moji-fit (JSON ทั้งก้อน { sweet: { r1: …, … } }) */
+export function mojiFitSave() {
+  return {
+    name: 'moji-fit-save',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__moji-fit', (req, res) => {
+        const end = (code, msg) => { res.statusCode = code; res.setHeader('content-type', 'text/plain; charset=utf-8'); res.end(msg); };
+        if (req.method !== 'POST') return end(405, 'POST เท่านั้น');
+        if (req.headers['x-moji-fit'] !== '1') return end(403, 'ไม่ใช่คำขอจากหน้า run-lab');
+        const origin = req.headers.origin;
+        if (origin) { try { if (new URL(origin).host !== req.headers.host) return end(403, 'คำขอจากเว็บอื่น'); } catch { return end(403, 'Origin ไม่ถูกต้อง'); } }
+        let body = '', big = false;
+        req.on('data', (c) => { body += c; if (body.length > 96 * 1024) { big = true; req.destroy(); } });
+        req.on('end', () => {
+          if (big) return end(413, 'ข้อมูลใหญ่เกิน');
+          try {
+            writeFileSync(FIT_FILE, formatFit(cleanFit(JSON.parse(body))));
+            end(200, 'ok');
+          } catch (e) { end(400, String(e.message || e)); }
+        });
+      });
+    },
+  };
+}

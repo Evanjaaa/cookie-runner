@@ -24501,23 +24501,25 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 @keyframes pfThTw { 0%, 55%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 70% { transform: scale(1) rotate(30deg); opacity: 1; } 85% { transform: scale(.4) rotate(45deg); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { :is(#profileCard, .pfp-mini)[data-theme] .pf-theme::after { animation: none; transform: scale(.8); } }
 
-/* ขนมหวาน: ชมพูพาสเทล · ครีมย้อยขอบบน · เม็ดสายรุ้งจาง */
+/* ขนมหวาน (แบบใหม่ 10 ธ.ค. 2026 — ตามชุดใหม่ · มากับพื้นหลังวังขนมหวาน): ชมพูสดไล่ลาเวนเดอร์-ฟ้าแบบโบว์ของชุด
+   ระบายผ้าใสโค้งขลิบทองห้อยมุกขอบบน · หัวใจขาวจิ๋ว + กากเพชรรุ้งจาง · หลอด EXP ชมพูไล่ฟ้า */
 :is(#profileCard, .pfp-mini)[data-theme="sweet"] {
   background:
-    radial-gradient(60% 85% at 50% 120%, rgba(255,228,242,.8) 0%, rgba(255,228,242,0) 72%) padding-box,
-    linear-gradient(180deg, #FFC2E0 0%, #FFA6D0 55%, #F58ABF 100%) padding-box,
-    linear-gradient(180deg, #FFFFFF 0%, #FFE0F0 100%) border-box;
-  box-shadow: 0 12px 20px -7px rgba(214,80,150,.55), 0 3px 7px rgba(120,20,70,.18), inset 0 -10px 14px -5px rgba(255,228,242,.7), inset 0 0 10px rgba(220,90,160,.3), inset 0 2px 1px rgba(255,255,255,.7);
+    radial-gradient(60% 85% at 50% 120%, rgba(255,238,250,.8) 0%, rgba(255,238,250,0) 72%) padding-box,
+    linear-gradient(105deg, #FF92CB 0%, #FBA6D8 38%, #DDB4F2 70%, #ACCFFF 100%) padding-box,
+    linear-gradient(180deg, #FFFFFF 0%, #FFE6F5 100%) border-box;
+  box-shadow: 0 12px 20px -7px rgba(196,82,170,.55), 0 3px 7px rgba(110,24,90,.18), inset 0 -10px 14px -5px rgba(255,238,250,.7), inset 0 0 10px rgba(205,95,190,.3), inset 0 2px 1px rgba(255,255,255,.7);
 }
 :is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-theme {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 0H40V4C36 4 36 13 32 13S28 4 24 4H19C16 4 16 9 13 9S10 4 7 4H0Z' fill='%23FFFBF6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='36' viewBox='0 0 56 36'%3E%3Cg stroke-width='2.2' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M8 22l4-2' stroke='%23FFFFFF'/%3E%3Cpath d='M30 30l3 2' stroke='%2366D2FF'/%3E%3Cpath d='M44 18l4-1' stroke='%23FFE266'/%3E%3Cpath d='M20 34l2-3' stroke='%23B48CFF'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: calc(var(--pf) * .62) calc(var(--pf) * .22), calc(var(--pf) * .86) calc(var(--pf) * .56);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cpath d='M0 0H40V4Q20 16 0 4Z' fill='%23FFFFFF' fill-opacity='.72'/%3E%3Cpath d='M0 4Q20 16 40 4' fill='none' stroke='%23F2C65A' stroke-width='1.2'/%3E%3Cg fill='%23FFFDF6'%3E%3Ccircle cx='0' cy='5' r='2.2'/%3E%3Ccircle cx='40' cy='5' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='36' viewBox='0 0 56 36'%3E%3Cg fill='%23FFFFFF' opacity='.55'%3E%3Cpath d='M12 24.85C7.95 22.15 9.15 18.85 12 20.8C14.85 18.85 16.05 22.15 12 24.85Z'/%3E%3Cpath d='M40 12.28C36.76 10.12 37.72 7.48 40 9.04C42.28 7.48 43.24 10.12 40 12.28Z'/%3E%3C/g%3E%3Cg opacity='.75'%3E%3Ccircle cx='28' cy='30' r='1' fill='%23A9E6FF'/%3E%3Ccircle cx='49' cy='27' r='1.1' fill='%23FFF1A0'/%3E%3Ccircle cx='5' cy='9' r='.9' fill='%23D9C2FF'/%3E%3Ccircle cx='31' cy='17' r='.8' fill='%23FFFFFF'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: calc(var(--pf) * .62) calc(var(--pf) * .25), calc(var(--pf) * .86) calc(var(--pf) * .56);
 }
-:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-name { text-shadow: 0 1.5px 0 #C23C80, 1.2px 0 0 #C23C80, -1.2px 0 0 #C23C80, 0 -1.2px 0 #C23C80, .9px .9px 0 #C23C80, -.9px .9px 0 #C23C80, .9px -.9px 0 #C23C80, -.9px -.9px 0 #C23C80, 0 2px 5px rgba(150,30,90,.35); }
-:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-bar { background: rgba(160,30,100,.38); box-shadow: inset 0 1.5px 3px rgba(110,10,60,.45), 0 0 0 1.5px rgba(255,255,255,.7); }
-:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-xp { text-shadow: 0 1px 0 rgba(150,20,90,.85), 1px 0 0 rgba(150,20,90,.6), -1px 0 0 rgba(150,20,90,.6), 0 -1px 0 rgba(150,20,90,.6); }
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-name { text-shadow: 0 1.5px 0 #B2337F, 1.2px 0 0 #B2337F, -1.2px 0 0 #B2337F, 0 -1.2px 0 #B2337F, .9px .9px 0 #B2337F, -.9px .9px 0 #B2337F, .9px -.9px 0 #B2337F, -.9px -.9px 0 #B2337F, 0 2px 5px rgba(140,30,100,.35); }
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-bar { background: rgba(150,40,130,.36); box-shadow: inset 0 1.5px 3px rgba(100,10,80,.45), 0 0 0 1.5px rgba(255,255,255,.7); }
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-bar i { background: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 50%), linear-gradient(90deg, #FF7FC0 0%, #FFB3DA 55%, #B5D9FF 100%); box-shadow: inset 0 -2px 3px rgba(200,60,150,.3); }
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-xp { text-shadow: 0 1px 0 rgba(140,30,110,.85), 1px 0 0 rgba(140,30,110,.6), -1px 0 0 rgba(140,30,110,.6), 0 -1px 0 rgba(140,30,110,.6); }
 
 /* องค์หญิงหิมะ: ฟ้าน้ำแข็ง → ลาเวนเดอร์ · หิมะเกาะขอบบน · เกล็ดหิมะจาง */
 :is(#profileCard, .pfp-mini)[data-theme="princess"] {
@@ -24604,7 +24606,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 #pfPop .pf-frames-grid.bgs .pf-fr-opt { padding-top: clamp(6px, 1.4dvh, 12px); }
 /* แถบจิ๋ว: ตัวหนังสือในช่องตัวเลือก (<b>) ไม่เอาสี/ฟอนต์ป้ายชื่อตัวเลือก · ขอบชื่อบางลงตามขนาด สีขอบตามธีม */
 .pfp-mini { --nm: #4A58B8; }
-.pfp-mini[data-theme="sweet"] { --nm: #C23C80; }
+.pfp-mini[data-theme="sweet"] { --nm: #B2337F; }
 .pfp-mini[data-theme="princess"] { --nm: #4660C2; }
 .pfp-mini[data-theme="noble"] { --nm: #141C52; }
 .pfp-mini[data-theme="chawee"] { --nm: #000000; }

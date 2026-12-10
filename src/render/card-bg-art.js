@@ -58,10 +58,189 @@ function rain(seed, n, opt = {}) {
   }));
 }
 
-// ══ ขนมหวาน: ทุ่งขนมหวาน ══
+// ══ ขนมหวาน — แบบใหม่: วังขนมหวานบนปุยเมฆ (ผู้ใช้ 10 ธ.ค. 2026: "อัพเดทกรอบโปรไฟล์ พื้นหลัง ของขนมหวาน คราวนี้เป็นเวอร์ชันใหม่") ══
+// โลกเดียวกับฉากหลังประจำสกินชุดใหม่ (cat2.js SWEET2_BACKDROP — พระราชวังขนมหวานบนปุยเมฆ) จัดใหม่ให้พอดีการ์ดโปรไฟล์
+// ฟ้าพาสเทลฟ้า→ลาเวนเดอร์→ชมพู · รุ้งพาสเทลโค้งหลังน้อง · ปราสาทเค้กไกล ๆ สองข้าง · ปุยเมฆสายไหมแนวขอบฟ้า
+// หอมาการอง (ซ้าย) · คัพเค้กเชอร์รี่ถ้วยลายทางผูกโบว์หัวใจ (ขวา — แบบหมวก/หัวคทาของชุด) · พื้นข้าวหลามตัดชมพู-ฟ้ามันวาว
+// ม่านผ้าโปร่งกากเพชรรุ้ง (ระบายโค้งข้างบน ม่านข้างผูกโบว์) + สายมุก + โบว์ชมพูปลายฟ้าหัวใจทอง (แบบโบว์ของชุด)
+// ขยับ: ฟองสบู่หัวใจลอยขึ้น (แบบเอฟเฟกต์ชุด) · เม็ดสายรุ้งร่วง · ประกายวิ้ง · รุ้งเรืองแสงช้า ๆ
+// แบบเดิม (ทุ่งขนมหวาน ครีมย้อย อมยิ้ม) = sweetOldBgSvg ข้างล่าง — เก็บไว้เทียบใน Item Lab ไม่ได้ใช้ในเกม
+export function sweetBgSvg({ anim = true } = {}) {
+  const u = 'bg' + (++seq).toString(36);
+  const r = rnd(17);
+  const SPR = ['#FF5FAE', '#4FCBFF', '#FFD84A', '#4FE0B4', '#B07CFF', '#FF9A4A'];
+  const HOLO = ['#FFB3DC', '#A9E6FF', '#FFF1A0', '#B5F4D8', '#D9C2FF', '#FFFFFF'];
+
+  // ── ปุยเมฆสายไหม: ก้อนสีอ่อน (ชมพู/ฟ้า) ใต้ ก้อนขาวทับเยื้องขึ้น → ขอบล่างเป็นสี ไม่มีเส้นขอบ ──
+  const puff = (x, y, s, tint, o = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><g fill="${tint}"><circle cx="-24" cy="7" r="13"/><circle cx="-5" cy="-1" r="18"/><circle cx="16" cy="4" r="14"/><circle cx="31" cy="10" r="9"/><rect x="-36" y="9" width="72" height="12" rx="6"/></g><g fill="#FFFFFF"><circle cx="-24" cy="4" r="12"/><circle cx="-5" cy="-4.5" r="16.6"/><circle cx="16" cy="1" r="12.6"/><circle cx="31" cy="7.4" r="7.6"/><rect x="-35" y="6" width="70" height="11" rx="5.5"/></g></g>`;
+
+  // ── ปราสาทเค้กไกล ๆ: หอผนังครีม ครีมย้อยหัวหอ หลังคากรวยฟ้า/ชมพู ยอดหัวใจทอง หน้าต่างหัวใจเรืองแสง ──
+  const drip = (x, w, top) => {
+    const x0 = x - w / 2, n = Math.max(3, Math.round(w / 6.5)), sw = w / n;
+    let d = `M${n2(x0 - 0.6)} ${n2(top - 1)}H${n2(x0 + w + 0.6)}V${n2(top + 3.4)}`;
+    for (let i = n - 1; i >= 0; i--) { const a = x0 + (i + 1) * sw, b = x0 + i * sw; d += `Q${n2((a + b) / 2)} ${n2(top + (i % 2 ? 9 : 13))} ${n2(b)} ${n2(top + 3.4)}`; }
+    return `<path d="${d}Z" fill="#FFFFFF"/>`;
+  };
+  const tower = (x, w, h, rh, roof) => `<rect x="${n2(x - w / 2)}" y="${-h}" width="${w}" height="${h}" fill="url(#${u}cw)"/><rect x="${n2(x + w * 0.16)}" y="${-h}" width="${n2(w * 0.34)}" height="${h}" fill="#E6B5D4" opacity=".35"/>
+    ${drip(x, w, -h)}<path d="M${n2(x - w / 2 - 3)} ${-h}L${x} ${-h - rh}L${n2(x + w / 2 + 3)} ${-h}Z" fill="url(#${u}${roof})"/><path d="M${x} ${-h - rh}L${n2(x + w / 2 + 3)} ${-h}L${n2(x + 1.5)} ${-h}Z" fill="#FFFFFF" opacity=".28"/>
+    <path d="${heart(x, -h - rh - 2.6, 2.4)}" fill="url(#${u}gd)"/><path d="${heart(x, n2(-h * 0.6), n2(w * 0.15))}" fill="#FFEBB0"/>`;
+  const castle = (cx, base, s) => `<g transform="translate(${cx} ${base}) scale(${s})">${tower(-25, 18, 54, 26, 'rb')}${tower(25, 18, 54, 26, 'rb')}
+    <rect x="-30" y="-38" width="60" height="38" fill="url(#${u}cw)"/>${drip(0, 60, -38)}<path d="M-8 0V-14A8 8 0 0 1 8 -14V0Z" fill="#F4B9D8"/>
+    ${tower(0, 26, 80, 38, 'rp')}</g>`;
+
+  // ── โบว์ชมพูปลายฟ้า หัวใจทอง (แบบโบว์ของชุด) — พิกัดท้องถิ่นกลางโบว์ (0,0) กว้าง ±21 ──
+  const BWING = 'M0 -1C-4 -6 -11 -10 -16 -9C-21 -8 -22.4 -1 -21 3.4C-19.6 8 -13.4 9 -8.6 7C-4.8 5.4 -2 3.6 0 2Z';
+  const BTAIL = 'M-1.2 2.2L-6.4 14.6L-3.4 13.6L-2 17.6L1.2 3.2Z';
+  const bowHalf = `<path d="${BTAIL}" fill="url(#${u}bt)"/><path d="${BWING}" fill="url(#${u}bw)"/><path d="M-15.4 -5.6Q-11 -7.2 -6.6 -4.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`;
+  const bow = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${bowHalf}<g transform="scale(-1 1)">${bowHalf}</g><path d="${heart(0, 0.8, 4)}" fill="url(#${u}gd)"/><path d="${heart(0, 0.9, 2.7)}" fill="url(#${u}hp)"/><ellipse cx="-1.1" cy="-.4" rx=".9" ry=".55" fill="#FFFFFF" opacity=".9"/></g>`;
+
+  // ── หอมาการองบนจานขาตั้งทอง (ซ้าย — แบบฉากประจำสกิน bdS2MacTower): มาการองเรียงเป็นกรวย ล่างกว้าง · โบว์หัวใจยอดหอ ──
+  const MAC = [['#FFB7D7', '#EA7BAC'], ['#B3EACF', '#6DC89F'], ['#CFBBF7', '#9C7EE6'], ['#FFE099', '#EBB856'], ['#B8CFF9', '#81A3E6']];
+  const macaron = (x, y, rr, i) => `<ellipse cx="${n2(x)}" cy="${n2(y + rr * 0.34)}" rx="${rr}" ry="${n2(rr * 0.42)}" fill="url(#${u}mb${i})"/><rect x="${n2(x - rr * 0.9)}" y="${n2(y - rr * 0.12)}" width="${n2(rr * 1.8)}" height="${n2(rr * 0.3)}" rx="${n2(rr * 0.15)}" fill="#FFF8F1"/>`
+    + `<ellipse cx="${n2(x)}" cy="${n2(y - rr * 0.3)}" rx="${rr}" ry="${n2(rr * 0.42)}" fill="url(#${u}mt${i})"/><ellipse cx="${n2(x - rr * 0.35)}" cy="${n2(y - rr * 0.46)}" rx="${n2(rr * 0.4)}" ry="${n2(rr * 0.12)}" fill="#FFFFFF" opacity=".55"/>`;
+  let macs = '';
+  [4, 4, 3, 3, 2, 2, 1].forEach((n, row) => {
+    const R = 9.2 * (1 - row * 0.04), w = (n - 1) * R * 1.5, y = -22 - row * 8.3;
+    for (let i = 0; i < n; i++) macs += macaron(-w / 2 + (n > 1 ? (w * i) / (n - 1) : 0), y, n2(R), (row * 2 + i) % MAC.length);
+  });
+  const macTower = (x, base) => `<g transform="translate(${x} ${base})"><ellipse cx="0" cy="1.5" rx="30" ry="5" fill="#E7A3CC" opacity=".35"/>
+    <path d="M-16 0Q0 -5 16 0L4.6 -11H-4.6Z" fill="url(#${u}st)"/><ellipse cx="0" cy="-13" rx="38" ry="5" fill="url(#${u}pt)"/>
+    <path d="M-37.6 -13A38 5 0 0 0 37.6 -13" fill="none" stroke="#F0CD8C" stroke-width="1"/>${macs}${bow(0, -82, 0.46)}</g>`;
+
+  // ── คัพเค้กเชอร์รี่ (ขวา — แบบหมวก/หัวคทาของชุด · ฉากประจำสกิน bdS2Cupcake): ถ้วยจีบลายทางชมพูขาว ครีมวนสามชั้นไล่ชมพู
+  //    เม็ดน้ำตาลรุ้ง เชอร์รี่มันวาว · โบว์หัวใจหน้าถ้วย ──
+  const cupcake = (x, base) => {
+    const top = base - 33;
+    let pleats = '';
+    for (let i = -6; i <= 6; i++) pleats += `<path d="M${n2(x + i * 4.7 - 2.1)} ${top - 0.5}L${n2(x + i * 4.7 + 2.1)} ${top - 0.5}L${n2(x + i * 3.5 + 1.6)} ${base + 1.5}L${n2(x + i * 3.5 - 1.6)} ${base + 1.5}Z" fill="${i % 2 ? '#E90CB2' : '#FFFFFF'}" opacity="${i % 2 ? 0.5 : 0.33}"/>`;
+    const tier = (cy, rx, ry) => `<ellipse cx="${x}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${u}fr)"/><ellipse cx="${n2(x - rx * 0.35)}" cy="${n2(cy - ry * 0.45)}" rx="${n2(rx * 0.4)}" ry="${n2(ry * 0.25)}" fill="#FFFFFF" opacity=".6"/>`;
+    const cr = rnd(5);
+    let spr = '';
+    for (let i = 0; i < 16; i++) {
+      const a = cr() * Math.PI * 2, rr = cr(), px = x + Math.cos(a) * rr * 25, py = top - 10 - rr * 13 + Math.sin(a) * 6, t = cr() * Math.PI;
+      spr += `<path d="M${n2(px - Math.cos(t) * 1.6)} ${n2(py - Math.sin(t) * 1.6)}L${n2(px + Math.cos(t) * 1.6)} ${n2(py + Math.sin(t) * 1.6)}" stroke="${SPR[i % 6]}"/>`;
+    }
+    return `<ellipse cx="${x}" cy="${base + 2}" rx="32" ry="5" fill="#E7A3CC" opacity=".35"/>
+      <clipPath id="${u}cp"><path d="M${x - 27} ${top}H${x + 27}L${x + 20} ${base}Q${x} ${base + 3.2} ${x - 20} ${base}Z"/></clipPath>
+      <path d="M${x - 27} ${top}H${x + 27}L${x + 20} ${base}Q${x} ${base + 3.2} ${x - 20} ${base}Z" fill="url(#${u}cup)"/>
+      <g clip-path="url(#${u}cp)">${pleats}</g>
+      ${tier(top - 5, 31.5, 10)}${tier(top - 17.5, 24.5, 9.2)}${tier(top - 28, 16.6, 7.8)}
+      <g stroke-width="1.9" stroke-linecap="round">${spr}</g>
+      <path d="M${x} ${top - 41}Q${x + 3} ${top - 51} ${x + 8} ${top - 54}" fill="none" stroke="#B7D58A" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="${x}" cy="${top - 38}" r="7.2" fill="url(#${u}ch)"/><ellipse cx="${x - 2.7}" cy="${top - 40.8}" rx="2" ry="1.15" transform="rotate(-34 ${x - 2.7} ${top - 40.8})" fill="#FFFFFF" opacity=".8"/>
+      ${bow(x, top + 10, 0.6)}`;
+  };
+
+  // ── พื้นข้าวหลามตัดชมพู-ฟ้า (มุมมองลึก: จุดลับตา y 172 · ขอบพื้นไกลหลังปุยเมฆ) ──
+  const VY = 172, FA = 1000, TS = 0.8;
+  const P = (X, Z) => `${n2(200 + (FA * X) / Z)} ${n2(VY + FA / Z)}`;
+  let tileP = '', tileB = '';
+  for (let n = 17; n <= 44; n++) {
+    for (let m = -12; m <= 12; m++) {
+      if ((m + n) % 2) continue;
+      const X = (m * TS) / 2, Z = (n * TS) / 2, h = TS / 2;
+      const d = `M${P(X - h, Z)}L${P(X, Z + h)}L${P(X + h, Z)}L${P(X, Z - h)}Z`;
+      if (m & 1) tileB += d; else tileP += d;
+    }
+  }
+
+  // ── ม่านผ้าโปร่ง: ระบายโค้งข้างบน 4 ลอน + สายมุกห้อย + โบว์ที่รอยต่อ · ม่านข้างผูกโบว์ (ขวาสะท้อน) ──
+  const SWX = [-40, 80, 200, 320, 440];
+  let swags = '', pearlStr = '';
+  for (let i = 0; i < 4; i++) {
+    const a = SWX[i], b = SWX[i + 1], m = (a + b) / 2;
+    swags += `<path d="M${a} -8H${b}V14Q${m} 60 ${a} 14Z" fill="url(#${u}sw)"/>
+      <path d="M${a + 10} 10Q${m} 44 ${b - 10} 10M${a + 24} 4Q${m} 28 ${b - 24} 4" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".42"/>
+      <path d="M${a} 14Q${m} 60 ${b} 14" fill="none" stroke="url(#${u}gd)" stroke-width="1.8"/>`;
+    for (let t = 0.05; t < 0.96; t += 0.05) {
+      const px = (1 - t) ** 2 * a + 2 * t * (1 - t) * m + t * t * b, py = (1 - t) ** 2 * 20 + 2 * t * (1 - t) * 80 + t * t * 20;
+      pearlStr += `<circle cx="${n2(px)}" cy="${n2(py)}" r="2.3"/>`;
+    }
+  }
+  let sGlit = '';
+  // กากเพชรรุ้งในระบาย — เฉพาะในผ้า (เหนือขอบโค้งของลอนที่ใกล้สุด)
+  for (let i = 0; i < 70; i++) {
+    const x = -40 + r() * 480, y = r() * 34, m = 20 + Math.round((x - 20) / 120) * 120, sag = 14 + 23 * (1 - ((x - m) / 60) ** 2);
+    if (y > sag - 2) continue;
+    sGlit += `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(0.6 + r() * 0.7)}" fill="${HOLO[i % 6]}"/>`;
+  }
+  const CURT = 'M-46 -8H30C24 46 6 108 -4 150C6 196 16 250 18 306H-46Z';
+  let cGlit = '';
+  for (let i = 0; i < 46; i++) cGlit += `<circle cx="${n2(-44 + r() * 70)}" cy="${n2(r() * 300)}" r="${n2(0.6 + r() * 0.8)}" fill="${HOLO[i % 6]}"/>`;
+  const curtain = `<path d="${CURT}" fill="url(#${u}ct)"/>
+    <g clip-path="url(#${u}cc)"><path d="M-34 -8C-34 60 -26 112 -22 150C-28 200 -26 250 -30 306M-14 -8C-12 60 -8 112 -10 150C-6 200 -4 250 -6 306M8 -8C6 54 -2 110 -6 150C0 200 8 250 8 306" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" opacity=".3"/>${cGlit}</g>
+    <path d="M30 -8C24 46 6 108 -4 150C6 196 16 250 18 306" fill="none" stroke="url(#${u}gd)" stroke-width="1.6" opacity=".9"/>
+    <g fill="url(#${u}pl)">${Array.from({ length: 9 }, (_, i) => { const t = i / 8; return `<circle cx="${n2(-40 + t * 37)}" cy="${n2(150 + Math.sin(t * Math.PI) * 7)}" r="2.2"/>`; }).join('')}</g>
+    ${bow(-4, 150, 1.05)}`;
+
+  // ── ของที่ขยับ ──
+  const BUBC = ['#FFB8DD', '#C9B6FF', '#A9DCFF'];
+  const BUB = Array.from({ length: 9 }, (_, i) => ({
+    x: n2(-20 + (440 * (i + r() * 0.7)) / 9), y: n2(306 + r() * 20), dx: n2((r() - 0.5) * 40), dy: n2(-330 - r() * 30),
+    d: n2(13 + r() * 6), b: n2(-r() * 16), sw: n2(6 + r() * 8), s: n2(5.5 + r() * 4.5), k: i,
+  }));
+  const FALL = rain(29, 10, { d: 10, dv: 6, spin: 220, s: 3 });
+  const TW = [[44, 98, 4.4], [126, 58, 3.4], [272, 66, 3.8], [354, 150, 3.2], [88, 176, 3], [316, 196, 3.4], [150, 120, 2.6], [246, 128, 2.8]]
+    .map(([x, y, s], i) => ({ x, y, s, f: '#FFFFFF', g: i % 2 ? '#FFD6EE' : '#D6E6FF', d: n2(2.3 + (i % 3) * 0.5), b: n2(-i * 0.7) }));
+  const RB = ['#FFB5D8', '#FFD2AE', '#FFF0A2', '#BCF2D8', '#B8DCFF', '#D6C4FF'];
+  const rbArc = (rad) => `M${n2(200 - rad)} 232A${rad} ${rad} 0 0 1 ${n2(200 + rad)} 232`;
+  let glit = '';
+  for (let i = 0; i < 44; i++) { const x = -36 + r() * 472, y = 46 + r() * 150; if (Math.abs(x - 200) < 70 && y > 70) continue; glit += `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(0.7 + r() * 0.9)}" fill="${HOLO[i % 6]}" opacity=".85"/>`; }
+
+  return wrap('พื้นหลังวังขนมหวานบนปุยเมฆ',
+    `${lg(u + 's', [[0, '#B9C7F7'], [0.36, '#CFBFF4'], [0.72, '#F1C5E4'], [1, '#FCDDEB']])}
+    ${rg(u + 'g', [[0, '#FFFFFF', 0.95], [1, '#FFFFFF', 0]])}
+    ${lg(u + 'cw', [[0, '#FFF6FA'], [1, '#F5D5E8']])}
+    ${lg(u + 'rb', [[0, '#D4E6FF'], [1, '#9EC4F2']])}
+    ${lg(u + 'rp', [[0, '#FFCDE6'], [1, '#F49BC8']])}
+    ${lg(u + 'gd', [[0, '#FFF2C4'], [0.4, '#F5C94F'], [0.75, '#D49A2A'], [1, '#F9DA7A']], 1, 1)}
+    ${rg(u + 'hp', [[0, '#FFF0F8'], [0.45, '#FF8CCB'], [1, '#E3278C']], 0.38, 0.3, 0.8)}
+    ${rg(u + 'ch', [[0, '#FF91B0'], [1, '#DE4274']], 0.36, 0.3, 0.75)}
+    ${lg(u + 'fr', [[0, '#FFF1F8'], [0.65, '#FFCEE6'], [1, '#EDA5CA']])}
+    ${lg(u + 'cup', [[0, '#FFC9E1'], [0.45, '#FFE2EF'], [1, '#E599C1']], 1, 0)}
+    ${lg(u + 'st', [[0, '#F7E2B6'], [0.5, '#FFF6DE'], [1, '#E7C88C']], 1, 0)}
+    ${lg(u + 'pt', [[0, '#FFFFFF'], [1, '#EED9E8']])}
+    ${MAC.map(([a, b], i) => lg(`${u}mt${i}`, [[0, a], [1, b]]) + lg(`${u}mb${i}`, [[0, b], [1, a]])).join('')}
+    <linearGradient id="${u}bw" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-21" y2="0"><stop offset="0" stop-color="#FF4FA8"/><stop offset=".4" stop-color="#FF86C7"/><stop offset=".72" stop-color="#DDB9F2"/><stop offset="1" stop-color="#8CD3FF"/></linearGradient>
+    <linearGradient id="${u}bt" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="18"><stop offset="0" stop-color="#FF5FB0"/><stop offset="1" stop-color="#9AD8FF"/></linearGradient>
+    ${lg(u + 'sw', [[0, '#FFFFFF', 0.85], [0.6, '#DDEBFF', 0.75], [1, '#C8DCFF', 0.7]])}
+    ${lg(u + 'ct', [[0, '#D8CAFF', 0.75], [0.7, '#D2E6FF', 0.6], [1, '#E8F2FF', 0.45]], 1, 0)}
+    ${rg(u + 'pl', [[0, '#FFFFFF'], [0.6, '#FFF6EA'], [1, '#E6D4B4']], 0.38, 0.34, 0.75)}
+    ${lg(u + 'fh', [[0, '#FBE0EE'], [0.45, '#FBE0EE', 0.55], [1, '#FBE0EE', 0]])}
+    ${rg(u + 'gl', [[0, '#FFFFFF', 0.8], [1, '#FFFFFF', 0]])}
+    ${BUBC.map((c, i) => rg(`${u}b${i}`, [[0, '#FFFFFF', 0.1], [0.62, c, 0.28], [1, c, 0.85]], 0.42, 0.38, 0.62)).join('')}
+    <clipPath id="${u}cc"><path d="${CURT}"/></clipPath>`,
+    `<rect x="-50" y="-10" width="500" height="320" fill="url(#${u}s)"/>
+    <circle cx="200" cy="150" r="170" fill="url(#${u}g)" opacity=".55"/>
+    ${glit}
+    <g opacity=".72">${anim ? '<animate attributeName="opacity" values=".6;.85;.6" dur="7s" repeatCount="indefinite"/>' : ''}
+      <path d="${rbArc(136)}" fill="none" stroke="#FFFFFF" stroke-width="46" opacity=".3"/>
+      ${RB.map((c, i) => `<path d="${rbArc(152 - i * 6.2)}" fill="none" stroke="${c}" stroke-width="6.6"/>`).join('')}</g>
+    ${puff(30, 64, 0.82, '#F8CFE6', 0.9)}${puff(380, 112, 0.66, '#CADCFB', 0.85)}${puff(128, 30, 0.45, '#E3D3FB', 0.7)}
+    ${castle(28, 212, 0.95)}${castle(374, 212, 0.82)}
+    <rect x="-50" y="150" width="500" height="66" fill="url(#${u}fh)" opacity=".55" transform="rotate(180 200 183)"/>
+    <rect x="-50" y="210" width="500" height="100" fill="#FFE1EF"/>
+    <path d="${tileP}" fill="#FFCCE4"/><path d="${tileB}" fill="#CFE5FF"/>
+    <rect x="-50" y="208" width="500" height="44" fill="url(#${u}fh)"/>
+    <ellipse cx="200" cy="270" rx="190" ry="34" fill="url(#${u}gl)" opacity=".75"/>
+    ${[[-30, 214, 0.62, '#F8CFE6'], [22, 210, 0.5, '#CADCFB'], [70, 216, 0.56, '#F8CFE6'], [120, 211, 0.44, '#CADCFB'], [170, 215, 0.4, '#F8CFE6'], [230, 214, 0.42, '#CADCFB'], [282, 211, 0.46, '#F8CFE6'], [330, 216, 0.56, '#CADCFB'], [384, 210, 0.5, '#F8CFE6'], [432, 214, 0.62, '#CADCFB']]
+      .map(([x, y, s, c]) => puff(x, y, s, c, Math.abs(x - 200) < 90 ? 0.6 : 0.95)).join('')}
+    ${macTower(34, 248)}
+    ${cupcake(366, 244)}
+    <g fill="#FFFFFF" opacity=".55">${[[96, 252, 2], [300, 258, 2.4], [140, 284, 1.8], [262, 288, 2]].map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r="${s}"/>`).join('')}</g>
+    ${twinkle(TW, anim)}
+    ${fall(BUB, anim, (p) => `<path d="${heart(0, 0, p.s)}" fill="url(#${u}b${p.k % 3})"/><ellipse cx="${n2(-p.s * 0.48)}" cy="${n2(-p.s * 0.42)}" rx="${n2(p.s * 0.3)}" ry="${n2(p.s * 0.17)}" transform="rotate(-35 ${n2(-p.s * 0.48)} ${n2(-p.s * 0.42)})" fill="#FFFFFF" opacity=".9"/>`)}
+    ${fall(FALL, anim, (p) => `<path d="M${-p.s} 0L${p.s} 0" stroke="${SPR[p.k % 6]}" stroke-width="${n2(p.s * 0.85)}" stroke-linecap="round"/>`)}
+    ${curtain}<g transform="matrix(-1 0 0 1 400 0)">${curtain}</g>
+    ${swags}<g>${sGlit}</g>
+    <g fill="url(#${u}pl)">${pearlStr}</g>
+    ${bow(80, 15, 1.1)}${bow(200, 15, 1.1)}${bow(320, 15, 1.1)}`);
+}
+
+// ══ ขนมหวาน (แบบเดิม — ก่อนชุดใหม่ 10 ธ.ค. 2026 · ไม่ได้ใช้ในเกมแล้ว เก็บไว้เทียบใน Item Lab): ทุ่งขนมหวาน ══
 // ฟ้าชมพูพาสเทล เมฆครีม · ครีมไอซิ่งย้อยจากขอบบน (โรยเม็ดสายรุ้ง) · เนินวิปครีมสองชั้น · อมยิ้มเกลียวสองข้าง ลูกกวาดเยลลี่
 // พื้นเค้กสตรอว์เบอร์รีมีครีมย้อย · เม็ดสายรุ้ง + หัวใจร่วงช้า ๆ ประกายวิ้ง
-export function sweetBgSvg({ anim = true } = {}) {
+export function sweetOldBgSvg({ anim = true } = {}) {
   const u = 'bg' + (++seq).toString(36);
   const SPR = ['#FF5FAE', '#4FCBFF', '#FFD84A', '#4FE0B4', '#B07CFF', '#FF9A4A'];
   const cloud = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="12" rx="40" ry="9" fill="#FFC9E3" opacity=".7"/><g fill="#FFFFFF"><circle cx="-22" cy="4" r="13"/><circle cx="-4" cy="-6" r="18"/><circle cx="17" cy="0" r="14"/><circle cx="32" cy="7" r="9"/><rect x="-34" y="4" width="70" height="12" rx="6"/></g><ellipse cx="-9" cy="-12" rx="7" ry="4" fill="#FFFFFF" opacity=".9"/></g>`;

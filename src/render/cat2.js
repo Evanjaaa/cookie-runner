@@ -24,6 +24,7 @@ import { gfxLevel } from '../graphics.js';
 import { track as ktrack, env as kenv, E as KE, mixShape as kmix } from '../home-moves.js';
 import { mojiModel, mojiPart, toCat2Ops, findOp as mojiFind } from './moji-svg.js';
 import { S2_PARTS, S2_RES, S2_WAND, S2_PIVOT, S2_TULLE, S2_CUP } from './sweet2-parts.js';   // ชุดขนมหวานเวอร์ชั่นใหม่ (ภาพที่ตัดจากไฟล์ผู้ใช้)
+import { MOJI_RUN_FIT } from './moji-run-fit.js';   // จุดยึดชุดบนท่าวิ่งของโมจิ (หน้า run-lab จัดเอง แล้วบันทึกลงไฟล์นี้)
 import { phase as perfPhase, phaseEnd as perfPhaseEnd } from '../perf-hud.js';   // ?perf=gpu วัดเวลาทาสีทีละขั้น (ไม่เปิด = ไม่ทำอะไร)
 
 /** หน้าที่ใช้น้องแบบใหม่ — ปิด (false) = กลับไปใช้แมวเดิมทันที · run = ตอนวิ่งในด่าน (ท่าวิ่ง cat2-run.js · ผู้ใช้สั่งลองในเกมจริง 18 ต.ค.) */
@@ -18217,12 +18218,19 @@ const s2SkCfg = (key) => S2_SKIRT[key.startsWith('bk') ? key[2].toLowerCase() + 
 const S2_SHEER = new Set(['skirtBody', 'bkSkirtBody']);
 const S2_SHEER_CV = {};
 /**
+ * ตัวแปลงที่ใช้ "คิดฟิสิกส์ผ้า" (ไม่ใช่ตัวที่ใช้วาด) — ผ้าอ่านการเคลื่อนที่จากตัวแปลงผ้าใบ
+ * หน้าแล็บที่ซูม/เลื่อนจอ (run-lab จัดชุดเอง) ตั้ง S2_PHYS.view = ตัวแปลงกลับของการซูม → ผ้าไม่นับการซูมเป็นการเคลื่อนที่ (ไม่สะบัดตอนซูม)
+ * เกมไม่ได้ตั้ง (null) = ตัวแปลงผ้าใบตรง ๆ เหมือนเดิมทุกอย่าง
+ */
+export const S2_PHYS = { view: null };
+const s2PhysM = (c) => (S2_PHYS.view ? S2_PHYS.view.multiply(c.getTransform()) : c.getTransform());
+/**
  * ฟิสิกส์ชายกระโปรง (ตัวแปลงตอนเรียก = พิกัดกระโปรงท่ายืน) — อ่านการเคลื่อนที่ของเอวจากตัวแปลงผ้าใบแบบเดียวกับผ้าริบบิ้น
  * คืน { ชั้น: { dx, dy, fl } } · สถานะต่อผ้าใบ/ลำดับตัวที่วาด (s2ClothSlot) · เวลาไม่เดิน = ค้าง · ข้ามเวลา/ตัดฉาก = ตั้งต้นนิ่ง
  */
 function s2SkirtPhys(c, t, keys, runner) {
   const slot = s2ClothSlot(c, t);
-  const M = c.getTransform(), Mi = M.inverse();
+  const M = s2PhysM(c), Mi = M.inverse();
   const det = M.a * M.d - M.b * M.c, sg = det < 0 ? -1 : 1, U = Math.sqrt(Math.abs(det)) || 1;
   const ax = M.a * 300 + M.c * 486 + M.e, ay = M.b * 300 + M.d * 486 + M.f;   // กลางขอบเอวบนจอ
   const th = Math.atan2(-M.c, M.d);
@@ -18429,14 +18437,29 @@ function s2ClothRest(key, piv) {
 }
 const S2_CLOTHS = new WeakMap();
 /** ชุดสถานะของตัวที่กำลังวาด (ต่อผ้าใบ · ลำดับในเฟรม) */
+/**
+ * ช่องแบบมีชื่อ (null = ตามลำดับแบบเดิม): ชุดบนท่าวิ่งของโมจิวาดผ้าแต่ละชิ้นสลับลำดับกันตามจังหวะ (ลำดับชั้นในไฟล์ต่างกัน)
+ * ถ้าใช้ช่องตามลำดับ สถานะของกระโปรง/ริบบิ้น/ชายโบว์จะสลับช่องกันทุกจังหวะ → แยกช่องตามชื่อ (ตัวที่ 1, 2, … ของชื่อนั้นในเฟรม)
+ */
+let S2_SLOT_TAG = null;
 function s2ClothSlot(c, t) {
   const key = c.canvas || c, now = typeof performance !== 'undefined' ? performance.now() : 0;
   let m = S2_CLOTHS.get(key);
-  if (!m) S2_CLOTHS.set(key, (m = { t: null, at: 0, i: 0, list: [] }));
+  if (!m) S2_CLOTHS.set(key, (m = { t: null, at: 0, i: 0, list: [], tag: {}, ti: {} }));
   // เวลาเปลี่ยน = เฟรมใหม่ · เวลาเท่าเดิม (พักภาพ) = เฟรมใหม่เมื่อห่างจากครั้งก่อนพอสมควร
-  if (m.t !== t || (m.i >= m.list.length && now - m.at > 12)) m.i = 0;
+  if (m.t !== t || (m.i >= m.list.length && now - m.at > 12)) { m.i = 0; m.ti = {}; }
   m.t = t; m.at = now;
+  if (S2_SLOT_TAG) {
+    const L = m.tag[S2_SLOT_TAG] || (m.tag[S2_SLOT_TAG] = []), j = (m.ti[S2_SLOT_TAG] = (m.ti[S2_SLOT_TAG] || 0) + 1) - 1;
+    return L[j] || (L[j] = {});
+  }
   return m.list[m.i++] || (m.list[m.i - 1] = {});
+}
+/** เรียก fn โดยผ้าทุกชิ้นข้างในใช้ช่องชื่อ tag */
+function s2SlotTag(tag, fn) {
+  const prev = S2_SLOT_TAG;
+  S2_SLOT_TAG = tag;
+  try { fn(); } finally { S2_SLOT_TAG = prev; }
 }
 /** ระยะที่ผ้าเอนเข้าหาหน้าได้ (พิกัดตัว) — ช่วงตา = นิดเดียว · ใต้แก้มลงไป = ได้มากขึ้น */
 const s2ClothMargin = (y) => (y < 318 ? 4 : 4 + (y - 318) * 0.4);
@@ -18559,7 +18582,7 @@ function s2Cloth(c, key, slot, t, push, runner) {
   if (!im) { s2Load(); return; }
   const pv = S2_CLOTH[key].piv;
   const rest = s2ClothRest(key, pv === 'wand' ? s2W(S2_WAND.knot) : S2_PIVOT[pv || 'earTail']);
-  const M = c.getTransform(), Mi = M.inverse();
+  const M = s2PhysM(c), Mi = M.inverse();   // ฟิสิกส์ (ไม่รวมการซูมของหน้าแล็บ) · วาดใช้ตัวแปลงจริงใน s2ClothDraw
   const st = slot[key] || (slot[key] = {});
   s2ClothStep(st, S2_CLOTH[key], rest, M, Mi, t, push, runner);
   s2ClothDraw(c, im, s2ClothPart(key), rest, st.L);
@@ -28633,7 +28656,8 @@ function mojiRunPartsOf(frame) {
 /** จังหวะภาพวิ่งของโมจิที่จะใช้ (1–4) · 0 = ใช้ตัววาดเดิม */
 export function mojiRunFrame(s, runBody) {
   const f = MOJI_RUN_FRAME[runBody];
-  if (!f || (s?.outfit && s.outfit.id !== 'none') || s?.pal || (s && s.id !== 'orange') || s?.moji === false || s?.age === 'baby' || s?.age === 'young') return 0;
+  // ใส่ชุด = ท่าวิ่งเดิม ยกเว้นชุดที่ทำจุดยึดบนภาพวิ่งแล้ว + เปิดสวิตช์ MOJI_RUN_OUTFIT (ชุดขนมหวานใหม่ · ผู้ใช้ 10 ธ.ค.)
+  if (!f || (s?.outfit && s.outfit.id !== 'none' && !mrOutfitOn(s.outfit.id)) || s?.pal || (s && s.id !== 'orange') || s?.moji === false || s?.age === 'baby' || s?.age === 'young') return 0;
   return f;
 }
 /**
@@ -28668,13 +28692,256 @@ function mojiRunBitmap(frame, i, ops, s, opt) {
   mojiRunBmp.set(key, b);
   return b;
 }
+// ══ ชุดขนมหวานแบบใหม่บนท่าวิ่งของโมจิ (ผู้ใช้ 10 ธ.ค. 2026: "เริ่มเซ็ทท่าวิ่งใหม่น้องในเกม แต่งชุดใหม่สกินขนมหวาน ให้เข้ากับท่าวิ่งใหม่") ══
+// ภาพวิ่งของโมจิเป็นภาพจากไฟล์ ไม่มีตัวดัดจุดแบบตัววาดเดิม → วัดจุดยึดบนภาพแต่ละจังหวะเอง (moji-run-fit.js · พิกัดจังหวะ: x จากกลางหัว · y จากพื้น)
+// แล้วใช้ตัววางชิ้นของชุดเดิมทั้งหมด (s2Part · ฟิสิกส์กระโปรง · ผ้าริบบิ้น · ประกายในชิ้น · คทา) — ชิ้นที่ติดส่วนที่ขยับ (หัว แขน หาง)
+//   วาดในตัวแปลงของส่วนนั้น จึงโยก/แกว่งตามเอง
+// ลำดับชั้น (ภาพเฉียงขวา · ชื่อชิ้นในไฟล์ไม่ได้บอกใกล้/ไกลตายตัว → MR_Z[f] บอกว่าชิ้นไหนคือแขน/ขาใกล้-ไกล):
+//   ออร่า → แขนไกล+แขนเสื้อ → ขาไกล+ปลอกข้อเท้า → หาง+สร้อยหาง → ตัว+เสื้อ → คทา (ใต้อุ้งเท้าใกล้) → แขนใกล้+แขนเสื้อ
+//   → ขาใกล้ (ต้นขากลม) + กระโปรง + ปลอก → หัว → หมวก/โบว์หู → ปก/โบว์อก/จี้ (ทับคางตามไฟล์) → ประกายหน้า
+export const MOJI_RUN_OUTFIT = { on: false, debug: false };   // ทดลองในแล็บ (run-lab) — เกมจริงรอผู้ใช้ตรวจ
+const MR_OF = new Set(['sweet']);
+const MR_F = 1 / MOJI_RUN_K;   // หน่วยไฟล์ตัวเดิม → หน่วยภาพวิ่ง (ขนาดจริงเท่ากัน)
+/** ตัวแปลงที่พาจุด a,b,c (พิกัดไฟล์ท่ายืน) → A,B,C (พิกัดจังหวะ) */
+function mrAff(a, b, c, A, B, C) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - a[0], vy = c[1] - a[1];
+  const det = ux * vy - uy * vx || 1;
+  const Ux = B[0] - A[0], Uy = B[1] - A[1], Vx = C[0] - A[0], Vy = C[1] - A[1];
+  const m00 = (Ux * vy - Vx * uy) / det, m01 = (Vx * ux - Ux * vx) / det;
+  const m10 = (Uy * vy - Vy * uy) / det, m11 = (Vy * ux - Uy * vx) / det;
+  return [m00, m10, m01, m11, A[0] - (m00 * a[0] + m01 * a[1]), A[1] - (m10 * a[0] + m11 * a[1])];
+}
+/**
+ * ตัวแปลงแบบแข็ง: จุด p (ไฟล์) ไปอยู่ที่ at (จังหวะ) หมุน r ย่อ s · sx = บีบแนวนอนเพิ่ม (ของที่หันเฉียง · ติดลบ = กลับด้าน)
+ * k = บิดเฉียง (เฉือนแนวนอนตามความสูงในภาพ) · = หมุน · ย่อ(กว้าง s·sx, สูง s) · เฉือน k (ตามลำดับจากในภาพออกมา)
+ */
+function mrRigid(p, at, s, r = 0, sx = 1, k = 0) {
+  const cs = Math.cos(r), sn = Math.sin(r), w = s * sx;
+  const a = w * cs, b = w * sn, c = w * k * cs - s * sn, d = w * k * sn + s * cs;
+  return [a, b, c, d, at[0] - (a * p[0] + c * p[1]), at[1] - (b * p[0] + d * p[1])];
+}
+const mrPt = (m) => (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+// จุดยึดมาตรฐานในไฟล์ท่ายืน (ชุดเดียวกับที่ตัววางชิ้นของชุดใช้)
+const MR_A_BODY = [[300, 440], [220, 440], [300, 520]];
+const MR_A_SKIRT = [[300, 486], [196, 486], [300, 574]];
+const MR_A_ARM = [S2_ARM0, [S2_ARM0[0] + S2_ARMD[0] * 90, S2_ARM0[1] + S2_ARMD[1] * 90], [S2_ARM0[0] + S2_ARMN[0] * 40, S2_ARM0[1] + S2_ARMN[1] * 40]];
+const MR_HAT_P = [296.5, 130];   // กลางก้นถ้วยหมวก (ไฟล์)
+/** กรอบภาพของชิ้น (พิกัดของชิ้น) — หน้าแล็บใช้วาดกรอบจับมุม/ขอบ */
+const mrBox = (...keys) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const key of keys) {
+    const p = S2_PARTS[key];
+    if (!p) continue;
+    const rs = p.res || S2_RES;
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + p.w / rs); y1 = Math.max(y1, p.y + p.h / rs);
+  }
+  return [x0, y0, x1, y1];
+};
+const MR_BOXES = {
+  hat: mrBox('hat'), ear: mrBox('earBow'), body: mrBox('bodice'), arm: mrBox('sleeveL'),
+  skirt: mrBox('lining', 'skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'),
+  footN: mrBox('shoeL'), footF: mrBox('shoeR'), tail: mrBox('tailBow'),
+  // คทา: ภาพคทาทั้งรูปในพิกัดคทา (จุดจับ = 0,0 · ตั้งตรง หัวอยู่บน)
+  wand: [-S2_WAND.grip[0] * S2_WAND_U, -S2_WAND.grip[1] * S2_WAND_U, (S2_WAND.w - S2_WAND.grip[0]) * S2_WAND_U, (S2_WAND.h - S2_WAND.grip[1]) * S2_WAND_U],
+  bow: mrBox('chestBow', 'pendant'),
+  collar: mrBox('collar'),
+};
+const MR_ANCHOR = { hat: MR_HAT_P, ear: S2_PIVOT.earTail, body: [300, 440], skirt: [300, 486], footN: [210, 618], footF: [386, 618], wand: [0, 0], bow: S2_PIVOT.chestBow, collar: [298, 404] };
+/**
+ * ชิ้นที่แยกออกจากเสื้อ (ค่าในไฟล์ = ตำแหน่งจริง ไม่ผูกกับเสื้อ):
+ *   bow = โบว์อก (ปม + ชายโบว์ + จี้หัวใจ · ผู้ใช้ 10 ธ.ค. "แยกโบว์อกกับเสื้อกั๊ก")
+ *   collar = ขนปุยคอเสื้อ (ขนขาวสองก้อนบนอก · ผู้ใช้ 11 ธ.ค. "แยกเลเยอร์ขนบนอก ตอนนี้ติดกับเสื้อกั๊ก")
+ * ข้อมูลเก่าที่ยังไม่มีชิ้นนั้น = วางตามเสื้อแบบเดิมพอดี (ตัวแปลงเท่ากับของเสื้อทุกอย่าง)
+ */
+const MR_FROM_BODY = new Set(['bow', 'collar']);
+function mrFromBody(R, pc) {
+  const B = R.body, [ax, ay] = MR_ANCHOR[pc], [x, y] = mrPt(mrPiece(R, 'body').M)(ax, ay);
+  return { x, y, s: B.s, r: B.r, sx: B.sx ?? 1, k: B.k ?? 0 };
+}
+export const mojiRunFromBody = mrFromBody;
+/**
+ * ตัวแปลงของชิ้น pc ในเฟรม R: พิกัดของชิ้น (ไฟล์ท่ายืน / พิกัดคทา) → พิกัดส่วนที่ชิ้นติดอยู่ (หัว แขน หาง ตัว)
+ * ตัววาดในเกม + หน้าแล็บ (จัดชุดเอง) ใช้ตัวเดียวกัน · คืน anchor/base/rOff/sMul ไว้ให้หน้าแล็บแปลงตัวแปลงกลับเป็นค่าในไฟล์
+ * dr = มุมเพิ่ม (สร้อยหางส่ายเบา ๆ ตอนวาด)
+ */
+function mrPiece(R, pc, dr = 0) {
+  if (pc === 'armF' || pc === 'armB') return { M: mrAff(...MR_A_ARM, ...R[pc].p), box: MR_BOXES.arm, aff: MR_A_ARM };
+  const o = MR_FROM_BODY.has(pc) && !R[pc] ? mrFromBody(R, pc) : R[pc];
+  let anchor = MR_ANCHOR[pc], base = [0, 0], rOff = 0, sMul = 1;
+  if (pc === 'skirt') { const B = R.body; base = mrPt(mrRigid([300, 440], [B.x, B.y], B.s, B.r, B.sx ?? 1, B.k ?? 0))(300, 486); }   // กลางเอวเสื้อ
+  else if (pc === 'wand') sMul = MR_F;
+  else if (pc === 'tail') { anchor = [S2_TAILBOW.x, S2_TAILBOW.y]; rOff = Math.PI / 2 - S2_TAILBOW.rot + S2_TAILBOW.fix; }   // เหมือน s2TailBow (off = 0)
+  const M = mrRigid(anchor, [base[0] + o.x, base[1] + o.y], o.s * sMul, o.r + rOff + dr, o.sx ?? 1, o.k ?? 0);
+  return { M, box: MR_BOXES[pc], anchor, base, rOff, sMul };
+}
+/** หน้าแล็บ: ตัวแปลงของชิ้นในเฟรมไหนก็ได้ (ค่าปัจจุบัน หรือ data ที่ส่งมา) */
+export const mojiRunPiece = (frameKey, pc, data = MOJI_RUN_FIT.sweet) => mrPiece(data[MR_KEY(frameKey)], pc);
+/**
+ * จุดยึดต่อจังหวะ = src/render/moji-run-fit.js (ผู้ใช้จัดเองได้ในหน้า run-lab โหมด "👗 จัดชุดเอง" แล้วกดบันทึกลงเกม · รูปแบบอธิบายที่หัวไฟล์นั้น)
+ *   r1..r4 = วิ่ง · j1..j3 = กระโดดชั้นแรก (1 ย่อตัว · 2 ถีบพุ่ง · 3 ลอยยืดตัว) · j4 ขาลง = ภาพเดียวกับวิ่งจังหวะ 3 → ใช้ค่า r3
+ * MR_Z = ลำดับชิ้นในไฟล์ภาพของ แขนไกล / ขาไกล / ขาใกล้ (ต้นขากลม) / แขนใกล้ ต่อจังหวะ — ผูกกับภาพ ไม่ใช่ค่าที่จัด
+ *   (ชื่อชิ้นในไฟล์ไม่ได้บอกใกล้/ไกลตายตัว และกระโดดจังหวะ 3 มีขาชื่อซ้ำ — จึงใช้ลำดับ)
+ */
+const MR_Z = { r1: [0, 1, 4, 5], r2: [1, 2, 6, 4], r3: [1, 0, 5, 4], r4: [1, 2, 6, 4], j1: [0, 1, 4, 5], j2: [0, 1, 4, 5], j3: [0, 1, 4, 5] };
+const MR_KEY = (key) => (key === 'j4' ? 'r3' : key);
+export { MOJI_RUN_FIT };   // หน้า run-lab แก้ค่าในก้อนนี้ตรง ๆ (เห็นผลทันที) แล้วค่อยบันทึกลงไฟล์
+// ไฟล์จุดยึดเปลี่ยนตอน dev (กดบันทึกจากแล็บ / แก้ไฟล์เอง): เปลี่ยนค่าในก้อนเดิม ไม่ต้องโหลดหน้าใหม่ · หน้าแล็บรับเองผ่าน MOJI_RUN_OUTFIT.onFile
+if (import.meta.hot) {
+  import.meta.hot.accept('./moji-run-fit.js', (m) => {
+    const fresh = m?.MOJI_RUN_FIT;
+    if (!fresh) return;
+    if (MOJI_RUN_OUTFIT.onFile) MOJI_RUN_OUTFIT.onFile(fresh);
+    else { for (const k of Object.keys(MOJI_RUN_FIT)) delete MOJI_RUN_FIT[k]; Object.assign(MOJI_RUN_FIT, fresh); }
+  });
+}
+/** ใส่ชุดบนท่าวิ่งของโมจิได้ไหม (เปิดสวิตช์ + ชุดที่ทำจุดยึดแล้ว) */
+const mrOutfitOn = (id) => MOJI_RUN_OUTFIT.on && MR_OF.has(id);
+export const mojiRunOutfitOn = mrOutfitOn;
+/**
+ * ชุดบนภาพจังหวะ key (MOJI_RUN_FIT) — คืนตัวเรียกตามลำดับชั้น (ctx อยู่ในพิกัดจังหวะ + ตัวแปลงของชิ้นที่เพิ่งวาด · i = ลำดับชิ้นในไฟล์)
+ * a.tick = เวลาเป็นเฟรม (ตัววางชิ้นของชุดนับแบบนี้) · a.onEmit = จุดหัวคทา (หางคทา)
+ * a.probe = {} (หน้าแล็บจัดชุด): จดจุดจับของแต่ละชิ้น { m: ตัวแปลงผ้าใบตอนวาดชิ้นนั้น, p: จุดในพิกัดของชิ้น } ไว้ลาก/วาดจุดบนจอ
+ */
+function mrOutfit(key, a) {
+  const fk = MR_KEY(key), R = MOJI_RUN_FIT.sweet?.[fk], Z = MR_Z[fk];
+  if (!R || !Z) return null;
+  const t = a.tick ?? (a.t || 0) * 60;
+  const k = { t, runner: true, mode: 'stand', busy: 0 };
+  const dbg = MOJI_RUN_OUTFIT.debug, PR = a.probe;
+  // จดจุดจับ + ตัวแปลงของชิ้น/กรอบภาพ (หน้าแล็บใช้วาดกรอบจับมุม-ขอบ-หมุน)
+  const mark = (c, id, p) => { if (PR) { const P = mrPiece(R, id); PR[id] = { m: c.getTransform(), p, M: P.M, box: P.box }; } };
+  const armMid = (p) => [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];   // จุดจับแขนเสื้อ = กลางท่อนบนแขน
+  const dot = (c, p, col) => { if (!dbg) return; c.save(); c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], 3.2, 0, TAU); c.fill(); c.restore(); };
+  const sleeve = (c, A) => { s2Sleeve(c, mrPt(mrAff(...MR_A_ARM, ...A.p)), t); A.p.forEach((p, i) => dot(c, p, ['#F0F', '#0AF', '#0C0'][i])); };
+  const cuff = (c, pc, key) => s2Part(c, key, mrPiece(R, pc).M, t, true);
+  // เสื้อ: จุดอกกลาง (300,440) → R.body · เอียงตามแนวตัวที่โน้มไปหน้า · กระโปรง: กลางเอว (300,486) ต่อจากเอวเสื้อพอดี แล้วเอียง/บานตามลม
+  const B = R.body, S = R.skirt;
+  const bodyM = mrPiece(R, 'body').M;
+  const [wx, wy] = mrPt(bodyM)(300, 486);
+  const skirtM = mrPiece(R, 'skirt').M;
+  /** ตัวแปลงโบว์หู (ปมโบว์บนหูไกล) + ส่ายเบา ๆ รอบปม — ริบบิ้น (หลังหัว) กับโบว์ (บนหู) ใช้ตัวเดียวกัน */
+  const earT = (c) => {
+    c.transform(...mrPiece(R, 'ear').M);
+    const [cx, cy] = S2_PIVOT.earTail, r = Math.sin(t * 0.06) * 0.03, cs = Math.cos(r), sn = Math.sin(r);
+    c.transform(cs, sn, -sn, cs, cx - cx * cs + cy * sn, cy - cx * sn - cy * cs);
+  };
+  /** กระโปรง: ซับใน → ชมพู → ขาว → ผ้าโปร่ง → ขอบเอว (ฟิสิกส์ชายกระโปรงชุดเดิม · วิ่ง = ลมตีชายไปหลัง) */
+  const skirt = (c) => {
+    const m = skirtM;
+    const L = ['lining', 'skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'];
+    let ph = {};
+    c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); s2SlotTag('mr:skirt', () => { ph = s2SkirtPhys(c, t, L.filter((q) => q !== 'skirtWaist'), true); }); c.restore();
+    for (const key of L) s2SkirtDraw(c, key, m, ph[key] || null, t, true);
+    dot(c, [wx + S.x, wy + S.y], '#0AF');
+    mark(c, 'skirt', [wx + S.x, wy + S.y]);
+  };
+  /** ขนปุยคอเสื้อ — ตัวแปลงของตัวเอง (แยกจากเสื้อ) */
+  const neck = (c) => { s2Part(c, 'collar', mrPiece(R, 'collar').M, t); };
+  /** โบว์อก: ชายโบว์ (ผ้า) → ปมโบว์ → จี้หัวใจแกว่ง — ตัวแปลงของตัวเอง (แยกจากเสื้อ) */
+  const chestBow = (c) => {
+    const m = mrPiece(R, 'bow').M;
+    c.save(); c.transform(...m); s2SlotTag('mr:chest', () => s2ClothTails(c, t, ['chestTailL', 'chestTailR'], true)); c.restore();
+    s2Part(c, 'chestBow', m, t);
+    const [px, py] = S2_PIVOT.pendant, an = Math.sin(t * 0.055) * 0.11 + Math.sin(t * 0.131 + 1.3) * 0.04, cs = Math.cos(an), sn = Math.sin(an);
+    s2Part(c, 'pendant', s2Mul(m, [cs, sn, -sn, cs, px - px * cs + py * sn, py - px * sn - py * cs]), t);
+  };
+  /** ตัวแปลงไฟล์ท่ายืน (ขนาดจริง) รอบตัว — ออร่า/ประกายเท้า */
+  const fileXf = (c) => { c.translate(-70, 0); c.scale(MR_F, MR_F); c.translate(-300, -FEET_Y); };
+  /** วาดชิ้นชุดหนึ่งชั้น (ctx = ตัวแปลงของส่วนตัวที่ชิ้นนี้ติดอยู่แล้ว — ดู MR_AT) */
+  const PIECE = {
+    // ข้างหลังทั้งตัว: ออร่า แสงพื้น ฟองหัวใจ
+    aura(c) { c.save(); fileXf(c); s2Aura(c, { ...k, bodySil: true }); c.restore(); },
+    // ริบบิ้นโบว์หู: ห้อยหลังหัว (มุมเฉียง หูไกลอยู่ขวาจอ ริบบิ้นห้อยหน้าหัวจะบังตาข้างไกล) — ปม/โบว์วาดทับหูทีหลัง
+    earTail(c) {
+      c.save();
+      earT(c);
+      s2SlotTag('mr:ear', () => { const slot = s2ClothSlot(c, t); s2Cloth(c, 'earTailS', slot, t, 0, true); s2Cloth(c, 'earTailL', slot, t, 0, true); });
+      c.restore();
+    },
+    // คทาในอุ้งเท้าใกล้ (ตั้งต้นวาดก่อนแขนใกล้ = อุ้งเท้าทับด้าม)
+    wand(c) {
+      mark(c, 'wand', [R.wand.x, R.wand.y]);
+      c.save();
+      c.transform(...mrPiece(R, 'wand').M);   // = เลื่อนไปจุดจับ · หมุน · ย่อ (+ กว้าง/บิดเฉียงถ้าจัด)
+      s2SlotTag('mr:wand', () => s2Staff(c, { ...k, grip: { x: 0, y: 0, d: -1 }, emit: a.onEmit }));
+      c.restore();
+    },
+    sleeveF(c) { sleeve(c, R.armF); mark(c, 'armF', armMid(R.armF.p)); },
+    sleeveB(c) { sleeve(c, R.armB); mark(c, 'armB', armMid(R.armB.p)); },
+    cuffF(c) { cuff(c, 'footF', 'shoeR'); mark(c, 'footF', [R.footF.x, R.footF.y]); },
+    cuffN(c) { cuff(c, 'footN', 'shoeL'); mark(c, 'footN', [R.footN.x, R.footN.y]); },
+    // สร้อยหาง = s2TailBow (หมุนรอบจุดเดิมในไฟล์ไปวางบนหาง + ส่ายเบา ๆ) แต่ผ่าน mrPiece จึงจัดกว้าง/บิดเฉียงได้
+    tailBow(c) {
+      const T = R.tail;
+      s2Part(c, 'tailBow', mrPiece(R, 'tail', Math.sin(t * 0.08) * 0.03).M, t, true);
+      dot(c, [T.x, T.y], '#F80');
+      mark(c, 'tail', [T.x, T.y]);
+    },
+    bodice(c) { s2Part(c, 'bodice', bodyM, t); dot(c, [B.x, B.y], '#F0F'); dot(c, [wx, wy], '#0C0'); mark(c, 'body', [B.x, B.y]); },
+    skirt(c) { skirt(c); },
+    hat(c) { const H = R.hat; s2Part(c, 'hat', mrPiece(R, 'hat').M, t); dot(c, [H.x, H.y], '#F00'); mark(c, 'hat', [H.x, H.y]); },
+    earBow(c) { c.save(); earT(c); s2Part(c, 'earBow', S2_ID, t); c.restore(); dot(c, [R.ear.x, R.ear.y], '#00F'); mark(c, 'ear', [R.ear.x, R.ear.y]); },
+    // ปก/โบว์อก/จี้ (ตั้งต้นทับคางตามไฟล์ชุด)
+    neck(c) { neck(c); const C = R.collar || mrFromBody(R, 'collar'); mark(c, 'collar', [C.x, C.y]); },
+    bow(c) { chestBow(c); const B = R.bow || mrFromBody(R, 'bow'); mark(c, 'bow', [B.x, B.y]); },
+    // ประกายระดับเท้า (หน้าสุด)
+    sparkle(c) { c.save(); fileXf(c); s2Front(c, k); c.restore(); },
+  };
+  return {
+    /**
+     * ลำดับวาดของเฟรมนี้ (ล่าง → บน): ชิ้นส่วนตัว { id, pi } · ชิ้นชุด { id, at = ลำดับส่วนตัวที่ติดอยู่ (null = ทั้งตัว) }
+     * parts = ชิ้นในไฟล์ภาพ (บทบาท) · ลำดับที่ผู้ใช้จัดอยู่ที่ R.layers (หน้าแล็บ "เลเยอร์") · ไม่มี = ลำดับตั้งต้น (mrLayerOrder)
+     */
+    layers(parts) {
+      const ids = parts.map((p, i) => mrPartId(Z, p.role, i)), idx = {};
+      ids.forEach((id, i) => { idx[id] = i; });
+      return mrLayerOrder(ids, R.layers).map((id) => (id in idx ? { id, pi: idx[id], at: idx[id] } : { id, at: MR_AT[id] ? idx[MR_AT[id]] : null }));
+    },
+    /** วาดชิ้นชุด id (ctx อยู่ในตัวแปลงของส่วนที่ติดแล้ว) */
+    piece(c, id) { PIECE[id]?.(c); },
+  };
+}
+// ── ลำดับชั้น (เลเยอร์) ของชุดบนท่าวิ่งโมจิ ──
+// ส่วนตัวในไฟล์ภาพทุกเฟรมมี 7 ชิ้น: แขนไกล/ขาไกล/ขาใกล้/แขนใกล้ (ตาม MR_Z) + หาง ตัว หัว (ตามบทบาทในไฟล์)
+const MR_PART_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm'];
+const mrPartId = (Z, role, i) => { const n = Z.indexOf(i); return n >= 0 ? MR_PART_IDS[n] : role; };
+// ลำดับตั้งต้น = แบบเดิมก่อนมีหน้าเลเยอร์: ชิ้นชุดวาดก่อน/หลังส่วนตัวที่ติดอยู่
+const MR_PRE = { head: ['earTail'], nearArm: ['wand'] };
+const MR_POST = { farArm: ['sleeveF'], farLeg: ['cuffF'], tail: ['tailBow'], body: ['bodice'], nearArm: ['sleeveB'], nearLeg: ['skirt', 'cuffN'], head: ['hat', 'earBow'] };
+/** ชิ้นชุด → ส่วนตัวที่ติดอยู่ (ใช้ท่าขยับของส่วนนั้น เช่น หัวโยก แขนแกว่ง) · null = ทั้งตัว */
+const MR_AT = { aura: null, earTail: 'head', wand: 'nearArm', sleeveF: 'farArm', sleeveB: 'nearArm', cuffF: 'farLeg', cuffN: 'nearLeg', tailBow: 'tail', bodice: 'body', skirt: 'nearLeg', hat: 'head', earBow: 'head', neck: null, bow: null, sparkle: null };
+/** ลำดับวาด (ล่าง → บน) จากส่วนตัวในไฟล์ ids + ลำดับที่ผู้ใช้จัด saved (ชิ้นที่ไม่มีใน saved แทรกตามที่เดิม) */
+function mrLayerOrder(ids, saved) {
+  const def = ['aura'];
+  for (const id of ids) def.push(...(MR_PRE[id] || []), id, ...(MR_POST[id] || []));
+  def.push('neck', 'bow', 'sparkle');   // ปก → โบว์อก (ทับคางตามไฟล์ชุด) → ประกายหน้าสุด
+  if (!Array.isArray(saved) || !saved.length) return def;
+  const out = [...new Set(saved.filter((id) => def.includes(id)))];
+  def.forEach((id, i) => {
+    if (out.includes(id)) return;
+    let j = -1;
+    for (let q = i - 1; q >= 0 && j < 0; q--) j = out.indexOf(def[q]);
+    out.splice(j + 1, 0, id);
+  });
+  return out;
+}
+/** หน้าแล็บ: ลำดับชั้นของเฟรม (order = ที่ใช้อยู่ · def = ตั้งต้น) — ล่าง → บน */
+export function mojiRunLayers(frameKey, data = MOJI_RUN_FIT.sweet) {
+  const fk = MR_KEY(frameKey), n = +frameKey[1], Z = MR_Z[fk];
+  const parts = frameKey[0] === 'r' ? mojiRunPartsOf(n) : mojiJumpPartsOf(n);
+  const ids = parts.map((p, i) => mrPartId(Z, p.role, i));
+  return { order: mrLayerOrder(ids, data[fk]?.layers), def: mrLayerOrder(ids, null) };
+}
 export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   const parts = mojiRunPartsOf(frame), PV = MOJI_RUN_PIV[frame];
+  const OF = a.of && mrOutfitOn(a.of) ? mrOutfit('r' + frame, a) : null;   // ชุดบนท่าวิ่ง (ชุดที่ทำจุดยึดแล้ว)
   const t = a.t || 0, kb = a.k ?? ((t * 8) % 1), down = frame % 2 === 0;
   const cyc = ((frame - 1) + kb) / 4, step = TAU * cyc * 2;      // หนึ่งรอบ 4 จังหวะ = 2 ก้าว
   const air = a.air || 0, ground = 1 - air;
+  // a.still (หน้าแล็บจัดชุด): ภาพจังหวะนิ่งตามไฟล์ ไม่ยุบ/ไม่โยก — ชิ้นของชุดวางเทียบภาพเปล่า ๆ (ตอนวิ่งจริงชิ้นขยับตามส่วนที่ติดอยู่เอง)
+  const still = !!a.still;
   // ทั้งตัว: ยุบตอนเท้าลง แล้วคืนตัว · ก้าวยาว = ยืดขึ้นนิด
-  const sq = ground * (down ? 0.05 * Math.exp(-kb * 6) : -0.022 * Math.sin(Math.PI * kb)) + 0.06 * (a.land || 0);
+  const sq = still ? 0 : ground * (down ? 0.05 * Math.exp(-kb * 6) : -0.022 * Math.sin(Math.PI * kb)) + 0.06 * (a.land || 0);
   ctx.save();
   ctx.translate(x, feetY);
   const k = scale * UNIT * MOJI_RUN_K;
@@ -28685,10 +28952,11 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   ctx.scale(1 + sq * 0.6, 1 - sq);
   const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
   const at = (c, [px, py], ang, dx = 0, dy = 0) => { c.translate(px + dx, py + dy); if (ang) c.rotate(ang); c.translate(-px, -py); };
-  for (let pi = 0; pi < parts.length; pi++) {
-    const { role, ops, dy } = parts[pi];
-    ctx.save();
+  /** ท่าขยับของส่วนตัว pi (หัวโยก หางสะบัด แขนแกว่ง) — ชิ้นชุดที่ติดส่วนนั้นใช้ตัวเดียวกัน */
+  const xf = (pi) => {
+    const { role, dy } = parts[pi];
     if (dy) ctx.translate(0, dy);
+    if (still) return;   // ภาพนิ่งตามไฟล์
     if (role === 'head') {
       // หัวตามตัวช้ากว่า: ยังลงต่อนิดหลังเท้าแตะ แล้วเด้งกลับ · เอียงหน้าเงยสลับก้มตามก้าว · ลอย = เงยนิด
       const lag = Math.sin(step - 1.1);
@@ -28701,12 +28969,23 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
     } else if (role === 'arm-left') {
       at(ctx, PV.armB, -0.1 * Math.sin(step) * ground + 0.1 * air);
     }
+  };
+  const drawPart = (pi) => {
     if (cacheS > 0.05) {
-      const b = mojiRunBitmap(frame, pi, ops, cacheS, opt);
+      const b = mojiRunBitmap(frame, pi, parts[pi].ops, cacheS, opt);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(b.cv, b.x0, b.y0, b.w, b.h);
-    } else drawOps(ctx, ops, MOJI_PAL, {}, opt);
+    } else drawOps(ctx, parts[pi].ops, MOJI_PAL, {}, opt);
+  };
+  // ใส่ชุด: วาดตามลำดับชั้น (ส่วนตัว + ชิ้นชุด · จัดได้ในหน้าแล็บ "เลเยอร์") · ไม่ใส่ชุด = ตามลำดับในไฟล์
+  // a.hide = ชั้นที่ซ่อน (Set ของชื่อชั้น) — เฉพาะหน้าแล็บจัดชุด (ปุ่มตาในแผงเลเยอร์) เกมไม่ได้ส่งมา
+  const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
+  for (const it of L) {
+    if (a.hide && it.id && a.hide.has(it.id)) continue;
+    ctx.save();
+    if (it.at != null) xf(it.at);
+    if (it.pi != null) drawPart(it.pi); else OF.piece(ctx, it.id);
     ctx.restore();
   }
   ctx.restore();
@@ -28832,10 +29111,11 @@ export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
   const parts = mojiJumpPartsOf(frame), PV = MOJI_JUMP_PIV[frame];
   const t = a.t || 0, vy = a.vy || 0, k = clamp01(a.k ?? 0.5);
   const up = clamp01(-vy / 13.9), dn = clamp01(vy / 13.9);
+  const still = !!a.still;   // หน้าแล็บจัดชุด: ภาพนิ่งตามไฟล์ (เหมือน drawMojiRun)
   // ยืด/หด: ย่อ = เตี้ยกว้าง (คลายออกตาม k) · พุ่ง = ยืดสูงตามแรงขึ้น · ยอด = กลมนิ่ง · ขาลง = ยืดนิดตามแรงตก
-  const sq = frame === 1 ? 0.07 * (1 - k) * (a.land ? 1.3 : 1) : frame === 2 ? -0.05 * up : frame === 4 ? -0.025 * dn : 0;
+  const sq = still ? 0 : frame === 1 ? 0.07 * (1 - k) * (a.land ? 1.3 : 1) : frame === 2 ? -0.05 * up : frame === 4 ? -0.025 * dn : 0;
   // เอียงทั้งตัวรอบกลางตัว: ขึ้น = เชิดหน้า (หมุนทวนเข็ม) · ลง = ก้มหน้ารอแตะพื้น
-  const pitch = frame === 1 ? 0 : -0.07 * up + 0.06 * dn + (frame === 3 ? 0.012 * Math.sin(t * 6) : 0);
+  const pitch = still ? 0 : frame === 1 ? 0 : -0.07 * up + 0.06 * dn + (frame === 3 ? 0.012 * Math.sin(t * 6) : 0);
   ctx.save();
   ctx.translate(x, feetY);
   const K = scale * UNIT * MOJI_RUN_K;
@@ -28846,11 +29126,21 @@ export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
   ctx.translate(sp[0], sp[1]); ctx.rotate(pitch); ctx.scale(1 + sq * 0.7, 1 - sq); ctx.translate(-sp[0], -sp[1]);
   const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
   const at = (c, [px, py], ang, dy = 0) => { c.translate(px, py + dy); if (ang) c.rotate(ang); c.translate(-px, -py); };
-  for (const { role, ops } of parts) {
-    ctx.save();
+  const OF = a.of && mrOutfitOn(a.of) ? mrOutfit('j' + frame, a) : null;   // ชุดบนท่ากระโดด (ชุดเดียวกับท่าวิ่ง)
+  /** ท่าขยับของส่วนตัว pi (หัวตามตัว หางตวัด) — ชิ้นชุดที่ติดส่วนนั้นใช้ตัวเดียวกัน */
+  const xf = (pi) => {
+    const { role } = parts[pi];
+    if (still) return;   // ภาพนิ่งตามไฟล์
     if (role === 'head') at(ctx, PV.neck, -0.6 * pitch + 0.02 * Math.sin(t * 3.1), 2.5 * sq * 60 * (frame === 1 ? 1 : 0.4));
     else if (role === 'tail') at(ctx, PV.tail, 0.22 * up - 0.18 * dn + 0.07 * Math.sin(t * 5.2));
-    drawOps(ctx, ops, MOJI_PAL, {}, opt);
+  };
+  // ใส่ชุด: วาดตามลำดับชั้น (เหมือนท่าวิ่ง) · ไม่ใส่ชุด = ตามลำดับในไฟล์
+  const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
+  for (const it of L) {
+    if (a.hide && it.id && a.hide.has(it.id)) continue;   // ชั้นที่ซ่อนในหน้าแล็บ
+    ctx.save();
+    if (it.at != null) xf(it.at);
+    if (it.pi != null) drawOps(ctx, parts[it.pi].ops, MOJI_PAL, {}, opt); else OF.piece(ctx, it.id);
     ctx.restore();
   }
   ctx.restore();

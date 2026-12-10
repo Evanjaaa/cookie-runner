@@ -997,7 +997,116 @@ export function nobleTicketSvg({ detail = 'full', anim = true } = {}) {
   });
 }
 
-// ══ โทเคนสกินขนมหวาน (ผู้ใช้ 8 ธ.ค. 2026: "วาดโทเคนนั้นๆของมัน … โทเคนไว้แลกสกิน ตอนสะสมครบ" + ภาพโบว์ตัวอย่าง) ══
+// ══ โทเคนสกินขนมหวาน — แบบใหม่: คัพเค้ก (ผู้ใช้ 10 ธ.ค. 2026: "วาดเป็นโทเคนใหม่ด้วยนะ เอาเป็นคัพเค้ก" — ตามชุดใหม่) ══
+//   ตามภาพคัพเค้กของผู้ใช้ (public/cupcake-rainbow-heart-bow-final.svg — ตัวเดียวกับท่าเปิดตัวชุดใหม่):
+//   ถ้วยจีบลายทางชมพู-ขาว ก้นมน · ครีมชมพูสามชั้นขอบล่างเป็นลอนย้อย เงาชมพูใต้ชั้น แสงขาวบนชั้น · เม็ดน้ำตาลรุ้งมีแสง
+//   เชอร์รี่มันวาว ก้าน + ใบเขียว · โบว์ชมพูหัวใจขอบทองหน้าถ้วย หางปลายตัดเว้า
+//   สติกเกอร์แบบโทเคนตู้อื่น (tokenSticker: เงาฟุ้ง + ขอบชมพูอ่อน + ขอบขาว) · เส้นพลัมเข้ม (ภาพผู้ใช้เส้นเข้ม — ใช้โทนพลัมของชุดแทนน้ำตาล)
+//   ประกายทอง/ชมพูรอบ ๆ + เม็ดรุ้งลอย · แสงขาวทุกเส้นตัดในรูป (clip) แล้ววาดเส้นขอบทับ → ไม่มีแสงล้นขอบ
+//   แบบเดิม (โบว์ซาตินชมพู หัวใจอัญมณีมีปีก วงโคจร) = sweetOldTokenSvg ข้างล่าง — เก็บไว้เทียบใน Item Lab ไม่ได้ใช้ในเกม
+export function sweetTokenSvg({ detail = 'full', anim = true } = {}) {
+  const u = 'tk' + (++seq).toString(36);
+  const full = detail !== 'icon';
+  const cx = 160, L = '#8A2D5C', GD = '#B9790F';
+
+  // ── รูปทรง (ซ้าย-ขวาไม่สมมาตรนิด ๆ แบบงานวาดมือ) ──
+  const CUP = 'M70 152L250 152L224 238Q160 252 96 238Z';
+  const TIER1 = 'M64 156C46 150 44 124 66 116C70 100 96 94 112 98C128 88 150 92 160 94C176 88 200 90 210 98C228 92 252 102 254 118C276 126 274 152 256 158C252 170 236 172 228 164C220 176 200 178 192 168C182 180 160 180 152 170C142 180 120 178 114 168C104 176 86 174 84 164C76 170 62 166 64 156Z';
+  const TIER2 = 'M88 116C80 98 96 82 116 84C126 70 148 68 162 74C178 66 204 72 212 86C232 86 242 106 230 118C226 128 210 130 202 122C192 132 174 132 166 124C156 134 134 132 128 124C118 130 100 128 98 120C94 122 90 120 88 116Z';
+  const TIER3 = 'M116 82C110 66 124 54 140 56C148 46 172 46 180 56C196 54 208 68 200 82C194 90 182 90 176 84C168 92 150 92 144 86C136 92 120 90 116 82Z';
+  const CHERRY_C = [158, 44], CHERRY_R = 18;
+  const STEM = 'M164 28C168 18 176 10 188 6';
+  const LEAF = 'M184 8C192 -1 208 0 214 6C206 14 192 16 184 8Z';
+  // โบว์หน้าถ้วย (ครึ่งซ้าย แล้วสะท้อนที่ x = 160)
+  const BWING = 'M160 186C152 176 136 168 124 170C114 172 112 184 114 192C116 202 128 206 138 202C146 199 154 194 160 192Z';
+  const BTAIL = 'M156 194C150 206 142 218 134 230L142 228L146 236C152 224 158 210 162 196Z';
+  const HEARTP = heart(cx, 190, 11);
+  const MIR = `matrix(-1 0 0 1 ${cx * 2} 0)`;
+  const both = (s) => `${s}<g transform="${MIR}">${s}</g>`;
+  const SIL = `<path d="${CUP}"/><path d="${TIER1}"/><path d="${TIER2}"/><path d="${TIER3}"/><circle cx="${CHERRY_C[0]}" cy="${CHERRY_C[1]}" r="${CHERRY_R}"/>
+    <path d="${STEM}" fill="none" stroke-width="5"/><path d="${LEAF}"/>${both(`<path d="${BWING}"/><path d="${BTAIL}"/>`)}<path d="${HEARTP}"/>`;
+
+  // ── ถ้วยลายทาง: แถบชมพูสด 5 + ขาว 4 บีบเข้าหาก้นถ้วย ──
+  let stripes = '';
+  for (let k = 0; k < 9; k += 2) {
+    const x0 = 70 + (k * 180) / 9, x1 = 70 + ((k + 1) * 180) / 9, b0 = 96 + (k * 128) / 9, b1 = 96 + ((k + 1) * 128) / 9;
+    stripes += `<path d="M${n2(x0)} 150L${n2(x1)} 150L${n2(b1)} 250L${n2(b0)} 250Z"/>`;
+  }
+  // ── เม็ดน้ำตาลรุ้ง (แท่งมน + จุดแสง) บนครีม ──
+  const SPR = [['#4FB8FF', 120, 140, -30], ['#FFD23F', 150, 108, 30], ['#FF4FA3', 196, 102, -50], ['#B98CFF', 104, 108, 50], ['#4FD9E8', 176, 136, 20],
+    ['#FFD23F', 226, 134, -35], ['#B98CFF', 208, 146, 60], ['#FF4FA3', 92, 140, 15], ['#4FB8FF', 136, 70, 40], ['#FFD23F', 180, 66, -25]];
+  const sprinkle = ([c, x, y, a]) => {
+    const dx = n2(Math.cos(a * RAD) * 6.5), dy = n2(Math.sin(a * RAD) * 6.5);
+    return `<path d="M${n2(x - dx)} ${n2(y - dy)}L${n2(x + dx)} ${n2(y + dy)}" stroke="${L}" stroke-width="7.6" stroke-linecap="round"/><path d="M${n2(x - dx)} ${n2(y - dy)}L${n2(x + dx)} ${n2(y + dy)}" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`
+      + (full ? `<circle cx="${n2(x - dx * 0.45)}" cy="${n2(y - dy * 0.45 - 1)}" r="1.1" fill="#FFFFFF" opacity=".9"/>` : '');
+  };
+  // ── ครีมแต่ละชั้น: เนื้อไล่ขาวชมพู → ชมพู · เงาชมพูเข้มใต้ชั้น (ในรูป) · แสงขาวโค้งบนชั้น (ในรูป) ──
+  const tier = (d, id, shade, hl) => `<path d="${d}" fill="url(#${u}f)"/>
+    <g clip-path="url(#${u}${id})">${shade}${hl}</g>
+    <path d="${d}" fill="none" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>`;
+
+  // ── ประกาย (ทอง / ชมพู) + เม็ดรุ้งลอย — กะพริบด้วยคลาส it-tw (ตัวเดียวกับโทเคนอื่น) ──
+  const star4 = (x, y, s) => { const c = s * 0.14; return `M${x} ${n2(y - s)}Q${n2(x + c)} ${n2(y - c)} ${n2(x + s * 0.8)} ${y}Q${n2(x + c)} ${n2(y + c)} ${x} ${n2(y + s)}Q${n2(x - c)} ${n2(y + c)} ${n2(x - s * 0.8)} ${y}Q${n2(x - c)} ${n2(y - c)} ${x} ${n2(y - s)}Z`; };
+  const spark = (x, y, s, gold, d) => `<g class="it-tw" style="--d:${d}s"><circle cx="${x}" cy="${y}" r="${n2(s * 1.35)}" fill="url(#${u}${gold ? 'y' : 'q'})"/>
+    <path d="${star4(x, y, s)}" fill="url(#${u}${gold ? 'z' : 'x'})" stroke="${gold ? '#F2B636' : '#F58BC4'}" stroke-width="${n2(s * 0.08)}" stroke-linejoin="round"/></g>`;
+  const floatSpr = (x, y, a, c, d) => { const dx = n2(Math.cos(a * RAD) * 5), dy = n2(Math.sin(a * RAD) * 5);
+    return `<g class="it-tw" style="--d:${d}s"><path d="M${n2(x - dx)} ${n2(y - dy)}L${n2(x + dx)} ${n2(y + dy)}" stroke="#FFFFFF" stroke-width="7.4" stroke-linecap="round"/><path d="M${n2(x - dx)} ${n2(y - dy)}L${n2(x + dx)} ${n2(y + dy)}" stroke="${c}" stroke-width="4.2" stroke-linecap="round"/></g>`; };
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TOKEN_VB[0]} ${TOKEN_VB[1]}" role="img" aria-label="โทเคนสกินขนมหวาน">
+  <defs>
+    <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF2F9"/><stop offset=".45" stop-color="#FFC7E3"/><stop offset="1" stop-color="#FF9FCF"/></linearGradient>
+    <linearGradient id="${u}p" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="250" y2="0"><stop offset="0" stop-color="#FF7BC0"/><stop offset=".5" stop-color="#FF5FB2"/><stop offset="1" stop-color="#F0479F"/></linearGradient>
+    <linearGradient id="${u}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC4E2"/><stop offset=".55" stop-color="#FF84C2"/><stop offset="1" stop-color="#F25AA8"/></linearGradient>
+    <linearGradient id="${u}t" gradientUnits="userSpaceOnUse" x1="0" y1="194" x2="0" y2="236"><stop offset="0" stop-color="#FF7EC0"/><stop offset="1" stop-color="#FFB3D9"/></linearGradient>
+    <radialGradient id="${u}h" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFF0F8"/><stop offset=".35" stop-color="#FFB3DC"/><stop offset=".7" stop-color="#FF6FB8"/><stop offset="1" stop-color="#E8409A"/></radialGradient>
+    <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF2B0"/><stop offset=".5" stop-color="#FFD34A"/><stop offset="1" stop-color="#E8A21A"/></linearGradient>
+    <radialGradient id="${u}c" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#FF8FA6"/><stop offset=".5" stop-color="#F0284E"/><stop offset="1" stop-color="#B3122F"/></radialGradient>
+    <linearGradient id="${u}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9F08A"/><stop offset="1" stop-color="#6CBF3C"/></linearGradient>
+    <radialGradient id="${u}y"><stop offset="0" stop-color="#FFE58A" stop-opacity=".85"/><stop offset="1" stop-color="#FFE58A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${u}q"><stop offset="0" stop-color="#FFC2E0" stop-opacity=".85"/><stop offset="1" stop-color="#FFC2E0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${u}z" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#FFFDEB"/><stop offset=".55" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFC93F"/></radialGradient>
+    <radialGradient id="${u}x" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#FFF5FA"/><stop offset=".55" stop-color="#FFC2E0"/><stop offset="1" stop-color="#FF8CC6"/></radialGradient>
+    <clipPath id="${u}C"><path d="${CUP}"/></clipPath><clipPath id="${u}1"><path d="${TIER1}"/></clipPath><clipPath id="${u}2"><path d="${TIER2}"/></clipPath><clipPath id="${u}3"><path d="${TIER3}"/></clipPath>
+    <clipPath id="${u}B"><path d="${BWING}"/></clipPath><clipPath id="${u}H"><path d="${HEARTP}"/></clipPath><clipPath id="${u}K"><circle cx="${CHERRY_C[0]}" cy="${CHERRY_C[1]}" r="${CHERRY_R}"/></clipPath>
+  </defs>
+  <g transform="translate(11.2 10) scale(.93)">
+  ${tokenSticker(u, SIL, '#F6C6E0', '#B0568E')}
+  <path d="${CUP}" fill="#FFFFFF"/>
+  <g clip-path="url(#${u}C)"><g fill="url(#${u}p)">${stripes}</g>
+    <path d="M70 150H96L118 252H96Z" fill="#FFFFFF" opacity=".22"/><path d="M214 150H252L226 252H198Z" fill="#B8237A" opacity=".16"/>
+    <path d="M60 228Q160 248 260 228V256H60Z" fill="#B8237A" opacity=".14"/>
+    <path d="M86 166L100 232" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".55"/></g>
+  <path d="${CUP}" fill="none" stroke="${L}" stroke-width="3.4" stroke-linejoin="round"/>
+  ${tier(TIER1, '1', `<path d="M40 150C70 164 96 172 160 172C224 172 250 164 280 150V190H40Z" fill="#F273B4" opacity=".45"/><path d="M60 118C90 128 120 126 160 120C200 126 230 128 262 118L262 100H60Z" fill="#E85FA6" opacity=".28"/>`,
+    `<path d="M64 140C60 126 70 118 84 116" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".85"/><path d="M226 112Q240 112 248 122" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity=".6"/>`)}
+  ${tier(TIER2, '2', `<path d="M80 116C100 128 130 132 160 130C190 132 220 128 240 116V140H80Z" fill="#F273B4" opacity=".42"/><path d="M84 92C110 100 130 98 160 92C190 98 214 100 238 92L238 76H84Z" fill="#E85FA6" opacity=".22"/>`,
+    `<path d="M94 106C92 94 102 88 114 88" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" opacity=".85"/>`)}
+  ${tier(TIER3, '3', `<path d="M110 80C126 90 146 94 160 92C176 94 194 90 206 80V100H110Z" fill="#F273B4" opacity=".4"/>`,
+    `<path d="M122 72C120 64 128 58 138 60" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".9"/>`)}
+  ${SPR.slice(0, full ? 10 : 7).map(sprinkle).join('')}
+  <path d="${STEM}" fill="none" stroke="${L}" stroke-width="6.6" stroke-linecap="round"/><path d="${STEM}" fill="none" stroke="#7A9B3A" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="${LEAF}" fill="url(#${u}l)" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>
+  ${full ? `<path d="M188 8Q199 6 208 6" fill="none" stroke="#4F9A2A" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>` : ''}
+  <circle cx="${CHERRY_C[0]}" cy="${CHERRY_C[1]}" r="${CHERRY_R}" fill="url(#${u}c)"/>
+  <g clip-path="url(#${u}K)"><path d="M140 54Q158 66 178 52L180 66H138Z" fill="#8E0F28" opacity=".3"/></g>
+  <ellipse cx="151" cy="36" rx="6.4" ry="3.8" transform="rotate(-32 151 36)" fill="#FFFFFF" opacity=".92"/><circle cx="164" cy="33.5" r="1.8" fill="#FFFFFF" opacity=".8"/>
+  <circle cx="${CHERRY_C[0]}" cy="${CHERRY_C[1]}" r="${CHERRY_R}" fill="none" stroke="${L}" stroke-width="3.2"/>
+  ${both(`<path d="${BTAIL}" fill="url(#${u}t)" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="${BWING}" fill="url(#${u}w)"/>
+    <g clip-path="url(#${u}B)"><path d="M160 184C150 190 146 198 150 206L162 206Z" fill="#D7287F" opacity=".35"/><path d="M118 180Q124 172 136 173" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity=".85"/></g>
+    <path d="${BWING}" fill="none" stroke="${L}" stroke-width="2.8" stroke-linejoin="round"/>`)}
+  <path d="${HEARTP}" fill="${GD}" stroke="${GD}" stroke-width="6.4" stroke-linejoin="round"/>
+  <path d="${HEARTP}" fill="url(#${u}h)" stroke="url(#${u}g)" stroke-width="3.6" stroke-linejoin="round"/>
+  <ellipse cx="${n2(cx - 5)}" cy="185.6" rx="2.6" ry="1.4" transform="rotate(-35 ${n2(cx - 5)} 185.6)" fill="#FFFFFF" opacity=".9"/>
+  <g class="it-tw" style="--d:.5s">${glint(n2(cx + 4.4), 190, 2.6)}</g></g>
+  ${spark(30, 46, 13, true, 0)}${spark(292, 40, 12, true, 0.9)}${spark(300, 200, 10, true, 1.6)}${spark(290, 118, 7, false, 0.4)}${spark(22, 150, 8, false, 1.2)}
+  ${full ? `${spark(250, 18, 5, false, 2)}${spark(84, 22, 5.4, true, 1.4)}${spark(24, 104, 4.5, true, 0.7)}${spark(268, 244, 6, false, 0.2)}
+  ${floatSpr(46, 208, -30, '#4FB8FF', 0.6)}${floatSpr(276, 160, 35, '#FFD23F', 1.8)}${floatSpr(56, 96, 60, '#B98CFF', 1.1)}${floatSpr(108, 18, -20, '#FF4FA3', 2.3)}` : ''}
+</svg>`;
+}
+
+// ══ โทเคนสกินขนมหวาน (แบบเดิม — โบว์ · ก่อนชุดใหม่ 10 ธ.ค. 2026 · ไม่ได้ใช้ในเกมแล้ว เก็บไว้เทียบใน Item Lab) ══
+// (ผู้ใช้ 8 ธ.ค. 2026: "วาดโทเคนนั้นๆของมัน … โทเคนไว้แลกสกิน ตอนสะสมครบ" + ภาพโบว์ตัวอย่าง)
 //   ไม่มีโครงตั๋ว — เป็นสติกเกอร์ทรงอิสระ (ขอบขาวรอบรูป เงาจาง) กรอบภาพ TOKEN_VB
 //   แบบตามภาพผู้ใช้: โบว์ซาตินชมพู ห่วงบนใหญ่ + ห่วงล่าง + หางลูกไม้หัวใจ · หัวใจอัญมณีกรอบทองมีปีก + มงกุฎ · จี้เพชรห้อย · วงโคจร · ประกายทองเรืองแสง
 //   รอบ 2 (ผู้ใช้ 8 ธ.ค.): ทรงเดิม "สีให้เข้มขึ้นหน่อย" — ไล่ชมพูเข้มขึ้นหนึ่งขั้น + เส้นขอบพลัมเข้มขึ้น
@@ -1006,7 +1115,7 @@ export function nobleTicketSvg({ detail = 'full', anim = true } = {}) {
 const TOKEN_VB = [320, 264];
 const cubicAt = (a, b, c, d, t) => { const m = 1 - t; return [0, 1].map((k) => m * m * m * a[k] + 3 * m * m * t * b[k] + 3 * m * t * t * c[k] + t * t * t * d[k]); };
 
-export function sweetTokenSvg({ detail = 'full', anim = true } = {}) {
+export function sweetOldTokenSvg({ detail = 'full', anim = true } = {}) {
   const u = 'tk' + (++seq).toString(36);
   const full = detail !== 'icon';
   const cx = 160, L = '#AE3A7A', GD = '#C47F12';

@@ -1,9 +1,9 @@
 // src/item-lab.js — ห้องสร้างของใช้ในเกม (item-lab.html · ผู้ใช้สั่ง 7 ธ.ค. 2026)
 // ภาพทุกชิ้นมาจาก render/item-art.js (ITEMS) — หน้านี้แค่โชว์ บันทึกเป็นภาพ และจำลองตอนอยู่ในเกม
 // ไม่อ่าน/ไม่เขียนข้อมูลผู้เล่น ไม่แตะเซิร์ฟเวอร์ · เลือกของผ่านลิงก์ได้: item-lab.html?item=<id>
-import { ITEMS as ART_ITEMS } from './render/item-art.js';
-import { PROFILE_FRAMES } from './render/frame-art.js';
-import { PROFILE_BGS } from './render/card-bg-art.js';
+import { ITEMS as ART_ITEMS, sweetOldTokenSvg } from './render/item-art.js';
+import { PROFILE_FRAMES, sweetOldFrameSvg } from './render/frame-art.js';
+import { PROFILE_BGS, sweetOldBgSvg } from './render/card-bg-art.js';
 
 // กรอบโปรไฟล์ธีมตู้กาช่า (render/frame-art.js · ผู้ใช้ 9 ธ.ค. 2026) — ต่อท้ายรายการของใช้ ภาพกรอบล้วน (ช่องกลางใส)
 const FRAME_NAMES = { sweet: 'ขนมหวาน', princess: 'องค์หญิงหิมะ', noble: 'ลูกคุณหนูจอมซน', chawee: 'พี่ชาวี' };
@@ -14,14 +14,24 @@ const FRAME_ITEMS = Object.keys(PROFILE_FRAMES).map((m) => ({
   vb: [200, 200], svg: (o = {}) => PROFILE_FRAMES[m]({ anim: o.anim !== false && !document.body.classList.contains('still') }),   // บันทึก PNG / ปุ่มหยุดขยับ = ภาพนิ่ง
 }));
 // พื้นหลังโปรไฟล์ธีมตู้ (render/card-bg-art.js · ผู้ใช้ 9 ธ.ค. 2026 — แทนของแต่งบ้าน) · ภาพ 480×300 ปูเต็มการ์ดน้องในหน้าโปรไฟล์
-const BG_NAMES = { sweet: 'ทุ่งขนมหวาน', princess: 'เมืองหิมะ', noble: 'ห้องโถงวัง', chawee: 'พรมแดง VIP' };
+const BG_NAMES = { sweet: 'วังขนมหวาน', princess: 'เมืองหิมะ', noble: 'ห้องโถงวัง', chawee: 'พรมแดง VIP' };   // ชื่อเดียวกับ BG_NAME ใน gacha.js
 const BG_ITEMS = Object.keys(PROFILE_BGS).map((m) => ({
   id: m + 'Bg', name: 'พื้นหลัง' + BG_NAMES[m], kind: 'พื้นหลังโปรไฟล์', type: 'bg',
   use: 'ปูพื้นหลังการ์ดน้องในหน้าโปรไฟล์ — คนอื่นที่ส่องโปรไฟล์ก็เห็น',
   from: 'แลกโทเคนตู้' + FRAME_NAMES[m] + ' 15 อัน (หน้าตู้กาช่า → แลกโทเคน → ของรางวัลอื่น)',
   vb: [480, 300], svg: (o = {}) => PROFILE_BGS[m]({ anim: o.anim !== false && !document.body.classList.contains('still') }),
 }));
-const ITEMS = [...ART_ITEMS, ...FRAME_ITEMS, ...BG_ITEMS];
+// แบบเดิมของชุดขนมหวาน (ก่อนชุดใหม่ 10 ธ.ค. 2026) — ไว้เทียบกับแบบใหม่เท่านั้น ไม่ได้อยู่ในเกมแล้ว · ต่อท้ายรายการ
+const still = () => document.body.classList.contains('still');
+const OLD_NOTE = 'แบบก่อนชุดใหม่ (10 ธ.ค. 2026) — เก็บไว้เทียบ ไม่ได้ใช้ในเกมแล้ว';
+const OLD_ITEMS = [
+  { ...ART_ITEMS.find((it) => it.id === 'sweetToken'), id: 'sweetOldToken', name: 'โทเคนสกินขนมหวาน (แบบเดิม)', from: OLD_NOTE, svg: sweetOldTokenSvg },
+  { ...FRAME_ITEMS.find((it) => it.id === 'sweetFrame'), id: 'sweetOldFrame', name: 'กรอบโปรไฟล์ขนมหวาน (แบบเดิม)', from: OLD_NOTE,
+    svg: (o = {}) => sweetOldFrameSvg({ anim: o.anim !== false && !still() }) },
+  { ...BG_ITEMS.find((it) => it.id === 'sweetBg'), id: 'sweetOldBg', name: 'พื้นหลังทุ่งขนมหวาน (แบบเดิม)', from: OLD_NOTE,
+    svg: (o = {}) => sweetOldBgSvg({ anim: o.anim !== false && !still() }) },
+];
+const ITEMS = [...ART_ITEMS, ...FRAME_ITEMS, ...BG_ITEMS, ...OLD_ITEMS];
 // หน้าน้องตัวจริง (ตัววาดเดียวกับเกม) ไว้ใส่ในกรอบ — โหลดตอนเปิดดูกรอบครั้งแรก · ยังไม่มา = วงกลมสีพาสเทลแทน
 let FACE = '';
 function loadFace() {

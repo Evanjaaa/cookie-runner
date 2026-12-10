@@ -11,7 +11,7 @@
 //
 // ใช้: const A = createRunAnim();  ทุกเฟรม: const r = stepRunAnim(A, player, info)  แล้ว drawCat2Run(ctx, x, feetY, scale, skin, t, r)
 
-import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump } from './cat2.js';
+import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump, mojiRunOutfitOn } from './cat2.js';
 import { gfxLevel } from '../graphics.js';
 import { GROUND_Y } from '../config.js';
 
@@ -451,6 +451,8 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   ctx.save();
   const fxM = r.spin ? ctx.getTransform() : null;   // เอฟเฟกต์ชุดไม่หมุนตามตอนตีลังกา (idle.fxM ใน drawCat2)
   const mf = mojiRunFrame(s, r.shape?.runBody);   // น้องส้มไม่ใส่ชุด: ท่าวิ่งของโมจิ (ภาพจากไฟล์ 4 จังหวะ · ผู้ใช้ 28 พ.ย.)
+  // ชุดบนภาพวิ่ง/กระโดดของโมจิ (ชุดขนมหวานใหม่ · ผู้ใช้ 10 ธ.ค. — ทดลองในแล็บ MOJI_RUN_OUTFIT): id ชุด + เวลาเป็นเฟรม + จุดหัวคทา (หางคทา)
+  const of = { of: s?.outfit?.id, tick: t, onEmit };
   const ms = scale * MOJI_RUN_SIZE.k;   // ขนาดภาพวิ่ง/กระโดดของโมจิ (แมพเดินเล่นย่อลงให้เท่าท่ายืน)
   const mdj = mf && MOJI_JUMP.on && r.j2 === 'flip';   // ตีลังกาของโมจิ (ผู้ใช้ 29 พ.ย.): ภาพ 3 จังหวะ หมุนเอง ไม่หมุนทั้งผ้าใบ
   if (r.spin && !mdj) { ctx.translate(x, py); ctx.rotate(r.spin); ctx.translate(-x, -py); }
@@ -462,15 +464,23 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
       const u = jt / DJ_TUCK, e = u * u * (3 - 2 * u), py2 = feetY - SPIN_Y * scale;
       ctx.save();
       ctx.translate(x, py2); ctx.rotate(DJ_LEAN * e); ctx.scale(1 + 0.08 * e, 1 - 0.16 * e); ctx.translate(-x, -py2);
-      drawMojiJump(ctx, x, feetY, ms, r.j2from, { t: t / 60, vy: r.vy, k: 0.5 });
+      drawMojiJump(ctx, x, feetY, ms, r.j2from, { t: t / 60, vy: r.vy, k: 0.5, ...of });
+      ctx.restore();
+    } else if (of.of && mojiRunOutfitOn(of.of)) {
+      // ใส่ชุด (ชุดขนมหวานใหม่ · ผู้ใช้ 10 ธ.ค.): ภาพม้วนตัวยังไม่มีชุด → ภาพกระโดดย่อตัว (1) + ชุด หมุนตีลังกาทั้งตัวต่อจากท่าก้มหัว
+      //   ตัวหดนิดตอนหมุนแรงสุด · ชายกระโปรง/ริบบิ้นสะบัดตามการหมุนเอง (ฟิสิกส์อ่านการหมุนของผ้าใบ) — ชั่วคราว จนกว่าจะทำชุดบนภาพม้วนตัว
+      const py2 = feetY - SPIN_Y * scale, sq = 0.06 * r.j2k, p = Math.min(1, (jt - DJ_TUCK) / DJ_POP);   // มุมเริ่ม = ท่าก้มหัว แล้วจบตั้งตรงพอดี (แบบภาพม้วนตัว)
+      ctx.save();
+      ctx.translate(x, py2); ctx.rotate(r.spin + DJ_LEAN * (1 - p)); ctx.scale(1 - sq, 1 - sq); ctx.translate(-x, -py2);
+      drawMojiJump(ctx, x, feetY, ms, 1, { t: t / 60, vy: 0, k: 0.5, ...of });
       ctx.restore();
     } else {
       const p = Math.min(1, (jt - DJ_TUCK) / DJ_POP), back = 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2;   // เลยเป้านิดแล้วเด้งกลับ
       drawMojiDJump(ctx, x, feetY, ms, r.spin + DJ_LEAN * (1 - p), { k: r.j2k, t: t / 60, grow: 0.84 + 0.16 * back });
     }
   }
-  else if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, ms, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0 });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (เกมจริง 30 พ.ย.)
-  else if (mf) drawMojiRun(ctx, x, feetY - (r.bob || 0) * scale, ms, mf, { t: t / 60, k: r.beat >= 0 ? r.beatK : undefined, air: r.air || 0, land: r.land || 0 });
+  else if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, ms, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0, ...of });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (เกมจริง 30 พ.ย.)
+  else if (mf) drawMojiRun(ctx, x, feetY - (r.bob || 0) * scale, ms, mf, { t: t / 60, k: r.beat >= 0 ? r.beatK : undefined, air: r.air || 0, land: r.land || 0, ...of });
   else drawCat2(ctx, x, feetY - (r.bob || 0) * scale, scale, s, t, { k: 1, shape: r.shape, fxM, onEmit, runner: true, ...more });   // bob = ตัวลอยตอนจังหวะ Up · runner = วิ่งในเกม (ชุดที่วางของต่างจากหน้าคลัง)
   ctx.restore();
 }

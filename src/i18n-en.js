@@ -335,6 +335,7 @@ export const EN = {
   'ได้ 2 อย่าง': "2 in 1",
   'พื้นหลังที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า': "Locked backgrounds can be exchanged for tokens at the gacha",
   'ทุ่งขนมหวาน': "Candy Meadow",
+  'วังขนมหวาน': "Candy Palace",
   'เมืองหิมะ': "Snow Town",
   'ห้องโถงวัง': "Palace Hall",
   'พรมแดง VIP': "VIP Red Carpet",

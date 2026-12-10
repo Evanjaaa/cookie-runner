@@ -111,10 +111,185 @@ function snowFall(parts, anim) {
   }).join('');
 }
 
-// ══ ขนมหวาน ══
+/** สุ่มแบบตายตัว (ภาพเหมือนเดิมทุกครั้ง) */
+function rnd(seed) {
+  let t = seed >>> 0;
+  return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ══ ขนมหวาน — แบบใหม่ (ผู้ใช้ 10 ธ.ค. 2026: "อัพเดทกรอบโปรไฟล์ พื้นหลัง ของขนมหวาน คราวนี้เป็นเวอร์ชันใหม่") ══
+// ตามชุดใหม่ที่ผู้ใช้วาด (public/skins/sweet2): วงชมพูสดลายหัวใจขาวแบบเสื้อกั๊ก ขลิบทอง มุกขาวสลับฟ้าเรียงขอบใน
+// ครีมคัพเค้กบีบเป็นลอนคลุมครึ่งบน — เม็ดสายรุ้งบนครีมวิ้ง + ร่วงจากปลายครีมสองข้าง (กติกาเดิมที่ผู้ใช้สั่ง 8 ธ.ค.)
+// โบว์ชมพูไล่ฟ้าที่ปลาย หัวใจชมพูขอบทอง (แบบโบว์อก/โบว์หู) · ใต้วง = กระโปรงซ้อนสามชั้นแบบชุด: ชมพูกากเพชร · ระบายขาว · ผ้าใสฟ้ากากเพชรรุ้ง ขลิบทอง หัวใจจิ๋ว
+// เข็มกลัดหัวใจปีกนางฟ้าห้อยมุก (แบบสร้อยหาง) กลางวงด้านล่าง · ประกายวิ้งในหัวใจ/โบว์/ผ้าใสเท่านั้น (ไม่มีประกายนอกกรอบ)
+// แบบเดิม (วงวุ้นชมพู โบว์ลายทาง มงกุฎจิ๋ว) = sweetOldFrameSvg ข้างล่าง — เก็บไว้เทียบใน Item Lab ไม่ได้ใช้ในเกม
+export function sweetFrameSvg({ anim = true } = {}) {
+  const u = 'pf' + (++seq).toString(36);
+  const L = '#A3307A';                                                     // เส้นพลัม-บานเย็น (โทนเส้นชุดใหม่)
+  const SPR = ['#FF2E9A', '#1FC8FF', '#FFDD1F', '#1FE3A8', '#A45CFF', '#FF7A1F'];
+  const sprinkle = (r, a, i, len = 3) => { const [x, y] = at(r, a), t = a + 90 + ((i * 47) % 90) - 45; const dx = n2(Math.cos(t * RAD) * len), dy = n2(Math.sin(t * RAD) * len); return `<path d="M${n2(x - dx)} ${n2(y - dy)}L${n2(x + dx)} ${n2(y + dy)}" stroke="${SPR[i % 6]}"/>`; };
+
+  // ── กระโปรงใต้วง (หลังวง): ขอบบนซ่อนใต้วง · ชายเป็นลอน ยื่นมากสุดกลางล่างแล้วเรียวหายใต้วงที่ปลายสองข้าง ──
+  const FA = 24, FB = 156;
+  const env = (a) => Math.sin((Math.PI * (a - FA)) / (FB - FA)) ** 0.6;
+  const scallops = (hem, step, bulge, inset = 0) => {
+    let d = '';
+    for (let a = FA; a < FB - 0.01; a += step) {
+      const b = Math.min(FB, a + step), m = (a + b) / 2;
+      const [cx, cy] = at(hem(m) - inset + bulge * 2, m), [ex, ey] = at(hem(b) - inset, b);
+      d += `Q${cx} ${cy} ${ex} ${ey}`;
+    }
+    return d;
+  };
+  const frill = (ext, step, bulge) => {
+    const hem = (a) => 79 + ext * env(a);
+    return { hem, d: `M${at(72, FA).join(' ')}L${at(hem(FA), FA).join(' ')}${scallops(hem, step, bulge)}L${at(72, FB).join(' ')}A72 72 0 0 0 ${at(72, FA).join(' ')}Z` };
+  };
+  const PINK = frill(16.4, 9, 1.7), WHITE = frill(13.4, 7.33, 1.5), TULLE = frill(10.2, 11, 2.1);   // ชายชมพู + ขอบขาวสติกเกอร์ยังอยู่ในภาพ 200 (กลางล่าง r ≈ 99.6)
+  const rr = rnd(91);
+  // กากเพชรชายชมพู (บานเย็น/ขาว ใกล้ชาย) · กากเพชรรุ้งในผ้าใส
+  let pinkGlit = '', holo = '';
+  for (let a = FA + 14; a < FB - 14; a += 2.6) {
+    const r = PINK.hem(a) - 1.2 - rr() * 3.6;
+    if (r < 90) continue;
+    const [x, y] = at(r, a + (rr() - 0.5) * 2);
+    pinkGlit += `<circle cx="${x}" cy="${y}" r="${n2(0.45 + rr() * 0.45)}" fill="${rr() < 0.35 ? '#FFFFFF' : '#FFC2E6'}"/>`;
+  }
+  const HOLO = ['#FF9AD5', '#9EE7FF', '#FFF08A', '#A8F5D2', '#D2B5FF', '#FFFFFF'];
+  for (let a = FA + 12, k = 0; a < FB - 12; a += 2.1, k++) {
+    const top = 84.2, bot = TULLE.hem(a) - 1.6;
+    if (bot - top < 1.4) continue;
+    const [x, y] = at(top + rr() * (bot - top), a + (rr() - 0.5) * 1.6);
+    holo += `<circle cx="${x}" cy="${y}" r="${n2(0.4 + rr() * 0.5)}" fill="${HOLO[k % 6]}"/>`;
+  }
+  // หัวใจจิ๋วชมพูเหนือชายผ้าใส (ทุกลอน ส่วนที่โผล่พ้นขอบขาวของวง)
+  let tulleHearts = '';
+  for (let a = FA, k = 0; a < FB - 0.01; a += 11, k++) {
+    const m = a + 5.5, r = TULLE.hem(m) - 0.6;
+    if (r < 87.4) continue;
+    const [x, y] = at(r, m);
+    tulleHearts += `<path d="${heart(x, y, 1.25)}"/>`;
+  }
+  // จีบผ้าใส: เส้นแสงขาวจาง ๆ ตามแนวรัศมี (แบบริ้วกระโปรงผ้าใสของชุด)
+  let pleats = '';
+  for (let a = FA + 8, k = 0; a < FB - 6; a += 4.4, k++) pleats += `<path d="M${at(82, a).join(' ')}L${at(TULLE.hem(a) + 1, a + 1.2).join(' ')}" stroke="#FFFFFF" stroke-width="${k % 2 ? 1 : 1.6}" opacity="${k % 2 ? 0.3 : 0.45}" stroke-linecap="round"/>`;
+  const tulleGold = `M${at(TULLE.hem(FA) - 2.6, FA).join(' ')}${scallops(TULLE.hem, 11, 2.1, 2.6)}`;
+
+  // ── ลายบนวง: ขลิบทองขอบนอก · หัวใจขาวจิ๋ว (เว้นใต้ครีม/เข็มกลัด) · มุกขาวสลับฟ้าเรียงขอบใน ──
+  const hearts = [];
+  for (let a = -10; a <= 190; a += 20) if (a < 66 || a > 114) hearts.push(`<path d="${heart(...at(R_MID + 0.4, a), 2)}"/>`);
+  const pearls = Array.from({ length: 40 }, (_, i) => { const [x, y] = at(67.3, i * 9); return `<circle cx="${x}" cy="${y}" r="1.2" fill="${i % 2 ? `url(#${u}pb)` : `url(#${u}P)`}"/>`; }).join('');
+
+  // ── ครีมคัพเค้ก: ขอบนอกบีบเป็นลอน (r 81–84) · ขอบในหยดยาว/สั้นสลับ (ปลายหยดไม่ถึงรูปหน้า) ──
+  let cream = `M${at(80.6, 198).join(' ')}`;
+  for (let a = 198; a < 342; a += 12) { const [cx, cy] = at(87.6, a + 6), [ex, ey] = at(80.6, a + 12); cream += `Q${cx} ${cy} ${ex} ${ey}`; }
+  for (let a = 342, k = 0; a > 198; a -= 12, k++) {
+    const [mx, my] = at(k % 2 ? 61.5 : 66.5, a - 6), [ex, ey] = at(73, a - 12);
+    cream += `Q${mx} ${my} ${ex} ${ey}`;
+  }
+  cream += 'Z';
+  let creamUnder = `M${at(73, 342).join(' ')}`;          // ขอบหยด (ไว้ลงเงาชมพูในเนื้อครีม)
+  for (let a = 342, k = 0; a > 198; a -= 12, k++) { const [mx, my] = at(k % 2 ? 61.5 : 66.5, a - 6), [ex, ey] = at(73, a - 12); creamUnder += `Q${mx} ${my} ${ex} ${ey}`; }
+  let tw = 0;
+  const sprCream = [206, 218, 230, 310, 322, 334].map((a, i) => sprinkle(78.6, a, i + 1, 2.6)).join('')
+    .replace(/<path d="([^"]+)" stroke="([^"]+)"\/>/g, (m, d, c) => { const k = tw++;
+      return `<g><path d="${d}" stroke="${c}" stroke-width="5.6" opacity=".32"/><path d="${d}" stroke="${c}" stroke-width="2.4"/>`
+        + (anim ? `<animate attributeName="opacity" values="1;.45;1;.6;1" dur="${n2(1.6 + (k % 3) * 0.35)}s" begin="${n2(-k * 0.43)}s" repeatCount="indefinite"/>` : '') + '</g>'; });
+
+  // ── โบว์ (ครึ่งซ้าย แล้วสะท้อน): ปีกกว้างปลายมน ชมพูตรงกลางไล่ลาเวนเดอร์-ฟ้าที่ปลาย · หางไล่ชมพู→ฟ้า ปลายตัดเว้า ──
+  const WING = 'M100 24C92 13 77 3 65 5C54 7 51.5 21 54.5 31C57.5 41.5 70 44.5 80.5 40.5C88.5 37.5 95 34 100 31Z';
+  const TAIL = 'M97.5 31.5C94 39 89.5 46.5 85 55L91 52.8L93.6 60.4C95.6 51 98.4 42 102 33.6Z';
+  const BOWHALF = `<path d="${TAIL}" fill="url(#${u}t)" stroke="${L}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M95.6 38.5C93.6 43 91.6 47 89.4 51" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+    <path d="${WING}" fill="url(#${u}w)"/>
+    <g clip-path="url(#${u}W)"><path d="M100 22.5C94.6 25.6 91.6 30.6 92.6 37.4C95 35.6 97.6 34 100 33Z" fill="#D8287F" opacity=".28"/>
+      <path d="M54 36C62 44 74 45 84 40C76 44.5 62 45 54 40Z" fill="#5E8FD6" opacity=".25"/></g>
+    <path d="M64.5 10.6Q73 8.6 82 13.2" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" opacity=".9"/>
+    <path d="M58.6 18.4Q58 24 60 28.6" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+    <g fill="#FFFFFF" opacity=".85"><circle cx="71" cy="20" r="1.2"/><circle cx="79.5" cy="27" r="1"/><circle cx="66.5" cy="31.5" r=".9"/></g>
+    <path d="${WING}" fill="none" stroke="${L}" stroke-width="1.5" stroke-linejoin="round"/>`;
+
+  // ── เข็มกลัดหัวใจปีกนางฟ้า (กลางวงด้านล่าง) · ห้อยมุกฟ้า-ขาว-ฟ้า ──
+  const CHX = 100, CHY = 171.5;
+  const CWING = 'M-5.6 -1.4C-9.4 -8.2 -17.4 -11.6 -24.4 -9C-21.8 -7.6 -21 -6.6 -20.8 -5.4C-24.2 -4.6 -25.8 -2 -25.4 .6C-22.6 -.4 -20.6 -.2 -19.2 .4C-20.8 2.4 -20.6 4.6 -19.2 6.2C-14.2 5.6 -9.2 3.4 -5.2 .8Z';
+  const CFEATH = '<path d="M-9.6 -4.4Q-14.6 -6.8 -20 -5.6M-10 -.4Q-15.4 -1.8 -19.6 .2" fill="none" stroke="#8DB8E8" stroke-width=".7" stroke-linecap="round"/>';
+  const chain = (x0, y0, x1, y1) => `<path d="M${x0} ${y0}L${x1} ${y1}" stroke="url(#${u}G)" stroke-width=".9" stroke-linecap="round"/>`;
+  const drop = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${L}" stroke-width=".55"/><circle cx="${n2(x - r * 0.32)}" cy="${n2(y - r * 0.34)}" r="${n2(r * 0.3)}" fill="#FFFFFF" opacity=".9"/>`;
+  const TEAR = 'M0 7.6C2.6 10.4 3.2 12.6 3 13.8C2.8 15.8 1.4 16.8 0 16.8C-1.4 16.8 -2.8 15.8 -3 13.8C-3.2 12.6 -2.6 10.4 0 7.6Z';
+  const CHARM = `<g transform="translate(${CHX} ${CHY})">
+      ${chain(-11.5, 5, -11.5, 9.6)}${chain(11.5, 5, 11.5, 9.6)}
+      ${drop(-11.5, 11.6, 2.1, `url(#${u}pb)`)}${drop(11.5, 11.6, 2.1, `url(#${u}pb)`)}
+      <path d="${TEAR}" fill="url(#${u}P)" stroke="${L}" stroke-width=".55"/><ellipse cx="-1" cy="12.4" rx=".7" ry="1.2" fill="#FFFFFF" opacity=".9"/>
+      <path d="${CWING}" fill="url(#${u}cw)" stroke="${L}" stroke-width="1" stroke-linejoin="round"/>${CFEATH}
+      <g transform="scale(-1 1)"><path d="${CWING}" fill="url(#${u}cw)" stroke="${L}" stroke-width="1" stroke-linejoin="round"/>${CFEATH}</g>
+      <path d="${heart(0, 0, 6.6)}" fill="url(#${u}h)" stroke="url(#${u}G)" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="${heart(0, 0, 6.6)}" fill="none" stroke="#8A5A12" stroke-width=".5" stroke-linejoin="round" opacity=".55" transform="scale(1.17)"/>
+      <ellipse cx="-2.4" cy="-1.7" rx="1.6" ry=".9" transform="rotate(-35 -2.4 -1.7)" fill="#FFFFFF" opacity=".9"/></g>`;
+  const CHARM_SIL = `<g transform="translate(${CHX} ${CHY})"><path d="${CWING}"/><path d="${CWING}" transform="scale(-1 1)"/><path d="${heart(0, 0, 7.6)}"/></g>`;
+
+  return svgWrap('กรอบโปรไฟล์ขนมหวาน',
+    `<linearGradient id="${u}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA3D5"/><stop offset=".45" stop-color="#FF64B5"/><stop offset="1" stop-color="#E9399A"/></linearGradient>
+    <linearGradient id="${u}i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#FFF4FA"/><stop offset="1" stop-color="#FFE2F0"/></linearGradient>
+    <linearGradient id="${u}w" gradientUnits="userSpaceOnUse" x1="99" y1="0" x2="53" y2="0"><stop offset="0" stop-color="#FF4FA8"/><stop offset=".38" stop-color="#FF84C6"/><stop offset=".7" stop-color="#DDB8F2"/><stop offset="1" stop-color="#8CD3FF"/></linearGradient>
+    <linearGradient id="${u}t" gradientUnits="userSpaceOnUse" x1="0" y1="33" x2="0" y2="60"><stop offset="0" stop-color="#FF5FB0"/><stop offset=".55" stop-color="#FF9ED2"/><stop offset="1" stop-color="#93D6FF"/></linearGradient>
+    <radialGradient id="${u}h" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFF0F8"/><stop offset=".4" stop-color="#FF8CCB"/><stop offset="1" stop-color="#E3278C"/></radialGradient>
+    <linearGradient id="${u}cw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F2F9FF"/><stop offset="1" stop-color="#B5E2FF"/></linearGradient>
+    <radialGradient id="${u}pb" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#C9ECFF"/><stop offset="1" stop-color="#83C6F2"/></radialGradient>
+    <linearGradient id="${u}fp" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2="199"><stop offset="0" stop-color="#FF8ACB"/><stop offset="1" stop-color="#E23C96"/></linearGradient>
+    <linearGradient id="${u}fw" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2="195"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EADCFF"/></linearGradient>
+    <linearGradient id="${u}ft" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2="192"><stop offset="0" stop-color="#E9F7FF" stop-opacity=".8"/><stop offset="1" stop-color="#9FD8FF" stop-opacity=".88"/></linearGradient>
+    ${goldDefs(u)}
+    <clipPath id="${u}W"><path d="${WING}"/></clipPath><clipPath id="${u}C"><path d="${cream}"/></clipPath><clipPath id="${u}T"><path d="${TULLE.d}"/></clipPath>`,
+    `${halo(`<path d="${PINK.d}"/>`)}
+    <path d="${PINK.d}" fill="url(#${u}fp)" stroke="${L}" stroke-width=".9" stroke-linejoin="round"/>
+    <g>${pinkGlit}</g>
+    <path d="${WHITE.d}" fill="url(#${u}fw)" stroke="${L}" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="${TULLE.d}" fill="url(#${u}ft)"/>
+    <g clip-path="url(#${u}T)">${pleats}${holo}
+      <path d="${tulleGold}" fill="none" stroke="url(#${u}G)" stroke-width=".9" stroke-linecap="round"/>
+      <g fill="#FF6FB8" stroke="#FFFFFF" stroke-width=".35">${tulleHearts}</g>
+      ${twinkle([[60, 1.7], [72, 1.8], [108, 1.8], [120, 1.7]].map(([a, s], i) => { const [x, y] = at(TULLE.hem(a) - 2.8, a); return { x, y, s, f: '#FFFFFF', l: 'none', d: n2(1.9 + (i % 3) * 0.4), b: n2(-i * 0.6) }; }), anim)}</g>
+    <path d="${TULLE.d}" fill="none" stroke="#7FB6E6" stroke-width=".6" stroke-linejoin="round" opacity=".9"/>
+    ${ring(u, 'r', L, `<circle cx="${C}" cy="${C}" r="${R_OUT - 1.6}" fill="none" stroke="url(#${u}G)" stroke-width="1.3"/>
+      <g fill="#FFFFFF" opacity=".92">${hearts.join('')}</g>
+      <g stroke="#B9A27A" stroke-width=".3">${pearls}</g>`, {
+      over: `<path d="${cream}" fill="#E0559C" opacity=".28" transform="translate(0 2)"/>
+      <path d="${cream}" fill="url(#${u}i)"/>
+      <g clip-path="url(#${u}C)"><path d="${creamUnder}" fill="none" stroke="#FFC6E2" stroke-width="3.6" stroke-linejoin="round"/></g>
+      <path d="${cream}" fill="none" stroke="#E58BB9" stroke-width="1.3" stroke-linejoin="round"/>
+      <g stroke-width="2" stroke-linecap="round">${sprCream}</g>`,
+    })}
+    ${halo(mirror(`<path d="${WING}"/><path d="${TAIL}"/>`) + `<path d="${heart(100, 28, 8.5)}"/>` + CHARM_SIL)}
+    ${mirror(BOWHALF)}
+    <path d="${heart(100, 28, 8.5)}" fill="url(#${u}h)" stroke="url(#${u}G)" stroke-width="2.6" stroke-linejoin="round"/>
+    <ellipse cx="96.4" cy="25.4" rx="2.2" ry="1.2" transform="rotate(-35 96.4 25.4)" fill="#FFFFFF" opacity=".9"/>
+    ${CHARM}
+    ${!anim ? '' : sprinkleFall([
+      { a: 198, r: 74, c: '#FF2E9A', dx: -12, dy: 84, d: 2.6, b: 0.00, rot: -90, spin: -200 },
+      { a: 202, r: 77.2, c: '#FFDD1F', dx: -13, dy: 118, d: 2.8, b: -0.74, rot: 16, spin: -246 },
+      { a: 206, r: 74, c: '#A45CFF', dx: -14, dy: 107, d: 3.0, b: -1.48, rot: -58, spin: -292 },
+      { a: 208, r: 75.6, c: '#FF7A1F', dx: -12, dy: 124, d: 3.7, b: -1.85, rot: -5, spin: 315 },
+      { a: 212, r: 78.8, c: '#1FC8FF', dx: -13, dy: 113, d: 2.7, b: -2.59, rot: -79, spin: 241 },
+      { a: 216, r: 75.6, c: '#1FE3A8', dx: -14, dy: 102, d: 2.9, b: -0.13, rot: 27, spin: 287 },
+      { a: 342, r: 74, c: '#1FE3A8', dx: 12, dy: 80, d: 2.8, b: -1.10, rot: 90, spin: 200 },
+      { a: 338, r: 77.2, c: '#FF7A1F', dx: 13, dy: 115, d: 3.0, b: -1.84, rot: -16, spin: 246 },
+      { a: 334, r: 74, c: '#1FC8FF', dx: 14, dy: 105, d: 3.2, b: -2.58, rot: 58, spin: 292 },
+      { a: 332, r: 75.6, c: '#FFDD1F', dx: 12, dy: 127, d: 3.9, b: -2.95, rot: 5, spin: -315 },
+      { a: 328, r: 78.8, c: '#A45CFF', dx: 13, dy: 117, d: 2.9, b: -3.69, rot: 79, spin: -241 },
+      { a: 324, r: 75.6, c: '#FF2E9A', dx: 14, dy: 98, d: 3.1, b: -1.23, rot: -27, spin: -287 },
+    ], anim)}
+    ${twinkle([
+      { x: 103.2, y: 28.4, s: 2.6, f: '#FFFFFF', l: 'none', d: 1.7, b: -0.5 },
+      { x: 70, y: 24.5, s: 2.8, f: '#FFFFFF', l: 'none', d: 2.2, b: -0.3 },
+      { x: 130, y: 24.5, s: 2.8, f: '#FFFFFF', l: 'none', d: 2.5, b: -1.4 },
+      { x: 101.4, y: 171.6, s: 2, f: '#FFFFFF', l: 'none', d: 2.1, b: -1.1 },
+    ], anim)}`);
+}
+
+// ══ ขนมหวาน (แบบเดิม — ก่อนชุดใหม่ 10 ธ.ค. 2026 · ไม่ได้ใช้ในเกมแล้ว เก็บไว้เทียบใน Item Lab) ══
 // วงวุ้นชมพู + มุกขาวเรียงขอบใน · ครีมไอซิ่งย้อยคลุมครึ่งบน (โรยเม็ดสายรุ้ง) · โบว์ลายทางมีจุด หัวใจทองมงกุฎจิ๋ว
 // คัพเค้กสองชั้นถ้วยลายทาง ป้ายหัวใจปัก (ไหล่ซ้ายบน) · มาการองชมพู (ไหล่ขวาบน) · หัวใจลอย + ประกาย
-export function sweetFrameSvg({ anim = true } = {}) {
+export function sweetOldFrameSvg({ anim = true } = {}) {
   const u = 'pf' + (++seq).toString(36);
   const L = '#B8407F';
   const SPR = ['#FF2E9A', '#1FC8FF', '#FFDD1F', '#1FE3A8', '#A45CFF', '#FF7A1F'];   // สีรุ้งสด (ผู้ใช้ 9 ธ.ค. 2026)

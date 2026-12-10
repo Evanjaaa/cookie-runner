@@ -116,7 +116,7 @@ export function exchangeTokens(id) {
 //   ตั๋วตู้อื่น 1 ใบ = แลกซ้ำได้ (ช่วยคนที่โชคไม่ดีไปลุ้นตู้อื่นต่อ)
 // เอฟเฟกต์อัปเลเวลไม่อยู่ที่นี่ — ผู้ใช้เก็บไว้ใช้กับสกิน SS ขึ้นไป
 export const REWARD_COST = { color: 50, bg: 15, frame: 10, ticket: 10 };
-export const BG_NAME = { sweet: 'ทุ่งขนมหวาน', princess: 'เมืองหิมะ', noble: 'ห้องโถงวัง', chawee: 'พรมแดง VIP' };
+export const BG_NAME = { sweet: 'วังขนมหวาน', princess: 'เมืองหิมะ', noble: 'ห้องโถงวัง', chawee: 'พรมแดง VIP' };
 const TICKET_NAME = { sweet: 'ตั๋วขนมหวาน', princess: 'ตั๋วองค์หญิงหิมะ', noble: 'ตั๋วลูกคุณหนู', chawee: 'ตั๋วพี่ชาวี' };
 const rewardsOwned = new Set(loadPref('tokenRewards', []));
 
