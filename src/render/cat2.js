@@ -23,6 +23,7 @@ import { drawChibi, chibiLookFor } from './chibi.js';
 import { gfxLevel } from '../graphics.js';
 import { track as ktrack, env as kenv, E as KE, mixShape as kmix } from '../home-moves.js';
 import { mojiModel, mojiPart, toCat2Ops, findOp as mojiFind } from './moji-svg.js';
+import { S2_PARTS, S2_RES, S2_WAND, S2_PIVOT, S2_TULLE, S2_CUP } from './sweet2-parts.js';   // ชุดขนมหวานเวอร์ชั่นใหม่ (ภาพที่ตัดจากไฟล์ผู้ใช้)
 import { phase as perfPhase, phaseEnd as perfPhaseEnd } from '../perf-hud.js';   // ?perf=gpu วัดเวลาทาสีทีละขั้น (ไม่เปิด = ไม่ทำอะไร)
 
 /** หน้าที่ใช้น้องแบบใหม่ — ปิด (false) = กลับไปใช้แมวเดิมทันที · run = ตอนวิ่งในด่าน (ท่าวิ่ง cat2-run.js · ผู้ใช้สั่งลองในเกมจริง 18 ต.ค.) */
@@ -5609,18 +5610,48 @@ function sweetOrbit(c, k, front, vis = 1) {
   }
 }
 /** หลังตัว: แสงชมพูฟุ้ง · วงเวทใต้เท้า · ลำแสงพาสเทลสองชุดหมุนสวนกัน · วงแสงกระเพื่อมออก · ประกายลอยขึ้น · ริบบิ้นรุ้ง+ขนมฝั่งหลัง */
+/** ออร่าขนมหวาน (ชุดแบบเดิม · ผู้ใช้ 10 ธ.ค. ให้ชุดแบบใหม่ใช้ด้วย): แสงฟุ้งชมพูใหญ่เต้นช้า ๆ + ม่วงอ่อนช่วงล่าง + ครีมกลางตัว */
+function swAuraGlow(c, t) {
+  const pulse = 1 + 0.06 * Math.sin(t * 0.05);
+  glowAt(c, 300, 440, 340 * pulse, '255,119,193', 0.4);
+  glowAt(c, 300, 480, 240, '190,160,255', 0.24);
+  glowAt(c, 300, 330, 180, '255,248,232', 0.32);
+}
+/** ลำแสงพาสเทลพุ่งรอบตัว หมุนช้า ๆ สองชั้น (สี + ขาว) — ผู้เรียกเลื่อนไปกลางตัว (300, 430) + ผสมแบบ lighter ไว้แล้ว */
+function swAuraRays(c, t) {
+  for (const [n, spin, len, wid, alpha, cols] of [
+    [14, 0.0035, 410, 34, 0.2, ['255,119,193', '255,230,140', '150,240,212', '200,175,255']],
+    [9, -0.0024, 340, 15, 0.16, ['255,255,255']],
+  ]) {
+    c.save();
+    c.rotate(t * spin);
+    for (let i = 0; i < n; i++) {
+      const rc = cols[i % cols.length];
+      const al = alpha * (0.7 + 0.3 * Math.sin(t * 0.04 + i * 1.3));
+      const g = c.createLinearGradient(0, 0, 0, -len);
+      g.addColorStop(0, `rgba(${rc},0)`);
+      g.addColorStop(0.2, `rgba(${rc},${al})`);
+      g.addColorStop(1, `rgba(${rc},0)`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(-5, 0);
+      c.lineTo(-wid, -len);
+      c.quadraticCurveTo(0, -len - 24, wid, -len);
+      c.lineTo(5, 0);
+      c.closePath();
+      c.fill();
+      c.rotate(TAU / n);
+    }
+    c.restore();
+  }
+}
 function sweetAura(c, k) {
   const t = k.t || 0;
   const V = swIntroVis(k);
   const lite = gfxLevel() === 'save';   // ประหยัดกราฟิก: เหลือแสงฟุ้ง วงเวท ริบบิ้น ขนมลอย
-  const pulse = 1 + 0.06 * Math.sin(t * 0.05);
   c.save();
   c.globalAlpha *= V.aura;
-  if (V.aura > 0.01) {
-    glowAt(c, 300, 440, 340 * pulse, '255,119,193', 0.4);
-    glowAt(c, 300, 480, 240, '190,160,255', 0.24);
-    glowAt(c, 300, 330, 180, '255,248,232', 0.32);
-  }
+  if (V.aura > 0.01) swAuraGlow(c, t);
   c.restore();
   // วงเวทขนมหวานบนพื้นใต้เท้า: วงแสงซ้อนสามชั้น ดาวหกแฉก หัวใจ-ดาวเรียงรอบวง หมุนช้า ๆ (บีบแบนเป็นพื้น)
   if (V.circle > 0.01) {
@@ -5664,31 +5695,7 @@ function sweetAura(c, k) {
     c.globalAlpha *= V.aura;
     c.globalCompositeOperation = 'lighter';
     c.translate(300, 430);
-    for (const [n, spin, len, wid, alpha, cols] of [
-      [14, 0.0035, 410, 34, 0.2, ['255,119,193', '255,230,140', '150,240,212', '200,175,255']],
-      [9, -0.0024, 340, 15, 0.16, ['255,255,255']],
-    ]) {
-      c.save();
-      c.rotate(t * spin);
-      for (let i = 0; i < n; i++) {
-        const rc = cols[i % cols.length];
-        const al = alpha * (0.7 + 0.3 * Math.sin(t * 0.04 + i * 1.3));
-        const g = c.createLinearGradient(0, 0, 0, -len);
-        g.addColorStop(0, `rgba(${rc},0)`);
-        g.addColorStop(0.2, `rgba(${rc},${al})`);
-        g.addColorStop(1, `rgba(${rc},0)`);
-        c.fillStyle = g;
-        c.beginPath();
-        c.moveTo(-5, 0);
-        c.lineTo(-wid, -len);
-        c.quadraticCurveTo(0, -len - 24, wid, -len);
-        c.lineTo(5, 0);
-        c.closePath();
-        c.fill();
-        c.rotate(TAU / n);
-      }
-      c.restore();
-    }
+    swAuraRays(c, t);
     // วงแสงกระเพื่อมออกจากตัว (คลื่นเวทมนตร์)
     for (let i = 0; i < 2; i++) {
       const p = (t * 0.006 + i * 0.5) % 1;
@@ -5954,6 +5961,336 @@ function sweetIntroShape(f, t) {
   return u > 0 ? kmix(s, SWEET_ACT.shape(t), u) : s;
 }
 /** คัพเค้กยักษ์ (ที่น้องซ่อนอยู่ข้างใน): ถ้วยลายทางชมพูบาร์บี้-ขาว ขอบทอง โบว์ชมพูหัวใจคริสตัลหน้าถ้วย · part = 'cup' / 'cream' / ทั้งชิ้น */
+/**
+ * คัพเค้กยักษ์เปิดฉากของชุดขนมหวานใหม่ (ผู้ใช้วาด 10 ธ.ค. cupcake-rainbow-heart-bow-final) — วางที่ก้นถ้วยกลาง (0, 0) แบบ swBigCupcake
+ * key 'cupAll' = ทั้งชิ้น · 'cupWrap' = ถ้วย + เนื้อเค้ก + โบว์ (ตอนถ้วยแตก) · โหลดภาพตอนใช้ครั้งแรก · ยังไม่มีภาพ = คืน false (ผู้เรียกวาดแบบเดิมแทน)
+ */
+const S2_CUP_W = 0.3;   // หน่วยตัวต่อหน่วยไฟล์คัพเค้ก (กว้างราว 270 เท่าคัพเค้กเดิม)
+function s2CupDraw(c, key) {
+  if (!S2_CUP || typeof Image === 'undefined') return false;
+  const im = S2_IMG[key];
+  if (!im) {
+    for (const kk of ['cupAll', 'cupWrap', 'cupTop']) {
+      if (S2_IMG['_' + kk]) continue;
+      S2_IMG['_' + kk] = 1;
+      const q = new Image();
+      q.decoding = 'async';
+      q.onload = () => { S2_IMG[kk] = q; };
+      q.src = (import.meta.env?.BASE_URL || './') + 'skins/sweet2/' + kk + '.webp';
+    }
+    return false;
+  }
+  const u = S2_CUP_W / S2_CUP.res;
+  c.drawImage(im, -S2_CUP.foot[0] * u, -S2_CUP.foot[1] * u, S2_CUP.w * u, S2_CUP.h * u);
+  return true;
+}
+// ── ท่าเปิดตัวชุดใหม่: เอฟเฟกต์คัพเค้กเด้ง + เส้นแสงรุ้งรวมตัวเข้าคัพเค้ก (ผู้ใช้ 10 ธ.ค. "อัปเกรดแสงสีให้สวยขึ้น · อยากมีเอฟเฟกต์ตอนเด้ง") ──
+const S2_RAYC = ['255,92,176', '255,160,64', '255,214,64', '64,206,150', '64,170,250', '150,110,250', '255,255,255'];   // สดพอเห็นบนฉากชมพู
+const S2_CUP_MID = 505;   // กลางคัพเค้กใหม่ (ระดับรอยต่อครีมกับถ้วย) — จุดที่แสงรวมตัว
+/** ความแรงของการแตะพื้นแต่ละจังหวะ (ตกจากสูง = แรง) */
+const s2LandAmt = (i) => [1, 0.78, 0.6][i];
+/**
+ * ชั้นหลัง: เส้นแสงรุ้งหมุนวนเป็นเกลียวเข้าคัพเค้ก — หางแสงเรียวจาง เรืองแบบแสงบวก หัวเป็นเม็ดแสง/ดาว/หัวใจ
+ * + ลูกพลังกลางคัพเค้กโตขึ้นเรื่อย ๆ มีลำแสงหมุนรอบ (ยิ่งใกล้ป๊อปยิ่งสว่าง เต้นถี่)
+ */
+function s2GatherFx(c, f, A, part) {   // part 'back' = ลูกพลัง + ลำแสง (หลังคัพเค้ก) · 'front' = เส้นแสงรุ้ง (หน้าคัพเค้ก · ผู้ใช้ 10 ธ.ค.)
+  const S0 = A.appear - 40;
+  if (f < S0 || f >= A.appear + 4) return;
+  const cx = 300, cy = S2_CUP_MID;
+  const charge = clamp01((f - S0) / (A.appear - S0)) ** 1.5 * (1 - clamp01((f - A.appear) / 4));
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  // ลูกพลัง + ลำแสงหมุนรอบ (ข้างหลังคัพเค้ก)
+  if (part === 'back' && charge > 0.01) {
+    const pulse = 1 + 0.22 * Math.sin(f * (1.1 + charge * 1.6)) * charge;
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(f * 0.03);
+    for (let i = 0; i < 14; i++) {
+      const len = (130 + 300 * charge) * (i % 2 ? 0.7 : 1) * pulse, w = 0.09;
+      const g = c.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, `rgba(${S2_RAYC[i % 6]},${0.32 * charge})`);
+      g.addColorStop(1, `rgba(${S2_RAYC[i % 6]},0)`);
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(-w) * len, Math.sin(-w) * len); c.lineTo(Math.cos(w) * len, Math.sin(w) * len); c.closePath(); c.fill();
+      c.rotate(TAU / 14);
+    }
+    c.restore();
+    glowAt(c, cx, cy, (140 + 170 * charge) * pulse, '255,150,215', 0.55 * charge);
+    glowAt(c, cx, cy, (70 + 80 * charge) * pulse, '255,246,255', 0.7 * charge);
+  }
+  // เส้นแสงรุ้งเกลียว: แสงฟุ้งรอบเส้นแบบแสงบวกจาง ๆ · ตัวเส้นสีจริงวาดทับปกติ (แสงบวกบนฉากสว่างจะขาวหมดจนไม่เห็นสี)
+  c.globalCompositeOperation = 'source-over';
+  c.lineCap = 'round';
+  for (let i = 0; i < (part === 'front' ? 56 : 0); i++) {
+    const a0 = i * 2.399 + hash(i + 200) * 0.5, r0 = 360 + hash(i + 210) * 260, dl = S0 + hash(i + 220) * 16;
+    const u = clamp01((f - dl) / (A.appear - dl));
+    if (u <= 0 || u >= 1) continue;
+    const at = (uu) => {
+      const e = Math.max(0, uu) ** 1.6, r = r0 * (1 - e) + 6, an = a0 + e * 3.8;
+      return [cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.78];
+    };
+    const al = clamp01(u * 4) * (1 - clamp01((u - 0.9) / 0.1)), col = S2_RAYC[i % 7];
+    const P = []; for (let k = 0; k <= 10; k++) P.push(at(u - k * 0.013));
+    for (let k = 0; k < 10; k++) {
+      const q = 1 - k / 10;
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = `rgba(${col},${0.16 * al * q})`; c.lineWidth = 12 * q + 3;         // แสงฟุ้ง
+      c.beginPath(); c.moveTo(P[k + 1][0], P[k + 1][1]); c.lineTo(P[k][0], P[k][1]); c.stroke();
+      c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = `rgba(${col},${0.95 * al * q})`; c.lineWidth = 4.2 * q + 0.8;      // แกนสีจริง
+      c.beginPath(); c.moveTo(P[k + 1][0], P[k + 1][1]); c.lineTo(P[k][0], P[k][1]); c.stroke();
+      if (k < 3) { c.strokeStyle = `rgba(255,255,255,${0.9 * al * q})`; c.lineWidth = 1.2; c.stroke(); }   // แกนขาวร้อนช่วงหัว
+    }
+    const [hx, hy] = P[0];
+    glowAt(c, hx, hy, 13, col, 0.75 * al);
+    c.fillStyle = `rgba(255,255,255,${al})`; c.beginPath(); c.arc(hx, hy, 2.6, 0, TAU); c.fill();   // หัวแสงขาว
+    if (i % 5 === 0) swSparkle(c, hx, hy, 8, al, i % 10 ? '#FFFFFF' : '#FFF3B0');
+    else if (i % 7 === 3) { c.fillStyle = `rgba(255,150,205,${al})`; c.fill(swHeartP(hx, hy, 6)); }
+  }
+  c.restore();
+}
+/**
+ * ชุดใหม่: ความวิบวับเพิ่มให้ริบบิ้นรุ้งพันตัว (ผู้ใช้ 10 ธ.ค. "เพิ่มเอฟเฟกต์ให้สวยขึ้น") — วาดหลัง swRibbonDraw ชั้นเดียวกัน (front = ช่วงอ้อมหน้าตัว)
+ * ออร่ารุ้งนุ่มรอบริบบิ้น · แสงเงาวิ่งตามริบบิ้น · ดาววิ้งบนผิวริบบิ้น · หัวริบบิ้นเป็นดาวเรือง · กากเพชร/หัวใจ/ดาวหล่นปลิวจากริบบิ้น
+ * wrapPts(f) = จุดริบบิ้น ณ เฟรมริบบิ้น f (null = ไม่มีริบบิ้น) · F = เฟรมริบบิ้นตอนนี้
+ */
+function s2RibbonFx(c, wrapPts, F, front) {
+  const P = wrapPts(F), side = (p) => (p.dep > 0) === front;
+  c.save();
+  if (P) {
+    const M = P.length - 1;
+    // ออร่ารุ้ง: แปรงแสงนุ่มเรียงตามริบบิ้น สีไล่ตามความยาว
+    for (let i = 2; i <= M; i += 2) {
+      const p = P[i];
+      if (!side(p) || p.al <= 0.02) continue;
+      const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.w * 0.5 + 30);
+      const col = S2_RAYC[Math.floor(i / 6) % 6];
+      g.addColorStop(0, `rgba(${col},${0.26 * p.al})`); g.addColorStop(0.5, `rgba(${col},${0.1 * p.al})`); g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g;
+      c.fillRect(p.x - p.w * 0.5 - 30, p.y - p.w * 0.5 - 30, p.w + 60, p.w + 60);
+    }
+    // แสงเงาวิ่งตามริบบิ้น (สองระลอก) — เส้นขาวเรืองแคบกว่าตัวริบบิ้น อยู่ในเนื้อริบบิ้น
+    c.lineCap = 'butt';
+    for (const ph of [0, 0.55]) {
+      const g = ((F * 0.03 + ph) % 1.3) - 0.15;
+      for (let i = 0; i < M; i++) {
+        const p = P[i], q = P[i + 1], dd = Math.abs((i + 0.5) / M - g);
+        if (dd > 0.07 || !side(p)) continue;
+        const a = (1 - dd / 0.07) ** 1.5 * Math.min(p.al, q.al);
+        c.strokeStyle = `rgba(255,255,255,${0.95 * a})`; c.lineWidth = Math.min(p.w, q.w) * 0.72;
+        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+      }
+      const pc = P[Math.round(Math.max(0, Math.min(1, g)) * M)];
+      if (g > 0 && g < 1 && side(pc) && pc.al > 0.05) { glowAt(c, pc.x, pc.y, pc.w + 26, '255,236,250', 0.55 * pc.al); swSparkle(c, pc.x, pc.y, 9 + pc.w * 0.25, pc.al * 0.9, '#FFFFFF'); }
+    }
+    // ดาววิ้งบนผิวริบบิ้น (กะพริบสลับกัน)
+    for (let k = 0; k < 6; k++) {
+      const p = P[Math.round(M * (0.18 + k * 0.13))];
+      if (!p || !side(p) || p.al <= 0.05) continue;
+      const tw = Math.max(0, Math.sin(F * 0.3 + k * 2.1));
+      if (tw > 0.05) swSparkle(c, p.x, p.y, (7 + 9 * tw) * (0.6 + p.w / 50), p.al * tw, k % 2 ? '#FFFFFF' : '#FFF3B0');
+    }
+    // กากเพชรเรียงนอกขอบริบบิ้นสลับสองข้าง (วิบวับไล่เป็นคลื่น)
+    for (let i = 1; i < M; i += 2) {
+      const p = P[i];
+      if (!side(p) || p.al <= 0.05) continue;
+      const a0 = P[i - 1], b0 = P[i + 1], l = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1;
+      const e = i % 4 === 1 ? 1 : -1, o = (p.w * 0.5 + 6) * e, tw = 0.5 + 0.5 * Math.sin(F * 0.45 - i * 0.7);
+      const x = p.x - ((b0.y - a0.y) / l) * o, y = p.y + ((b0.x - a0.x) / l) * o;
+      if (tw > 0.8) swSparkle(c, x, y, 6 * tw, p.al * tw, '#FFFFFF');
+      else { c.fillStyle = `rgba(${i % 3 ? '255,255,255' : '255,243,176'},${p.al * (0.35 + 0.65 * tw)})`; c.beginPath(); c.arc(x, y, 1.5 + 1.5 * tw, 0, TAU); c.fill(); }
+    }
+    // หัวริบบิ้น: ดาวเรืองนำทาง
+    const h = P[M];
+    if (side(h) && h.al > 0.02) {
+      glowAt(c, h.x, h.y, 56, '255,190,232', 0.6 * h.al);
+      glowAt(c, h.x, h.y, 26, '255,250,255', 0.9 * h.al);
+      swSparkle(c, h.x, h.y, 20 + 4 * Math.sin(F * 0.5), h.al, '#FFFFFF');
+      swSparkle(c, h.x, h.y, 9, h.al * 0.9, '#FFF3B0');
+    }
+  }
+  // กากเพชร/หัวใจ/ดาวหล่นปลิวจากริบบิ้น (เกิดเฟรมละ 2 เม็ด ณ จุดสุ่มบนริบบิ้น แล้วร่วงช้า ๆ วิบวับ)
+  const LIFE = 44, born = new Map();
+  for (let a = 0; a < LIFE; a++) {
+    const fb = Math.floor(F) - a, age = F - fb;
+    if (age >= LIFE) continue;
+    if (!born.has(fb)) born.set(fb, wrapPts(fb));
+    const B = born.get(fb);
+    if (!B) continue;
+    for (let j = 0; j < 3; j++) {
+      const sd = fb * 3 + j, h1 = hash(sd * 1.37 + 5), h2 = hash(sd * 2.91 + 11), h3 = hash(sd * 0.73 + 23);
+      const p = B[Math.floor(B.length * (0.12 + 0.88 * h1)) % B.length];
+      if (!side(p) || p.al <= 0.05) continue;
+      const x = p.x + (h2 - 0.5) * p.w + (h2 - 0.5) * 1.4 * age + Math.sin(age * 0.18 + sd) * 5;
+      const y = p.y + (h3 - 0.5) * p.w * 0.6 - 0.5 * age + 0.03 * age * age;
+      const al = p.al * (1 - age / LIFE) * Math.min(1, age / 2) * (0.65 + 0.35 * Math.sin(age * 0.6 + sd));
+      if (al <= 0.02) continue;
+      const kind = sd % 5, r = 4.5 + 5 * h3;
+      if (kind === 0 || kind === 3) swSparkle(c, x, y, r + 4, al, h2 > 0.5 ? '#FFFFFF' : '#FFF3B0');
+      else if (kind === 1) { c.fillStyle = `rgba(255,128,196,${al})`; c.fill(swHeartP(x, y, r + 1)); }
+      else {
+        c.fillStyle = `rgba(${S2_RAYC[sd % 6]},${al})`; c.beginPath(); c.arc(x, y, r * 0.55, 0, TAU); c.fill();
+        c.fillStyle = `rgba(255,255,255,${al * 0.9})`; c.beginPath(); c.arc(x - r * 0.15, y - r * 0.15, r * 0.22, 0, TAU); c.fill();
+      }
+    }
+  }
+  c.restore();
+}
+/** สีวงคลื่นแตะพื้น: รุ้งโฮโลแกรมสด (สดพอเห็นบนพื้นพาสเทล) (ชมพู → พีช → เหลืองนม → มิ้นต์ → ฟ้า → ลาเวนเดอร์) */
+const S2_RING_HUE = [[255, 84, 176], [255, 146, 92], [255, 204, 64], [56, 206, 156], [72, 164, 255], [152, 104, 255]];
+const s2RingCol = (h) => {
+  const x = ((h % 1) + 1) % 1 * 6, i = Math.floor(x), m = x - i, A = S2_RING_HUE[i % 6], B = S2_RING_HUE[(i + 1) % 6];
+  return `${Math.round(A[0] + (B[0] - A[0]) * m)},${Math.round(A[1] + (B[1] - A[1]) * m)},${Math.round(A[2] + (B[2] - A[2]) * m)}`;
+};
+/** ไล่สีรอบวง (สีหมุนตาม rot) · ฝั่งหน้า (ล่าง) ชัด ฝั่งหลังจางลง = วงนอนราบบนพื้น · เบราว์เซอร์เก่าไม่มี conic = ไล่ซ้ายไปขวาแทน */
+function s2RingGrad(c, x, y, rx, ry, rot, a) {
+  const conic = typeof c.createConicGradient === 'function';
+  const g = conic ? c.createConicGradient(0, x, y) : c.createLinearGradient(x - rx, y, x + rx, y);
+  for (let k = 0; k <= 24; k++) {
+    const t = k / 24;
+    g.addColorStop(t, `rgba(${s2RingCol(t + rot)},${a * (conic ? 0.58 + 0.42 * Math.sin(t * TAU) : 0.85)})`);
+  }
+  return g;
+}
+/** วงคลื่นรุ้งหนึ่งวง: แสงฟุ้งนุ่ม (เส้นกว้างจางซ้อน) → แกนสีคม → เส้นแสงขาวกลางแกน (อยู่ในเนื้อเส้น ไม่ล้นขอบ) */
+function s2LandRing(c, x, y, rx, ry, a, rot, w) {
+  if (a <= 0.01 || rx <= 1) return;
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU);
+  for (const [lw, k] of [[w * 5.5, 0.1], [w * 3.4, 0.17], [w * 2, 0.3]]) {
+    c.strokeStyle = s2RingGrad(c, x, y, rx, ry, rot, a * k); c.lineWidth = lw; c.stroke();
+  }
+  c.strokeStyle = s2RingGrad(c, x, y, rx, ry, rot, a); c.lineWidth = w; c.stroke();
+  const hl = c.createLinearGradient(0, y - ry, 0, y + ry);
+  hl.addColorStop(0, `rgba(255,255,255,${0.35 * a})`); hl.addColorStop(1, `rgba(255,255,255,${a})`);
+  c.strokeStyle = hl; c.lineWidth = Math.max(0.8, w * 0.34); c.stroke();
+}
+/**
+ * ชั้นหลัง: แตะพื้นแต่ละจังหวะ — แสงนวลบนพื้น + วงคลื่นรุ้งโฮโลแกรมสองวงแผ่ออก (วงนอกหนา วงในบาง ตามมาช้ากว่า)
+ * + เม็ดไข่มุกสีพาสเทลเรียงตามวงใน + ดาวประกายวิ่งบนขอบหน้าวงนอก (ผู้ใช้ 10 ธ.ค. "ปรับเส้นเอฟเฟกต์วงให้สวย")
+ */
+function s2LandFloorFx(c, f, A, edge) {
+  const Y = 648;
+  [A.land1, A.land2, A.cupLand].forEach((fl, i) => {
+    const d = f - fl;
+    if (d < 0 || d >= 34) return;
+    const X = swCupAt(fl, edge).x, amt = s2LandAmt(i), sz = 0.62 + 0.38 * amt, spin = f * 0.012 + i * 0.3;
+    c.save();
+    // แสงนวลบนพื้น (ชมพูลาเวนเดอร์ ไม่ขาวโพลน)
+    const u = d / 34;
+    c.save(); c.translate(X, Y); c.scale(1, 0.3);
+    glowAt(c, 0, 0, (110 + 170 * KE.out(u)) * sz, '255,150,215', 0.3 * (1 - u) ** 1.5 * amt);
+    glowAt(c, 0, 0, (60 + 60 * KE.out(u)) * sz, '255,236,250', 0.26 * (1 - u) ** 2 * amt);
+    c.restore();
+    c.lineCap = 'round';
+    // วงนอก: หนา คม แผ่เร็ว
+    const v1 = clamp01(d / 30), e1 = KE.out(v1), rx1 = (46 + 300 * e1) * sz, ry1 = rx1 * 0.27;
+    const a1 = (1 - v1) ** 1.1 * Math.min(1, d / 2);
+    if (v1 < 1) s2LandRing(c, X, Y, rx1, ry1, a1, spin, (11 - 6.5 * e1) * (0.75 + 0.25 * amt));
+    // วงใน: บาง ตามมาช้ากว่า สีเลื่อนไปอีกโทน
+    const v2 = clamp01((d - 5) / 29), e2 = KE.out(v2), rx2 = (34 + 205 * e2) * sz, ry2 = rx2 * 0.27;
+    const a2 = (1 - v2) ** 1.4 * Math.min(1, (d - 5) / 2);
+    if (v2 > 0 && v2 < 1) {
+      s2LandRing(c, X, Y, rx2, ry2, a2, spin + 0.5, (5.5 - 3 * e2) * (0.75 + 0.25 * amt));
+      // ไข่มุกพาสเทลเรียงตามวงใน (ฝั่งหน้าเม็ดโตกว่า)
+      for (let k = 0; k < 28; k++) {
+        const an = (k / 28) * TAU - spin * 2, s = Math.sin(an), r = (2.2 + 2 * (s + 1) / 2) * (0.8 + 0.2 * amt);
+        const px = X + Math.cos(an) * rx2, py = Y + s * ry2 + 0.5;
+        c.fillStyle = `rgba(${s2RingCol(k / 28 + spin + 0.5)},${a2 * (0.5 + 0.5 * (s + 1) / 2)})`;
+        c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
+        c.fillStyle = `rgba(255,255,255,${a2 * 0.9 * (0.4 + 0.6 * (s + 1) / 2)})`;
+        c.beginPath(); c.arc(px - r * 0.3, py - r * 0.3, r * 0.38, 0, TAU); c.fill();
+      }
+    }
+    // ดาวประกายวิ่งบนขอบหน้าวงนอก (กะพริบ)
+    if (v1 < 1) {
+      for (let k = 0; k < 5; k++) {
+        const an = Math.PI * (0.14 + 0.18 * k) + Math.sin(f * 0.05 + k) * 0.05;
+        const tw = 0.55 + 0.45 * Math.sin(f * 0.5 + k * 1.9);
+        swSparkle(c, X + Math.cos(an) * rx1, Y + Math.sin(an) * ry1, (8 + 6 * tw) * (0.7 + 0.3 * amt), a1 * tw, k % 2 ? '#FFFFFF' : '#FFF3B0');
+      }
+    }
+    c.restore();
+  });
+}
+/** ชั้นหน้า: ทางประกายตามหลังคัพเค้กตอนลอย (ก่อนวาดคัพเค้ก) */
+function s2HopTrail(c, f, A, edge) {
+  if (f <= A.cupIn || f >= A.cupLand + 2) return;
+  const q0 = swCupAt(f, edge);
+  for (let k = 1; k <= 14; k++) {
+    const fk = f - k * 1.6;
+    if (fk < A.cupIn) break;
+    const q = swCupAt(fk, edge);
+    if (q.y > 640) continue;   // แตะพื้นอยู่ ไม่ทิ้งทาง
+    const w = 1 - k / 15, y = q.y - 150 * q.sy;
+    if (Math.abs(q.x - q0.x) < 110 && Math.abs(y - (q0.y - 150 * q0.sy)) < 120) continue;   // ยังอยู่หลังตัวคัพเค้ก
+    glowAt(c, q.x, y, 46 * w, S2_RAYC[k % 6], 0.4 * w);
+    swSparkle(c, q.x + Math.sin(k * 2.3) * 26, y + Math.cos(k * 1.7) * 30, 13 * w + 3, w, k % 3 ? '#FFFFFF' : '#FFF3B0');
+    for (let j = 0; j < 2; j++) {
+      const ox = Math.cos(k * 1.9 + j * 2.6) * 46, oy = Math.sin(k * 2.1 + j * 1.3) * 36;
+      c.fillStyle = `rgba(${S2_RAYC[(k + j * 3) % 6]},${0.95 * w})`;
+      if ((k + j) % 3 === 0) c.fill(swHeartP(q.x + ox, y + oy, 6 * w + 2));
+      else { c.beginPath(); c.arc(q.x + ox, y + oy, 4 * w + 1.5, 0, TAU); c.fill(); }
+    }
+  }
+}
+/** ชั้นหน้า: แตะพื้นแต่ละจังหวะ — ขนมกระเด็น (เม็ดน้ำตาลรุ้ง หัวใจ ดาว) + ฝุ่นน้ำตาลฟุ้งสองข้างโคนถ้วย */
+function s2LandBurstFx(c, f, A, edge) {
+  [A.land1, A.land2, A.cupLand].forEach((fl, i) => {
+    const d = f - fl;
+    if (d < 0 || d >= 30) return;
+    const u = d / 30, X = swCupAt(fl, edge).x, amt = s2LandAmt(i);
+    // ฝุ่นน้ำตาลฟุ้ง
+    for (let p = 0; p < 6; p++) {
+      const side = p % 2 ? 1 : -1, j = Math.floor(p / 2);
+      const x = X + side * (70 + 80 * KE.out(u) * amt + j * 26), y = 642 - j * 12 - 14 * u;
+      const r = (22 + 30 * u) * (1 - j * 0.15) * (0.7 + 0.3 * amt);
+      c.save();
+      c.globalAlpha *= 0.9 * (1 - u);
+      const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r);
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.7, '#FFE4F2'); g.addColorStop(1, 'rgba(255,214,236,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      c.restore();
+    }
+    // ขนมกระเด็นขึ้นแล้วร่วง
+    const N = Math.round(26 * amt);
+    for (let p = 0; p < N; p++) {
+      const h1 = hash(p * 3.7 + i * 41), h2 = hash(p * 5.3 + i * 17), h3 = hash(p * 2.1 + i * 29);
+      const an = -Math.PI / 2 + (h1 - 0.5) * 2.6, sp = (5 + h2 * 6.5) * (0.6 + 0.4 * amt);
+      const x = X + Math.cos(an) * sp * d * 1.5, y = 632 + Math.sin(an) * sp * d + 0.3 * d * d;
+      if (y > 660) continue;
+      const a = (1 - u) * Math.min(1, d / 3);
+      c.save();
+      c.globalAlpha *= a;
+      c.translate(x, y);
+      c.rotate(d * 0.25 * (h3 - 0.5) * 2);
+      c.scale(1.9, 1.9);
+      if (p % 5 === 0) { c.fillStyle = h3 > 0.5 ? '#FF8CC6' : '#C9A6FF'; c.fill(swHeartP(0, 0, 7)); }
+      else if (p % 5 === 1) swSparkle(c, 0, 0, 8, 1, h3 > 0.5 ? '#FFF3B0' : '#FFFFFF');
+      else { c.fillStyle = SW.sprinkle[p % 7]; c.beginPath(); c.roundRect(-7, -2.5, 14, 5, 2.5); c.fill(); }
+      c.restore();
+    }
+  });
+}
+/** ชั้นหน้า: คัพเค้กเต็มพลังก่อนป๊อป — ประกายจิ๋ววนรอบ + แสงเรืองทับนิด ๆ (หลังวาดคัพเค้ก) */
+function s2CupChargeFx(c, f, A, q) {
+  const g = clamp01((f - A.cupLand) / (A.appear - A.cupLand));
+  if (g <= 0) return;
+  const cy = q.y - 175 * q.sy;
+  for (let i = 0; i < 10; i++) {
+    const an = f * 0.09 + (i * TAU) / 10, x = q.x + Math.cos(an) * 175, y = cy + Math.sin(an) * 70;
+    if (Math.sin(an) < -0.2) continue;   // ครึ่งหลังของวงอยู่หลังคัพเค้ก
+    swSparkle(c, x, y, (5 + 5 * g) * (0.7 + 0.3 * Math.sin(f * 0.4 + i)), g, i % 3 ? '#FFFFFF' : '#FFF3B0');
+  }
+  const near = clamp01((f - (A.appear - 10)) / 10);
+  if (near > 0) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    glowAt(c, q.x, cy, 190, '255,236,250', 0.32 * near);
+    c.restore();
+  }
+}
 function swBigCupcake(c, pal, t, part) {
   const R = SW_CUP_R;
   swCupcake(c, 0, -R * 1.01, R, pal, t, { liner: [SW.hot[1], '#FFFFFF'], cream: ['#FFFFFF', '#FFD6EC', '#FF77C1'], w: SOL, part });
@@ -6002,7 +6339,8 @@ function sweetIntroFx(c, k) {
   c.globalAlpha *= fade;
   const C0 = A.cupLand - 14;   // วงเวทเริ่มวาดตอนคัพเค้กกำลังลงจังหวะสุดท้าย
   // ── ริบบิ้นรุ้งพันตัวจากเท้าขึ้นหัว แล้วคลายออกเป็นวงกว้างจางหาย (แบ่งหน้า/หลังตามความลึก) ──
-  const wrapPts = () => {
+  // k.wrapF = เฟรมของริบบิ้นแยกจากเฟรมเรื่อง (ชุดใหม่แทรกช่วงดีดนิ้วกลางช่วงริบบิ้นคลาย — ริบบิ้นไม่ค้างกลางหน้า เดินต่อจนจางหาย)
+  const wrapPts = (f = k.wrapF ?? k.intro) => {
     const sh = KE.out(clamp01((f - (A.appear + 2)) / 30)), stl = KE.io(clamp01((f - (A.appear + 14)) / 40));
     if (sh - stl < 0.01) return null;
     const ex = 1 + 0.9 * KE.io(clamp01((f - (A.appear + 30)) / 34));
@@ -6096,9 +6434,11 @@ function sweetIntroFx(c, k) {
       c.fillRect(300 - wd, -300, wd * 2, 950);
       c.restore();
     }
+    if (k.cupArt === 's2') s2LandFloorFx(c, f, A, edge);   // ชุดใหม่: แสงวาบ + วงคลื่นแสงบนพื้นทุกครั้งที่คัพเค้กแตะพื้น
     // เม็ดสายรุ้ง + ประกาย หมุนวนเป็นเกลียวเข้าหาคัพเค้ก (เร่งเข้าหา) ระหว่างที่คัพเค้กสั่นรอป๊อป
     const S0 = A.appear - 34;
-    if (f >= S0 && f < A.appear + 4) {
+    if (k.cupArt === 's2') s2GatherFx(c, f, A, 'back');   // ชุดใหม่: ลูกพลังกลางคัพเค้ก + ลำแสงหมุน (เส้นแสงรุ้งอยู่ชั้นหน้า)
+    else if (f >= S0 && f < A.appear + 4) {
       c.save();
       c.lineCap = 'round';
       for (let i = 0; i < 48; i++) {
@@ -6124,14 +6464,18 @@ function sweetIntroFx(c, k) {
       const d = f - A.appear;
       c.save();
       c.globalAlpha *= 1 - clamp01((d - 14) / 14);
-      c.translate(300 + d * 12, 646 - SW_CUP_R * 1.01 - d * 24 + d * d * 0.55);
+      const LID = 235;   // ชุดใหม่: กลางฝาครีมสูงจากก้นถ้วยเท่านี้ (หมุนรอบกลางฝา)
+      const s2l = k.cupArt === 's2' && !!S2_IMG.cupTop;
+      c.translate(300 + d * 12, 646 - (s2l ? LID : SW_CUP_R * 1.01) - d * 24 + d * d * 0.55);
       c.rotate(d * 0.2);
       c.scale(1 - d * 0.014, 1 - d * 0.014);
-      swCupcake(c, 0, 0, SW_CUP_R, pal, t, { cream: ['#FFFFFF', '#FFD6EC', '#FF77C1'], w: SOL, part: 'cream' });
+      if (s2l) { c.translate(0, LID); s2CupDraw(c, 'cupTop'); }
+      else swCupcake(c, 0, 0, SW_CUP_R, pal, t, { cream: ['#FFFFFF', '#FFD6EC', '#FF77C1'], w: SOL, part: 'cream' });
       c.restore();
     }
     const wp = wrapPts();
     if (wp) swRibbonDraw(c, wp, false);
+    if (k.cupArt === 's2') s2RibbonFx(c, wrapPts, k.wrapF ?? k.intro, false);   // ชุดใหม่: ริบบิ้นวิบวับ (ฝั่งหลังตัว)
   } else {
     // ── แอบมอง: ประกายเล็ก ๆ ตอนเห็นคนดู + เส้นความเร็วตอนหดหัวกลับ ──
     if (f < A.gone + 8) {
@@ -6169,12 +6513,14 @@ function sweetIntroFx(c, k) {
       // แสงชมพูรอบคัพเค้กตอนสั่น (เวทมนตร์กำลังสะสม)
       const glow = clamp01((f - A.cupLand) / (A.appear - A.cupLand));
       if (glow > 0) glowAt(c, q.x, 540, 150 + 60 * glow, '255,120,195', 0.5 * glow);
+      if (k.cupArt === 's2') s2HopTrail(c, f, A, edge);
       c.save();
       c.translate(q.x, q.y);
       c.rotate(q.rot);
       c.scale(q.sx, q.sy);
-      swBigCupcake(c, pal, t);
+      if (!(k.cupArt === 's2' && s2CupDraw(c, 'cupAll'))) swBigCupcake(c, pal, t);   // ชุดใหม่: คัพเค้กที่ผู้ใช้วาด
       c.restore();
+      if (k.cupArt === 's2') { s2CupChargeFx(c, f, A, q); s2LandBurstFx(c, f, A, edge); }
       // ประกายฟุ้งตอนแตะพื้นแต่ละจังหวะ
       for (const fl of [A.land1, A.land2, A.cupLand]) {
         const d = f - fl;
@@ -6186,6 +6532,7 @@ function sweetIntroFx(c, k) {
         }
       }
     }
+    if (k.cupArt === 's2') s2GatherFx(c, f, A, 'front');   // เส้นแสงรุ้งเกลียวรวมตัวอยู่หน้าคัพเค้ก (ผู้ใช้ 10 ธ.ค.)
     if (f >= A.appear && f < A.appear + 46) {
       const d = f - A.appear;
       // ถ้วยแตกออกสองซีก กระเด็นออกข้างแล้วตก
@@ -6197,7 +6544,7 @@ function sweetIntroFx(c, k) {
         const half = new Path2D();
         half.rect(side < 0 ? -300 : 0, -400, 300, 500);
         c.clip(half);
-        swCupcake(c, 0, -SW_CUP_R * 1.01, SW_CUP_R, pal, t, { liner: [SW.hot[1], '#FFFFFF'], w: SOL, part: 'cup' });
+        if (!(k.cupArt === 's2' && s2CupDraw(c, 'cupWrap'))) swCupcake(c, 0, -SW_CUP_R * 1.01, SW_CUP_R, pal, t, { liner: [SW.hot[1], '#FFFFFF'], w: SOL, part: 'cup' });
         c.restore();
       }
       // ครีมฟุ้งเป็นก้อนเมฆรอบตัว
@@ -6234,6 +6581,7 @@ function sweetIntroFx(c, k) {
     }
     const wp = wrapPts();
     if (wp) swRibbonDraw(c, wp, true);
+    if (k.cupArt === 's2') s2RibbonFx(c, wrapPts, k.wrapF ?? k.intro, true);    // ชุดใหม่: ริบบิ้นวิบวับ (ฝั่งหน้าตัว)
     // แสงวาบตอนป๊อป (บังจังหวะที่ตัวเด้งจากเล็ก)
     const fl = kenv(f, A.appear - 4, A.appear + 1, A.appear + 4, A.appear + 22);
     if (fl > 0.01) {
@@ -17651,6 +17999,1404 @@ function jgSpellOrb(c, k) {
     }
   }
 }
+// ══ เหมียวขนมหวานมหัศจรรย์ แบบใหม่ (ช่อง sweet · ผู้ใช้ 9 ธ.ค. 2026 · ตัวหลักตั้งแต่ 10 ธ.ค. — แบบเดิมย้ายไป sweetOld) ══
+// ชุดวาดโดยผู้ใช้ทั้งชุด (public/sweet-magic-tpose-outfit-anim-layers-final.svg · ซ่อนใน git) → ตัดเป็นภาพทีละชั้นด้วย tools/bake-sweet2.mjs
+// แต่ละชิ้นติดกับส่วนของตัวด้วยตัวแปลงเชิงเส้นจากตัวดัดจุดของท่า (เลือกจุดยึด 3 จุดบนชิ้นนั้น) — ภาพไม่บิดเบี้ยว ขยับ/หมุน/ย่อตามตัว
+// เอฟเฟกต์ใหม่ทั้งหมด (ไม่ใช้ของชุดเดิม): แสงฟุ้งพาสเทลชมพู-ฟ้า · ฟองสบู่หัวใจลอยหลังตัว · วงน้ำตาลประกายใต้เท้า
+//   · ประกายวิ้งในอัญมณี/กากเพชรของชุด (อยู่ในรูปทรงเสมอ) · คทา: หัวใจเต้นเรือง + ผงน้ำตาลเม็ดสี/หัวใจจิ๋วร่วง + ฟองหัวใจลอยจากหัวคทา
+const S2_IMG = {};
+let s2Loading = false;
+function s2Load() {
+  if (s2Loading || typeof Image === 'undefined') return;
+  s2Loading = true;
+  const base = import.meta.env?.BASE_URL || './';
+  for (const key of [...Object.keys(S2_PARTS), 'wand', 'wandTop', 'wandTailL', 'wandTailR']) {
+    if (!S2_TULLE_SATIN && key.endsWith('kirtSatin')) continue;   // ฐานซาตินทึบ: ปิดอยู่ ไม่ต้องโหลด
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { S2_IMG[key] = im; };
+    im.src = base + 'skins/sweet2/' + key + '.webp';
+  }
+}
+/** ตัวแปลงเชิงเส้นที่พาจุดยึด a,b,c (พิกัดไฟล์ท่ายืน) ไปที่ P(a),P(b),P(c) — P = ตัวดัดจุดของท่า */
+function s2Fit(P, a, b, c) {
+  const [ax, ay] = P(a[0], a[1]), [bx, by] = P(b[0], b[1]), [cx, cy] = P(c[0], c[1]);
+  const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - a[0], vy = c[1] - a[1];
+  const det = ux * vy - uy * vx || 1;
+  const Ux = bx - ax, Uy = by - ay, Vx = cx - ax, Vy = cy - ay;
+  const m00 = (Ux * vy - Vx * uy) / det, m01 = (Vx * ux - Ux * vx) / det;
+  const m10 = (Uy * vy - Vy * uy) / det, m11 = (Vy * ux - Uy * vx) / det;
+  return [m00, m10, m01, m11, ax - (m00 * a[0] + m01 * a[1]), ay - (m10 * a[0] + m11 * a[1])];
+}
+const S2_ID = [1, 0, 0, 1, 0, 0];
+/** ตัวแปลงซ้อน: m1 หลัง m2 (จุดผ่าน m2 ก่อน) */
+const s2Mul = (m1, m2) => [
+  m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1],
+  m1[0] * m2[2] + m1[2] * m2[3], m1[1] * m2[2] + m1[3] * m2[3],
+  m1[0] * m2[4] + m1[2] * m2[5] + m1[4], m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+];
+/** วาดชิ้นชุด key ด้วยตัวแปลง m (พิกัดไฟล์ → พิกัดตัว) + ประกายวิ้งของชิ้นนั้น (ไปพร้อมชิ้น อยู่ในรูปทรงเสมอ) */
+function s2Part(c, key, m = S2_ID, t = 0, glints = true) {
+  const im = S2_IMG[key];
+  if (!im) { s2Load(); return; }
+  const p = S2_PARTS[key];
+  c.save();
+  c.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+  c.drawImage(im, p.x, p.y, p.w / S2_RES, p.h / S2_RES);
+  if (glints && gfxLevel() !== 'save') s2Glints(c, key, t);
+  c.restore();
+}
+/**
+ * ฟรุ้งฟริ้ง: ดาวสี่แฉกพาสเทลผุดรอบตัวทีละดวง วิ้งแล้วหาย (ผู้ใช้ 10 ธ.ค. · แถบแสงวิ่งผ่านชุดผู้ใช้ไม่เอา — ถอดออกแล้ว)
+ * half 'back' = รอบตัวทั้งหมด (หลังตัว — ตัวบังกลางตัวเอง ไม่ทับหน้า) · 'front' = เฉพาะระดับเท้า
+ */
+const S2_TW_COL = ['#FFFFFF', '#FFD6EE', '#CFE6FF', '#FFF1B8', '#E6D6FF'];
+function s2Twinkles(c, t, half) {
+  const N = half === 'front' ? 5 : 16;
+  for (let i = 0; i < N; i++) {
+    const j = i + (half === 'front' ? 100 : 0);
+    const life = 70 + hash(j * 3.3) * 50, ph = hash(j * 7.1) * life, cyc = Math.floor((t + ph) / life), u = ((t + ph) % life) / life;
+    const r1 = hash(j * 1.7 + cyc * 9.3), r2 = hash(j * 5.9 + cyc * 4.1);
+    let x, y;
+    if (half === 'front') { x = 150 + r1 * 300; y = 600 + r2 * 55; }
+    else { const side = (i + cyc) % 2 ? 1 : -1; x = 300 + side * (150 + r1 * 170); y = 110 + r2 * 520; }
+    const a = Math.sin(Math.PI * u) ** 1.5;
+    if (a < 0.03) continue;
+    const sz = (5 + hash(j * 2.2) * 7) * (0.6 + 0.4 * a);
+    swSparkle(c, x, y, sz, a, S2_TW_COL[(i + cyc) % S2_TW_COL.length]);
+    if (hash(j * 4.4 + cyc) > 0.6) swSparkle(c, x + 10, y - 9, sz * 0.4, a * 0.8);   // ประกายลูกคู่
+  }
+}
+
+// ── ประกายวิ้งในชุด: อัญมณีหัวใจ (ดาวสี่แฉกเต้นช้า ๆ) + กากเพชร (จุดวิ้งสุ่มตามแนวผ้า) — พิกัดไฟล์ท่ายืน ──
+// [x, y, ขนาด, เฟส] · ทุกจุดอยู่ในเนื้ออัญมณี/ผ้า (ไม่ล้นขอบ)
+const S2_GEMS = {
+  chestBow: [[292, 414, 6.5, 0]],
+  pendant: [[294, 488, 5, 1.7]],
+  skirtBody: [[168, 532, 3.2, 0.6], [223, 548, 3.2, 2.4], [298, 555, 3.4, 3.9], [370, 546, 3.2, 5.1], [433, 531, 3.2, 1.2]],
+  shoeL: [[206, 618, 3.6, 2.2]],
+  shoeR: [[383, 618, 3.6, 4.4]],
+  earBow: [[400, 146, 4.6, 3.1]],
+  tailBow: [[59, 428, 3.4, 5.6]],
+  hat: [[294, 56, 4.2, 0.9]],
+};
+// กากเพชร: แนวเส้น [x0, y0, x1, y1, โค้ง, จำนวนจุด, สี] — จุดวิ้งสลับกันติด-ดับ
+const S2_GLIT = {
+  skirtPink: [[124, 578, 476, 578, 7, 16, '#FFFFFF']],
+  skirtWaist: [[212, 477, 388, 477, 0, 7, '#FFF6D8']],
+  lining: [[100, 586, 122, 588, 0, 3, '#F2E2FF'], [478, 588, 500, 586, 0, 3, '#F2E2FF']],
+};
+function s2Glints(c, key, t, mp = null) {   // mp = ตัวดัดจุด (ชิ้นที่ผ้าขยับ — ประกายไปกับผ้า)
+  const P = mp || ((x, y) => [x, y]);
+  for (const [x0, y0, r, ph] of S2_GEMS[key] || []) {
+    const w = Math.sin(t * 0.045 + ph), [x, y] = P(x0, y0);
+    if (w > 0.35) swSparkle(c, x, y, r * (0.55 + (w - 0.35) * 1.1), Math.min(1, (w - 0.35) * 2.4));
+  }
+  for (const [x0, y0, x1, y1, bow, n, col] of S2_GLIT[key] || []) {
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, cyc = t * 0.022 + hash(i * 7.3 + x0) * 9;
+      const w = Math.sin((cyc % 1) * Math.PI);   // แต่ละจุดวิ้งขึ้นแล้วดับ ไม่พร้อมกัน
+      if (w < 0.25) continue;
+      const jx = (hash(i * 3.1 + Math.floor(cyc) * 1.7 + y0) - 0.5) * ((x1 - x0) / n) * 0.8;
+      const [px, py] = P(x0 + (x1 - x0) * u + jx, y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * bow);
+      swSparkle(c, px, py, 2.6 * w, w, col);
+    }
+  }
+}
+
+// ── ช่องของชุด ──
+const S2_ARM0 = [214, 436], S2_ARMD = [-0.95, 0.31], S2_ARMN = [-0.31, -0.95];
+/** แขนเสื้อ (ภาพแขนซ้าย · แขนขวาใช้ตัวดัดที่กลับซ้ายขวาให้เอง) */
+function s2Sleeve(c, Q, t, key = 'sleeveL', up = 0) {
+  const [x0, y0] = S2_ARM0;
+  const m = s2Fit(Q, S2_ARM0, [x0 + S2_ARMD[0] * 90, y0 + S2_ARMD[1] * 90], [x0 + S2_ARMN[0] * 40, y0 + S2_ARMN[1] * 40]);
+  if (up > 0.001) {
+    // แขนยกสูง (ยกมือ/ดีดนิ้ว · แตะหู): ตัวดัดแขนหมุนเต็มแค่ช่วงนอกตัว — ฟิตสามจุดแล้วแขนเสื้อพองถูกยืดเฉียงเป็นแผ่นบางบังอุ้งเท้า
+    // → วางแขนเสื้อแบบแข็ง (หมุน + เลื่อน ไม่ยืด) ตามทิศท่อนแขนช่วงที่หมุนเต็ม · โคนแขนเสื้อติดไหล่ (ผู้ใช้ 10 ธ.ค. ท่าดีดนิ้ว)
+    const [D0, D1] = S2_ARMD, [N0, N1] = S2_ARMN;
+    const P1 = Q(x0 + D0 * 70, y0 + D1 * 70), P2 = Q(x0 + D0 * 130, y0 + D1 * 130), A = Q(x0 + D0 * 10, y0 + D1 * 10);
+    const L = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]) || 1, sc = L / 60, ux = (P2[0] - P1[0]) / L, uy = (P2[1] - P1[1]) / L;
+    const nfx = m[0] * N0 + m[2] * N1, nfy = m[1] * N0 + m[3] * N1;
+    const sg = -uy * nfx + ux * nfy >= 0 ? 1 : -1, vx = -uy * sg, vy = ux * sg;   // ฝั่งนอกแขนเสื้อตรงกับของเดิม (แขนขวาจอสะท้อน)
+    const su = sc * 0.78;   // ตามแขน: แขนเสื้อพองย่นเข้าหาไหล่ตอนยกแขน (เหมือนผ้าจริง) — อุ้งเท้าโผล่พ้นปลายแขนเสื้อ
+    const a = su * ux * D0 + sc * vx * N0, cc = su * ux * D1 + sc * vx * N1, b = su * uy * D0 + sc * vy * N0, d = su * uy * D1 + sc * vy * N1;
+    const ax = x0 + D0 * 10, ay = y0 + D1 * 10;
+    const R = [a, b, cc, d, A[0] - (a * ax + cc * ay), A[1] - (b * ax + d * ay)];
+    const w = ease(clamp01(up));
+    for (let i = 0; i < 6; i++) m[i] += (R[i] - m[i]) * w;
+  }
+  s2Part(c, key, m, t);
+}
+/**
+ * ลำดับชั้นตามไฟล์ผู้ใช้ (10 ธ.ค. "แขนเสื้อพองใกล้เสื้อกั๊กเกิน กระโปรงเหมือนลอย"): แขนเสื้อ < เสื้อกั๊ก < กระโปรง < ปก/โบว์อก
+ * ตัววาดกลางวาดแขนเสื้อซ้ำหลังวาดแขน (รอบ sleevesOnly) — รอบนั้นวาดแขนเสื้อแล้ววาดเสื้อกั๊กทับอีกครั้ง (เสื้อกั๊กบังโคนแขนเสื้อเหมือนไฟล์)
+ * จำตัวแปลงของเสื้อกั๊กจากรอบแรกของเฟรมเดียวกันไว้ (ตัวแปลงผ้าใบ + ตัวดัดลำตัว) — ปก/โบว์อก/จี้ใช้ตัวแปลงลำตัวนี้ด้วย (ไม่ตามหัว)
+ */
+let S2_BODY = null;
+/**
+ * แขนเสื้อท่านั่ง/เกาท้อง: ตัววาดส่งท่อแขน (band.pts จากไหล่ไปอุ้งเท้า) — วางภาพแขนเสื้อตามแนวไหล่→ปลายแขนเสื้อ ขนาดจริง
+ * ด้านบนของแขนเสื้อ (ฝั่งนอก) หมุนตามแขน: แขนซ้ายจอหมุนตามเข็ม · แขนขวาจอกลับด้าน (ภาพแขนซ้ายสะท้อน)
+ */
+function s2SitSleeve(c, band, upto) {
+  const p0 = band.pts[0], pe = band.pts[Math.max(1, upto)];
+  const L = Math.hypot(pe.x - p0.x, pe.y - p0.y) || 1;
+  const tx = (pe.x - p0.x) / L, ty = (pe.y - p0.y) / L;
+  const left = p0.x < 300;
+  const nx = left ? ty : -ty, ny = left ? -tx : tx;   // ฝั่งนอกของแขนเสื้อ (ตรงกับ S2_ARMN ตอนแขนกางท่ายืน)
+  const [x0, y0] = S2_ARM0, A = 78, W = 40;
+  const P = (x, y) => {
+    // จุดในไฟล์ (รอบแกนแขนท่ายืน) → แยกเป็นตามแขน/ขวางแขน → วางบนแกนแขนท่านั่ง
+    const dx = x - x0, dy = y - y0;
+    const u = dx * S2_ARMD[0] + dy * S2_ARMD[1], v = dx * S2_ARMN[0] + dy * S2_ARMN[1];
+    return [p0.x + tx * u + nx * v, p0.y + ty * u + ny * v];
+  };
+  s2Part(c, 'sleeveL', s2Fit(P, S2_ARM0, [x0 + S2_ARMD[0] * A, y0 + S2_ARMD[1] * A], [x0 + S2_ARMN[0] * W, y0 + S2_ARMN[1] * W]));
+}
+/** ตัวเลื่อนชิ้นท่ายืน → ท่านั่ง (เอวลดลง ชายกว้างขึ้น — ตามทรงกระโปรงนั่งของชุดเดิม) */
+const s2SitM = (dy, sx = 1, sy = 1, cx = 300, cy = 486) => [sx, 0, 0, sy, cx - cx * sx, cy + dy - cy * sy];
+/** แขนขวาจอยกสูงแค่ไหน (ยกมือ/ดีดนิ้ว · แตะหู) — แขนซ้ายจอถือคทา ไม่ยกสูงแบบนี้ */
+const s2ArmUp = (k, Q) => (Q(S2_ARM0[0], S2_ARM0[1])[0] > 300 && k.sv ? Math.max(k.sv('wave') || 0, k.sv('earR') || 0, k.sv('snapR') || 0) : 0);
+function s2Shirt(c, k) {
+  const t = k.t || 0;
+  if (k.sleevesOnly) {
+    // รอบทับหัว (แขนที่ยกหน้าหัว): แขนเสื้อส่วนที่ไม่อยู่ใต้เสื้อกั๊ก — ไม่บังเสื้อกั๊ก/คาง
+    for (const a of k.arms || []) s2Sleeve(c, a.pt, t, k.overHead ? 'sleeveCut' : 'sleeveL', s2ArmUp(k, a.pt));
+    const B = S2_BODY;
+    if (!k.overHead && !k.back && B && B.t === t && (k.arms || []).length) {
+      c.save();
+      c.setTransform(B.M);
+      s2Part(c, 'bodice', B.m, t);
+      c.restore();
+    }
+    return;
+  }
+  for (const a of k.arms || []) s2Sleeve(c, a.pt, t, 'sleeveL', s2ArmUp(k, a.pt));
+  const mode = k.mode || 'stand';
+  let m;
+  if (mode === 'stand') m = k.pt ? s2Fit(k.pt, [300, 440], [220, 440], [300, 520]) : S2_ID;
+  else m = s2SitM(mode === 'loaf' ? 30 : 44 + ((k.vy ?? 46) - 46) * 0.5, 1.06, 1, 300, 440);
+  c.save();
+  if ((mode !== 'stand' || k.back) && k.body) c.clip(k.body);   // นั่ง/หมอบ/หันหลัง: เสื้ออยู่ในตัว
+  s2Part(c, k.back ? 'bkBodice' : 'bodice', m, t, !k.back);
+  c.restore();
+  S2_BODY = { t, M: c.getTransform(), m, mode };
+}
+// ── กระโปรงผ้าแยกชั้น (ผู้ใช้ 10 ธ.ค. "ใส่ฟิสิกส์ผ้าให้กระโปรง แบบแยกชั้น") ──
+// ขอบเอวนิ่งติดเสื้อ · ชายกระโปรงขยับมากสุด (ระยะตามความสูง S2_SKIRT_Y) · แต่ละชั้นเป็นสปริงหน่วงของ "ชายกระโปรง" สองทาง:
+//   dx = ชายเลื่อนข้าง (ตัวเร่ง/เบรก หัน เอียง เดิน ลมตอนวิ่ง) · dy = ชายยก (−, ตกลงมา/หันกลับ = บานพองขึ้น) / ห้อยยืด (+, กระโดดขึ้น)
+//   บานพอง = ชายกว้างขึ้นตามที่ยก · ชั้นนอก/ล่างเบากว่า ตามช้ากว่า แกว่งกว้างกว่าชั้นใน (ซับใน → ระบายชมพู → ระบายขาว → ตัวกระโปรงฟ้า)
+const S2_SKIRT_Y = [486, 606];
+// k = แรงคืนรูป (ต่ำ = ช้า) · damp = ความเร็วที่เหลือต่อเฟรม · r = ตอบแรงเฉื่อยแค่ไหน (หน่วยชายต่อความเร่ง) · ph = เฟสลมเบา ๆ
+const S2_SKIRT = {
+  lining: { k: 0.016, damp: 0.93, r: 15, ph: 0.9 },
+  skirtPink: { k: 0.02, damp: 0.925, r: 13, ph: 0.5 },
+  skirtWhite: { k: 0.026, damp: 0.92, r: 11, ph: 0.25 },
+  skirtBody: { k: 0.034, damp: 0.91, r: 9, ph: 0 },
+};
+/**
+ * กระโปรงใส (ผู้ใช้ 10 ธ.ค. เลือกแบบใส): ไฟล์ชุดมีฐานซาตินฟ้าทึบใต้ตัวกระโปรง — ตัดแยกชั้นรอบแรกฐานนี้หลุดไปจนกระโปรงใสเห็นซับในม่วง
+ * ผู้ใช้ชอบแบบใสแล้วขอกากเพชร จึงปิดฐานซาตินไว้ (true = กลับเป็นฟ้าทึบตามไฟล์ · ภาพ skirtSatin/bkSkirtSatin ตัดไว้แล้ว)
+ */
+const S2_TULLE_SATIN = false;
+const S2_TW_COLS = ['#FFFFFF', '#FFE27A', '#7FE8FF', '#FF9AD5', '#C9A6FF', '#9CFFE0'];
+/** กากเพชรผ้าโปร่งวิ้งตอนเล่น (เม็ดนิ่งอบอยู่ในภาพแล้ว): จุดกระจายทั่วผ้า หนาแน่นทางชาย ติด-ดับคนละจังหวะ · en = ผ้ากำลังไหว → เม็ดรับแสงวิ้งถี่ขึ้น */
+function s2TulleTwinkles(c, key, t, mp, en) {
+  const pts = S2_TULLE[key];
+  if (!pts) return;
+  const save = gfxLevel() === 'save', th = 0.5 - 0.28 * clamp01(en || 0);
+  for (let i = 0; i < pts.length; i += save ? 3 : 1) {
+    const [x0, y0, ph, ci, sz] = pts[i];
+    const w = 0.5 + 0.5 * Math.sin(t * (0.045 + ph * 0.05) + ph * 40);
+    if (w < th) continue;
+    const k = (w - th) / (1 - th), [x, y] = mp ? mp(x0, y0) : [x0, y0];
+    swSparkle(c, x, y, (2.8 + 5.6 * k) * sz, Math.min(1, k * 1.8), S2_TW_COLS[ci]);
+  }
+}
+const s2SkCfg = (key) => S2_SKIRT[key.startsWith('bk') ? key[2].toLowerCase() + key.slice(3) : key];
+/** ชั้นผ้าโปร่ง (ตัวกระโปรงฟ้า): วาดทีละแถวพิกเซลลงผ้าใบพัก — แถบซ้อนกันบนผ้าโปร่งจะเห็นเป็นริ้วเข้ม */
+const S2_SHEER = new Set(['skirtBody', 'bkSkirtBody']);
+const S2_SHEER_CV = {};
+/**
+ * ฟิสิกส์ชายกระโปรง (ตัวแปลงตอนเรียก = พิกัดกระโปรงท่ายืน) — อ่านการเคลื่อนที่ของเอวจากตัวแปลงผ้าใบแบบเดียวกับผ้าริบบิ้น
+ * คืน { ชั้น: { dx, dy, fl } } · สถานะต่อผ้าใบ/ลำดับตัวที่วาด (s2ClothSlot) · เวลาไม่เดิน = ค้าง · ข้ามเวลา/ตัดฉาก = ตั้งต้นนิ่ง
+ */
+function s2SkirtPhys(c, t, keys, runner) {
+  const slot = s2ClothSlot(c, t);
+  const M = c.getTransform(), Mi = M.inverse();
+  const det = M.a * M.d - M.b * M.c, sg = det < 0 ? -1 : 1, U = Math.sqrt(Math.abs(det)) || 1;
+  const ax = M.a * 300 + M.c * 486 + M.e, ay = M.b * 300 + M.d * 486 + M.f;   // กลางขอบเอวบนจอ
+  const th = Math.atan2(-M.c, M.d);
+  const K = slot._sk || (slot._sk = {});
+  const dt = K.t == null ? -1 : t - K.t;
+  const reset = dt < 0 || dt > 20 || Math.hypot(ax - K.x, ay - K.y) > 140 * U;
+  let lx = 0, ly = 0, wx = 0, dth = 0, flip = false, vx = 0, vy = 0;
+  if (!reset && dt > 0) {
+    flip = sg !== K.sg;
+    vx = flip ? K.vx : (ax - K.x) / dt; vy = flip ? K.vy : (ay - K.y) / dt;
+    let gx = (vx - K.vx) / dt, gy = (vy - K.vy) / dt;
+    const gm = Math.hypot(gx, gy), gMax = U * 2.4;
+    if (gm > gMax) { gx *= gMax / gm; gy *= gMax / gm; }
+    lx = Mi.a * gx + Mi.c * gy; ly = Mi.b * gx + Mi.d * gy;   // ความเร่งของเอว (หน่วยตัว/เฟรม² · แกนกระโปรง)
+    wx = Mi.a * vx + Mi.c * vy;                                // ความเร็วข้าง (ลมปะทะ ชายลากตามหลัง)
+    dth = th - K.th; dth = flip ? 0 : Math.atan2(Math.sin(dth), Math.cos(dth));
+  }
+  const dl = Math.hypot(Mi.c, Mi.d) || 1, dgx = Mi.c / dl;   // ทิศพื้นจริงในแกนกระโปรง: ตัวเอียง ชายห้อยหาพื้น
+  const out = {};
+  for (const key of keys) {
+    const cfg = s2SkCfg(key);
+    const st = slot[key] || (slot[key] = { X: 0, Y: 0, VX: 0, VY: 0 });
+    if (reset) Object.assign(st, { X: 0, Y: 0, VX: 0, VY: 0 });
+    else if (dt > 0) {
+      const n = Math.min(4, Math.max(1, Math.ceil(dt - 1e-6))), h = dt / n, dmp = cfg.damp ** h, G = cfg.r * cfg.k;
+      if (flip) st.VY -= 1.1;                 // หันกลับ: กระโปรงบานพองแบบหมุนตัวแล้วตกกลับ
+      st.X -= sg * dth * 70;                  // ตัวหมุน/เอียงเร็ว ๆ: ชายค้างทิศเดิมไว้ก่อนแล้วค่อยตาม
+      for (let s = 1; s <= n; s++) {
+        const tt = K.t + h * s;
+        const tx = Math.max(-14, Math.min(14, dgx * 40)) + Math.max(-6, Math.min(6, -wx * 1.1)) + (runner ? -3 + Math.sin(tt * 0.31 + cfg.ph) * 0.8 : 0) + Math.sin(tt * 0.05 + cfg.ph) * 2.6;
+        st.VX = (st.VX + h * (cfg.k * (tx - st.X) - G * lx)) * dmp;
+        st.VY = (st.VY + h * (cfg.k * (0 - st.Y) - G * ly)) * dmp;
+        st.X = Math.max(-16, Math.min(16, st.X + h * st.VX));
+        st.Y = Math.max(-18, Math.min(5, st.Y + h * st.VY));
+      }
+    }
+    const breathe = Math.sin(t * 0.1) * 1.4;   // เด้งเบา ๆ ตามจังหวะหายใจ (เดิม)
+    out[key] = { dx: st.X, dy: st.Y + breathe, fl: st.Y < 0 ? -st.Y * 0.011 : -st.Y * 0.004, en: clamp01((Math.abs(st.VX) + Math.abs(st.VY)) * 0.5) };
+  }
+  Object.assign(K, { t, x: ax, y: ay, vx, vy, th, sg });
+  return out;
+}
+/** วาดชั้นกระโปรงตามฟิสิกส์ (m = ตัวแปลงท่ายืน → ท่านี้) · ph null = นิ่งตามไฟล์ */
+function s2SkirtDraw(c, key, m, ph, t, glints) {
+  const im = S2_IMG[key];
+  if (!im) { s2Load(); return; }
+  const p = S2_PARTS[key], RS = S2_RES, W = p.w / RS, H = p.h / RS, cx = 300;
+  const [yw, yh] = S2_SKIRT_Y;
+  const pr = (y) => clamp01((y - yw) / (yh - yw)) ** 1.6;
+  const save = gfxLevel() === 'save';
+  c.save();
+  c.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+  const still = !ph || Math.abs(ph.dx) + Math.abs(ph.dy) + Math.abs(ph.fl) * 100 < 0.05;
+  if (still) c.drawImage(im, p.x, p.y, W, H);
+  else if (S2_SHEER.has(key)) {
+    // ผ้าโปร่ง: แถบสูง B พิกเซลต่อกันพอดีบนผ้าใบพัก (ไม่ซ้อน ไม่เว้น) — แต่ละแถบเลื่อน/ยืดข้างตามความสูง · ยก/ห้อย = เลือกแถวต้นทาง
+    const padX = Math.ceil(p.w * 0.11 + 36), padB = 14, B = save ? 6 : 3;
+    const cv = S2_SHEER_CV[key] || (S2_SHEER_CV[key] = document.createElement('canvas'));
+    const CW = p.w + padX * 2, CH = p.h + padB;
+    if (cv.width !== CW || cv.height !== CH) { cv.width = CW; cv.height = CH; }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, CW, CH);
+    const cxS = (cx - p.x) * RS, D = (yPx) => ph.dy * pr(p.y + yPx / RS) * RS;
+    for (let yd = 0; yd < CH; yd += B) {
+      let ys = yd;
+      for (let it = 0; it < 3; it++) ys = yd - D(ys);   // แถวต้นทางที่ไปตกที่แถวนี้
+      if (ys >= p.h || ys + B <= 0) continue;
+      const q = pr(p.y + (ys + B / 2) / RS), sx = 1 + ph.fl * q, dxP = ph.dx * q * RS;
+      const s0 = Math.max(0, ys), sh = Math.min(p.h, ys + B) - s0;
+      g.drawImage(im, 0, s0, p.w, sh, padX + cxS - cxS * sx + dxP, yd + (s0 - ys), p.w * sx, sh);
+    }
+    c.drawImage(cv, p.x - padX / RS, p.y, CW / RS, CH / RS);
+  } else {
+    // ผ้าทึบ: แถบแนวนอน (เลื่อน + เอียงตามชายที่ไหล + ยืดข้างตอนบาน) · แถบยาวเลยลงไปหนึ่งแถบอุดร่องตอนบาน
+    const NS = save ? 6 : 14, sh = p.h / NS, hU = sh / RS, base = c.getTransform();
+    for (let i = 0; i < NS; i++) {
+      const yA = p.y + i * hU, yB = yA + hU, pA = pr(yA), pB = pr(yB), sx = 1 + ph.fl * pr((yA + yB) / 2);
+      const dxA = ph.dx * pA, dxB = ph.dx * pB, yA2 = yA + ph.dy * pA, yB2 = yB + ph.dy * pB;
+      const cc = (dxB - dxA) / hU, d = (yB2 - yA2) / hU;
+      c.setTransform(base);
+      c.transform(sx, 0, cc, d, cx - cx * sx + dxA - cc * yA, yA2 - d * yA);
+      c.drawImage(im, 0, i * sh, p.w, sh * 2, p.x, yA, W, (sh * 2) / RS);
+    }
+    c.setTransform(base);
+  }
+  const mp = still ? null : (x, y) => { const q = pr(y); return [cx + (x - cx) * (1 + ph.fl * q) + ph.dx * q, y + ph.dy * q]; };
+  if (S2_TULLE[key]) s2TulleTwinkles(c, key, t, mp, ph?.en);   // ผ้าโปร่งกากเพชร: วิ้งทั้งด้านหน้าและด้านหลัง
+  if (glints && !save) s2Glints(c, key, t, mp);
+  c.restore();
+}
+function s2Skirt(c, k) {
+  const t = k.t || 0;
+  const sit = k.mode === 'sit';
+  const P = k.pt || ((x, y) => [x, y]);
+  const m = sit ? s2SitM(44, 1.19, 0.98) : s2Fit(P, [300, 486], [196, 486], [300, 574]);
+  const L = k.back ? ['bkSkirtPink', 'bkSkirtWhite', 'bkSkirtBody', 'bkSkirtWaist'] : ['skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'];
+  if (S2_TULLE_SATIN) L.splice(2, 0, k.back ? 'bkSkirtSatin' : 'skirtSatin');   // ฐานซาตินทึบใต้ผ้าโปร่ง (ขยับตามตัวกระโปรง)
+  let ph;
+  if (sit) {
+    // นั่ง: กระโปรงทรงนั่ง (ไม่มีฟิสิกส์) — แกว่งเบา ๆ ตามเวลาแบบเดิม
+    const w = { dx: Math.sin(t * 0.05) * 3.2, dy: Math.sin(t * 0.1) * 1.4, fl: 0 };
+    ph = { [L[0]]: w, [L[1]]: w, [L[2]]: w };
+  } else { c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ph = s2SkirtPhys(c, t, L.filter((q) => !q.endsWith('Waist') && !q.endsWith('Satin')), !!k.runner); c.restore(); }
+  const body = L.find((q) => q.endsWith('Body'));
+  for (const key of L) s2SkirtDraw(c, key, m, (key.endsWith('Satin') ? ph[body] : ph[key]) || null, t, !k.back);
+}
+/** โบว์หลังเอว (ด้านหลัง · ไฟล์ผู้ใช้ 10 ธ.ค.): ริบบิ้นฟ้าเล็ก → ชายริบบิ้นชมพู → ปม · ชายทั้งสี่เส้นเป็นผ้า (s2Cloth) ห้อยจากกลางปม */
+function s2BackBow(c, m, t, k) {
+  c.save();
+  c.transform(...m);
+  const [cx, cy] = S2_PIVOT.backBow, r = Math.sin(t * 0.045 + 0.8) * 0.025, cs = Math.cos(r), sn = Math.sin(r);
+  c.transform(cs, sn, -sn, cs, cx - cx * cs + cy * sn, cy - cx * sn - cy * cs);
+  const slot = s2ClothSlot(c, t);
+  for (const key of ['bkBowStreamL', 'bkBowStreamR', 'bkBowTailL', 'bkBowTailR']) s2Cloth(c, key, slot, t, 0, !!k.runner);
+  s2Part(c, 'bkBowKnot', S2_ID, t);
+  c.restore();
+}
+function s2Neck(c, k) {
+  if (k.loaf) return;
+  const t = k.t || 0, B = S2_BODY;
+  c.save();
+  let m;
+  if (!k.back && B && B.t === t) { c.setTransform(B.M); m = B.m; }   // ตามลำตัว (เหมือนไฟล์: ปกกับโบว์อกติดเสื้อ ไม่ลอยตามหัว)
+  else m = s2Fit(k.cpt || ((x, y) => [x, y]), [300, 420], [220, 420], [300, 480]);
+  // ด้านหลัง: โบว์หลังเอวอยู่เหนือเสื้อ/กระโปรง ใต้ปก (ลำดับชั้นในไฟล์ด้านหลัง)
+  if (k.back) { c.save(); s2BackBow(c, k.mode === 'sit' ? s2SitM(44, 1.19, 0.98) : s2Fit(k.pt || k.cpt || ((x, y) => [x, y]), [300, 486], [196, 486], [300, 574]), t, k); c.restore(); }
+  s2Part(c, k.back ? 'bkCollar' : 'collar', m, t);
+  if (!k.back) {
+    // ชายโบว์อกเป็นผ้า (ใต้ห่วงโบว์ ตามลำดับในไฟล์) แล้วห่วงโบว์ + หัวใจทับ
+    c.save(); c.transform(...m); s2ClothTails(c, t, ['chestTailL', 'chestTailR'], !!k.runner); c.restore();
+    s2Part(c, 'chestBow', m, t);
+    // จี้ห้อย (สร้อยทองมุก + หัวใจทอง ชิ้นเดียว): แกว่งรอบยอดสร้อยใต้ปมโบว์ — หัวใจไม่ติดเข็มขัด
+    const [px, py] = S2_PIVOT.pendant;
+    const a = Math.sin(t * 0.055) * 0.11 + Math.sin(t * 0.131 + 1.3) * 0.04;
+    const cs = Math.cos(a), sn = Math.sin(a);
+    s2Part(c, 'pendant', s2Mul(m, [cs, sn, -sn, cs, px - px * cs + py * sn, py - px * sn - py * cs]), t);
+  }
+  c.restore();
+}
+/**
+ * ผ้าริบบิ้นโบว์หู (ผู้ใช้ 10 ธ.ค. "หางโบว์เหมือนผ้าจริง น้องหันแล้วพลิ้วตามทีหลังแบบสะบัดผม · ใช้ทุกสถานการณ์ ·
+ *   พลิ้วไหวสวย ๆ ไม่ขยับเหมือนถุงพลาสติก"): แต่ละเส้นเป็นโซ่ S2_CLOTH_N ข้อห้อยจากปมโบว์ — สถานะคือ "มุมงอ" ของแต่ละข้อจากทรงในไฟล์
+ * · หัวเร่ง/เบรก/เอียง/หมุน/กระโดด (อ่านจากตัวแปลงของผ้าใบตอนวาด) = แรงเฉื่อย → ผ้าค้างตามหลัง ปลายตามช้ากว่าโคน (คลื่นไหลจากโคนไปปลาย)
+ *   แล้วแกว่งเลยนิดเดียวก่อนนิ่ง · ข้อติดกันดึงกันไว้ (งอต่างกันได้จำกัด) → โค้งยาวเนียนแบบผ้าไหม ไม่หักงอ ไม่ยับ
+ * · แรงคืนรูป (โคนแข็ง ปลายอ่อน) → ยืนนิ่งทรงตามแบบ · ลมเบา ๆ เป็นคลื่นยาวช้า ๆ (ไม่มีจีบถี่ ไม่สั่น) · วิ่ง/เดิน = ลมแรงขึ้น
+ * · หน้าเป็นผนัง: ผ้าเอนเข้าหาหน้าได้นิดเดียว ไม่ปัดมาบังตา (ผู้ใช้เคยทัก) · หันกลับ (ภาพกลับด้าน) = ผ้าสะบัดกางออกแล้วตกกลับ
+ * · ภาพริบบิ้นตัดเป็นแถบตามแนวนอน แต่ละแถบวางตามเส้นโซ่ (เลื่อน + หมุนตามความโค้ง) — ผ้าโค้งทั้งเส้น ไม่ใช่หมุนทั้งชิ้น
+ * เก็บสถานะต่อผ้าใบ ลำดับตัวที่วาดในเฟรมเดียวกัน (หลายตัว = หลายชุด) · เวลาไม่เดิน (พักภาพ) = ไม่ขยับ · ข้ามเวลา/วาร์ป/ตัดฉาก = ตั้งต้นนิ่ง
+ */
+const S2_CLOTH_N = 8;
+// k0/k1 = แรงคืนรูปที่โคน/ปลาย (ปลายอ่อน = ตามช้า แกว่งยาว) · bend = ข้อติดกันดึงกัน · damp = ความเร็วที่เหลือต่อเฟรม
+// br = มุมลมที่ปลาย (เรเดียน) · w = ความเร็วคลื่นลม · ph = เฟส · flick = แรงสะบัดตอนหันกลับ · inert = น้ำหนักผ้า (ตามแรงเฉื่อยแค่ไหน)
+const S2_CLOTH = {
+  earTailL: { k0: 0.2, k1: 0.012, bend: 0.11, damp: 0.935, br: 0.075, w: 0.047, ph: 0, flick: 1, inert: 1 },
+  earTailS: { k0: 0.24, k1: 0.016, bend: 0.12, damp: 0.925, br: 0.07, w: 0.058, ph: 2.1, flick: 0.85, inert: 0.9 },
+  // โบว์หลังเอว (ด้านหลัง · ผู้ใช้ 10 ธ.ค.): ชายริบบิ้นชมพูหนักกว่า แกว่งช้า · ริบบิ้นฟ้าเล็กเบา พลิ้วง่าย · ไม่มีหน้าให้หลบ (wall: false) · ลมไม่เอียงข้าง (bias 0)
+  bkBowTailL: { k0: 0.22, k1: 0.02, bend: 0.13, damp: 0.93, br: 0.05, w: 0.04, ph: 0.7, flick: 0.6, inert: 0.9, wall: false, bias: 0, piv: 'backBow' },
+  bkBowTailR: { k0: 0.22, k1: 0.02, bend: 0.13, damp: 0.93, br: 0.05, w: 0.043, ph: 2.6, flick: 0.6, inert: 0.9, wall: false, bias: 0, piv: 'backBow' },
+  bkBowStreamL: { k0: 0.2, k1: 0.013, bend: 0.11, damp: 0.935, br: 0.075, w: 0.055, ph: 1.3, flick: 0.8, inert: 1, wall: false, bias: 0, piv: 'backBow' },
+  bkBowStreamR: { k0: 0.2, k1: 0.013, bend: 0.11, damp: 0.935, br: 0.075, w: 0.06, ph: 3.4, flick: 0.8, inert: 1, wall: false, bias: 0, piv: 'backBow' },
+  // ชายโบว์คทา (ผู้ใช้ 10 ธ.ค. "ปลายโบว์คทาขยับเหมือนหางโบว์บนหัว"): สั้น เบา — พลิ้วตามคทาที่โยก/ควง/บิน · พิกัดคทา
+  // ชายโบว์อก (ผู้ใช้ 10 ธ.ค. "พริ้วน้อยกว่า ขยับช้ากว่าโบว์อื่น"): ติดเสื้อ — แรงเฉื่อยน้อย ลมเบา แกว่งช้า (ช้ากว่าหางโบว์หูเกือบเท่าตัว) · งอได้ไม่เกิน lim · พิกัดลำตัว
+  chestTailL: { k0: 0.1, k1: 0.006, bend: 0.09, damp: 0.94, br: 0.022, w: 0.026, ph: 1.1, flick: 0.15, inert: 0.14, wall: false, bias: 0, lim: 0.14, piv: 'chestBow' },
+  chestTailR: { k0: 0.1, k1: 0.006, bend: 0.09, damp: 0.94, br: 0.022, w: 0.029, ph: 3.0, flick: 0.15, inert: 0.14, wall: false, bias: 0, lim: 0.14, piv: 'chestBow' },
+  wandTailL: { k0: 0.24, k1: 0.03, bend: 0.13, damp: 0.92, br: 0.09, w: 0.07, ph: 0.4, flick: 0.6, inert: 1.1, wall: false, bias: 0, piv: 'wand' },
+  wandTailR: { k0: 0.24, k1: 0.03, bend: 0.13, damp: 0.92, br: 0.09, w: 0.078, ph: 2.2, flick: 0.6, inert: 1.1, wall: false, bias: 0, piv: 'wand' },
+};
+const S2_CLOTH_REST = {};
+/** กรอบชิ้นผ้า { x, y (มุมซ้ายบน · หน่วยของพิกัดที่วาด), w, h (พิกเซล), res (พิกเซลต่อหน่วย) } — ชายโบว์คทาอยู่ในพิกัดคทา (จุดจับ = 0,0) */
+function s2ClothPart(key) {
+  if (key === 'wandTailL' || key === 'wandTailR') {
+    const q = S2_WAND.tails[key === 'wandTailL' ? 'L' : 'R'], [x, y] = s2W([q.x, q.y]);
+    return { x, y, w: q.w, h: q.h, res: 1 / S2_WAND_U };
+  }
+  return { ...S2_PARTS[key], res: S2_RES };
+}
+/** ทรงพักของเส้น: จุดข้อ (พิกัดตัว) วางบนเส้นกลางริบบิ้นจริง — วัดจากความทึบของภาพครั้งเดียว */
+function s2ClothRest(key, piv) {
+  if (S2_CLOTH_REST[key]) return S2_CLOTH_REST[key];
+  const im = S2_IMG[key], p = s2ClothPart(key), N = S2_CLOTH_N, RS = p.res;
+  const y0 = piv[1], y1 = p.y + p.h / RS, W = p.w / RS;
+  const ys = Array.from({ length: N + 1 }, (_, i) => y0 + (y1 - y0) * i / N);
+  let xs = null;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = p.w; cv.height = p.h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0, p.w, p.h);
+    const d = g.getImageData(0, 0, p.w, p.h).data;
+    xs = ys.map((y, i) => {
+      if (!i) return piv[0];
+      const yc = Math.min(y, y1 - 7);   // ปลายสุดเป็นปลายแฉก → วัดในเนื้อผ้าเหนือปลายนิด
+      const r0 = Math.max(0, Math.round((yc - 4 - p.y) * RS)), r1 = Math.min(p.h - 1, Math.round((yc + 4 - p.y) * RS));
+      let s = 0, w = 0;
+      for (let row = r0; row <= r1; row++) for (let x = 0; x < p.w; x++) { const a = d[(row * p.w + x) * 4 + 3]; s += a * x; w += a; }
+      return w > 0 ? p.x + s / w / RS : null;
+    });
+  } catch { xs = null; }
+  if (!xs || xs.some((v) => v == null)) xs = ys.map((y, i) => piv[0] + (p.x + W / 2 - piv[0]) * i / N);
+  const R = ys.map((y, i) => [xs[i], y]);
+  // ความยาวคานของแต่ละข้อ = ระยะจากโคนข้อถึงกลางผ้าที่เหลือ (แรงเฉื่อย/ลมหมุนข้อบนได้ยากกว่าข้อล่าง)
+  const lev = R.slice(0, N).map((q, j) => 10 + (y1 - q[1]) * 0.55);
+  return (S2_CLOTH_REST[key] = { R, y0, y1, lev });
+}
+const S2_CLOTHS = new WeakMap();
+/** ชุดสถานะของตัวที่กำลังวาด (ต่อผ้าใบ · ลำดับในเฟรม) */
+function s2ClothSlot(c, t) {
+  const key = c.canvas || c, now = typeof performance !== 'undefined' ? performance.now() : 0;
+  let m = S2_CLOTHS.get(key);
+  if (!m) S2_CLOTHS.set(key, (m = { t: null, at: 0, i: 0, list: [] }));
+  // เวลาเปลี่ยน = เฟรมใหม่ · เวลาเท่าเดิม (พักภาพ) = เฟรมใหม่เมื่อห่างจากครั้งก่อนพอสมควร
+  if (m.t !== t || (m.i >= m.list.length && now - m.at > 12)) m.i = 0;
+  m.t = t; m.at = now;
+  return m.list[m.i++] || (m.list[m.i - 1] = {});
+}
+/** ระยะที่ผ้าเอนเข้าหาหน้าได้ (พิกัดตัว) — ช่วงตา = นิดเดียว · ใต้แก้มลงไป = ได้มากขึ้น */
+const s2ClothMargin = (y) => (y < 318 ? 4 : 4 + (y - 318) * 0.4);
+/** ข้อ → จุดบนเส้น (พิกัดหัว): เดินจากปมตามทรงพัก หมุนแต่ละข้อตามมุมงอ · หน้าเป็นผนัง (ดันมุมกลับ + หยุดความเร็วที่พุ่งเข้าหน้า) */
+function s2ClothFK(st, rest, push, wall) {
+  const N = S2_CLOTH_N, R = rest.R, pu = (i) => push * (i / N) ** 0.7;
+  const D = [[R[0][0], R[0][1]]];
+  for (let j = 0; j < N; j++) {
+    const rx = R[j + 1][0] + pu(j + 1) - R[j][0] - pu(j), ry = R[j + 1][1] - R[j][1], l = Math.hypot(rx, ry);
+    let a = Math.atan2(ry, rx) + st.ph[j];
+    let x = D[j][0] + Math.cos(a) * l;
+    const lim = R[j + 1][0] + pu(j + 1) - s2ClothMargin(R[j + 1][1]);
+    if (wall && x < lim) {
+      // ผนังนุ่ม: หมุนข้อนี้ออกจากหน้าจนพ้น (เกินมานิดได้ ค่อย ๆ หนืด) — ข้อล่างทั้งหมดขยับตาม
+      const sy = Math.max(0.25, Math.sin(a));
+      const fix = ((lim - x) * 0.8) / (l * sy);
+      st.ph[j] -= fix; a -= fix;
+      if (st.om[j] > 0) st.om[j] *= 0.3;
+      x = D[j][0] + Math.cos(a) * l;
+    }
+    D.push([x, D[j][1] + Math.sin(a) * l]);
+  }
+  return D;
+}
+function s2ClothStep(st, cfg, rest, M, Mi, t, push, runner) {
+  const N = S2_CLOTH_N, piv = rest.R[0];
+  const det = M.a * M.d - M.b * M.c, sg = det < 0 ? -1 : 1, U = Math.sqrt(Math.abs(det)) || 1;
+  const ax = M.a * piv[0] + M.c * piv[1] + M.e, ay = M.b * piv[0] + M.d * piv[1] + M.f;   // ปมโบว์บนจอ
+  const th = Math.atan2(-M.c, M.d);                                                           // แกนตั้งของหัวบนจอ
+  const Lh = rest.y1 - rest.y0;
+  const reset = () => Object.assign(st, { ph: new Array(N).fill(0), om: new Array(N).fill(0), t, x: ax, y: ay, vx: 0, vy: 0, th, sg });
+  const dt = st.t == null ? -1 : t - st.t;
+  if (dt < 0 || dt > 20 || Math.hypot(ax - st.x, ay - st.y) > Lh * U * 0.9) reset();   // ข้ามเวลา / ตัดฉาก / วาร์ป
+  else if (dt > 0) {
+    // ความเร็ว/ความเร่งของปม (หน่วยตัว ในแกนหัว) — เฟรมที่ภาพกลับด้านตำแหน่งกระโดดข้าม ไม่นับ
+    const flip = sg !== st.sg;
+    let vx = flip ? st.vx : (ax - st.x) / dt, vy = flip ? st.vy : (ay - st.y) / dt;
+    let gx = (vx - st.vx) / dt, gy = (vy - st.vy) / dt;
+    const gm = Math.hypot(gx, gy), gMax = U * 2.4;
+    if (gm > gMax) { gx *= gMax / gm; gy *= gMax / gm; }
+    const lx = (Mi.a * gx + Mi.c * gy), ly = (Mi.b * gx + Mi.d * gy);           // ความเร่ง → แกนหัว (หน่วยตัว/เฟรม²)
+    const wx = (Mi.a * vx + Mi.c * vy), wy = (Mi.b * vx + Mi.d * vy);           // ความเร็ว → แกนหัว (ลมปะทะจากการเคลื่อนที่)
+    // แรงโน้มถ่วงส่วนต่าง: หัวตรง = 0 · หัวเอียง/นอน = ผ้าค่อย ๆ ตกหาพื้นจริง
+    const dl = Math.hypot(Mi.c, Mi.d) || 1, dgx = Mi.c / dl, dgy = Mi.d / dl - 1;
+    let dth = th - st.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+    if (flip) { dth = 0; for (let j = 0; j < N; j++) st.om[j] -= 0.055 * cfg.flick * ((j + 1) / N) ** 1.2; }   // หันกลับ: สะบัดกางออกนอกหน้า
+    const n = Math.min(4, Math.max(1, Math.ceil(dt - 1e-6))), h = dt / n, dmp = cfg.damp ** h;
+    const gust = runner ? 1 : 0, w = cfg.w * (1 + gust * 0.45);
+    for (let s = 1; s <= n; s++) {
+      const tt = st.t + h * s;
+      for (let j = 0; j < N; j++) st.ph[j] -= sg * dth / n;   // หัวหมุน: ผ้าคงทิศเดิมในโลกไว้ก่อน แล้วค่อยตามมา
+      for (let j = 0; j < N; j++) {
+        const s0 = (j + 0.5) / N, k = cfg.k1 + (cfg.k0 - cfg.k1) * (1 - s0) ** 2.2;
+        // ทรงเป้าหมาย: ลมเบา ๆ คลื่นยาวไหลจากโคนไปปลาย (เอนออกนอกหน้ามากกว่าเข้า) · วิ่ง/เดิน = ลมแรงขึ้น + เอนออกนิด
+        const wave = Math.sin(tt * w - s0 * 2.3 + cfg.ph) + (cfg.bias ?? 0.35) + 0.22 * Math.sin(tt * w * 1.61 - s0 * 3.2 + cfg.ph * 1.7);
+        const goal = -(cfg.br * (1 + gust * 0.8) * s0 * wave + gust * 0.07 * s0);
+        // แรงที่กระทำต่อผ้าข้อนี้ (แกนหัว): เฉื่อย (สวนความเร่ง) + ลมจากการเคลื่อนที่ + โน้มถ่วงส่วนต่าง → แรงบิดตามทิศข้อ
+        const a = Math.atan2(rest.R[j + 1][1] - rest.R[j][1], rest.R[j + 1][0] - rest.R[j][0]) + st.ph[j];
+        const dx = Math.cos(a), dy = Math.sin(a);
+        const fx = -lx * cfg.inert - wx * 0.035 + dgx * 0.2, fy = -ly * cfg.inert * 0.6 - wy * 0.035 + dgy * 0.2;   // แนวตั้งเบากว่า: ตกลงมา ผ้าลอยนิด ๆ ไม่ปลิวขึ้นจนชี้ข้าง
+        const tq = (dx * fy - dy * fx) / rest.lev[j];
+        const nb = (j ? st.ph[j - 1] : 0) + (j < N - 1 ? st.ph[j + 1] : st.ph[j]) - 2 * st.ph[j];
+        st.om[j] = (st.om[j] + h * (k * (goal - st.ph[j]) + cfg.bend * nb + tq)) * dmp;
+        st.om[j] = Math.max(-0.12, Math.min(0.12, st.om[j]));
+      }
+      for (let j = 0; j < N; j++) {
+        st.ph[j] += h * st.om[j];
+        // งอต่างจากข้อบนได้จำกัด (ผ้าไม่หักเป็นมุม) · ทั้งเส้นกางออกได้ไม่เกิน ~70°
+        const up = j ? st.ph[j - 1] : 0;
+        st.ph[j] = Math.max(up - 0.32, Math.min(up + 0.32, st.ph[j]));
+        st.ph[j] = cfg.lim ? Math.max(-cfg.lim, Math.min(cfg.lim, st.ph[j])) : Math.max(-1.2, Math.min(0.55, st.ph[j]));
+      }
+      s2ClothFK(st, rest, push, cfg.wall !== false);
+    }
+    Object.assign(st, { t, x: ax, y: ay, vx, vy, th, sg });
+  }
+  st.L = s2ClothFK(st, rest, push, false);
+}
+/** ค่าบนเส้นโค้งผ่านข้อ (Catmull-Rom) + ทิศเส้นที่ u ∈ [0, N] */
+function s2ClothCR(A, u) {
+  const N = A.length - 1, i = Math.min(N - 1, Math.max(0, Math.floor(u))), f = u - i;
+  const g = (j) => (j < 0 ? [2 * A[0][0] - A[1][0], 2 * A[0][1] - A[1][1]] : j > N ? [2 * A[N][0] - A[N - 1][0], 2 * A[N][1] - A[N - 1][1]] : A[j]);
+  const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2), f2 = f * f, f3 = f2 * f;
+  const val = (k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * f + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * f3);
+  const der = (k) => 0.5 * ((p2[k] - p0[k]) + 2 * (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f + 3 * (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * f2);
+  return [val(0), val(1), der(0), der(1)];
+}
+/** วาดริบบิ้นตามเส้นเชือก: แถบแนวนอนบาง ๆ แต่ละแถบเลื่อนไปบนเส้น + หมุนตามที่เส้นโค้งไปจากทรงพัก (ต่อกันเนียน) */
+function s2ClothDraw(c, im, p, rest, D) {
+  const N = S2_CLOTH_N, R = rest.R, y0 = rest.y0, y1 = rest.y1, RS = p.res, W = p.w / RS;
+  const NS = gfxLevel() === 'save' ? 14 : p.h < 160 ? 26 : 48, sh = p.h / NS, hU = sh / RS;
+  const turn = (u) => {
+    const d = s2ClothCR(D, u), r = s2ClothCR(R, u), a = Math.atan2(d[3], d[2]) - Math.atan2(r[3], r[2]);
+    return Math.atan2(Math.sin(a), Math.cos(a));
+  };
+  const base = c.getTransform();
+  c.save();
+  for (let i = 0; i < NS; i++) {
+    const yA = p.y + i * hU, yB = yA + hU;
+    c.setTransform(base);
+    if (yB <= y0) {
+      // เหนือปม (ใต้โบว์): ติดข้อแรกแบบแข็ง
+      const a = turn(0), cs = Math.cos(a), sn = Math.sin(a), [rx, ry] = R[0], [dx, dy] = D[0];
+      c.transform(cs, sn, -sn, cs, dx - (cs * rx - sn * ry), dy - (sn * rx + cs * ry));
+    } else {
+      const uA = Math.max(0, (yA - y0) / (y1 - y0) * N), uB = Math.min(N, (yB - y0) / (y1 - y0) * N);
+      const dA = s2ClothCR(D, uA), dB = s2ClothCR(D, uB), rA = s2ClothCR(R, uA), rB = s2ClothCR(R, uB);
+      const a = turn((uA + uB) / 2), ux = Math.cos(a), uy = Math.sin(a), ey = rB[1] - rA[1] || 1e-3, ex = rB[0] - rA[0];
+      // แถวพัก (rA → rB บนเส้นกลาง) ไปทับ (dA → dB) · แนวแถวหมุนตามความโค้ง
+      const vx = (dB[0] - dA[0] - ex * ux) / ey, vy = (dB[1] - dA[1] - ex * uy) / ey;
+      c.transform(ux, uy, vx, vy, dA[0] - ux * rA[0] - vx * rA[1], dA[1] - uy * rA[0] - vy * rA[1]);
+    }
+    // แถบยาวเลยลงไปอีกหนึ่งแถบ: ด้านนอกโค้งที่แถบถัดไปหมุนต่างกันจะเปิดร่องบาง ๆ (เห็นเส้นขอบหน้าข้างใต้) — ส่วนเลยนี้อุดไว้ แถบถัดไปวาดทับส่วนที่เหลือ
+    c.drawImage(im, 0, i * sh, p.w, sh * 2, p.x, yA, W, (sh * 2) / RS);
+  }
+  c.restore();
+}
+function s2Cloth(c, key, slot, t, push, runner) {
+  const im = S2_IMG[key];
+  if (!im) { s2Load(); return; }
+  const pv = S2_CLOTH[key].piv;
+  const rest = s2ClothRest(key, pv === 'wand' ? s2W(S2_WAND.knot) : S2_PIVOT[pv || 'earTail']);
+  const M = c.getTransform(), Mi = M.inverse();
+  const st = slot[key] || (slot[key] = {});
+  s2ClothStep(st, S2_CLOTH[key], rest, M, Mi, t, push, runner);
+  s2ClothDraw(c, im, s2ClothPart(key), rest, st.L);
+}
+/** ชายผ้าหลายเส้นในชุดสถานะเดียวกัน (ตัวแปลงปัจจุบัน = พิกัดของชิ้น) */
+function s2ClothTails(c, t, keys, runner) {
+  const slot = s2ClothSlot(c, t);
+  for (const key of keys) s2Cloth(c, key, slot, t, 0, runner);
+}
+function s2Hat(c, k) {
+  const t = k.t || 0;
+  c.save();
+  if (k.back) { c.translate(600, 0); c.scale(-1, 1); }   // ด้านหลัง (ไฟล์ด้านหลังของผู้ใช้): หมวก/โบว์หู/ริบบิ้นชิ้นเดียวกับด้านหน้า สะท้อนซ้ายขวา
+  s2Part(c, 'hat', S2_ID, t, !k.back);
+  // โบว์หู: ปมส่ายเบา ๆ · ริบบิ้นสองเส้นเป็นผ้า (s2Cloth) คนละน้ำหนัก คนละจังหวะ (ผู้ใช้ 10 ธ.ค. "ปลายหางต่างพริ้วไหวต่างกัน เป็นธรรมชาติ")
+  const [cx, cy] = S2_PIVOT.earTail, r = Math.sin(t * 0.06) * 0.03;
+  const push = k.back ? 0 : Math.max(0, k.shift || 0) * 2.2;   // หน้าเลื่อนไปทางโบว์ (หันหน้า/มองข้าง) — ริบบิ้นหลบออกตาม ไม่บังตา
+  const cs = Math.cos(r), sn = Math.sin(r);
+  c.save();
+  c.transform(cs, sn, -sn, cs, cx - cx * cs + cy * sn, cy - cx * sn - cy * cs);
+  const slot = s2ClothSlot(c, t);
+  s2Cloth(c, 'earTailS', slot, t, push, !!k.runner);
+  s2Cloth(c, 'earTailL', slot, t, push, !!k.runner);
+  s2Part(c, 'earBow', S2_ID, t);
+  c.restore();
+  c.restore();
+}
+const S2_SHOE = { left: ['shoeL', 210, 606, 28], right: ['shoeR', 390, 606, 28] };
+function s2Ankle(c, k) {
+  const [key, sx, sy, hw] = S2_SHOE[k.side] || S2_SHOE.left;
+  const left = k.side === 'left';
+  const [cx, cy] = k.mode === 'sit' ? (left ? [264, 614] : [336, 614]) : [sx, sy];
+  let P = k.pt || ((x, y) => [x, y]);
+  if (k.ankleAt) P = runAnklePt(k.ankleAt, cx, cy, hw);
+  // จุดยึดรอบข้อเท้าท่ายืน → ข้อเท้าของท่านี้
+  const Q = (x, y) => P(cx + (x - sx), cy + (y - sy));
+  s2Part(c, key, s2Fit(Q, [sx, sy], [sx + hw, sy], [sx, sy + hw]), k.t || 0, !k.back);
+}
+// โบว์หาง: ในไฟล์เอียง −24° ที่จุด (61, 431) บนหาง · ตัววาดส่งจุด + มุมหาง (a) ที่จุดนั้น
+const S2_TAILBOW = { x: 61, y: 431, rot: -24 * Math.PI / 180, fix: 0, off: 0 };   // fix/off = ชดเชยมุม/เลื่อนขวางหาง (0 = ตัววาดวัดกึ่งกลางหางจริงให้แล้วผ่าน tailBowAt)
+function s2TailBow(c, k) {
+  const { a } = k.at, off = S2_TAILBOW.off;   // เลื่อนขวางหาง: กลางสร้อยอยู่กลางหางพอดี (ผู้ใช้ 10 ธ.ค.)
+  const x = k.at.x - Math.sin(a) * off, y = k.at.y + Math.cos(a) * off;
+  const r = a + Math.PI / 2 - S2_TAILBOW.rot + S2_TAILBOW.fix + Math.sin((k.t || 0) * 0.08) * 0.03;
+  const cs = Math.cos(r), sn = Math.sin(r), X = S2_TAILBOW.x, Y = S2_TAILBOW.y;
+  // หมุนรอบจุดเดิมในไฟล์ แล้วย้ายไปจุดบนหาง
+  s2Part(c, 'tailBow', [cs, sn, -sn, cs, x - (X * cs - Y * sn), y - (X * sn + Y * cs)], k.t || 0, !k.back);
+}
+
+// ── เอฟเฟกต์หลังตัว: แสงฟุ้งพาสเทล + ฟองสบู่หัวใจ + วงน้ำตาลใต้เท้า (ครึ่งหลัง) + ซับในกระโปรง ──
+const S2_BUB = ['255,150,205', '150,205,255', '205,170,255'];
+/** ฟองสบู่ใส: ขอบสี ไล่ใสตรงกลาง ไฮไลต์โค้งด้านบน (ในวง) + หัวใจจิ๋วกลางฟอง */
+function s2Bubble(c, x, y, r, rgb, a) {
+  if (a <= 0.02 || r < 1) return;
+  c.save();
+  c.globalAlpha *= a;
+  const g = c.createRadialGradient(x, y, r * 0.55, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},0.1)`);
+  g.addColorStop(0.78, `rgba(${rgb},0.38)`);
+  g.addColorStop(1, `rgba(${rgb},0.9)`);
+  c.fillStyle = g;
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.75)';
+  c.lineWidth = Math.max(0.8, r * 0.1);
+  c.lineCap = 'round';
+  c.beginPath(); c.arc(x, y, r * 0.68, -2.5, -1.55); c.stroke();
+  // หัวใจกลางฟอง (ผู้ใช้ 10 ธ.ค. "แสงชัดขึ้น สีเข้มขึ้น"): แสงเรืองรอบหัวใจ + หัวใจสีเข้มไล่สี + เงาขาวในหัวใจ
+  const H = S2_BUB_HEART[rgb] || ['#FF7CC4', '#EC4C9E'], hr = r * 0.34, hy = y + r * 0.05;
+  const gl = c.createRadialGradient(x, hy, 0, x, hy, hr * 2.7);
+  gl.addColorStop(0, H[0] + 'F0');
+  gl.addColorStop(0.4, H[0] + '70');
+  gl.addColorStop(1, H[0] + '00');
+  c.fillStyle = gl;
+  c.beginPath(); c.arc(x, hy, hr * 2.7, 0, TAU); c.fill();
+  const hp = swHeartP(x, hy, hr);
+  const hg = c.createLinearGradient(x, hy - hr, x, hy + hr);
+  hg.addColorStop(0, H[0]);
+  hg.addColorStop(1, H[1]);
+  c.fillStyle = hg;
+  c.fill(hp);
+  c.save();
+  c.clip(hp);
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  c.beginPath(); c.ellipse(x - hr * 0.42, hy - hr * 0.32, hr * 0.26, hr * 0.15, -0.6, 0, TAU); c.fill();
+  c.restore();
+  // ประกายวิ้งเล็ก ๆ ที่มุมหัวใจ (ในฟอง)
+  const tw = 0.5 + 0.5 * Math.sin(x * 0.37 + y * 0.11);
+  swSparkle(c, x + hr * 0.75, hy - hr * 0.7, hr * 0.55 * (0.6 + 0.4 * tw), 0.9);
+  c.restore();
+}
+/** สีหัวใจในฟอง (เข้ม) ตามสีฟอง */
+const S2_BUB_HEART = { '255,150,205': ['#FF7CC4', '#EC4C9E'], '150,205,255': ['#6DBBF7', '#4593E6'], '205,170,255': ['#BC92F6', '#9A68E8'] };   // พาสเทลอ่อนลงนิด (ผู้ใช้ 10 ธ.ค.)
+/**
+ * เม็ดน้ำตาลสีรุ้งลอยวนรอบตัว (ผู้ใช้ 10 ธ.ค. "ให้เม็ดรุ้งลอยรอบตัว ไม่ต้องอยู่ข้างล่าง"): วงเอียงเดียวกับริบบิ้นแสง
+ * แต่ละเม็ดมีรัศมี/ความสูง/ความเร็วของตัวเอง ลอยขึ้นลงเบา ๆ หมุนตัว · ด้านหน้าใหญ่+ชัดกว่า (ใกล้ตา) · half 'back' หลังตัว / 'front' หน้าตัว (ต่ำระดับเท้า)
+ */
+const S2_SUGAR = ['#FF8FCB', '#8FD3FF', '#C9A8FF', '#FFE08A', '#9EEBD0', '#FFB38A', '#FFFFFF'];
+/** ตำแหน่งเม็ดที่ i ณ เวลา t → [x, y, sin มุม (บวก = ด้านหน้า)] */
+function s2SugarPos(i, t) {
+  const h1 = hash(i * 7.7), h2 = hash(i * 3.1 + 9), h3 = hash(i * 5.3 + 2);
+  const th = t * (0.007 + h1 * 0.007) + h2 * TAU;
+  const sn = Math.sin(th);
+  const x = 300 + Math.cos(th) * (235 + h3 * 75);
+  const y = 520 + sn * (112 + h1 * 22) + (x - 300) * 0.05 + (h2 - 0.5) * 70 * (1 - sn * 0.6) + Math.sin(t * 0.05 + i * 1.7) * 9;
+  return [x, y, sn];
+}
+function s2SugarRing(c, t, half) {
+  const N = 30;
+  for (let i = 0; i < N; i++) {
+    const h3 = hash(i * 5.3 + 2);
+    const [x, y, sn] = s2SugarPos(i, t);
+    if ((half === 'front') !== (sn > 0)) continue;
+    const depth = 0.85 + 0.3 * sn;   // หน้าใหญ่ หลังเล็ก
+    const col = S2_SUGAR[i % S2_SUGAR.length], ang = i * 1.3 + t * (0.02 + h3 * 0.03);
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    c.scale(depth, depth);
+    c.globalAlpha *= 0.7 + 0.3 * (sn * 0.5 + 0.5);
+    c.fillStyle = col;
+    c.beginPath(); c.roundRect(-8.5, -3.2, 17, 6.4, 3.2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.75)';
+    c.beginPath(); c.roundRect(-5.8, -2.2, 7.5, 1.8, 0.9); c.fill();
+    c.restore();
+    if (i % 3 === 0) { const w = Math.sin(t * 0.06 + i); if (w > 0.35) swSparkle(c, x + 8, y - 8, 9 * w * depth, w); }
+  }
+}
+/**
+ * ริบบิ้นแสงวนรอบตัว (ผู้ใช้ 10 ธ.ค. "เส้นเอฟเฟกต์รอบตัวสวย ๆ ไม่อยู่ข้าง"): สองสาย ชมพู→ม่วง→ฟ้า (สีชุด) วนคนละทิศ คนละเอียง
+ * วงเอียงแบบกฎสกิน S: ด้านหลังสูงระดับไหล่ (ตัวบัง) · ด้านหน้าต่ำระดับเท้า (ไม่พาดทับชุด) — half 'back' วาดในช่องหลังตัว / 'front' ในช่องหน้าตัว
+ * หัวสายเป็นหัวใจเรือง · ตามสายมีกากเพชรระยิบ · แกนขาวช่วงหัวสาย
+ */
+const S2_RIBBONS = [
+  { sp: 0.016, ph: 0, tilt: 0.05, rx: 300, len: 2.9, w: 15, tw: 5.5, cols: [[255, 80, 180], [190, 110, 255], [80, 175, 255]] },
+  { sp: -0.012, ph: Math.PI, tilt: -0.05, rx: 288, len: 2.4, w: 11, tw: 7, cols: [[90, 185, 255], [175, 120, 255], [255, 100, 195]] },
+];
+// วงเอียง: กลางสูง 520 · หลังสูงระดับไหล่ (395) · หน้าต่ำระดับเท้า (645) · ด้านข้างพ้นชายกระโปรง (กว้าง ±300)
+const s2Ring = (R, th, t) => {
+  const x = 300 + Math.cos(th) * R.rx;
+  const y = 520 + Math.sin(th) * (125 + 5 * Math.sin(th * 2 + t * 0.02)) + (x - 300) * R.tilt;
+  return [x, y];
+};
+function s2Orbit(c, t, half) {
+  const save = gfxLevel() === 'save';
+  const M = save ? 20 : 44;
+  for (const [ri, R] of S2_RIBBONS.entries()) {
+    if (save && ri) break;
+    const head = t * R.sp + R.ph, dir = Math.sign(R.sp) || 1;
+    // แนวสาย + หน้าตัดของผ้า (กว้างแคบเป็นจังหวะ = ผ้าแสงบิดตัว)
+    const P = [];
+    for (let j = 0; j <= M; j++) {
+      const u = j / M, th = head - dir * u * R.len;
+      const [x, y] = s2Ring(R, th, t);
+      const twist = 0.3 + 0.7 * Math.abs(Math.cos(u * R.tw + t * 0.045 + ri));
+      P.push({ x, y, th, u, w: (R.w * (1 - u) ** 0.7 + 1.6) * twist });
+    }
+    for (let j = 0; j <= M; j++) {
+      const p = P[j], q = P[Math.min(M, j + 1)], o = P[Math.max(0, j - 1)];
+      const dx = q.x - o.x, dy = q.y - o.y, l = Math.hypot(dx, dy) || 1;
+      p.nx = -dy / l; p.ny = dx / l;
+    }
+    const inHalf = (th) => (half === 'front') === (Math.sin(th) > 0);
+    const col = (u) => {
+      const [A, B] = u < 0.5 ? [R.cols[0], R.cols[1]] : [R.cols[1], R.cols[2]], v = u < 0.5 ? u * 2 : u * 2 - 1;
+      return A.map((q, i) => Math.round(q + (B[i] - q) * v));
+    };
+    // ผ้าเป็นแผ่นต่อกัน (ไม่ซ้อนทับ ไม่เป็นเม็ด): ชั้นฟุ้งบวกแสง → ผ้าสี → แกนขาว
+    const quad = (p, q, k) => {
+      c.beginPath();
+      c.moveTo(p.x + p.nx * p.w * k, p.y + p.ny * p.w * k);
+      c.lineTo(q.x + q.nx * q.w * k, q.y + q.ny * q.w * k);
+      c.lineTo(q.x - q.nx * q.w * k, q.y - q.ny * q.w * k);
+      c.lineTo(p.x - p.nx * p.w * k, p.y - p.ny * p.w * k);
+      c.closePath();
+      c.fill();
+    };
+    c.save();
+    for (const pass of save ? [1] : [0, 1, 2]) {
+      c.globalCompositeOperation = pass === 0 ? 'lighter' : 'source-over';
+      for (let j = 0; j < M; j++) {
+        const p = P[j], q = P[j + 1];
+        if (!inHalf((p.th + q.th) / 2)) continue;
+        if (pass === 2 && p.u > 0.5) continue;
+        const a = (1 - p.u) ** 0.85;
+        const [r, g, bb] = col(p.u);
+        c.fillStyle = pass === 2 ? '#FFFFFF' : `rgb(${r},${g},${bb})`;
+        c.globalAlpha = pass === 0 ? a * 0.28 : pass === 1 ? a * 0.82 : a * 0.85 * (1 - p.u / 0.5);
+        quad(p, q, pass === 0 ? 1.5 : pass === 1 ? 0.5 : 0.12);
+      }
+    }
+    // ขอบเงาผ้าด้านบน (เส้นขาวบางตามขอบ)
+    if (!save) {
+      c.strokeStyle = '#FFFFFF';
+      c.lineWidth = 1.4;
+      for (let j = 0; j < M; j++) {
+        const p = P[j], q = P[j + 1];
+        if (!inHalf((p.th + q.th) / 2)) continue;
+        c.globalAlpha = (1 - p.u) * 0.7;
+        c.beginPath();
+        c.moveTo(p.x + p.nx * p.w * 0.42, p.y + p.ny * p.w * 0.42);
+        c.lineTo(q.x + q.nx * q.w * 0.42, q.y + q.ny * q.w * 0.42);
+        c.stroke();
+      }
+    }
+    c.restore();
+    if (save) continue;
+    // กากเพชรตามสาย (วิ้งสลับ) + หัวสายหัวใจเรือง
+    for (let j = 2; j < M; j += 3) {
+      const p = P[j];
+      if (!inHalf(p.th)) continue;
+      const w = Math.sin(t * 0.17 + j * 1.3 + ri * 2);
+      if (w > 0.2) swSparkle(c, p.x + p.nx * Math.sin(j * 2.1) * 9, p.y + p.ny * Math.sin(j * 2.1) * 9, (9 - p.u * 5) * w, w * (1 - p.u * 0.7), j % 2 ? '#FFFFFF' : '#FFE6F6');
+    }
+    const H0 = P[0];
+    if (inHalf(H0.th)) {
+      const pulse = 1 + Math.sin(t * 0.12 + ri) * 0.12;
+      glowAt(c, H0.x, H0.y, 34 * pulse, '255,150,215', 0.7);
+      c.save();
+      c.fillStyle = ri ? '#A9D8FF' : '#FF86CB';
+      c.fill(swHeartP(H0.x, H0.y, 11 * pulse));
+      c.fillStyle = 'rgba(255,255,255,.85)';
+      c.beginPath(); c.arc(H0.x - 3, H0.y - 3, 2.2, 0, TAU); c.fill();
+      c.restore();
+      swSparkle(c, H0.x, H0.y, 15 * pulse, 1);
+    }
+  }
+}
+function s2Aura(c, k) {
+  const t = k.t || 0;
+  const save = gfxLevel() === 'save';
+  // ท่าเปิดตัว: ซับในเกิดพร้อมกระโปรง · แสง/ริบบิ้น/ฟองของชุดเปิดหลังแปลงร่างเสร็จ
+  const fxk = s2FxK(k);
+  if (fxk < 1) {
+    if (fxk > 0) { c.save(); c.globalAlpha *= fxk; s2Aura(c, { ...k, intro: null }); c.restore(); }
+    else s2Lining(c, k, t);
+    return;
+  }
+  // ออร่าชมพูฟุ้งแบบชุดเดิม (ผู้ใช้ 10 ธ.ค. "เอาพื้นหลังสีชมพูเบลอ ๆ ที่เป็นออร่า ใส่ชุดเวอร์ชั่นใหม่") + ฟ้าจาง ๆ รอบกระโปรง + ลำแสงหมุน
+  swAuraGlow(c, t);
+  glowAt(c, 300, 580, 220, '150,205,255', 0.22);
+  if (!save) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(300, 430); swAuraRays(c, t); c.restore(); }
+  s2Orbit(c, t, 'back');
+  if (!save) s2Twinkles(c, t, 'back');
+  // พื้น: แสงวงรีพาสเทล + ครึ่งหลังของวงน้ำตาล
+  c.save();
+  c.translate(300, 650);
+  c.scale(1, 0.17);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 175);
+  g.addColorStop(0, 'rgba(255,190,232,.8)');
+  g.addColorStop(0.6, 'rgba(180,210,255,.45)');
+  g.addColorStop(1, 'rgba(190,215,255,0)');
+  c.fillStyle = g;
+  c.beginPath(); c.arc(0, 0, 175, 0, TAU); c.fill();
+  c.restore();
+  if (!save) {
+    s2SugarRing(c, t, 'back');
+    // ฟองสบู่หัวใจลอยขึ้นหลังตัว (ตัวบังตรงกลาง เห็นสองข้าง) — เวลาเดียวกัน = ภาพเดียวกัน (ลากหลอดเวลาได้)
+    for (let i = 0; i < 11; i++) {
+      const life = 300 + hash(i * 5.1) * 160, u = ((t + hash(i * 2.7) * 400) % life) / life;
+      const side = i % 2 ? 1 : -1, bx = 300 + side * (120 + hash(i * 9.2) * 150);
+      const x = bx + Math.sin(u * 7 + i) * 14, y = 610 - u * 580;
+      const a = Math.min(1, u * 6) * (1 - clamp01((u - 0.82) / 0.18));
+      s2Bubble(c, x, y, 11 + hash(i * 4.4) * 13, S2_BUB[i % 3], a);
+      if (u > 0.82) { const p = (u - 0.82) / 0.18; swSparkle(c, x, y, 10 * (1 - p), 1 - p); }   // แตกเป็นประกาย
+    }
+  }
+  s2Lining(c, k, t);
+}
+/** ซับในกระโปรงกากเพชรม่วง (อยู่หลังขาและหาง) — ท่ายืนเท่านั้น (ท่านั่ง/หมอบกระโปรงหน้าคลุมหมด) */
+function s2Lining(c, k, t) {
+  if (k.bodySil) return;
+  const P = k.cpt || ((x, y) => [x, y]);
+  // ซับในเป็นผ้าชั้นในสุด (ฟิสิกส์ช้าสุด · s2SkirtPhys) — วาดก่อนตัว (ช่องหลังตัว) จึงมีชุดสถานะของตัวเอง
+  const m = s2Fit(P, [300, 486], [196, 486], [300, 574]), key = k.back ? 'bkLining' : 'lining';
+  c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); const ph = s2SkirtPhys(c, t, [key], !!k.runner); c.restore();
+  s2SkirtDraw(c, key, m, ph[key], t, !k.back);
+}
+/**
+ * ดาวขาววิ้งร่วงจากชายกระโปรงกากเพชร (ผู้ใช้ 10 ธ.ค. รอบสอง: "น้อยลง ดาวขาววิ้งอย่างเดียว เม็ดเล็กลง ร่วงจากชุดถึงพื้นแล้วค่อย ๆ หาย")
+ * หน้าคลัง/ยืน: ร่วงลงถึงพื้นใต้เท้า ค้างวิ้งบนพื้นสักพักแล้วจาง · วิ่งในเกม = ทางประกาย TRAIL.sweet2 (เม็ดค้างกับฉาก ไหลตามทาง) แทน
+ */
+function s2GlitterFall(c, t, save) {
+  const N = save ? 5 : 11, GROUND = 650;
+  for (let i = 0; i < N; i++) {
+    const h1 = hash(i * 4.7 + 1), h2 = hash(i * 9.1 + 3), h3 = hash(i * 2.3 + 7);
+    const life = 120 + h1 * 70, u = ((t + h2 * 500) % life) / life;
+    const cyc = Math.floor((t + h2 * 500) / life);   // รอบใหม่ = จุดหลุดใหม่บนชาย
+    const v = hash(i * 13.7 + cyc * 3.9);
+    const sx = 112 + v * 376, sy = 586 + Math.sin(Math.PI * v) * 8;
+    const FALL = 0.55;   // ช่วงร่วง (สัดส่วนอายุ) แล้วค้างบนพื้น
+    const uf = Math.min(1, u / FALL);
+    const gy = GROUND - 4 + h3 * 10;   // จุดตกบนพื้น (ลึกตื้นต่างกันนิด)
+    const x = sx + Math.sin(uf * 4 + i) * 3 + (h3 - 0.5) * 10 * uf;
+    const y = sy + (gy - sy) * uf * uf;
+    const a = Math.min(1, u * 10) * (u < FALL ? 1 : 1 - (u - FALL) / (1 - FALL));
+    const tw = 0.5 + 0.5 * Math.sin(t * 0.3 + i * 2.1);
+    swSparkle(c, x, y, (2.4 + h3 * 1.6) * (0.65 + 0.35 * tw), a * (0.6 + 0.4 * tw));
+  }
+}
+/** ประกายตอนดีดนิ้ว (ท่าเปิดตัว · ช่วง S2_SNAP): แสงวงขาวขยายจาง + เส้นสั้นพุ่งออกแบบการ์ตูน "แป๊ะ!" + ดาว/หัวใจจิ๋วกระเด็น ที่ปลายนิ้วอุ้งเท้าขวา */
+function s2SnapFx(c, k) {
+  const z = k.sv ? k.sv('s2Snap') || 0 : 0;
+  if (z < 1 || k.back) return;
+  const e = (z - 1) * S2_SNAP.hold - S2_SNAP.snap;
+  if (e < -0.5 || e > 18) return;
+  const u = clamp01(e / 18), st = k.sv('snapT') || 0, o = 1 - u;
+  const x = S2_SNAP_TIP[0] + st * 18, y = S2_SNAP_TIP[1] - st * 9;
+  c.save();
+  // แสงวาบชมพูขาว (เห็นชัดบนเวทีชมพู) + วงแหวนบางขยายออก
+  glowAt(c, x, y, 40 + u * 46, '255,170,225', 0.85 * o);
+  glowAt(c, x, y, 22 + u * 20, '255,255,255', 0.9 * o);
+  c.strokeStyle = `rgba(255,120,200,${0.8 * o})`;
+  c.lineWidth = 3 * o + 0.5;
+  c.beginPath(); c.arc(x, y, 14 + u * 46, 0, TAU); c.stroke();
+  // เส้นสั้นพุ่งออกแบบการ์ตูน "แป๊ะ!" (ชมพูเข้มสลับขาว ขอบชมพู)
+  c.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const an = -Math.PI * 0.62 + i * 0.36, r0 = 16 + u * 30, r1 = r0 + 22 * o + 5;
+    const x0 = x + Math.cos(an) * r0, y0 = y + Math.sin(an) * r0, x1 = x + Math.cos(an) * r1, y1 = y + Math.sin(an) * r1;
+    c.strokeStyle = `rgba(236,72,160,${0.9 * o})`; c.lineWidth = 6.5 * o + 1.2;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    c.strokeStyle = `rgba(255,255,255,${o})`; c.lineWidth = 3 * o + 0.5;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+  swSparkle(c, x, y, 24 * o ** 0.6, o);
+  // ดาวทอง/หัวใจชมพูจิ๋วกระเด็นออก
+  for (let i = 0; i < 5; i++) {
+    const an = -Math.PI * 0.55 + i * 0.5, d = 22 + u * 46;
+    const px = x + Math.cos(an) * d, py = y + Math.sin(an) * d - u * 10;
+    if (i % 2) { c.fillStyle = `rgba(255,96,180,${o})`; c.fill(swHeartP(px, py, 7 * (1 - u * 0.5))); }
+    else swSparkle(c, px, py, 10 * (1 - u * 0.4), o, '#FFE58A');
+  }
+  c.restore();
+}
+/** ปลายนิ้วอุ้งเท้าขวาท่าดีดนิ้ว (พิกัดตัว · snapT = 0) */
+const S2_SNAP_TIP = [492, 378];
+function s2Front(c, k) {
+  s2SnapFx(c, k);
+  const fxk = s2FxK(k);
+  if (fxk <= 0) return;
+  if (fxk < 1) { c.save(); c.globalAlpha *= fxk; s2Front(c, { ...k, intro: null }); c.restore(); return; }
+  if (!k.runner) s2GlitterFall(c, k.t || 0, gfxLevel() === 'save');   // วิ่งในเกม: ใช้ทางประกาย (ค้างกับฉาก) แทน
+  if (gfxLevel() === 'save') return;
+  s2SugarRing(c, k.t || 0, 'front');   // ครึ่งหน้าของวงน้ำตาล — ระดับเท้า ไม่พาดทับชุด
+  s2Orbit(c, k.t || 0, 'front');        // ครึ่งหน้าของริบบิ้นแสง — ต่ำระดับเท้า
+  s2Twinkles(c, k.t || 0, 'front');     // ดาวพาสเทลผุดระดับเท้า
+}
+
+// ── คทาใหม่ (ไฟล์ผู้ใช้ · ด้ามบาง) ──
+const S2_WAND_U = 0.29 / S2_WAND.res;   // หน่วยตัวต่อพิกเซลภาพคทา (ยาวพอ ๆ กับคทาเดิม)
+const s2W = (p) => [(p[0] - S2_WAND.grip[0]) * S2_WAND_U, (p[1] - S2_WAND.grip[1]) * S2_WAND_U];   // จุดในภาพ → พิกัดคทา (จุดจับ = 0,0)
+/** ตำแหน่งคทา (เหมือนคทาเดิม): ถือในอุ้งเท้าซ้ายจอ · ไม่ว่าง/นั่ง = ลอยเรืองข้างตัว · หมดแรง = กอดคทา */
+function s2WandPose(k) {
+  const t = k.t || 0;
+  const b = ease(clamp01(k.busy ?? 1));
+  const side = -1;
+  const bob = Math.sin(t * 0.05) * 7;
+  const fx = 70, fy = 476 + (k.drop || 0) * 0.55 + bob;
+  const fa = side * (0.16 + Math.sin(t * 0.035) * 0.05);
+  const g = k.grip;
+  const ha = g ? side * 0.3 - (g.d || 0) * 0.3 : fa;
+  let x = g ? g.x + (fx - g.x) * b : fx, y = g ? g.y + (fy - g.y) * b : fy;
+  let a = g ? ha + (fa - ha) * b : fa;
+  let lit = g ? b : 1;
+  const hug = k.sv ? k.sv('staffHug') : 0;
+  if (hug > 0) {
+    x += (266 - x) * hug; y += (515 - y) * hug; a += (-0.7 - a) * hug;
+    lit = Math.max(lit, hug);
+  }
+  return { x, y, a, lit, hug };
+}
+/** จุดกลางหัวคัพเค้กของคทาใหม่ (พิกัดตัว) */
+function s2WandHead(x, y, a, sc = 1) {
+  const [hx, hy] = s2W(S2_WAND.head);
+  return [x + (hx * Math.cos(a) - hy * Math.sin(a)) * sc, y + (hx * Math.sin(a) + hy * Math.cos(a)) * sc];
+}
+/** วาดคทาใหม่ที่จุดจับ (x,y) มุม a ขนาด sc · lit = เรืองเต็ม · beat = หัวใจคริสตัลเต้น (0..) */
+function s2WandDraw(c, x, y, a, sc, t, lit, beat) {
+  const im = S2_IMG.wand;
+  if (!im) return;
+  const [gx, gy] = s2W(S2_WAND.gem), [hx, hy] = s2W(S2_WAND.head);
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  if (sc !== 1) c.scale(sc, sc);
+  // ออร่าชมพูรอบหัวคทา: ค่าเดียวกับคทาแบบเดิม (ผู้ใช้ 10 ธ.ค. "เอาออร่าชมพูคทาเก่ามาใส่คทาใหม่")
+  glowAt(c, hx, hy, 96 + 14 * Math.sin(t * 0.06), '255,81,176', 0.32 + 0.22 * lit);
+  glowAt(c, gx, gy, 30 + 16 * beat, '255,90,180', 0.35 + 0.4 * Math.min(1, beat));
+  const X0 = -S2_WAND.grip[0] * S2_WAND_U, Y0 = -S2_WAND.grip[1] * S2_WAND_U, WW = S2_WAND.w * S2_WAND_U, WH = S2_WAND.h * S2_WAND_U;
+  c.drawImage(im, X0, Y0, WW, WH);
+  // ชายโบว์สองเส้นเป็นผ้า (เหมือนหางโบว์หู) แล้วห่วงโบว์ + หัวใจทับ (ลำดับชั้นตามไฟล์คทา)
+  if (S2_IMG.wandTop && S2_IMG.wandTailL && S2_IMG.wandTailR) {
+    const slot = s2ClothSlot(c, t);
+    s2Cloth(c, 'wandTailL', slot, t, 0, false);
+    s2Cloth(c, 'wandTailR', slot, t, 0, false);
+    c.drawImage(S2_IMG.wandTop, X0, Y0, WW, WH);
+  }
+  // ประกายในหัวใจคริสตัลตอนหัวใจเต้น
+  if (gfxLevel() !== 'save' && beat > 0.2) swSparkle(c, gx - 2, gy - 3, 7 * Math.min(1.6, beat), Math.min(1, beat));
+  c.restore();
+}
+function s2Staff(c, k) {
+  if (!S2_IMG.wand) { s2Load(); return; }
+  const t = k.t || 0;
+  const pose = s2WandPose(k);
+  let { x, y, a } = pose;
+  const { lit, hug } = pose;
+  const ii = k.intro != null && !(k.introSkip > 0) ? k.intro : null;   // เฟรมเรื่องของท่าเปิดตัว (กดข้ามแล้ว = ถือปกติ)
+  if (k.layer === 'front') {
+    if (ii != null) s2StaffIntro(c, k, ii, x, y, a);
+    else if (k.intro != null && k.intro >= SWI.burst && k.introSkip < 1) {
+      // กดข้ามหลังร่ายคทา: ฟอง/ดาว/ของที่กำลังพุ่งเข้าที่ จางออกตามการข้าม (ไม่หายวูบ)
+      c.save(); c.globalAlpha *= 1 - k.introSkip; s2StaffIntro(c, k, k.intro, x, y, a); c.restore();
+    }
+    return;
+  }
+  let sc = 1;
+  if (k.intro != null && k.introSkip > 0 && k.intro < SWI.catch) {
+    // กดข้ามตอนคทายังบินอยู่: เลื่อนจากทางบินเข้ามือแบบเนียน · ยังไม่โผล่ = ค่อย ๆ โตขึ้นในมือ
+    const u = k.introSkip, q = swStaffFly(k.intro, x, y, a);
+    if (q) { x = q.x + (x - q.x) * u; y = q.y + (y - q.y) * u; a = q.a + (a - q.a) * u; sc = q.sc + (1 - q.sc) * u; }
+    else sc = Math.max(0.02, u);
+  }
+  const fz = k.sv ? k.sv('s2Fiz') || 0 : 0;   // ช่วงร่ายพลาด: 1..2 · 0 = ไม่ใช่
+  const fe = fz >= 1 ? (fz - 1) * S2_FIZ.hold : -1;
+  if (ii != null) {
+    if (ii < SWI.catch) return;   // ยังบินอยู่ (วาดชั้นหน้า)
+    const sp = swStaffSpin(ii);
+    if (fe >= 0) {
+      // ชะงัก: วงควงหยุดภายใน 4 เฟรม คทาฝ่อตกลงนิด แล้วค่อย ๆ ตั้งคืนก่อนควงรอบสอง
+      const stop = KE.out(clamp01(fe / 4));
+      a += sp.da * (1 - stop) + 0.14 * kenv(fe, 1, 5, S2_FIZ.hold - 22, S2_FIZ.hold - 6);
+      sc = sp.sc + (1 - sp.sc) * stop;
+    } else {
+      a += sp.da;
+      sc = sp.sc;
+    }
+  }
+  // หัวใจคริสตัลเต้นตุบ-ตุบ · ท่าเปิดตัว: วาบตอนรับคทา + ตอนร่าย (หลังร่ายจึงเต้นปกติ)
+  let beat = Math.max(0, Math.sin(t * 0.09)) ** 6 + Math.max(0, Math.sin(t * 0.09 - 0.7)) ** 6 * 0.6;
+  if (ii != null) beat = Math.max(beat * s2FxK(k), kenv(ii, SWI.catch, SWI.catch + 2, SWI.catch + 4, SWI.catch + 16) * 1.4, kenv(ii, SWI.burst - 8, SWI.burst - 1, SWI.burst + 3, SWI.burst + 18) * 1.8);
+  // ร่ายพลาด: หัวใจคริสตัลกะพริบติด ๆ ดับ ๆ แล้วมืด (แบตหมด) · ก่อนควงรอบสองเรืองขึ้นใหม่
+  if (fe >= 0) beat = (fe < 26 ? (Math.sin(fe * 1.9) > 0.3 ? 1.1 : 0.05) * (1 - fe / 26) : 0) + kenv(fe, S2_FIZ.hold - 14, S2_FIZ.hold - 4, S2_FIZ.hold, S2_FIZ.hold + 1) * 0.8;
+  if (k.emit) { const [ex, ey] = s2WandHead(x, y, a, sc); k.emit('wand', c.getTransform().transformPoint(new DOMPoint(ex, ey))); }
+  s2WandDraw(c, x, y, a, sc, t, lit, beat);
+  const save = gfxLevel() === 'save';
+  const [gx, gy] = s2W(S2_WAND.gem), [hx, hy] = s2W(S2_WAND.head);
+  const toW = (px, py) => [x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a)];
+  if (save || hug > 0.5 || s2FxK(k) < 1) return;
+  // ผงน้ำตาลเม็ดสี + หัวใจจิ๋ว + กากเพชร โปรยจากหัวคทา ลอยออกนอกตัว (ซ้ายจอ) แล้วร่วงลง — ไม่ทับหัวคทา/ตัว
+  //   ลอยข้างตัว = เรืองเต็ม (ถี่) · ถืออยู่ = บางลง
+  const [ox, oy] = toW(hx, hy);
+  const dens = 0.55 + 0.45 * lit;
+  for (let i = 0; i < 12; i++) {
+    const p = (t * 0.008 + i / 12) % 1;
+    if (hash(i * 3.3) > dens) continue;
+    const e = 1 - (1 - p) * (1 - p);   // ออกตัวเร็ว แล้วค่อย ๆ ช้าลง
+    const px = ox - 22 - e * (50 + hash(i * 1.9) * 60) + Math.sin(p * 6 + i * 1.7) * 12;
+    const py = oy - 6 + p * p * 300 - Math.sin(p * Math.PI) * 26;
+    const al = (1 - p) ** 0.7 * Math.min(1, p / 0.06);
+    const kind = i % 3;
+    if (kind === 0) swSparkle(c, px, py, 12 * (1 - p) + 3, al, i % 2 ? '#FFF3B0' : '#FFFFFF');
+    else if (kind === 1) {
+      c.save(); c.globalAlpha *= al;
+      c.fillStyle = i % 4 === 1 ? '#FF6FBE' : '#9FD4FF';
+      c.fill(swHeartP(px, py, 9 * (1 - p * 0.4)));
+      c.fillStyle = 'rgba(255,255,255,.8)';
+      c.beginPath(); c.arc(px - 3.2, py - 2.8, 1.9, 0, TAU); c.fill();
+      c.restore();
+    } else {
+      c.save(); c.globalAlpha *= al; c.translate(px, py); c.rotate(p * 9 + i);
+      c.fillStyle = S2_SUGAR[i % S2_SUGAR.length];
+      c.beginPath(); c.roundRect(-9, -3.4, 18, 6.8, 3.4); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.7)';
+      c.beginPath(); c.roundRect(-6, -2.3, 8, 2, 1); c.fill();
+      c.restore();
+    }
+  }
+  // ฟองหัวใจลอยออกจากหัวใจคริสตัลทุก ~4 วิ แล้วแตกเป็นประกาย (ลอยออกนอกตัวทางซ้ายบน)
+  for (let j = 0; j < 2; j++) {
+    const u = ((t + j * 120) % 240) / 240;
+    if (u > 0.7) continue;
+    const e = u / 0.7, [sx, sy] = toW(gx, gy);
+    const bx = sx - 20 - e * 46 + Math.sin(e * 9 + j) * 6, by = sy - 10 - e * 150;
+    const fade = Math.min(1, e * 5) * (1 - clamp01((e - 0.85) / 0.15));
+    s2Bubble(c, bx, by, 6 + e * 9, S2_BUB[j], fade);
+    if (e > 0.85) swSparkle(c, bx, by, 12 * (1 - e) / 0.15, 1);
+  }
+}
+// ── ท่าเปิดตัวชุดใหม่ = สตอรีเดิมของขนมหวาน (ผู้ใช้ 10 ธ.ค. "เอาสตอรี่แบบเก่า ปรับเวอร์ชั่นใหม่นิดหน่อย ขยายหน่อย · ใส่ชุดตลอด") ──
+// แอบมอง → คัพเค้กยักษ์เด้งมา → ป๊อป → ริบบิ้นรุ้งพันตัว → คทาปีกนางฟ้าบินลงมา → ควงคทา
+// → ร่ายคทา: เอฟเฟกต์ประจำชุดใหม่พุ่งออกจากหัวคทามาอยู่รอบตัว (ริบบิ้นแสงสองสาย · เม็ดน้ำตาลสีรุ้ง · ฟองหัวใจ · ดาวขาว) → โพสขยิบตา → ท่าแอ็ค
+// ใช้ตัวท่า/กล้อง/ฉากเดิมทั้งหมด (sweetIntroShape · sweetCam · sweetIntroFx · SWI) — ยืดเวลาด้วยตารางความเร็วของตัวเอง (SW2_RATE)
+//   ช่วงร่ายคทาสโลว์ลงให้เห็นเอฟเฟกต์พุ่งเข้าที่ · เวลาเรื่องเดียวกับชุดเดิม (sweetOld ยังใช้ SW_RATE เดิม)
+/** ความชัดของเอฟเฟกต์ประจำชุด: นอกท่าเปิดตัว = 1 · ท่าเปิดตัว = ค่อย ๆ เปิดหลังระเบิดที่หัวคทา · กดข้าม = ขึ้นเต็ม */
+const S2_FX_IN = [SWI.burst + 4, 44];   // [เฟรมเรื่องที่เริ่ม, ยาว]
+function s2FxK(k) {
+  if (k.intro == null) return 1;
+  return Math.max(k.introSkip || 0, clamp01((k.intro - S2_FX_IN[0]) / S2_FX_IN[1]));
+}
+/**
+ * ร่ายพลาดหนึ่งที (ผู้ใช้ 10 ธ.ค.): ควงคทารอบแรกเกือบเสร็จ → ชะงัก คทาฝ่อมีควันปุ๊ → ตาปกติมองคทา ปากงอน → ร่ายใหม่อีกรอบ คราวนี้สำเร็จ
+ * แทรกช่วงค้างยาว hold (เฟรมเรื่อง) ที่เฟรมเรื่องเดิม at แล้วเล่นช่วงควงคทาซ้ำตั้งแต่ SWI.raise
+ */
+/** ท่าแอ็คชุดใหม่ = ท่าแอ็คเดิม + ดาวในตาตอนลืมตาสองข้าง (ผู้ใช้ 10 ธ.ค.) */
+const SW2_ACT = { shape: (t) => ({ ...SWEET_ACT.shape(t), eyeStars: 1 }) };
+const S2_FIZ = { at: SWI.raise + 30, hold: 80 };
+const S2_FIZ_D = S2_FIZ.at + S2_FIZ.hold - SWI.raise;   // ช่วงหลังร่ายพลาดเลื่อนออกไปกี่เฟรมเรื่อง
+/**
+ * ดีดนิ้วเรียกคทา (ผู้ใช้ 10 ธ.ค.): ป๊อปออกจากคัพเค้ก หลับตายิ้มแล้ว → ลืมตา (ตาปกติ) เงยมองฟ้าซ้ายบนที่คทาจะโผล่
+ * → ยกอุ้งเท้าขวา ง้างนิ้ว → ดีด "แป๊ะ!" (ประกายที่ปลายนิ้ว · ปากอ้านิด ๆ ไม่อ้ากว้าง) → คทาโผล่บนฟ้าแล้วร่วงลงมา
+ * แทรกช่วงค้าง hold (เฟรมเรื่อง) ที่เฟรมเรื่องเดิม at (กล้องหยุดนิ่งพอดีที่เฟรมนี้) · snap = จังหวะดีดในช่วงนี้
+ */
+const S2_SNAP = { at: SWI.open - 8, hold: 52, snap: 36 };
+const S2N = S2_SNAP.hold;
+const S2_SNAP_LOOK = [-0.42, -0.62];   // มองฟ้าซ้ายบน (จุดที่คทาโผล่ SW_FLY0)
+/** เฟรมเรื่องใหม่ → [เฟรมเรื่องเดิม (SWI), ระยะในช่วงร่ายพลาด 0..1 หรือ null, ระยะในช่วงดีดนิ้ว 0..1 หรือ null] */
+function s2Story(S) {
+  const N = S2_SNAP;
+  if (S < N.at) return [S, null, null];
+  if (S < N.at + N.hold) return [N.at, null, (S - N.at) / N.hold];
+  S -= N.hold;
+  if (S < S2_FIZ.at) return [S, null, null];
+  if (S < S2_FIZ.at + S2_FIZ.hold) return [S2_FIZ.at, (S - S2_FIZ.at) / S2_FIZ.hold, null];
+  return [S - S2_FIZ_D, null, null];
+}
+const S2D = S2_FIZ_D;
+/** เฟรมเรื่องเดิม (หลังช่วงดีดนิ้ว) → เฟรมเรื่องใหม่ */
+const s2N = (s) => s + S2N;
+const SW2_RATE = [
+  [0, 1.7], [16, 1.95], [48, 1.95], [52, 1], [66, 1],              // แอบมอง (หดหัวตกใจเร็วเท่าเดิม)
+  [70, 1.6], [122, 1.6],                                             // คัพเค้กเด้งมา
+  [128, 2.3], [144, 2.3], [149, 1],                                  // คัพเค้กสั่นลุ้น · ป๊อปเร็วเท่าเดิม
+  [176, 1], [184, 2.1], [S2_SNAP.at - 2, 2.1],                       // หลับตายิ้ม
+  [S2_SNAP.at + 2, 1.15], [S2_SNAP.at + S2N - 3, 1.15], [s2N(S2_SNAP.at + 2), 1.4],   // ดีดนิ้ว (ความเร็วเกือบจริง) · ดีดแล้วคทาโผล่ไว
+  [s2N(200), 1.6], [s2N(210), 1.8], [s2N(216), 2.05], [s2N(238), 2.05], [s2N(243), 1.1], [s2N(252), 1.1],     // ลืมตาวิ้ง · คทาบินลงมา · รับคทา
+  [s2N(258), 1.7], [s2N(S2_FIZ.at), 1.7],                            // ควงคทารอบแรก
+  [s2N(S2_FIZ.at + 3), 1.3], [s2N(S2_FIZ.at + S2_FIZ.hold - 3), 1.3],   // ชะงัก · มองคทา ปากงอน
+  [s2N(SWI.raise + S2D), 1.45], [s2N(298 + S2D), 1.45], [s2N(301 + S2D), 1], [s2N(305 + S2D), 1],   // ควงรอบสอง (มั่นใจ เร็วขึ้นนิด) · ระเบิดที่หัวคทา
+  [s2N(310 + S2D), 3.3], [s2N(336 + S2D), 3.3], [s2N(342 + S2D), 2.6], [s2N(360 + S2D), 2.6], [s2N(366 + S2D), 2.8], [s2N(398 + S2D), 2.8],   // ร่ายสำเร็จ: เอฟเฟกต์เข้าที่ (สโลว์) · โพส · ค้างท่า
+];
+const SW2_TIME = swMakeTime(SWI.dur + S2D + S2N, SW2_RATE);
+/** เฟรมเรื่องเดิม (SWI) → เฟรมจริง — ช่วงที่เล่นสองรอบ (raise..at) คืนรอบหลัง (after = true) หรือรอบแรก */
+const s2Raw = (of, after = of >= SWI.raise) => SW2_TIME.toRaw((after ? of + S2D : of) + (of >= S2_SNAP.at ? S2N : 0));
+/** ท่าช่วงดีดนิ้ว (e = เฟรมในช่วง 0..hold) — เริ่ม/จบตรงกับท่าก่อน/หลังช่วงพอดี (ไม่มีรอยต่อ) */
+function s2SnapShape(e, t) {
+  const N = S2_SNAP, H = N.hold, P = N.snap;
+  const s = sweetIntroShape(N.at, t);
+  const up = KE.io(clamp01((e - 3) / 11));                                    // เงยมองฟ้า
+  const flick = ktrack(e, [[P - 1, 0], [P + 2, 1, KE.out], [P + 12, 0.35], [H, 0.35]]);   // ดีด: นิ้วสะบัดเข้า แล้วค้างนิดหนึ่ง
+  s.shut = ktrack(e, [[0, 1], [4, 1], [9, 0, KE.out]]);                         // ลืมตา (ตาปกติ ไม่ใช่ตาดาว)
+  s.mood = '';
+  s.gaze = S2_SNAP_LOOK[0] * up;
+  s.gazeY = S2_SNAP_LOOK[1] * up;
+  s.tilt = (s.tilt || 0) - 0.07 * up + 0.025 * kenv(e, P - 12, P - 4, P - 1, P + 1);   // เอียงหัวตามที่มอง · ง้างนิ้วแล้วเอียงรอลุ้นนิด
+  s.lean = (s.lean || 0) - 0.018 * up;
+  s.ear = (s.ear || 0) + 0.22 * up + 0.3 * kenv(e, P, P + 1, P + 2, P + 9);      // หูตั้งรอ · กระดิกตอนดีด
+  // อุ้งเท้าขวา: ยกขึ้นระดับไหล่ข้างแก้ม → ง้างนิ้วออก → ดีดสะบัดเข้า → ค้าง (ลดลงหลังช่วงนี้)
+  s.snapR = ktrack(e, [[8, 0], [22, 1, KE.out]]);
+  s.snapT = ktrack(e, [[8, 0.1], [22, 0.15], [P - 2, 0.45, KE.io], [P + 2, -0.4, KE.out], [P + 12, -0.15, KE.io]]);
+  s.sy = (s.sy || 0) - 0.012 * kenv(e, P - 12, P - 4, P - 1, P + 1) + 0.022 * kenv(e, P, P + 1, P + 3, P + 12);   // ย่อรอ · เด้งตอนดีด
+  // ปากขยับตลอดแบบธรรมชาติ (ผู้ใช้ 10 ธ.ค. "ปากค้างแบบเดียวดูแข็ง"): เงยมอง 'โอ๊ะ?' → หุบยิ้ม ขยับพึมพำนิด ๆ → เม้มปากลุ้น → ดีด 'แป๊ะ!' อ้า → ค่อย ๆ หุบเหลือยิ้มอ้านิด ๆ
+  const talk = 0.035 * Math.sin(t * 0.31) * kenv(e, 14, 18, 24, 28);
+  let mo = ktrack(e, [[6, 0], [11, 0.17, KE.out], [16, 0.1], [22, 0.05], [P - 6, 0.05], [P - 2, 0], [P + 1, 0.34, KE.out], [P + 7, 0.27], [H - 4, 0.12]]) + talk;
+  const mu = clamp01((e - (H - 6)) / 6);
+  s.mouth = Math.max(0, mo + (s2SnapMouth(t, 0) - mo) * mu);
+  s.wag = (s.wag || 0) + 0.4 * flick;
+  s.squeeze = kenv(e, P - 2, P - 1, P + 8, P + 10);   // ดีดนิ้ว: บีบตา >< (ผู้ใช้ 10 ธ.ค.)
+  s.noBlink = ktrack(e, [[9, 0], [12, 1]]);   // ลืมตาแล้วไม่กะพริบเองตอนลุ้น/ดีด (กะพริบสุ่มเคยตรงจังหวะดีดพอดี)
+  s.s2Snap = 1 + e / H;   // บอกช่องของชุด (ประกายดีดนิ้ว) ว่าอยู่เฟรมไหนของช่วงนี้
+  return s;
+}
+/** หลังดีดนิ้ว (เฟรมเรื่องเดิม at..catch): ตาไม่หลับซ้ำ · ยังมองฟ้าจนคทาลงมา · มือขวาลดลง · ปากเปิดไม่กว้าง */
+/** ปากหลังดีดนิ้ว (ไม่ค้างแบบเดียว): ยิ้มอ้านิด ๆ ขยับช้า ๆ เหมือนหายใจ/ยิ้มกว้างขึ้นลง · ex = ตื่นเต้น 'ว้าว' ตอนคทาโผล่ */
+const s2SnapMouth = (t, ex) => 0.07 + 0.07 * (0.5 + 0.5 * Math.sin(t * 0.21)) * (1 - ex) + 0.3 * ex;
+function s2AfterSnap(s, of, t) {
+  const N = S2_SNAP;
+  const keep = ktrack(of, [[N.at, 1], [SWI.fall - 2, 1], [SWI.fall + 8, 0, KE.io]]);
+  s.shut = of < SWI.open + 4 ? 0 : s.shut;
+  s.gaze = s.gaze + (S2_SNAP_LOOK[0] - s.gaze) * keep;
+  s.gazeY = s.gazeY + (S2_SNAP_LOOK[1] - s.gazeY) * keep;
+  const arm = ktrack(of, [[N.at, 1], [N.at + 7, 0, KE.io]]);
+  if (arm > 0) { s.snapR = arm; s.snapT = -0.15 * arm; }
+  const ex = kenv(of, SWI.open - 3, SWI.open + 1, SWI.open + 6, SWI.open + 16);   // คทาโผล่บนฟ้า: อ้า 'ว้าว' แล้วหุบ
+  const mine = s2SnapMouth(t, ex), back = ktrack(of, [[SWI.fall + 10, 0], [SWI.catch - 6, 1]]);
+  s.mouth = mine + (Math.min(s.mouth || 0, 0.35) - mine) * back;
+  s.ear = (s.ear || 0) + 0.22 * keep;
+  s.noBlink = ktrack(of, [[N.at, 1], [N.at + 4, 1], [N.at + 8, 0]]);
+}
+/** ท่าตัว: เรื่องเดิม · ช่วงดีดนิ้ว · ช่วงร่ายพลาด = ผสมจากท่า ณ จุดชะงักไปท่าตั้งต้นควง แล้วซ้อนท่ามองคทาปากงอน */
+function s2IntroShape(S, t) {
+  const [of, h, sn] = s2Story(S);
+  if (sn != null) return s2SnapShape(sn * S2_SNAP.hold, t);
+  if (h == null) {
+    const sh = sweetIntroShape(of, t);
+    if (of >= SWI.pose + 8) sh.eyeStars = 1;
+    if (of >= S2_SNAP.at && of < SWI.catch) s2AfterSnap(sh, of, t);
+    return sh;
+  }
+  const H = S2_FIZ.hold, e = h * H;
+  const base = kmix(sweetIntroShape(S2_FIZ.at, t), sweetIntroShape(SWI.raise, t), KE.io(clamp01((e - (H - 18)) / 16)));
+  const L = swLife(t);
+  const look = kenv(e, 5, 13, H - 16, H - 6);            // หันมามองคทา
+  const pout = kenv(e, 16, 22, H - 18, H - 10);           // ปากงอน
+  const jolt = kenv(e, 0, 1.5, 2.5, 12);                  // ชะงัก (ตัวสะดุ้งนิด หูตั้ง)
+  const sigh = kenv(e, 22, 30, 36, 46);                   // ถอนใจ ไหล่ตก
+  const s = kmix(base, {
+    ...base,
+    mood: '', shut: kenv(e, 13, 15, 16, 19), winkCute: 0, mouth: 0,
+    gaze: -0.62, gazeY: -0.42,
+    tilt: -0.12 + L.tilt + Math.sin(e * 0.22) * 0.015 * pout,
+    lean: -0.02 + L.lean,
+    ear: -0.42 + L.ear,
+    raiseL: 0.86,
+    wag: 0.25 + Math.sin(t * 0.3) * 0.35,                // หางสะบัดหงุดหงิดเบา ๆ
+  }, look);
+  s.ear += jolt * 0.35 - sigh * 0.12;
+  s.sy = (s.sy || 0) - jolt * 0.04 - sigh * 0.025;
+  s.sx = (s.sx || 0) + sigh * 0.015;
+  s.lift = (s.lift || 0) * (1 - look);
+  if (pout > 0.5) s.faceMouth = 'sulky';                  // ปากงอน (ตาปกติ — ไม่ใช่อารมณ์งอนที่ตาปรือ)
+  s.s2Fiz = 1 + h;                                        // บอกช่องของชุด (คทา) ว่าอยู่ในช่วงร่ายพลาด
+  return s;
+}
+/** กล้องช่วงร่ายพลาด: ค้างมุมจุดชะงัก (สั่นนิด) → ซูมใกล้หน้ากับหัวคทา เอียงขำ ๆ → คืนมุมตั้งต้นควงรอบสอง */
+function s2IntroCam(S, skip, v) {
+  const [of, h, sn] = s2Story(S);
+  if (sn != null) {
+    // ช่วงดีดนิ้ว: กล้องค้างมุมเดิม (เฟรมนี้กล้องนิ่งพอดี) + เด้งเข้าเบา ๆ ตอนดีด "แป๊ะ!"
+    const m = sweetCam(S2_SNAP.at, skip, v), e = sn * S2_SNAP.hold, P = S2_SNAP.snap, k = 1 - clamp01(skip);
+    m.z += 0.06 * kenv(e, P - 1, P + 2, P + 5, P + 16) * k;
+    if (e >= P) m.dy += Math.cos(e * 2.7) * 2.2 * Math.exp(-(e - P) * 0.3) * k;
+    return m;
+  }
+  if (h == null) return sweetCam(of, skip, v);
+  const H = S2_FIZ.hold, e = h * H;
+  const A = sweetCam(S2_FIZ.at, skip, v), B = sweetCam(SWI.raise, skip, v);
+  const u = KE.io(clamp01((e - (H - 18)) / 16)), m = {};
+  for (const key of ['z', 'fx', 'fy', 'dx', 'dy', 'rot']) m[key] = A[key] + (B[key] - A[key]) * u;
+  const ck = kenv(e, 8, 22, H - 20, H - 6) * (1 - clamp01(skip)), C = SW_CAM_C, L = [205, 290];
+  m.z += (1.8 - m.z) * ck;
+  m.fx += (C[0] - m.fx) * ck; m.fy += (C[1] - m.fy) * ck;
+  m.dx += (C[0] - L[0] - m.dx) * ck; m.dy += (C[1] - L[1] - m.dy) * ck;
+  m.rot += (-0.045 - m.rot) * ck;
+  const sh = e < 16 ? 5 * Math.exp(-e * 0.28) * (1 - clamp01(skip)) : 0;
+  m.dx += Math.sin(e * 2.3) * sh; m.dy += Math.cos(e * 3.1) * sh * 0.6;
+  return m;
+}
+const SW2_INTRO = {
+  dur: Math.round(SW2_TIME.dur),
+  appear: SW2_TIME.toRaw(SWI.appear),
+  warp: (f) => s2Story(SW2_TIME.warp(f))[0],   // ช่องของชุดได้เฟรมเรื่องเดิม (ช่วงค้าง = เฟรมจุดชะงัก) — ระยะช่วงค้างอ่านจาก k.sv('s2Fiz')
+  stage: sweetIntroStage,
+  peekHide: SW_PEEK_HIDE,
+  voices: [...introSong('sweet', 1, Math.round(SW2_TIME.dur), 120),
+    ...SW_VOICES.filter(([of]) => of < S2_FIZ.at).map(([of, n]) => [Math.round(s2Raw(of, false)), n]),   // รอบแรก (ถึงจุดชะงัก)
+    ...SW_VOICES.filter(([of]) => of >= SWI.raise).map(([of, n]) => [Math.round(s2Raw(of, true)), n]),    // ควงรอบสองเป็นต้นไป
+    [Math.round(s2Raw(SWI.appear, false)) - SW_GATHER_LEAD, 'sweetGather'],
+    [Math.round(SW2_TIME.toRaw(s2N(S2_FIZ.at + 1))), 'sweetHide'],                                              // ชะงัก ปุ๊!
+    [Math.round(SW2_TIME.toRaw(S2_SNAP.at + S2_SNAP.snap)), 'sweetSnap'],                                      // ดีดนิ้ว แป๊ะ!
+    [Math.round(s2Raw(SWI.burst + 14)), 'sweetShimmer'], [Math.round(s2Raw(SWI.burst + 30)), 'sweetBell']].sort((a, b) => a[0] - b[0]),
+  shape: (f, t) => s2IntroShape(SW2_TIME.warp(f), t),
+  fx: (c, k) => sweetIntroFx(c, { ...k, cupArt: 's2', ...(k.introRaw == null ? {} : { wrapF: SW2_TIME.warp(k.introRaw) }) }),   // cupArt = คัพเค้กเปิดฉากแบบใหม่ (ภาพผู้ใช้)   // เฟรมเรื่องใหม่ (ไม่หยุดในช่วงดีดนิ้ว)
+  cam: (f, skip, v) => s2IntroCam(SW2_TIME.warp(f), skip, v),
+};
+/** เฟรมเรื่อง → เวลาเกมที่ต่างกัน (ใช้หาตำแหน่งของในวงโคจร ณ ตอนที่เอฟเฟกต์เปิดเต็ม) */
+const s2RawGap = (f0, f1) => s2Raw(f1) - s2Raw(f0);
+/**
+ * คทาชั้นหน้าในท่าเปิดตัว: บินควงลงมาหาอุ้งเท้า (หางดาว) → รอยแสงตอนควง → ร่ายคทา (เอฟเฟกต์ประจำชุดพุ่งออกจากหัวคทาเข้าที่รอบตัว)
+ * gx,gy,ga = ตำแหน่ง/มุมคทาในมือ
+ */
+function s2StaffIntro(c, k, f, gx, gy, ga) {
+  const t = k.t || 0;
+  // ── บินลงมา: โผล่บนฟ้าซ้ายบน ควงรอบกลางลำ ลอยลงทางซ้ายนอกหน้า แล้วขยายเข้ามือพอดี · ปีกบนหัวคทาทิ้งดาวขาวเป็นทาง ──
+  if (f >= SWI.fall - 8 && f < SWI.catch) {
+    const P0 = SW_FLY0;
+    const at = (u) => swStaffFly(SWI.fall + u * (SWI.catch - SWI.fall), gx, gy, ga);
+    const u = clamp01((f - SWI.fall) / (SWI.catch - SWI.fall));
+    const pop = kenv(f, SWI.fall - 8, SWI.fall - 2, SWI.fall + 2, SWI.fall + 16);
+    if (pop > 0) {
+      glowAt(c, P0[0], P0[1], 70 * pop, '255,200,235', 0.75 * pop);
+      swSparkle(c, P0[0], P0[1], 26 * pop, pop);
+      const r = 18 + (1 - pop) * 55;
+      for (let i = 0; i < 8; i++) { const an = (i * TAU) / 8; swSparkle(c, P0[0] + Math.cos(an) * r, P0[1] + Math.sin(an) * r, 7 * pop, pop); }
+    }
+    if (f >= SWI.fall) {
+      for (let j = 10; j >= 1; j--) {
+        const uj = u - j * 0.03;
+        if (uj <= 0) continue;
+        const q = at(uj);
+        const [hx, hy] = s2WandHead(q.x, q.y, q.a, q.sc);
+        const w = 1 - j / 11;
+        swSparkle(c, hx + Math.sin(j * 2.1) * 8, hy + Math.cos(j * 1.7) * 8, 10 * w + 1, 0.9 * w);
+        if (j % 2) swSparkle(c, q.mx, q.my, 5 * w, 0.5 * w, '#FFE6F6');
+      }
+      const q = at(u);
+      // บอกตำแหน่งหัวคทาตอนบิน → หางผ้าไหมแสงตามคทาที่บินลงมาด้วย (introTrail · ผู้ใช้ 10 ธ.ค.)
+      if (k.emit) { const [ex, ey] = s2WandHead(q.x, q.y, q.a, q.sc); k.emit('wand', c.getTransform().transformPoint(new DOMPoint(ex, ey))); }
+      s2WandDraw(c, q.x, q.y, q.a, q.sc, t, 1, 0.5 + 0.5 * Math.sin(t * 0.2));
+    }
+  }
+  // ── ร่ายพลาด: ควันปุ๊จากหัวคทา + ประกายฝ่อร่วงลง ──
+  const fz = k.sv ? k.sv('s2Fiz') || 0 : 0, fe = fz >= 1 ? (fz - 1) * S2_FIZ.hold : -1;
+  if (fe >= 0 && fe < 40) {
+    const [px, py] = s2WandHead(gx, gy, ga + 0.14 * kenv(fe, 1, 5, S2_FIZ.hold - 22, S2_FIZ.hold - 6));
+    for (let i = 0; i < 5; i++) {
+      const e = fe - i * 2.5;
+      if (e < 0 || e > 30) continue;
+      const u = e / 30, an = -Math.PI / 2 + (i - 2) * 0.55;
+      const x = px - 6 + Math.cos(an) * (10 + u * 52) + Math.sin(e * 0.2 + i) * 3, y = py - 30 + Math.sin(an) * (8 + u * 40) - u * 34;   // ลอยขึ้นเหนือหัวคทา (ไม่ทับคัพเค้ก)
+      c.save();
+      // ก้อนควันม่วงเทานุ่ม ๆ (เห็นชัดบนฉากชมพู) + แสงขาวด้านบนในก้อน
+      const r = 20 + u * 28;
+      c.globalAlpha *= (1 - u) ** 0.8 * 0.9;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(176,150,190,.95)');
+      g.addColorStop(0.6, 'rgba(190,168,204,.7)');
+      g.addColorStop(1, 'rgba(205,185,215,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.45)';
+      c.beginPath(); c.arc(x - r * 0.25, y - r * 0.3, r * 0.28, 0, TAU); c.fill();
+      c.restore();
+    }
+    for (let i = 0; i < 6; i++) {
+      const e = fe - i;
+      if (e < 0 || e > 34) continue;
+      const an = Math.PI * 0.55 + i * 0.38, sp = 1.4 + hash(i * 3.1) * 1.2;
+      swSparkle(c, px + Math.cos(an) * sp * e, py + Math.sin(an) * sp * e + 0.05 * e * e, 6 * (1 - e / 34) + 1, (1 - e / 34) * 0.8);
+    }
+  }
+  // ── รอยแสงตามหัวคทาตอนควง (ชมพู-ฟ้า สลับ) · ชะงัก = รอยจางหาย ──
+  if (f > SWI.raise && f < SWI.burst + 14) {
+    const fade = (1 - clamp01((f - SWI.burst) / 14)) * (fe >= 0 ? 1 - clamp01(fe / 6) : 1);
+    for (let j = 0; j < 18; j++) {
+      const ff = Math.min(f, SWI.burst) - j * 1.3;
+      if (ff < SWI.raise) break;
+      const sp = swStaffSpin(ff);
+      const [hx, hy] = s2WandHead(gx, gy, ga + sp.da, sp.sc);
+      const w = (1 - j / 18) * fade;
+      glowAt(c, hx, hy, 34 * w + 6, j % 2 ? '150,200,255' : '255,140,210', 0.3 * w);
+      swSparkle(c, hx, hy, 8 * w + 2, w, j % 3 ? '#FFFFFF' : '#FFE6F6');
+    }
+  }
+  if (f < SWI.burst) return;
+  // ── ร่ายคทา ──
+  const [bx, by] = s2WandHead(gx, gy, ga);
+  const d = f - SWI.burst, save = gfxLevel() === 'save';
+  // แสงวาบ + วงคลื่นชมพู/ฟ้า
+  const fl = kenv(f, SWI.burst, SWI.burst + 2, SWI.burst + 6, SWI.burst + 30);
+  if (fl > 0.01) {
+    glowAt(c, bx, by, 160 * fl + 20, '255,245,252', 0.9 * fl);
+    glowAt(c, bx, by, 240 * fl + 20, '255,120,200', 0.4 * fl);
+    for (let r = 0; r < 3; r++) {
+      const p = clamp01((d - r * 5) / 28);
+      if (p <= 0 || p >= 1) continue;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = r === 1 ? `rgba(150,205,255,${0.7 * (1 - p)})` : `rgba(255,${180 + r * 30},235,${0.75 * (1 - p)})`;
+      c.lineWidth = 9 * (1 - p) + 1;
+      c.beginPath(); c.arc(bx, by, 20 + KE.out(p) * 190, 0, TAU); c.stroke();
+      c.restore();
+    }
+  }
+  const end = S2_FX_IN[0] + S2_FX_IN[1];   // เฟรมเรื่องที่ทุกอย่างเข้าที่
+  // (เดิม return ตรงนี้หลังของเข้าที่ — ตัดฟองหัวใจ/ดาวที่ยังลอยอยู่หายวูบ · ผู้ใช้ 10 ธ.ค.) → ข้ามเฉพาะส่วนที่พุ่งเข้าที่
+  const tEnd = t + s2RawGap(f, end);       // เวลาเกม ณ ตอนเข้าที่ — ของพุ่งไปหาตำแหน่งในวงโคจรตอนนั้นพอดี
+  const fadeIn = (u) => clamp01((u - 0.82) / 0.18);   // ช่วงท้ายของทาง: จางออก (ของจริงในวงโคจรจางเข้าแทน)
+  // จุดดึงของทางโค้ง (กฎสกิน S: ของที่ผ่านหน้าตัวต้องผ่านระดับเท้า) — ปลายทางฝั่งขวา = อ้อมลงใต้ชายกระโปรง · ฝั่งซ้าย = อ้อมออกนอกตัวทางซ้าย
+  const ctrlTo = (tx, ty, j) => (tx > 230 ? [300 + (hash(j * 4.3) - 0.5) * 120, 760 + hash(j * 2.1) * 60] : [bx - 150 - hash(j * 5.7) * 120, (by + ty) / 2 - 120]);
+  // ริบบิ้นแสงสองสาย: หัวสาย (หัวใจเรือง) พุ่งโค้งจากหัวคทาไปหาหัวสายในวงโคจร ทิ้งหางประกาย
+  for (const [ri, R] of f > end + 10 ? [] : S2_RIBBONS.entries()) {
+    const u = clamp01((f - SWI.burst - 2 - ri * 3) / (end - SWI.burst - 2));
+    if (u <= 0 || u >= 1) continue;
+    const [tx, ty] = s2Ring(R, tEnd * R.sp + R.ph, tEnd);
+    const ctrl = ctrlTo(tx, ty, ri + 50);
+    const al = 1 - fadeIn(u);
+    for (let j = 16; j >= 0; j--) {
+      const [px, py] = swQuad([bx, by], ctrl, [tx, ty], KE.io(clamp01(u - j * 0.022)));
+      const w = 1 - j / 17;
+      if (j) { glowAt(c, px, py, 26 * w + 6, ri ? '120,190,255' : '255,110,200', 0.5 * w * al); if (j % 2 && !save) swSparkle(c, px, py, 9 * w + 2, w * al); }
+      else {
+        glowAt(c, px, py, 46, ri ? '170,210,255' : '255,150,215', 0.85 * al);
+        c.save();
+        c.globalAlpha *= al;
+        c.fillStyle = ri ? '#A9D8FF' : '#FF86CB';
+        c.fill(swHeartP(px, py, 14));
+        c.fillStyle = 'rgba(255,255,255,.85)';
+        c.beginPath(); c.arc(px - 4, py - 4, 2.8, 0, TAU); c.fill();
+        c.restore();
+        swSparkle(c, px, py, 20, al);
+      }
+    }
+  }
+  if (save) return;
+  // เม็ดน้ำตาลสีรุ้ง: พุ่งเป็นน้ำพุจากหัวคทา แล้วโค้งเข้าไปอยู่ในวงลอยรอบตัว
+  for (let i = 0; i < (f > end + 10 ? 0 : 30); i++) {
+    const dl = hash(i * 6.1) * 10;
+    const u = clamp01((f - SWI.burst - dl) / (end - SWI.burst - dl));
+    if (u <= 0 || u >= 1) continue;
+    const [tx, ty] = s2SugarPos(i, tEnd);
+    const ctrl = ctrlTo(tx, ty, i);
+    const [px, py] = swQuad([bx, by], ctrl, [tx, ty], KE.io(u));
+    c.save();
+    c.globalAlpha *= 1 - fadeIn(u);
+    c.translate(px, py);
+    c.rotate(i * 1.3 + u * 8);
+    const sc = KE.back(clamp01(u * 3));
+    c.scale(sc, sc);
+    c.fillStyle = S2_SUGAR[i % S2_SUGAR.length];
+    c.beginPath(); c.roundRect(-8.5, -3.2, 17, 6.4, 3.2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.75)';
+    c.beginPath(); c.roundRect(-5.8, -2.2, 7.5, 1.8, 0.9); c.fill();
+    c.restore();
+  }
+  // ฟองหัวใจผุดจากหัวคทา ลอยขึ้นเฉียงซ้าย (ออกนอกหน้า) — ลอยต่อเนื่องไม่หยุด ค่อย ๆ จางครึ่งหลังของอายุ (ผู้ใช้ 10 ธ.ค. "หายแบบสมูท เลื่อนหายไปสวย ๆ")
+  //   อายุจบก่อนท่าเปิดตัวจบ (ของชั้นนี้ไม่ตามเข้าท่าแอ็ค) · กดข้าม = จางตามการข้าม
+  const BL = Math.min(78, SWI.dur - SWI.burst - 22);
+  for (let i = 0; i < 7; i++) {
+    const e = d - i * 3;
+    if (e < 0 || e > BL) continue;
+    const u = e / BL, an = -Math.PI / 2 - 0.5 + (i - 3) * 0.38;
+    const out = 1 - (1 - u) ** 2;   // ออกตัวเร็ว แล้วลอยช้า ๆ ต่อไปเรื่อย ๆ
+    const x = bx + Math.cos(an) * out * 190 + Math.sin(e * 0.09 + i) * 8, y = by + Math.sin(an) * out * 165 - e * 0.75;
+    const a = Math.min(1, e / 5) * (1 - KE.io(clamp01((u - 0.4) / 0.6)));
+    s2Bubble(c, x, y, (12 + hash(i * 3.7) * 12) * (1 + u * 0.15), S2_BUB[i % 3], a);
+  }
+  // ดาวขาวแตกกระจายจากหัวคทาแล้วร่วงลงช้า ๆ (ต่อด้วยดาวร่วงจากชายกระโปรงของชุด)
+  for (let i = 0; i < 26; i++) {
+    const e = d - (i % 4);
+    if (e < 0 || e > 54) continue;
+    const an = Math.PI * 0.5 + (i / 26) * Math.PI + hash(i) * 0.3, sp = 2.4 + hash(i * 1.9) * 2.8;   // ครึ่งวงฝั่งซ้าย (ไม่พุ่งเข้าหน้า)
+    const x = bx + Math.cos(an) * sp * e, y = by + Math.sin(an) * sp * e + 0.035 * e * e;
+    const tw = 0.55 + 0.45 * Math.sin(t * 0.4 + i * 2.1);
+    swSparkle(c, x, y, (6 + hash(i * 2.9) * 6) * tw, (1 - e / 54) * tw);
+  }
+}
 // ── จันทราแมวรัตติกาล ──
 const NIGHT = ['#5B4FA8', '#2E2766', '#17123A'];
 const LUNAR_T = {
@@ -18153,6 +19899,520 @@ function sweetBackdropPaint(c) {
   bdEdgeFade(c, 'rgba(196,140,214,1)');
 }
 const SWEET_BACKDROP = { paint: sweetBackdropPaint, outer: '#C48CD6' };
+
+// ── ขนมหวานแบบใหม่: "พระราชวังขนมหวานบนปุยเมฆ" (ผู้ใช้ 10 ธ.ค. "พื้นหลังใหม่ เข้ากับสกินดีไซน์ใหม่ เริ่ด ๆ ตัวแม่" · รอบสาม "พาสเทลเข้ม แต่อ่อนลงนิดหนึ่ง" (ค่ากลางระหว่างรอบเข้มนิดเดียวกับพาสเทลเข้ม)) ──
+//   ฟ้าพาสเทลฟ้า→ม่วง→ชมพู + รุ้งพาสเทลโค้งเหนือหัว (เม็ดน้ำตาลรุ้งของชุด) · ม่านผ้าโปร่งกากเพชรรุ้งด้านบน รวบด้วยโบว์หัวใจ สายมุกห้อย (ผ้าใส/โบว์/มุกของชุด)
+//   ปราสาทขนมเค้กยอดหัวใจไกล ๆ · หอมาการองซ้าย คัพเค้กเชอร์รี่ยักษ์ขวา (หมวกของชุด) · พื้นลายข้าวหลามตัดชมพู-ฟ้ามันวาว ขอบฟ้าเป็นปุยเมฆสายไหม
+//   แท่นเค้กสองชั้นใต้เท้า (ครีมย้อย ริบบิ้นฟ้า มุก ขอบทอง) · ฟองสบู่หัวใจ ประกายลอย · ทุกชิ้นสีอ่อนกว่าชุด · หลังตัวน้องโล่ง มีแสงนวล · ของชิ้นใหญ่อยู่ด้านข้าง
+const S2BD_GLIT = ['255,255,255', '255,226,122', '127,232,255', '255,154,213', '201,166,255', '156,255,224'];
+/** กากเพชรรุ้งในรูป p (ผ้าโปร่ง) — เม็ดเล็กหลายสี + เม็ดเรือง */
+function bdS2Glitter(c, p, x0, y0, x1, y1, n, seed) {
+  c.save();
+  c.clip(p);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + hash(i * 3.7 + seed) * (x1 - x0), y = y0 + hash(i * 5.9 + seed + 1) * (y1 - y0);
+    const col = S2BD_GLIT[i % S2BD_GLIT.length], big = i % 7 === 0;
+    c.fillStyle = `rgba(${col},${big ? 0.95 : 0.7})`;
+    c.beginPath(); c.arc(x, y, big ? 2.6 : 1.2 + hash(i + seed) * 0.9, 0, TAU); c.fill();
+    if (big) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(x - 0.8, y - 0.8, 0.9, 0, TAU); c.fill(); }
+  }
+  c.restore();
+}
+/** เมฆสายไหม (tint 'pink' / 'blue') */
+function bdS2Cloud(c, x, y, s, tint, a = 1) {
+  c.save();
+  c.globalAlpha = a;
+  c.translate(x, y);
+  c.scale(s, s);
+  const puff = bdPuffs([[-130, 14, 54], [-78, -20, 70], [-6, -40, 84], [70, -22, 70], [130, 10, 52], [-50, 28, 56], [50, 26, 60]]);
+  const T = tint === 'blue' ? ['#D0DDFC', '#A5BCF1', 'rgba(12,145,22,.33)'] : ['#FAC9E4', '#E999C6', 'rgba(21,112.5,175,.33)'];
+  c.fillStyle = T[2];
+  c.save(); c.translate(6, 16); c.fill(puff); c.restore();
+  const g = c.createLinearGradient(0, -124, 0, 86);
+  g.addColorStop(0, '#FFF2F9'); g.addColorStop(0.5, T[0]); g.addColorStop(1, T[1]);
+  c.fillStyle = g;
+  c.fill(puff);
+  c.fillStyle = 'rgba(255,255,255,.75)';
+  for (const [px, py, pr] of [[-78, -44, 26], [-6, -70, 32], [70, -44, 22]]) { c.beginPath(); c.ellipse(px, py, pr, pr * 0.5, -0.2, 0, TAU); c.fill(); }
+  c.restore();
+}
+/** ปราสาทขนมเค้กไกล ๆ: หอทรงเค้กชั้น หลังคากรวยชมพู/ฟ้า ยอดหัวใจ หน้าต่างโค้งเรืองแสง (สีหม่นจาง — อยู่ไกล) */
+function bdS2Castle(c, x, base, s, a, flip = 1) {
+  c.save();
+  c.globalAlpha = a;
+  c.translate(x, base);
+  c.scale(s * flip, s);
+  const RP = ['#F09DC9', '#D977B0'], RB = ['#A8C1F3', '#83A0E3'];
+  // [กลาง x, กว้าง, สูงตัวหอ, สูงหลังคา, สีหลังคา]
+  const T = [[-150, 64, 200, 96, RB], [150, 70, 230, 104, RP], [-70, 86, 300, 140, RP], [80, 92, 340, 150, RB], [0, 110, 420, 180, RP]];
+  for (const [dx, w, h, rh, R] of T) {
+    // ตัวหอ: เค้กชั้นครีมขาวชมพู แสงจากซ้าย
+    const bg = c.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
+    bg.addColorStop(0, '#FBE4F3'); bg.addColorStop(0.6, '#EFCCE5'); bg.addColorStop(1, '#DDB1D6');
+    c.fillStyle = bg;
+    c.beginPath(); c.roundRect(dx - w / 2, -h, w, h + 4, 12); c.fill();
+    // ชั้นเค้ก: แถบชมพูอ่อน + ครีมย้อยขาวที่ขอบบนแต่ละชั้น
+    for (let k = 1; k <= 2; k++) {
+      const yk = -h + (h * k) / 3;
+      c.fillStyle = 'rgba(231,142,193,.61)';
+      c.fillRect(dx - w / 2, yk, w, 10);
+      c.fillStyle = 'rgba(255,255,255,.9)';
+      c.beginPath();
+      c.moveTo(dx - w / 2, yk - 3);
+      for (let i = 0; i <= 6; i++) { const xx = dx - w / 2 + (w * i) / 6; c.quadraticCurveTo(xx - w / 12, yk + 9 + (i % 2) * 5, xx, yk - 3); }
+      c.lineTo(dx + w / 2, yk - 8); c.lineTo(dx - w / 2, yk - 8); c.closePath(); c.fill();
+    }
+    // หน้าต่างโค้ง (แสงอุ่นข้างใน)
+    for (let k = 0; k < 2; k++) {
+      const wy = -h + h * (0.2 + k * 0.38), ww = w * 0.26;
+      const wg = c.createLinearGradient(0, wy, 0, wy + ww * 1.7);
+      wg.addColorStop(0, '#FFF7D8'); wg.addColorStop(1, '#F6D2EE');
+      c.fillStyle = wg;
+      c.beginPath(); c.moveTo(dx - ww / 2, wy + ww * 1.7); c.lineTo(dx - ww / 2, wy + ww / 2); c.arc(dx, wy + ww / 2, ww / 2, Math.PI, 0); c.lineTo(dx + ww / 2, wy + ww * 1.7); c.closePath(); c.fill();
+    }
+    // หลังคากรวย + ระบายมุกที่ฐาน
+    const rg = c.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
+    rg.addColorStop(0, R[0]); rg.addColorStop(1, R[1]);
+    c.fillStyle = rg;
+    c.beginPath();
+    c.moveTo(dx - w / 2 - 10, -h + 6);
+    c.quadraticCurveTo(dx - w * 0.2, -h - rh * 0.45, dx, -h - rh);
+    c.quadraticCurveTo(dx + w * 0.2, -h - rh * 0.45, dx + w / 2 + 10, -h + 6);
+    c.quadraticCurveTo(dx, -h + 16, dx - w / 2 - 10, -h + 6);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)';
+    c.beginPath(); c.moveTo(dx - w * 0.28, -h + 2); c.quadraticCurveTo(dx - w * 0.12, -h - rh * 0.5, dx - 2, -h - rh + 6); c.quadraticCurveTo(dx - w * 0.2, -h - rh * 0.4, dx - w * 0.36, -h + 4); c.fill();
+    c.fillStyle = '#FFFFFF';
+    for (let i = 0; i <= 7; i++) { c.beginPath(); c.arc(dx - w / 2 - 6 + ((w + 12) * i) / 7, -h + 8, 4.2, 0, TAU); c.fill(); }
+    // ยอดหัวใจทองชมพู
+    c.fillStyle = '#F3D9A6';
+    c.fillRect(dx - 2, -h - rh - 16, 4, 18);
+    const hg = c.createLinearGradient(0, -h - rh - 44, 0, -h - rh - 14);
+    hg.addColorStop(0, '#FFC2DE'); hg.addColorStop(1, '#F48DBE');
+    c.fillStyle = hg;
+    c.fill(swHeartP(dx, -h - rh - 28, 15));
+  }
+  c.restore();
+}
+/** มาการองหนึ่งชิ้น (มองข้าง): ฝาบน-ล่างไล่สี + ไส้ครีม + ขอบฟู */
+function bdS2Macaron(c, x, y, r, col) {
+  const [a, b] = col;
+  const shell = (yy, flip) => {
+    const g = c.createLinearGradient(0, yy - r * 0.5, 0, yy + r * 0.5);
+    g.addColorStop(0, flip ? b : a); g.addColorStop(1, flip ? a : b);
+    c.fillStyle = g;
+    c.beginPath(); c.ellipse(x, yy, r, r * 0.42, 0, 0, TAU); c.fill();
+  };
+  shell(y + r * 0.34, true);
+  c.fillStyle = '#FFF8F1';
+  c.beginPath(); c.roundRect(x - r * 0.9, y - r * 0.12, r * 1.8, r * 0.3, r * 0.15); c.fill();
+  shell(y - r * 0.3, false);
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.46, r * 0.4, r * 0.12, -0.15, 0, TAU); c.fill();
+}
+const S2BD_MAC = [['#FFB7D7', '#EA7BAC'], ['#B3EACF', '#6DC89F'], ['#CFBBF7', '#9C7EE6'], ['#FFE099', '#EBB856'], ['#B8CFF9', '#81A3E6']];
+/** หอมาการองบนจานขาตั้งทอง + โบว์หัวใจยอดหอ */
+function bdS2MacTower(c, x, base, s) {
+  c.save();
+  c.translate(x, base);
+  c.scale(s, s);
+  // ขาตั้ง + จาน
+  const sg = c.createLinearGradient(-20, 0, 20, 0);
+  sg.addColorStop(0, '#F7E2B6'); sg.addColorStop(0.5, '#FFF6DE'); sg.addColorStop(1, '#E7C88C');
+  c.fillStyle = sg;
+  c.beginPath(); c.moveTo(-60, 0); c.quadraticCurveTo(0, -18, 60, 0); c.lineTo(14, -40); c.lineTo(-14, -40); c.closePath(); c.fill();
+  const pg = c.createLinearGradient(0, -56, 0, -36);
+  pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#EED9E8');
+  c.fillStyle = pg;
+  c.beginPath(); c.ellipse(0, -46, 150, 18, 0, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(240,205,140,.9)'; c.lineWidth = 3;
+  c.beginPath(); c.ellipse(0, -46, 148, 17, 0, 0, Math.PI); c.stroke();
+  // ชั้นมาการองเรียงเป็นกรวย (ล่างกว้าง)
+  const R = 34;
+  for (let row = 0; row < 7; row++) {
+    const n = 6 - Math.floor(row * 0.8), w = (n - 1) * R * 1.55, y = -78 - row * R * 0.92;
+    for (let i = 0; i < n; i++) bdS2Macaron(c, -w / 2 + (n > 1 ? (w * i) / (n - 1) : 0), y, R * (1 - row * 0.05), S2BD_MAC[(row * 2 + i) % S2BD_MAC.length]);
+  }
+  bdS2Bow(c, 0, -78 - 7 * R * 0.92 - 6, 0.8);
+  c.restore();
+}
+/** คัพเค้กยักษ์: ถ้วยจีบลายทางชมพูขาว ครีมวนสามชั้น เม็ดน้ำตาลรุ้ง เชอร์รี่มันวาว (เหมือนหมวกของชุด สีอ่อนกว่า) */
+function bdS2Cupcake(c, x, base, s) {
+  c.save();
+  c.translate(x, base);
+  c.scale(s, s);
+  // ถ้วย
+  const cup = new Path2D();
+  cup.moveTo(-118, -150); cup.lineTo(118, -150); cup.lineTo(88, 0); cup.quadraticCurveTo(0, 14, -88, 0); cup.closePath();
+  const cg = c.createLinearGradient(-118, 0, 118, 0);
+  cg.addColorStop(0, '#FFC9E1'); cg.addColorStop(0.45, '#FFE2EF'); cg.addColorStop(1, '#E599C1');
+  c.fillStyle = cg;
+  c.fill(cup);
+  c.save();
+  c.clip(cup);
+  for (let i = -6; i <= 6; i++) {   // จีบถ้วย (ลายทางเอียงเข้า)
+    c.fillStyle = i % 2 ? 'rgba(233,12,178,.56)' : 'rgba(255,255,255,.33)';
+    c.beginPath(); c.moveTo(i * 20 - 9, -152); c.lineTo(i * 20 + 9, -152); c.lineTo(i * 15 + 7, 6); c.lineTo(i * 15 - 7, 6); c.closePath(); c.fill();
+  }
+  c.restore();
+  // ครีมวนสามชั้น
+  for (const [y, rx, ry] of [[-168, 138, 44], [-222, 108, 40], [-268, 74, 34]]) {
+    const fg = c.createLinearGradient(0, y - ry, 0, y + ry);
+    fg.addColorStop(0, '#FFF1F8'); fg.addColorStop(0.65, '#FFCEE6'); fg.addColorStop(1, '#EDA5CA');
+    c.fillStyle = fg;
+    c.beginPath(); c.ellipse(0, y, rx, ry, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.6)';
+    c.beginPath(); c.ellipse(-rx * 0.35, y - ry * 0.45, rx * 0.4, ry * 0.25, -0.1, 0, TAU); c.fill();
+  }
+  // เม็ดน้ำตาลรุ้ง
+  const SP = ['#FF9CCB', '#8EDCF5', '#FFE07A', '#A9EBC8', '#C7A9FA'];
+  for (let i = 0; i < 26; i++) {
+    const a = hash(i * 7.3 + 3) * TAU, rr = hash(i * 2.9 + 5);
+    const px = Math.cos(a) * rr * 110, py = -200 - rr * 60 + Math.sin(a) * 30;
+    c.save(); c.translate(px, py); c.rotate(hash(i + 9) * 3);
+    c.fillStyle = SP[i % SP.length];
+    c.beginPath(); c.roundRect(-7, -2.5, 14, 5, 2.5); c.fill();
+    c.restore();
+  }
+  // เชอร์รี่
+  c.strokeStyle = '#B7D58A'; c.lineWidth = 6; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, -318); c.quadraticCurveTo(14, -360, 34, -372); c.stroke();
+  const ch = c.createRadialGradient(-10, -312, 4, 0, -302, 34);
+  ch.addColorStop(0, '#FF91B0'); ch.addColorStop(1, '#DE4274');
+  c.fillStyle = ch;
+  c.beginPath(); c.arc(0, -302, 32, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.8)';
+  c.beginPath(); c.ellipse(-12, -314, 9, 5, -0.6, 0, TAU); c.fill();
+  c.restore();
+}
+/** โบว์หัวใจของชุด (สีอ่อน): ห่วงชมพูขอบฟ้า + ปมหัวใจอัญมณีขอบทอง + ชายสองเส้น · ไม่มีเส้นขอบเข้ม */
+function bdS2Bow(c, x, y, s) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  for (const d of [-1, 1]) {
+    // ชาย
+    const tg = c.createLinearGradient(0, 0, d * 30, 80);
+    tg.addColorStop(0, '#FAA5CD'); tg.addColorStop(1, '#E67CB5');
+    c.fillStyle = tg;
+    c.beginPath(); c.moveTo(d * 4, 6); c.quadraticCurveTo(d * 26, 40, d * 22, 86); c.lineTo(d * 34, 74); c.lineTo(d * 44, 90); c.quadraticCurveTo(d * 46, 40, d * 14, 2); c.closePath(); c.fill();
+    // ห่วง: ขอบฟ้า + เนื้อชมพู
+    const loop = new Path2D();
+    loop.moveTo(0, 0);
+    loop.bezierCurveTo(d * 18, -46, d * 78, -52, d * 74, -4);
+    loop.bezierCurveTo(d * 72, 34, d * 22, 34, 0, 0);
+    c.fillStyle = '#AAC8F7';
+    c.fill(loop);
+    c.save(); c.translate(d * 4, -3); c.scale(0.86, 0.82);
+    const lg = c.createLinearGradient(0, -40, 0, 30);
+    lg.addColorStop(0, '#FFB9DA'); lg.addColorStop(1, '#ED7FB6');
+    c.fillStyle = lg;
+    c.fill(loop);
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    c.beginPath(); c.ellipse(d * 40, -22, 16, 6, d * 0.3, 0, TAU); c.fill();
+  }
+  // ปมหัวใจ
+  c.fillStyle = '#EBBF70';
+  c.fill(swHeartP(0, 2, 21));
+  const hg = c.createLinearGradient(0, -16, 0, 20);
+  hg.addColorStop(0, '#FF9AC8'); hg.addColorStop(1, '#E05695');
+  c.fillStyle = hg;
+  c.fill(swHeartP(0, 2, 16));
+  c.fillStyle = 'rgba(255,255,255,.85)';
+  c.beginPath(); c.ellipse(-6, -4, 5, 3, -0.6, 0, TAU); c.fill();
+  c.restore();
+}
+/** สายมุกห้อยโค้งระหว่างสองจุด */
+function bdS2Pearls(c, xa, ya, xb, yb, sag, r = 7) {
+  const n = Math.max(6, Math.round(Math.hypot(xb - xa, yb - ya) / (r * 2.3)));
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, x = xa + (xb - xa) * u, y = ya + (yb - ya) * u + sag * 4 * u * (1 - u);
+    const g = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.7, '#F8EEF6'); g.addColorStop(1, '#E2CFE2');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  }
+}
+/** ม่านผ้าโปร่งด้านบน: ผ้าห้อยเป็นลอนระหว่างจุดรวบ (สลับชมพู/ฟ้า) จีบผ้านุ่ม ขอบลูกไม้ กากเพชรรุ้ง + สายมุก + โบว์หัวใจที่จุดรวบ */
+function bdS2Swags(c) {
+  const [X0, Y0, X1] = BD_BOX;
+  const GAP = 380, gy = -250, sagY = -150;
+  const xs = [];
+  for (let x = 300 - GAP * 4; x <= 300 + GAP * 4; x += GAP) xs.push(x);
+  xs.forEach((xa, i) => {
+    if (i === xs.length - 1) return;
+    const xb = xs[i + 1], mid = (xa + xb) / 2, blue = i % 2 === 1;
+    if (xb < X0 - 50 || xa > X1 + 50) return;
+    const ctrl = sagY * 2 - gy;   // จุดดึงให้ก้นลอนผ่าน sagY
+    const p = new Path2D();
+    p.moveTo(xa, Y0); p.lineTo(xb, Y0); p.lineTo(xb, gy);
+    p.quadraticCurveTo(mid, ctrl, xa, gy);
+    p.closePath();
+    const g = c.createLinearGradient(0, Y0, 0, sagY + 20);
+    if (blue) { g.addColorStop(0, 'rgba(164,191,246,.64)'); g.addColorStop(1, 'rgba(193,211,251,.87)'); }
+    else { g.addColorStop(0, 'rgba(241,153,203,.64)'); g.addColorStop(1, 'rgba(248,186,22,.87)'); }
+    c.fillStyle = g;
+    c.fill(p);
+    c.save();
+    c.clip(p);
+    // จีบผ้า: โค้งขนานตามลอน แสงสลับเงา (กว้าง จาง — ผ้าบาง)
+    for (let k = 0; k < 7; k++) {
+      const yy = gy - 30 - k * 46, cy2 = ctrl - 40 - k * 52;
+      c.strokeStyle = k % 2 ? 'rgba(255,255,255,.22)' : (blue ? 'rgba(150,180,235,.13)' : 'rgba(235,140,190,.13)');
+      c.lineWidth = 16;
+      c.beginPath(); c.moveTo(xa - 10, yy); c.quadraticCurveTo(mid, cy2, xb + 10, yy); c.stroke();
+    }
+    c.restore();
+    bdS2Glitter(c, p, xa, Y0, xb, sagY + 10, 140, i * 31 + 7);
+    // ขอบลูกไม้ขาวตามก้นลอน
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    for (let k = 0; k <= 24; k++) {
+      const u = k / 24, x = (1 - u) * (1 - u) * xb + 2 * u * (1 - u) * mid + u * u * xa, y = (1 - u) * (1 - u) * gy + 2 * u * (1 - u) * ctrl + u * u * gy;
+      c.beginPath(); c.arc(x, y, 7, 0, Math.PI); c.fill();
+    }
+    // สายมุกห้อยใต้ลอน
+    bdS2Pearls(c, xa, gy + 10, xb, gy + 10, 120, 6.5);
+  });
+  for (let i = 1; i < xs.length - 1; i++) if (xs[i] > X0 - 80 && xs[i] < X1 + 80) bdS2Bow(c, xs[i], gy + 6, 0.95);
+}
+/** ม่านผ้าโปร่งข้าง (เห็นตอนจอกว้าง): ห้อยจากบน รวบโบว์ ชายบานแตะพื้น */
+function bdS2Curtain(c, side) {
+  const X = (x) => (side < 0 ? x : 600 - x);
+  const tieY = 300, foot = BD_HZ + 70;
+  const p = new Path2D();
+  p.moveTo(X(-1000), -520);
+  p.lineTo(X(-430), -520);
+  p.bezierCurveTo(X(-420), -200, X(-430), 120, X(-560), tieY);
+  p.bezierCurveTo(X(-600), 400, X(-470), 470, X(-440), foot);
+  for (let i = 0; i < 5; i++) { const xa = -440 - i * 112, xb = xa - 112; p.quadraticCurveTo(X((xa + xb) / 2), foot + 12, X(xb), foot - 2); }
+  p.lineTo(X(-1000), -520);
+  p.closePath();
+  const g = c.createLinearGradient(X(-1000), 0, X(-420), 0);
+  for (let i = 0; i <= 20; i++) {
+    const w = 0.5 + 0.5 * Math.sin(i * 1.15);
+    g.addColorStop(i / 20, `rgba(${Math.round(232 + 14 * w)},${Math.round(154 + 34 * w)},${Math.round(203 + 24 * w)},.72)`);
+  }
+  c.fillStyle = g;
+  c.fill(p);
+  bdS2Glitter(c, p, X(-1000) < X(-420) ? X(-1000) : X(-420), -520, X(-1000) < X(-420) ? X(-420) : X(-1000), foot, 260, side < 0 ? 900 : 950);
+  bdS2Bow(c, X(-560), tieY, 1.05);
+}
+/** พื้นลายข้าวหลามตัด (มุมมองลึก): แถวสลับชมพู/ฟ้า ช่องติดกันใช้ขอบร่วม */
+function bdS2Floor(c) {
+  const [X0, , X1, Y1] = BD_BOX;
+  const K = (FEET_Y - BD_HZ) * 4, tw = 118;
+  const P = (X, Z) => [300 + (X * tw * 4) / Z, BD_HZ + K / Z];
+  for (let j = 0; j < 60; j++) {
+    const Z = 0.6 + j * 0.5;
+    const top = BD_HZ + K / (Z + 0.5);
+    if (top > Y1 + 20) continue;
+    const lim = ((X1 - 300) * (Z + 0.5)) / (tw * 4) + 2;
+    for (let i = -Math.ceil(lim); i <= Math.ceil(lim); i++) {
+      const Xc = i + (j % 2) * 0.5;
+      const q = [P(Xc - 0.5, Z), P(Xc, Z + 0.5), P(Xc + 0.5, Z), P(Xc, Math.max(0.12, Z - 0.5))];
+      if (Math.max(q[0][0], q[2][0]) < X0 - 20 || Math.min(q[0][0], q[2][0]) > X1 + 20) continue;
+      c.fillStyle = j % 2 ? '#EFAFD3' : '#B6CBF4';
+      c.beginPath(); c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.lineTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.closePath(); c.fill();
+    }
+  }
+  // มันวาวแบบมุก: แสงขาวอมชมพูกลืนขอบฟ้า + เงาสะท้อนนุ่มกลางพื้น
+  const fh = c.createLinearGradient(0, BD_HZ, 0, BD_HZ + 150);
+  fh.addColorStop(0, 'rgba(248,208,232,.8)');
+  fh.addColorStop(1, 'rgba(248,208,232,0)');
+  c.fillStyle = fh;
+  c.fillRect(X0, BD_HZ, X1 - X0, 150);
+  bdGlow(c, 300, FEET_Y + 60, 760, '255,244,251', 0.12, 0.32);
+}
+/** แท่นเค้กสองชั้นใต้เท้า: ชั้นล่างลาเวนเดอร์ขอบระบาย · ชั้นบนเนื้อเค้กชมพู ริบบิ้นฟ้ามีมุก หัวใจ ครีมย้อย ขอบทอง */
+function bdS2Stage(c) {
+  const cx = 300, cy = FEET_Y + 6;
+  const tier = (y, rx, ry, h, side, top) => {
+    const sp = new Path2D();
+    sp.moveTo(cx - rx, y);
+    sp.ellipse(cx, y, rx, ry, 0, Math.PI, 0, true);
+    sp.lineTo(cx + rx, y + h);
+    sp.ellipse(cx, y + h, rx, ry, 0, 0, Math.PI, false);
+    sp.closePath();
+    const sg = c.createLinearGradient(cx - rx, 0, cx + rx, 0);
+    sg.addColorStop(0, side[0]); sg.addColorStop(0.4, side[1]); sg.addColorStop(1, side[2]);
+    c.fillStyle = sg;
+    c.fill(sp);
+    const tg = c.createRadialGradient(cx - rx * 0.15, y - ry * 0.3, 10, cx, y, rx);
+    tg.addColorStop(0, top[0]); tg.addColorStop(1, top[1]);
+    c.fillStyle = tg;
+    c.beginPath(); c.ellipse(cx, y, rx, ry, 0, 0, TAU); c.fill();
+    return sp;
+  };
+  // เงาฟุ้งบนพื้น
+  bdGlow(c, cx, cy + 92, 520, '160,110,170', 0.22, 0.22);
+  // ชั้นล่าง
+  const y2 = cy + 40, rx2 = 430, ry2 = 84, h2 = 34;
+  tier(y2, rx2, ry2, h2, ['#C9ACEE', '#DFCEF9', '#AC8EE1'], ['#ECDDFD', '#D1B9F0']);
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i <= 40; i++) { const a = Math.PI * (i / 40); c.beginPath(); c.arc(cx + Math.cos(a) * rx2, y2 + h2 + Math.sin(a) * ry2, 9, 0, Math.PI); c.fill(); }
+  // ชั้นบน
+  const rx = 352, ry = 66, h = 46;
+  const side = tier(cy, rx, ry, h, ['#FAA4CE', '#FEC2DF', '#E47BB1'], ['#FFE7F3', '#F3B2D4']);
+  c.save();
+  c.clip(side);
+  // ริบบิ้นฟ้ารอบเค้ก + มุกขอบบน-ล่าง + หัวใจเล็ก
+  const by = cy + 22;
+  const rb = new Path2D();
+  rb.moveTo(cx - rx, by - 7);
+  rb.ellipse(cx, by - 7, rx, ry, 0, Math.PI, 0, true);
+  rb.lineTo(cx + rx, by + 9);
+  rb.ellipse(cx, by + 9, rx, ry, 0, 0, Math.PI, false);
+  rb.closePath();
+  const rg = c.createLinearGradient(0, by + ry - 8, 0, by + ry + 10);
+  rg.addColorStop(0, '#B7D3FC'); rg.addColorStop(1, '#85AAEA');
+  c.fillStyle = rg;
+  c.fill(rb);
+  for (let i = 1; i < 40; i++) {
+    const a = Math.PI * (i / 40), x = cx + Math.cos(a) * rx, s = Math.sin(a);
+    for (const dy of [-8, 10]) {
+      const y = by + dy + s * ry, pr = 4.2;
+      const pg = c.createRadialGradient(x - 1, y - 1, 0.5, x, y, pr);
+      pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#E8DCEA');
+      c.fillStyle = pg;
+      c.beginPath(); c.arc(x, y, pr, 0, TAU); c.fill();
+    }
+    if (i % 5 === 0) { c.fillStyle = 'rgba(248,140,190,.85)'; c.fill(swHeartP(x, by + 1 + s * ry, 6 * (0.6 + 0.4 * s))); }
+  }
+  c.restore();
+  // ครีมย้อยรอบขอบบน
+  c.fillStyle = '#FFFFFF';
+  const drip = new Path2D();
+  for (let i = 0; i <= 72; i++) {
+    const a = Math.PI * (i / 72), x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+    const d = 6 + (i % 5 === 2 ? 12 + hash(i * 3.1) * 12 : i % 5 === 3 ? 5 : 0);
+    if (!i) drip.moveTo(x, y - 4);
+    drip.lineTo(x, y + d);
+  }
+  for (let i = 72; i >= 0; i--) { const a = Math.PI * (i / 72); drip.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry - 4); }
+  drip.closePath();
+  c.fill(drip);
+  // ขอบทองบาง ๆ รอบผิวบน + เงาวาว
+  c.strokeStyle = 'rgba(242,206,140,.95)';
+  c.lineWidth = 3.2;
+  c.beginPath(); c.ellipse(cx, cy, rx - 3, ry - 2, 0, 0, TAU); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath(); c.ellipse(cx - 120, cy - 26, 120, 14, -0.05, 0, TAU); c.fill();
+  // เม็ดน้ำตาลรุ้งโรยรอบขอบผิวบน (นอกวงเวทของชุด)
+  const SP = ['#FFA7CF', '#9FE0F6', '#FFE58C', '#B4EDCF', '#CDB2FB'];
+  for (let i = 0; i < 46; i++) {
+    const a = hash(i * 4.7 + 21) * TAU, rr = 0.72 + hash(i * 2.3 + 22) * 0.22;
+    const x = cx + Math.cos(a) * rx * rr, y = cy + Math.sin(a) * ry * rr;
+    c.save(); c.translate(x, y); c.rotate(hash(i + 23) * 3); c.scale(1, 0.6);
+    c.fillStyle = SP[i % SP.length];
+    c.beginPath(); c.roundRect(-6, -2.2, 12, 4.4, 2.2); c.fill();
+    c.restore();
+  }
+}
+/** ของบนพื้นรอบแท่น: เม็ดน้ำตาลรุ้ง หัวใจ ดาว (ย่อตามความลึก) + มาการองกับเชอร์รี่ข้างแท่น */
+function bdS2FloorBits(c) {
+  const SP = ['#FFB0D3', '#A6E3F7', '#FFE795', '#BCEFD4', '#D3BAFB'];
+  for (let i = 0; i < 90; i++) {
+    const x = -900 + hash(i * 6.3 + 300) * 2400, y = 560 + hash(i * 2.9 + 301) ** 1.3 * 520;
+    if (((x - 300) / 470) ** 2 + ((y - FEET_Y - 40) / 120) ** 2 < 1) continue;   // ไม่ทับแท่น
+    const k = 0.5 + ((y - BD_HZ) / (FEET_Y - BD_HZ)) * 0.5;
+    c.save(); c.translate(x, y); c.rotate(hash(i + 302) * 3); c.scale(k, k * 0.55);
+    if (i % 11 === 0) { c.fillStyle = 'rgba(255,160,205,.75)'; c.fill(swHeartP(0, 0, 10)); }
+    else { c.fillStyle = SP[i % SP.length]; c.beginPath(); c.roundRect(-8, -3, 16, 6, 3); c.fill(); }
+    c.restore();
+  }
+  bdS2Macaron(c, -150, 742, 30, S2BD_MAC[0]);
+  bdS2Macaron(c, -96, 760, 24, S2BD_MAC[1]);
+  bdS2Macaron(c, 740, 748, 30, S2BD_MAC[2]);
+  bdS2Macaron(c, 800, 770, 24, S2BD_MAC[4]);
+}
+function sweet2BackdropPaint(c) {
+  const [X0, Y0, X1, Y1] = BD_BOX, W = X1 - X0;
+  // ฟ้า: ฟ้าพาสเทล → ลาเวนเดอร์ → ชมพู → ครีมพีชที่ขอบฟ้า
+  const sky = c.createLinearGradient(0, Y0, 0, BD_HZ + 40);
+  sky.addColorStop(0, '#9CA9EC');
+  sky.addColorStop(0.3, '#B9A4EC');
+  sky.addColorStop(0.62, '#E8A4D5');
+  sky.addColorStop(0.88, '#F4BAD7');
+  sky.addColorStop(1, '#F9CBE0');
+  c.fillStyle = sky;
+  c.fillRect(X0, Y0, W, BD_HZ - Y0 + 40);
+  // รุ้งพาสเทลโค้งเหนือหัว (วงในม่วง → วงนอกชมพู) จาง ๆ
+  {
+    const cx = 300, cy = BD_HZ + 60, R0 = 548, R1 = 718;   // ยอดวงในเหนือหัวพอดี · จอแนวตั้ง (การ์ดชุด) เห็นรุ้งพาดบนภาพ
+    const BANDS = ['189,159,249', '143,2,250', '15,229,191', '255,224,134', '255,183,144', '255,144,191'];
+    const g = c.createRadialGradient(cx, cy, R0, cx, cy, R1);
+    g.addColorStop(0, 'rgba(255,240,250,0)');
+    BANDS.forEach((col, i) => g.addColorStop(0.1 + (i * 0.8) / (BANDS.length - 1), `rgba(${col},1)`));
+    g.addColorStop(1, 'rgba(255,240,250,0)');
+    c.save();
+    c.globalAlpha = 0.5;
+    c.beginPath(); c.rect(X0, Y0, W, BD_HZ - Y0); c.clip();
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx, cy, R1, 0, TAU); c.arc(cx, cy, R0, 0, TAU, true); c.fill('evenodd');
+    c.restore();
+  }
+  // แสงนวลหลังตัวน้อง + แสงอุ่นขอบฟ้า
+  bdGlow(c, 300, 270, 640, '255,241,249.5', 0.19);
+  bdGlow(c, 300, BD_HZ, 1000, '255,217,222', 0.28, 0.32);
+  // โบเก้ (เว้นหลังตัวน้อง)
+  const BK = ['255,17,216', '202,178,255', '16,209,255', '255,213,178', '255,239,17', '255,255,255'];
+  for (let i = 0; i < 46; i++) {
+    const x = X0 + hash(i * 3.3 + 501) * W, y = Y0 + 60 + hash(i * 5.1 + 502) * (BD_HZ - Y0 - 140);
+    if (Math.abs(x - 300) < 280 && y > -160) continue;
+    bdBokeh(c, x, y, 18 + hash(i * 7.3 + 503) ** 2 * 80, BK[i % BK.length], 0.35 + hash(i * 1.7 + 504) * 0.3);
+  }
+  // เมฆลอยสูง + ปราสาทขนมไกล ๆ สองข้าง (จาง หม่น)
+  bdS2Cloud(c, -420, -60, 0.75, 'blue', 0.7);
+  bdS2Cloud(c, 1030, -120, 0.85, 'pink', 0.7);
+  bdS2Castle(c, -360, BD_HZ - 4, 0.95, 0.8);
+  bdS2Castle(c, 980, BD_HZ - 4, 0.9, 0.8, -1);
+  // ไอหมอกชมพูกลืนโคนปราสาทเข้ากับขอบฟ้า
+  const haze = c.createLinearGradient(0, BD_HZ - 300, 0, BD_HZ + 20);
+  haze.addColorStop(0, 'rgba(244,198,229,0)');
+  haze.addColorStop(1, 'rgba(244,198,229,.4)');
+  c.fillStyle = haze;
+  c.fillRect(X0, BD_HZ - 300, W, 320);
+  // พื้นลายข้าวหลามตัดชมพู-ฟ้ามันวาว
+  bdS2Floor(c);
+  // ปุยเมฆสายไหมแนวขอบฟ้า (กลบเส้นขอบพื้น · ตรงหลังตัวน้องจางลง)
+  for (let i = 0; i < 18; i++) {
+    const x = X0 + 60 + i * 150 + (hash(i * 2.1 + 610) - 0.5) * 60;
+    const calm = Math.abs(x - 300) < 320 ? 0.55 : 1;
+    bdS2Cloud(c, x, BD_HZ + 4 + hash(i * 3.7 + 611) * 18, 0.42 + hash(i * 5.3 + 612) * 0.18, i % 2 ? 'blue' : 'pink', 0.85 * calm);
+  }
+  // ของชิ้นใหญ่สองข้าง (ห่างตัวน้อง): หอมาการองซ้าย คัพเค้กเชอร์รี่ขวา + ชิ้นเล็กไกลออกไป
+  bdS2MacTower(c, -560, 568, 0.62);
+  bdS2Cupcake(c, 1180, 566, 0.55);
+  bdS2MacTower(c, -230, 616, 0.92);
+  bdS2Cupcake(c, 860, 620, 0.82);
+  // ม่านผ้าโปร่งข้าง (จอกว้าง) + ม่านลอนด้านบน
+  bdS2Curtain(c, -1);
+  bdS2Curtain(c, 1);
+  bdS2Swags(c);
+  // แท่นเค้กสองชั้น + ของบนพื้น
+  bdS2Stage(c);
+  bdS2FloorBits(c);
+  // ชัดตื้นนิด ๆ แล้วโรยของคมทับ
+  skBlur(c, 1.5);
+  // ฟองสบู่หัวใจลอยสองข้าง (ฟองแบบเดียวกับของชุด)
+  for (let i = 0; i < 14; i++) {
+    const x = -620 + hash(i * 4.1 + 640) * 1840, y = -40 + hash(i * 2.7 + 641) * 480;
+    if (!skFree(x, y, 30)) continue;
+    s2Bubble(c, x, y, 13 + hash(i * 3.9 + 642) * 18, S2_BUB[i % 3], 0.85);
+  }
+  // ประกายวิ้ง + กากเพชรรุ้งลอยในอากาศ (เว้นหลังตัวน้อง)
+  skSparkles(c, 46, 660, ['#FFFFFF', '#FFF3B0', '#FFE0F2', '#DDEBFF'], -120, 460, 0.85);
+  for (let i = 0; i < 120; i++) {
+    const x = -640 + hash(i * 3.1 + 700) * 1880, y = -160 + hash(i * 5.7 + 701) * 640;
+    if (!skFree(x, y)) continue;
+    c.fillStyle = `rgba(${S2BD_GLIT[i % S2BD_GLIT.length]},.8)`;
+    c.beginPath(); c.arc(x, y, 1.3 + hash(i + 702) * 1.6, 0, TAU); c.fill();
+  }
+  // ขอบภาพนุ่มเข้ากลาง + กลืนขอบเป็นสีรอบนอก
+  skEnd(c, '16,119,206', 'rgba(188,157,223,1)', 0.4);
+}
+const SWEET2_BACKDROP = { paint: sweet2BackdropPaint, outer: '#BC9DDF' };
 
 // ── โบว์หวาน: "ห้องแต่งตัวโบว์ชมพู" (ผู้ใช้ 5 พ.ย. 2026: "เรียบง่าย น่ารัก เข้ากับชุด") ──
 //   รอบสอง (ผู้ใช้ 6 พ.ย.: "ฉากดูแข็ง ๆ ไปนิด") → ไม่มีเส้นตรงแข็งแล้ว: ไม่มีบัวผนัง/ช่องลูกฟัก/เส้นพื้นไม้ · เส้นขอบชมพูอ่อนบาง
@@ -19843,7 +22103,7 @@ const TRAIL = {
       { box: [276, 104, 324, 124], rate: 0.22, kinds: ['starB', 'glitB'], fall: 0.008, vy: -0.25 },                  // เพชรบนเทียร่า
     ],
   },
-  sweet: {
+  sweetOld: {
     ribbon: { col: '255,105,200', style: 'dust' },   // หางผงกากเพชร: แสงชมพูจาง ๆ เป็นแนว ผงละเอียดหลายสีโปรยระยิบระยับ
     introLight: true,   // ฉากท่าเปิดตัวสว่าง (เวทีขนมหวานชมพู) — แสงบวกกลืนเป็นขาว ใช้สีทึบเข้มแทน (drawTrail light)
     emit: [
@@ -19895,6 +22155,26 @@ TRAIL.jong = {
     { box: [176, 360, 310, 480], rate: 0.06, kinds: ['starG'], fall: 0.03, vy: -0.7, sz: 1.3, spread: 2.2, life: 80 },
   ],
 };
+// ขนมหวานเวอร์ชั่นใหม่ (ผู้ใช้ 10 ธ.ค.): ดาวขาวเม็ดเล็กหลุดจากชายกระโปรงกากเพชรทีละเม็ด ห่าง ๆ — ค้างกับฉาก ไหลตามทางวิ่ง
+//   ร่วงตามแรงโน้มถ่วงถึงพื้นแล้วนอนวิ้งบนพื้นสักพักค่อย ๆ จาง (ground) · กระโดด = โปรยโค้งตามทางแล้วร่วงถึงพื้น
+TRAIL.sweet = {
+  ribbon: { col: '255,120,200', style: 'silk', len: 24, introLen: 34, introW: 1.7 },   // ท่าเปิดตัว: หางยาว/กว้างกว่าในเกม (เต็มจอ อลัง)   // หางคทาผ้าไหมแสง ชมพู→ม่วง→ฟ้า (ผู้ใช้ 10 ธ.ค.) — ไม่ซ้ำ beam (องค์หญิงหิมะ) / dust (ขนมหวานเดิม)
+  introLight: true,   // ฉากท่าเปิดตัวสว่าง (เวทีขนมหวาน) — ไม่ใช้แสงบวก
+  emit: [
+    // ท่าเปิดตัวเท่านั้น: ดาวขาว/ชมพูโปรยตามหัวคทาตอนควง
+    { at: 'wand', fb: [71, 278], rate: 1.4, kinds: ['dustW', 'dustW', 'dustP'], fall: 0.016, vy: 0.05, sz: 0.62, spread: 1.6, introOnly: true },
+    { box: [112, 580, 488, 596], rate: 0.3, kinds: ['dustW'], fall: 0.035, vy: 0.05, sz: 0.5, spread: 1.4, life: 85, ground: true },
+    // ฟรุ้งฟริ้ง (ผู้ใช้ 10 ธ.ค.): ดาวพาสเทลวิ้งหลุดจากรอบตัวทีละดวง ค้างกับฉาก ลอยช้า ๆ แล้วจาง
+    { box: [150, 300, 450, 560], rate: 0.14, kinds: ['starP', 'starB', 'dustW'], fall: 0.004, vy: -0.12, sz: 0.75, spread: 2, life: 55 },
+    // ของจากชุดร่วงตามทาง (ผู้ใช้ 10 ธ.ค. "ใช้เอฟเฟกต์ตามตัวจากชุด ร่วงหล่นออกมาทั้งตอนเดินเล่นและวิ่ง"):
+    //   เม็ดน้ำตาลสีรุ้งพาสเทล — เด้งหลุดจากกระโปรง/เสื้อ ร่วงถึงพื้นแล้วค่อย ๆ จาง
+    { box: [160, 440, 440, 590], rate: 0.2, kinds: ['sug0', 'sug1', 'sug2', 'sug3', 'sug4', 'sug5'], fall: 0.032, vy: -0.45, sz: 1.35, spread: 2.2, life: 95, ground: true },
+    //   ฟองหัวใจ — ผุดจากรอบตัว ลอยขึ้นช้า ๆ ค้างกับฉาก แล้วจาง
+    { box: [170, 330, 430, 520], rate: 0.05, kinds: ['bub0', 'bub1', 'bub2'], fall: -0.002, vy: -0.28, sz: 2.3, spread: 1.6, life: 80 },
+    //   ดาวขาว/ชมพูเล็ก ๆ จากหัวคทา (ตำแหน่งจริงจากตัววาด)
+    { at: 'wand', fb: [71, 278], rate: 0.3, kinds: ['dustW', 'dustW', 'dustP'], fall: 0.012, vy: 0.04, sz: 0.55, spread: 1.4, life: 45 },
+  ],
+};
 export const cat2Trail = (id) => TRAIL[id] || null;
 
 // ══ ทางประกายในท่าเปิดตัว (ผู้ใช้ 18 ต.ค.: เอฟเฟกต์ใหม่จากในเกม ใส่ตอนขยับคทาในท่าเปิดตัวด้วย ทั้งสองสกิน) ══
@@ -19940,8 +22220,8 @@ function introTrail(id, F, x0, feetY, scale, only = null) {
   });
   // หางคทา: ตำแหน่งหัวคทาย้อนหลัง 14 เฟรม (เฟรมไหนไม่มีข้าม — เฟรมนี้ยังไม่มีตอนวาดก่อนคทา: เริ่มจากเฟรมก่อน หัวคทาบังรอยต่อพอดี)
   const pts = [];
-  if (only !== 'parts') for (let f = F; f > F - 14; f--) { const q = W.get(f); if (q) pts.push([sx(q[0]), sy(q[1])]); }
-  return { parts, ribbon: T.ribbon && pts.length > 2 ? { ...T.ribbon, pts } : null };
+  if (only !== 'parts') for (let f = F; f > F - (T.ribbon?.introLen || T.ribbon?.len || 14); f--) { const q = W.get(f); if (q) pts.push([sx(q[0]), sy(q[1])]); }
+  return { parts, ribbon: T.ribbon && pts.length > 2 ? { ...T.ribbon, t: F, pts, wk: T.ribbon.introW || 1 } : null };
 }
 const TRAIL_SPR = new Map();
 const SPRINKLE_COLS = ['#FF1F9E', '#2FC8FF', '#FFE21F', '#22E0B0', '#A86CFF', '#FF8A2E'];
@@ -20124,6 +22404,18 @@ function trailSprite(kind) {
     // ประกายสี่แฉกที่ขอบบนขวา + ประกายเล็กล่างซ้าย
     g.save(); g.translate(9, -9); star4(10, 1.3, '#FFFFFF'); g.restore();
     g.save(); g.translate(-11, 10); star4(5, 0.9, 'rgba(255,250,220,.95)'); g.restore();
+  } else if (kind.startsWith('sug')) {
+    // เม็ดน้ำตาลสีรุ้งพาสเทลของชุดขนมหวานใหม่ (S2_SUGAR): แท่งมน ไฮไลต์ขาว แสงฟุ้งอ่อน
+    const col = S2_SUGAR[+kind.slice(3) || 0];
+    const n = parseInt(col.slice(1), 16);
+    glow(`${n >> 16},${(n >> 8) & 255},${n & 255}`, 0.45, 16);
+    g.fillStyle = col;
+    g.beginPath(); g.roundRect(h - 3.4, h - 9, 6.8, 18, 3.4); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.8)';
+    g.beginPath(); g.roundRect(h - 1.8, h - 7, 2, 8, 1); g.fill();
+  } else if (kind.startsWith('bub')) {
+    // ฟองสบู่หัวใจของชุดขนมหวานใหม่ (ตัววาดเดียวกับฟองรอบตัว)
+    s2Bubble(g, h, h, 27, S2_BUB[+kind.slice(3) || 0], 1);
   } else if (kind.startsWith('sprinkle')) {
     // เม็ดน้ำตาลสีสด: แท่งมน ไฮไลต์ขาว แสงสีของตัวเอง
     const col = SPRINKLE_COLS[+kind.slice(8) || 0];
@@ -20136,6 +22428,157 @@ function trailSprite(kind) {
   }
   TRAIL_SPR.set(kind, cv);
   return cv;
+}
+/**
+ * หางคทาแบบผ้าไหมแสง (ชุดขนมหวานใหม่ · ผู้ใช้ 10 ธ.ค. "เส้นแสงสวยออกจากหัวคทา ละมุน เหมือนอันเก่าแต่อลังกว่า"
+ *   + "ปรับเส้นเอฟเฟกต์ให้มีความฟุ้งเบลอ ๆ สวย ๆ เป็นธรรมชาติ")
+ * · เส้นกลางเกลี่ยโค้งแล้ววางจุดใหม่ห่างเท่ากันตามความยาว — คทาขยับนิดเดียว/สั่น/ควงในที่ ไม่หักพับเป็นเหลี่ยม
+ * · แถบผ้าเป็นรูปเดียวทั้งเส้น (ไม่ใช่ปล้องสี่เหลี่ยมต่อกัน) — ตรงที่ทางวนทับกันไม่ซ้อนเป็นเหลี่ยมเข้ม
+ * · ฟุ้ง: แสงเบลอรอบแถบ (shadowBlur) + ชั้นโปร่งซ้อนกว้าง→แคบ (ขอบจาง กลางเข้ม เหมือนลำแสงกลม) + แกนขาวช่วงหัว
+ * · หางสั้น (คทาแทบไม่ขยับ) = เส้นเรียวจางลงเอง ไม่เป็นก้อนแสงรอบหัวคทา
+ * · ไล่สีชมพู → ม่วง → ฟ้าตามความยาว · กว้างแคบเป็นลอนนุ่ม ๆ เหมือนผ้าบิดตัว · เส้นแสงบางพันเกลียว + ประกายวิ้งตามทาง
+ * · ฉากมืด = แสงบวก (เรือง) · ฉากสว่าง (เวทีชมพู · เมือง) = โปร่งทึบ + ขอบสีเข้มนิด ให้รูปผ้าไม่กลืนพื้น
+ * P0 = จุดกลาง [dx, y] ใหม่สุดก่อน · x = กลางตัวบนจอ
+ */
+const SILK_COLS = [[255, 120, 200], [200, 140, 255], [120, 195, 255]];
+function drawSilkRibbon(c, P0, x, scale, ribbon, light, a0, op0) {
+  const t = ribbon.t || 0, save = gfxLevel() === 'save';
+  if (P0.length < 3) return;
+  // 1) เกลี่ยเป็นเส้นโค้ง (Catmull-Rom ช่วงละ 4) → วางจุดใหม่ทุกระยะเท่ากัน
+  const D = [];
+  for (let i = 0; i < P0.length - 1; i++) {
+    const p0 = P0[Math.max(0, i - 1)], p1 = P0[i], p2 = P0[i + 1], p3 = P0[Math.min(P0.length - 1, i + 2)];
+    for (let k = 0; k < 4; k++) {
+      const u = k / 4, u2 = u * u, u3 = u2 * u;
+      const cr = (a, b, cc, d) => 0.5 * (2 * b + (cc - a) * u + (2 * a - 5 * b + 4 * cc - d) * u2 + (3 * b - a - 3 * cc + d) * u3);
+      D.push([x + cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  D.push([x + P0[P0.length - 1][0], P0[P0.length - 1][1]]);
+  let total = 0;
+  for (let i = 1; i < D.length; i++) total += Math.hypot(D[i][0] - D[i - 1][0], D[i][1] - D[i - 1][1]);
+  if (total < scale * 0.6) return;
+  const step = Math.max(scale * 0.5, total / 90);
+  const pts = [D[0]];
+  let carry = 0;
+  for (let i = 1; i < D.length; i++) {
+    const a = D[i - 1], b = D[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 1e-6) continue;
+    let pos = step - carry;
+    while (pos <= l) { const f = pos / l; pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); pos += step; }
+    carry = l - (pos - step);
+  }
+  if (carry > step * 0.3 || pts.length < 3) pts.push(D[D.length - 1]);
+  const n = pts.length;
+  // ทิศขวางเส้น (เกลี่ยกับเพื่อนบ้าน — ทางเลี้ยวแคบไม่พลิกไปมา)
+  let nrm = pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 2)], b = pts[Math.min(n - 1, i + 2)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [-dy / l, dx / l];
+  });
+  nrm = nrm.map((q, i) => {
+    const a = nrm[Math.max(0, i - 1)], b = nrm[Math.min(n - 1, i + 1)];
+    const sx = a[0] + q[0] * 2 + b[0], sy = a[1] + q[1] * 2 + b[1], l = Math.hypot(sx, sy) || 1;
+    return [sx / l, sy / l];
+  });
+  const grow = Math.min(1, total / (scale * 16)) ** 0.8;   // หางสั้น = เรียวบาง
+  const W = (i) => {
+    const u = i / (n - 1);
+    return scale * 3.2 * (ribbon.wk || 1) * grow * (1 - u) ** 0.7 * (0.76 + 0.24 * Math.cos(u * 5 - t * 0.09));   // ผ้าบิดตัวเป็นลอนนุ่ม ๆ ไหลไปตามเวลา
+  };
+  // แถบรูปเดียวทั้งเส้น: ขอบซ้าย → ปลาย → ขอบขวา → หัวมน
+  const band = (k) => {
+    const q = new Path2D(), w0 = W(0) * k, [hx, hy] = pts[0];
+    const fx = pts[0][0] - pts[Math.min(2, n - 1)][0], fy = pts[0][1] - pts[Math.min(2, n - 1)][1], fl = Math.hypot(fx, fy) || 1;
+    const ux = (fx / fl) * w0, uy = (fy / fl) * w0;
+    q.moveTo(hx + nrm[0][0] * w0, hy + nrm[0][1] * w0);
+    for (let i = 1; i < n; i++) q.lineTo(pts[i][0] + nrm[i][0] * W(i) * k, pts[i][1] + nrm[i][1] * W(i) * k);
+    for (let i = n - 1; i >= 1; i--) q.lineTo(pts[i][0] - nrm[i][0] * W(i) * k, pts[i][1] - nrm[i][1] * W(i) * k);
+    const rx = hx - nrm[0][0] * w0, ry = hy - nrm[0][1] * w0, lx = hx + nrm[0][0] * w0, ly = hy + nrm[0][1] * w0;
+    q.lineTo(rx, ry);
+    q.quadraticCurveTo(rx + ux, ry + uy, hx + ux, hy + uy);
+    q.quadraticCurveTo(lx + ux, ly + uy, lx, ly);
+    q.closePath();
+    return q;
+  };
+  // สีไล่จากหัวคทาไปจุดที่ไกลหัวที่สุดของทาง (ไม่ใช่ปลายหาง — ควงเป็นวงปลายวนกลับมาใกล้หัว ไล่สีหัว→ปลายจะตัดวงหายครึ่งวง)
+  // ความจางตามความยาวมาจากแถบเรียวลงเอง · สีไล่จางลงแค่ครึ่งหนึ่ง (ไม่มีส่วนไหนหายเป็นเส้นตัด)
+  const [hx, hy] = pts[0];
+  let ex = hx, ey = hy + scale, far = 0;
+  for (const [qx, qy] of pts) { const d = Math.hypot(qx - hx, qy - hy); if (d > far) { far = d; ex = qx; ey = qy; } }
+  if (far < scale) { ex = hx; ey = hy + scale; }
+  const grad = (al, white = false, to = 1) => {
+    const g = c.createLinearGradient(hx, hy, ex, ey);
+    for (const s of [0, 0.25, 0.5, 0.75, 1]) {
+      if (s > to) break;
+      const v = s < 0.5 ? s * 2 : s * 2 - 1, [A, B] = s < 0.5 ? [SILK_COLS[0], SILK_COLS[1]] : [SILK_COLS[1], SILK_COLS[2]];
+      const rgb = white ? [255, 255, 255] : A.map((q, i) => Math.round(q + (B[i] - q) * v));
+      g.addColorStop(s, `rgba(${rgb},${al * (to < 1 ? (1 - s / to) ** 1.1 : 1 - 0.55 * s)})`);
+    }
+    if (to < 1) g.addColorStop(to, 'rgba(255,255,255,0)');
+    return g;
+  };
+  const M = c.getTransform(), px = Math.hypot(M.a, M.b) || 1;   // พิกเซลจอต่อหน่วย (shadowBlur ไม่ย่อขยายตามผ้าใบ)
+  const add = light ? op0 : 'lighter';
+  c.save();
+  // 2) แสงฟุ้งรอบเส้น: ชั้นกว้างจาง ๆ + เบลอจริง
+  c.globalCompositeOperation = add;
+  c.globalAlpha = a0 * grow;
+  if (!save) {
+    c.shadowColor = light ? 'rgba(255,150,215,.55)' : 'rgba(255,140,215,.75)';
+    c.shadowBlur = W(0) * px * 2.2;
+  }
+  c.fillStyle = grad(light ? 0.14 : 0.2);
+  c.fill(band(2.1));
+  c.shadowBlur = 0; c.shadowColor = 'transparent';
+  if (!save) { c.fillStyle = grad(light ? 0.12 : 0.16); c.fill(band(1.45)); }
+  // 3) ตัวผ้าแสง: ชั้นโปร่งซ้อนแคบลงเรื่อย ๆ (ขอบจาง กลางเข้ม — กลมนุ่มเหมือนลำแสง ไม่มีขอบแข็ง)
+  c.globalCompositeOperation = light ? op0 : 'lighter';
+  for (const [k, al] of light ? [[1, 0.42], [0.72, 0.4], [0.45, 0.42]] : [[1, 0.3], [0.72, 0.32], [0.45, 0.34]]) {
+    c.fillStyle = grad(al);
+    c.fill(band(k));
+  }
+  // แกนขาวช่วงหัว (ไล่จางหายครึ่งทาง)
+  c.fillStyle = grad(0.85, true, 0.55);
+  c.fill(band(0.2));
+  c.globalCompositeOperation = op0;
+  // ฉากสว่าง: ขอบผ้าบาง ๆ สีเข้มขึ้นนิด จาง ๆ ไม่ให้กลืนพื้น (เส้นเดียวทั้งรูป ไม่ซ้อน)
+  if (light) {
+    const g = c.createLinearGradient(hx, hy, ex, ey);
+    g.addColorStop(0, 'rgba(214,92,168,.4)');
+    g.addColorStop(0.5, 'rgba(150,104,210,.26)');
+    g.addColorStop(1, 'rgba(90,150,210,0)');
+    c.strokeStyle = g;
+    c.lineWidth = scale * 0.22;
+    c.lineJoin = 'round';
+    c.stroke(band(1));
+  }
+  // 4) เส้นแสงบางพันเกลียวรอบแถบ (สองเส้นสวนกัน) — เส้นเดียวต่อสาย ปลายจาง
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.lineWidth = scale * 0.26;
+  const m = Math.max(2, Math.floor(n * 0.8));
+  for (const [ph, al] of [[0, 0.7], [Math.PI, 0.5]]) {
+    const q = new Path2D();
+    for (let i = 0; i < m; i++) {
+      const u = i / (n - 1), o = Math.sin(u * 8 - t * 0.14 + ph) * W(i) * 1.05;
+      const X = pts[i][0] + nrm[i][0] * o, Y = pts[i][1] + nrm[i][1] * o;
+      if (i) q.lineTo(X, Y); else q.moveTo(X, Y);
+    }
+    c.strokeStyle = grad(al, true, 0.8);
+    c.globalCompositeOperation = add;
+    c.stroke(q);
+  }
+  c.globalCompositeOperation = op0;
+  c.restore();
+  // 5) ประกายวิ้งตามทาง (สลับติด-ดับ)
+  for (let i = 3; i < n - 1; i += 6) {
+    const u = i / (n - 1), w = Math.sin(t * 0.21 + i * 1.7);
+    if (w < 0.2 || u > 0.85) continue;
+    const o = Math.sin(i * 2.3) * W(i) * 0.9;
+    c.globalAlpha = a0 * grow;
+    swSparkle(c, pts[i][0] + nrm[i][0] * o, pts[i][1] + nrm[i][1] * o, scale * (1.8 - u) * w, w * (1 - u), i % 2 ? '#FFFFFF' : '#FFE6F6');
+  }
+  c.globalAlpha = a0;
 }
 /**
  * วาดทางประกาย (ผลจาก cat2-run stepTrail) — x = กลางตัวบนจอ (หน่วยเกม) · p.x สัมพัทธ์กับตัว · p.y พิกัดเกมจริง
@@ -20175,7 +22618,9 @@ export function drawTrail(c, parts, x, scale, ribbon = null, light = false) {
       return g;
     };
     c.globalCompositeOperation = ADD;
-    if (ribbon.style === 'pearls') {
+    if (ribbon.style === 'silk') {
+      drawSilkRibbon(c, P, x, scale, ribbon, light, a0, op0);
+    } else if (ribbon.style === 'pearls') {
       // หางสายมุก (ลูกคุณหนู): แสงทองจาง ๆ ตามทาง + สร้อยทองเส้นบาง + มุกร้อยเรียงเล็กลงทางปลาย (ทึบ ไม่ใช่แสงบวก)
       c.fillStyle = gr(`rgba(${ribbon.col},${light ? 0.22 : 0.42})`, `rgba(${ribbon.col},0)`);
       c.fill(band(4.6 * scale));
@@ -20491,8 +22936,9 @@ const CAT2_OUTFITS = {
     skirt: (c, k) => tutuSkirt(c, k, WATERMELON),
     hat: fruitHat,
   },
-  // ── เหมียวขนมหวานมหัศจรรย์ (Sweet Magic Meow · ระดับ S) — วาดใหม่ทั้งชุดตามบอร์ดออกแบบผู้ใช้ ──
-  sweet: {
+  // ── เหมียวขนมหวานมหัศจรรย์ แบบเดิม (เก็บไว้ · ผู้ใช้ 10 ธ.ค. "ใช้แบบใหม่เป็นอันหลัก อันเก่าเก็บไว้") ──
+  //   ไม่อยู่ใน outfits.js (ผู้เล่นใส่ไม่ได้) · ดูได้ใน cat-lab แท็บ 🍰 (ซ้าย) และ run-lab · มีท่าเปิดตัว/ท่าแอ็คชุดเดิม
+  sweetOld: {
     starEyes: 'yellow',   // ใส่ชุดนี้ (แมวทุกตัว): จุดประกายขาวเล็กสองจุดในตา → ดาวเหลืองอ่อน (วงขาวใหญ่คงเดิม) · สีใน EYE_STARS
     behind: sweetAura, behindBody: true, behindBack: true,
     chinShade: 'rgba(255,0,140,.12)',   // เงาใต้คางโทนชมพู (เงาน้ำตาลทำให้เสื้อดูหม่น)
@@ -20512,6 +22958,28 @@ const CAT2_OUTFITS = {
     act: SWEET_ACT,       // ท่าแอ็คประจำสกิน — ท่าจบของท่าเปิดตัว และยืนค้างหน้าล็อบบี้ได้
     faint: SWEET_FAINT,   // ท่าหมดแรง (ตอนวิ่ง): นั่งหลับกอดคทา Zzz มาการองลอย
     backdrop: SWEET_BACKDROP,   // ฉากหลังประจำสกิน (ภาพนิ่ง): เวทีขนมหวานในฝัน
+  },
+  // ── เหมียวขนมหวานมหัศจรรย์ (Sweet Magic Meow · ระดับ S) — แบบใหม่ ผู้ใช้วาดทั้งชุด 9 ธ.ค. 2026 · ใช้เป็นตัวหลักตั้งแต่ 10 ธ.ค. ──
+  //   ท่าเปิดตัวใหม่ยังไม่อัดวิดีโอ (วิดีโอเดิมเป็นชุดเก่า — ถอดออกจาก OD_VIDEOS แล้ว · อัดใหม่หลังผู้ใช้ผ่านท่า)
+  sweet: {
+    starEyes: 'yellow',
+    starEyeOpen: true,   // ตาวิ้ง (ตาประกาย/ขยิบตา/ดีใจตาโต) = ตาปกติ + ดาววาดในตา ไม่ใช้ตาดาวทองเต็มดวง (ผู้ใช้ 10 ธ.ค.)
+    behind: s2Aura, behindBody: true, behindBack: true,
+    chinShade: 'rgba(255,0,140,.12)',
+    front: s2Front,
+    prop: s2Staff,
+    sitSleeve: s2SitSleeve,
+    sitSleeveOnTop: true,
+    shirt: s2Shirt,
+    neck: s2Neck, neckOver: true,   // ปกตั้ง + โบว์อกทับคางตามไฟล์ (ชั้นปกอยู่เหนือหัว)
+    skirt: s2Skirt,
+    ankle: s2Ankle,
+    tailBow: s2TailBow, tailBowAt: 13,   // สร้อยสวมหางล็อกตำแหน่งช่วงบนของหาง (ผู้ใช้ 10 ธ.ค.)
+    hat: s2Hat, hatTop: true,   // หมวก + โบว์หูริบบิ้นยาวทับหนวดตามไฟล์
+    intro: SW2_INTRO,     // ท่าเปิดตัว: สตอรีเดิม (แอบมอง → คัพเค้ก → ป๊อป → คทา) ใส่ชุดใหม่ตลอด · ร่ายคทาแล้วเอฟเฟกต์ชุดใหม่เข้าที่ (ผู้ใช้ 10 ธ.ค.)
+    act: SW2_ACT,         // ท่าแอ็คเดิม (ชูคทาเฉียง อุ้งเท้าแตะแก้ม ขยิบตา) + ดาวในตาตอนลืมตาสองข้าง
+    faint: SWEET_FAINT,   // ท่าหมดแรง (ตอนวิ่ง): นั่งหลับกอดคทา (คทาใหม่รองรับ staffHug)
+    backdrop: SWEET2_BACKDROP,   // ฉากหลังประจำสกิน (ภาพนิ่ง): พระราชวังขนมหวานบนปุยเมฆ (ผู้ใช้ 10 ธ.ค. ชุดใหม่) · แบบเดิม SWEET_BACKDROP อยู่กับ sweetOld
   },
   lunar: {
     behind: lunarBehind, behindBody: true,
@@ -21774,6 +24242,41 @@ const EYE_STARS = {
   yellow: { star: '#FFF29A', glow: 'rgba(255,248,170,.85)', fade: 'rgba(255,240,140,0)' },
   ice: { star: '#C4EAFF', glow: 'rgba(200,236,255,.85)', fade: 'rgba(170,222,255,0)' },
 };
+/**
+ * ตาวิ้งแบบตาปกติ (ผู้ใช้ 10 ธ.ค. ชุดขนมหวาน: "ตาวิ้งทุกอันเอาเป็นตาปกติ วาดดาวในตา"): ตาเปิดปกติของน้อง + ดาวสี่แฉกในตาดำ
+ * ดาวใหญ่ดวงเดียวฝั่งล่างตรงข้ามประกายขาว (ผู้ใช้ 10 ธ.ค. ไม่เอาดาวจิ๋ว) กะพริบเบา ๆ · ตัดอยู่ในวงตาดำเสมอ · กลอกตามสายตา (lx, ly)
+ * clip = รูปวงตาดำ · cx, cy, R = กลาง/รัศมีวงตาดำ (ก่อนเลื่อนตามสายตา) · k = ความชัด 0..1
+ */
+function eyeStarsIn(c, clip, cx, cy, R, lx, ly, side, t, k = 1) {
+  if (k <= 0.01 || !clip) return;
+  const s = side === 'left' ? 1 : -1, ph = side === 'left' ? 0 : 1.7;
+  const star = (x, y, r, rot = 0) => {
+    if (r <= 0.3) return;
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 1.8);
+    g.addColorStop(0, 'rgba(255,240,170,.7)');
+    g.addColorStop(1, 'rgba(255,225,130,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(x, y, r * 1.8, 0, TAU); c.fill();
+    c.save();
+    c.translate(x, y); c.rotate(rot);
+    const w = r * 0.16;
+    const p = new Path2D();
+    p.moveTo(0, -r); p.quadraticCurveTo(w, -w, r * 0.82, 0); p.quadraticCurveTo(w, w, 0, r);
+    p.quadraticCurveTo(-w, w, -r * 0.82, 0); p.quadraticCurveTo(-w, -w, 0, -r); p.closePath();
+    const sg = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    sg.addColorStop(0, '#FFFFFF'); sg.addColorStop(0.45, '#FFF7D0'); sg.addColorStop(1, '#FFD970');
+    c.fillStyle = sg;
+    c.fill(p);
+    c.restore();
+  };
+  c.save();
+  c.clip(clip);
+  c.translate(lx, ly);
+  c.globalAlpha *= Math.min(1, k);
+  const tw = (o) => 0.78 + 0.22 * Math.sin(t * 0.2 + ph + o);
+  star(cx - s * R * 0.2, cy + R * 0.16, R * 0.27 * tw(0) * k);
+  c.restore();
+}
 /** ดาวประกายในตา: ดาวสี่แฉก + แสงเรืองรอบ + แกนกลางขาว (แบบที่ผู้ใช้เลือก 15 ต.ค.) */
 function eyeStar(c, x, y, r, col = EYE_STARS.yellow) {
   if (r <= 0.3) return;
@@ -27294,7 +29797,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   const forcedY = forced != null ? (shape?.gazeY || 0) * k : 0;
   const gx = forced ?? look.x * lookK, gy = forced != null ? forcedY : look.y * lookK;
   const hx = forced != null ? forced * 0.6 : headLook.x * lookK, hy = forced != null ? forcedY * 0.6 : headLook.y * lookK;
-  const blink = idle?.noBlink ? 0 : blinkAt(T, look);   // noBlink = ผู้เรียกกะพริบเองผ่าน shape.shut (ฉากกาช่า)
+  const blink = idle?.noBlink ? 0 : blinkAt(T, look) * (1 - clamp01(v('noBlink')));   // noBlink = ผู้เรียกกะพริบเองผ่าน shape.shut (ฉากกาช่า) · ช่อง noBlink ในท่า = ช่วงที่ห้ามกะพริบเอง (ดีดนิ้วท่าเปิดตัวขนมหวาน)
   const tiltOf = (tt) => Math.sin(tt * 0.6) * 0.03;
   // ประคองหัวใจ: เอียงหัวเบา ๆ ราว 4° (ท่าเดิมสั่งมาเกือบ 10° — มากไปสำหรับท่ามอบให้)
   const tiltK = clasp > 0.05 ? 1 - 0.55 * clamp01(clasp * 1.5) : 1;
@@ -27520,6 +30023,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       [[336, 384], v('chinR')],                                  // ลอยเฟี้ยว: อุ้งเท้าเท้าคาง
       [[496, 404], v('tada')],
       [[446, 352], v('earR')],                                   // แตะหูฟังข้างหัว (พี่ชาวี · ท่าเปิดตัว/ท่าแอ็ค)
+      [[486 + raw('snapT') * 18, 400 - raw('snapT') * 9], v('snapR')],   // ดีดนิ้ว: อุ้งเท้ายกระดับไหล่ข้างแก้ม (ใต้ริบบิ้นโบว์หู) · snapT = ง้าง (+) / สะบัด (−)
     ];
     const tg = armTarget(list);
     if (tg) {
@@ -27720,7 +30224,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   const outK = {
     // intro.warp = ชุดที่ยืดเวลาท่าเปิดตัว (sweet): ช่องของชุดได้เฟรมสตอรี ผู้เรียกส่งเฟรมจริงมา
     // pal.outfitCream = สายพันธุ์ที่ครีมของตัวโปร่งใส (แมวดำ) — ชุดยังได้ครีมทึบไว้ทำผ้า
-    pal: pal.outfitCream ? outfitPal(pal) : pal, t, back: false, intro: introOn ? (OUT.intro.warp ? OUT.intro.warp(idle.intro) : idle.intro) : null, introSkip: introOn ? idle.skip || 0 : 0,
+    pal: pal.outfitCream ? outfitPal(pal) : pal, t, back: false, intro: introOn ? (OUT.intro.warp ? OUT.intro.warp(idle.intro) : idle.intro) : null, introSkip: introOn ? idle.skip || 0 : 0, introRaw: introOn ? idle.intro : null,
     sv: v,   // ค่าช่องของท่าตอนนี้ (คูณ k แล้ว) — ชุดใช้ช่องของตัวเองได้ เช่น orb
     moji: !!M.moji,   // สไตล์โมจิ: หูทรงใหม่ (สูงกว่า ขอบกางออกนอกกว่า) — ของที่แปะตามขอบหูเลือกตำแหน่งตามนี้ (earHoops)
     runner: !!idle?.runner,
@@ -27836,11 +30340,17 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     drawLens();
   };
   /** ของบนหาง (OUT.tailBow) ที่จุดที่ i ของหาง G (xf = ตัวแปลงของชั้นหาง) */
-  const drawTailBow = (G, i, xf = null) => {
+  const tailAt = (G, i) => {
+    // i ทศนิยมได้ (ผสมระหว่างสองจุดบนหาง)
+    const n = G.pts.length - 1, i0 = Math.max(0, Math.min(n, Math.floor(i))), i1 = Math.min(n, i0 + 1), u = Math.max(0, Math.min(1, i - i0));
+    const A = G.pts[i0], B = G.pts[i1];
+    return u > 0 ? { x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u, a: A.a + Math.atan2(Math.sin(B.a - A.a), Math.cos(B.a - A.a)) * u } : A;
+  };
+  const drawTailBow = (G, i, xf = null, atOv = null) => {
     if (!OUT?.tailBow) return;
     ctx.save();
     if (xf) xf(ctx);
-    OUT.tailBow(ctx, { ...outK, back, at: G.pts[Math.min(i, G.pts.length - 1)] });
+    OUT.tailBow(ctx, { ...outK, back, at: atOv || tailAt(G, i) });
     ctx.restore();
   };
   /** ของบนหน้า (แว่น) — วาดในพิกัดหน้า ต่อจาก drawFace · มุมเฉียงเลื่อนตามกลางหน้า */
@@ -28605,7 +31115,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   //   ขนตาเสี้ยวเข้ม + ขอบตาบางมาจากไฟล์ (ไม่ใช้ขนตา/ขอบตาของตัววาด) · ตาปิด/ตาปรือ/เปลือกตายังเป็นของตัววาด
   //   ตาดำ (ผู้ใช้ 21 พ.ย. รอบ 3 — "ให้เต็มดวงเหมือนตาเดิมตอนกรอกตา"): ตาดำในไฟล์แบน (กว้าง 43 สูง 41) ไม่ล้นขอบ
   //   → ขยายเป็นวงกลมรัศมี MOJI_PUPIL.r ตั้งเยื้องขึ้น/เข้าหาจมูกแบบตาเดิม (ล้นขอบบนนิด ตัดในวงตา) — สี ประกาย เงาสะท้อน ตามไฟล์ ขยายไปด้วยกัน
-  const mojiEye = (c, ops, lx, ly, side) => {
+  const mojiEye = (c, ops, lx, ly, side, stars = 0) => {
     const iris = ops.find((o) => /^iris/.test(o.id || ''));
     const pupil = ops.find((o) => /^pupil/.test(o.id || ''));
     // กรอบจากจุดปลายเส้นเท่านั้น (จุดควบคุมโค้งยื่นเลยรูปจริง — กรอบจะโตเกิน ตาดำออกมาเล็ก)
@@ -28634,12 +31144,13 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       drawOps(c, [o], pal, {}, opt);
       c.restore();
     }
+    if (stars > 0 && iris?.path && ib) eyeStarsIn(c, iris.path, (ib.x0 + ib.x1) / 2, (ib.y0 + ib.y1) / 2, (ib.x1 - ib.x0) / 2, lx, ly, side, t, stars);
   };
   // ตาชุดอารมณ์ของโมจิ: วาดตามไฟล์ · รูม่านตา ประกาย เงาสะท้อน ดาว กลอกตามสายตา (ตัดในวงตา) — ขนตา เปลือกตา น้ำตา อยู่กับที่
   //   ตาตกใจข้างขวาในไฟล์ตั้งชื่อรูม่านตาเป็น iris ซ้ำ → วงที่สองนับเป็นรูม่านตา
   //   แอนิเมชัน (ผู้ใช้ 24 พ.ย.): ตาประกาย = ดาววิ้งเบา ๆ · ตาน้ำตาคลอ = ข้างในตาสั่นหยึบหยับแบบการ์ตูนก่อนร้องไห้ (รูม่านตาเด้งดึ๋ง ประกายสั่นวาว) + น้ำตาไหล
   const emoDraw = (c) => (o) => drawOps(c, [o], pal, {}, opt);
-  const emoEye = (c, ops, lx, ly, kind, side) => {
+  const emoEye = (c, ops, lx, ly, kind, side, stars = 0) => {
     const flat = [];
     const walk = (list) => { for (const o of list) (o.kind === 'group' && /^eye-(left|right)/.test(o.id || '') ? walk(o.ops) : flat.push(o)); };
     walk(ops);
@@ -28685,6 +31196,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       else draw(o);
       c.restore();
     }
+    if (stars > 0 && frame?.path) { const b = emoBox(frame); eyeStarsIn(c, frame.path, b.cx, b.cy, (b.x1 - b.x0) / 2, lx + qx, ly + qy, side, t, stars); }
   };
   // อารมณ์ → แบบตาในไฟล์ (null = ใช้ตาของตัววาดเดิม: เจ็บ >< · มึน @@ · ตาหัวใจ ซึ่งไฟล์ยังไม่มี) · 'open' = ตาเปิดเดิม (ตาดำโต กะพริบบีบตา)
   const emoEyeKind = (side) => {
@@ -28692,7 +31204,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     if (lockEye) {
       // ข้อยกเว้นของหน้าประจำตัว: หลับ/หมอบ/หาว/เลีย/กะพริบ → หลับตา · โดนชน → ตาเจ็บ/มึน · นอกนั้นหน้าที่เลือก
       if (loafMode || yawn > 0.3 || (sit > 0.5 && v('paw') > 0.6) || Math.max(blink, v('shut')) > 0.75) return 'closed';
-      if (mood === 'hurt') return 'pain';
+      if (mood === 'hurt' || v('squeeze') > 0.5) return 'pain';
       if (mood === 'dizzy') return 'dizzy';
       return lockEye;
     }
@@ -28700,7 +31212,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     if (loafMode || yawn > 0.3 || (sit > 0.5 && v('paw') > 0.6)) return 'closed';
     if (happy && (!openHappy || v('shut') > 0.5)) return 'closed';
     // ชุด V.3: เจ็บ >< · มึน ก้นหอย · ตาหัวใจ · เจ้าเล่ห์ (ไม่มีในไฟล์ → emoEye ไม่ได้ชิ้น ตัววาดเดิมวาดแทน)
-    if (mood === 'hurt') return 'pain';
+    if (mood === 'hurt' || v('squeeze') > 0.5) return 'pain';   // squeeze = บีบตา >< เฉย ๆ (ปากตามท่า ไม่ใช่ปากเจ็บ · ดีดนิ้วท่าเปิดตัวขนมหวาน)
     if (mood === 'dizzy') return 'dizzy';
     if (mood === 'love') return 'heart';
     if (mood === 'mischievous') return 'mischievous';
@@ -28710,7 +31222,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     if (mood === 'sleepy' || mood === 'tired' || mood === 'sulky' || v('wink') > 0.5) return 'half';   // ง่วง เหนื่อย งอน ตาปรือท่าเฟี้ยว
     if (mood === 'sad') return 'crying';
     if (mood === 'shocked') return 'shocked';
-    if (starry || openHappy || mood === 'hungry' || v('winkCute') > 0.5) return 'sparkling';
+    if (starry || openHappy || mood === 'hungry' || v('winkCute') > 0.5) return OUT?.starEyeOpen && mood !== 'hungry' ? 'open' : 'sparkling';   // OUT.starEyeOpen = ตาปกติ + ดาววาดในตา (eyeStarsIn)
     return 'open';
   };
   for (const side of ['left', 'right']) {
@@ -28731,6 +31243,8 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
         inkOver(cc, ee, (q, fur) => one(q, inkPal(fur), fur));
       };
       const ek0 = emoOn ? emoEyeKind(side) : null;
+      // ตาวิ้งแบบตาปกติ + ดาวในตา (ชุดที่ตั้ง starEyeOpen)
+      const starHere = OUT?.starEyeOpen && ek0 === 'open' && !faceEye && (starry || (happy && clasp > 0.3) || v('winkCute') > 0.5 || v('eyeStars') > 0.5) ? 1 : 0;   // eyeStars = ท่าที่ตาปกติมีดาว (ท่าแอ็คขนมหวาน)
       const ek = ek0 === 'open' && poseEye && Math.max(blink, v('shut')) <= 0.75 ? poseEye : ek0;
       // ตาเปิด: โมเดลโมจิใช้ตาเปิดของไฟล์ตัวเต็ม (ตาดำโต กลอกตา) · แมวสีอื่นใช้ตาเปิดของไฟล์ชุดหน้า
       const eops = ek && (ek !== 'open' || !M.moji) ? EMO.eyes[ek]?.[side] : null;
@@ -28739,7 +31253,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
         const sq = ek === 'closed' || ek === 'pain' || ek === 'dizzy' ? 0 : Math.max(blink, v('shut'));
         c.save();
         c.translate(e.x, e.y); c.scale(1, 1 - sq * 0.9); c.translate(-e.x, -e.y);
-        emoEye(c, eops, gx * 7 - hx * 2 + v('pupilX') * 20, gy * 5 + v('pupilY') * 17, ek, side);
+        emoEye(c, eops, gx * 7 - hx * 2 + v('pupilX') * 20, gy * 5 + v('pupilY') * 17, ek, side, starHere);
         c.restore();
         return;
       }
@@ -28749,7 +31263,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       const eyesOpenHappy = happy && clasp > 0.3;   // ถือหัวใจ: ตาโตเป็นประกาย ไม่หยีตา
       if (happy && !eyesOpenHappy) return closedEye(c, e, pal, 'happy');
       if (eyesOpenHappy && v('shut') > 0.5) return closedEye(c, e, pal, 'happy');
-      if (mood === 'hurt') return closedEye(c, e, pal, 'hurt', side);   // > <
+      if (mood === 'hurt' || v('squeeze') > 0.5) return closedEye(c, e, pal, 'hurt', side);   // > <
       if (mood === 'dizzy') {                                             // @ @
         dizzyEye(c, e, pal, t);
         return inkOver(c, e, (q, fur) => dizzyEye(q, e, inkPal(fur), t));
@@ -28781,7 +31295,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       // หน้ากวน (วิเชียรมาศ): ตาครึ่งดวงวาดใหม่ทั้งดวง ใช้ทุกท่า — ไม่มีตากลมแบบเดิมโผล่เลย (ผู้ใช้สั่ง 15 ต.ค. รวมท่าเปิดตัว)
       // ตาประกาย/ดีใจ: ยังเป็นตาทรงเดิมของน้อง แค่มีดาววิ้งเพิ่ม · ตาปิด (กะพริบ ยิ้ม ∩ ขยิบ) ใช้ตาปิดตามปกติ
       const grumpyNow = !!art.grumpy;
-      if (M.moji) mojiEye(c, ops, gx * 7 - hx * 2 + v('pupilX') * 20, gy * 5 + (sleepy ? 7 : 0) + v('pupilY') * 17, side);
+      if (M.moji) mojiEye(c, ops, gx * 7 - hx * 2 + v('pupilX') * 20, gy * 5 + (sleepy ? 7 : 0) + v('pupilY') * 17, side, starHere);
       else (grumpyNow ? drawGrumpyEye : s?.eyeStyle === 'round' ? drawRoundEye : s?.eyeStyle === 'wilat' ? drawWilatEye : s?.eyeStyle === 'supha' ? drawSuphaEye : s?.eyeStyle === 'korat' ? drawKoratEye : s?.eyeStyle === 'manee' ? drawManeeEye : s?.eyeStyle === 'somsa' ? drawSomsaEye : s?.eyeStyle === 'suea' ? drawSueaEye :s?.eyeStyle === 'hazel' ? drawHazelEye : s?.eyeStyle === 'doll' ? drawDollEye : s?.eyeStyle === 'baker' ? drawBakerEye : s?.eyeStyle === 'xchg' ? drawXchgEye : drawBabyEye)(c, white.path, side, {   // แมวสามสี: ตากลมเขียวแบบใหม่
         lx: gx * 7 - hx * 2 + v('pupilX') * 20, ly: gy * 5 + (sleepy ? 7 : 0) + v('pupilY') * 17,   // pupilX/Y = กรอกตาดำชัด ๆ (ท่าเปิดตัว)
         sparkle: (starry || eyesOpenHappy || cute ? 1 : 0) * (OUT?.eyeSparkle ?? 1),   // OUT.eyeSparkle = ชุดที่อยากให้ตาวิ้งน้อยลง (0..1)
@@ -30195,6 +32709,34 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       if (!OUT?.tailBow) return;
       const hc = hitCtx();
       const solid = [torso.all, legL.all, legR.all, ...armItems.map((it) => it.all)];
+      // OUT.tailBowAt = ล็อกจุดบนหาง (ชุดที่ของสวมหางต้องอยู่ที่เดิมตลอด — ขนมหวานใหม่ ผู้ใช้ 10 ธ.ค.) · ไม่ตั้ง = หลบตัวตามเดิม
+      if (OUT.tailBowAt != null) {
+        // ล็อกจุด: วัดจากหางที่วาดจริง (ทรงหางโมจิไม่ตรงแกนคำนวณเป๊ะ) — ไล่หาขอบซ้าย-ขวาตามแนวขวางหาง แล้ววางกึ่งกลาง · มุม = แนวกึ่งกลางสองจุดใกล้ ๆ
+        const mid = (j) => {
+          const p = tailAt(TG, j), nx = -Math.sin(p.a), ny = Math.cos(p.a);
+          // จุดแกนอาจหลุดนอกเนื้อหางที่วาดจริง (หางโมจิเบี้ยวจากแกนตอนสะบัด) — หาเนื้อหางที่ใกล้แกนที่สุดตามแนวขวางก่อน แล้วไล่หาขอบสองข้าง
+          const inT = (q) => hc.isPointInPath(tail.all, p.x + nx * q, p.y + ny * q);
+          let q0 = null;
+          for (let q = 0; q <= 45 && q0 == null; q++) { if (inT(q)) q0 = q; else if (inT(-q)) q0 = -q; }
+          if (q0 == null) return p;
+          let hi = q0, lo = q0;
+          while (hi - q0 < 80 && inT(hi + 1)) hi++;
+          while (q0 - lo < 80 && inT(lo - 1)) lo--;
+          const o = (hi + lo) / 2;
+          return { x: p.x + nx * o, y: p.y + ny * o, a: p.a };
+        };
+        const A = mid(OUT.tailBowAt - 0.7), B = mid(OUT.tailBowAt + 0.7), C = mid(OUT.tailBowAt);
+        // หางสะบัดไปหลบหลังตัว/แขน: สร้อยจางตามส่วนที่ถูกบัง (ไม่ลอยทับตัวเหมือนย้ายที่)
+        const ang = Math.atan2(B.y - A.y, B.x - A.x), nx = -Math.sin(ang), ny = Math.cos(ang);
+        let hid = 0;
+        for (const q of [-14, -7, 0, 7, 14]) if (solid.some((sp) => hc.isPointInPath(sp, C.x + nx * q, C.y + ny * q))) hid++;
+        if (hid >= 4) return;
+        ctx.save();
+        ctx.globalAlpha *= 1 - hid / 4;
+        drawTailBow(TG, OUT.tailBowAt, null, { x: C.x, y: C.y, a: ang });
+        ctx.restore();
+        return;
+      }
       const i = [10, 11, 9, 12, 8, 13].find((j) => !solid.some((q) => hc.isPointInPath(q, TG.pts[j].x, TG.pts[j].y)));
       if (i != null) drawTailBow(TG, i);
     };
@@ -30277,7 +32819,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     ctx.restore();
   };
   // แขนที่ยกขึ้นข้างหน้า (โบกมือ / ยกอุ้งเท้ามาเลีย) อยู่หน้าหัว วาดหลังหัว
-  const raisedL = paw > 0.3, raisedR = wave > 0.3 || (v('chinR') > 0.3 && !useChin) || v('earR') > 0.3;   // earR: อุ้งเท้าแตะหูฟังอยู่หน้าหัว
+  const raisedL = paw > 0.3, raisedR = wave > 0.3 || (v('chinR') > 0.3 && !useChin) || v('earR') > 0.3 || v('snapR') > 0.3;   // earR: อุ้งเท้าแตะหูฟังอยู่หน้าหัว
 
   let shirtArms = [];
   if (!back) {

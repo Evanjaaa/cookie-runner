@@ -264,7 +264,9 @@
     import { createRunAnim, stepRunAnim, drawCat2Run, JUMP2, RUN4, run4At, RUN_K } from './src/render/cat2-run.js';
     import { SKINS } from './src/skins.js';
     import { drawChibi, CHIBI_LOOKS, CHIBI_WALK4, chibiWalk4Motion, chibiLookFor } from './src/render/chibi.js';
-    import { ALL_OUTFITS } from './src/outfits.js';
+    import { ALL_OUTFITS as GAME_OUTFITS } from './src/outfits.js';
+    // ชุดที่เก็บไว้ (ไม่อยู่ในเกม): ขนมหวานแบบเดิม — ช่อง sweetOld ใน cat2.js (ผู้ใช้ 10 ธ.ค.)
+    const ALL_OUTFITS = [...GAME_OUTFITS, { ...GAME_OUTFITS.find((o) => o.id === 'sweet'), id: 'sweetOld', name: 'เหมียวขนมหวาน (แบบเดิม · เก็บไว้)' }];
 
     const $ = (id) => document.getElementById(id);
     const cv = $('cv'), ctx = cv.getContext('2d');

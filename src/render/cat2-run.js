@@ -348,13 +348,21 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
   if (!T && !A.parts?.length) return null;
   const dt = info.dt ?? 1, sp = info.speed ?? 0, sc = info.scale ?? 1, U = 0.104 * sc;
   const parts = (A.parts ||= []);
+  // พื้นที่น้องยืนล่าสุด (เม็ดชนิด ground ร่วงไปหยุดตรงนี้)
+  if (P.onGround || A.gy == null) A.gy = P.y;
   for (const p of parts) {
     p.age += dt;
+    if (p.landed) { p.x -= sp * dt; continue; }   // นอนบนพื้น: เลื่อนตามฉากอย่างเดียว
     p.vy = Math.min(1.4, p.vy + p.fall * dt);
     p.vx *= 0.96;
     p.x += (p.vx - sp + Math.sin(p.age * 0.14 + p.seed * 9) * p.sway) * dt;   // ค้างกับฉาก + ส่ายเบา ๆ
     p.y += p.vy * dt;
     p.rot += p.vr * dt;
+    if (p.ground && p.y >= p.gy) {
+      // ถึงพื้น: หยุดนิ่ง แล้วค่อย ๆ จาง (เหลืออายุสั้น ๆ)
+      p.y = p.gy; p.vx = 0; p.vy = 0; p.landed = true;
+      // อายุเดิมเดินต่อ: จางลงเรื่อย ๆ บนพื้น (ไม่ตัดอายุ = ไม่วูบหาย)
+    }
   }
   A.parts = parts.filter((p) => p.age < p.life);
   // จุดเกิดในพิกัดเกม (สัมพัทธ์กับตัว / y จริง): ตำแหน่งจริงจากตัววาด (A.emitPos ของเฟรมก่อน) หรือพิกัดไฟล์ (หมุนตามตีลังกา)
@@ -386,8 +394,9 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
       if (R[0] && Math.hypot(p[0] - R[0][0], p[1] - R[0][1]) > 60 * sc + sp * 2) R.length = 0;
       R.unshift(p);
     } else R.splice(-3);   // หยุดปล่อย = หางหดจากปลาย 3 จุดต่อเฟรม (~5 เฟรมหมด)
-    if (R.length > 14) R.length = 14;
-    ribbon = R.length > 1 ? { ...T.ribbon, pts: R.map((q) => [q[0], q[1]]) } : null;
+    const RL = T.ribbon.len || 14;   // ความยาวหาง (จุด) — ผ้าไหมแสงขนมหวานใหม่ยาวกว่า
+    if (R.length > RL) R.length = RL;
+    ribbon = R.length > 1 ? { ...T.ribbon, t: A.t, pts: R.map((q) => [q[0], q[1]]) } : null;
   }
   if (T && emit) {
     const lite = gfxLevel() === 'save';
@@ -409,9 +418,10 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
           x: x + (Math.random() - 0.5) * 1.6 * sc * spr, y: y + (Math.random() - 0.5) * 1.6 * sc * spr,
           vx: (Math.random() - 0.5) * 0.35 * spr, vy: e.vy + (Math.random() - 0.5) * 0.3 * spr,   // แทบไม่กระจาย = เป็นเส้นสายจากจุดเกิด
           fall: e.fall, sway: glit ? 0.08 : 0.2,
+          ground: !!e.ground, gy: (A.gy ?? P.y) - Math.random() * 1.2 * sc,   // ground = ร่วงถึงพื้นแล้วหยุด (ขนมหวานใหม่)
           age: 0, life: e.life ? e.life * (0.75 + Math.random() * 0.5) : 28 + Math.random() * 24, kind, seed: Math.random(),   // e.life = ชนิดที่อยู่นาน (ดอกพิกุลสไบ)
           size: (e.sz ?? 1) * (glit ? 0.5 + Math.random() * 0.45 : kind.startsWith('star') ? 0.7 + Math.random() * 0.5 : kind.startsWith('sprinkle') ? 0.75 + Math.random() * 0.35 : 0.6 + Math.random() * 0.35) * 1.5,   // ผู้ใช้: เล็กไปกลืนพื้นหลัง → ×1.5
-          rot: glit ? 0 : Math.random() * TAU, vr: (Math.random() - 0.5) * 0.12,
+          rot: glit || kind.startsWith('bub') ? 0 : Math.random() * TAU, vr: kind.startsWith('bub') ? 0 : (Math.random() - 0.5) * 0.12,   // ฟองหัวใจไม่หมุน (หัวใจตั้งตรง)
         });
       }
     });

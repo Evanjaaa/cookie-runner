@@ -522,6 +522,7 @@ function nearStatic(c, extBottom) {
 
 /** ผืนแยกขนาดเท่าจอ (ล้างแล้ว · transform เดียวกับจอ) สำหรับย้อมชั้นลานตามเวลา */
 let nearCv = null;
+let nearKey = '';   // สีย้อม/ขนาด/ตำแหน่งของผืนที่ย้อมไว้ล่าสุด (ดู drawRiverside)
 function nearLayer(ctx) {
   nearCv ||= document.createElement('canvas').getContext('2d');
   const cv = nearCv.canvas;
@@ -576,11 +577,19 @@ export function drawRiverside(ctx, t, opts = {}) {
     FAR_LAMPS.forEach((l, i) => lampGlow(ctx, l.x, FAR_Y + 1 - 142 * FS, 30 * FS, (0.42 + 0.12 * Math.sin(t * 0.13 + i * 3)) * (1 + 1.1 * night)));
     water(ctx, t, S);
     // ของฝั่งนี้ทั้งชั้นนิ่งสนิท — วาดครั้งเดียวต่อขนาดจอ (แคชตามสเกล) แล้วแปะ · ย้อมตามเวลาบนผืนแยก (แคชไม่ต้องสร้างใหม่ตอนเปลี่ยนเวลา)
-    if (tintOf(S)) {
-      const L = nearLayer(ctx);
-      cached(L, 'riverside:near:' + extBottom, 0, 100, W, H + extBottom - 100, (c) => nearStatic(c, extBottom));
-      tintOver(L, S, 0, 100, W, H + extBottom - 100);
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.canvas, 0, 0); ctx.restore();
+    const T = tintOf(S);
+    if (T) {
+      // ผืนที่ย้อมแล้วใช้ซ้ำได้จนกว่าสีย้อม/ขนาดจอ/ตำแหน่งจะเปลี่ยน (perf F9 · 10 ธ.ค. 2026) — สีย้อมขยับอย่างมากวินาทีละครั้ง
+      // แต่เดิมล้าง+แปะ+ย้อมใหม่ทุกครั้งที่ฉากใกล้อัปเดต (~30 ครั้ง/วิ) · ผืนเดิม = ผลเดียวกันทุกพิกเซล (ของชั้นนี้นิ่งสนิท)
+      const m = ctx.getTransform();
+      const key = [T.col, T.a, extBottom, ctx.canvas.width, ctx.canvas.height, m.a, m.b, m.c, m.d, m.e, m.f].join('|');
+      if (!nearCv || nearKey !== key) {
+        const L = nearLayer(ctx);
+        cached(L, 'riverside:near:' + extBottom, 0, 100, W, H + extBottom - 100, (c) => nearStatic(c, extBottom));
+        tintOver(L, S, 0, 100, W, H + extBottom - 100);
+        nearKey = key;
+      }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(nearCv.canvas, 0, 0); ctx.restore();
     } else cached(ctx, 'riverside:near:' + extBottom, 0, 100, W, H + extBottom - 100, (c) => nearStatic(c, extBottom));
     lampHeads().forEach((h, i) => lampGlow(ctx, h.x, h.y, 34 * h.s * (1 + 0.5 * night), (0.42 + 0.12 * Math.sin(t * 0.13 + i * 2)) * (1 + 1.1 * night)));
   }

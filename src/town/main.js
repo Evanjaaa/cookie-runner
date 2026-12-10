@@ -1489,13 +1489,21 @@ function trailMark(A) {
   for (const p of A.parts || []) p._rx = p.x;
   for (const q of A.ribbon || []) q._rx = q[0];
 }
+const TRAIL_JUMP = 70;   // ระยะ (หน่วยโลก) ต่อเฟรมที่หัวคทาขยับได้จริง — เกินนี้ = ถูกย้ายที่ (เดินเร็วสุด/ร่วงเร็วสุดยังต่ำกว่ามาก)
 function trailWorld(A, r, D, px = cat.x) {   // px = ตำแหน่งตัว (แมวตัวอื่นในห้องออนไลน์ส่งของตัวเอง)
   for (const p of A.parts || []) {
     if (p.wx == null) p.wx = px + D * p.x;
     else p.wx += D * (p.x - p._rx);
     p.x = (p.wx - px) * D;
   }
-  for (const q of A.ribbon || []) {
+  // หางแสงหัวคทา: น้องถูกย้ายที่ทันที (ออกประตูร้าน · นั่งที่นั่ง · วาร์ป · ลงเรือ) = หัวคทาใหม่อยู่ห่างจุดเดิมในโลกมาก
+  //   → ตัดหางเก่าทิ้ง เริ่มหางใหม่ (ไม่งั้นลากเส้นตรงยาวข้ามจอแบบเลเซอร์ — ผู้ใช้ 10 ธ.ค.) · เทียบในพิกัดโลก (ตัวเทียบใน stepTrail เทียบแบบสัมพัทธ์กับตัว จึงจับไม่ได้)
+  const R = A.ribbon;
+  if (R?.length > 1 && R[0].wx == null && R[1].wx != null) {
+    const nx = px + D * R[0][0];
+    if (Math.abs(nx - R[1].wx) > TRAIL_JUMP || Math.abs(R[0][1] - R[1][1]) > TRAIL_JUMP) R.length = 1;
+  }
+  for (const q of R || []) {
     if (q.wx == null) q.wx = px + D * q[0];
     q[0] = (q.wx - px) * D;
   }

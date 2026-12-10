@@ -35,7 +35,7 @@ export const odShopCast = (id) => OD_SHOP_CAST_BY[id] || OD_SHOP_CAST;
  * อัด/อัดใหม่: node tools/render-intro.mjs <ชุด> [ขนาด|all] [พรีเซนเตอร์]
  */
 export const OD_VIDEOS = {
-  sweet: { casts: ['orange', 'pearl'], sizes: [[1440, 1080], [1920, 1080], [2340, 1080]] },
+  // sweet: วิดีโอเดิมเป็นชุดขนมหวานแบบเก่า — ถอดออก (10 ธ.ค. ชุดใหม่เป็นตัวหลัก) · อัดใหม่เมื่อชุดใหม่มีท่าเปิดตัว
   princess: { casts: ['orange', 'pearl'], sizes: [[1440, 1080], [1920, 1080], [2340, 1080]] },
 };
 export const odVideoSrc = (id, [w, h], cast = 'orange') => `video/intro-${id}${OD_CASTS[cast].tag}-${w}x${h}.mp4`;

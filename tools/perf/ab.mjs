@@ -15,6 +15,7 @@ const RES = (r) => `import('/src/graphics.js').then((g) => { g.setSceneCfg('home
 const LFX = (v) => `import('/src/town/light-fx.js').then((m) => { m.setLightFxLevel(${v}); return true; })`;
 const SETS = {
   res: [['ความละเอียดสูง 2.0', RES('high')], ['ความละเอียดกลาง 1.4', RES('mid')]],
+  runcache: [['ท่าวิ่งวาดสด', "import('/src/render/cat2.js').then((m) => { m.MOJI_RUN_CACHE.on = false; return true; })"], ['ท่าวิ่งภาพแคช', "import('/src/render/cat2.js').then((m) => { m.MOJI_RUN_CACHE.on = true; return true; })"]],
   light: [['แสง 2 (ค่าเริ่มต้น)', LFX(2)], ['แสง 1', LFX(1)], ['แสง 0 (ปิด)', LFX(0)]],
   home: [
     ['ปกติ', RESET],

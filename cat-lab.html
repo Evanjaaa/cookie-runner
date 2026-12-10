@@ -367,6 +367,7 @@
         <button type="button" class="tab" data-tab="chibi" role="tab"><i>🍼</i>จิบิ</button>
         <button type="button" class="tab" data-tab="keepers" role="tab"><i>🛍️</i>แม่ค้า</button>
         <button type="button" class="tab star" data-tab="intro" role="tab"><i>✨</i>เปิดตัว S</button>
+        <button type="button" class="tab star" data-tab="v2" role="tab"><i>🍰</i>เวอร์ชั่นใหม่</button>
         <button type="button" class="tab" data-tab="settings" role="tab"><i>⚙️</i>ตั้งค่า</button>
         <button type="button" class="tab" data-tab="vals" role="tab"><i>📊</i>ค่า</button>
       </nav>
@@ -491,6 +492,30 @@
           </ol>
         </section>
 
+        <section class="pane" data-pane="v2">
+          <p class="note" style="margin-top:0">🍰 <b>สกิน S ขนมหวาน — เวอร์ชั่นใหม่</b> (ผู้ใช้ 9 ธ.ค.) · ชุดจากไฟล์ผู้ใช้ทั้งชุด + คทาใหม่ + เอฟเฟกต์ใหม่ · <b>ใช้ในเกมแล้ว (10 ธ.ค.)</b> แบบเดิมเก็บไว้เป็น sweetOld</p>
+          <div class="kp-card">
+            <h4><i style="background:#FF9FC4"></i>สถานะ</h4>
+            <p class="note" id="v2Note" style="margin:0"></p>
+          </div>
+          <div class="opts">
+            <div class="opt"><span>แสดง</span><div class="seg" id="v2Mode"></div></div>
+            <div class="opt"><span>ไฟล์ต้นฉบับ</span><div class="seg" id="v2Ghost" title="ซ้อนภาพไฟล์ชุดของผู้ใช้จาง ๆ ทับตัวใหม่ (ดูว่าชิ้นตรงตำแหน่งไหม · เฉพาะในเครื่อง)"></div></div>
+          </div>
+          <div class="sec">เอฟเฟกต์ใหม่ <span class="line"></span></div>
+          <ol class="steps">
+            <li>ริบบิ้นแสงสองสายวนรอบตัว (ชมพู→ม่วง→ฟ้า บิดตัวเหมือนผ้า หัวสายเป็นหัวใจ) — ด้านหลังอ้อมหลังตัว ด้านหน้าผ่านระดับเท้า</li>
+            <li>แสงฟุ้งพาสเทลหลังตัว: ชมพูรอบอก ฟ้ารอบกระโปรง (สีเดียวกับชุด)</li>
+            <li>ฟองสบู่หัวใจลอยขึ้นหลังตัว แล้วแตกเป็นประกาย</li>
+            <li>เม็ดน้ำตาลสีรุ้งลอยวนรอบตัว (หน้าใหญ่ หลังเล็ก)</li>
+            <li>ดาวขาววิ้งร่วงจากชายกระโปรงกากเพชรถึงพื้นแล้วจาง · ตอนวิ่งเป็นทางประกายค้างกับฉาก</li>
+            <li>ประกายวิ้งในหัวใจอัญมณีทุกเม็ด + กากเพชรระยิบที่ระบายชมพู/เข็มขัด/ซับในม่วง</li>
+            <li>ชุด: ริบบิ้นโบว์หูสองเส้นพลิ้วคนละจังหวะ · จี้สร้อยมุก+หัวใจทองห้อยแกว่ง (ไม่ติดเข็มขัด) · กระโปรงแกว่งเบา ๆ</li>
+            <li>คทา: หัวใจคริสตัลเต้นเรือง (ตุบ-ตุบ) · ผงน้ำตาล/หัวใจจิ๋วร่วงจากหัวคทา · ฟองหัวใจลอยออกจากหัวใจคริสตัล</li>
+          </ol>
+          <p class="note">ท่า/มุมเลือกจากแท็บ 🐱 ท่า ได้ · ชุดใหม่วาดจากภาพมุมหน้า — มุมข้าง/หลังยังเป็นภาพมุมหน้าที่ย่อตามตัว</p>
+        </section>
+
         <section class="pane" data-pane="settings">
           <div class="opts">
             <div class="opt"><span>พื้นหลัง</span><div class="seg" id="bg"></div></div>
@@ -524,7 +549,7 @@
   <script type="module">
     import { drawChibi, CHIBI_VIEWS, chibiLookFor, CHIBI_WALK_SPEED, CHIBI_WALK4_SPEED, chibiWalk4At } from './src/render/chibi.js';
     import { drawChibiAct, CHIBI_ACTS } from './src/render/chibi-acts.js';
-    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT } from './src/render/cat2.js';
+    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT } from './src/render/cat2.js';
     MOJI_FLOAT.on = true;   // ท่าลอยฟ้าใหม่ของโมจิ (ไฟล์ cat-orange-float · ผู้ใช้ 29 พ.ย.) — เปิดในเกมจริงแล้ว 30 พ.ย. (บรรทัดนี้เหลือไว้กันลืม)
     import { drawCatMoji, loadCatMoji, catMojiError } from './src/render/cat-moji.js';
     import { ALL_OUTFITS as OUTFITS, RARITY } from './src/outfits.js';
@@ -732,6 +757,78 @@
       ctx.font = '600 13px Mitr, sans-serif'; ctx.fillStyle = 'rgba(42,15,34,.75)';
       ctx.fillText('รอออกแบบ', 0, -46);
       ctx.fillText(k.em + ' ' + k.shop, 0, -26);
+    }
+
+    // ── แท็บ 🍰 เวอร์ชั่นใหม่: สกิน S ขนมหวานดีไซน์ใหม่ (ผู้ใช้ 9 ธ.ค.) ──
+    // ชุดใหม่ = ช่อง sweet ใน cat2.js (ภาพตัดจากไฟล์ผู้ใช้ด้วย tools/bake-sweet2.mjs) · ซ้าย = แบบเดิม (sweetOld) ไว้เทียบ
+    const S2_OF = outfitById('sweet');   // ชุดใหม่ = ช่อง sweet (ตัวหลักตั้งแต่ 10 ธ.ค.)
+    const S2_OLD = { ...outfitById('sweet'), id: 'sweetOld', name: 'เหมียวขนมหวาน (แบบเดิม)' };   // แบบเดิมเก็บไว้ (sweetOld)
+    const V2 = { mode: 'pair', ghost: false };
+    try { Object.assign(V2, JSON.parse(localStorage.getItem('catlab.v2') || '{}')); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ }
+    const saveV2 = () => { try { localStorage.setItem('catlab.v2', JSON.stringify(V2)); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ } };
+    // ภาพไฟล์ต้นฉบับ (public/*.svg ไม่ขึ้นเว็บ — มีเฉพาะในเครื่อง) · viewBox −140 −60 584 700 · พิกัดตัว = ไฟล์ + (88, 40.449)
+    let v2GhostImg = null;
+    function loadGhost() {
+      if (v2GhostImg) return;
+      v2GhostImg = new Image();
+      v2GhostImg.onerror = () => { v2GhostImg.bad = true; };
+      v2GhostImg.src = './sweet-magic-tpose-outfit-anim-layers-final.svg';
+    }
+    for (const [box, key, opts] of [['v2Mode', 'mode', [['pair', 'เทียบเดิม'], ['solo', 'ตัวใหม่']]], ['v2Ghost', 'ghost', [[false, 'ปิด'], [true, 'ซ้อนจาง']]]]) {
+      for (const [val, label] of opts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.onclick = () => { V2[key] = val; saveV2(); paintV2(); };
+        b.dataset.v = String(val);
+        $(box).append(b);
+      }
+    }
+    function paintV2() {
+      for (const [box, key] of [['v2Mode', 'mode'], ['v2Ghost', 'ghost']]) for (const b of $(box).children) b.classList.toggle('on', b.dataset.v === String(V2[key]));
+    }
+    paintV2();
+    function renderSweetV2(w, u) {
+      const plain = !st.move.intro && st.move.id !== 'act';
+      const shape = plain ? shapeAt() : null;
+      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
+      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const lift = (shape?.lift || 0) * SCALE;
+      const hopK = 1 - Math.min(0.42, lift / 40);
+      const halfW = (w / 2) / (u / st.zoom);
+      const gap = Math.min(150, halfW * 0.86);
+      const arg = sh ? { k: 1, shape: sh, pose: st.move.id } : null;
+      const t = 600 + st.f;
+      const slots = V2.mode === 'solo'
+        ? [{ x: 0, label: 'เวอร์ชั่นใหม่', of: S2_OF, isNew: true }]
+        : [{ x: -gap / 2, label: 'แบบเดิม (เก็บไว้)', of: S2_OLD }, { x: gap / 2, label: 'เวอร์ชั่นใหม่', of: S2_OF, isNew: true }];
+      for (const sl of slots) {
+        ctx.save();
+        ctx.translate(sl.x, 0);
+        ctx.globalAlpha = 0.28 * hopK; ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.ellipse((shape?.dx || 0) * SCALE, 5, 44 * hopK, 8.5 * hopK, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        drawCat2(ctx, 0, -lift, SCALE, { ...st.skin, outfit: sl.of, moji: true, mojiFace: st.mface }, t, arg);
+        if (sl.isNew && V2.ghost) {
+          loadGhost();
+          if (v2GhostImg.complete && !v2GhostImg.bad && v2GhostImg.naturalWidth) {
+            // พิกัดไฟล์ตัว (300, 648) = ตำแหน่งเท้าที่ส่งให้ drawCat2 · หน่วยตัว = SCALE × UNIT
+            const k = SCALE * CAT2_UNIT;
+            ctx.globalAlpha = 0.45;
+            ctx.drawImage(v2GhostImg, (-140 + 88 - 300) * k, (-60 + 40.449 - 648) * k - lift, 584 * k, 700 * k);
+            ctx.globalAlpha = 1;
+          }
+        }
+        ctx.restore();
+      }
+      if (!isClean()) {
+        ctx.fillStyle = 'rgba(42,15,34,.6)';
+        ctx.font = '600 9px Mitr, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        for (const sl of slots) ctx.fillText(sl.label, sl.x, 18);
+      }
+      $('v2Note').textContent = V2.ghost && v2GhostImg?.bad ? 'ไม่มีไฟล์ต้นฉบับในเครื่องนี้ (ซ้อนจางใช้ได้เฉพาะเครื่องที่มีไฟล์)' : 'ชุดใหม่ + คทาใหม่ (ด้ามบาง 68%) + เอฟเฟกต์ใหม่ · ภาพชุดตัดจากไฟล์ผู้ใช้ (tools/bake-sweet2.mjs)';
+      showVals(shape);
     }
 
     // ── ปุ่มเลือกท่า ──
@@ -1469,6 +1566,7 @@
       if (st.tab === 'kitten') return renderKittens(w, u);
       if (st.tab === 'chibi') return renderChibi(w, u);
       if (st.tab === 'keepers') return renderKeeperSlot();
+      if (st.tab === 'v2') return renderSweetV2(w, u);
       const shape = shapeAt();
       const lift = (shape?.lift || 0) * SCALE;
       // เงาหดตอนลอย (เหมือนหน้าแรก)

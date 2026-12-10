@@ -123,7 +123,9 @@ const res = {};
 for (const [label, old] of [['A1', true], ['B1', false], ['A2', true], ['B2', false]]) res[label] = await side(label, old);
 await srv.close();
 
-const diff = (a, b, out) => JSON.parse(execFileSync('python', [path.join(ROOT, 'tools/perf/imgdiff.py'), a, b, out]).toString());
+// เทียบภาพด้วย Node ล้วน (imgdiff.mjs · เครื่องหลักใหม่ไม่มี Python) — ผลแบบเดียวกับ imgdiff.py
+const { imgDiff } = await import('./imgdiff.mjs');
+const diff = (a, b, out) => imgDiff(a, b, out);
 const rows = [];
 let ok = true;
 for (let i = 0; i < O.frames.length; i++) {
