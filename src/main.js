@@ -3,6 +3,9 @@ import './style.css';
 import { RANKS, TRAITS, CARE_GROUPS, traitEffect, traitImg, traitByName } from './rank.js';
 import { traitOf, traitsOf, RANK_BADGE, openTraitPop as openTraitPopAt, closeTraitPop, buildBlessCards, openRankTable as openRankTableAt, closeRankTable } from './bless-page.js';
 import './event-banner.css';
+import './profile-letter.css';
+import { setupLetter } from './profile-letter.js';   // หน้าโปรไฟล์แบบจดหมาย (หน้าตา) — ข้อมูล/ปุ่มอยู่ในไฟล์นี้
+import { emoteList, emoteShapeAt, emoteLift } from './town/emotes.js';   // ท่าทางชุดเดียวกับในเมือง → ท่าโชว์ในโปรไฟล์
 import { VIEW, SCORING, BODY } from './config.js';
 import { Game, STATE, LOVE_BTN, CAT_TAP, HOME_BOX, HOME_BOX_SPOTS } from './game.js';
 import { setupInput } from './input.js';
@@ -11,7 +14,7 @@ import { startMusic, stopMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, 
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
 import {
   allCats, breedOf, BREEDS, levelOf, nameOf, sizeOf, catById, daysToGrow, heartsOf, moodOfStars,
-  homePublic, bossBlocked, reloadCats, ROOM_SLOTS, settleCatsFor,
+  homePublic, bossBlocked, reloadCats, ROOM_SLOTS, settleCatsFor, grownCats, roomCats,
 } from './cats.js';
 import {
   CUSTOM_ID, REGIONS, SWATCHES, BLANK, palette, paint, setPalette,
@@ -65,7 +68,7 @@ import {
 import {
   cloudReady, userId, currentAccount, pushName, fetchLeaderboard,
   sendLoginCode, verifyLoginCode, sendLinkCode, verifyLinkCode, signOut,
-  fetchMyFriendCode, fetchProfileByCode, claimName, nameAvailable,
+  fetchMyFriendCode, claimName, nameAvailable,
   friendStatus, sendFriendRequest, respondFriendRequest, cancelFriendRequest, removeFriend,
   fetchFriends, fetchFriendRequests, countFriendRequests, searchPlayers, fetchGachaPromos, fetchEventArts, fetchEventBanners, fetchEventPages,
 } from './net/cloud.js';
@@ -74,7 +77,7 @@ import { paintOutfitArt, syncOutfitCards } from './outfit-cards.js';
 import { SKIN_SHOW, SKIN_SHOW_DEFAULT, SKIN_KEY_LABEL, skinKeyIcon } from './skin-show.js';
 import { syncNews, newsUnread, markNewsSeen, renderNews } from './news.js';
 import { setupReport } from './report.js';
-import { drawCatPose, drawCatFace, drawObstacles } from './render/entities.js';
+import { drawCatPose, drawCatFace, drawObstacles, drawFish } from './render/entities.js';
 import { CAT2, CAT2_BREEDS, drawCat2, useCat2, drawCatAuto, drawCatFaceAuto, cat2Intro, cat2Act, cat2Backdrop, MOJI_STYLE, mojiSkin } from './render/cat2.js';
 // หน้าประจำตัวน้อง (ผู้ใช้ 24 พ.ย. — ฝั่งน้องแมว): โหลดหน้าที่ผู้เล่นแต่งไว้ตั้งแต่เปิดเกม + ตัวแต่งหน้าในหน้ารายละเอียดน้อง
 import { canEditFace, openFaceEditor, closeFaceEditor, faceEditorOpen, faceZoom as cfZoom } from './cat-face.js';
@@ -112,7 +115,7 @@ import {
   loadInbox, mailById, badgeCount, markRead, claimMail, claimAll, clearReadMail, syncMail,
 } from './mail.js';
 import { recordRun, recordPulls, recordUpgrade, loadStats } from './stats.js';
-import { loadStatus, saveStatus, statusWords, cleanStatus, STATUS_WORDS } from './profile.js';
+import { loadStatus, saveStatus, cleanStatus, statusChars, limitStatusTyping, STATUS_MAX, STATUS_LINES } from './profile.js';
 import {
   startPresence, publishProfile, onlineInfo, normalizeCode, reasonText, FRIEND_CODE_LEN,
 } from './friends.js';
@@ -125,7 +128,7 @@ import { QUEST_EVENTS, applyEventPages, questList, questState, claimQuest, claim
 import { canPet, markPetted, rollPetGift, petLeftMs, petLeftText } from './pet.js';
 import { setupTalentUI, RANKS as T_RANKS } from './talent-ui.js';
 import { talentById, TALENTS, isUnlocked as talentUnlocked } from './talents.js';
-import { SKILLS, isSkillUnlocked } from './skills.js';
+import { SKILLS, isSkillUnlocked, getEquippedSkill } from './skills.js';
 import { registerFresh, isFresh, hasFresh, markSeen, onFresh, setDot } from './fresh.js';
 import { setupSkillUI } from './skill-ui.js';
 import { HOME_MOVES } from './home-moves.js';
@@ -451,12 +454,10 @@ function markScrollable(el) {
 
 // ── ขอบบนของช่องเลื่อนจางเมื่อเลื่อนลงไปแล้ว ── (คลาส .scrolled — ดู "ขอบช่องเลื่อนนุ่ม ๆ" ใน style.css)
 // ตอนอยู่บนสุดไม่จาง แถวแรกต้องคมเต็มตัว · ตัวฟังเดียวทั้งเกม (scroll ไม่ bubble จึงฟังแบบ capture)
-// หน้าโปรไฟล์ (จอเตี้ย) เลื่อนทั้งก้อน .pf-body — ใช้ขอบจางชุดเดียวกัน + .at-end บอกว่าเลื่อนถึงล่างสุดแล้ว (ขอบล่างไม่ต้องจาง)
 document.addEventListener('scroll', (e) => {
   const el = e.target;
   if (!(el instanceof Element)) return;
-  if (el.classList.contains('scrolls') || el.classList.contains('pf-body')) el.classList.toggle('scrolled', el.scrollTop > 2);
-  if (el.classList.contains('pf-body')) el.classList.toggle('at-end', el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+  if (el.classList.contains('scrolls')) el.classList.toggle('scrolled', el.scrollTop > 2);
 }, { capture: true, passive: true });
 
 /**
@@ -816,7 +817,7 @@ function openFramePicker(tab = openFramePicker.tab || 'frame') {
 }
 function closeFramePicker() { document.getElementById('pfFrames').classList.add('hidden'); }
 document.getElementById('pfIdFace').addEventListener('click', () => {
-  if (!pfView?.mine) return;
+  if (!pfView?.mine || !pfPop.classList.contains('editing')) return;   // เปลี่ยนกรอบได้เฉพาะตอนกดแก้ไข
   unlockAudio(); sfx.fish();
   openFramePicker('frame');
 });
@@ -980,6 +981,7 @@ function refreshGold() {
   // บ้านน้องแมวมีกระเป๋าทองของตัวเอง (ซื้ออาหาร/ของเล่น)
   document.getElementById('goldRoom').textContent = gold;
   document.getElementById('goldShop').textContent = gold;   // ร้านเหมียว
+  document.getElementById('gemShop').textContent = gems;
   // ตู้เปิดค้างอยู่ = ปุ่มสุ่มต้องตามเงินล่าสุดด้วย (ดู paintPullAfford)
   // เช็คแผงก่อน: ตอนเกมเพิ่งโหลด ตัวแปรของตู้ยังไม่ถูกประกาศ แต่ตอนนั้นตู้ก็ยังไม่เคยเปิด
   if (!gachaPanel.classList.contains('hidden')) paintPullAfford();
@@ -2462,7 +2464,7 @@ async function buildRank() {
     row.querySelector('.who').textContent = r.name || 'แมวนิรนาม';
     row.querySelector('.pts').textContent = Number(r.score).toLocaleString('en-US');
     // หน้าน้องของคนนั้นจริง ๆ (สกิน + ชุดจากโปรไฟล์สาธารณะ) — ไม่มีข้อมูลก็เป็นน้องส้มตั้งต้น
-    const skin = r.public_profile ? remoteProfile(r).skin : othersSkin(SKINS[0], r.id);
+    const skin = r.public_profile ? remoteSkin(r) : othersSkin(SKINS[0], r.id);
     paintMini(row.querySelector('.rank-face'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, skin));
     if (tappable) {
       row.addEventListener('click', () => { unlockAudio(); openRankProfile(r); });
@@ -5328,57 +5330,103 @@ function doClaimQuest(id, btn = null) {
 
 const profilePanel = document.getElementById('profilePanel');
 const pfPop = document.getElementById('pfPop');
-// ── พื้นหลังโชว์รูมน้องแมวของหน้าโปรไฟล์ ── (ของเรา + ส่องคนอื่น) ตัวเฝ้าคลาสของแผงปลุกลูป ลูปหยุดเองเมื่อแผงปิด
-const profileBg = makeSoftBg(document.getElementById('profileBg'),
-  () => !profilePanel.classList.contains('hidden'), 'rose', 8);
-new MutationObserver(() => profileBg.kick()).observe(profilePanel, { attributes: true, attributeFilter: ['class'] });
+// หน้าจดหมาย (src/profile-letter.js): ย่อขยายเวที · อนิเมชันเปิดซอง · เปลี่ยนแท็บ · วาดข้อมูลลงหน้า
+const letter = setupLetter({
+  pop: pfPop,
+  onTap: () => { unlockAudio(); sfx.fish(); },
+  // เลือกพรตัวโชว์ (หน้าพรติดตัว → แก้ไข → แตะพร) — คนอื่นที่ส่องเห็นตัวเดียวกัน
+  onPickMain: (id) => { savePref(PF_BLESS_KEY, id); showOwnProfile(); },
+  // แผงเลือกน้องโชว์: แตะน้อง/ชุด/ท่า = บันทึกแล้ววาดใหม่ทันที · ใช้ตามในเกม = ล้างทั้งหมด · เสร็จแล้ว = ส่งขึ้นคลาวด์ครั้งเดียว
+  onShowcase: ({ k, id }) => {
+    if (k === 'done') { if (pfView?.mine) publishProfile(profileSnapshot(pfView)); return; }
+    savePref(PF_SHOW_KEY, k === 'reset' ? {} : { ...pfShowPref(), [k]: id });
+    renderProfile(ownProfile());
+    letter.renderShowcase(showcaseData());
+  },
+});
+
+const PF_BLESS_KEY = 'pfBlessMain';   // พรตัวโชว์ = id น้องเจ้าของพร · ว่าง/น้องไม่อยู่แล้ว = แรงค์สูงสุด
+const PF_LIST_MAX = 60;               // ภาพรวมที่ส่งขึ้นคลาวด์เก็บรายการละไม่เกินเท่านี้
 
 /**
- * แยก "ตัวเลข" กับ "หน่วย" ออกจากกัน
- * การ์ดวางตัวเลขใหญ่คู่กับหน่วยตัวเล็ก (54 ตา / 24 นาที / 4.9 กม.)
- * เวลาเกินชั่วโมงเหลือแค่หน่วยชั่วโมง ("3.2 ชม.") ช่องแคบ ๆ ใส่สองหน่วยไม่พอ
+ * น้องโชว์โปรไฟล์ (ผู้ใช้ 12 ธ.ค.): เลือกน้อง / ชุด / ท่า แยกจากตัวที่ใช้เล่น — เปลี่ยนแค่ในโปรไฟล์ (คนอื่นที่ส่องเห็นด้วย)
+ * pref pfShowcase = { skin, outfit, pose } · ช่องไหนว่าง (ยังไม่เคยเลือก / กดใช้ตามในเกม) = ตามที่ใช้อยู่ในเกมจริง
+ * outfit 'none' = ไม่ใส่ชุด · pose '' = ยืนเล่นตัวเอง · ท่าแอ็คใช้ได้เฉพาะตอนใส่ชุดระดับ S ที่มีท่าแอ็ค
  */
-function splitUnit(text) {
-  const i = String(text).indexOf(' ');
-  return i < 0 ? [String(text), ''] : [text.slice(0, i), text.slice(i + 1)];
+const PF_SHOW_KEY = 'pfShowcase';
+function pfShowPref() {
+  const v = loadPref(PF_SHOW_KEY, null);
+  return v && typeof v === 'object' ? v : {};
 }
-function timeParts(sec) {
-  const m = Math.floor(sec / 60);
-  if (m < 60) return [String(m), 'นาที'];
-  const h = (m / 60).toFixed(1);
-  return [h.endsWith('.0') ? h.slice(0, -2) : h, 'ชม.'];
+/** ท่าที่ใช้ได้กับชุดนี้ (ท่าในเมือง + ท่าแอ็คของชุด S) · ไม่อยู่ในรายการ = ยืนเฉย */
+const poseOk = (id, outfit) => (id && emoteList(outfit).some((e) => e.id === id) ? id : '');
+/** แมวโตของเรา (น้องส้ม + น้องที่โตแล้ว) เรียงตามวันที่พบ — ชุดเดียวกับสมุดสะสมและแผงเลือกน้องโชว์ */
+function myAdults() {
+  const orange = skinById('orange');
+  return [{ id: 'orange', name: orange.name, skin: orange }]
+    .concat(grownCats().sort((a, b) => (a.foundAt || 0) - (b.foundAt || 0)).map((c) => ({ id: catSkinId(c), name: nameOf(c), skin: catSkin(c) })));
 }
-
-/** เมตรดิบ → กิโลเมตรเมื่อเกินพัน ตัวเลขหกหลักอ่านไม่ทันในช่องแคบ ๆ */
-function distText(m) {
-  if (m < 1000) return Math.round(m).toLocaleString('en-US') + ' ม.';
-  const km = (m / 1000).toFixed(1);
-  return (km.endsWith('.0') ? km.slice(0, -2) : km) + ' กม.';
+/** น้องโชว์ตอนนี้ { skin (ใส่ชุดแล้ว), pose } — ไม่ได้เลือกอะไรเลย = ก้อนสกินเดียวกับในเกม (ตัววาดแคชตามก้อน) */
+function myShowcase(game = getSkin(), adults = myAdults()) {
+  const pref = pfShowPref();
+  const pick = pref.skin && pref.skin !== game.id ? adults.find((a) => a.id === pref.skin) : null;
+  const outfit = pref.outfit === 'none' ? outfitById('none')
+    : pref.outfit && isOwned(pref.outfit) ? outfitById(pref.outfit) : game.outfit;
+  const skin = pick || outfit !== game.outfit ? { ...(pick ? pick.skin : game), outfit } : game;
+  return { skin, pose: poseOk(typeof pref.pose === 'string' ? pref.pose : '', outfit) };
 }
-
-/** สถิติที่ดีที่สุดของทุกด่านรวมกัน คืนทั้งคะแนนและด่านที่ทำไว้ */
-function bestRun() {
-  let top = 0;
-  let stage = null;
-  for (const st of STAGES) {
-    const b = loadBest(st.id);
-    if (b > top) { top = b; stage = st; }
-  }
-  return { top, stage };
+/** ข้อมูลแผงเลือกน้องโชว์ (profile-letter.js renderShowcase) */
+function showcaseData() {
+  const adults = myAdults();
+  const { skin, pose } = myShowcase(getSkin(), adults);
+  const pref = pfShowPref();
+  const rar = Object.keys(RARITY);
+  return {
+    cats: adults,
+    outfits: [{ id: 'none', name: 'ไม่ใส่ชุด', o: outfitById('none') }].concat(OUTFITS.filter((o) => o.rarity && isOwned(o.id))
+      .sort((a, b) => rar.indexOf(a.rarity) - rar.indexOf(b.rarity)).map((o) => ({ id: o.id, name: o.name, o }))),
+    poses: [{ id: '', name: 'ยืนเฉย', icon: '🐱' }, ...emoteList(skin.outfit)],
+    sel: { skin: skin.id, outfit: skin.outfit?.id || 'none', pose },
+    skin,
+    follow: !pref.skin && !pref.outfit && !pref.pose,
+  };
 }
 
 /**
- * ด่านที่ผู้เล่นเลือกอวดสถิติ (ดินสอข้างสถิติสูงสุด)
- * 'auto' = ด่านที่คะแนนสูงสุด — ค่าเริ่มต้น และเป็นค่าที่ถูกเสมอแม้ยังไม่เคยเลือก
+ * Weekly Boss ของสัปดาห์นี้ + บอสสัปดาห์ก่อน ๆ (weekly-boss.js)
+ * โหมดบอสยังไม่เปิด (WEEKLY.ready = false) = ยังไม่ผ่านสักด่าน ไม่มีอันดับ — ต่อกับผลจริงตอนทำโหมดบอส
  */
-const PF_BEST_KEY = 'pfBestStage';
+function weeklyOf({ done = weeklyProgress(), score = 0, top = 0, cleared = weekCleared } = {}) {
+  const cur = currentWeek();
+  return {
+    week: cur.week, boss: cur.boss, range: cur.range, ready: WEEKLY.ready, done, score, top,
+    past: weeksSoFar().filter((w) => w.week !== cur.week).slice(0, 5).map((w) => ({ week: w.week, cleared: cleared(w), top: 0 })),
+  };
+}
 
-function chosenBest() {
-  const pick = loadPref(PF_BEST_KEY, 'auto');
-  const st = pick !== 'auto' && STAGES.find((s) => s.id === pick);
-  if (st) return { stage: st, score: loadBest(st.id) };
-  const b = bestRun();
-  return { stage: b.stage, score: b.top };
+/** พรติดตัว → เรียงแรงค์สูงก่อน · พรตัวโชว์ = ตัวที่เลือกไว้ (ยังอยู่) หรือแรงค์สูงสุด */
+function blessOf(list, pick) {
+  const rank = (r) => RANKS.indexOf(r);
+  list = list.filter((x) => rank(x.rank) >= 0).sort((a, b) => rank(b.rank) - rank(a.rank));
+  const i = list.findIndex((x) => x.id === pick);
+  return { list, main: i >= 0 ? i : list.length ? 0 : -1 };
+}
+
+/** สมุดสะสมของเรา: แมวโต (น้องส้ม + น้องที่โตแล้ว) · ลูกแมวในบ้าน · ชุดที่มี · สกิลพุงอิ่มที่ปลดแล้ว */
+function myBook(skin, all = myAdults()) {
+  const found = (a, b) => (a.foundAt || 0) - (b.foundAt || 0);
+  const adults = all.map((a) => ({ ...a, on: a.id === skin.id }));
+  const rar = Object.keys(RARITY);
+  const outfits = OUTFITS.filter((o) => o.rarity && isOwned(o.id))
+    .sort((a, b) => rar.indexOf(a.rarity) - rar.indexOf(b.rarity))
+    .map((o) => ({ o, on: o.id === skin.outfit?.id }));
+  const eq = getEquippedSkill();
+  return {
+    adults,
+    kits: roomCats().filter((c) => !c.visitor).sort(found).map((c) => ({ breed: c.breed, name: nameOf(c) })),
+    outfits,
+    skills: SKILLS.filter(isSkillUnlocked).map((sk) => ({ sk, on: sk.id === eq?.id })),
+  };
 }
 
 /** ชื่อสีขนกับชื่อชุดที่ใส่อยู่ */
@@ -5392,8 +5440,8 @@ function skinText(s) {
 function ownProfile() {
   const st = levelFromXp(loadXp());
   const s = loadStats();
-  const skin = getSkin();
-  const best = chosenBest();
+  const adults = myAdults();
+  const { skin, pose } = myShowcase(getSkin(), adults);   // น้องโชว์โปรไฟล์ (ไม่เคยเลือก = ตัวที่ใช้ในเกม)
   const net = navigator.onLine !== false;
   return {
     mine: true,
@@ -5401,40 +5449,49 @@ function ownProfile() {
     level: st.level,
     status: loadStatus(),
     skin,
+    pose,
     skinLabel: skinText(skin),
+    catName: skin.name || 'น้องของเรา',
     online: !net ? { on: false, text: 'ออฟไลน์' }
       : cloudReady ? { on: true, text: 'ใช้งานอยู่' }
         : { on: false, local: true, text: 'เล่นในเครื่อง' },
     stats: { score: s.score, runs: s.runs, seconds: s.seconds, meters: s.meters },
-    best: { stageId: best.stage ? best.stage.id : null, stageName: best.stage ? best.stage.name : '', score: best.score },
     frame: myFrame(),
     bg: myBg(),
-    counts: {
-      // นับแบบเดียวกับป้ายในคลังน้อง: น้องส้ม + น้องระบายสี + สายพันธุ์ที่เคยพบ
-      cats: [2 + new Set(allCats().map((c) => c.breed)).size, 2 + BREEDS.length],
-      outfits: [ownedCount(), OUTFITS.length],
-      treasures: [treasureCount(), TREASURES.length],
-    },
+    wb: weeklyOf(),
+    bless: blessOf(traitsOf(myTraitCode()).map(({ c, t }) => ({ id: c.id, name: t.name, rank: t.rank, of: nameOf(c), fx: t.effect })),
+      loadPref(PF_BLESS_KEY, '')),
+    book: myBook(skin, adults),
   };
 }
 
 /**
  * ภาพรวมที่ส่งขึ้นคลาวด์ให้คนอื่นส่อง — เฉพาะของที่หน้าโปรไฟล์โชว์อยู่แล้วเท่านั้น
- * ทอง เพชร และของในกระเป๋าไม่อยู่ในนี้โดยตั้งใจ
+ * ทอง เพชร และของในกระเป๋าไม่อยู่ในนี้โดยตั้งใจ · รายการยาวตัดที่ PF_LIST_MAX
  */
 function profileSnapshot(p) {
+  const cap = (a) => a.slice(0, PF_LIST_MAX);
   return {
-    v: 1,
+    v: 2,
     level: p.level,
     status: p.status,
     skin: p.skin.id,
     outfit: p.skin.outfit ? p.skin.outfit.id : null,
+    pose: p.pose || '',     // ท่าโชว์ (id ท่าในเมือง / act) — คนอื่นเห็นน้องทำท่าเดียวกัน
     skinLabel: p.skinLabel,
+    catName: p.catName,
     stats: p.stats,
-    best: { stage: p.best.stageId, score: p.best.score },
-    counts: p.counts,
     frame: p.frame || '',   // กรอบโปรไฟล์ที่ใส่อยู่ (id ตู้)
     bg: p.bg || '',         // พื้นหลังโปรไฟล์ที่ใส่อยู่ (id ตู้)
+    wb: { week: p.wb.week, done: p.wb.done, score: p.wb.score, top: p.wb.top },
+    bless: { list: cap(p.bless.list).map((x) => [x.name, x.rank, x.of, x.fx]), main: p.bless.main },
+    book: {
+      adults: cap(p.book.adults).map((a) => [a.id, a.name]),
+      kits: cap(p.book.kits).map((k) => [k.breed, k.name]),
+      outfits: p.book.outfits.map((x) => x.o.id),
+      skills: p.book.skills.map((x) => x.sk.id),
+      skill: p.book.skills.find((x) => x.on)?.sk.id || '',
+    },
     // น้องในบ้าน (ห้อง + กล่องหน้าประตู) — เพื่อนแวะมาเยี่ยมบ้านเราได้ (ดู openVisit ใน catroom-ui.js)
     home: homePublic(),
   };
@@ -5453,13 +5510,35 @@ function othersSkin(skin, id) {
   return { ...skin, noPhoto: !(me && id === me) };
 }
 
-/** แถวจาก public_profiles → ก้อนข้อมูลโปรไฟล์ชุดเดียวกับของเรา */
+/** น้องตัวโชว์ของแถวโปรไฟล์คนอื่น (สกิน + ชุด) — ใช้ทั้งหน้าส่องโปรไฟล์และรูปหน้าในหน้าอันดับ */
+function remoteSkin(row) {
+  const snap = row.public_profile || {};
+  return othersSkin({ ...skinById(snap.skin), outfit: outfitById(snap.outfit || 'none') }, row.id);
+}
+
+/**
+ * แถวจาก public_profiles → ก้อนข้อมูลโปรไฟล์ชุดเดียวกับของเรา
+ * ข้อมูลมาจากเครื่องคนอื่น — ตรวจชนิด/ตัดความยาวทุกช่อง (ตัววาดใส่ข้อความด้วย textContent / escape อยู่แล้ว)
+ */
 function remoteProfile(row) {
   const snap = row.public_profile || {};
-  const skin = othersSkin({ ...skinById(snap.skin), outfit: outfitById(snap.outfit || 'none') }, row.id);
-  const stage = snap.best && STAGES.find((s) => s.id === snap.best.stage);
+  const skin = remoteSkin(row);
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-  const pair = (v) => (Array.isArray(v) ? [num(v[0]), num(v[1])] : [0, 0]);
+  const str = (v, n = 24) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const arr = (v) => (Array.isArray(v) ? v.slice(0, PF_LIST_MAX) : []);
+  const wb = snap.wb || {};
+  const cleared = new Set(arr(wb.cleared).map(num));
+  const bk = snap.book;
+  const books = bk ? {
+    adults: arr(bk.adults).map((x) => ({ id: str(x?.[0], 80), name: str(x?.[1]) })).filter((a) => a.id)
+      .map((a) => ({ ...a, skin: { ...skinById(a.id), noPhoto: true }, on: a.id === snap.skin })),
+    kits: arr(bk.kits).map((x) => ({ breed: str(x?.[0]), name: str(x?.[1]) })),
+    outfits: [...new Set(arr(bk.outfits))].map((id) => outfitById(id)).filter((o) => o.rarity).map((o) => ({ o, on: o.id === skin.outfit?.id })),
+    skills: arr(bk.skills).map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean).map((sk) => ({ sk, on: sk.id === bk.skill })),
+  } : {
+    // ภาพรวมรุ่นก่อนมีสมุดสะสม — โชว์น้องตัวโชว์ตัวเดียวไปก่อน (เจ้าของเปิดโปรไฟล์ครั้งหน้าก็ส่งของครบเอง)
+    adults: [{ id: skin.id, name: str(snap.catName) || skin.name, skin, on: true }], kits: [], outfits: [], skills: [],
+  };
   return {
     mine: false,
     id: row.id,
@@ -5468,17 +5547,21 @@ function remoteProfile(row) {
     level: num(snap.level) || 1,
     status: typeof snap.status === 'string' ? cleanStatus(snap.status) : '',
     skin,
+    pose: poseOk(str(snap.pose, 12), skin.outfit),
     skinLabel: snap.skinLabel || skinText(skin),
+    catName: str(snap.catName) || skin.name || 'น้องของเรา',
     online: onlineInfo(row.last_seen),
     stats: {
       score: num(snap.stats?.score), runs: num(snap.stats?.runs),
       seconds: num(snap.stats?.seconds), meters: num(snap.stats?.meters),
     },
-    best: { stageId: stage ? stage.id : null, stageName: stage ? stage.name : '', score: num(snap.best?.score) },
-    counts: { cats: pair(snap.counts?.cats), outfits: pair(snap.counts?.outfits), treasures: pair(snap.counts?.treasures) },
     rel: 'none',             // friends / sent / received / none — เติมทีหลังจากเซิร์ฟเวอร์
     frame: MACHINES.some((m) => m.id === snap.frame) ? snap.frame : '',
     bg: MACHINES.some((m) => m.id === snap.bg) ? snap.bg : '',
+    // ความคืบหน้าบอสนับเฉพาะสัปดาห์เดียวกัน (ภาพรวมเก่าข้ามสัปดาห์ = ยังไม่ได้ลุย)
+    wb: weeklyOf({ done: num(wb.week) === currentWeek().week ? num(wb.done) : 0, score: num(wb.score), top: num(wb.top), cleared: (w) => cleared.has(w.week) }),
+    bless: blessOf(arr(snap.bless?.list).map((x, i) => ({ id: i, name: str(x?.[0]), rank: str(x?.[1], 4), of: str(x?.[2]), fx: str(x?.[3], 60) })), num(snap.bless?.main)),
+    book: books,
   };
 }
 
@@ -5501,48 +5584,15 @@ function renderProfile(p) {
   pfView = p;
   pfPop.classList.toggle('other', !p.mine);
   if (!p.mine) pfPop.classList.remove('editing');
-
-  const on = document.getElementById('pfOnline');
-  on.classList.toggle('off', !p.online.on && !p.online.local);
-  on.classList.toggle('local', Boolean(p.online.local));
-  setText('pfOnlineText', p.online.text);
-
-  const status = document.getElementById('pfStatusText');
-  // ว่าง = เส้นประตามแบบ (อ่านได้ทุกภาษา ไม่ต้องแปล)
-  status.textContent = p.status || '- - - - - -';
-  status.classList.toggle('empty', !p.status);
-
-  setText('pfShowSub', p.skinLabel);
-  setText('pfShowName', p.name);
+  // ทั้งสามหน้าในจดหมาย (ชื่อ เลเวล สเตตัส สถิติ Weekly Boss พร สมุดสะสม รูปหน้า) — profile-letter.js
+  letter.render(p);
   // รหัสแมวน้อย: ของเรา = โหลดจากคลาวด์ใน loadMyCode / ของคนอื่น = มากับแถวโปรไฟล์ของเขาเลย
   setText('pfCodeLabel', p.mine ? 'รหัสแมวน้อย' : `รหัสแมวน้อยของ ${p.name}`);
   if (!p.mine) setText('pfCodeText', p.code || '— — —');
-  setText('pfBigLv', 'Lv ' + p.level);
-
-  setText('pfScore', p.stats.score.toLocaleString('en-US'));
-  setText('pfRuns', p.stats.runs.toLocaleString('en-US'));
-  setText('pfRunsUnit', 'ตา');
-  const [tNum, tUnit] = timeParts(p.stats.seconds);
-  setText('pfTime', tNum);
-  setText('pfTimeUnit', tUnit);
-  const [dNum, dUnit] = splitUnit(distText(p.stats.meters));
-  setText('pfDist', dNum);
-  setText('pfDistUnit', dUnit);
-
-  setText('pfBestWhere', p.best.score > 0 ? p.best.stageName : '');
-  // "ยังไม่มีสถิติ" ไม่ใช่ "ยังไม่มี" เฉย ๆ — คำหลังแปลเป็นอังกฤษแล้วกลายเป็น "ไม่ได้เป็นเจ้าของ"
-  setText('pfBestScore', p.best.score > 0 ? p.best.score.toLocaleString('en-US') : 'ยังไม่มีสถิติ');
-  document.getElementById('pfBestScore').classList.toggle('none', !(p.best.score > 0));
-
-  const count = ([have, all]) => `${have}/${all}`;
-  setText('pfCats', count(p.counts.cats));
-  setText('pfOutfits', count(p.counts.outfits));
-  setText('pfTreasures', count(p.counts.treasures));
 
   paintActionButton();
   paintPfCat();
-  // รูปหน้า + กรอบหน้าชื่อ · ของเราแตะเลือกกรอบได้ (ของคนอื่นปิดไว้)
-  paintMini(document.getElementById('pfIdAvatar'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, p.skin));
+  // กรอบรอบรูปหน้า · ของเราแตะเลือกกรอบได้ (ของคนอื่นปิดไว้)
   paintFrame(document.getElementById('pfIdFrame'), p.frame);
   paintBg(document.getElementById('pfCatBg'), p.bg);   // พื้นหลังการ์ดน้อง
   document.getElementById('pfIdFace').disabled = !p.mine;
@@ -5589,10 +5639,21 @@ function pfSay(text, bad = false) {
 let pfTick = 0;
 let pfRAF = 0;
 
+// ท่าโชว์วนไปเรื่อย ๆ: ท่าค้าง (นั่ง หมอบ ...) ค้างไว้ · ท่าขยับ/หาว เล่นจบแล้วพักยืนครู่หนึ่งแล้วเล่นใหม่
+let pfPoseId = '', pfPoseT0 = 0, pfPoseEnd = 0;
+function pfPoseNow() {
+  const id = pfView?.pose || '';
+  if (id !== pfPoseId) { pfPoseId = id; pfPoseT0 = pfTick; pfPoseEnd = 0; }
+  if (!id) return null;
+  const pose = emoteShapeAt(id, pfView.skin.outfit, pfTick - pfPoseT0, pfTick);
+  if (pose) return pose;
+  if (!pfPoseEnd) pfPoseEnd = pfTick;
+  if (pfTick - pfPoseEnd > 90) { pfPoseT0 = pfTick; pfPoseEnd = 0; }
+  return null;
+}
 function paintPfCat() {
-  const skin = pfView ? pfView.skin : getSkin();
-  paintMini(document.getElementById('pfShow'), 240,
-    (c) => drawCatAuto(c, 112, 220, 2.75, skin, pfTick));
+  const pose = pfPoseNow();
+  letter.drawShow(pfView ? pfView.skin : getSkin(), pfTick, pose, emoteLift(pose));
 }
 
 const pfClock = frameClock();
@@ -5610,7 +5671,6 @@ function pfLoop(now) {
 function closeEditors() {
   document.getElementById('pfStatusEdit').classList.add('hidden');
   document.getElementById('pfNameEdit').classList.add('hidden');
-  document.getElementById('pfBestPick').classList.add('hidden');
 }
 
 function setEditing(on) {
@@ -5631,15 +5691,13 @@ function openStatusEditor() {
 
 function refreshCount() {
   const input = document.getElementById('pfStatusInput');
-  let n = statusWords(input.value);
-  // พิมพ์/วางเกิน 20 คำ = ตัดส่วนเกินทิ้งทันที ผู้เล่นเห็นเลยว่าเกินตรงไหน
-  if (n > STATUS_WORDS) {
-    input.value = cleanStatus(input.value);
-    n = statusWords(input.value);
-  }
+  // พิมพ์/วางเกิน 40 ตัวอักษร หรือเกิน 3 บรรทัด = ตัดส่วนเกินทิ้งทันที (ลูกโป่งความคิดใส่ได้เท่านี้พอดี)
+  const ok = limitStatusTyping(input.value);
+  if (ok !== input.value) input.value = ok;
+  const n = statusChars(input.value);
   const el = document.getElementById('pfCount');
-  el.textContent = n + ' / ' + STATUS_WORDS + ' คำ';
-  el.classList.toggle('full', n >= STATUS_WORDS);
+  el.textContent = n + ' / ' + STATUS_MAX + ' ตัวอักษร';
+  el.classList.toggle('full', n >= STATUS_MAX);
 }
 
 function openNameEditor() {
@@ -5649,31 +5707,6 @@ function openNameEditor() {
   input.value = localName();
   input.focus();
   input.select();
-}
-
-function openBestPicker() {
-  closeEditors();
-  const box = document.getElementById('pfBestPick');
-  const pick = loadPref(PF_BEST_KEY, 'auto');
-  const rows = [{ id: 'auto', name: 'สถิติสูงสุดทุกด่าน', score: bestRun().top }]
-    .concat(STAGES.map((s) => ({ id: s.id, name: s.name, score: loadBest(s.id) })));
-  box.innerHTML = '';
-  for (const r of rows) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = r.id === pick ? 'on' : '';
-    b.innerHTML = '<span></span><b></b>';
-    b.querySelector('span').textContent = r.name;
-    b.querySelector('b').textContent = r.score > 0 ? r.score.toLocaleString('en-US') : '—';
-    b.addEventListener('click', () => {
-      sfx.fish();
-      savePref(PF_BEST_KEY, r.id);
-      box.classList.add('hidden');
-      showOwnProfile();
-    });
-    box.appendChild(b);
-  }
-  box.classList.remove('hidden');
 }
 
 // ── ข้อมูลเพื่อน ─────────────────────────────────────────────
@@ -5706,26 +5739,11 @@ async function showRemoteProfile(row) {
   setEditing(false);
   const p = remoteProfile(row);
   renderProfile(p);
-  document.getElementById('pfBody').scrollTop = 0;
   const f = await frApi.friendStatus(p.id);
   if (pfView === p && f.ok) {
     p.rel = f.status;
     paintActionButton();
   }
-}
-
-async function lookupProfile(code) {
-  const msg = document.getElementById('pfLookupMsg');
-  if (code.length < FRIEND_CODE_LEN) { msg.textContent = reasonText('short'); return; }
-  if (pfMyCode && code === pfMyCode) { msg.textContent = reasonText('self'); return; }
-  msg.textContent = 'กำลังค้นหา…';
-  const r = await fetchProfileByCode(code);
-  if (!r.ok) { msg.textContent = reasonText(r.reason); return; }
-  if (r.profile.id === userId()) { msg.textContent = reasonText('self'); return; }
-  msg.textContent = '';
-  document.getElementById('pfLookup').classList.add('hidden');
-  sfx.fish();
-  showRemoteProfile(r.profile);
 }
 
 async function addViewedFriend() {
@@ -5773,17 +5791,25 @@ async function cancelViewedRequest() {
   if (pfView === p) paintActionButton();
 }
 
+/**
+ * เปิดหน้าโปรไฟล์ (from = หน้าที่จะกลับไปตอนปิด · null = ล็อบบี้) แล้วโชว์ของเรา/ของคนที่ส่อง + เล่นเปิดซองจดหมาย
+ * row = แถวโปรไฟล์คนอื่น · ไม่ใส่ = ของเรา
+ */
+function enterProfile(from, row = null) {
+  profilePanel.classList.remove('hidden');
+  pfFrom = from;
+  setEditing(false);
+  pfSay('');
+  if (row) showRemoteProfile(row);
+  else showOwnProfile();
+  letter.open();
+  if (!pfRAF) pfRAF = requestAnimationFrame(pfLoop);
+}
+
 function showProfile(on) {
   profilePanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
-  if (!on) return;
-  pfFrom = null;
-  setEditing(false);
-  document.getElementById('pfLookup').classList.add('hidden');
-  document.getElementById('pfBody').scrollTop = 0;
-  pfSay('');
-  showOwnProfile();
-  if (!pfRAF) pfRAF = requestAnimationFrame(pfLoop);
+  if (on) enterProfile(null);
 }
 
 document.getElementById('profileCard').addEventListener('click', () => {
@@ -5795,6 +5821,12 @@ document.getElementById('profileCard').addEventListener('click', () => {
 // ปิด: ถ้ากำลังส่องคนอื่นอยู่ กลับมาโปรไฟล์ของเราก่อน ไม่ใช่เด้งออกไปล็อบบี้ทันที
 document.getElementById('pfBack').addEventListener('click', () => {
   sfx.fish();
+  // แผงเลือกน้องโชว์เปิดอยู่ = กลับ = ปิดแผง (เหมือนกดเสร็จแล้ว) ยังอยู่หน้าโปรไฟล์
+  if (letter.showcaseOpen()) {
+    letter.closeShowcase();
+    if (pfView?.mine) publishProfile(profileSnapshot(pfView));
+    return;
+  }
   if (pfFrom === 'friends') {
     pfFrom = null;
     profilePanel.classList.add('hidden');
@@ -5810,10 +5842,25 @@ document.getElementById('pfBack').addEventListener('click', () => {
   }
   if (pfView && !pfView.mine) {
     showOwnProfile();
+    letter.open();
     return;
   }
   showProfile(false);
 });
+
+// เปลี่ยนน้องแมวและชุด = แผงเลือกน้องโชว์ (ทับตรงจดหมาย) · เปลี่ยนแค่ในโปรไฟล์ ไม่ใช่ตัวที่ใช้เล่น
+document.getElementById('pfSwap').addEventListener('click', () => {
+  if (!pfView?.mine) return;
+  unlockAudio(); sfx.fish();
+  setEditing(false);
+  letter.openShowcase(showcaseData());
+});
+
+// แก้สเตตัส / แก้ชื่อ: แตะพื้นมืดรอบกล่อง = ปิด
+for (const id of ['pfStatusEdit', 'pfNameEdit']) {
+  const box = document.getElementById(id);
+  box.addEventListener('click', (e) => { if (e.target === box) box.classList.add('hidden'); });
+}
 
 document.getElementById('pfAction').addEventListener('click', () => {
   unlockAudio(); sfx.fish();
@@ -5827,7 +5874,11 @@ document.getElementById('pfUnsend').addEventListener('click', () => {
   cancelViewedRequest();
 });
 
-document.getElementById('pfEdit').addEventListener('click', () => { sfx.fish(); openStatusEditor(); });
+document.getElementById('pfEdit').addEventListener('click', () => {
+  if (!pfPop.classList.contains('editing')) return;   // ลูกโป่งแตะได้เฉพาะตอนแก้ไข
+  sfx.fish();
+  openStatusEditor();
+});
 document.getElementById('pfPenStatus').addEventListener('click', () => { sfx.fish(); openStatusEditor(); });
 document.getElementById('pfCancel').addEventListener('click', () => {
   sfx.fish();
@@ -5840,6 +5891,10 @@ document.getElementById('pfSave').addEventListener('click', () => {
   showOwnProfile();
 });
 document.getElementById('pfStatusInput').addEventListener('input', refreshCount);
+// ครบ 3 บรรทัดแล้ว กด Enter ไม่ขึ้นบรรทัดใหม่
+document.getElementById('pfStatusInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.currentTarget.value.split('\n').length >= STATUS_LINES) e.preventDefault();
+});
 
 document.getElementById('pfPenName').addEventListener('click', () => { sfx.fish(); openNameEditor(); });
 document.getElementById('pfNameCancel').addEventListener('click', () => {
@@ -5860,13 +5915,6 @@ document.getElementById('pfNameEdit').addEventListener('submit', async (e) => {
   document.getElementById('pfNameEdit').classList.add('hidden');
   refreshProfile();           // การ์ดบัญชีในล็อบบี้ต้องได้ชื่อใหม่ด้วย
   showOwnProfile();
-});
-
-document.getElementById('pfPenBest').addEventListener('click', () => {
-  sfx.fish();
-  const box = document.getElementById('pfBestPick');
-  if (box.classList.contains('hidden')) openBestPicker();
-  else box.classList.add('hidden');
 });
 
 document.getElementById('pfCode').addEventListener('click', async () => {
@@ -5913,34 +5961,7 @@ async function copyText(text) {
   return ok;
 }
 
-document.getElementById('pfFind').addEventListener('click', () => {
-  sfx.fish();
-  closeEditors();
-  const input = document.getElementById('pfLookupInput');
-  input.value = '';
-  document.getElementById('pfLookupMsg').textContent =
-    cloudReady && userId() ? '' : reasonText('offline');
-  document.getElementById('pfLookup').classList.remove('hidden');
-  input.focus();
-});
-document.getElementById('pfLookupInput').addEventListener('input', (e) => {
-  const v = normalizeCode(e.target.value);
-  if (e.target.value !== v) e.target.value = v;
-});
-document.getElementById('pfLookupCancel').addEventListener('click', () => {
-  sfx.fish();
-  document.getElementById('pfLookup').classList.add('hidden');
-});
-document.getElementById('pfLookupForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  lookupProfile(normalizeCode(document.getElementById('pfLookupInput').value));
-});
-
-// มือถือ: ลูกศรใต้หน้าแรก เลื่อนไปหน้าล่าง
-document.getElementById('pfMore').addEventListener('click', () => {
-  const body = document.getElementById('pfBody');
-  body.scrollTo({ top: body.clientHeight, behavior: 'smooth' });
-});
+// (ส่องโปรไฟล์ด้วยรหัสย้ายไปช่องค้นหาของหน้าเพื่อนแมว — ค้นได้ทั้งชื่อและรหัสแมวน้อย)
 
 // เน็ตหลุด/กลับมาระหว่างเปิดหน้าอยู่ ป้ายของเราต้องเปลี่ยนตามทันที
 for (const ev of ['online', 'offline']) {
@@ -6379,27 +6400,14 @@ function showFriends(on, tab) {
 function openRankProfile(row) {
   sfx.fish();
   rankPanel.classList.add('hidden');
-  profilePanel.classList.remove('hidden');
-  pfFrom = 'rank';
-  setEditing(false);
-  document.getElementById('pfLookup').classList.add('hidden');
-  pfSay('');
-  if (row.id === userId()) showOwnProfile();
-  else showRemoteProfile(row);
-  if (!pfRAF) pfRAF = requestAnimationFrame(pfLoop);
+  enterProfile('rank', row.id === userId() ? null : row);
 }
 
 /** ส่องโปรไฟล์จากหน้าเพื่อน — ปิดโปรไฟล์แล้วกลับมาที่หน้าเพื่อน ไม่ใช่ล็อบบี้ */
 function openFriendProfile(row) {
   sfx.fish();
   friendsPanel.classList.add('hidden');
-  profilePanel.classList.remove('hidden');
-  pfFrom = 'friends';
-  setEditing(false);
-  document.getElementById('pfLookup').classList.add('hidden');
-  pfSay('');
-  showRemoteProfile(row);
-  if (!pfRAF) pfRAF = requestAnimationFrame(pfLoop);
+  enterProfile('friends', row);
 }
 
 document.getElementById('btnFriends').addEventListener('click', () => {
@@ -6469,13 +6477,7 @@ function openMyProfileFromFriends(e) {
   unlockAudio();
   sfx.fish();
   friendsPanel.classList.add('hidden');
-  profilePanel.classList.remove('hidden');
-  pfFrom = 'friends';
-  setEditing(false);
-  document.getElementById('pfLookup').classList.add('hidden');
-  pfSay('');
-  showOwnProfile();
-  if (!pfRAF) pfRAF = requestAnimationFrame(pfLoop);
+  enterProfile('friends');
 }
 frMeCard.addEventListener('click', openMyProfileFromFriends);
 frMeCard.addEventListener('keydown', (e) => {
@@ -6491,6 +6493,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 if (import.meta.env.DEV) {
   window.__pf = {
     showRemoteProfile, showOwnProfile, setEditing,
+    open: () => showProfile(true),   // เปิดหน้าโปรไฟล์ตรง ๆ (เทสแบบ headless ไม่ต้องไล่กดจากล็อบบี้)
+    remoteProfile, profileSnapshot, ownProfile,
     // ตั้งรหัสของเราเองโดยไม่ต้องล็อกอิน — ไว้ลองปุ่มคัดลอก
     setMyCode: (c) => { pfMyCode = c; loadMyCode(); },
     warnName,   // ลองกล่องเตือนชื่อซ้ำโดยไม่ต้องมีผู้เล่นชื่อซ้ำจริง
@@ -9140,7 +9144,9 @@ document.getElementById('btnStash').addEventListener('click', () => {
   // ครั้งแรกที่เห็นคลังน้องแมวแบบใหม่ — น้องส้มอธิบายเงาดำกับตัวหลัก
   catRoomUI.showTip('collection');
 });
-document.getElementById('stashBack').addEventListener('click', () => showStash(false));
+document.getElementById('stashBack').addEventListener('click', () => {
+  showStash(false);
+});
 
 // ── ปุ่มสองใบในช่องพรีวิว ──
 document.getElementById('stashUse').addEventListener('click', () => {
@@ -9550,7 +9556,7 @@ const SO_BLOCK = {
 const SO_TRUCK = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2.6 5.4h15.6v12.2H2.6Z" fill="#FFB3D2" stroke="#C94F7E" stroke-width="1.3" stroke-linejoin="round"/><path d="M18.2 9h5.6l4.4 4.6v4H18.2Z" fill="#C9B2FF" stroke="#6E4BC2" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 10.6h3.2l2.6 2.8H20Z" fill="#fff"/><circle cx="8" cy="18.6" r="2.6" fill="#5A3A6A" stroke="#fff" stroke-width="1.2"/><circle cx="23" cy="18.6" r="2.6" fill="#5A3A6A" stroke="#fff" stroke-width="1.2"/><path d="M8.6 9.8c1 0 1.7.6 1.7 1.2s-.7.9-1.7.9-1.7-.3-1.7-.9.7-1.2 1.7-1.2Z" fill="#fff"/></svg>';
 const SO_BOX = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12.5h22v13.2a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" fill="#E8B987"/><path d="M3.6 8.6h24.8v4.6H3.6Z" fill="#F2C995"/><path d="M14 8.6h4v19.1h-4Z" fill="#FF8FC0"/><path d="M16 8.4c-2.6-4.4-7.2-3.6-6 .2M16 8.4c2.6-4.4 7.2-3.6 6 .2" fill="none" stroke="#D9578F" stroke-width="2" stroke-linecap="round"/></svg>';
 let shopTab = 'exchange';
-let shopStep = EXCHANGE.steps[EXCHANGE.steps.length - 1];
+let shopPick = null;   // ค่าขนมที่เลือกจะแลก · null = ทั้งหมดที่ยังแลกได้ (ค่าตั้งต้นทุกครั้งที่เปิดร้าน)
 let soCat = 'food', soCart = {}, soBusy = false, soGem = false;
 let sbCat = 'all', sbSel = null;   // กระเป๋าห้องน้องเหมียว: หมวด + ของที่เลือก
 let shopTimer = 0, shopWalletAt = 0, shopWalletBusy = null;
@@ -9589,12 +9595,35 @@ const shopIco = (icon) => { const src = shopIconSrc(icon); return src ? `<img al
   for (const k of EXCHANGE.steps) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'fchip';
+    b.className = 'xg-chip';
     b.dataset.step = k;
     b.textContent = k === 1 ? tr('ทั้งหมด') : k === 0.5 ? tr('ครึ่ง') : '¼';
-    b.addEventListener('click', () => { unlockAudio(); sfx.fish(); shopStep = k; paintShop(); });
+    b.addEventListener('click', () => { unlockAudio(); sfx.fish(); shopPick = k === 1 ? null : shopStepPick(k); paintShop(); });
     steps.appendChild(b);
   }
+  // ปลาค่าขนม = ปลาตัวเดียวกับในด่าน (render/entities.js) วาดครั้งเดียวเป็นภาพ
+  {
+    const c = document.createElement('canvas');
+    c.width = 132; c.height = 96;
+    drawFish(c.getContext('2d'), 64, 48, 30);
+    const u = c.toDataURL();
+    for (const im of document.querySelectorAll('#shopEx .xg-fish')) im.src = u;
+  }
+  // การ์ด "ระบุจำนวนค่าขนม": แตะปุ่ม = เปิด/ปิด · แตะที่อื่นในร้าน = ปิด
+  const amtBtn = document.getElementById('shopAmtBtn');
+  amtBtn.addEventListener('click', () => { unlockAudio(); sfx.fish(); shopAmtOpen(document.getElementById('shopAmtCard').hidden); });
+  shopPanel.addEventListener('pointerdown', (e) => { if (!e.target.closest('#shopAmt')) shopAmtOpen(false); });
+  const amtIn = document.getElementById('shopAmtIn');
+  amtIn.addEventListener('input', () => {
+    const digits = amtIn.value.replace(/\D/g, '').slice(0, 9);
+    if (/[^\d,]/.test(amtIn.value)) amtIn.value = digits;   // พิมพ์ได้แค่ตัวเลข (ลูกน้ำที่จัดไว้ให้ไม่ลบ)
+    const { left } = shopToday();
+    shopPick = digits ? Math.min(left, +digits) : 0;
+    paintShop(true);
+  });
+  amtIn.addEventListener('blur', () => paintShop());
+  amtIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') amtIn.blur(); });
+  document.getElementById('shopAmtRange').addEventListener('input', (e) => { shopPick = +e.target.value; paintShop(); });
   const cats = (el, list, on) => {
     el.innerHTML = list.map(([id, nm]) => `<button type="button" role="tab" data-cat="${id}">${shopEsc(tr(nm))}<i></i></button>`).join('');
     el.addEventListener('click', (e) => { const b = e.target.closest('button[data-cat]'); if (!b) return; unlockAudio(); sfx.fish(); on(b.dataset.cat); paintShop(); });
@@ -9898,6 +9927,18 @@ function paintHbFoot(t = Date.now()) {
   document.getElementById('hbNote').textContent = info ? `${info.title} · ${info.sub}` : tr(HB_NOTE);
 }
 
+/** ปุ่มลัด ครึ่ง/ทั้งหมด → ค่าขนม (ปัดลงให้ลงตัวกับทองเต็มเหรียญ) */
+function shopStepPick(k) {
+  const per = EXCHANGE.treats / EXCHANGE.gold;
+  return Math.floor((shopToday().left * k) / per) * per;
+}
+function shopAmtOpen(on) {
+  const card = document.getElementById('shopAmtCard');
+  if (card.hidden === !on) return;
+  card.hidden = !on;
+  document.getElementById('shopAmtBtn').setAttribute('aria-expanded', String(on));
+  document.getElementById('shopAmt').classList.toggle('open', on);
+}
 /** ดึงกระเป๋า/ราคาจากเซิร์ฟเวอร์ (ครั้งเดียวต่อการเปิดหน้า · ซ้ำได้หลัง 20 วินาที) */
 function shopWallet(force = false) {
   if (shopWalletBusy) return shopWalletBusy;
@@ -9912,7 +9953,7 @@ function shopWallet(force = false) {
   });
   return shopWalletBusy;
 }
-function paintShop() {
+function paintShop(typing = false) {
   const tab = SHOP_PAGES.find((x) => x.id === shopTab) || SHOP_PAGES[0];
   for (const b of document.querySelectorAll('#shopTabs .stab')) b.classList.toggle('on', b.dataset.shop === tab.id);
   document.getElementById('shopTitle').textContent = tr(tab.title);
@@ -9928,31 +9969,43 @@ function paintShop() {
   document.getElementById('shopOn').classList.toggle('hidden', tab.id !== 'online');
   if (tab.id === 'online') paintOnline();
   else {
-    const { got, used, left, cap } = shopToday();
+    const { got, left, cap } = shopToday();
     document.getElementById('shopGot').textContent = fmtN(got);
     document.getElementById('shopCap').textContent = fmtN(cap);
     document.getElementById('shopBar').style.width = Math.min(100, (got / cap) * 100) + '%';
-    document.getElementById('shopUsed').textContent = fmtN(used);
     document.getElementById('shopLeft').textContent = fmtN(left);
     document.getElementById('shopRateT').textContent = fmtN(EXCHANGE.treats);
     document.getElementById('shopRateG').textContent = fmtN(EXCHANGE.gold);
-    for (const b of document.querySelectorAll('#shopSteps .fchip')) b.classList.toggle('on', +b.dataset.step === shopStep);
-    // จำนวนที่จะแลก = สัดส่วนของยอดที่ยังแลกได้ ปัดลงให้ลงตัวกับทองเต็มเหรียญ
+    // จำนวนที่จะแลก: เลือกเอง (ช่องพิมพ์/แถบเลื่อน/ครึ่ง) หรือทั้งหมดที่ยังแลกได้ · ทองคิดจากส่วนที่ลงตัวกับทองเต็มเหรียญ
     const per = EXCHANGE.treats / EXCHANGE.gold;
-    const pick = Math.floor((left * shopStep) / per) * per;
+    const all = Math.floor(left / per) * per;
+    if (shopPick != null) shopPick = Math.max(0, Math.min(shopPick, left));
+    const want = shopPick ?? all;
+    const pick = Math.floor(want / per) * per;
+    for (const b of document.querySelectorAll('#shopSteps .xg-chip')) b.classList.toggle('on', +b.dataset.step === 1 ? shopPick == null || pick === all : pick === shopStepPick(+b.dataset.step) && pick !== all);
+    for (const m of document.querySelectorAll('#shopEx .xg-max')) m.textContent = fmtN(left);
+    document.getElementById('shopAmtNow').textContent = fmtN(want);
+    const amtIn = document.getElementById('shopAmtIn');
+    if (!typing) amtIn.value = shopPick == null ? '' : fmtN(want);
+    amtIn.placeholder = fmtN(all);
+    const range = document.getElementById('shopAmtRange');
+    range.max = String(left); range.step = String(per); range.value = String(want);
+    range.style.setProperty('--p', (left ? (want / left) * 100 : 0) + '%');
     document.getElementById('shopPickT').textContent = fmtN(pick);
     document.getElementById('shopPickG').textContent = fmtN(treatsToGold(pick));
     const go = document.getElementById('shopExGo');
     go.disabled = !SHOP_LIVE || pick < per;
     go.innerHTML = !SHOP_LIVE ? tr('แลกเลย') + ' <small>(' + tr('เร็ว ๆ นี้') + ')</small>'
-      : pick < per ? tr('ค่าขนมยังไม่พอแลก') : `${tr('แลกเป็นทอง')} <i class="shop-coin" aria-hidden="true"></i>${fmtN(treatsToGold(pick))}`;
+      : pick < per ? tr('ค่าขนมยังไม่พอแลก') : `${tr('แลกเป็นทอง')} <span class="coin" aria-hidden="true"></span>${fmtN(treatsToGold(pick))}`;
     paintShip();
   }
 }
 document.getElementById('shopExGo').addEventListener('click', () => {
   unlockAudio();
   const { left } = shopToday();
-  const gold = exchangeTreats(Math.floor(left * shopStep));
+  const gold = exchangeTreats(Math.min(left, shopPick ?? left));
+  shopPick = null;
+  shopAmtOpen(false);
   const msg = document.getElementById('shopExMsg');
   if (gold > 0) {
     sfx.bonus();
@@ -9976,6 +10029,8 @@ function openShop(on, tab = 'exchange', keep = false) {
   else if (on) {
     shopTab = tab;
     document.getElementById('shopExMsg').textContent = '';
+    shopPick = null;
+    shopAmtOpen(false);
     soSay();
     paintShop();
     shopWallet(true);
@@ -10101,6 +10156,9 @@ document.getElementById('roomJoin').addEventListener('click', async (e) => {
 document.getElementById('gemPlus').addEventListener('click', () => document.getElementById('btnQuests').click());
 document.getElementById('goldPlus').addEventListener('click', () => document.getElementById('btnShop').click());
 // ปุ่มบวกบนแถบเพชร/ทองของหน้าตู้กาช่า — ปิดตู้ก่อน แล้วไปที่เดียวกับปุ่มบวกหน้าแรก
+// ร้านเหมียว (ผู้ใช้ 12 ธ.ค.): + เพชร → กิจกรรม · + ทอง = ไปหมวดแลกทอง (อยู่ร้านเดิม)
+document.getElementById('gemPlusS').addEventListener('click', () => { unlockAudio(); openShop(false); document.getElementById('btnQuests').click(); });
+document.getElementById('goldPlusS').addEventListener('click', () => { unlockAudio(); sfx.fish(); if (shopTab !== 'exchange') { shopTab = 'exchange'; paintShop(); } });
 document.getElementById('gemPlusG').addEventListener('click', () => { unlockAudio(); showGacha(false); document.getElementById('btnQuests').click(); });
 document.getElementById('goldPlusG').addEventListener('click', () => { unlockAudio(); showGacha(false); document.getElementById('btnShop').click(); });
 
@@ -11894,8 +11952,7 @@ document.getElementById('settingsBack').addEventListener('click', () => showSett
 // กดปุ่มในแถวนั้น: ปิดหน้านี้ก่อนให้ปุ่มทำงานแบบเดิมจากหน้าแรก แล้วพอปิดหน้าที่เปิดกลับหน้าแรก = เปิดหน้านี้คืนให้
 const HUD_KEEP_PAGES = [
   { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false) },
-  // เปิดคืนโดยไม่รีเซ็ตหมวดที่ดูค้างไว้ (openShop(true) จะกลับไปหมวดแลกทอง)
-  { el: () => shopPanel, head: '.panel-head', open: () => openShop(true, shopTab, true), close: () => openShop(false), self: '#goldPlus' },
+  // ร้านเหมียวไม่ยืมแถวบนแล้ว (ผู้ใช้ 12 ธ.ค. แบบหน้าแลกทองใหม่) — มีแถบเพชร/ทองของตัวเองในหัวหน้า (#gemShop/#goldShop)
 ];
 const hudKeepPage = () => HUD_KEEP_PAGES.find((p) => !p.el().classList.contains('hidden')) || null;
 let hudBackTo = null;

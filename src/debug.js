@@ -19,7 +19,7 @@ import { STAGES } from './stages.js';
 import { Level } from './level.js';
 import { addGems, getGems } from './vault.js';
 import { addGold, getGold, addTickets, addTokens, MACHINES, grantReward } from './gacha.js';
-import { resetOwnedOutfits } from './outfits.js';
+import { resetOwnedOutfits, grantOutfit, OUTFITS } from './outfits.js';
 import { unlockAllSkills } from './skills.js';
 import { xpAtLevel, levelFromXp } from './progress.js';
 import { loadXp, saveXp } from './storage.js';
@@ -423,6 +423,14 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
     for (const m of MACHINES) addTickets(m.id, 5);
     hooks.refreshCurrency?.();
     toast('🎟️ ได้ตั๋วตู้ละ 5 ใบแล้ว');
+    return true;
+  });
+  // เสกสกินทุกตัว (ผู้ใช้ 11 ธ.ค. 2026): ได้ทุกชุดที่เปิดอยู่ในเกม รวมชุดฟรี (สไบไทย/โจงกระเบน) — ชุดที่ซ่อนอยู่ไม่ให้
+  add('👗 เสกสกินทุกตัว', () => {
+    let n = 0;
+    for (const o of OUTFITS) if (o.rarity && grantOutfit(o.id)) n++;
+    hooks.refreshOutfits?.();
+    toast(n ? `👗 ได้สกินเพิ่ม ${n} ชุด — ครบทุกตัวแล้ว` : '👗 มีสกินครบทุกตัวอยู่แล้ว');
     return true;
   });
   // รีเซ็ตสกิน (ผู้ใช้ 8 ธ.ค. 2026): ไม่มีชุดสักชุด — ไว้ลองสุ่ม/แลกโทเคนใหม่ตั้งแต่ต้น · ถามก่อน (ล้างแล้วคืนไม่ได้)

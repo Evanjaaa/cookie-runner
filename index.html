@@ -2858,30 +2858,235 @@
       <!-- ── หน้ากิจกรรม ────────────────────────────────────
            ภารกิจสะสมที่ทำครบแล้วกดรับรางวัลได้ รายการสร้างจาก QUESTS ใน quests.js
            ตอนนี้ตั้งไว้คร่าว ๆ ก่อน เพิ่มข้อใหม่ = เติมอ็อบเจกต์ในไฟล์นั้นพอ -->
-      <!-- ── หน้าโปรไฟล์ ─────────────────────────────────────
-           เปิดจากการ์ดบัญชีมุมซ้ายบนของล็อบบี้ ซึ่งเป็นของชิ้นเดียวในเกมที่
-           แสดง "ตัวตนของผู้เล่น" อยู่แล้ว การกดมันแล้วได้หน้าเต็มของเรื่องเดียวกัน
-           จึงเป็นทางที่คนเดาถูกโดยไม่ต้องมีปุ่มใหม่ในแถวเมนูที่ยาวอยู่แล้ว
-
-           ── ทำไมน้องยืนโชว์ตัวเต็มตัว ไม่ใช่รูปหน้ากลม ๆ เหมือนบนการ์ด ──
-           การ์ดในล็อบบี้เล็กเกินกว่าจะเห็นชุดที่ใส่อยู่ หน้านี้คือที่เดียวที่ผู้เล่น
-           เห็นผลรวมของทุกอย่างที่สะสมมา (สีขน ชุด สมบัติ) พร้อมกันในภาพเดียว -->
+      <!-- ── หน้าโปรไฟล์ (จดหมาย) ─────────────────────────────
+           เปิดจากการ์ดบัญชีมุมซ้ายบนของล็อบบี้ · แบบผู้ใช้ 12 ธ.ค. 2026 (public/หน้าโปรไฟล์*.png · ต้นแบบ profile-lab.html)
+           ซ้าย = การ์ดน้องตัวโชว์ · ขวา = จดหมายโผล่จากซอง 3 หน้า (โปรไฟล์ / พรติดตัว / สมุดสะสม) + แท็บข้างจดหมาย
+           หน้าตา src/profile-letter.css · ย่อขยาย/อนิเมชันเปิดซอง/วาดข้อมูล src/profile-letter.js · ข้อมูล + ปุ่ม main.js
+           ทั้งชุดใน .pfl-stage วางที่ 1000×490 หน่วย แล้วย่อขยายทั้งก้อนให้พอดีจอ
+           ใช้หน้าเดียวกันทั้ง "โปรไฟล์ของเรา" และ "ส่องโปรไฟล์คนอื่น"
+             .other = ของคนอื่น (ซ่อนปุ่มแก้ไขทั้งหมด ปุ่มล่างเป็นเพิ่มเพื่อน) · .editing = กดแก้ไขแล้ว ดินสอโผล่ -->
       <div class="panel hidden" id="profilePanel">
-        <!-- ── หน้าโปรไฟล์ ──
-             ใช้หน้าเดียวกันทั้ง "โปรไฟล์ของเรา" และ "ส่องโปรไฟล์คนอื่น"
-             .other = ของคนอื่น (ซ่อนปุ่มแก้ไขทั้งหมด ปุ่มล่างเป็นเพิ่มเพื่อน)
-             .editing = กดแก้ไขแล้ว ดินสอสามจุดโผล่ขึ้นมา -->
-        <div class="pop pf-pop" id="pfPop">
-          <!-- พื้นหลังโชว์รูมน้องแมว (src/render/softbg.js) — ชั้นล่างสุดของการ์ด ไม่รับนิ้ว -->
-          <canvas class="profile-bg" id="profileBg" aria-hidden="true"></canvas>
+        <div class="pop pfl-pop" id="pfPop">
           <h2 class="pf-title">โปรไฟล์เหมียว</h2>
-          <!-- ปุ่มปิดทุกอันในเกมใช้เทมเพลต .xbtn เดียวกัน (ดู style.css) -->
-          <button type="button" class="xbtn pf-close" id="pfBack" aria-label="ปิด">
-            <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <!-- ปิด = กากบาทมุมขวาบน (ผู้ใช้ 12 ธ.ค. รอบ 4 แทนปุ่มกลับซ้ายบน) · id เดิม pfBack — ปิดแล้วกลับไปหน้าที่เปิดมา -->
+          <button type="button" class="xbtn pfl-close" id="pfBack" aria-label="ปิด">
+            <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true">
+              <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor"
+                    stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </button>
 
-          <!-- บนคอมเห็นครบทั้งสองแถวในจอเดียว
-               บนมือถือ (จอเตี้ย) แบ่งเป็นสองหน้า เลื่อนลงดูกรอบล่าง -->
+          <!-- ฉากซ้าย (ผู้ใช้ 12 ธ.ค. รอบ 2): พื้นหลังโปรไฟล์ที่ผู้เล่นเปลี่ยนได้ ปูเฉพาะฝั่งซ้ายของจดหมาย สูงเต็มจอ (ใต้หัวข้อด้วย)
+               ฝั่งขวา (เหนือจดหมาย + แถบแท็บ) = พื้นหลังของหน้าเอง (#pfPop) -->
+          <div class="pfl-scene" aria-hidden="true">
+            <!-- พื้นหลังโปรไฟล์ธีมตู้กาช่า (render/card-bg-art.js · main.js paintBg) — ว่าง = ชมพูม่วงตามแบบ -->
+            <span class="pf-catbg" id="pfCatBg"></span>
+          </div>
+          <div class="pfl-vp">
+            <div class="pfl-stage" data-page="profile">
+              <!-- ── การ์ดน้องตัวโชว์ ── -->
+              <section class="pfl-cat">
+                <div class="pfl-cat-in">
+                  <!-- ลูกโป่งความคิด = สเตตัส · ตอนแก้ไขแตะได้ทั้งก้อน (หรือแตะดินสอ) -->
+                  <button type="button" class="pfl-thought" id="pfEdit" aria-label="สเตตัส">
+                    <svg viewBox="0 0 136 118" aria-hidden="true">
+                      <path d="M30 78c-15 0-25-9-25-21 0-11 9-19 21-20-1-16 12-28 28-28 9 0 16 4 21 10 5-6 12-9 20-9 15 0 27 11 27 25 0 1 0 2 0 3 8 3 13 10 13 18 0 12-11 22-25 22-4 0-8-1-11-2-5 6-13 9-22 9-8 0-15-3-20-8-4 1-8 1-12 1z" fill="#fff" stroke="#3A2A44" stroke-width="1.6"/>
+                      <circle cx="42" cy="96" r="6" fill="#fff" stroke="#3A2A44" stroke-width="1.6"/><circle cx="31" cy="110" r="4" fill="#fff" stroke="#3A2A44" stroke-width="1.6"/>
+                    </svg>
+                    <span id="pfStatusText"></span>
+                  </button>
+                  <button type="button" class="pfl-pen pfl-pen-status" id="pfPenStatus" aria-label="แก้ไขสเตตัส"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3l10-10-3-3L5 16z"/></svg></button>
+                  <canvas id="pfShow" aria-hidden="true"></canvas>
+                  <!-- ตอนแก้ไข: ดินสอเปลี่ยนพื้นหลังการ์ด (เปิดกล่องตกแต่งโปรไฟล์ที่แท็บพื้นหลัง) -->
+                  <button type="button" class="pfl-pen pfl-pen-bg" id="pfPenBg" aria-label="เปลี่ยนพื้นหลัง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3l10-10-3-3L5 16z"/></svg></button>
+                </div>
+              </section>
+
+              <!-- ── แท็บข้างจดหมาย ── -->
+              <div class="pfl-tabs" id="pfTabs" role="tablist" aria-label="หน้าโปรไฟล์">
+                <button type="button" class="pfl-tab t1 on" role="tab" aria-selected="true" data-p="profile"><b class="pfl-ol pfl-gold"><i aria-hidden="true">โปรไฟล์</i><span>โปรไฟล์</span></b></button>
+                <button type="button" class="pfl-tab t2" role="tab" aria-selected="false" data-p="bless"><b class="pfl-ol pfl-gold"><i aria-hidden="true">พรติดตัว</i><span>พรติดตัว</span></b></button>
+                <button type="button" class="pfl-tab t3" role="tab" aria-selected="false" data-p="book"><b class="pfl-ol pfl-gold"><i aria-hidden="true">สมุดสะสม</i><span>สมุดสะสม</span></b></button>
+              </div>
+
+              <!-- ── จดหมาย + ซอง ── -->
+              <section class="pfl-letter">
+                <div class="pfl-env" aria-hidden="true"></div>
+                <div class="pfl-paper">
+                  <!-- หน้าโปรไฟล์ -->
+                  <div class="pfl-page pfl-pg-profile">
+                    <div class="pfl-head">
+                      <!-- ฟ้าฝันพาสเทล + โบเก้ + ปุยเมฆนูนสองชั้น + ประกายวิบ (วาดสด ไม่มีเส้นขอบ) -->
+                      <div class="pfl-sky" aria-hidden="true">
+                        <svg viewBox="0 0 353 106" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="pflSkyG" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#F4CDF1"/><stop offset=".42" stop-color="#FCDDEF"/><stop offset=".72" stop-color="#FFE8E4"/><stop offset="1" stop-color="#FAD3EA"/></linearGradient>
+                            <linearGradient id="pflSkyTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                            <radialGradient id="pflWarm" cx="215" cy="44" r="95" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF4D2" stop-opacity=".95"/><stop offset=".55" stop-color="#FFE6DA" stop-opacity=".45"/><stop offset="1" stop-color="#FFE6DA" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="pflLilac" cx="30" cy="6" r="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E6CCFF" stop-opacity=".85"/><stop offset="1" stop-color="#E6CCFF" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="pflRose" cx="345" cy="70" r="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFC6E2" stop-opacity=".75"/><stop offset="1" stop-color="#FFC6E2" stop-opacity="0"/></radialGradient>
+                            <filter id="pflBk" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+                            <linearGradient id="pflCloudB" x1="0" y1="62" x2="0" y2="106" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF7FC"/><stop offset="1" stop-color="#F6D3E8"/></linearGradient>
+                          </defs>
+                          <rect width="353" height="106" fill="url(#pflSkyG)"/>
+                          <rect width="353" height="106" fill="url(#pflLilac)"/>
+                          <rect width="353" height="106" fill="url(#pflRose)"/>
+                          <rect width="353" height="106" fill="url(#pflWarm)"/>
+                          <rect width="353" height="106" fill="url(#pflSkyTop)"/>
+                          <g filter="url(#pflBk)">
+                            <circle cx="300" cy="16" r="13" fill="#fff" opacity=".55"/><circle cx="252" cy="60" r="8" fill="#FFD3EA" opacity=".7"/>
+                            <circle cx="160" cy="10" r="9" fill="#fff" opacity=".5"/><circle cx="333" cy="50" r="6" fill="#fff" opacity=".65"/>
+                            <circle cx="86" cy="50" r="6" fill="#F0D4FF" opacity=".7"/><circle cx="200" cy="72" r="10" fill="#fff" opacity=".35"/>
+                            <circle cx="232" cy="12" r="5" fill="#FFE9B8" opacity=".7"/>
+                          </g>
+                          <path d="M206 15.5s-3.2-2-3.2-4.2a1.7 1.7 0 0 1 3.2-.7 1.7 1.7 0 0 1 3.2.7c0 2.2-3.2 4.2-3.2 4.2z" fill="#fff" opacity=".55"/>
+                          <path d="M309 41s-2.4-1.5-2.4-3.2a1.3 1.3 0 0 1 2.4-.5 1.3 1.3 0 0 1 2.4.5c0 1.7-2.4 3.2-2.4 3.2z" fill="#FFB7DA" opacity=".6"/>
+                          <g fill="url(#pflCloudB)" opacity=".85">
+                            <circle cx="-4" cy="66" r="15"/><circle cx="12" cy="80" r="14"/><circle cx="-6" cy="92" r="16"/>
+                            <circle cx="96" cy="104" r="12"/><circle cx="114" cy="98" r="11"/>
+                            <circle cx="262" cy="96" r="14"/><circle cx="286" cy="85" r="17"/><circle cx="312" cy="90" r="15"/><circle cx="338" cy="78" r="19"/><circle cx="362" cy="90" r="16"/>
+                          </g>
+                        </svg>
+                        <svg class="front" viewBox="0 0 353 106" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="pflCloudF" x1="0" y1="84" x2="0" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF7FC"/><stop offset=".7" stop-color="#FFF1F8"/><stop offset="1" stop-color="#FADDEE"/></linearGradient>
+                            <filter id="pflCs" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="-1.5" stdDeviation="2" flood-color="#E890C0" flood-opacity=".35"/></filter>
+                          </defs>
+                          <g fill="url(#pflCloudF)" filter="url(#pflCs)">
+                            <circle cx="-8" cy="104" r="15"/><circle cx="13" cy="101" r="12"/><circle cx="32" cy="107" r="11"/>
+                            <circle cx="124" cy="110" r="12"/><circle cx="142" cy="104" r="13"/><circle cx="161" cy="110" r="11"/>
+                            <circle cx="234" cy="110" r="11"/><circle cx="253" cy="104" r="13"/><circle cx="276" cy="99" r="15"/><circle cx="299" cy="103" r="13"/><circle cx="324" cy="96" r="16"/><circle cx="348" cy="101" r="14"/>
+                          </g>
+                          <g fill="#fff" opacity=".9">
+                            <ellipse cx="276" cy="90" rx="6" ry="2.6"/><ellipse cx="324" cy="86" rx="6.5" ry="2.8"/><ellipse cx="142" cy="96" rx="5" ry="2.2"/><ellipse cx="11" cy="94" rx="4.5" ry="2"/>
+                          </g>
+                        </svg>
+                        <i class="tw" style="left:241px;top:10px;--s:7px"></i>
+                        <i class="tw g" style="left:276px;top:32px;--s:9px;--d:-.9s"></i>
+                        <i class="tw" style="left:322px;top:13px;--s:8px;--d:-1.7s"></i>
+                        <i class="tw g" style="left:340px;top:44px;--s:5px;--d:-.4s"></i>
+                        <i class="tw" style="left:10px;top:8px;--s:5px;--d:-1.2s"></i>
+                        <i class="tw g" style="left:80px;top:8px;--s:6px;--d:-2.1s"></i>
+                      </div>
+                      <!-- รูปหน้า + กรอบโปรไฟล์ — ของเรา: แตะเพื่อเลือกกรอบ · ของคนอื่น: ดูอย่างเดียว -->
+                      <button type="button" class="pfl-ava" id="pfIdFace" aria-label="ตกแต่งโปรไฟล์">
+                        <span class="face"><canvas id="pfIdAvatar"></canvas></span>
+                        <span class="pf-frame" id="pfIdFrame" aria-hidden="true"></span>
+                        <i class="pen" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3l10-10-3-3L5 16z"/></svg></i>
+                      </button>
+                      <div class="pfl-nameline">
+                        <div class="pfl-namebar"><b class="nm" id="pfShowName">แมวนิรนาม</b><b class="lv"><span class="pfl-ol" id="pfBigLv"><i aria-hidden="true">Lv 1</i><span>Lv 1</span></span></b></div>
+                        <button type="button" class="pfl-pen pfl-pen-name" id="pfPenName" aria-label="แก้ไขชื่อ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3l10-10-3-3L5 16z"/></svg></button>
+                      </div>
+                      <!-- รหัสแมวน้อย (ของเรา / ของคนที่ส่องอยู่) + ปุ่มคัดลอก -->
+                      <div class="pfl-code"><span id="pfCodeLabel">รหัสแมวน้อย</span><b id="pfCodeText">— — —</b>
+                        <button type="button" id="pfCode" aria-label="คัดลอกรหัสแมวน้อย">
+                          <svg viewBox="0 0 10 11" aria-hidden="true"><rect x="0" y="2" width="7" height="9" rx="1.5" fill="#F7A6CF"/><rect x="2.5" y="0" width="7" height="9" rx="1.5" fill="#F06AB0"/></svg>
+                          <svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#2FB24A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                      </div>
+                      <div class="pfl-stats" id="pfStats"></div>
+                    </div>
+                    <!-- Weekly Boss (weekly-boss.js) -->
+                    <div class="pfl-wb-ban"><b class="pfl-ol pfl-gold"><i aria-hidden="true">Weekly Boss</i><span>Weekly Boss</span></b></div>
+                    <img class="pfl-trophy" data-jicon="trophy" alt="">
+                    <div class="pfl-wb-top"><b id="pfWbRank"></b><small id="pfWbWeek"></small></div>
+                    <img class="pfl-wb-boss" data-src="/ui/wb-mini-plant.webp" alt="">
+                    <div class="pfl-wb-name"><b class="pfl-ol" id="pfWbBoss"></b><small id="pfWbRange"></small></div>
+                    <div class="pfl-route" id="pfRoute" role="img"></div>
+                    <div class="pfl-total" id="pfWbTotal"></div>
+                    <div class="pfl-past" id="pfWbPast"></div>
+                  </div>
+
+                  <!-- หน้าพรติดตัว -->
+                  <div class="pfl-page pfl-pg-bless">
+                    <div class="pfl-b-head"><b class="pfl-ol"><i aria-hidden="true">พรติดตัว</i><span>พรติดตัว</span></b></div>
+                    <div class="pfl-b-sum" id="pfBSum"></div>
+                    <div class="pfl-b-chips" id="pfBChips"></div>
+                    <div class="pfl-b-main" id="pfBMain"></div>
+                    <b class="pfl-b-name pfl-ol" id="pfBName"></b>
+                    <div class="pfl-b-fx" id="pfBFx"></div>
+                    <div class="pfl-b-of" id="pfBOf"></div>
+                    <!-- เลือกพรตัวโชว์ (ของเราเท่านั้น) -->
+                    <button type="button" class="pfl-b-edit" id="pfBEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3l10-10-3-3L5 16z" fill="#F06AB0"/></svg><span id="pfBEditText">แก้ไข</span></button>
+                    <p class="pfl-b-empty">ยังไม่มีพรติดตัว<small id="pfBEmptySub">เลี้ยงลูกแมวจนโต แล้วน้องจะมอบพรให้</small></p>
+                    <div class="pfl-scroll"><div class="pfl-b-grid" id="pfBGrid"></div></div>
+                  </div>
+
+                  <!-- หน้าสมุดสะสม -->
+                  <div class="pfl-page pfl-pg-book">
+                    <div class="pfl-k-head"><b class="pfl-ol"><i aria-hidden="true">สมุดสะสม</i><span>สมุดสะสม</span></b></div>
+                    <div class="pfl-k-count" id="pfKCount"></div>
+                    <div class="pfl-k-seg" id="pfKSeg"><i class="thumb" aria-hidden="true"></i>
+                      <button type="button" data-k="adult" class="on" aria-pressed="true">แมวโต</button><button type="button" data-k="kit" aria-pressed="false">ลูกแมว</button><button type="button" data-k="outfit" aria-pressed="false">เสื้อผ้า</button><button type="button" data-k="skill" aria-pressed="false">พุงอิ่ม</button>
+                    </div>
+                    <div class="pfl-scroll" id="pfKScroll"><div class="pfl-k-grid adult" id="pfKGrid"></div></div>
+                  </div>
+                </div>
+                <!-- ปากซอง (ผู้ใช้ 12 ธ.ค. รอบ 2: ซองเดิมใหญ่เกิน → วาดใหม่ให้เตี้ย เห็นข้อมูลชัด) · ไม่มีเส้นขอบ ใช้เงานุ่มแยกชั้น -->
+                <svg class="pfl-pocket" viewBox="0 0 353 132" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="pflPkL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6C4D6"/><stop offset="1" stop-color="#EDAAC2"/></linearGradient>
+                    <linearGradient id="pflPkR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFAFC4"/><stop offset="1" stop-color="#E8A0BA"/></linearGradient>
+                    <linearGradient id="pflPkB" x1="0" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#F7CAD9"/><stop offset=".55" stop-color="#F1B5CA"/><stop offset="1" stop-color="#EFAEC5"/></linearGradient>
+                    <radialGradient id="pflPkG" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+                    <filter id="pflPkS" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3.2" flood-color="#B8406E" flood-opacity=".4"/></filter>
+                    <filter id="pflPkU" x="-10%" y="-40%" width="120%" height="160%"><feDropShadow dx="0" dy="-2" stdDeviation="3" flood-color="#B8406E" flood-opacity=".38"/></filter>
+                  </defs>
+                  <path d="M0 0L150 82L0 132Z" fill="url(#pflPkL)" filter="url(#pflPkS)"/>
+                  <path d="M353 0L203 82L353 132Z" fill="url(#pflPkR)" filter="url(#pflPkS)"/>
+                  <path d="M0 132L150 62Q176.5 48 203 62L353 132Z" fill="url(#pflPkB)" filter="url(#pflPkU)"/>
+                  <path d="M60 132L150 70Q176.5 57 203 70L293 132Z" fill="url(#pflPkG)"/>
+                </svg>
+                <!-- ฝาซองตอนปิด (พลิกขึ้นแล้วจางหายตอนเปิด) -->
+                <div class="pfl-flap" aria-hidden="true">
+                  <svg viewBox="0 0 353 150" preserveAspectRatio="none">
+                    <defs><linearGradient id="pflFg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9C6D6"/><stop offset="1" stop-color="#F1A9C1"/></linearGradient>
+                      <filter id="pflFs" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#C2577E" flood-opacity=".45"/></filter></defs>
+                    <path d="M0 0H353L200 116Q176.5 134 153 116Z" fill="url(#pflFg)" filter="url(#pflFs)"/>
+                  </svg>
+                  <svg class="pfl-seal" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#E8508F"/><circle cx="17" cy="17" r="12" fill="none" stroke="#FF9CC6" stroke-width="1.5" stroke-dasharray="2 2"/>
+                    <path d="M17 24s-7-4.3-7-9a3.6 3.6 0 0 1 7-1.4A3.6 3.6 0 0 1 24 15c0 4.7-7 9-7 9z" fill="#fff"/></svg>
+                </div>
+              </section>
+
+              <!-- ปุ่มล่างขวา (หน้าโปรไฟล์เท่านั้น): ของเรา = แก้ไข/เสร็จแล้ว · ของคนอื่น = เพิ่มเพื่อน/ตอบรับ ฯลฯ -->
+              <!-- ยกเลิกคำขอที่เราส่งไปแล้ว — โผล่เหนือปุ่ม "ส่งคำขอแล้ว" เท่านั้น -->
+              <!-- แผงเลือกน้องโชว์โปรไฟล์ (ปุ่ม "เปลี่ยนน้องแมวและชุด" · ผู้ใช้ 12 ธ.ค.): ทับตรงจดหมาย น้องฝั่งซ้ายเปลี่ยนตามทันที
+                   เปลี่ยนแค่ในโปรไฟล์ (pref pfShowcase) · ยังไม่เคยเลือก = ตามตัว/ชุดที่ใช้ในเกม -->
+              <section class="pfl-sc" id="pfSc" aria-label="รูปลักษณ์น้องแมว">
+                <div class="pfl-sc-head"><b class="pfl-ol"><i aria-hidden="true">รูปลักษณ์น้องแมว</i><span>รูปลักษณ์น้องแมว</span></b></div>
+                <p class="pfl-sc-note">เปลี่ยนแค่ในหน้าโปรไฟล์ ไม่เปลี่ยนตัวที่ใช้เล่น</p>
+                <div class="pfl-sc-seg" id="pfScSeg"><i class="thumb" aria-hidden="true"></i><button type="button" data-k="cat" data-en="Cats">น้องแมว</button><button type="button" data-k="outfit">ชุด</button><button type="button" data-k="pose">ท่าทาง</button></div>
+                <div class="pfl-scroll pfl-sc-scroll" id="pfScScroll"><div class="pfl-sc-grid" id="pfScGrid"></div></div>
+                <div class="pfl-sc-foot">
+                  <button type="button" class="pfl-sc-reset pfl-jl" id="pfScReset">ใช้ตามในเกม</button>
+                  <button type="button" class="pfl-sc-done pfl-jl" id="pfScDone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>เสร็จแล้ว</span></button>
+                </div>
+              </section>
+              <button type="button" class="pfl-unsend pfl-jl hidden" id="pfUnsend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg><span>ยกเลิกคำขอ</span></button>
+              <button type="button" class="pfl-act pfl-jl" id="pfAction">
+                <svg class="ico-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>
+                <svg class="ico-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+                <svg class="ico-add" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="4"/><path d="M2.5 20.5c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/><path d="M19 8v6M16 11h6"/></svg>
+                <span id="pfActionText">แก้ไข</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- มุมฉากซ้าย (ชิดมุมจอจริง ไม่ผูกกับเวที · ย่อขยายตาม --pfl-s) -->
+          <div class="pfl-corner tl">
+            <span class="pfl-online" id="pfOnline"><i aria-hidden="true"></i><span id="pfOnlineText">ใช้งานอยู่</span></span>
+          </div>
+          <!-- ซ้ายล่าง: ชื่อน้อง (ผู้ใช้ 12 ธ.ค. รอบ 5 ย้ายลงล่าง) + ปุ่มรูปลักษณ์น้องแมว -->
+          <div class="pfl-corner bl">
+            <b class="pfl-cname" id="pfCatName">ส้มน้อย</b>
+            <button type="button" class="pfl-swap pfl-jl" id="pfSwap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4" fill="none" stroke="#B265D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>รูปลักษณ์น้องแมว
+            </button>
+          </div>
+          <span class="pfl-msg" id="pfMsg" role="status"></span>
+
           <!-- ตกแต่งโปรไฟล์: แท็บกรอบรูป + แท็บพื้นหลัง (ผู้ใช้ 9 ธ.ค. 2026 · main.js openFramePicker) — ไม่ใส่กรอบ + กรอบธีมตู้กาช่า 4 แบบ · ยังไม่ได้ = ล็อก (แลกได้ที่ตู้กาช่า) -->
           <div class="pf-frames hidden" id="pfFrames" role="dialog" aria-modal="true" aria-labelledby="pfFramesTitle">
             <div class="pf-frames-card">
@@ -2895,194 +3100,32 @@
               <small class="pf-frames-note" id="pfFramesNote">กรอบที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า</small>
             </div>
           </div>
-          <div class="pf-body" id="pfBody">
-            <section class="pf-page pf-top">
-              <!-- ── การ์ดซ้าย: ตัวน้อง ── -->
-              <div class="pf-card pf-cat">
-                <!-- พื้นหลังโปรไฟล์ธีมตู้กาช่า (render/card-bg-art.js · main.js paintBg) — ว่าง = พื้นม่วงเดิม -->
-                <span class="pf-catbg" id="pfCatBg" aria-hidden="true"></span>
-                <span class="pf-online" id="pfOnline">
-                  <i aria-hidden="true"></i><b id="pfOnlineText">ใช้งานอยู่</b>
-                </span>
 
-                <!-- ลูกโป่งความคิด — ตอนแก้ไขแตะได้ทั้งก้อน (หรือแตะดินสอ) -->
-                <button type="button" class="pf-bubble" id="pfEdit" aria-label="แก้ไขสเตตัส">
-                  <svg class="pf-bubble-cloud" viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M20 54c-9 0-16-6-16-14 0-6 4-11 10-13-1-8 6-15 15-15 4 0 8 1 11 4
-                             4-6 11-9 18-9 11 0 20 7 22 17 8 1 14 7 14 15 0 8-7 15-16 15z"
-                          fill="#FFFDF7"/>
-                  </svg>
-                  <span class="pf-bubble-text" id="pfStatusText"></span>
-                  <i class="pf-bubble-dot big" aria-hidden="true"></i>
-                  <i class="pf-bubble-dot small" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="pf-pen pf-pen-status" id="pfPenStatus" aria-label="แก้ไขสเตตัส">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
-                </button>
-
-                <div class="pf-stage">
-                  <canvas id="pfShow" width="240" height="240"></canvas>
-                </div>
-                <!-- ตอนแก้ไข: ดินสอเปลี่ยนพื้นหลังการ์ด (เปิดกล่องตกแต่งโปรไฟล์ที่แท็บพื้นหลัง) -->
-                <button type="button" class="pf-pen pf-pen-bg" id="pfPenBg" aria-label="เปลี่ยนพื้นหลัง">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
-                </button>
-
-                <span class="pf-chip" id="pfShowSub"></span>
-
-                <div class="pf-status-edit hidden" id="pfStatusEdit">
-                  <textarea id="pfStatusInput" rows="3" maxlength="100"
-                            placeholder="เขียนอะไรสักอย่างถึงน้อง"></textarea>
-                  <div class="pf-status-foot">
-                    <small class="pf-count" id="pfCount">0 / 20 คำ</small>
-                    <button type="button" class="btn ghost tiny" id="pfCancel">ยกเลิก</button>
-                    <button type="button" class="btn tiny" id="pfSave">บันทึก</button>
-                  </div>
-                </div>
+          <!-- แก้สเตตัส (กล่องเดียวกับตกแต่งโปรไฟล์) -->
+          <div class="pf-frames pfl-dlg hidden" id="pfStatusEdit" role="dialog" aria-modal="true" aria-labelledby="pfStatusTitle">
+            <div class="pf-frames-card">
+              <b class="pf-frames-title" id="pfStatusTitle">สเตตัสของเรา</b>
+              <textarea id="pfStatusInput" rows="3" maxlength="100" placeholder="เขียนอะไรสักอย่างถึงน้อง"></textarea>
+              <div class="pfl-dlg-foot">
+                <small class="pf-count" id="pfCount">0 / 40 ตัวอักษร</small>
+                <button type="button" class="btn ghost tiny" id="pfCancel">ยกเลิก</button>
+                <button type="button" class="btn tiny" id="pfSave">บันทึก</button>
               </div>
-
-              <!-- ── การ์ดขวา: ชื่อ เลเวล คะแนนรวม ── -->
-              <div class="pf-card pf-panel-main pf-sheen">
-                <span class="pf-paws" aria-hidden="true">
-                  <i class="p1"><svg viewBox="0 0 34 30" aria-hidden="true"><ellipse cx="7" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="5.4" rx="4.4" ry="5.4"/><ellipse cx="27" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="21" rx="9" ry="7.6"/></svg></i><i class="p2"><svg viewBox="0 0 34 30" aria-hidden="true"><ellipse cx="7" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="5.4" rx="4.4" ry="5.4"/><ellipse cx="27" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="21" rx="9" ry="7.6"/></svg></i><i class="p3"><svg viewBox="0 0 34 30" aria-hidden="true"><ellipse cx="7" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="5.4" rx="4.4" ry="5.4"/><ellipse cx="27" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="21" rx="9" ry="7.6"/></svg></i>
-                </span>
-
-                <div class="pf-idrow">
-                  <!-- รูปหน้า + กรอบโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026) — ของเรา: แตะเพื่อเลือกกรอบ · ของคนอื่น: ดูอย่างเดียว -->
-                  <button type="button" class="pf-idface" id="pfIdFace" aria-label="ตกแต่งโปรไฟล์">
-                    <canvas id="pfIdAvatar" width="96" height="96"></canvas>
-                    <span class="pf-frame" id="pfIdFrame" aria-hidden="true"></span>
-                    <i class="pf-idface-pen" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></i>
-                  </button>
-                  <div class="pf-idbar">
-                    <b class="pf-id-name" id="pfShowName">แมวนิรนาม</b>
-                    <b class="pf-id-lv" id="pfBigLv">Lv 1</b>
-                  </div>
-                  <button type="button" class="pf-pen" id="pfPenName" aria-label="แก้ไขชื่อ">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
-                  </button>
-                </div>
-
-                <!-- ช่องแก้ชื่อ ซ้อนทับแถบชื่อเฉพาะตอนแก้ -->
-                <form class="pf-name-edit hidden" id="pfNameEdit">
-                  <input id="pfNameInput" type="text" maxlength="10" autocomplete="off" placeholder="ชื่อ (ไม่เกิน 10 ตัว)">
-                  <button type="button" class="btn ghost tiny" id="pfNameCancel">ยกเลิก</button>
-                  <button type="submit" class="btn tiny" id="pfNameSave">บันทึก</button>
-                  <small class="name-rule" id="pfNameRule">ไม่เกิน 10 ตัวอักษร (สระกับวรรณยุกต์นับด้วย) · ห้ามซ้ำกับคนอื่น</small>
-                </form>
-
-                <div class="pf-score-box">
-                  <span class="pf-score-label">คะแนนรวม <i aria-hidden="true">⭐</i></span>
-                  <b class="pf-score" id="pfScore">0</b>
-
-                  <div class="pf-stats">
-                    <div class="pf-stat">
-                      <span class="k">ลงสนาม <i aria-hidden="true">🐈‍⬛</i></span>
-                      <span class="vv"><b class="v" id="pfRuns">0</b><small id="pfRunsUnit" data-en="runs">ตา</small></span>
-                    </div>
-                    <div class="pf-stat">
-                      <span class="k">เวลาเล่นรวม <i aria-hidden="true">🕐</i></span>
-                      <span class="vv"><b class="v" id="pfTime">0</b><small id="pfTimeUnit">นาที</small></span>
-                    </div>
-                    <div class="pf-stat">
-                      <span class="k">ระยะทางรวม <i aria-hidden="true">🐾</i></span>
-                      <span class="vv"><b class="v" id="pfDist">0</b><small id="pfDistUnit">ม.</small></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- มือถือ: บอกว่ายังมีอีกหน้าข้างล่าง -->
-              <button type="button" class="pf-more" id="pfMore" aria-label="เลื่อนลงดูต่อ">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-              </button>
-            </section>
-
-            <section class="pf-page pf-bottom">
-              <div class="pf-card pf-lower pf-sheen">
-                <div class="pf-lower-box">
-                  <div class="pf-best">
-                    <span class="pf-score-label pf-best-label">
-                      สถิติสูงสุด <i aria-hidden="true">🏆</i>
-                      <span class="pf-best-where" id="pfBestWhere"></span>
-                      <button type="button" class="pf-pen" id="pfPenBest" aria-label="เลือกด่านที่จะโชว์">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
-                      </button>
-                    </span>
-                    <b class="pf-score" id="pfBestScore">0</b>
-
-                    <!-- เลือกด่านที่อยากอวดสถิติ -->
-                    <div class="pf-best-pick hidden" id="pfBestPick" role="listbox" aria-label="เลือกด่าน"></div>
-                  </div>
-
-                  <div class="pf-stats pf-owned">
-                    <div class="pf-stat">
-                      <span class="k">แมวที่มี <i aria-hidden="true">🐱</i></span>
-                      <span class="vv"><b class="v" id="pfCats">0/0</b></span>
-                    </div>
-                    <div class="pf-stat">
-                      <span class="k">ชุดที่มี <i aria-hidden="true">👕</i></span>
-                      <span class="vv"><b class="v" id="pfOutfits">0/0</b></span>
-                    </div>
-                    <div class="pf-stat">
-                      <span class="k">สมบัติที่มี <i aria-hidden="true">🧰</i></span>
-                      <span class="vv"><b class="v" id="pfTreasures">0/0</b></span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="pf-foot">
-                  <span class="pf-paws pf-paws-foot" aria-hidden="true">
-                    <i class="p1"><svg viewBox="0 0 34 30" aria-hidden="true"><ellipse cx="7" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="5.4" rx="4.4" ry="5.4"/><ellipse cx="27" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="21" rx="9" ry="7.6"/></svg></i><i class="p2"><svg viewBox="0 0 34 30" aria-hidden="true"><ellipse cx="7" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="5.4" rx="4.4" ry="5.4"/><ellipse cx="27" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="21" rx="9" ry="7.6"/></svg></i><i class="p3"><svg viewBox="0 0 34 30" aria-hidden="true"><ellipse cx="7" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="5.4" rx="4.4" ry="5.4"/><ellipse cx="27" cy="9" rx="4.6" ry="5.6"/><ellipse cx="17" cy="21" rx="9" ry="7.6"/></svg></i>
-                  </span>
-
-                  <!-- เครื่องมือเพื่อน: รหัสแมวน้อย + ปุ่มคัดลอก (ของเราและของคนที่ส่องอยู่)
-                       ปุ่มส่องโปรไฟล์คนอื่นมีเฉพาะในโปรไฟล์ของเรา -->
-                  <div class="pf-friend-tools" id="pfFriendTools">
-                    <!-- รหัสของเราเอง: ป้ายบอกรหัส + ปุ่มคัดลอกแยกชัด ๆ (เดิมต้องเดาว่าแตะป้ายแล้วคัดลอก) -->
-                    <div class="pf-code">
-                      <small id="pfCodeLabel">รหัสแมวน้อย</small><b id="pfCodeText">— — —</b>
-                      <button type="button" class="pf-copy" id="pfCode" aria-label="คัดลอกรหัสแมวน้อย">
-                        <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg>
-                        <svg class="ico-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
-                      </button>
-                    </div>
-                    <button type="button" class="pf-find" id="pfFind">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-                      <span>ส่องโปรไฟล์</span>
-                    </button>
-                  </div>
-                  <!-- ยกเลิกคำขอที่เราส่งไปแล้ว — โผล่ข้างปุ่ม "ส่งคำขอแล้ว" เท่านั้น -->
-                  <button type="button" class="pf-action pf-unsend hidden" id="pfUnsend">
-                    <span>ยกเลิกคำขอ</span>
-                    <svg class="ico-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
-                  </button>
-                  <button type="button" class="pf-action" id="pfAction">
-                    <span id="pfActionText">แก้ไข</span>
-                    <svg class="ico-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
-                    <svg class="ico-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
-                    <svg class="ico-add" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="4"/><path d="M2.5 20.5c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/><path d="M19 8v6M16 11h6"/></svg>
-                  </button>
-                </div>
-                <span class="pf-msg" id="pfMsg" role="status"></span>
-              </div>
-            </section>
+            </div>
           </div>
 
-          <!-- ส่องโปรไฟล์ด้วยรหัสเพื่อน -->
-          <div class="pf-lookup hidden" id="pfLookup">
-            <form class="pf-lookup-card" id="pfLookupForm">
-              <h3>ส่องโปรไฟล์เพื่อน</h3>
-              <p>ใส่รหัสแมวน้อย 8 ตัวที่อยู่ในหน้าโปรไฟล์ของเพื่อน</p>
-              <input id="pfLookupInput" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters"
-                     maxlength="12" placeholder="เช่น AB3K9QZX" spellcheck="false">
-              <small class="pf-lookup-msg" id="pfLookupMsg" role="status"></small>
-              <div class="pf-lookup-row">
-                <button type="button" class="btn ghost tiny" id="pfLookupCancel">ยกเลิก</button>
-                <button type="submit" class="btn tiny" id="pfLookupGo">ดูโปรไฟล์</button>
+          <!-- แก้ชื่อ -->
+          <form class="pf-frames pfl-dlg hidden" id="pfNameEdit" role="dialog" aria-modal="true" aria-labelledby="pfNameTitle">
+            <div class="pf-frames-card">
+              <b class="pf-frames-title" id="pfNameTitle">เปลี่ยนชื่อ</b>
+              <input id="pfNameInput" type="text" maxlength="10" autocomplete="off" placeholder="ชื่อ (ไม่เกิน 10 ตัว)">
+              <small class="name-rule" id="pfNameRule">ไม่เกิน 10 ตัวอักษร (สระกับวรรณยุกต์นับด้วย) · ห้ามซ้ำกับคนอื่น</small>
+              <div class="pfl-dlg-foot">
+                <button type="button" class="btn ghost tiny" id="pfNameCancel">ยกเลิก</button>
+                <button type="submit" class="btn tiny" id="pfNameSave">บันทึก</button>
               </div>
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -3299,39 +3342,59 @@
             <div class="stash-main">
               <div class="panel-head">
                 <h2 class="skin-title" id="shopTitle">ร้านเหมียว</h2>
-                <span class="shop-wallet" aria-label="ทองที่มี">
-                  <i class="shop-coin" aria-hidden="true"></i><b id="goldShop">0</b>
-                </span>
+                <!-- แถบเพชร/ทอง (ผู้ใช้ 12 ธ.ค. แบบหน้าแลกทองใหม่) = ชุดเดียวกับหน้าตู้กาช่า · + เพชร → กิจกรรม · + ทอง = อยู่หน้าแลกทอง -->
+                <div class="wallet gacha-wallet shop-wal">
+                  <div class="gembar" aria-label="เพชรชมพู">
+                    <span class="gem" aria-hidden="true"></span>
+                    <b id="gemShop">0</b>
+                    <button type="button" class="wallet-plus" id="gemPlusS" aria-label="หาเพชรเพิ่ม (กิจกรรม)"></button>
+                  </div>
+                  <div class="goldbar" aria-label="เหรียญทอง">
+                    <span class="coin" aria-hidden="true"></span>
+                    <b id="goldShop">0</b>
+                    <button type="button" class="wallet-plus" id="goldPlusS" aria-label="แลกทองเพิ่ม"></button>
+                  </div>
+                </div>
               </div>
 
-              <!-- ── แลกทอง (ผู้ใช้ 7 ธ.ค. 2026: จัดให้ง่าย · ค่าขนม ➜ ทอง ก้อนเดียว ปุ่มใหญ่ปุ่มเดียว) ── -->
+              <!-- ── แลกทอง (ผู้ใช้ 12 ธ.ค. 2026 แบบใหม่ · public/หน้าเเลกทองใหม่เเบบ(ไม่)กดป๊อปอัพ.png) ──
+                   วันนี้ (ปลา + หัวข้อ + หลอดไล่ชมพู→ทอง) · ค่าขนม ➜ ทอง (ป้ายไล่สี + เม็ดตัวเลขใหญ่ + ลูกศรชมพูเส้นประ)
+                   ล่าง: ปุ่ม "ระบุจำนวนค่าขนม" → การ์ดป๊อปอัพ (ช่องพิมพ์ · ครึ่ง · ทั้งหมด · แถบเลื่อน) + ปุ่มทอง "แลกเป็นทอง" · main.js paintShop -->
               <div class="shop-ex" id="shopEx">
-                <div class="sx-today">
-                  <div class="sx-row">
-                    <span class="sx-lab"><i class="shop-fish" aria-hidden="true"></i>ค่าขนมที่วิ่งเก็บได้วันนี้</span>
-                    <span class="sx-num"><b id="shopGot">0</b> / <span id="shopCap">0</span></span>
+                <div class="xg-today">
+                  <div class="xg-row">
+                    <span class="xg-lab"><img class="xg-fish" alt="" aria-hidden="true"><b class="xg-ttl">ค่าขนมที่วิ่งเก็บได้วันนี้</b></span>
+                    <span class="xg-num"><b id="shopGot">0</b> / <span id="shopCap">0</span></span>
                   </div>
-                  <div class="shop-bar"><i id="shopBar"></i></div>
-                  <small class="sx-note">แลกไปแล้ว <b id="shopUsed">0</b> · นับได้วันละไม่เกินเพดาน เริ่มนับใหม่ทุกเที่ยงคืน</small>
+                  <div class="xg-bar"><i id="shopBar"></i></div>
                 </div>
-                <div class="sx-trade">
-                  <div class="sx-side treat">
-                    <small>ใช้ค่าขนม</small>
-                    <span class="sx-big"><i class="shop-fish" aria-hidden="true"></i><b id="shopPickT">0</b></span>
-                    <small class="sx-sub">ยังแลกได้ <b id="shopLeft">0</b></small>
+                <div class="xg-trade">
+                  <div class="xg-side treat">
+                    <span class="xg-rib">ใช้ค่าขนม</span>
+                    <span class="xg-pill"><img class="xg-fish" alt="" aria-hidden="true"><b id="shopPickT">0</b></span>
+                    <small class="xg-sub">ยังแลกได้ <b id="shopLeft">0</b></small>
                   </div>
-                  <span class="sx-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h14M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <div class="sx-side gold">
-                    <small>ได้ทอง</small>
-                    <span class="sx-big"><i class="shop-coin" aria-hidden="true"></i><b id="shopPickG">0</b></span>
-                    <small class="sx-sub"><b id="shopRateT">0</b> ค่าขนม = <b id="shopRateG">0</b> ทอง</small>
+                  <span class="xg-arrow" aria-hidden="true"><svg viewBox="0 0 120 64"><defs><linearGradient id="xgArw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB4DD"/><stop offset="1" stop-color="#F98AC8"/></linearGradient></defs><path id="xgArwP" d="M9 21C31 17 53 17 75 19L71 6C70 3 74 1.5 77 3.2L113 29C115.5 30.6 115.5 33.4 113 35L77 60.8C74 62.5 70 61 71 58L75 45C53 47 31 47 9 43C5 42.3 4 39 6.6 36.6L10 32L6.6 27.4C4 25 5 21.7 9 21Z" fill="url(#xgArw)" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="2.4" stroke-linejoin="round"/><use href="#xgArwP" transform="translate(60 32) scale(.8 .7) translate(-60 -32)" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-dasharray="7 5" stroke-linecap="round" stroke-opacity="1"/></svg></span>
+                  <div class="xg-side gold">
+                    <span class="xg-rib">ได้ทอง</span>
+                    <span class="xg-pill"><span class="coin" aria-hidden="true"></span><b id="shopPickG">0</b></span>
+                    <small class="xg-sub"><b id="shopRateT">0</b> ค่าขนม = <b id="shopRateG">0</b> ทอง</small>
                   </div>
                 </div>
-                <div class="sx-pick">
-                  <span class="sx-lab">แลกแค่ไหนดี</span>
-                  <div class="shop-steps" id="shopSteps" role="group" aria-label="จำนวนที่จะแลก"></div>
+                <div class="xg-foot">
+                  <div class="xg-amt" id="shopAmt">
+                    <button type="button" class="xg-amt-btn" id="shopAmtBtn" aria-expanded="false" aria-controls="shopAmtCard">ระบุจำนวนค่าขนม</button>
+                    <div class="xg-amt-card" id="shopAmtCard" hidden>
+                      <div class="xg-amt-row">
+                        <label class="xg-in"><input id="shopAmtIn" type="text" inputmode="numeric" autocomplete="off" aria-label="จำนวนค่าขนมที่จะแลก"><span>/ <b class="xg-max">0</b></span></label>
+                        <div class="xg-chips" id="shopSteps" role="group" aria-label="จำนวนที่จะแลก"></div>
+                      </div>
+                      <div class="xg-sl-head"><span>จำนวนค่าขนม</span><span><b id="shopAmtNow">0</b> / <span class="xg-max">0</span></span></div>
+                      <input type="range" class="xg-range" id="shopAmtRange" min="0" max="0" step="1" value="0" aria-label="เลื่อนเลือกจำนวนค่าขนม">
+                    </div>
+                  </div>
+                  <button type="button" class="btn buy shop-go" id="shopExGo" disabled>แลกเลย</button>
                 </div>
-                <button type="button" class="btn buy shop-go" id="shopExGo" disabled>แลกเลย</button>
                 <small class="shop-ex-msg" id="shopExMsg" aria-live="polite"></small>
               </div>
 

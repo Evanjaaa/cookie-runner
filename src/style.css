@@ -24717,3 +24717,165 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 #gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) .rw-name { grid-row: 2; }
 #gachaPanel .rw-card:is(.rw-k-frame, .rw-k-color) :is(.rw-cost, .rw-done) { grid-row: 3; margin-top: 0; }
 #gachaPanel .rw-card.st-owned:is(.rw-k-frame, .rw-k-color) .rw-name { grid-row: 2 / span 2; }
+/* ══ หน้าแลกทองแบบใหม่ (ผู้ใช้ 12 ธ.ค. 2026 · public/หน้าเเลกทองใหม่เเบบไม่กดป๊อปอัพ.png / เเบบกดป๊อปอัพ.png) ══════════════════
+   ไม่มีการ์ดครีมแล้ว ของวางบนพื้นม่วงตรง ๆ: หัวข้อวันนี้ + หลอดไล่ชมพู→ทอง · ป้ายไล่สี "ใช้ค่าขนม / ได้ทอง" + เม็ดตัวเลขใหญ่ + ลูกศรชมพูเส้นประ
+   ล่าง: ปุ่มชมพู "ระบุจำนวนค่าขนม" (แตะ = การ์ดขาวป๊อปอัพใต้ปุ่ม) + ปุ่มทอง "แลกเป็นทอง" กลางจอ · แถบเพชร/ทองหัวหน้า = ชุดหน้าตู้กาช่า
+   ข้อความในกรอบ line-height ≥ 1.6 (สระไทยไม่ชนขอบ) */
+#stage #shopPanel .shop-wal .wallet-plus { display: block; width: calc(var(--hud-h) * .86); height: calc(var(--hud-h) * .86); margin-left: 0; }
+#stage #shopPanel .shop-wal .wallet-plus:active { transform: none; filter: brightness(.93); }
+#stage #shopPanel .shop-wal :is(.gembar, .goldbar) { padding-right: 3px; }
+#shopPanel .shop-ex {
+  justify-content: flex-start; overflow: visible;
+  gap: clamp(10px, 4.2dvh, 40px);
+  padding: clamp(2px, 1.2dvh, 12px) clamp(4px, 1vw, 14px) 0;
+  font-family: "Mali", sans-serif; color: #3A2468;
+}
+#shopPanel .xg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#shopPanel .xg-lab { display: inline-flex; align-items: center; gap: clamp(6px, 1.2vw, 14px); min-width: 0; }
+#shopPanel .xg-fish { display: block; flex: none; height: clamp(22px, 5.4dvh, 44px); width: auto; filter: drop-shadow(0 2px 3px rgba(40,120,140,.25)); }
+#shopPanel .xg-ttl {
+  font-weight: 800; font-size: clamp(15px, 3.6dvh, 30px); line-height: 1.6; white-space: nowrap;
+  color: #FF79C0; -webkit-text-stroke: clamp(3px, .7dvh, 6px) #FFF0B4; paint-order: stroke fill;
+  filter: drop-shadow(1px 0 0 #B0478E) drop-shadow(-1px 0 0 #B0478E) drop-shadow(0 1px 0 #B0478E) drop-shadow(0 -1px 0 #B0478E);
+}
+#shopPanel .xg-num { flex: none; font-weight: 800; font-size: clamp(14px, 3.3dvh, 26px); line-height: 1.6; white-space: nowrap; color: #3A2468; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+#shopPanel .xg-bar {
+  margin-top: clamp(6px, 1.8dvh, 16px); height: clamp(14px, 3.6dvh, 30px); border-radius: 999px; overflow: hidden;
+  background: linear-gradient(90deg, #F7CDFB 0%, #F9E2FC 55%, #FCF6FD 100%);
+  box-shadow: inset 0 1px 3px rgba(150,70,170,.18), 0 4px 10px -6px rgba(120,50,160,.35);
+}
+#shopPanel .xg-bar i {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, #FF62C3 0%, #FF8DAA 35%, #FFB27A 68%, #FFE05A 100%);
+  box-shadow: inset 0 2px 2px rgba(255,255,255,.35);
+  transition: width .45s ease;
+}
+/* ค่าขนม ➜ ทอง: ตาราง 3 คอลัมน์ (ป้าย / เม็ดตัวเลข / ข้อความเล็ก) — ลูกศรกลางตรงแถวเม็ดตัวเลข */
+#shopPanel .xg-trade {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: clamp(8px, 2.4vw, 40px); align-items: center;
+}
+#shopPanel .xg-side { display: contents; }
+#shopPanel .xg-side.treat > * { grid-column: 1; }
+#shopPanel .xg-side.gold > * { grid-column: 3; }
+#shopPanel .xg-rib { grid-row: 1; }
+#shopPanel .xg-pill { grid-row: 2; }
+#shopPanel .xg-sub { grid-row: 3; }
+#shopPanel .xg-arrow { grid-column: 2; grid-row: 2; }
+#shopPanel .xg-rib {
+  justify-self: start; width: 72%; text-align: left;
+  padding: .12em .55em; font-weight: 800; font-size: clamp(15px, 3.6dvh, 30px); line-height: 1.7; white-space: nowrap; color: #3A2468;
+}
+#shopPanel .xg-side.treat .xg-rib { background: linear-gradient(90deg, #8CE5F0 0%, rgba(190,218,244,.75) 42%, rgba(214,200,244,0) 100%); }
+#shopPanel .xg-side.gold .xg-rib { background: linear-gradient(90deg, #F2DF78 0%, rgba(238,214,206,.7) 45%, rgba(224,200,240,0) 100%); }
+#shopPanel .xg-pill {
+  margin: clamp(6px, 1.8dvh, 16px) 0 0 9%;
+  height: clamp(44px, 11.6dvh, 96px); border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vw, 22px);
+  font-weight: 800; font-size: clamp(22px, 5.6dvh, 48px); line-height: 1.3; white-space: nowrap;
+  box-shadow: 0 10px 20px -10px rgba(110,50,160,.45), inset 0 2px 1px rgba(255,255,255,.95), inset 0 -4px 8px -4px rgba(150,120,200,.25);
+}
+#shopPanel .xg-side.treat .xg-pill { background: linear-gradient(100deg, #FFFFFF 0%, #F3FAFF 50%, #DAF0FF 100%); color: #3A2468; }
+#shopPanel .xg-side.gold .xg-pill { background: linear-gradient(100deg, #FFF3B4 0%, #FFF8E0 52%, #FFF1F7 100%); color: #E5A215; text-shadow: 0 1px 0 rgba(160,90,0,.25); }
+#shopPanel .xg-pill .xg-fish { height: 1em; }
+#shopPanel .xg-pill .coin { width: 1.2em; height: 1.2em; flex: none; }
+#shopPanel .xg-sub { margin-top: clamp(4px, 1.4dvh, 12px); justify-self: end; padding-right: 5%; font-weight: 700; font-size: clamp(12px, 2.7dvh, 22px); line-height: 1.6; white-space: nowrap; color: #3A2468; }
+#shopPanel .xg-sub b { font-weight: 800; }
+#shopPanel .xg-arrow { display: block; width: clamp(56px, 10.5vw, 130px); }
+#shopPanel .xg-arrow svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 4px 6px rgba(240,100,170,.3)); }
+/* ล่าง: ปุ่มชมพูชิดซ้ายตรงเม็ดตัวเลข · ปุ่มทองกลาง ต่ำลงมานิด */
+#shopPanel .xg-foot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+#shopPanel .xg-amt { position: relative; z-index: 6; margin-left: clamp(4px, 2.6vw, 56px); }   /* ตรงขอบซ้ายเม็ดตัวเลข */
+#shopPanel .xg-amt-btn {
+  position: relative; z-index: 2;
+  height: clamp(30px, 6.6dvh, 56px); padding: 0 1.2em; border: 0; border-radius: 999px; cursor: pointer;
+  font: 800 clamp(13px, 2.9dvh, 24px)/1.6 "Mali", sans-serif; color: #3A2468; white-space: nowrap;
+  background: radial-gradient(60% 50% at 40% 12%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 72%), linear-gradient(180deg, #FFCBE8 0%, #FFB4DC 100%);
+  box-shadow: 0 8px 16px -8px rgba(220,80,160,.55), inset 0 2px 1px rgba(255,255,255,.8), inset 0 -5px 9px -4px rgba(240,120,190,.45);
+  -webkit-tap-highlight-color: transparent; transition: filter .12s ease;
+}
+#shopPanel .xg-amt-btn:active { filter: brightness(.93); }
+#shopPanel .xg-amt-card {
+  position: absolute; left: 0; top: calc(100% - clamp(12px, 2.6dvh, 22px)); z-index: 1;
+  width: clamp(250px, 25vw, 440px);
+  padding: calc(clamp(12px, 2.6dvh, 22px) + clamp(8px, 1.8dvh, 16px)) clamp(10px, 1.2vw, 18px) clamp(10px, 2.4dvh, 22px);
+  border-radius: 0 clamp(18px, 4dvh, 34px) clamp(18px, 4dvh, 34px) clamp(18px, 4dvh, 34px);
+  background: #FFFFFF;
+  box-shadow: 0 14px 28px -10px rgba(90,40,140,.45);
+  animation: xgCardIn .2s ease-out both;
+}
+#shopPanel .xg-amt-card[hidden] { display: none; }
+@keyframes xgCardIn { from { opacity: 0; transform: translateY(-6px); } }
+#shopPanel .xg-amt-row { display: flex; align-items: center; gap: clamp(5px, .8vw, 10px); }
+#shopPanel .xg-in, #shopPanel .xg-chip {
+  height: clamp(28px, 5.6dvh, 46px); border-radius: 999px; background: #F8DDFB;
+  font: 800 clamp(11px, 2.2dvh, 17px)/1.6 "Mali", sans-serif; color: #3A2468; white-space: nowrap;
+}
+#shopPanel .xg-in { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 3px; padding: 0 .7em; }
+#shopPanel .xg-in input {
+  flex: 1 1 auto; min-width: 5.8em; width: 100%; padding: 0 2px; border: 0; border-bottom: 1.5px solid #3A2468; border-radius: 0;
+  background: transparent; font: inherit; color: inherit; text-align: right; outline: none; text-wrap: wrap;
+}
+#shopPanel .xg-in input::placeholder { color: rgba(58,36,104,.35); }
+#shopPanel .xg-in span { flex: none; font-weight: 700; font-size: .82em; }
+#shopPanel .xg-in span b { font-weight: 700; }
+#shopPanel .xg-chips { display: flex; gap: clamp(5px, .8vw, 10px); flex: none; }
+#shopPanel .xg-chip { padding: 0 .75em; border: 0; cursor: pointer; box-shadow: inset 0 1px 1px rgba(255,255,255,.7); transition: background .15s, box-shadow .15s; }
+#shopPanel .xg-chip.on { background: #F9B5E2; box-shadow: inset 0 0 0 2px #EE7DC5, inset 0 1px 1px rgba(255,255,255,.7); }
+#shopPanel .xg-chip:active { filter: brightness(.93); }
+#shopPanel .xg-sl-head { display: flex; justify-content: space-between; gap: 8px; margin-top: clamp(8px, 2.6dvh, 22px); font-weight: 700; font-size: clamp(10px, 2dvh, 16px); line-height: 1.6; white-space: nowrap; }
+#shopPanel .xg-sl-head b { font-weight: 800; }
+#shopPanel .xg-range {
+  display: block; width: 100%; height: clamp(8px, 1.6dvh, 13px); margin: clamp(6px, 1.6dvh, 12px) 0 0; border-radius: 999px; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  background: linear-gradient(90deg, #F567BF 0, #F98BCF var(--p, 0%), #F7DAFB var(--p, 0%), #FBEFFD 100%);
+}
+#shopPanel .xg-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: clamp(16px, 3.6dvh, 26px); height: clamp(16px, 3.6dvh, 26px); border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #C07BEA, #8A2DBE 70%); border: 2px solid #FFFFFF; box-shadow: 0 2px 5px rgba(90,20,140,.45);
+}
+#shopPanel .xg-range::-moz-range-thumb {
+  width: clamp(16px, 3.6dvh, 26px); height: clamp(16px, 3.6dvh, 26px); border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #C07BEA, #8A2DBE 70%); border: 2px solid #FFFFFF; box-shadow: 0 2px 5px rgba(90,20,140,.45);
+}
+#shopPanel .shop-ex .shop-go {
+  grid-column: 2; justify-self: center;   /* กลางพื้นที่ขวาของปุ่มชมพู — การ์ดป๊อปอัพไม่บังปุ่มทอง */
+  margin-top: clamp(30px, 8.6dvh, 74px);
+  min-width: min(560px, 74%); min-height: clamp(40px, 10dvh, 86px);
+  font-size: clamp(17px, 4.6dvh, 38px); padding-block: clamp(2px, 1dvh, 10px);
+}
+#shopPanel .shop-ex .shop-go .coin { display: inline-block; flex: none; width: 1.15em; height: 1.15em; }   /* เหรียญทองตัวจริง (รอยเท้าแมว) แบบแถบทอง */
+#shopPanel .shop-ex .shop-ex-msg { margin-top: -6px; }
+/* จอแคบ (มือถือแนวนอน): ปุ่มทองชิดขวา การ์ดป๊อปอัพจะได้ไม่บังปุ่ม */
+@media (max-width: 1000px) {
+  #shopPanel .shop-ex .shop-go { justify-self: end; min-width: min(560px, 66%); }
+  #shopPanel .xg-amt-card { width: 268px; }
+}
+/* หน้าแลกทอง รอบ 2 (ผู้ใช้ 12 ธ.ค. "ปรับให้เล็กลงหน่อย"): ทุกอย่างในหน้าย่อราว 15% + เว้นขอบซ้ายขวาเพิ่ม */
+#shopPanel .shop-ex { gap: clamp(8px, 3.4dvh, 32px); padding-inline: clamp(6px, 5vw, 110px);
+  justify-content: safe center; padding-bottom: clamp(20px, 6dvh, 60px); }   /* ทั้งก้อนอยู่กลางหน้า (ผู้ใช้ 12 ธ.ค.) · เผื่อล่างให้การ์ดป๊อปอัพ */
+#shopPanel .xg-fish { height: clamp(19px, 4.6dvh, 38px); }
+#shopPanel .xg-ttl { font-size: clamp(13px, 3.05dvh, 26px); -webkit-text-stroke-width: clamp(3px, .6dvh, 5px); }
+#shopPanel .xg-num { font-size: clamp(12px, 2.8dvh, 22px); }
+#shopPanel .xg-bar { margin-top: clamp(5px, 1.5dvh, 13px); height: clamp(12px, 3dvh, 25px); }
+#shopPanel .xg-rib { font-size: clamp(13px, 3.05dvh, 26px); }
+#shopPanel .xg-pill { margin-top: clamp(5px, 1.5dvh, 14px); height: clamp(38px, 9.8dvh, 82px); font-size: clamp(19px, 4.75dvh, 41px); }
+#shopPanel .xg-sub { margin-top: clamp(3px, 1.2dvh, 10px); font-size: clamp(11px, 2.3dvh, 19px); }
+#shopPanel .xg-arrow { width: clamp(48px, 9vw, 110px); }
+#shopPanel .xg-amt-btn { height: clamp(26px, 5.6dvh, 48px); font-size: clamp(12px, 2.5dvh, 20px); }
+#shopPanel .xg-amt-card {
+  top: calc(100% - clamp(10px, 2.2dvh, 19px)); width: clamp(230px, 22vw, 390px);
+  padding: calc(clamp(10px, 2.2dvh, 19px) + clamp(7px, 1.5dvh, 14px)) clamp(9px, 1vw, 16px) clamp(9px, 2dvh, 19px);
+}
+#shopPanel :is(.xg-in, .xg-chip) { height: clamp(25px, 4.8dvh, 40px); font-size: clamp(10px, 1.9dvh, 15px); }
+#shopPanel .xg-sl-head { margin-top: clamp(7px, 2.2dvh, 19px); font-size: clamp(9.5px, 1.7dvh, 14px); }
+#shopPanel .xg-range::-webkit-slider-thumb { width: clamp(15px, 3.1dvh, 22px); height: clamp(15px, 3.1dvh, 22px); }
+#shopPanel .shop-ex .shop-go { margin-top: clamp(26px, 7.4dvh, 64px); min-width: min(480px, 64%); min-height: clamp(36px, 8.5dvh, 72px); font-size: clamp(15px, 3.9dvh, 32px); }
+@media (max-width: 1000px) {
+  #shopPanel .shop-ex .shop-go { min-width: min(480px, 60%); }
+  #shopPanel .xg-amt-card { width: 250px; }
+}
+/* ปุ่มทองอยู่กลางหน้า (ผู้ใช้ 12 ธ.ค.) — กินทั้งแถว ทับแถวเดียวกับปุ่มชมพู · จอแคบยังชิดขวา (กฎ max-width 1000px ข้างบน) ไม่งั้นการ์ดป๊อปอัพบัง */
+#shopPanel .xg-amt { grid-column: 1; grid-row: 1; }
+#shopPanel .shop-ex .shop-go { grid-column: 1 / -1; grid-row: 1; min-width: min(440px, 40%); }
+@media (max-width: 1000px) { #shopPanel .shop-ex .shop-go { grid-column: 2; } }

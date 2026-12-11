@@ -1,0 +1,516 @@
+/* src/profile-letter.css
+   ─────────────────────────────────────────────────────────────
+   หน้าโปรไฟล์แบบจดหมาย (แบบผู้ใช้ 12 ธ.ค. 2026 · public/หน้าโปรไฟล์*.png · ต้นแบบ profile-lab.html)
+   ซ้าย = การ์ดน้องตัวโชว์ · ขวา = จดหมายโผล่จากซอง 3 หน้า (โปรไฟล์ / พรติดตัว / สมุดสะสม) + แท็บข้างจดหมาย
+
+   ── วางยังไง ──
+   ทั้งชุด (การ์ดน้อง + จดหมาย + แท็บ + ปุ่มแก้ไข) อยู่ใน .pfl-stage ขนาดตายตัว 1000×490 หน่วย (= ภาพแบบ ÷ 2)
+   แล้ว profile-letter.js ย่อขยายทั้งก้อนให้พอดีจอ (--pfl-s) — หน่วย px ในไฟล์นี้จึงเป็น "หน่วยแบบ" ไม่ใช่พิกเซลจอ
+   ปุ่มกลับ (.backbtn) กับหัวข้อ (.pf-title) อยู่นอกเวที ใช้ขนาด/ตำแหน่งมาตรฐานของเกม
+
+   ── ปุ่ม ──
+   วุ้นใสแบบปุ่มในเกม (เนื้อโปร่ง เงาวาวบน จุดแสงลูกอม นูนด้วยแสงเงาในเนื้อ เงาฟุ้งใต้ปุ่ม) · กดแล้วสว่างลดนิดเดียว ไม่ขยับ
+   ยกเว้นแท็บข้างจดหมาย: เลือกหน้าแล้วเด้งยืดแบบวุ้น + ยื่นออกมา (ผู้ใช้ 12 ธ.ค. ขอเอง — เฉพาะแท็บหน้านี้)
+
+   ทุกกฎผูก #pfPop ไว้ ชนะกฎกลางของแผง (.panel / .pop / canvas) และไม่รั่วไปหน้าอื่น
+   ───────────────────────────────────────────────────────────── */
+
+#stage #pfPop.pfl-pop {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  color: #4A2A5E;
+  text-align: left;
+  /* พื้นหลังของหน้า (เห็นฝั่งขวา: เหนือจดหมาย + แถบแท็บ) — พาสเทลสดใส ชมพู/ม่วง/ฟ้า/มิ้นต์ฟุ้ง + ประกายขาว-ทอง (ผู้ใช้ 12 ธ.ค. รอบ 3) */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cpath d='M24 14Q25 21 32 22Q25 23 24 30Q23 23 16 22Q23 21 24 14Z' fill='%23fff' fill-opacity='.9'/%3E%3Ccircle cx='96' cy='30' r='2' fill='%23fff' fill-opacity='.85'/%3E%3Ccircle cx='60' cy='78' r='1.5' fill='%23FFB3DA' fill-opacity='.7'/%3E%3Cpath d='M116 82Q116.7 87 121 88Q116.7 89 116 94Q115.3 89 111 88Q115.3 87 116 82Z' fill='%23FFD966' fill-opacity='.85'/%3E%3Ccircle cx='12' cy='96' r='1.4' fill='%23fff' fill-opacity='.8'/%3E%3C/svg%3E"),
+    radial-gradient(55% 45% at 92% 10%, rgba(255,190,226,.95), rgba(255,190,226,0) 70%),
+    radial-gradient(50% 45% at 88% 95%, rgba(176,220,255,.9), rgba(176,220,255,0) 70%),
+    radial-gradient(40% 40% at 70% 50%, rgba(206,255,236,.7), rgba(206,255,236,0) 70%),
+    linear-gradient(165deg, #F1D4FF 0%, #FFE0F0 50%, #D9E8FF 100%);
+}
+/* หัวข้อ: ชิดซ้ายบน (ไม่มีปุ่มกลับแล้ว — ปิดที่กากบาทขวาบน) · ใหญ่กว่าหัวข้อมาตรฐาน 15% (ผู้ใช้ 12 ธ.ค. รอบ 4) */
+#stage #pfPop.pfl-pop.pfl-pop > .pf-title { font-size: calc(clamp(15px, 3.4dvh, 28px) * 1.15); }
+@media (max-height: 520px) { #stage #pfPop.pfl-pop.pfl-pop > .pf-title { font-size: calc(clamp(19px, 5.6dvh, 26px) * 1.15); } }
+#stage #pfPop.pfl-pop > .xbtn.pfl-close { z-index: 7; }
+#stage #pfPop.pfl-pop > .pf-title {
+  position: absolute; z-index: 6;
+  left: var(--backbtn-x);
+  top: var(--backbtn-y);
+  height: var(--backbtn);
+  margin: 0; padding: 0;
+  display: flex; align-items: center;
+  white-space: nowrap;
+  background: none;
+}
+
+/* เปิดหน้า = อนิเมชันเปิดซองของหน้านี้เอง (ไม่ใช้การ์ดย่อเข้า/ของไล่ขึ้นของแผงทั่วไป) */
+#stage #pfPop.pfl-pop, #stage #pfPop.pfl-pop > .pfl-vp { animation: none; }
+
+/* ── เวที ── */
+#pfPop .pfl-vp { position: absolute; inset: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); overflow: hidden; }
+#pfPop .pfl-stage {
+  /* ชิดขอบล่างจอ (ไม่จัดกลางแนวตั้ง): ซองจดหมายต้องจรดขอบล่างเสมอ ไม่ลอยค้างกลางฉาก · ที่เหลือไปอยู่ใต้แถบหัว */
+  /* ชิดขอบขวาจอ (ผู้ใช้ 12 ธ.ค. รอบ 3): จดหมาย + แท็บ + ปุ่มแก้ไข ติดขอบขวา · ที่เหลือของจอกว้างไปเป็นฉากซ้าย */
+  position: absolute; right: 0; bottom: 0;
+  width: 1000px; height: 490px; margin: 0;
+  transform: scale(var(--pfl-s, 1)); transform-origin: 100% 100%;
+  font: 500 15px/1.5 "Mali", sans-serif; color: #4A2A5E; text-align: left;
+}
+/* ล้างค่าปุ่ม/ผืนวาดของกฎกลาง — ห่อ :where ให้เบาที่สุด (กฎหน้าตาของแต่ละปุ่มข้างล่างต้องชนะ) */
+#pfPop :where(.pfl-stage button, .pfl-corner button) { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; }
+#pfPop :where(.pfl-stage button:disabled) { cursor: default; }
+#pfPop :where(.pfl-stage canvas) { display: block; height: auto; }
+#pfPop :where(.pfl-stage p, .pfl-stage small, .pfl-stage b) { margin: 0; }
+@media (hover: hover) { #pfPop :is(.pfl-stage, .pfl-corner) button:not(:disabled):hover { filter: brightness(1.05); } }
+#pfPop :is(.pfl-stage, .pfl-corner) button:not(:disabled):active { filter: brightness(.93); }
+
+/* ตัวหนังสือขอบหนา: <b class="pfl-ol"><i>ข้อความ</i><span>ข้อความ</span></b> — <i> = ชั้นขอบ อยู่หลังชั้นสี
+   ใช้ข้อความจริงสองชั้น (ไม่ใช่ attr) ระบบแปลภาษา (i18n.js) จะได้แปลทั้งสองชั้นพร้อมกัน */
+#pfPop .pfl-ol { position: relative; display: inline-block; white-space: nowrap; }
+#pfPop .pfl-ol > i { position: absolute; inset: 0; font-style: normal; -webkit-text-stroke: var(--sw, 6px) var(--sc, #5E2560); color: var(--sc, #5E2560); pointer-events: none; }
+#pfPop .pfl-ol > span { position: relative; }
+#pfPop .pfl-gold > span { background: linear-gradient(180deg, #FFF39A 0%, #FFD83A 45%, #F2A400 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* วุ้นแคปซูล: ตั้ง --j-body (เนื้อ) --j-glow (แสงลอดก้น) --j-in (เงาในเนื้อ) --j-sh (เงาใต้ปุ่ม) --j-rim (ขอบแสงก้น) */
+#pfPop .pfl-jl {
+  border: 1.5px solid rgba(255,255,255,.8);
+  background:
+    radial-gradient(var(--j-dot, 6px 3.5px) at var(--j-dotat, 18% 26%), rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 100%),
+    radial-gradient(70% 45% at 50% 115%, var(--j-glow) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(60% 46% at 45% 10%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 74%),
+    var(--j-body);
+  -webkit-backdrop-filter: blur(4px) saturate(1.2); backdrop-filter: blur(4px) saturate(1.2);
+  box-shadow: 0 8px 14px -6px var(--j-sh), 0 2px 4px rgba(40,10,70,.12), inset 0 -7px 9px -5px var(--j-in), inset 0 6px 8px -5px rgba(255,255,255,.78), inset 0 -2px 2px var(--j-rim);
+  transition: filter .12s ease;
+}
+/* ดินสอแก้ไข (โผล่ตอนกด "แก้ไข" · ของเราเท่านั้น) */
+#pfPop .pfl-pen {
+  position: absolute; z-index: 4; width: 24px; height: 24px; border-radius: 50%; display: none; place-items: center;
+  background: radial-gradient(4px 2.4px at 34% 26%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 100%), radial-gradient(62% 46% at 40% 14%, rgba(255,255,255,.5), rgba(255,255,255,0) 74%),
+    linear-gradient(180deg, #FFA9D4 0%, #F77FB5 55%, #E8619F 100%);
+  box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(200,60,130,.4), inset 0 -3px 4px -2px rgba(170,40,110,.45), inset 0 2px 3px -1px rgba(255,255,255,.6);
+}
+#pfPop .pfl-pen svg { width: 13px; height: 13px; fill: #fff; }
+#pfPop.editing:not(.other) .pfl-pen { display: grid; animation: pflPenIn .3s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes pflPenIn { from { transform: scale(0); } }
+
+/* ── การ์ดน้องตัวโชว์ ── */
+/* ฉากซ้าย (ผู้ใช้ 12 ธ.ค. รอบ 2): พื้นหลังโปรไฟล์ของผู้เล่น ปูเฉพาะซ้ายของจดหมาย สูงเต็มจอ (ใต้หัวข้อด้วย ไม่เว้นที่ข้างบน)
+   ขอบขวา = ขอบซ้ายจดหมาย (เวที x 466) เลยเข้าไปใต้จดหมาย 26 หน่วย (มุมโค้งจดหมาย) แล้วค่อย ๆ จาง — เหนือจดหมายไม่เป็นเส้นตัด */
+#pfPop .pfl-scene { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0;
+  width: calc(100% - env(safe-area-inset-right, 0px) - 508px * var(--pfl-s, 1));   /* ขอบซ้ายจดหมาย = ขวาจอ − 534 หน่วย (+26 ลอดใต้มุมโค้ง) */
+  overflow: hidden; background: linear-gradient(180deg, #F5B6FF 0%, #FDF1FF 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px * var(--pfl-s, 1)), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px * var(--pfl-s, 1)), transparent); }
+#pfPop .pfl-scene .pf-catbg { border-radius: 0; }
+#pfPop .pfl-cat { position: absolute; left: 0; top: 0; width: 466px; height: 490px; }
+#pfPop .pfl-cat-in { position: relative; width: 100%; height: 100%; }
+/* มุมฉากซ้าย — ชิดมุมจอจริง (แนวเดียวกับปุ่มกลับ) ย่อขยายตามเวที */
+#pfPop .pfl-corner { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  font: 500 15px/1.5 "Mali", sans-serif; color: #4A2A5E; transform: scale(var(--pfl-s, 1)); }
+#pfPop .pfl-corner.tl { left: var(--backbtn-x); top: calc(var(--backbtn-y) + var(--backbtn) + 10px); transform-origin: 0 0; }
+#pfPop .pfl-corner.bl { left: var(--backbtn-x); bottom: max(var(--backbtn-y), env(safe-area-inset-bottom, 0px)); transform-origin: 0 100%; }
+#pfPop .pfl-online { position: relative; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4A3A5A; white-space: nowrap; }
+#pfPop .pfl-online i { width: 23px; height: 23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #A8F08A, #6FD24B); box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+#pfPop .pfl-online.off i { background: radial-gradient(circle at 35% 30%, #E4DCEB, #B9AAC8); }
+#pfPop .pfl-online.local i { background: radial-gradient(circle at 35% 30%, #FFE7A0, #F4C04E); }
+#pfPop .pfl-online { padding: 2px 12px 2px 4px; border-radius: 999px; background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+#pfPop .pfl-cname { position: relative; min-width: 108px; max-width: 220px; height: 37px; padding: 0 18px; border-radius: 999px; display: grid; place-items: center;
+  background: linear-gradient(180deg, #FFC2E3, #FFA8D6); font: 700 15px/1 "Mali", sans-serif; color: #4A2550; box-shadow: inset 0 2px 3px rgba(255,255,255,.6), 0 2px 6px rgba(200,80,150,.2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pfPop .pfl-thought { position: absolute; z-index: 2; left: 318px; top: 104px; width: 136px; height: 118px; cursor: default; }
+#pfPop.editing:not(.other) .pfl-thought { cursor: pointer; }
+#pfPop .pfl-thought svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#pfPop .pfl-thought span { position: absolute; left: 14px; right: 12px; top: 20px; height: 56px; display: grid; place-items: center; text-align: center; font-size: 10.5px; line-height: 1.6; color: #5A3A6E;
+  overflow: hidden; overflow-wrap: anywhere; }
+#pfPop .pfl-thought span.empty { color: #B39BC4; letter-spacing: .1em; }
+#pfPop .pfl-pen-status { left: 427px; top: 105px; }
+#pfPop #pfShow { position: absolute; z-index: 1; left: 50px; top: 97px; width: 380px; height: 381px; }
+#pfPop .pfl-swap { position: relative; height: 30px; padding: 0 12px 0 8px; border-radius: 999px; display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; color: #3A2A55; white-space: nowrap;
+  --j-body: linear-gradient(180deg, rgba(238,252,255,.93) 0%, rgba(204,240,251,.9) 55%, rgba(168,223,245,.93) 100%);
+  --j-glow: rgba(255,255,255,.75); --j-in: rgba(70,150,200,.36); --j-sh: rgba(90,110,170,.42); --j-rim: rgba(240,252,255,.75); --j-dotat: 12% 28%; }
+#pfPop .pfl-swap svg { width: 18px; height: 18px; }
+#pfPop.other .pfl-swap { display: none; }
+#pfPop .pfl-pen-bg { right: 22px; bottom: 18px; }
+
+/* ── แท็บข้างจดหมาย: วุ้นใสนูน 3 สี (ซ้าย 16 หน่วยซ่อนใต้จดหมาย → เงาวาว/จุดแสงเยื้องขวา) ── */
+#pfPop .pfl-tabs { position: absolute; left: 870px; top: 92px; width: 112px; }
+#pfPop .pfl-tab { position: absolute; left: 0; width: 112px; height: 92px; border-radius: 0 26px 26px 0; padding-left: 10px; display: grid; place-items: center;
+  font: 700 13.5px/1.5 "Mali", sans-serif; --sw: 3.5px; --sc: #8A4A00;
+  border: 1.5px solid rgba(255,255,255,.62); border-left: 0;
+  background:
+    radial-gradient(7px 4px at 33% 17%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 100%),
+    radial-gradient(4px 2.5px at 43% 11%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%),
+    radial-gradient(70% 40% at 56% 112%, var(--j-glow) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(56% 38% at 58% 12%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 74%),
+    var(--j-body);
+  -webkit-backdrop-filter: blur(4px) saturate(1.2); backdrop-filter: blur(4px) saturate(1.2);
+  box-shadow: 0 9px 16px -7px var(--j-sh), 0 2px 4px rgba(40,10,70,.12), inset 0 -10px 13px -6px var(--j-in), inset 0 8px 10px -6px rgba(255,255,255,.78), inset 0 -2px 2px var(--j-rim);
+  transform-origin: 0 50%; transition: transform .38s cubic-bezier(.3,.8,.4,1), filter .12s ease, box-shadow .3s ease; }
+/* แท็บที่เลือก = ยื่นออกมานิดหนึ่ง + แสงสีตัวเองฟุ้งรอบ · ตอนเลือก (profile-letter.js popTab): เด้งยืดแบบวุ้น + วงแสง + ประกาย */
+#pfPop .pfl-tab.on { transform: translateX(7px);
+  box-shadow: 0 9px 16px -7px var(--j-sh), 0 0 14px var(--j-halo), 0 2px 4px rgba(40,10,70,.12), inset 0 -10px 13px -6px var(--j-in), inset 0 8px 10px -6px rgba(255,255,255,.78), inset 0 -2px 2px var(--j-rim); }
+#pfPop .pfl-tab::after { content: ""; position: absolute; inset: -1.5px -1.5px -1.5px 0; border-radius: inherit; border: 2px solid rgba(255,255,255,.9); opacity: 0; pointer-events: none; transform-origin: 0 50%; }
+#pfPop .pfl-tab.pfl-bump::after { animation: pflTabRing .6s ease-out; }
+@keyframes pflTabRing { 0% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1, 1.2); } }
+#pfPop .pfl-tab.t1 { top: 0; --j-body: linear-gradient(180deg, rgba(226,172,247,.93) 0%, rgba(194,124,231,.9) 55%, rgba(162,88,208,.94) 100%);
+  --j-glow: rgba(255,208,247,.66); --j-in: rgba(110,40,160,.42); --j-sh: rgba(90,30,140,.5); --j-rim: rgba(255,216,250,.6); --j-halo: rgba(222,150,255,.55); }
+#pfPop .pfl-tab.t2 { top: 102px; --j-body: linear-gradient(180deg, rgba(198,251,255,.94) 0%, rgba(134,233,250,.9) 55%, rgba(86,207,238,.94) 100%);
+  --j-glow: rgba(232,255,255,.72); --j-in: rgba(30,140,180,.38); --j-sh: rgba(30,120,170,.45); --j-rim: rgba(232,255,255,.66); --j-halo: rgba(140,232,255,.55); }
+#pfPop .pfl-tab.t3 { top: 203px; --j-body: linear-gradient(180deg, rgba(255,251,206,.95) 0%, rgba(255,238,142,.93) 55%, rgba(255,214,94,.95) 100%);
+  --j-glow: rgba(255,255,238,.76); --j-in: rgba(214,146,26,.36); --j-sh: rgba(160,110,20,.45); --j-rim: rgba(255,250,222,.7); --j-halo: rgba(255,226,120,.55); }
+
+/* ── ปุ่มล่างขวา: ของเรา = แก้ไข/เสร็จแล้ว · ของคนอื่น = เพิ่มเพื่อน ฯลฯ (โชว์เฉพาะหน้าโปรไฟล์) ── */
+#pfPop .pfl-act { position: absolute; z-index: 3; right: 18px; top: 444px; min-width: 90px; height: 32px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 12px; font-weight: 600; color: #3A2350; white-space: nowrap; transition: opacity .3s, filter .12s ease;
+  --j-body: linear-gradient(180deg, rgba(255,206,233,.95) 0%, rgba(255,170,215,.92) 55%, rgba(246,134,195,.95) 100%);
+  --j-glow: rgba(255,232,246,.62); --j-in: rgba(200,60,140,.38); --j-sh: rgba(170,40,110,.5); --j-rim: rgba(255,222,241,.6); --j-dotat: 16% 26%; }
+#pfPop .pfl-act svg { width: 17px; height: 17px; fill: none; stroke: #B0357E; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: none; }
+#pfPop:not(.editing):not(.other) .pfl-act .ico-edit { display: block; }
+#pfPop.editing:not(.other) .pfl-act .ico-done { display: block; stroke-width: 2.6; }
+#pfPop.other .pfl-act .ico-add { display: block; }
+#pfPop .pfl-act:disabled { --j-body: linear-gradient(180deg, rgba(236,226,248,.92), rgba(206,190,232,.9)); --j-in: rgba(120,90,170,.3); --j-sh: rgba(90,60,140,.35); color: #6B5A86; }
+#pfPop .pfl-unsend { position: absolute; z-index: 3; right: 18px; top: 406px; min-width: 90px; height: 28px; padding: 0 10px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 3px;
+  font-size: 10.5px; font-weight: 600; color: #4A3570; white-space: nowrap;
+  --j-body: linear-gradient(180deg, rgba(246,240,255,.95), rgba(222,210,246,.92) 55%, rgba(198,182,236,.95));
+  --j-glow: rgba(255,255,255,.7); --j-in: rgba(120,90,180,.32); --j-sh: rgba(90,60,150,.4); --j-rim: rgba(250,246,255,.7); }
+#pfPop .pfl-unsend.hidden { display: none; }
+#pfPop .pfl-unsend svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+#pfPop .pfl-stage:not([data-page="profile"]) :is(.pfl-act, .pfl-unsend) { opacity: 0; pointer-events: none; }
+
+/* ── จดหมาย + ซอง ── */
+/* จดหมายใหญ่ขึ้น (ผู้ใช้ 12 ธ.ค. รอบ 2 — ข้อมูลเห็นชัดขึ้น): เนื้อในยังวางด้วยหน่วยเดิม (กว้าง 353) แล้วขยายทั้งก้อน ×1.19
+   ใช้ scale แยก (ไม่ใช่ transform) — อนิเมชันเปิดซองที่ใช้ transform ซ้อนต่อได้ · สูง 412 × 1.19 ≈ 490 = เต็มเวที */
+#pfPop .pfl-letter { position: absolute; left: 466px; top: 0; width: 353px; height: 412px; scale: 1.19; transform-origin: 0 0; border-radius: 22px 22px 0 0; overflow: hidden; }
+/* ช่องจดหมาย: วุ้นชมพูลายหัวใจจาง ๆ — เห็นเฉพาะตอนจดหมายลงไปในซอง (เปิดซอง / เปลี่ยนแท็บ) */
+#pfPop .pfl-env { position: absolute; inset: 0; border-radius: 22px 22px 0 0;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Cpath d='M11 15s-4-2.6-4-5.4A2.2 2.2 0 0 1 11 8.8a2.2 2.2 0 0 1 4 .8C15 12.4 11 15 11 15z' fill='%23fff' fill-opacity='.45'/%3E%3Ccircle cx='33' cy='31' r='1.6' fill='%23fff' fill-opacity='.5'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #F8D9EA 0%, #F2C2DB 55%, #E9A9C6 100%);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 10px 22px rgba(190,80,140,.22); }
+#pfPop .pfl-paper { position: absolute; inset: 0; border-radius: 22px 22px 0 0; overflow: hidden; background: url(/ui/pf-letter.webp) center / 100% 100%; will-change: transform; box-shadow: 0 -3px 10px rgba(170,60,120,.25); }
+#pfPop .pfl-pocket { position: absolute; left: 0; bottom: 0; width: 353px; height: 132px; overflow: visible; max-width: none; pointer-events: none; z-index: 3; will-change: transform; transform-origin: 50% 100%; }
+#pfPop .pfl-flap { position: absolute; left: 0; top: 280px; width: 353px; height: 112px; z-index: 4; transform-origin: 50% 0; pointer-events: none; opacity: 0; }
+#pfPop .pfl-flap > svg:first-child { width: 100%; height: 100%; overflow: visible; }
+#pfPop .pfl-seal { position: absolute; left: 50%; top: 72px; width: 34px; height: 34px; margin-left: -17px; }
+#pfPop .pfl-page { position: absolute; inset: 0; display: none; }
+#pfPop .pfl-stage[data-page="profile"] .pfl-pg-profile,
+#pfPop .pfl-stage[data-page="bless"] .pfl-pg-bless,
+#pfPop .pfl-stage[data-page="book"] .pfl-pg-book { display: block; }
+#pfPop .pfl-scroll { position: absolute; left: 0; right: 0; bottom: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#pfPop .pfl-scroll::-webkit-scrollbar { display: none; }
+
+/* ── หน้าโปรไฟล์: หัวจดหมาย = ฟ้าฝันพาสเทล + โบเก้ + ปุยเมฆนูนสองชั้น + ประกายวิบ (วาดสด ไม่มีเส้นขอบ) ── */
+#pfPop .pfl-head { position: absolute; left: 0; right: 0; top: 0; height: 106px; overflow: hidden; background: linear-gradient(180deg, #FBD3E8, #FCE6F1 60%, #FFF4F8);
+  border-bottom: 3px solid; border-image: linear-gradient(90deg, #F7A3CC, #E6A8F2 50%, #F7A3CC) 1; box-shadow: 0 2px 8px rgba(240,110,170,.3); }
+#pfPop .pfl-sky, #pfPop .pfl-sky svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#pfPop .pfl-sky .front { animation: pflCloud 7s ease-in-out infinite alternate; will-change: transform; }
+@keyframes pflCloud { to { transform: translateX(-3px); } }
+#pfPop .pfl-sky .tw { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z' fill='%23fff'/%3E%3Ccircle cx='10' cy='10' r='2.2' fill='%23FFF3B8'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 2px rgba(255,200,235,.9)); animation: pflTwinkle 2.6s ease-in-out var(--d, 0s) infinite; }
+#pfPop .pfl-sky .tw.g { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z' fill='%23FFE27A'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%23fff'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 2px rgba(255,220,120,.9)); }
+@keyframes pflTwinkle { 0%, 100% { transform: scale(.55) rotate(0); opacity: .35; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
+
+#pfPop .pfl-ava { position: absolute; left: 17px; top: 16px; width: 58px; height: 58px; border-radius: 50%; }
+#pfPop .pfl-ava .face { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #FFFFFF 55%, #FCE4F1); overflow: hidden; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9), 0 2px 6px rgba(220,120,170,.3); }
+#pfPop .pfl-ava canvas { width: 100%; height: 100%; }
+#pfPop .pfl-ava .pen { position: absolute; right: -4px; bottom: -3px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; z-index: 4;
+  background: radial-gradient(3.5px 2.2px at 34% 26%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 100%), radial-gradient(62% 46% at 40% 14%, rgba(255,255,255,.5), rgba(255,255,255,0) 74%),
+    linear-gradient(180deg, #FFA9D4 0%, #F77FB5 55%, #E8619F 100%);
+  box-shadow: 0 0 0 2px #fff, 0 3px 5px rgba(200,60,130,.35), inset 0 -3px 4px -2px rgba(170,40,110,.45), inset 0 2px 3px -1px rgba(255,255,255,.6); }
+#pfPop .pfl-ava .pen svg { width: 11px; height: 11px; fill: #fff; }
+/* ดินสอที่รูปหน้า: โผล่เฉพาะตอนกด "แก้ไข" (ผู้ใช้ 12 ธ.ค. รอบ 5) — ไม่แก้ไข = รูปหน้าเฉย ๆ */
+#pfPop:not(.editing) .pfl-ava .pen, #pfPop.other .pfl-ava .pen { display: none; }
+#pfPop.editing:not(.other) .pfl-ava .pen { animation: pflPenIn .3s cubic-bezier(.3,1.6,.5,1) both; }
+#pfPop:not(.editing) .pfl-ava { cursor: default; }
+#pfPop .pfl-nameline { position: absolute; left: 88px; top: 15px; display: flex; align-items: center; gap: 6px; }
+/* กรอบชื่อ + เลเวล = วุ้นใสนูนสไตล์ปุ่มเกม (ผู้ใช้ 12 ธ.ค. รอบ 4): ขอบรุ้งโปร่ง + เงาวาวบน + เงาในเนื้อ + เงาฟุ้งใต้ · ไม่มีเส้นขอบทึบ */
+#pfPop .pfl-namebar { position: relative; height: 32px; padding: 3px; border-radius: 999px; display: flex; gap: 2px; max-width: 230px;
+  background: radial-gradient(60% 50% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%), linear-gradient(90deg, rgba(120,150,255,.92), rgba(190,140,255,.9) 55%, rgba(255,140,195,.92));
+  box-shadow: 0 6px 12px -5px rgba(130,60,190,.5), 0 2px 4px rgba(90,40,140,.15), inset 0 -3px 4px -1px rgba(90,40,160,.35), inset 0 2px 3px rgba(255,255,255,.7); }
+#pfPop .pfl-namebar b { position: relative; overflow: hidden; }
+#pfPop .pfl-namebar b::before { content: ""; position: absolute; left: 12%; right: 12%; top: 2px; height: 40%; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,0)); }
+#pfPop .pfl-namebar b::after { content: ""; position: absolute; left: 9px; top: 5px; width: 6px; height: 3.5px; border-radius: 50%; pointer-events: none; background: rgba(255,255,255,.95); }
+#pfPop .pfl-namebar b { height: 100%; border-radius: 999px; display: grid; place-items: center; padding: 0 12px; font-size: 14px; line-height: 1; white-space: nowrap; }
+#pfPop .pfl-namebar .nm { background: linear-gradient(180deg, #FFFFFF 0%, #FBF4FF 60%, #EFE2FF 100%); box-shadow: inset 0 -3px 4px -2px rgba(140,90,200,.35); color: #2B1840; min-width: 52px; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 27px; }
+#pfPop .pfl-namebar .lv { position: relative; background: linear-gradient(180deg, #FFD88A 0%, #FFB44F 55%, #FF9A2E 100%); box-shadow: inset 0 -3px 4px -1px rgba(200,90,0,.4), inset 0 2px 2px rgba(255,255,255,.6); --sw: 3.5px; --sc: #9C3FA0; }
+#pfPop .pfl-namebar .lv > .pfl-ol > span { color: #FFE85C; }
+#pfPop .pfl-pen-name { position: relative; flex: none; }
+#pfPop .pfl-code { position: absolute; left: 96px; top: 52px; font-size: 9.5px; font-weight: 700; color: #7A2FA8; display: flex; align-items: center; gap: 7px; letter-spacing: .02em; white-space: nowrap; }
+#pfPop .pfl-code b { letter-spacing: .08em; }
+#pfPop .pfl-code button { position: relative; width: 16px; height: 16px; display: grid; place-items: center; }
+#pfPop .pfl-code button svg { width: 10px; height: 11px; }
+#pfPop .pfl-code button .ok { display: none; width: 12px; height: 12px; }
+#pfPop .pfl-code button.done svg:not(.ok) { display: none; }
+#pfPop .pfl-code button.done .ok { display: block; }
+#pfPop .pfl-stats { position: absolute; left: 90px; top: 77px; display: flex; gap: 3px; }
+#pfPop .pfl-stats span { background: #DCE3FA; border-radius: 4px; padding: 1px 5px; font-size: 9px; font-weight: 700; color: #7A2FA8; white-space: nowrap; }
+
+/* Weekly Boss (ข้อมูลจริงจาก weekly-boss.js — โหมดบอสยังไม่เปิด = ยังไม่ผ่านสักด่าน ไม่มีอันดับ) */
+#pfPop .pfl-wb-ban { position: absolute; left: 6px; top: 113px; width: 186px; height: 34px; display: grid; place-items: center;
+  /* แถบแบบป้ายชื่อบอสหน้า Weekly Boss (#weeklyPanel .wk-plate · ผู้ใช้ 12 ธ.ค.): ขาวชมพูโปร่ง เส้นขาววาวบน-ล่าง ปลายสองข้างจางหาย */
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.95) 0, rgba(255,255,255,.95) 1.6px, rgba(255,255,255,0) 1.6px),
+    linear-gradient(0deg, rgba(255,255,255,.9) 0, rgba(255,255,255,.9) 1.4px, rgba(255,255,255,0) 1.4px),
+    linear-gradient(180deg, rgba(255,226,240,.5) 0%, rgba(255,196,226,.5) 62%, rgba(255,236,248,.85) 90%, rgba(255,255,255,.9) 100%);
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%); mask: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+  font: 700 17px/1.5 "Mali", sans-serif; --sw: 4.5px; --sc: #9A5400; }
+/* ถ้วยอันดับ = ไอคอนถ้วยวุ้นตัวเดียวกับปุ่มอันดับในเกม (lobby-icons.js trophy · ใส่ src ผ่าน data-jicon) — แตะแล้วไปหน้าไหนค่อยทำทีหลัง */
+#pfPop .pfl-trophy { position: absolute; left: 309px; top: 110px; width: 34px; height: 34px; max-width: none; filter: drop-shadow(0 2px 3px rgba(150,70,130,.25)); }
+#pfPop .pfl-wb-top { position: absolute; left: 10px; top: 174px; width: 52px; text-align: center; }
+#pfPop .pfl-wb-top b { display: block; padding: 0 6px; height: 17px; line-height: 15px; border-radius: 999px; background: linear-gradient(180deg, #FFD0E7, #FFB2D7); border: 1.5px solid #fff;
+  font-size: 10px; color: #3640B8; box-shadow: 0 1px 4px rgba(240,100,170,.35); white-space: nowrap; }
+#pfPop .pfl-wb-top b:empty { display: none; }
+#pfPop .pfl-wb-top small { display: block; margin-top: 2px; font-size: 7.5px; font-weight: 700; color: #7A2FA8; white-space: nowrap; }
+#pfPop .pfl-wb-boss { position: absolute; left: 62px; top: 168px; width: 88px; height: 92px; max-width: none; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(120,60,40,.25)); }
+#pfPop .pfl-wb-name { position: absolute; left: 172px; top: 163px; width: 118px; height: 51px; border-radius: 15px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: linear-gradient(135deg, #EAF3FF, #DDF5EF); box-shadow: inset 0 1px 2px #fff, 0 2px 6px rgba(80,120,180,.15); }
+#pfPop .pfl-wb-name .pfl-ol { font: 700 15px/1.5 "Mali", sans-serif; --sw: 4px; --sc: #8E3A9E; max-width: 112px; }
+#pfPop .pfl-wb-name .pfl-ol > span { color: #FFC2E1; }
+#pfPop .pfl-wb-name small { display: block; margin-top: 0; font-size: 7px; font-weight: 700; color: #7A2FA8; white-space: nowrap; }
+/* ลำดับด่านบอส = ภาพของผู้ใช้ (ui/wb-route.webp 642×118) ตัดเป็น 5 ช่วงด้วย clip-path (เส้นประก่อนด่าน + ตัวด่าน)
+   ผ่านแล้ว = สีเต็ม + ติ๊กถูก · ด่านถัดไป = แสงชมพูเรืองหายใจ · ยังไปไม่ถึง = จาง */
+#pfPop .pfl-route { position: absolute; left: 174px; top: 218px; width: 142px; height: 26.1px; }
+#pfPop .pfl-route .seg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; transition: filter .35s, opacity .35s; }
+#pfPop .pfl-route .seg.lock { filter: saturate(.3) brightness(1.08); opacity: .5; }
+#pfPop .pfl-route .glow { position: absolute; top: 45.3%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,140,210,.9), rgba(255,170,225,.45) 55%, rgba(255,170,225,0)); animation: pflPulse 1.7s ease-in-out infinite; }
+@keyframes pflPulse { 50% { transform: scale(1.22); opacity: .5; } }
+#pfPop .pfl-route .tick { position: absolute; top: 45.3%; width: 14px; height: 12.7px; margin: -1.7px 0 0 -4.2px; overflow: visible; }
+#pfPop .pfl-total { position: absolute; left: 172px; top: 246px; width: 175px; font-size: 9px; font-weight: 700; color: #2F4BB0; white-space: nowrap; }
+#pfPop .pfl-total b { color: #5A78DC; font-size: 9.5px; letter-spacing: .02em; margin-left: 4px; }
+#pfPop .pfl-past { position: absolute; left: 26px; top: 289px; width: 300px; height: 56px; }
+#pfPop .pfl-past::before { content: ""; position: absolute; left: -26px; right: -27px; top: -14px; bottom: -14px; background: radial-gradient(60% 50% at 50% 50%, rgba(238,70,175,.75), rgba(246,130,200,.35) 55%, rgba(246,130,200,0) 80%); }
+#pfPop .pfl-past .pw { position: absolute; top: 6px; width: 40px; text-align: center; line-height: 0; }
+#pfPop .pfl-past .pw img { display: block; width: 30px; height: 32px; max-width: none; margin: 0 auto; object-fit: contain; }
+#pfPop .pfl-past .pw.miss img { filter: grayscale(1) opacity(.45); }
+#pfPop .pfl-past .tp { position: absolute; left: -12px; top: -3px; padding: 0 3px; border-radius: 4px; background: #F7B7D8; font-size: 5.5px; line-height: 9px; font-weight: 700; color: #6E2A8C; white-space: nowrap; }
+#pfPop .pfl-past .wk { display: block; width: fit-content; margin: 1px auto 0; position: relative; padding: 0 4px; border-radius: 4px; background: #9FE2F5; font-size: 6px; line-height: 9px; font-weight: 700; color: #5A2D9C; }
+#pfPop .pfl-past .none { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 8.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(160,40,120,.5); }
+
+/* ── หน้าพรติดตัว ── */
+#pfPop .pfl-b-head { position: absolute; left: 0; right: 0; top: 0; height: 50px; background: linear-gradient(90deg, #BEF7CF 0%, #ACDDED 50%, #8FB3F7 100%); }
+#pfPop :is(.pfl-b-head, .pfl-k-head) .pfl-ol { position: absolute; left: 30px; top: 15px; font: 700 16px/1.5 "Mali", sans-serif; --sw: 4.5px; --sc: #8E3A9E; }
+#pfPop :is(.pfl-b-head, .pfl-k-head) .pfl-ol > span { color: #FFE3F3; }
+#pfPop .pfl-b-sum { position: absolute; right: 0; top: 50px; width: 69px; height: 27px; border-radius: 0 0 0 14px; background: linear-gradient(90deg, #9BC4F6, #8FB3F7); display: grid; place-items: center; font-size: 8.5px; font-weight: 700; color: #6B2FA0; white-space: nowrap; }
+#pfPop .pfl-b-chips { position: absolute; left: 18px; top: 62px; right: 74px; display: flex; flex-wrap: wrap; gap: 5px; }
+#pfPop .pfl-b-chips span { background: #FFF5A6; border-radius: 999px; padding: 0 7px; height: 13px; line-height: 13px; font-size: 7.5px; font-weight: 700; color: #7A2FA8; box-shadow: 0 1px 2px rgba(200,140,40,.2); white-space: nowrap; }
+#pfPop .pfl-b-main { position: absolute; left: 84px; top: 92px; width: 76px; height: 76px; }
+#pfPop .pfl-b-main .ic { width: 100%; height: 100%; max-width: none; border-radius: 12px; }
+#pfPop .pfl-b-main .pfl-rk { position: absolute; right: -14px; top: -10px; width: 32px; max-width: none; }
+#pfPop .pfl-b-name { position: absolute; left: 186px; top: 97px; font: 700 17px/1.5 "Mali", sans-serif; --sw: 4px; --sc: #6E2A9C; max-width: 150px; }
+#pfPop .pfl-b-name > span { color: #fff; }
+#pfPop .pfl-b-fx { position: absolute; left: 187px; top: 126px; max-width: 150px; font-size: 9.5px; font-weight: 700; color: #8A2BC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pfPop .pfl-b-of { position: absolute; left: 187px; top: 151px; max-width: 104px; font-size: 8.5px; color: #8A2BC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pfPop .pfl-b-edit { position: absolute; left: 294px; top: 148px; height: 17px; padding: 0 7px 0 6px; border-radius: 7px; display: flex; align-items: center; gap: 2px; font-size: 7px; font-weight: 600; color: #2B3A70; white-space: nowrap;
+  background: radial-gradient(3.5px 2px at 16% 28%, #fff 50%, rgba(255,255,255,0) 100%), radial-gradient(60% 50% at 45% 6%, rgba(255,255,255,.75), rgba(255,255,255,0) 74%),
+    linear-gradient(180deg, rgba(228,244,255,.96) 0%, rgba(178,219,249,.94) 60%, rgba(142,199,241,.96) 100%);
+  border: 1px solid rgba(110,172,232,.85);
+  box-shadow: 0 4px 7px -4px rgba(40,100,170,.5), inset 0 -4px 5px -3px rgba(50,120,190,.4), inset 0 3px 4px -2px rgba(255,255,255,.85); transition: filter .12s ease; }
+#pfPop .pfl-b-edit svg { width: 9px; height: 9px; }
+#pfPop .pfl-b-edit.on { background: linear-gradient(180deg, #FFE7A0, #FFC94C); border-color: rgba(220,150,40,.85); color: #6A3A00; }
+#pfPop.other .pfl-b-edit { display: none; }
+#pfPop .pfl-b-empty { position: absolute; left: 30px; right: 30px; top: 104px; text-align: center; font-size: 12px; font-weight: 700; color: #8A2BC0; line-height: 1.7; }
+#pfPop .pfl-b-empty small { display: block; font-size: 9.5px; font-weight: 500; color: #A45BC8; }
+#pfPop .pfl-pg-bless.empty :is(.pfl-b-main, .pfl-b-name, .pfl-b-fx, .pfl-b-of, .pfl-b-edit, .pfl-b-chips) { display: none; }
+#pfPop .pfl-pg-bless:not(.empty) .pfl-b-empty { display: none; }
+/* กรอบการ์ดพรยาวลงไปถึงก้นจดหมาย (ผู้ใช้ 12 ธ.ค.: "ให้กรอบการ์ดยาวเลย เหมือนในแบบ") — ปลายล่างซ่อนใต้กระเป๋าซอง */
+#pfPop .pfl-pg-bless .pfl-scroll { top: 186px; padding: 0 16px; }
+#pfPop .pfl-b-grid { border-radius: 12px 12px 0 0; background: rgba(255,214,236,.7); padding: 10px 6px 150px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 4px; align-content: start; min-height: 100%; }
+#pfPop .pfl-b-it { text-align: center; position: relative; border-radius: 8px; }
+#pfPop .pfl-b-it img.i { width: 34px; height: 34px; max-width: none; border-radius: 6px; display: block; margin: 0 auto; }
+#pfPop .pfl-b-it img.r { position: absolute; left: 50%; margin-left: 8px; top: -6px; width: 15px; max-width: none; }
+#pfPop .pfl-b-it span { display: block; font-size: 6.5px; letter-spacing: -.1px; color: #8A2BC0; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pfPop .pfl-b-it.main { box-shadow: 0 0 0 1.5px #FFD25C, 0 0 8px rgba(255,200,80,.7); background: rgba(255,250,220,.55); }
+#pfPop .pfl-b-grid.picking .pfl-b-it { cursor: pointer; animation: pflWiggle 1.2s ease-in-out infinite; }
+#pfPop .pfl-b-grid.picking .pfl-b-it:nth-child(2n) { animation-delay: -.6s; }
+@keyframes pflWiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+
+/* ── หน้าสมุดสะสม ── */
+#pfPop .pfl-k-head { position: absolute; left: 0; right: 0; top: 0; height: 48px; border-radius: 0 0 26px 0; background: linear-gradient(90deg, #E5579E 0%, #F9A9D3 45%, #F7A4CB 100%); }
+#pfPop .pfl-k-count { position: absolute; left: 18px; top: 67px; font-size: 9px; color: #A0309E; white-space: nowrap; }
+/* แถบเลือกหมวด: รางครีมบุ๋มลง + เม็ดวุ้นเหลืองเลื่อนไปหาหมวดที่เลือก (เลื่อนนุ่มเลยนิดแล้วเข้าที่) */
+#pfPop .pfl-k-seg { position: absolute; right: 5px; top: 58px; width: 176px; height: 24px; padding: 2.5px; border-radius: 6px; display: flex; gap: 2px;
+  background: linear-gradient(180deg, rgba(255,242,172,.96), rgba(252,236,152,.96));
+  box-shadow: inset 0 1.5px 3px rgba(190,130,20,.32), inset 0 -1px 1px rgba(255,255,255,.75), 0 1px 1px rgba(255,255,255,.6); }
+#pfPop .pfl-k-seg .thumb { position: absolute; left: 2.5px; top: 2.5px; bottom: 2.5px; width: calc((100% - 11px) / 4); border-radius: 4.5px;
+  background: radial-gradient(4px 2.4px at 20% 30%, #fff 50%, rgba(255,255,255,0) 100%), radial-gradient(60% 50% at 45% 6%, rgba(255,255,255,.75), rgba(255,255,255,0) 74%),
+    linear-gradient(180deg, rgba(255,234,146,.98) 0%, rgba(255,208,80,.96) 60%, rgba(250,186,48,.97) 100%);
+  box-shadow: 0 3px 5px -2px rgba(200,130,20,.5), inset 0 -3px 4px -2px rgba(210,130,10,.45), inset 0 2px 3px -1px rgba(255,255,255,.85);
+  transform: translateX(calc(var(--i, 0) * (100% + 2px))); transition: transform .34s cubic-bezier(.3,1.35,.5,1); }
+#pfPop .pfl-k-seg button { position: relative; z-index: 1; flex: 1; padding: 0; border-radius: 4px; font-size: 9.5px; color: #8A2BC0; transition: color .2s; white-space: nowrap; }
+#pfPop .pfl-k-seg button.on { font-weight: 700; color: #7A1FAE; }
+#pfPop .pfl-pg-book .pfl-scroll { top: 96px; padding: 4px 16px 120px; }
+#pfPop .pfl-pg-book .pfl-scroll:has(.outfit), #pfPop .pfl-pg-book .pfl-scroll:has(.kit) { padding-left: 20px; padding-right: 18px; }
+#pfPop .pfl-pg-book .pfl-scroll:has(.skill) { padding: 6px 12px 120px 13px; }
+#pfPop .pfl-k-grid { display: grid; gap: 9px; }
+#pfPop .pfl-k-grid.adult { grid-template-columns: repeat(4, 1fr); }
+#pfPop .pfl-k-grid:is(.kit, .outfit, .skill) { grid-template-columns: repeat(3, 1fr); gap: 11px; }
+#pfPop .pfl-k-grid.skill { gap: 15px 8.5px; }
+#pfPop .pfl-k-grid.kit { padding: 9px 0 0; }
+#pfPop .pfl-k-empty { grid-column: 1 / -1; padding: 40px 10px; text-align: center; font-size: 10.5px; font-weight: 700; color: #A0309E; }
+#pfPop .pfl-kc { position: relative; border-radius: 9px; padding: 3px 3px 0; text-align: center; background: linear-gradient(180deg, #D8A6F5, #A463DD); box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 3px 8px rgba(120,50,170,.25); }
+#pfPop .pfl-kc .pic { display: block; width: 100%; border-radius: 7px; background: radial-gradient(circle at 50% 35%, #FFFFFF, #EFE3FF); overflow: hidden; }
+#pfPop .pfl-kc :is(canvas, img) { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+#pfPop .pfl-kc b { display: block; font-size: 7px; line-height: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(80,20,120,.5); }
+#pfPop .adult .pic { aspect-ratio: 66 / 62; }
+#pfPop .kit .pic { aspect-ratio: 88 / 85; }
+#pfPop .kit .pfl-kc b { font-size: 8px; line-height: 19px; }
+#pfPop .outfit .pic { aspect-ratio: 178 / 220; }
+#pfPop .outfit .pfl-kc b { font-size: 6.5px; line-height: 20px; }
+#pfPop .pfl-kc.on { box-shadow: 0 0 0 2px #8FE3F5, 0 0 10px rgba(120,220,245,.8); }
+#pfPop .pfl-sk { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px; border-radius: 9px; background: linear-gradient(180deg, #B98AE8, #9D6BDB); box-shadow: 0 0 0 1.5px rgba(255,255,255,.4), 0 3px 8px rgba(120,50,170,.25); }
+#pfPop .pfl-sk.on { box-shadow: 0 0 0 2px #8FE3F5, 0 0 10px rgba(120,220,245,.8); }
+#pfPop .pfl-sk i { flex: none; width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(180deg, #7A48C2, #5E33A6); display: grid; place-items: center; font-style: normal; font-size: 15px; box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+#pfPop .pfl-sk div { min-width: 0; text-align: left; font-size: 8px; line-height: 1.3; }
+#pfPop .pfl-sk b { display: block; font-size: 8.5px; line-height: 1.5; margin-bottom: 1px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pfPop .pfl-sk small { display: block; width: fit-content; padding: 0 5px; border-radius: 999px; background: rgba(70,30,120,.45); font-size: 5.5px; line-height: 9px; color: #F3E8FF; }
+
+/* ── แผงเลือกน้องโชว์โปรไฟล์ (#pfSc · ปุ่ม "เปลี่ยนน้องแมวและชุด") — ทับตรงจดหมายพอดี น้องฝั่งซ้ายเปลี่ยนตามสด ──
+   เปิดอยู่ (#pfPop.sc-open) = ซ่อนแท็บ ปุ่มแก้ไข ปุ่มเปลี่ยนน้อง และดินสอ */
+#pfPop .pfl-sc { display: none; position: absolute; z-index: 5; left: 466px; top: 0; width: 353px; height: 412px; scale: 1.19; transform-origin: 0 0; border-radius: 22px 22px 0 0; overflow: hidden;
+  background: linear-gradient(180deg, #FFF7FC 0%, #FCEFFF 55%, #F3E6FF 100%);
+  box-shadow: 0 -3px 10px rgba(170,60,120,.25), inset 0 0 0 2px rgba(255,255,255,.85); }
+#pfPop.sc-open .pfl-sc { display: block; animation: pflScIn .38s cubic-bezier(.2,.9,.3,1.12) both; }
+@keyframes pflScIn { from { transform: translateY(40px); opacity: 0; } }
+#pfPop.sc-open :is(.pfl-tabs, .pfl-act, .pfl-unsend, .pfl-swap, .pfl-pen) { opacity: 0; pointer-events: none; }
+#pfPop .pfl-tabs, #pfPop .pfl-swap { transition: opacity .25s; }
+#pfPop .pfl-sc-head { position: absolute; left: 0; right: 0; top: 0; height: 48px; border-radius: 0 0 26px 0; background: linear-gradient(90deg, #B06BE8 0%, #E79AD8 50%, #FFB6D9 100%); }
+#pfPop .pfl-sc-head .pfl-ol { position: absolute; left: 30px; top: 12px; font: 700 16px/1.5 "Mali", sans-serif; --sw: 4.5px; --sc: #7A3A9E; }
+#pfPop .pfl-sc-head .pfl-ol > span { color: #FFF0FA; }
+#pfPop .pfl-sc-note { position: absolute; left: 18px; right: 18px; top: 55px; font-size: 9px; font-weight: 600; line-height: 1.6; color: #A0309E; }
+#pfPop .pfl-sc-seg { position: absolute; left: 16px; right: 16px; top: 80px; height: 28px; padding: 3px; border-radius: 9px; display: flex; gap: 2px;
+  background: linear-gradient(180deg, #FFF6CF, #FFE7A8); box-shadow: inset 0 1px 2px rgba(180,120,20,.25), 0 1px 0 rgba(255,255,255,.8); }
+#pfPop .pfl-sc-seg .thumb { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 10px) / 3); border-radius: 6.5px;
+  background: linear-gradient(180deg, #FFE48A, #FFC94A); box-shadow: inset 0 1px 1px rgba(255,255,255,.8), 0 1px 3px rgba(190,120,0,.35);
+  transform: translateX(calc(var(--i, 0) * (100% + 2px))); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
+#pfPop .pfl-sc-seg button { position: relative; z-index: 1; flex: 1; border-radius: 6px; font-size: 11px; font-weight: 600; color: #8A2BC0; white-space: nowrap; transition: color .2s; }
+#pfPop .pfl-sc-seg button.on { font-weight: 700; color: #7A1FAE; }
+#pfPop .pfl-sc-scroll { top: 118px; bottom: 54px; padding: 4px 16px 16px; }
+#pfPop .pfl-sc-grid { display: grid; gap: 9px; }
+#pfPop .pfl-sc-grid.cat { grid-template-columns: repeat(4, 1fr); }
+#pfPop .pfl-sc-grid.outfit { grid-template-columns: repeat(3, 1fr); gap: 11px; padding: 0 4px; }
+#pfPop .pfl-sc-grid.pose { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; }
+#pfPop .pfl-sc-grid.pose .act { grid-column: 1 / -1; }   /* ท่าแอ็คชื่อยาว (มีชื่อชุดต่อท้าย) → เต็มแถว */
+#pfPop .pfl-sc-grid .pfl-kc { display: block; width: 100%; }
+#pfPop .pfl-sc-grid.cat .pic { aspect-ratio: 66 / 62; }
+#pfPop .pfl-sc-grid.outfit .pic { aspect-ratio: 178 / 220; }
+#pfPop .pfl-sc-grid.outfit .pfl-kc b { font-size: 7px; line-height: 19px; }
+#pfPop .pfl-sc-grid .pfl-kc.none .pic { display: grid; place-items: center; font-size: 26px; color: #C9A8E8; }
+#pfPop .pfl-sc-pose { display: flex; align-items: center; gap: 7px; width: 100%; height: 38px; padding: 0 8px 0 5px; border-radius: 10px; text-align: left;
+  background: linear-gradient(180deg, #C79BEF, #A475E0); box-shadow: 0 0 0 1.5px rgba(255,255,255,.5), 0 3px 8px rgba(120,50,170,.22), inset 0 1px 2px rgba(255,255,255,.4); }
+#pfPop .pfl-sc-pose i { flex: none; width: 29px; height: 29px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 16px;
+  background: linear-gradient(180deg, #7A48C2, #5E33A6); box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+#pfPop .pfl-sc-pose b { min-width: 0; font-size: 10px; line-height: 1.6; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(80,20,120,.45); }
+#pfPop .pfl-sc-pose.act { background: linear-gradient(180deg, #FFD36E, #F4A93B); }
+#pfPop .pfl-sc-pose.act i { background: linear-gradient(180deg, #E58A1C, #C26A08); }
+#pfPop .pfl-sc-pose.act b { text-shadow: 0 1px 1px rgba(150,80,0,.5); }
+#pfPop .pfl-sc-grid :is(.pfl-kc, .pfl-sc-pose).on { box-shadow: 0 0 0 2.5px #8FE3F5, 0 0 12px rgba(120,220,245,.85); }
+#pfPop .pfl-sc-foot { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; justify-content: space-between; gap: 10px; }
+#pfPop .pfl-sc-foot button { height: 32px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+#pfPop .pfl-sc-reset { color: #4A3570;
+  --j-body: linear-gradient(180deg, rgba(246,240,255,.95), rgba(222,210,246,.92) 55%, rgba(198,182,236,.95));
+  --j-glow: rgba(255,255,255,.7); --j-in: rgba(120,90,190,.32); --j-sh: rgba(100,70,160,.38); --j-rim: rgba(245,240,255,.7); --j-dotat: 14% 26%; }
+#pfPop .pfl-sc-reset:disabled { opacity: .5; }
+#pfPop .pfl-sc-done { min-width: 104px; color: #3A2350;
+  --j-body: linear-gradient(180deg, rgba(255,206,233,.95) 0%, rgba(255,170,215,.92) 55%, rgba(246,134,195,.95) 100%);
+  --j-glow: rgba(255,232,246,.62); --j-in: rgba(200,60,140,.38); --j-sh: rgba(170,40,110,.5); --j-rim: rgba(255,222,241,.6); --j-dotat: 16% 26%; }
+#pfPop .pfl-sc-done svg { width: 16px; height: 16px; fill: none; stroke: #B0357E; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ══ อนิเมชันเปิดซองจดหมาย — .opening = กำลังเปิด (คีย์เฟรมเดินตามดีเลย์) · ไม่มีคลาส = เปิดเสร็จ ══ */
+#pfPop .opening .pfl-cat { animation: pflCatIn .55s cubic-bezier(.2,.9,.3,1.15) both; }
+/* ท่าไล่ขึ้นกลางของหน้าต่าง (cardRise · .panel > .pop > *) ปิดในหน้านี้ — ไม่งั้นพอถอด .opening ป้ายมุมซ้ายกลับไปใช้ท่ากลาง
+   แล้วเล่นใหม่ = เปิดหน้าแล้วเด้งซ้ำรอบสอง (ผู้ใช้ 12 ธ.ค.) · หัวข้อ/ปุ่มปิด/ฉากซ้าย จางเข้าพร้อมซองแทน */
+#stage #profilePanel > #pfPop > * { animation: none; }
+#stage #profilePanel > #pfPop:has(.opening) > :is(.pf-title, .pfl-close, .pfl-scene) { animation: pflFadeIn .35s ease both; }
+#stage #profilePanel > #pfPop:has(.opening) > .pfl-corner { animation: pflFadeIn .5s ease .2s both; }
+#pfPop .opening .pfl-letter { animation: pflEnvPop .6s cubic-bezier(.25,.9,.35,1) .05s both; }
+#pfPop .opening .pfl-flap { opacity: 1; animation: pflFlapOpen .55s cubic-bezier(.45,0,.35,1) .7s both; }
+#pfPop .opening .pfl-seal { animation: pflSealPop .4s cubic-bezier(.4,0,.6,1) .5s both; }
+#pfPop .opening .pfl-paper { animation: pflPaperUp .85s 1.05s both; }
+#pfPop .opening .pfl-tab { animation: pflTabOut .4s cubic-bezier(.2,.9,.3,1.3) both; }
+#pfPop .opening .pfl-tab.t1 { animation-delay: 1.55s; } #pfPop .opening .pfl-tab.t2 { animation-delay: 1.65s; } #pfPop .opening .pfl-tab.t3 { animation-delay: 1.75s; }
+#pfPop .opening :is(.pfl-act, .pfl-unsend) { animation: pflFadeIn .35s ease 1.8s both; }
+@keyframes pflCatIn { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes pflFadeIn { from { opacity: 0; } }
+@keyframes pflEnvPop { 0% { transform: translateY(36px) scale(.94); opacity: 0; } 55% { transform: translateY(-3px) scale(1.01); opacity: 1; } 78% { transform: translateY(1px) scale(.998); } 100% { transform: none; } }
+@keyframes pflFlapOpen {
+  0% { opacity: 1; transform: perspective(600px) rotateX(0); z-index: 4; }
+  55% { opacity: 1; transform: perspective(600px) rotateX(90deg); z-index: 4; }
+  56% { z-index: 0; }
+  85% { opacity: 1; transform: perspective(600px) rotateX(180deg); z-index: 0; }
+  100% { opacity: 0; transform: perspective(600px) rotateX(180deg); z-index: 0; }
+}
+@keyframes pflSealPop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(0) rotate(30deg); opacity: 0; } }
+@keyframes pflPaperUp { 0% { transform: translateY(300px); animation-timing-function: cubic-bezier(.3,.6,.35,1); } 78% { transform: translateY(-7px); animation-timing-function: cubic-bezier(.4,0,.4,1); } 100% { transform: none; } }
+@keyframes pflTabOut { from { transform: translateX(-112px); opacity: 0; } 30% { opacity: 1; } }
+/* ประกาย (ตอนจดหมายโผล่ + ตอนเลือกแท็บ) */
+#pfPop .pfl-spark { position: absolute; z-index: 6; pointer-events: none; font-size: 14px; line-height: 1; font-style: normal; animation: pflSpark 1s ease-out both; }
+@keyframes pflSpark { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--r)); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #pfPop .opening :is(.pfl-cat, .pfl-letter, .pfl-paper, .pfl-tab, .pfl-act, .pfl-unsend) { animation: pflFadeIn .3s ease both; }
+  #pfPop .opening :is(.pfl-flap, .pfl-seal) { animation: none; opacity: 0; }
+  #pfPop :is(.pfl-sky .front, .pfl-sky .tw, .pfl-route .glow, .pfl-b-grid.picking .pfl-b-it) { animation: none; }
+}
+
+/* ── กล่องแก้สเตตัส / แก้ชื่อ (การ์ดกล่องตกแต่งโปรไฟล์ชุดเดียวกัน .pf-frames) ── */
+#pfPop .pfl-dlg .pf-frames-card { width: min(92%, 460px); }
+#pfPop .pfl-dlg textarea, #pfPop .pfl-dlg input {
+  width: 100%; box-sizing: border-box; padding: .6em .9em; border-radius: 16px; border: 2px solid #F6B6D8; background: #FFFFFF;
+  font: 600 16px/1.6 "Mali", sans-serif; color: #4A2A5E; resize: none; outline: none;
+}
+#pfPop .pfl-dlg textarea:focus, #pfPop .pfl-dlg input:focus { border-color: #F06AB0; box-shadow: 0 0 0 3px rgba(240,106,176,.22); }
+#pfPop .pfl-dlg-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
+#pfPop .pfl-dlg-foot small { margin-right: auto; font: 700 clamp(11px, 2.2dvh, 14px)/1.6 "Mali", sans-serif; color: #9A5A9A; }
+#pfPop .pfl-dlg-foot small.full { color: #E0407A; }
+#pfPop .pfl-dlg .name-rule { font: 600 clamp(10px, 2dvh, 13px)/1.6 "Mali", sans-serif; color: #9A5A9A; text-align: center; }
+/* ตัวนับ + ผลเช็คชื่อซ้ำ: สีเดิมของกฎกลางตั้งไว้สำหรับพื้นมืด → ใช้สีเข้มบนการ์ดสว่าง */
+#pfPop .pfl-dlg .name-rule b { color: #C03A8E; }
+#pfPop .pfl-dlg .name-rule.full b { color: #E0407A; }
+#pfPop .pfl-dlg .name-rule .nr-ok { color: #16917A; }
+#pfPop .pfl-dlg .name-rule .nr-bad { color: #E0407A; }
+#pfPop .pfl-dlg .name-rule .nr-wait { color: #7A4A8E; }
+
+/* ข้อความสั้น ๆ (คัดลอกแล้ว / ส่งคำขอแล้ว) ลอยกลางล่างจอ */
+#pfPop .pfl-msg { position: absolute; z-index: 8; left: 50%; bottom: max(14px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 80%;
+  padding: .35em 1.1em; border-radius: 999px; background: rgba(46,20,70,.82); color: #FFF4CC; font: 700 clamp(12px, 2.4dvh, 16px)/1.6 "Mali", sans-serif; text-align: center;
+  pointer-events: none; transition: opacity .25s; }
+#pfPop .pfl-msg:empty { opacity: 0; }
+#pfPop .pfl-msg.bad { color: #FFC2D6; }
+
+/* ══ แท็บ 3 อัน + ปุ่มแก้ไข: วุ้นใสแบบปุ่ม "สัปดาห์ที่ผ่านมา" หน้าเลือกโหมด (.md-jelly · ผู้ใช้ 12 ธ.ค.) ══
+   เนื้อสีเข้มขึ้นแต่โปร่ง · แสงสีลอดก้นปุ่ม · ขอบขาวบาง · เงาในเนื้อ · แคปซูลเงาวาวด้านบน (::before) · สีของแต่ละปุ่มคงเดิม */
+#pfPop :is(.pfl-tab, .pfl-act) {
+  border: 1.5px solid rgba(255,255,255,.42);   /* ไม่ใส่ overflow:hidden — วงแหวนตอนเลือกแท็บ (::after) ขยายเกินขอบ */
+  background:
+    radial-gradient(92% 60% at 50% 114%, var(--m-glow) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(60% 45% at 24% 12%, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 70%),
+    var(--m-body);
+  box-shadow: 0 8px 16px -6px var(--j-sh), 0 2px 5px rgba(40,10,72,.16),
+    inset 0 -9px 13px -4px var(--m-glow), inset 0 0 9px var(--m-in), inset 0 2px 1px rgba(255,255,255,.66), inset 0 0 0 1px rgba(255,255,255,.14);
+}
+#pfPop .pfl-tab { border-left: 0; }
+#pfPop .pfl-tab.on { box-shadow: 0 8px 16px -6px var(--j-sh), 0 0 14px var(--j-halo), 0 2px 5px rgba(40,10,72,.16),
+    inset 0 -9px 13px -4px var(--m-glow), inset 0 0 9px var(--m-in), inset 0 2px 1px rgba(255,255,255,.66), inset 0 0 0 1px rgba(255,255,255,.14); }
+#pfPop :is(.pfl-tab, .pfl-act)::before {
+  content: ""; position: absolute; left: 11%; right: 11%; top: 6%; height: 38%; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.16) 70%, rgba(255,255,255,0) 100%);
+}
+#pfPop .pfl-tab::before { left: 18%; right: 9%; top: 5%; height: 30%; }   /* ซ้าย 16 หน่วยอยู่ใต้จดหมาย → แคปซูลเยื้องขวา */
+#pfPop :is(.pfl-tab, .pfl-act) > * { position: relative; z-index: 1; }
+#pfPop .pfl-tab.t1 { --m-body: linear-gradient(180deg, rgba(192,140,252,.86) 0%, rgba(150,92,236,.84) 48%, rgba(118,60,210,.9) 100%);
+  --m-glow: rgba(255,184,242,.88); --m-in: rgba(112,50,206,.38); --j-sh: rgba(124,56,214,.55); }
+#pfPop .pfl-tab.t2 { --m-body: linear-gradient(180deg, rgba(150,228,252,.86) 0%, rgba(84,196,240,.84) 48%, rgba(40,160,222,.9) 100%);
+  --m-glow: rgba(200,255,250,.85); --m-in: rgba(30,120,190,.36); --j-sh: rgba(30,130,200,.5); }
+#pfPop .pfl-tab.t3 { --m-body: linear-gradient(180deg, rgba(255,236,150,.88) 0%, rgba(255,206,80,.86) 48%, rgba(240,168,30,.9) 100%);
+  --m-glow: rgba(255,250,206,.9); --m-in: rgba(200,120,10,.34); --j-sh: rgba(190,120,10,.5); }
+#pfPop .pfl-act { color: #FFF8FD; text-shadow: 0 1px 0 rgba(160,30,100,.7), 0 0 6px rgba(160,30,100,.4);
+  --m-body: linear-gradient(180deg, rgba(255,170,215,.86) 0%, rgba(246,120,190,.84) 48%, rgba(222,78,160,.9) 100%);
+  --m-glow: rgba(255,214,240,.88); --m-in: rgba(190,40,130,.36); --j-sh: rgba(200,50,140,.5); }
+#pfPop .pfl-act svg { stroke: #FFF8FD; filter: drop-shadow(0 1px 0 rgba(160,30,100,.7)); }
+#pfPop .pfl-act:disabled { --m-body: linear-gradient(180deg, rgba(226,212,246,.9), rgba(196,178,230,.9)); --m-glow: rgba(255,255,255,.6); --m-in: rgba(120,90,170,.3); text-shadow: 0 1px 0 rgba(90,60,140,.5); }

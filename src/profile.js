@@ -22,10 +22,23 @@ import { loadPref, savePref } from './storage.js';
 
 const KEY = 'status';
 
-/** ยาวได้กี่คำ (กติกาหลัก) — ตัวอักษรกับบรรทัดเป็นเพดานกันข้อความประหลาด เช่นคำเดียวยาวร้อยตัว */
+/**
+ * กติกาความยาวสเตตัส (ผู้ใช้ 12 ธ.ค.: เดิมนับเป็น "คำ" — ตัวเลข/ตัวอักษรติดกันยาว ๆ นับเป็นคำเดียว + กด Enter ขึ้นบรรทัดใหม่ได้ไม่จำกัดระหว่างพิมพ์
+ * ข้อความเลยล้นลูกโป่งความคิด) → นับเป็นตัวอักษร (สระ/วรรณยุกต์นับด้วย เหมือนชื่อ) ไม่เกิน 40 · ไม่เกิน 3 บรรทัด · กันตั้งแต่ตอนพิมพ์
+ * STATUS_WORDS เก็บไว้เป็นเพดานสำรอง (สเตตัสเก่าที่บันทึกไว้)
+ */
 export const STATUS_WORDS = 20;
-export const STATUS_MAX = 100;
+export const STATUS_MAX = 40;
 export const STATUS_LINES = 3;
+/** จำนวนตัวอักษร (ไม่นับการขึ้นบรรทัด) */
+export const statusChars = (text) => Array.from(String(text || '').replace(/\r?\n/g, '')).length;
+/** ตัดให้เหลือไม่เกิน 3 บรรทัด + ไม่เกิน 40 ตัวอักษร (ไม่นับการขึ้นบรรทัด) — ไม่ตัดบรรทัดว่างท้าย เพิ่งกด Enter จะได้ขึ้นบรรทัดใหม่ได้ */
+export function limitStatusTyping(raw) {
+  const text = String(raw || '').replace(/\r\n?/g, '\n').split('\n').slice(0, STATUS_LINES).join('\n');
+  let n = 0, out = '';
+  for (const ch of text) { if (ch !== '\n') { if (n >= STATUS_MAX) break; n++; } out += ch; }
+  return out;
+}
 
 // ── นับคำภาษาไทย ──
 // ไทยไม่เว้นวรรคระหว่างคำ นับช่องว่างไม่ได้ ใช้ตัวตัดคำของเบราว์เซอร์ (Intl.Segmenter)
@@ -75,8 +88,7 @@ export function cleanStatus(raw) {
   // เกิน 20 คำ = ตัดตรงท้ายคำที่ 20 พอดี (ไม่ตัดกลางคำ)
   const ends = wordEnds(text);
   if (ends.length > STATUS_WORDS) text = text.slice(0, ends[STATUS_WORDS - 1]).replace(/\s+$/, '');
-  const chars = Array.from(text);
-  return chars.length > STATUS_MAX ? chars.slice(0, STATUS_MAX).join('') : text;
+  return limitStatusTyping(text);
 }
 
 export function loadStatus() {
