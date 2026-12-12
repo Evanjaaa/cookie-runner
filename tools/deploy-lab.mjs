@@ -31,10 +31,12 @@ function run(cmd, cwd, keep = false) {
 // ไม่งั้นรอบถัดไป vercel จะถามสร้าง/ผูกโปรเจกต์ใหม่ทุกครั้ง
 const LINK = resolve(OUT, '.vercel'), KEEP = resolve(ROOT, '.lab-build/.vercel-keep');
 if (existsSync(LINK)) cpSync(LINK, KEEP, { recursive: true });
-console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · monster-lab · gameplay-lab · item-lab)…');
+console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · monster-lab · gameplay-lab · item-lab · shade-lab)…');
 run('npx vite build --config vite.lab.config.js', ROOT);
 if (existsSync(KEEP)) { cpSync(KEEP, LINK, { recursive: true }); rmSync(KEEP, { recursive: true, force: true }); }
 if (!existsSync(resolve(OUT, 'cat-lab.html'))) { console.error('✗ build ไม่มี cat-lab.html'); process.exit(1); }
+// ภาพชิ้นชุดสกิน (public/skins/ ~1 MB · ชุดขนมหวานแบบใหม่โหลดจากตรงนี้) — publicDir ปิดไว้ จึงคัดลอกเฉพาะโฟลเดอร์นี้
+cpSync(resolve(ROOT, 'public/skins'), resolve(OUT, 'skins'), { recursive: true });
 
 // หน้าแรกของเว็บห้องทดสอบ = รายการลิงก์
 writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
@@ -62,6 +64,7 @@ writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
   <a href="./gameplay-lab.html"><i>🎮</i><span>Gameplay Lab<small>ลองเล่น: ด่านวิ่ง → สู้ภูตตอไม้ → ช่วยน้อง</small></span></a>
   <a href="./monster-lab.html"><i>👾</i><span>Monster Lab<small>บอส: ท่าลอย เตรียมโจมตี เหนื่อย แพ้</small></span></a>
   <a href="./item-lab.html"><i>🎟️</i><span>Item Lab<small>ของใช้ในเกม: ตั๋วกาช่าสกินขนมหวาน · องค์หญิงหิมะ · พี่ชาวี · ลูกคุณหนูจอมซน · ตั๋วรุ้ง (ทุกตู้) · โทเคนแลกสกิน 4 ชุด · กรอบโปรไฟล์ 4 แบบ · พื้นหลังโปรไฟล์ 4 แบบ · บันทึกเป็นภาพได้</small></span></a>
+  <a href="./shade-lab.html"><i>✨</i><span>Shade Lab<small>แสงเงา shader หน้าเปิดตัวสกิน S · ลากเส้นเทียบก่อน/หลัง · ปรับเอฟเฟกต์ทีละตัว</small></span></a>
 </main></body></html>
 `);
 

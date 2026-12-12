@@ -90,6 +90,7 @@ function odRoom(ctx, w, h, wide, high) {
  * st = { id, skin (ใส่ชุดแล้ว), high, mode: 'intro'|'act'|'idle', f, tBase, from, k? (ขนาดตัว — ท่ายืนเฉยเท่านั้น), bd? (คีย์ฉากแทนฉากของชุด) }
  *   f = เฟรมในท่า · tBase = เวลาชีวิตตอนเริ่มท่า (หายใจ กะพริบ ต่อเนื่องข้ามท่า) · from = ท่าเปิดตัว ณ จุดที่ออก
  * geo = ตำแหน่งเวที (odGeo / odGeoCover)
+ * st.layer = 'bg' (ฉาก + เงาใต้เท้า) / 'cat' (ตัวน้องอย่างเดียว พื้นใส) — ไม่ส่ง = ทั้งหมด · ชั้นแยกไว้ให้แสงเงา shader (od-shade.js · shade-lab.html)
  */
 export function drawOdScene(ctx, W, H, st, geo = odGeo(W, H)) {
   const { id, skin } = st;
@@ -114,9 +115,10 @@ export function drawOdScene(ctx, W, H, st, geo = odGeo(W, H)) {
   // st.bd = ฉากที่ไม่ผูกชุด (เช่น 'room:cats' ห้องนั่งเล่นแมวน้อยของหน้าน้องแมว) — ไม่ส่ง = ฉากประจำชุด id
   const bdId = st.bd || id;
   const hasBd = !!cat2Backdrop(bdId);
-  if (!hasBd) odRoom(ctx, W, H, !cam.isIdentity, st.high);
+  const bgOn = st.layer !== 'cat', catOn = st.layer !== 'bg';
+  if (!hasBd && bgOn) odRoom(ctx, W, H, !cam.isIdentity, st.high);
   ctx.setTransform(base.multiply(cam).multiply(new DOMMatrix([u, 0, 0, u, cx, gy])));
-  if (hasBd) drawCat2Backdrop(ctx, 0, 0, OD_SCALE, bdId, { res: u });
+  if (hasBd && bgOn) drawCat2Backdrop(ctx, 0, 0, OD_SCALE, bdId, { res: u });
 
   let shape = null, idleArg = null, t = st.tBase + st.f;
   if (st.mode === 'intro') {
@@ -135,7 +137,7 @@ export function drawOdScene(ctx, W, H, st, geo = odGeo(W, H)) {
   const lift = (shape?.lift || 0) * OD_SCALE;
   const hopK = 1 - Math.min(0.42, lift / 40);
   const appear = st.mode === 'intro' ? Math.max(0, Math.min(1, (st.f - (it.appear || 0)) / 14)) : 1;
-  ctx.globalAlpha = 0.28 * hopK * appear;
+  ctx.globalAlpha = bgOn ? 0.28 * hopK * appear : 0;
   ctx.fillStyle = '#000';
   ctx.beginPath();
   // st.k = ขนาดตัวตามวัย (ลูกแมวในหน้ารายละเอียดน้อง) — เงาย่อตาม · ค่าตั้งต้น 1
@@ -143,7 +145,8 @@ export function drawOdScene(ctx, W, H, st, geo = odGeo(W, H)) {
   ctx.ellipse((shape?.dx || 0) * OD_SCALE, 5, 44 * hopK * sk, 8.5 * hopK * sk, 0, 0, Math.PI * 2);   // ตัวเลื่อน (dx) เงาเลื่อนตาม (แบบหน้าทดสอบ)
   ctx.fill();
   ctx.globalAlpha = 1;
-  if (st.mode === 'idle' && skin.shade) drawShaded(ctx, (g) => drawCatAuto(g, 0, 0, OD_SCALE * sk, { ...skin, id: 'orange', shade: false }, t, null, { fit: 1 }));   // น้อง ??? = เงาม่วงนุ่ม
+  if (!catOn) { /* ชั้นฉากอย่างเดียว */ }
+  else if (st.mode === 'idle' && skin.shade) drawShaded(ctx, (g) => drawCatAuto(g, 0, 0, OD_SCALE * sk, { ...skin, id: 'orange', shade: false }, t, null, { fit: 1 }));   // น้อง ??? = เงาม่วงนุ่ม
   else if (st.mode === 'idle') drawCatAuto(ctx, 0, 0, OD_SCALE * sk, skin, t, null, { fit: 1 });
   else drawCat2(ctx, 0, -lift, OD_SCALE, MOJI_STYLE.ui ? mojiSkin(skin) : skin, t, idleArg);   // ท่าเปิดตัว/ท่าแอ็ค: น้องส้มสไตล์โมจิ
   ctx.setTransform(base);

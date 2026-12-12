@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ห้องทดลองแสงเงา · หน้าเปิดตัวสกิน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+  <!-- หน้าทดลองแสงเงา shader ของหน้าเปิดตัวสกิน (ผู้ใช้ 12 ธ.ค. 2026) — ยังไม่ต่อเข้าเกม
+       ฉาก + ตัวน้องวาดด้วย drawOdScene ชุดเดียวกับเกม (แยกชั้น st.layer) → src/render/od-shade.js ลงแสงด้วยการ์ดจอ
+       ลากเส้นขาวบนจอ = เทียบก่อน (ซ้าย) / หลัง (ขวา) -->
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #1E1430; overflow: hidden; }
+    body { font: 500 13px/1.6 Mali, sans-serif; color: #3A2468; text-wrap: balance; }
+    input, textarea { text-wrap: wrap; }
+    #stage { position: fixed; inset: 0; }
+    #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #raw { visibility: hidden; }
+    #stage.off #gl { visibility: hidden; }
+    #stage.off #raw { visibility: visible; }
+    #panel {
+      position: fixed; right: 10px; top: 10px; bottom: 10px; width: 270px; overflow: auto; z-index: 5;
+      padding: 12px 14px; border-radius: 18px;
+      background: rgba(255,250,255,.9); box-shadow: 0 10px 30px rgba(40,10,70,.35);
+      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+      transition: transform .25s ease;
+    }
+    #panel.hide { transform: translateX(calc(100% + 20px)); }
+    #toggle {
+      position: fixed; right: 12px; bottom: 12px; z-index: 6; height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
+      font: 700 13px Mali, sans-serif; color: #fff; background: linear-gradient(180deg, #C18BF2, #9157D8); box-shadow: 0 4px 12px rgba(90,30,150,.45); cursor: pointer;
+    }
+    h1 { margin: 0 0 4px; font-size: 16px; color: #8E2A92; }
+    h2 { margin: 12px 0 4px; font-size: 13px; color: #8E2A92; }
+    .note { margin: 0 0 6px; font-size: 11px; color: #7A6A92; }
+    label.row { display: grid; grid-template-columns: 18px 1fr 40px; align-items: center; gap: 6px; margin: 3px 0; }
+    label.row input[type=range] { grid-column: 2 / 4; width: 100%; }
+    label.row span.v { text-align: right; font-size: 11px; color: #7A6A92; }
+    select, button.b { font: 700 12px Mali, sans-serif; color: #3A2468; border: 0; border-radius: 10px; background: #F3E2FB; padding: 5px 9px; cursor: pointer; }
+    button.b:active { filter: brightness(.93); }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    #stat { font-size: 11px; color: #7A6A92; }
+  </style>
+</head>
+<body>
+  <div id="stage"><canvas id="raw"></canvas><canvas id="gl"></canvas></div>
+  <button id="toggle" type="button">ซ่อนแผง</button>
+  <aside id="panel">
+    <h1>✨ แสงเงาหน้าเปิดตัวสกิน</h1>
+    <p class="note">ลากบนจอ = เส้นเทียบ (ซ้ายภาพเดิม · ขวาลงแสง)</p>
+    <div class="btns">
+      <select id="outfit"></select>
+      <select id="cast"><option value="pearl">น้องไข่มุก (จากตู้)</option><option value="orange">น้องส้ม</option></select>
+    </div>
+    <div class="btns" style="margin-top:6px">
+      <button class="b" id="replay" type="button">▶ ท่าเปิดตัวใหม่</button>
+      <button class="b" id="onoff" type="button">ปิดแสงทั้งหมด</button>
+      <button class="b" id="nosplit" type="button">ไม่มีเส้นเทียบ</button>
+      <button class="b" id="reset" type="button">ค่าเริ่มต้น</button>
+    </div>
+    <p id="stat">–</p>
+    <div id="ctl"></div>
+  </aside>
+
+  <script type="module">
+    import { drawOdScene, odGeo, odIntroAt, OD_CASTS } from './src/od-stage.js';
+    import { cat2Intro, cat2Act, cat2Backdrop, CAT2, useCat2 } from './src/render/cat2.js';
+    import { ALL_OUTFITS } from './src/outfits.js';
+    import { skinById } from './src/skins.js';
+    import { createOdShade, SHADE_DEFAULT } from './src/render/od-shade.js';
+
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage'), raw = $('raw'), glc = $('gl');
+    const bgCv = document.createElement('canvas'), catCv = document.createElement('canvas');
+    const shade = createOdShade(glc);
+    if (!shade) $('stat').textContent = 'เครื่องนี้ใช้ WebGL ไม่ได้ — เห็นภาพเดิม';
+
+    // ชุดระดับ S ที่มีฉากประจำสกินก่อน แล้วตามด้วยชุดระดับ S ที่เหลือ
+    const list = ALL_OUTFITS.filter((o) => o.rarity === 'high').sort((a, b) => !!cat2Backdrop(b.id) - !!cat2Backdrop(a.id));
+    $('outfit').innerHTML = list.map((o) => `<option value="${o.id}">${o.name}${cat2Backdrop(o.id) ? '' : ' (ไม่มีฉาก)'}</option>`).join('');
+    $('outfit').value = list.find((o) => o.id === 'sweet') ? 'sweet' : list[0].id;
+
+    // ── ตัวปรับ ──
+    const CTL = [
+      ['ลำแสงจากด้านบน', 'rays', 0, 1.5],
+      ['ลำแสงไล่สีพาสเทล', 'rayHue', 0, 1, true],
+      ['ไฟสีส่องจากสองข้างฉาก', 'wash', 0, 1.5],
+      ['แสงโบเก้ลอย', 'bokeh', 0, 1.5],
+      ['โฟกัสตัวน้อง (ฉากรอบนอกหม่นลง)', 'focus', 0, 1.2],
+      ['เงานุ่มใต้เท้า', 'ao', 0, 1.5],
+      ['ลดเส้นขอบตัด', 'line', 0, 1],
+      ['แสงขอบฝั่งโดนแสง', 'rim', 0, 1.5],
+      ['ไฟสีขอบข้างตัว (ชมพู/ฟ้า)', 'side', 0, 1.5],
+      ['ไล่แสงในตัวน้อง', 'shade', 0, 1.5],
+      ['แสงฟุ้ง (bloom)', 'bloom', 0, 2],
+      ['เกณฑ์ความสว่างที่ฟุ้ง', 'bloomTh', 0.4, 0.98, true],
+      ['ความสดของสี', 'sat', -0.3, 0.5],
+      ['คอนทราสต์', 'contrast', -0.2, 0.3],
+      ['ย้อมเงาชมพูม่วง', 'tint', 0, 1],
+      ['ขอบจอมืดนุ่ม', 'vig', 0, 1.2],
+      ['ตำแหน่งแสง ซ้าย-ขวา', 'lightX', 0, 1, true],
+      ['ตำแหน่งแสง บน-ล่าง', 'lightY', -0.2, 0.6, true],
+    ];
+    const opt = { ...SHADE_DEFAULT };
+    const on = {};
+    window.__opt = opt; window.__on = on;   // ทดสอบจากคอนโซล
+    function buildCtl() {
+      $('ctl').innerHTML = '<h2>เอฟเฟกต์ (ติ๊ก = เปิด · เลื่อน = ความแรง)</h2>' + CTL.map(([n, k, a, b, noTick]) =>
+        `<label class="row">${noTick ? '<span></span>' : `<input type="checkbox" data-on="${k}" ${on[k] !== false ? 'checked' : ''}>`}<b>${n}</b><span class="v" id="v-${k}">${(+opt[k]).toFixed(2)}</span>
+         <input type="range" data-k="${k}" min="${a}" max="${b}" step="0.01" value="${opt[k]}"></label>`).join('');
+    }
+    buildCtl();
+    $('ctl').addEventListener('input', (e) => {
+      const k = e.target.dataset.k;
+      if (k) { opt[k] = +e.target.value; $('v-' + k).textContent = opt[k].toFixed(2); }
+      const t = e.target.dataset.on;
+      if (t) on[t] = e.target.checked;
+    });
+    $('reset').onclick = () => { Object.assign(opt, SHADE_DEFAULT); for (const k in on) delete on[k]; buildCtl(); };
+    let allOff = false;
+    $('onoff').onclick = () => { allOff = !allOff; stage.classList.toggle('off', allOff); $('onoff').textContent = allOff ? 'เปิดแสง' : 'ปิดแสงทั้งหมด'; };
+    let split = +(new URLSearchParams(location.search).get('split') ?? 0.5);
+    $('nosplit').onclick = () => { split = split ? 0 : 0.5; $('nosplit').textContent = split ? 'ไม่มีเส้นเทียบ' : 'มีเส้นเทียบ'; };
+    $('toggle').onclick = () => { const h = $('panel').classList.toggle('hide'); $('toggle').textContent = h ? 'แผงปรับแสง' : 'ซ่อนแผง'; };
+    // ลากบนจอ = ย้ายเส้นเทียบ
+    let drag = false;
+    stage.addEventListener('pointerdown', (e) => { drag = true; split = e.clientX / innerWidth; });
+    addEventListener('pointermove', (e) => { if (drag) split = Math.max(0, Math.min(1, e.clientX / innerWidth)); });
+    addEventListener('pointerup', () => { drag = false; });
+
+    // ── ท่า (แบบหน้าเปิดตัวในเกม: ท่าเปิดตัว → ท่าแอ็ค → วน) ──
+    const od = { mode: 'idle', f: 0, tBase: 600, from: null };
+    let skin = null;
+    function start() {
+      const id = $('outfit').value;
+      skin = { ...skinById(OD_CASTS[$('cast').value].skin), outfit: ALL_OUTFITS.find((o) => o.id === id) };
+      const live = CAT2.ui && useCat2(skin);
+      if (new URLSearchParams(location.search).has('act')) { od.mode = cat2Act(id) ? 'act' : 'idle'; od.f = 0; od.tBase = 600; od.from = null; return; }
+      od.mode = live && cat2Intro(id) ? 'intro' : live && cat2Act(id) ? 'act' : 'idle';
+      od.f = 0; od.tBase = 600; od.from = null;
+    }
+    $('outfit').onchange = start; $('cast').onchange = start; $('replay').onclick = start;
+    start();
+
+    let last = performance.now(), t0 = last, acc = 0, n = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const df = Math.max(0, Math.min(4, ((now - last) / 1000) * 60));
+      last = now;
+      const id = $('outfit').value;
+      od.f += df;
+      if (od.mode === 'intro' && od.f >= cat2Intro(id).dur) {
+        const fs = Math.min(od.f, cat2Intro(id).dur);
+        od.from = odIntroAt(id, fs); od.tBase = 600 + fs; od.f = 0;
+        od.mode = cat2Act(id) ? 'act' : 'idle';
+      }
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+      const st = { id, skin, high: true, mode: od.mode, f: od.f, tBase: od.tBase, from: od.from };
+      const geo = odGeo(W, H);
+      const a = performance.now();
+      if (allOff || !shade) {
+        if (raw.width !== W || raw.height !== H) { raw.width = W; raw.height = H; }
+        const c = raw.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+        drawOdScene(c, W, H, st, geo);
+      } else {
+        for (const cv of [bgCv, catCv]) if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        const b = bgCv.getContext('2d'), c = catCv.getContext('2d');
+        b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, W, H);
+        c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+        drawOdScene(b, W, H, { ...st, layer: 'bg' }, geo);
+        drawOdScene(c, W, H, { ...st, layer: 'cat' }, geo);
+        const o = { ...opt, time: (now - t0) / 1000, feet: [geo.cx, geo.gy], unit: geo.u, split };
+        for (const [, k, , , noTick] of CTL) if (!noTick && on[k] === false) o[k] = 0;
+        shade.render(bgCv, catCv, o);
+      }
+      acc += performance.now() - a; n++;
+      if (n === 30) { $('stat').textContent = `วาด+ลงแสง ${(acc / n).toFixed(1)} ms/เฟรม · ${W}×${H}px · ${allOff ? 'ภาพเดิม' : 'ลงแสง'}`; acc = 0; n = 0; }
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

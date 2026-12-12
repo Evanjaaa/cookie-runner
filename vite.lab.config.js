@@ -22,6 +22,8 @@ export default defineConfig({
         gameplayLab: resolve(__dirname, 'gameplay-lab.html'),
         // ห้องสร้างของใช้ในเกม (ตั๋วกาช่า ฯลฯ — 7 ธ.ค. 2026) · ไม่ใช้ไฟล์จาก public/ เหมือนกัน
         itemLab: resolve(__dirname, 'item-lab.html'),
+        // แสงเงา shader หน้าเปิดตัวสกิน (12 ธ.ค. 2026) · ชุดขนมหวานใช้ภาพ public/skins/ — deploy-lab.mjs คัดลอกให้
+        shadeLab: resolve(__dirname, 'shade-lab.html'),
       },
     },
   },
