@@ -6,12 +6,13 @@
 //   body = กลางอกเสื้อ (r เอียง) · bow = ปมโบว์อก (+ ชายโบว์ + จี้ · แยกจากเสื้อ) · collar = ขนปุยคอเสื้อ (แยกจากเสื้อ) · skirt = กระโปรง: x y เลื่อนจากกลางเอวเสื้อ (r เอียง · s ย่อ · sx บีบแนวนอน)
 //   armF = แขนเสื้อแขนที่ยื่นไปหน้า · armB = แขนเสื้อแขนถือคทา — p = จุดยึด 3 จุด [ไหล่, ตามแขน, ขวางแขนฝั่งบน]
 //   wand = จุดจับคทา + มุม + ขนาด · tail = สร้อยหาง (r = มุมหางโคน→ปลาย) · footN / footF = ปลอกข้อเท้าขาใกล้ / ขาไกล
-//   sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง · layers = ลำดับวาดล่าง → บน (ไม่มี = ตั้งต้น · ส่วนตัวแมว farArm farLeg nearLeg nearArm tail body head)
+//   sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง · layers = ลำดับวาดล่าง → บน (ไม่มี = ตั้งต้น · ส่วนตัวแมว farArm farLeg nearLeg nearArm tail body head · x1… = ชั้นที่แยกเอง)
+//   groups = กลุ่มชั้นในหน้าแล็บ (ย้ายลำดับพร้อมกัน · เกมไม่ได้ใช้)
 export const MOJI_RUN_FIT = {
   sweet: {
     r1: {
-      hat: { x: 40, y: -450, s: 0.66, r: 0.06, sx: 0.94, k: 0 },
-      ear: { x: 114, y: -428, s: 0.6, r: 0.12, sx: 0.85, k: 0 },
+      hat: { x: 32.2, y: -437.3, s: 0.756, r: 0.301, sx: 0.929, k: 0 },
+      ear: { x: -65.9, y: -433.2, s: 0.826, r: 0.232, sx: -0.939, k: 0 },
       body: { x: -42, y: -194, r: 0.62, s: 0.8, sx: 0.62, k: 0 },
       bow: { x: -35.6, y: -204.7, r: 0.62, s: 0.8, sx: 0.62, k: 0 },
       collar: { x: -26.1, y: -218, r: 0.62, s: 0.8, sx: 0.62, k: 0 },
@@ -24,23 +25,23 @@ export const MOJI_RUN_FIT = {
       footF: { x: -239, y: -128, r: 1.9, s: 0.6, sx: 1, k: 0 },
     },
     r2: {
-      hat: { x: 40, y: -450, s: 0.66, r: 0.06, sx: 0.94, k: 0 },
-      ear: { x: 114, y: -428, s: 0.6, r: 0.12, sx: 0.85, k: 0 },
-      body: { x: -53, y: -165.3, r: 0.808, s: 1.217, sx: -0.552, k: -0.216 },
-      bow: { x: -47.4, y: -166.4, r: 0.62, s: 0.808, sx: 0.701, k: 0 },
-      collar: { x: -24, y: -198.4, r: 0.808, s: 1.217, sx: -0.552, k: -0.216 },
-      skirt: { x: -19.4, y: 11.7, r: 0.824, s: 0.883, sx: 0.791, k: 0 },
+      hat: { x: 32.2, y: -437.3, s: 0.756, r: 0.301, sx: 0.929, k: 0 },
+      ear: { x: -65.9, y: -433.2, s: 0.826, r: 0.232, sx: -0.939, k: 0 },
+      body: { x: -74.4, y: -146.8, r: 0.808, s: 1.217, sx: -0.552, k: -0.216 },
+      bow: { x: -23.2, y: -178.1, r: 0.62, s: 0.628, sx: 0.789, k: 0 },
+      collar: { x: -12.9, y: -184.7, r: 0.43, s: 0.618, sx: -0.987, k: -0.121 },
+      skirt: { x: 2, y: -6.8, r: 0.824, s: 0.883, sx: 0.791, k: 0 },
       armF: { p: [[-18.3, -156.4], [23.9, -137.3], [-7, -178.3]] },
       armB: { p: [[-99.7, -175.7], [-181.9, -188.2], [-96.9, -205.2]] },
       wand: { x: -228, y: -186, r: -0.55, s: 1, sx: 1, k: 0 },
       tail: { x: -280, y: -150, r: -2.6, s: 0.62, sx: 1, k: 0 },
       footN: { x: -165, y: -32, r: -0.2, s: 0.62, sx: 1, k: 0 },
       footF: { x: -245, y: -42, r: 1.7, s: 0.6, sx: 1, k: 0 },
-      layers: ['aura', 'tail', 'tailBow', 'farArm', 'farLeg', 'cuffF', 'body', 'sleeveF', 'bodice', 'wand', 'nearArm', 'sleeveB', 'earTail', 'head', 'hat', 'earBow', 'nearLeg', 'skirt', 'cuffN', 'neck', 'bow', 'sparkle'],
+      layers: ['aura', 'tail', 'tailBow', 'farArm', 'farLeg', 'cuffF', 'body', 'sleeveF', 'bodice', 'bodiceFront', 'nearArm', 'head', 'earTail', 'earBow', 'nearLeg', 'cuffN', 'hat', 'wand', 'skirt', 'sleeveB', 'neck', 'x1', 'bow', 'sparkle'],
     },
     r3: {
-      hat: { x: 40, y: -450, s: 0.66, r: 0.06, sx: 0.94, k: 0 },
-      ear: { x: 114, y: -428, s: 0.6, r: 0.12, sx: 0.85, k: 0 },
+      hat: { x: 32.2, y: -437.3, s: 0.756, r: 0.301, sx: 0.929, k: 0 },
+      ear: { x: -65.9, y: -433.2, s: 0.826, r: 0.232, sx: -0.939, k: 0 },
       body: { x: -42, y: -194, r: 0.62, s: 0.8, sx: 0.62, k: 0 },
       bow: { x: -35.6, y: -204.7, r: 0.62, s: 0.8, sx: 0.62, k: 0 },
       collar: { x: -26.1, y: -218, r: 0.62, s: 0.8, sx: 0.62, k: 0 },
@@ -53,19 +54,19 @@ export const MOJI_RUN_FIT = {
       footF: { x: 2, y: -38, r: -0.75, s: 0.6, sx: 1, k: 0 },
     },
     r4: {
-      hat: { x: 40, y: -450, s: 0.66, r: 0.06, sx: 0.94, k: 0 },
-      ear: { x: 114, y: -428, s: 0.6, r: 0.12, sx: 0.85, k: 0 },
-      body: { x: -53, y: -165.3, r: 0.808, s: 1.217, sx: -0.552, k: -0.216 },
-      bow: { x: -47.4, y: -166.4, r: 0.62, s: 0.808, sx: 0.701, k: 0 },
-      collar: { x: -24, y: -198.4, r: 0.808, s: 1.217, sx: -0.552, k: -0.216 },
-      skirt: { x: -19.4, y: 11.7, r: 0.824, s: 0.883, sx: 0.791, k: 0 },
+      hat: { x: 32.2, y: -437.3, s: 0.756, r: 0.301, sx: 0.929, k: 0 },
+      ear: { x: -65.9, y: -433.2, s: 0.826, r: 0.232, sx: -0.939, k: 0 },
+      body: { x: -74.4, y: -146.8, r: 0.808, s: 1.217, sx: -0.552, k: -0.216 },
+      bow: { x: -23.2, y: -178.1, r: 0.62, s: 0.628, sx: 0.789, k: 0 },
+      collar: { x: -12.9, y: -184.7, r: 0.43, s: 0.618, sx: -0.987, k: -0.121 },
+      skirt: { x: 2, y: -6.8, r: 0.824, s: 0.883, sx: 0.791, k: 0 },
       armF: { p: [[-18.3, -156.4], [23.9, -137.3], [-7, -178.3]] },
       armB: { p: [[-99.7, -175.7], [-181.9, -188.2], [-96.9, -205.2]] },
       wand: { x: -228, y: -186, r: -0.55, s: 1, sx: 1, k: 0 },
       tail: { x: -280, y: -150, r: -2.6, s: 0.62, sx: 1, k: 0 },
       footN: { x: -165, y: -32, r: -0.2, s: 0.62, sx: 1, k: 0 },
       footF: { x: -245, y: -42, r: 1.7, s: 0.6, sx: 1, k: 0 },
-      layers: ['aura', 'tail', 'tailBow', 'farArm', 'farLeg', 'cuffF', 'body', 'sleeveF', 'bodice', 'wand', 'nearArm', 'sleeveB', 'earTail', 'head', 'hat', 'earBow', 'nearLeg', 'skirt', 'cuffN', 'neck', 'bow', 'sparkle'],
+      layers: ['aura', 'tail', 'tailBow', 'farArm', 'farLeg', 'cuffF', 'body', 'sleeveF', 'bodice', 'bodiceFront', 'nearArm', 'head', 'earTail', 'earBow', 'nearLeg', 'cuffN', 'hat', 'wand', 'skirt', 'sleeveB', 'neck', 'bow', 'sparkle'],
     },
     j1: {
       hat: { x: -10, y: -428, s: 0.66, r: 0, sx: 0.94, k: 0 },

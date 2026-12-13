@@ -1,4 +1,5 @@
 // node tools/bake-sweet2.mjs [ชุด.svg] [คทา.svg] [ด้านหลัง.svg]
+// ตัดเฉพาะบางชิ้น: BAKE_ONLY=bodiceVest,bodiceFront node tools/bake-sweet2.mjs — ภาพชิ้นอื่น/คทา/คัพเค้ก/กากเพชร (สุ่ม) คงเดิม · ตารางเติมเฉพาะชิ้นนั้น
 // ตัดไฟล์ชุดสกิน S ขนมหวานเวอร์ชั่นใหม่ (ผู้ใช้ 9 ธ.ค. 2026) เป็นภาพทีละชั้น → public/skins/sweet2/*.webp
 // + ตารางตำแหน่ง src/render/sweet2-parts.js (พิกัดตัว cat2: ไฟล์ชุด + (88, 40.449) แบบเดียวกับไฟล์โมจิ)
 // ต้นฉบับ .svg อยู่ใน public/ ซึ่ง gitignore (ไฟล์ใหญ่) — เกมใช้ภาพที่ตัดแล้วเท่านั้น · แก้ไฟล์ชุดแล้วรันใหม่
@@ -7,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTFIT = process.argv[2] || join(ROOT, 'public/sweet-magic-tpose-outfit-anim-layers-final.svg');
@@ -22,12 +23,16 @@ const WAND_THIN = 0.68;   // ด้ามคทาบางลง (ผู้ใ�
 const SHAFT_CX = 585.5;   // กลางด้ามคทาในไฟล์คทา
 
 // ชั้นที่ตัด (ตัวแมว 02/09 ไม่ตัด — ตัววาดวาดตัวน้องเอง)
-//   { layer } = ทั้งชั้น (เอาชิ้นที่แยกออกไปแล้วออก) · { only } = เฉพาะชิ้นนั้น (คงตัวแปลงของกลุ่มแม่) · cut = ลบส่วนที่ชั้นอื่นทับในไฟล์
+//   { layer } = ทั้งชั้น (เอาชิ้นที่แยกออกไปแล้วออก) · { only } = เฉพาะชิ้นนั้น (id หรือรายการ id · คงตัวแปลงของกลุ่มแม่) · cut = ลบส่วนที่ชั้นอื่นทับในไฟล์
 const PARTS = {
   lining: { layer: 'layer-01-skirt-lining' },
   sleeveL: { layer: 'layer-03-sleeve-left' },
   sleeveCut: { layer: 'layer-03-sleeve-left', cut: 'layer-05-bodice' },   // แขนเสื้อส่วนที่ไม่อยู่ใต้เสื้อกั๊ก (รอบวาดทับแขน)
   bodice: { layer: 'layer-05-bodice' },
+  // เสื้อแยก 2 ชั้น (ผู้ใช้ 13 ธ.ค. ใน fit-lab "แยกเลเยอร์ ตรงกลาง และเสื้อกั๊ก") — ชุดบนท่าวิ่งโมจิใช้คู่นี้แทน bodice (ท่าอื่นยังใช้ bodice)
+  //   เสื้อกั๊ก = ชั้นเสื้อทั้งชั้นเว้นแผงกลาง (ตัวเสื้อชมพูใต้แผงยังอยู่ครบ ย้ายแผงแล้วไม่เป็นรู) · แผงกลาง = ระบายขาวสองข้าง + พื้นครีม เชือกไขว้ ตาไก่
+  bodiceVest: { layer: 'layer-05-bodice', hide: ['outfit-vest-front-frill', 'outfit-vest-cream-front'] },
+  bodiceFront: { only: ['outfit-vest-front-frill', 'outfit-vest-cream-front'] },
   // กระโปรงแยกชั้น (ผู้ใช้ 10 ธ.ค. ฟิสิกส์ผ้าแยกชั้น): ระบายชมพู (ล่างสุด) → ระบายขาว → ตัวกระโปรงฟ้า → ขอบเอว
   skirtPink: { only: 'outfit-pink-skirt-ruffle' },
   skirtWhite: { only: 'outfit-white-skirt-ruffle', widen: 1 },   // ช่วงบนขยายเต็มรูปผ้าโปร่ง ถึงปลายขอบเอว (ผู้ใช้ 10 ธ.ค. — เดิมแคบกว่า มุมบนผ้าใสเห็นพื้นมืด)
@@ -150,7 +155,8 @@ window.mkSvg = (spec, W, H) => {
     for (const e of [...sp.pendant, ...sp.tails]) e.setAttribute('style', 'display:none');
   } else {
     // เฉพาะชิ้น: ย้ายนิยามสี/clip ทั้งหมดขึ้นราก แล้วลบทุกอย่างที่ไม่ใช่ชิ้นนั้นหรือกลุ่มแม่ของมัน (ตัวแปลงของแม่คงอยู่)
-    const targets = spec.only === 'pendant' ? sp.pendant : [doc.getElementById(spec.only)];
+    const targets = spec.only === 'pendant' ? sp.pendant : [].concat(spec.only).map((i) => doc.getElementById(i));
+    if (targets.some((t) => !t)) throw new Error('ไม่มีชิ้น ' + spec.only);
     const defs = doc.createElementNS(NS, 'defs');
     svg.insertBefore(defs, svg.firstChild);
     for (const tag of ['linearGradient', 'radialGradient', 'clipPath', 'mask', 'pattern', 'filter', 'symbol']) {
@@ -329,7 +335,9 @@ const W = Math.round(vb[2] * RES), H = Math.round(vb[3] * RES);
 const parts = {}, tulle = {};
 let total = 0;
 const ALL = { ...PARTS, ...(backSvg ? BACK_PARTS : {}) };
-for (const [key, spec] of Object.entries(ALL)) {
+const ONLY = (process.env.BAKE_ONLY || '').split(',').map((k) => k.trim()).filter(Boolean);
+for (const k of ONLY) if (!(k in ALL)) throw new Error('ไม่รู้จักชิ้น ' + k);
+for (const [key, spec] of Object.entries(ALL).filter(([k]) => !ONLY.length || ONLY.includes(k))) {
   if (spec.layer && !(spec.back ? backSvg : outfitSvg).includes(`<g id="${spec.layer}"`)) throw new Error('ไม่มีชั้น ' + spec.layer);
   // แขนเสื้อตัด: กรอบเดียวกับแขนเสื้อเต็ม (วางที่เดียวกัน)
   const rect = spec.cut ? parts._rect.sleeveL : null;
@@ -344,6 +352,13 @@ for (const [key, spec] of Object.entries(ALL)) {
   console.log(key.padEnd(9), `${r.w}x${r.h}`, (buf.length / 1024).toFixed(0) + 'KB');
 }
 delete parts._rect;
+// ── ตัดเฉพาะชิ้น: เติมชิ้นใหม่ลงตารางเดิม (ค่าอื่นคงเดิม) แล้วจบ ──
+if (ONLY.length) {
+  const old = await import(pathToFileURL(join(ROOT, 'src/render/sweet2-parts.js')).href + '?t=' + Date.now());
+  writeFileSync(join(ROOT, 'src/render/sweet2-parts.js'), partsJs({ ...old.S2_PARTS, ...parts }, old.S2_PIVOT, old.S2_WAND, { ...old.S2_TULLE, ...tulle }, old.S2_CUP).replace(/\n/g, '\r\n'));
+  console.log('✓ ตัดเฉพาะ ' + ONLY.join(', ') + ' — เติมใน src/render/sweet2-parts.js (ชิ้นอื่นคงเดิม)');
+  ws.close(); chrome.kill(); process.exit(0);
+}
 // จุดหมุน (พิกัดตัว): จี้ห้อยจากปมโบว์อก · ริบบิ้นโบว์หูจากปมโบว์
 const toCat = ([x, y]) => [+(x + OX).toFixed(2), +(y + OY).toFixed(2)];
 const pivots = {
@@ -409,7 +424,16 @@ try {
   console.log('cupcake  ', `${all.w}x${all.h}`, JSON.stringify(cupInfo.foot));
 } catch (e) { console.log('(คัพเค้กข้าม)', String(e).slice(0, 900)); }
 
-const js = `// สร้างโดย tools/bake-sweet2.mjs — ห้ามแก้มือ (แก้ไฟล์ชุดแล้วรันใหม่)
+const js = partsJs(parts, pivots, wand, tulle, cupInfo);
+writeFileSync(join(ROOT, 'src/render/sweet2-parts.js'), js.replace(/\n/g, '\r\n'));
+console.log('✓ เขียน src/render/sweet2-parts.js + public/skins/sweet2/');
+ws.close();
+chrome.kill();
+process.exit(0);
+
+/** เนื้อไฟล์ src/render/sweet2-parts.js */
+function partsJs(parts, pivots, wand, tulle, cupInfo) {
+  return `// สร้างโดย tools/bake-sweet2.mjs — ห้ามแก้มือ (แก้ไฟล์ชุดแล้วรันใหม่)
 // ชิ้นชุดสกิน S ขนมหวานเวอร์ชั่นใหม่: ภาพ public/skins/sweet2/<ชื่อ>.webp · x,y = มุมซ้ายบนในพิกัดตัว cat2 · w,h = พิกเซล (${RES} พิกเซลต่อหน่วยตัว)
 export const S2_RES = ${RES};
 export const S2_PARTS = ${JSON.stringify(parts, null, 2).replace(/"(\w+)":/g, '$1:')};
@@ -422,8 +446,4 @@ export const S2_TULLE = ${JSON.stringify(tulle)};
 // คัพเค้กยักษ์เปิดฉาก: ภาพ cupAll / cupWrap · res = พิกเซลต่อหน่วยไฟล์ · foot = ก้นถ้วยกลาง (พิกเซลในภาพ)
 export const S2_CUP = ${JSON.stringify(cupInfo)};
 `;
-writeFileSync(join(ROOT, 'src/render/sweet2-parts.js'), js.replace(/\n/g, '\r\n'));
-console.log('✓ เขียน src/render/sweet2-parts.js + public/skins/sweet2/');
-ws.close();
-chrome.kill();
-process.exit(0);
+}

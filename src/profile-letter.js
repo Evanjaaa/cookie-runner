@@ -19,6 +19,7 @@ import { paintOutfitImg } from './outfit-cards.js';
 import { skillSeconds } from './skills.js';
 import { RANKS, traitImg } from './rank.js';
 import { RANK_BADGE } from './bless-page.js';
+import { loadAvatar, drawAvatarImg } from './avatars.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** ตัวหนังสือขอบหนา: ชั้นขอบ <i> + ชั้นสี <span> ข้อความจริงทั้งคู่ (ระบบแปลภาษาแปลได้ทั้งสองชั้น) */
@@ -108,7 +109,11 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
   }
   function paintFace() {
     if (!view || !S) return;
-    drawCatFaceAuto(sizeCv($('pfIdAvatar'), 58, 58), 29, 35, 1.5, view.skin);
+    const id = view.avatar, cat = () => drawCatFaceAuto(sizeCv($('pfIdAvatar'), 58, 58), 29, 35, 1.5, view.skin);
+    if (!id) { cat(); return; }
+    // รูปโปรไฟล์จากทางเกม (avatars.js) — โหลดตอนต้องโชว์ · โหลดไม่ได้ = หน้าน้องแมว
+    loadAvatar(id).then((im) => { if (view?.avatar === id) drawAvatarImg(sizeCv($('pfIdAvatar'), 58, 58), im, 0, 0, 58); })
+      .catch(() => { if (view?.avatar === id) cat(); });
   }
 
   // ── หน้าโปรไฟล์ ──
@@ -351,7 +356,7 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
     }, SWAP_MS);
   }
 
-  // ── อนิเมชันเปิดซอง: ตราหัวใจหลุด → ฝาซองพลิก → จดหมายเลื่อนขึ้น (+ประกาย) → แท็บโผล่ · แตะระหว่างเปิด = ข้าม ──
+  // ── อนิเมชันเปิดหน้า: กระดาษเด้งขึ้นจากซอง (+ประกาย) → แท็บโผล่ (ไม่มีท่าเปิดฝาซองแล้ว — ผู้ใช้ 12 ธ.ค.) · แตะระหว่างเปิด = ข้าม ──
   function sparkle() {
     for (let i = 0; i < 14; i++) {
       spark(['✦', '♥', '✧', '♡'][i % 4], ['#FFE27A', '#FF8FC4', '#fff', '#FFB3DA'][i % 4], 466 + 210 + (Math.random() - .5) * 140, 335 + Math.random() * 20,
@@ -378,8 +383,8 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
     const t = ++openSeq;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (t !== openSeq || !stage.classList.contains('opening')) return;
-      if (!calm.matches) sparkTimer = setTimeout(sparkle, 1050);
-      openTimer = setTimeout(endOpening, calm.matches ? 400 : 2300);
+      if (!calm.matches) sparkTimer = setTimeout(sparkle, 250);
+      openTimer = setTimeout(endOpening, calm.matches ? 400 : 1400);
     }));
   }
   // ภาพซอง/บอสเป็นไฟล์ในเว็บเรา (ไม่ใช่คลาวด์) — โหลดไว้ตอนเกมว่างหลังเปิด เปิดโปรไฟล์ครั้งแรกจะได้ไม่กระพริบ

@@ -35,6 +35,7 @@ import {
   getGold, addGold, pull, MULTI_PULLS, DUPE_REFUND, MACHINES, MACHINE_ODDS, TOKEN_NEED, machineById, machinePool,
   tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW, tokenRewards, rewardState, exchangeReward, rewardOwned, BG_NAME,
 } from './gacha.js';
+import { AVATARS, avatarById, avatarRid, loadAvatar, drawAvatarImg } from './avatars.js';
 import { loadBest, loadPref, savePref } from './storage.js';
 import { drawItemIcon } from './render/items.js';
 import { EXCHANGE, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats, growSale } from './shop.js';
@@ -721,7 +722,7 @@ function paintStageScene(canvas, stage, logicalW) {
  * ไม่รู้เลยว่ารูปมาจากไหน
  */
 function paintAvatar() {
-  paintMini(document.getElementById('pfAvatar'), 96,
+  paintFaceCv(document.getElementById('pfAvatar'), 96, myAvatar(),
     (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
   paintFrame(document.getElementById('pfFrame'), myFrame());
   // แถบชื่อหน้าแรกเปลี่ยนตามธีมพื้นหลังโปรไฟล์ที่ใส่อยู่ (ได้มาพร้อมพื้นหลัง — ผู้ใช้ 9 ธ.ค. 2026)
@@ -752,6 +753,22 @@ function paintFrame(el, id) {
 }
 const FRAME_LABEL = { sweet: 'ขนมหวาน', princess: 'องค์หญิงหิมะ', noble: 'ลูกคุณหนู', chawee: 'พี่ชาวี' };
 
+// ── รูปโปรไฟล์ (ผู้ใช้ 12 ธ.ค. 2026 · ตาราง/รูป = avatars.js) — รูปจากทางเกม ได้จากแจก/กิจกรรม/แลกโทเคน · อัปโหลดเองไม่ได้ ──
+// pref profileAvatar (ว่าง = หน้าน้องแมวเดิม) · ใส่ได้เฉพาะรูปที่มีแล้ว · ส่งขึ้นภาพรวมโปรไฟล์ (profileSnapshot.avatar)
+function myAvatar() {
+  const a = loadPref('profileAvatar', '');
+  return a && avatarById(a) && rewardOwned(avatarRid(a)) ? a : '';
+}
+/** วาดรูปหน้าลง canvas: มีรูปโปรไฟล์ = รูปนั้น (โหลดตอนต้องโชว์) · ไม่มี/โหลดไม่ได้ = cat (หน้าน้องแมว) */
+function paintFaceCv(cv, logical, avatar, cat) {
+  if (!cv) return;
+  cv.dataset.ava = avatar || '';
+  if (!avatar || !avatarById(avatar)) { paintMini(cv, logical, cat); return; }
+  loadAvatar(avatar).then((im) => {
+    if (cv.dataset.ava === avatar) paintMini(cv, logical, (g) => drawAvatarImg(g, im, 0, 0, logical));
+  }).catch(() => { if (cv.dataset.ava === avatar) paintMini(cv, logical, cat); });
+}
+
 // ── พื้นหลังโปรไฟล์ (ผู้ใช้ 9 ธ.ค. 2026 · แทนของแต่งบ้าน · ภาพ = render/card-bg-art.js · แลกโทเคน tokenRewards 'bg') ──
 // โชว์ที่การ์ดซ้ายของหน้าโปรไฟล์ (การ์ดที่น้องยืน) · pref profileBg (ขึ้นคลาวด์ผ่าน extra) · ส่งขึ้นภาพรวมโปรไฟล์ (profileSnapshot.bg)
 function myBg() {
@@ -770,7 +787,29 @@ function paintBg(el, id, still = false) {
   el.parentElement?.classList.toggle('has-bg', Boolean(id));
   if (!id) { el.innerHTML = ''; return; }
   const anim = !still && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  ensureBgArt().then((f) => { if (el.dataset.bg === id) el.innerHTML = f.PROFILE_BGS[id]?.({ anim }) || ''; }).catch(() => {});
+  const frame = el.id !== 'pfCatBg';   // หน้าโปรไฟล์: การ์ดไม่มีม่าน/ระบายขอบ (ฉากต่อเต็มหน้ามีของตัวเอง ไม่ซ้อนกัน)
+  ensureBgArt().then((f) => { if (el.dataset.bg === id) el.innerHTML = f.PROFILE_BGS[id]?.({ anim, frame }) || ''; }).catch(() => {});
+}
+
+/** แสงพิเศษบนพื้นหลังโปรไฟล์ (ผู้ใช้ 12 ธ.ค. 2026 · render/scene-light.js) — เฉพาะฉากซ้ายหน้าโปรไฟล์ · ตัวน้องไม่โดนแสง · โหลดโค้ดเมื่อมีพื้นหลังเท่านั้น */
+function paintSceneLight(id) {
+  if (!id && !paintSceneLight.ctl) return;
+  (paintSceneLight.p ??= import('./render/scene-light.js').then((m) => (paintSceneLight.ctl = m.attachSceneLight(
+    document.querySelector('#pfPop .pfl-scene'), () => document.getElementById('pfShow')?.getBoundingClientRect(),
+  )))).then((ctl) => ctl.set(id || '')).catch(() => { paintSceneLight.p = null; });
+}
+/** ธีมทั้งหน้าโปรไฟล์ตามพื้นหลังที่ใส่ (ผู้ใช้ 12 ธ.ค. 2026): #pfPop[data-bgtheme] (หัวจดหมาย · การ์ดวางตรงน้อง · พื้นต่อ — profile-letter.css) + ฉากต่อเต็มหน้า */
+function paintPfTheme(id) {
+  const pop = document.getElementById('pfPop'), el = document.getElementById('pfBgx');
+  el.dataset.bg = id || '';
+  if (!id) { delete pop.dataset.bgtheme; el.innerHTML = ''; return; }
+  const anim = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // สลับธีมทั้งหน้าพร้อมกันตอนภาพโหลดเสร็จ — ไม่งั้นพื้นหน้าเดิม (ลายดาว) โผล่ซ้อนพื้นต่อแวบหนึ่ง
+  ensureBgArt().then((f) => {
+    if (el.dataset.bg !== id) return;
+    el.innerHTML = f.PROFILE_BG_EXT[id]?.(anim) || '';
+    pop.dataset.bgtheme = id;
+  }).catch(() => { delete pop.dataset.bgtheme; });
 }
 
 /**
@@ -784,21 +823,25 @@ function miniPlate(id) {
     + '<span class="pf-bar"><i style="width:' + (document.getElementById('pfFill').style.width || '0%') + '"></i><small class="pfm-xp">' + esc(document.getElementById('pfXp').textContent) + '</small></span></span></span>';
 }
 function paintMiniPlates(root) {
-  root.querySelectorAll('.pfp-mini canvas').forEach((cv) => paintMini(cv, 60, (cx) => drawCatFaceAuto(cx, 30, 35, 1.56, getSkin())));
+  root.querySelectorAll('.pfp-mini canvas').forEach((cv) => paintFaceCv(cv, 60, myAvatar(), (cx) => drawCatFaceAuto(cx, 30, 35, 1.56, getSkin())));
 }
 /** กล่องตกแต่งโปรไฟล์ของเรา: แท็บกรอบรูป (ไม่ใส่ + 4 แบบ) · แท็บพื้นหลัง (พื้นเดิม + 4 แบบ) — ยังไม่แลก = ล็อก */
 function openFramePicker(tab = openFramePicker.tab || 'frame') {
   openFramePicker.tab = tab;
-  const isBg = tab === 'bg';
-  const cur = isBg ? myBg() : myFrame();
+  const isBg = tab === 'bg', isAva = tab === 'avatar';
+  const cur = isBg ? myBg() : isAva ? myAvatar() : myFrame();
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
   const opts = isBg
     ? [{ id: '', label: 'พื้นเดิม', own: true }, ...MACHINES.map((m) => ({ id: m.id, label: BG_NAME[m.id] || m.id, own: rewardOwned(m.id + ':bg') }))]
-    : [{ id: '', label: 'ไม่ใส่กรอบ', own: true }, ...MACHINES.map((m) => ({ id: m.id, label: FRAME_LABEL[m.id] || m.id, own: rewardOwned(m.id + ':frame') }))];
+    : isAva
+      ? [{ id: '', label: 'หน้าน้องแมว', own: true }, ...AVATARS.map((a) => ({ id: a.id, label: a.name, own: rewardOwned(avatarRid(a.id)) }))]
+      : [{ id: '', label: 'ไม่ใส่กรอบ', own: true }, ...MACHINES.map((m) => ({ id: m.id, label: FRAME_LABEL[m.id] || m.id, own: rewardOwned(m.id + ':frame') }))];
   document.querySelectorAll('#pfFrames .pf-dec-tab').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-  document.getElementById('pfFramesNote').textContent = isBg ? 'พื้นหลังที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า' : 'กรอบที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า';
+  document.getElementById('pfFramesNote').textContent = isBg ? 'พื้นหลังที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า'
+    : isAva ? 'รูปที่ยังล็อก ได้จากกิจกรรมหรือแลกโทเคนที่หน้าตู้กาช่า' : 'กรอบที่ยังล็อก แลกได้ด้วยโทเคนที่หน้าตู้กาช่า';
   const grid = document.getElementById('pfFramesGrid');
   grid.classList.toggle('bgs', isBg);
+  grid.classList.toggle('avas', isAva);
   const plate = miniPlate;
   const prev = isBg ? '<span class="pf-bg-prev"><span class="pf-catbg"></span>' : '<span class="pf-fr-prev"><canvas width="96" height="96"></canvas><span class="pf-frame"></span>';
   grid.innerHTML = opts.map((o) => '<button type="button" class="pf-fr-opt' + (o.id === cur ? ' on' : '') + (o.own ? '' : ' locked') + '" data-f="' + o.id + '"'
@@ -810,8 +853,9 @@ function openFramePicker(tab = openFramePicker.tab || 'frame') {
       paintMiniPlates(b);
       return;
     }
-    paintMini(b.querySelector('canvas'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
-    paintFrame(b.querySelector('.pf-frame'), b.dataset.f);
+    // แท็บรูปโปรไฟล์: รูปแต่ละแบบ + กรอบที่ใส่อยู่ (เห็นของจริงที่จะได้) · แท็บกรอบ: รูปที่ใส่อยู่ + กรอบแต่ละแบบ
+    paintFaceCv(b.querySelector('canvas'), 96, isAva ? b.dataset.f : myAvatar(), (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
+    paintFrame(b.querySelector('.pf-frame'), isAva ? myFrame() : b.dataset.f);
   });
   document.getElementById('pfFrames').classList.remove('hidden');
 }
@@ -819,7 +863,7 @@ function closeFramePicker() { document.getElementById('pfFrames').classList.add(
 document.getElementById('pfIdFace').addEventListener('click', () => {
   if (!pfView?.mine || !pfPop.classList.contains('editing')) return;   // เปลี่ยนกรอบได้เฉพาะตอนกดแก้ไข
   unlockAudio(); sfx.fish();
-  openFramePicker('frame');
+  openFramePicker('avatar');   // แตะรูปหน้า = เริ่มที่แท็บรูปโปรไฟล์ (มีแท็บกรอบ/พื้นหลังข้าง ๆ)
 });
 document.getElementById('pfPenBg').addEventListener('click', () => {
   if (!pfView?.mine) return;
@@ -836,7 +880,7 @@ document.getElementById('pfFramesGrid').addEventListener('click', (e) => {
   const b = e.target.closest('.pf-fr-opt');
   if (!b || b.disabled) return;
   unlockAudio(); sfx.fish();
-  savePref(openFramePicker.tab === 'bg' ? 'profileBg' : 'profileFrame', b.dataset.f);
+  savePref({ bg: 'profileBg', avatar: 'profileAvatar' }[openFramePicker.tab] || 'profileFrame', b.dataset.f);
   closeFramePicker();
   paintAvatar();
   const p = ownProfile();
@@ -5458,6 +5502,7 @@ function ownProfile() {
     stats: { score: s.score, runs: s.runs, seconds: s.seconds, meters: s.meters },
     frame: myFrame(),
     bg: myBg(),
+    avatar: myAvatar(),
     wb: weeklyOf(),
     bless: blessOf(traitsOf(myTraitCode()).map(({ c, t }) => ({ id: c.id, name: t.name, rank: t.rank, of: nameOf(c), fx: t.effect })),
       loadPref(PF_BLESS_KEY, '')),
@@ -5483,6 +5528,7 @@ function profileSnapshot(p) {
     stats: p.stats,
     frame: p.frame || '',   // กรอบโปรไฟล์ที่ใส่อยู่ (id ตู้)
     bg: p.bg || '',         // พื้นหลังโปรไฟล์ที่ใส่อยู่ (id ตู้)
+    avatar: p.avatar || '', // รูปโปรไฟล์ที่ใส่อยู่ (id ใน avatars.js · ว่าง = หน้าน้องแมว)
     wb: { week: p.wb.week, done: p.wb.done, score: p.wb.score, top: p.wb.top },
     bless: { list: cap(p.bless.list).map((x) => [x.name, x.rank, x.of, x.fx]), main: p.bless.main },
     book: {
@@ -5558,6 +5604,7 @@ function remoteProfile(row) {
     rel: 'none',             // friends / sent / received / none — เติมทีหลังจากเซิร์ฟเวอร์
     frame: MACHINES.some((m) => m.id === snap.frame) ? snap.frame : '',
     bg: MACHINES.some((m) => m.id === snap.bg) ? snap.bg : '',
+    avatar: avatarById(snap.avatar) ? snap.avatar : '',
     // ความคืบหน้าบอสนับเฉพาะสัปดาห์เดียวกัน (ภาพรวมเก่าข้ามสัปดาห์ = ยังไม่ได้ลุย)
     wb: weeklyOf({ done: num(wb.week) === currentWeek().week ? num(wb.done) : 0, score: num(wb.score), top: num(wb.top), cleared: (w) => cleared.has(w.week) }),
     bless: blessOf(arr(snap.bless?.list).map((x, i) => ({ id: i, name: str(x?.[0]), rank: str(x?.[1], 4), of: str(x?.[2]), fx: str(x?.[3], 60) })), num(snap.bless?.main)),
@@ -5595,6 +5642,8 @@ function renderProfile(p) {
   // กรอบรอบรูปหน้า · ของเราแตะเลือกกรอบได้ (ของคนอื่นปิดไว้)
   paintFrame(document.getElementById('pfIdFrame'), p.frame);
   paintBg(document.getElementById('pfCatBg'), p.bg);   // พื้นหลังการ์ดน้อง
+  paintPfTheme(p.bg);
+  paintSceneLight(p.bg);
   document.getElementById('pfIdFace').disabled = !p.mine;
 }
 
@@ -6109,7 +6158,7 @@ function friendRow(list, row, { sub, acts = [] } = {}) {
   ava.className = 'fr-ava' + (p.online.on ? ' on' : '');
   const face = document.createElement('canvas');
   face.className = 'fr-face';
-  paintMini(face, 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, p.skin));
+  paintFaceCv(face, 96, p.avatar, (c) => drawCatFaceAuto(c, 48, 56, 2.5, p.skin));
   ava.appendChild(face);
 
   const main = document.createElement('span');
@@ -6389,7 +6438,7 @@ function showFriends(on, tab) {
   paintFriends();
   loadMyCode();
   // บัตรของเรา: หน้าน้องตัวที่ใช้อยู่ (สกิน + ชุด) — แบบเดียวกับหน้าเพื่อนในการ์ดเพื่อน
-  paintMini(document.getElementById('frMeFace'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
+  paintFaceCv(document.getElementById('frMeFace'), 96, myAvatar(), (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
   loadFriendsData();
 }
 

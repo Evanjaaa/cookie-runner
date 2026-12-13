@@ -22734,21 +22734,8 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
   scrollbar-width: none;
 }
 #menuPanel .menu-pop::-webkit-scrollbar { display: none; }
-/* #stage ซ้ำ = ชนะหัวเรื่องกลาง #stage .panel :is(h2, …) — หัวเรื่องหน้านี้ครีมขอบพลัมตามภาพแบบ */
-#stage #menuPanel .menu-title {
-  margin: 0;
-  padding: 0;
-  background: none;
-  -webkit-text-fill-color: #FFF4BE;
-  font-size: max(16px, calc(var(--ic) * .7));
-  font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: .02em;
-  color: #FFF4BE;
-  -webkit-text-stroke: calc(var(--ic) * .1) #6C3473;
-  paint-order: stroke fill;
-  text-shadow: 0 2px 4px rgba(80,30,90,.28);
-}
+/* หัวเรื่อง = แบบมาตรฐานทุกหน้า (ขนาด สี ขอบม่วงบาง + ออร่า จากกฎกลาง #stage .panel h2 — ผู้ใช้ 13 ธ.ค. ให้เหมือนหน้าอื่น · เดิมขอบพลัมหนาของตัวเอง) */
+#stage #menuPanel .menu-title { margin: 0; padding: 0; }
 #menuPanel .menu-groups {
   display: flex;
   justify-content: center;
@@ -22873,6 +22860,86 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 @media (prefers-reduced-motion: reduce) {
   #menuPanel:not(.hidden) .menu-tile { animation: none; }
   #menuPanel .mt-ic img { transition: none; }
+}
+/* ── หน้ารวมเมนู รอบ 3 (ผู้ใช้ 12 ธ.ค. 2026 "เต็มหน้าจอ สวยงาม สมส่วน") — ทับรอบ 2 ข้างบน ──
+   แผ่นเต็มเวที พื้นพาสเทลลาเวนเดอร์-ชมพู มีแสงฟุ้งบน ปุยเมฆมุมล่าง ประกายดาว
+   กล่องในตาราง 10 ช่อง (จอแคบ 5) กว้างตามจำนวนปุ่ม (--n จาก home-menu.js) → ปุ่มทุกกล่องกว้างเท่ากัน ตรงกันทุกแถว · กล่องแถวเดียวกันสูงเท่ากัน
+   กล่อง = วุ้นพาสเทล: แสงวาวครึ่งบนในเนื้อ ขอบขาวนวลด้านใน เงาฟุ้งสีตามกล่อง (ไม่มีเส้นขอบเข้ม) */
+/* พื้นหลังหน้านี้ = กระจกฝ้า เห็นหน้าแรกข้างหลังเบลอ ๆ จาง ๆ (ผู้ใช้ 13 ธ.ค.) */
+#stage #menuPanel { padding: 0; background: rgba(70,34,110,.18); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
+#stage #menuPanel .menu-pop {
+  --ic: clamp(28px, min(4.3vw, 9.2dvh), 76px);
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  border: 0; border-radius: 0;
+  justify-content: flex-start;   /* หัวข้อสูงเท่าหน้าอื่น (ระยะบน = padding .pop กลาง · ปุ่มปิดเกาะระดับหัวข้อ) · กล่องกลางที่เหลือ */
+  gap: calc(var(--ic) * .32);
+  padding: max(clamp(12px, 3dvh, 30px), env(safe-area-inset-top)) max(calc(var(--ic) * .9), env(safe-area-inset-right)) max(calc(var(--ic) * .4), env(safe-area-inset-bottom)) max(calc(var(--ic) * .9), env(safe-area-inset-left));
+  background:
+    radial-gradient(3px 3px at 9% 16%, #fff 45%, transparent 100%),
+    radial-gradient(2px 2px at 23% 9%, rgba(255,255,255,.9) 45%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 78% 12%, #fff 45%, transparent 100%),
+    radial-gradient(2px 2px at 91% 34%, rgba(255,255,255,.85) 45%, transparent 100%),
+    radial-gradient(2px 2px at 4% 58%, rgba(255,255,255,.8) 45%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 52% 95%, rgba(255,255,255,.8) 45%, transparent 100%),
+    radial-gradient(30% 26% at 4% 104%, rgba(255,232,246,.85), rgba(255,232,246,0) 72%),
+    radial-gradient(22% 20% at 17% 108%, rgba(255,240,250,.8), rgba(255,240,250,0) 72%),
+    radial-gradient(28% 26% at 97% 104%, rgba(255,226,242,.85), rgba(255,226,242,0) 72%),
+    radial-gradient(60% 42% at 50% -6%, rgba(255,255,255,.5), rgba(255,255,255,0) 72%),
+    linear-gradient(170deg, rgba(226,208,246,.62) 0%, rgba(207,182,236,.55) 42%, rgba(228,194,234,.55) 78%, rgba(240,205,230,.62) 100%);
+  box-shadow: none;
+}
+#stage #menuPanel .menu-title { flex: none; }   /* ขนาดหัวข้อ = มาตรฐานทุกหน้า (#stage .panel > .pop > h2) */
+/* หัวข้อกลุ่มเล็กกว่าหัวข้อหน้า (ผู้ใช้ 13 ธ.ค.) — เดิมโตกว่า */
+#menuPanel .menu-gtitle { font-size: clamp(12px, 2.5dvh, 21px); -webkit-text-stroke-width: .15em; }
+@media (max-height: 520px) { #menuPanel .menu-gtitle { font-size: clamp(14px, 4dvh, 18px); } }
+#stage #menuPanel .menu-groups {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;   /* กล่องแถวเดียวกันสูงเท่ากัน (รอบ 2 ตั้ง flex-start) */
+  gap: calc(var(--ic) * .4) calc(var(--ic) * .45);
+  width: min(100%, calc(var(--ic) * 23));
+  margin-block: auto;   /* กลางพื้นที่ใต้หัวข้อ */
+}
+#menuPanel .menu-group {
+  grid-column: span var(--n, 5);
+  position: relative;
+  padding: calc(var(--ic) * .1) calc(var(--ic) * .3) calc(var(--ic) * .3);
+  border: 0;
+  border-radius: calc(var(--ic) * .55);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.12) 44%, rgba(255,255,255,0) 60%),
+    var(--box);
+  box-shadow:
+    0 calc(var(--ic) * .26) calc(var(--ic) * .5) calc(var(--ic) * -.26) var(--glow, rgba(120,60,160,.5)),
+    inset 0 2px 0 rgba(255,255,255,.9),
+    inset 0 0 0 1.5px rgba(255,255,255,.55),
+    inset 0 calc(var(--ic) * -.2) calc(var(--ic) * .32) calc(var(--ic) * -.2) var(--deep, rgba(150,90,190,.4));
+}
+#menuPanel .menu-group::after {   /* จุดแสงลูกอมมุมขวาบน — อยู่ในกล่อง */
+  content: ""; position: absolute; top: calc(var(--ic) * .16); right: calc(var(--ic) * .3);
+  width: calc(var(--ic) * .2); height: calc(var(--ic) * .11); border-radius: 50%;
+  background: rgba(255,255,255,.95); transform: rotate(18deg); pointer-events: none;
+}
+#menuPanel .tone-blue { --box: #C6E3F6; --glow: rgba(70,140,220,.55); --deep: rgba(80,150,220,.45); }
+#menuPanel .tone-gold { --box: #F6E8CF; --glow: rgba(220,160,50,.5); --deep: rgba(220,160,60,.42); }
+#menuPanel .tone-pink { --box: #F6CBE6; --glow: rgba(220,80,160,.5); --deep: rgba(225,100,170,.42); }
+#menuPanel .tone-purple { --box: #EAC6F4; --glow: rgba(170,80,200,.5); --deep: rgba(175,95,205,.42); }
+#menuPanel .tone-mint { --box: #CDEEDF; --glow: rgba(40,160,120,.45); --deep: rgba(60,170,130,.4); }
+#menuPanel .menu-grid {
+  flex: 1 1 auto;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+  align-content: center; align-items: start;   /* ไอคอนตรงกันทุกกล่องในแถว · ชื่อสองบรรทัดยืดลงล่าง */
+  gap: calc(var(--ic) * .1);
+}
+#menuPanel .mt-ic img { filter: drop-shadow(0 3px 3px rgba(110,40,110,.22)); }
+#menuPanel .menu-tile > b { font-size: max(10px, calc(var(--ic) * .27)); }
+/* จอแคบ (มือถือแนวตั้ง): ตาราง 5 ช่อง — เล่น + รางวัล แถวเดียวกัน กล่องอื่นแถวละกล่อง */
+@media (max-width: 600px) {
+  #stage #menuPanel .menu-pop { --ic: clamp(30px, 11vw, 54px); justify-content: flex-start; padding-top: max(14px, env(safe-area-inset-top)); }
+  #stage #menuPanel .menu-groups { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; }
+  #menuPanel .menu-group { padding-inline: calc(var(--ic) * .14); }   /* กล่องเล็ก (เล่น 2 ปุ่ม) ชื่อไม่ตกบรรทัด */
+  #menuPanel .menu-tile > b { font-size: max(10px, calc(var(--ic) * .25)); }
 }
 
 /* ── ปุ่ม "แพคเกจพุงอิ่ม" ในคลังน้อง (ผู้ใช้ 7 ธ.ค. 2026) — เหนือดาวพรติดตัว กึ่งกลางตรงกับดาว เล็กกว่าดาว (รอบ 2: เดิมอยู่ซ้ายดาว · ย่อไอคอนลง) ──
@@ -24436,6 +24503,8 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 #pfPop .pf-fr-opt.locked { cursor: default; opacity: .62; filter: saturate(.6); }
 #pfPop .pf-fr-prev { position: relative; display: block; width: 52%; aspect-ratio: 1; margin: 18% 0 14%; border-radius: 50%; background: #FFF6EE; }
 #pfPop .pf-fr-prev canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+/* แท็บรูปโปรไฟล์: ไม่ได้ใส่กรอบ = รูปใหญ่ขึ้นให้เห็นลายชัด (ใส่กรอบอยู่ = ขนาดเดิม เผื่อที่ให้กรอบ) */
+#pfPop .pf-frames-grid.avas .pf-fr-prev:not(:has(.pf-frame.on)) { width: 72%; margin: 9% 0 7%; }
 #pfPop .pf-fr-lock { position: absolute; z-index: 4; left: 50%; top: 50%; translate: -50% -50%; width: 46%; height: 46%; display: grid; place-items: center; border-radius: 50%; background: rgba(90,50,130,.75); color: #FFFFFF; }
 #pfPop .pf-fr-lock svg { width: 60%; height: 60%; }
 #pfPop .pf-fr-opt b { font: 800 clamp(10px, 2.2dvh, 15px)/1.6 "Mali", sans-serif; color: #8E2F78; text-align: center; }
@@ -24483,10 +24552,10 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
    main.js paintAvatar ใส่ data-theme = id ตู้ของพื้นหลังที่ใส่อยู่ (myBg) · ไม่มี = แถบฟ้าเดิม
    ลายเรียบจาง ๆ (ชื่อ/เลเวล/หลอด EXP อ่านง่ายก่อน) · ของประดับขอบบนเล็ก ๆ · ประกายวิ้งดวงเดียว ไม่มีของร่วง
    ชั้นลาย .pf-theme อยู่ใต้รูปหน้า/ชื่อ (z 0) — เงาวาวบน (::before) ยังทับอยู่เหมือนเดิม */
-:is(#profileCard, .pfp-mini) .pf-theme { display: none; }
-:is(#profileCard, .pfp-mini)[data-theme] .pf-theme { display: block; position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; background-repeat: repeat-x, repeat; }
+:is(#profileCard, .pfp-mini, #pfPop .pfl-head) .pf-theme { display: none; }
+:is(#profileCard, .pfp-mini)[data-theme] .pf-theme, #pfPop[data-bgtheme] .pfl-head .pf-theme { display: block; position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; background-repeat: repeat-x, repeat; }
 /* ประกายวิ้งดวงเดียวมุมขวา (ดาวสี่แฉก) */
-:is(#profileCard, .pfp-mini)[data-theme] .pf-theme::after {
+:is(#profileCard, .pfp-mini)[data-theme] .pf-theme::after, #pfPop[data-bgtheme] .pfl-head .pf-theme::after {
   content: '';
   position: absolute;
   right: 7%;
@@ -24510,7 +24579,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
     linear-gradient(180deg, #FFFFFF 0%, #FFE6F5 100%) border-box;
   box-shadow: 0 12px 20px -7px rgba(196,82,170,.55), 0 3px 7px rgba(110,24,90,.18), inset 0 -10px 14px -5px rgba(255,238,250,.7), inset 0 0 10px rgba(205,95,190,.3), inset 0 2px 1px rgba(255,255,255,.7);
 }
-:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-theme {
+:is(#profileCard, .pfp-mini)[data-theme="sweet"] .pf-theme, #pfPop[data-bgtheme="sweet"] .pfl-head .pf-theme {
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cpath d='M0 0H40V4Q20 16 0 4Z' fill='%23FFFFFF' fill-opacity='.72'/%3E%3Cpath d='M0 4Q20 16 40 4' fill='none' stroke='%23F2C65A' stroke-width='1.2'/%3E%3Cg fill='%23FFFDF6'%3E%3Ccircle cx='0' cy='5' r='2.2'/%3E%3Ccircle cx='40' cy='5' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='36' viewBox='0 0 56 36'%3E%3Cg fill='%23FFFFFF' opacity='.55'%3E%3Cpath d='M12 24.85C7.95 22.15 9.15 18.85 12 20.8C14.85 18.85 16.05 22.15 12 24.85Z'/%3E%3Cpath d='M40 12.28C36.76 10.12 37.72 7.48 40 9.04C42.28 7.48 43.24 10.12 40 12.28Z'/%3E%3C/g%3E%3Cg opacity='.75'%3E%3Ccircle cx='28' cy='30' r='1' fill='%23A9E6FF'/%3E%3Ccircle cx='49' cy='27' r='1.1' fill='%23FFF1A0'/%3E%3Ccircle cx='5' cy='9' r='.9' fill='%23D9C2FF'/%3E%3Ccircle cx='31' cy='17' r='.8' fill='%23FFFFFF'/%3E%3C/g%3E%3C/svg%3E");
@@ -24529,7 +24598,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
     linear-gradient(180deg, #FFFFFF 0%, #DCEBFF 100%) border-box;
   box-shadow: 0 12px 20px -7px rgba(90,110,220,.55), 0 3px 7px rgba(20,30,90,.18), inset 0 -10px 14px -5px rgba(232,246,255,.7), inset 0 0 10px rgba(90,120,220,.3), inset 0 2px 1px rgba(255,255,255,.7);
 }
-:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-theme {
+:is(#profileCard, .pfp-mini)[data-theme="princess"] .pf-theme, #pfPop[data-bgtheme="princess"] .pfl-head .pf-theme {
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='14' viewBox='0 0 60 14'%3E%3Cpath d='M0 0H60V7Q52 11 44 8Q36 5 28 9Q18 13 10 8Q5 6 0 8Z' fill='%23CFE0FF'/%3E%3Cpath d='M0 0H60V5Q52 9 44 6Q36 3 28 7Q18 11 10 6Q5 4 0 6Z' fill='%23FFFFFF'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='36' viewBox='0 0 50 36'%3E%3Cg fill='%23FFFFFF' opacity='.6'%3E%3Ccircle cx='9' cy='24' r='1.4'/%3E%3Ccircle cx='31' cy='31' r='1'/%3E%3Ccircle cx='42' cy='19' r='1.6'/%3E%3C/g%3E%3Cpath d='M22 16v6M19 19h6M20 17l4 4M24 17l-4 4' stroke='%23FFFFFF' stroke-width='.9' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E");
@@ -24548,7 +24617,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
     linear-gradient(135deg, #FFF2C4 0%, #F5C94F 40%, #D49A2A 70%, #F9DA7A 100%) border-box;
   box-shadow: 0 12px 20px -7px rgba(30,40,130,.6), 0 3px 7px rgba(10,14,60,.25), inset 0 -10px 14px -5px rgba(120,150,255,.4), inset 0 2px 1px rgba(255,255,255,.4);
 }
-:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-theme {
+:is(#profileCard, .pfp-mini)[data-theme="noble"] .pf-theme, #pfPop[data-bgtheme="noble"] .pfl-head .pf-theme {
   background-image:
     linear-gradient(180deg, rgba(255,226,140,.55) 0, rgba(255,226,140,.55) 1.5px, rgba(255,226,140,0) 1.5px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg fill='%23F7CF5E' opacity='.22' transform='translate(5 5)'%3E%3Cpath d='M10 3C12 7 12 10 10 13C8 10 8 7 10 3Z M10 13C7 10 4 10 3 13C5 13 7 14 10 15Z M10 13C13 10 16 10 17 13C15 13 13 14 10 15Z M8 15H12V16.6H8Z'/%3E%3C/g%3E%3C/svg%3E");
@@ -24569,7 +24638,7 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
     linear-gradient(135deg, #FFF2C4 0%, #F5C94F 40%, #D49A2A 70%, #F9DA7A 100%) border-box;
   box-shadow: 0 12px 20px -7px rgba(10,8,20,.6), 0 3px 7px rgba(0,0,0,.3), inset 0 -10px 14px -5px rgba(140,120,190,.3), inset 0 2px 1px rgba(255,255,255,.3);
 }
-:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-theme {
+:is(#profileCard, .pfp-mini)[data-theme="chawee"] .pf-theme, #pfPop[data-bgtheme="chawee"] .pfl-head .pf-theme {
   background-image:
     linear-gradient(180deg, rgba(242,198,90,.6) 0, rgba(242,198,90,.6) 1.5px, rgba(242,198,90,0) 1.5px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='32' viewBox='0 0 36 32'%3E%3Cg fill='%23F2C65A' opacity='.3'%3E%3Cpath d='M9 4Q9.6 7.4 13 8Q9.6 8.6 9 12Q8.4 8.6 5 8Q8.4 7.4 9 4Z'/%3E%3Cpath d='M27 20Q27.6 23.4 31 24Q27.6 24.6 27 28Q26.4 24.6 23 24Q26.4 23.4 27 20Z'/%3E%3C/g%3E%3C/svg%3E");
@@ -24878,4 +24947,85 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 /* ปุ่มทองอยู่กลางหน้า (ผู้ใช้ 12 ธ.ค.) — กินทั้งแถว ทับแถวเดียวกับปุ่มชมพู · จอแคบยังชิดขวา (กฎ max-width 1000px ข้างบน) ไม่งั้นการ์ดป๊อปอัพบัง */
 #shopPanel .xg-amt { grid-column: 1; grid-row: 1; }
 #shopPanel .shop-ex .shop-go { grid-column: 1 / -1; grid-row: 1; min-width: min(440px, 40%); }
-@media (max-width: 1000px) { #shopPanel .shop-ex .shop-go { grid-column: 2; } }
+/* จอแคบ (มือถือ · ผู้ใช้ 12 ธ.ค.): ปุ่มทองกลางหน้า ลงมาอยู่แถวใต้ปุ่มชมพู — การ์ดป๊อปอัพเปิดอยู่ทับได้ (ปิดการ์ดแล้วกดแลก) */
+@media (max-width: 1000px) { #shopPanel .shop-ex .shop-go { grid-column: 1 / -1; grid-row: 2; justify-self: center; margin-top: clamp(14px, 4.4dvh, 40px); } }
+/* ══ หน้าแลกทอง รอบ 3 (ผู้ใช้ 12 ธ.ค. "ใส่ความใสสวยงาม"): กล่องกระจกฝ้า + เม็ดตัวเลขวุ้นใส + หลอดแก้ว + ประกายระยิบ ══
+   แสงขาวทุกชิ้นอยู่ในรูป (ไม่ทับ/เลยขอบ) · ไม่มีเส้นขอบเข้ม · เคลื่อนไหวน้อย = นิ่ง */
+#shopPanel .xg-today, #shopPanel .xg-trade {
+  position: relative; isolation: isolate;
+  padding: clamp(8px, 2.4dvh, 22px) clamp(10px, 1.8vw, 28px);
+  border-radius: clamp(18px, 4.4dvh, 36px);
+  background: linear-gradient(160deg, rgba(255,255,255,.42) 0%, rgba(255,240,252,.2) 46%, rgba(236,222,255,.14) 100%);
+  -webkit-backdrop-filter: blur(6px) saturate(1.15); backdrop-filter: blur(6px) saturate(1.15);
+  box-shadow: 0 16px 34px -18px rgba(110,50,170,.5), inset 0 1.5px 0 rgba(255,255,255,.85), inset 0 0 0 1.5px rgba(255,255,255,.34), inset 0 -10px 22px -14px rgba(200,140,240,.45);
+}
+/* ประกายเล็ก ๆ บนกระจก (มุมขวาบน/ซ้ายล่าง) */
+#shopPanel :is(.xg-today, .xg-trade)::after {
+  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(3px 3px at 92% 18%, #fff 60%, transparent 100%),
+    radial-gradient(2px 2px at 86% 30%, rgba(255,255,255,.85) 60%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 6% 82%, rgba(255,255,255,.9) 60%, transparent 100%),
+    radial-gradient(60% 70% at 0% 0%, rgba(255,255,255,.3), transparent 70%);
+  animation: xgTwinkle 3.4s ease-in-out infinite;
+}
+@keyframes xgTwinkle { 50% { opacity: .55; } }
+
+/* หลอดค่าขนม: หลอดแก้วใส + ไส้ลูกกวาดมีเงาวาวในเนื้อ */
+#shopPanel .xg-bar {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(250,230,255,.5) 100%);
+  box-shadow: inset 0 2px 4px rgba(150,70,190,.22), inset 0 -1.5px 0 rgba(255,255,255,.8), 0 6px 14px -8px rgba(140,60,190,.45);
+}
+#shopPanel .xg-bar i { position: relative; overflow: hidden;
+  box-shadow: inset 0 -3px 5px -2px rgba(220,60,140,.35), 0 0 12px rgba(255,140,200,.55); }
+#shopPanel .xg-bar i::before {   /* แถบวาวครึ่งบน ในเนื้อหลอด */
+  content: ""; position: absolute; left: .5em; right: .5em; top: 14%; height: 34%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.15));
+}
+
+/* ป้าย "ใช้ค่าขนม / ได้ทอง" */
+#shopPanel .xg-rib { border-radius: 12px 0 0 12px; }   /* หัวป้ายมน (ท้ายป้ายจางหายอยู่แล้ว) */
+
+/* เม็ดตัวเลข: วุ้นใส (เนื้อโปร่งนิด ๆ + แสงในเนื้อ + จุดแสงลูกอม + เรืองสีตามฝั่ง) */
+#shopPanel .xg-pill { position: relative; isolation: isolate; overflow: hidden; }
+#shopPanel .xg-pill::before {   /* แสงวาวโค้งครึ่งบน — อยู่ในเม็ด */
+  content: ""; position: absolute; z-index: -1; left: 6%; right: 6%; top: 7%; height: 40%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.2) 100%); pointer-events: none;
+}
+#shopPanel .xg-pill::after {    /* จุดแสงลูกอมมุมซ้ายบน */
+  content: ""; position: absolute; left: 8%; top: 18%; width: .32em; height: .2em; border-radius: 50%;
+  background: #fff; opacity: .95; transform: rotate(-18deg); pointer-events: none;
+}
+#shopPanel .xg-side.treat .xg-pill {
+  background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(226,246,255,.82) 55%, rgba(178,226,252,.86) 100%);
+  box-shadow: 0 14px 26px -14px rgba(60,150,220,.6), 0 0 22px -6px rgba(140,220,255,.55),
+    inset 0 2px 1px rgba(255,255,255,.95), inset 0 -10px 16px -10px rgba(70,160,230,.5), inset 0 0 0 1.5px rgba(255,255,255,.55);
+}
+#shopPanel .xg-side.gold .xg-pill {
+  background: linear-gradient(180deg, rgba(255,251,226,.92) 0%, rgba(255,238,170,.86) 55%, rgba(255,214,120,.88) 100%);
+  box-shadow: 0 14px 26px -14px rgba(220,150,30,.6), 0 0 24px -6px rgba(255,214,110,.6),
+    inset 0 2px 1px rgba(255,255,255,.95), inset 0 -10px 16px -10px rgba(230,150,20,.5), inset 0 0 0 1.5px rgba(255,255,255,.55);
+}
+#shopPanel .xg-side.gold .xg-pill b { color: #D98E0A; text-shadow: 0 1px 0 rgba(255,255,255,.8), 0 2px 6px rgba(220,140,0,.25); }
+#shopPanel .xg-side.treat .xg-pill b { text-shadow: 0 1px 0 rgba(255,255,255,.85); }
+#shopPanel .xg-pill :is(.xg-fish, .coin) { filter: drop-shadow(0 2px 3px rgba(120,80,40,.25)); }
+
+/* ลูกศร: เรืองชมพูฟุ้ง ลอยเบา ๆ */
+#shopPanel .xg-arrow svg { filter: drop-shadow(0 4px 6px rgba(240,100,170,.3)) drop-shadow(0 0 10px rgba(255,170,220,.6)); }
+#shopPanel .xg-arrow { animation: xgNudge 1.8s ease-in-out infinite; }
+@keyframes xgNudge { 50% { transform: translateX(5px); } }
+
+/* ปุ่มแลกเป็นทอง: เรืองทองฟุ้งรอบปุ่ม (สีตัวปุ่มเป็นของกฎกลาง .btn.buy) */
+#shopPanel .shop-ex .shop-go:not(:disabled) { filter: drop-shadow(0 0 14px rgba(255,210,90,.55)); }
+#shopPanel .shop-ex .shop-go:not(:disabled):active { filter: drop-shadow(0 0 14px rgba(255,210,90,.55)) brightness(.93); }
+
+/* การ์ดระบุจำนวน: กระจกขาวขุ่นแทนขาวทึบ */
+#shopPanel .xg-amt-card {
+  background: linear-gradient(170deg, rgba(255,255,255,.94), rgba(252,240,255,.9));
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 14px 28px -10px rgba(90,40,140,.45), inset 0 1.5px 0 #fff, inset 0 0 0 1.5px rgba(255,255,255,.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  #shopPanel :is(.xg-today, .xg-trade)::after, #shopPanel .xg-arrow { animation: none; }
+}

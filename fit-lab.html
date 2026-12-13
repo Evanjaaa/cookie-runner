@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Fit Lab — จัดชุดบนท่าวิ่ง</title>
+  <!-- หน้าหลังบ้านตอนพัฒนา (แยกออกมาจาก run-lab โหมด "👗 จัดชุดเอง" · ผู้ใช้ 13 ธ.ค. 2026)
+       จัดชุดขนมหวานบนภาพวิ่ง/กระโดดของโมจิ + แก้เฉพาะชั้นด้วยแลสโซ่ → 💾 เขียนไฟล์เกมผ่าน dev server (npm run dev)
+       โค้ดอยู่ที่ src/lab/fit-lab.js · ตัววาด = drawMojiRun / drawMojiJump ตัวเดียวกับเกม (src/render/cat2.js) -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #150B21; --panel: rgba(40,24,60,.9); --panel2: #2F1C46; --line: rgba(255,244,220,.12);
+      --ink: #FFF4DC; --dim: rgba(255,244,220,.6); --accent: #FF9FC4; --accent2: #7FE3D0; --warn: #FFC36B;
+      --r: 16px; --topH: 56px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; color: var(--ink); }
+    body {
+      font: 400 14px Mitr, sans-serif; text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(60vw 50vh at 8% -10%, rgba(255,159,196,.14), transparent 70%), var(--bg);
+      overflow: hidden;
+    }
+    input, textarea { text-wrap: wrap; }
+    button, select, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+    button:disabled { opacity: .35; cursor: default; }
+    kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font: inherit; font-size: 12px; }
+
+    /* ══ โครงหน้า: แถบบน · เครื่องมือซ้าย · จอกลาง · แผงขวา ══ */
+    .app {
+      height: 100dvh; display: grid; gap: 10px;
+      grid-template: "top top top" var(--topH) "tools stage side" minmax(0, 1fr) / 76px minmax(0, 1fr) 360px;
+      padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
+    }
+    .top { grid-area: top; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0 10px 0 6px; min-width: 0; }
+    .back { color: var(--dim); text-decoration: none; font-size: 13px; padding: 8px 10px; border-radius: 10px; white-space: nowrap; }
+    .back:hover { background: rgba(255,244,220,.07); color: var(--ink); }
+    .title { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+    .title b { font-weight: 600; font-size: 15px; }
+    .title span { color: var(--dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acts { display: flex; align-items: center; gap: 6px; flex: none; }
+    .ib { width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel2); font-size: 18px; display: grid; place-items: center; padding: 0; }
+    .pill { border: 1px solid var(--line); background: var(--panel2); border-radius: 999px; padding: 7px 13px; font-size: 13px; white-space: nowrap; }
+    .pill.on { background: var(--accent); color: #2A0F22; border-color: transparent; font-weight: 600; }
+    .dirty { font-size: 12.5px; color: var(--dim); white-space: nowrap; padding: 0 4px; }
+    .dirty.on { color: var(--warn); font-weight: 500; }
+    .save { border: 0; border-radius: 12px; padding: 9px 16px; background: var(--accent2); color: #10241F; font-weight: 600; white-space: nowrap; }
+    .save:active, .pill:active, .ib:active, .btn:active { filter: brightness(.93); }
+
+    .tools { grid-area: tools; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px; overflow-y: auto; }
+    .tools button { border: 0; background: none; border-radius: 12px; padding: 7px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--dim); font-size: 11.5px; line-height: 1.25; position: relative; }
+    .tools button i { font-style: normal; font-size: 20px; line-height: 1.15; color: var(--ink); }
+    .tools button:hover { background: rgba(255,244,220,.06); }
+    .tools button.on { background: rgba(255,159,196,.2); color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(255,159,196,.65); }
+    .tools button.tg.on { background: rgba(127,227,208,.16); box-shadow: inset 0 0 0 1.5px rgba(127,227,208,.55); }
+    .tools button kbd { position: absolute; top: 3px; right: 3px; font-size: 9.5px; padding: 0 3px; border-radius: 4px; opacity: .6; }
+    .tools hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+
+    .stage { grid-area: stage; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+    .view { position: relative; width: 100%; height: 100%; background: #0C0614; }
+    .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .msg { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: min(92%, 640px); background: rgba(30,14,40,.9); color: #fff; border-radius: 14px; padding: 8px 14px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 22px rgba(0,0,0,.3); cursor: pointer; z-index: 3; }
+    .msg.err { background: rgba(140,30,60,.94); }
+    .msg[hidden] { display: none; }
+    /* ป้ายมุมขวาบนของจอ (ซ้อนกันลงมา) */
+    .tr { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .pausepill { background: rgba(255,214,120,.92); color: #3A2208; border-color: transparent; font-weight: 600; }
+    .pausepill[hidden] { display: none; }
+    .fpspill { background: rgba(21,11,33,.78); color: #FFF4DC; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
+    /* ⏸ หยุดภาพ: ปุ่มเปิดอยู่ = สีทองให้เห็นชัดว่าภาพค้าง */
+    .tools #pauseBtn.on { background: rgba(255,214,120,.18); box-shadow: inset 0 0 0 1.5px rgba(255,214,120,.7); }
+    .hint { position: absolute; left: 10px; right: 310px; bottom: 100px; pointer-events: none; color: #7A5236; font-size: 12px; line-height: 1.45; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+    .zoom { position: absolute; right: 10px; bottom: 100px; display: flex; gap: 4px; }
+    .zoom .pill { background: rgba(21,11,33,.78); min-width: 40px; text-align: center; font-size: 15px; padding: 5px 10px; backdrop-filter: blur(6px); }
+    .zoom #stripBtn { font-size: 13px; margin-right: 6px; }
+    .zoom #stripBtn.on { background: rgba(255,159,196,.85); color: #2A0F22; }
+    .zoom #fitZoomFit { min-width: 62px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    /* คอลัมน์ขวา: แผงเลเยอร์ได้ที่อย่างน้อย ~8 แถวเสมอ · แผงปรับชั้นหดแล้วเลื่อนในตัว · จอเตี้ยมาก = เลื่อนทั้งคอลัมน์ */
+    .side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+    .panel.prop { flex: 0 1 auto; min-height: 118px; overflow-y: auto; }
+    .panel.layers { flex: 1 0 var(--layH, 430px); display: flex; flex-direction: column; overflow: hidden; }
+    /* เส้นแบ่งแผง: ลากขึ้น/ลง = ปรับความสูงแผงเลเยอร์ · ดับเบิลคลิก = ค่าเดิม */
+    .split { flex: none; height: 14px; margin: -8px 0; cursor: row-resize; position: relative; touch-action: none; z-index: 1; }
+    .split::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 4px; border-radius: 2px; background: rgba(255,244,220,.22); transform: translate(-50%, -50%); }
+    .split:hover::after, .split.on::after { background: var(--accent); }
+    body.propfold .split { display: none; }
+    .side.layfix .panel.layers { flex-grow: 0; }
+    .side.layfix .panel.prop { flex-grow: 1; }
+    /* ▾ พับแผงปรับชั้น = เหลือหัวแผง */
+    .fold { flex: none; width: 34px; height: 32px; border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 0; font-size: 17px; line-height: 1; display: grid; place-items: center; transition: transform .15s; }
+    body.propfold .panel.prop { min-height: 0; flex: none; }
+    body.propfold .panel.prop > :not(.ph) { display: none !important; }
+    body.propfold .panel.prop .ph { margin-bottom: 0; }
+    body.propfold .fold { transform: rotate(-90deg); }
+    .ph { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .ph h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; }
+    .ph small { color: var(--dim); font-size: 12px; }
+    .ph > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #propDot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.8); }
+    h3 { margin: 12px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--dim); }
+    .note { color: var(--dim); font-size: 12.5px; line-height: 1.55; margin: 6px 0 0; }
+    .note b { color: var(--warn); font-weight: 500; }
+    .seg { display: inline-flex; flex-wrap: wrap; background: rgba(21,11,33,.72); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+    .seg button { border: 0; background: none; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; }
+    .seg button.on { background: var(--accent); color: #2A0F22; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 6px 10px; font-size: 13px; line-height: 1.25; }
+    .chip.on { background: var(--accent); color: #2A0F22; border-color: transparent; font-weight: 600; }
+    .btn { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 7px 12px; font-size: 13px; }
+    .btn.sm { padding: 5px 10px; font-size: 12.5px; flex: none; }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+    .row label { min-width: 70px; color: var(--dim); font-size: 13px; }
+    .row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .row output { min-width: 42px; text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    input[type=color] { width: 44px; height: 32px; padding: 0 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); flex: none; }
+    select { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 3px 6px; }
+    /* แถบปรับชิ้น (สร้างจาก fitBuildCtl) */
+    .fitopts { margin: 2px 0 8px; }
+    .fitpos { display: flex; gap: 12px; align-items: center; margin: 4px 0 8px; }
+    .pad { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 32px); gap: 4px; flex: none; }
+    .mini { border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; min-height: 30px; font-size: 14px; padding: 0 6px; }
+    .mini:active { filter: brightness(.93); }
+    .fitrow { display: grid; grid-template-columns: 58px 32px minmax(0, 1fr) 32px 72px; gap: 6px; align-items: center; margin: 6px 0; }
+    .fitrow label { color: var(--dim); font-size: 13px; }
+    .fitrow input[type=range] { width: 100%; min-width: 0; accent-color: var(--accent); }
+    .fitval { display: flex; align-items: center; gap: 3px; font-size: 12.5px; color: var(--dim); }
+    .fitnum { width: 100%; min-width: 0; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 5px; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+    .fitxy { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 13px; color: var(--dim); }
+    .fitxy .fitnum { width: 64px; }
+    .fitout { width: 100%; height: 86px; margin-top: 6px; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; font: 11px/1.4 ui-monospace, monospace; }
+    /* แสดงตามเครื่องมือที่เลือก (body[data-tool]) */
+    .when-move, .when-ls, .when-pan, .when-lasso, .when-color, .when-size, .when-alpha, .nopiece-note { display: none; }
+    body[data-tool=move] .when-move, body[data-tool=pan] .when-pan { display: block; }
+    body:is([data-tool=lasso], [data-tool=brush], [data-tool=eraser]) .when-ls { display: block; }
+    body[data-tool=lasso] .when-lasso { display: flex; }
+    body:is([data-tool=lasso], [data-tool=brush]) :is(.when-color, .when-alpha) { display: flex; }
+    body:is([data-tool=brush], [data-tool=eraser]) .when-size { display: flex; }
+    /* ➰ แบบแปลง (body[data-lsm]): ปกติ = ช่องตัวเลข · มุมมอง · ตาข่าย = ตั้งตาราง */
+    .lsx, .lsmodes { display: none; margin-top: 6px; }
+    body[data-tool=lasso] .lsmodes { display: block; }
+    body[data-tool=lasso][data-lsm=xf] .lsx-xf, body[data-tool=lasso][data-lsm=persp] .lsx-persp, body[data-tool=lasso][data-lsm=mesh] .lsx-mesh { display: block; }
+    body[data-tool=lasso]:not([data-lsm=xf]) #lsFlip { display: none; }
+    .lsnum { display: flex; align-items: center; gap: 6px; margin: 7px 0; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); }
+    .lsnum label { min-width: 70px; color: var(--dim); font-size: 13px; }
+    .lsnum .fitnum { width: 64px; }
+    .lsnum select { min-width: 52px; }
+    .lsnudge { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 30px); gap: 4px; margin: 4px 0 2px 76px; }
+    #lsXf.off .lsnum, #lsXf.off .lsnudge { opacity: .45; pointer-events: none; }
+    body.nopiece .haspiece { display: none; }
+    body.nopiece .nopiece-note { display: block; }
+    body:not([data-tool=move]) #fitReset, body.nopiece #fitReset { display: none; }
+    /* เลเยอร์ */
+    .lytools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .lyfoot { margin-top: 8px; font-size: 12px; flex: none; }
+    .lyhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lyhead .ph { flex: 1 1 140px; margin-bottom: 0; }
+    .lyscope { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); }
+    .lylist { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; overflow-y: auto; min-height: 0; padding-right: 2px; flex: 1; }
+    .lyrow { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 2px 4px 2px 2px; background: var(--panel2); border: 1px solid var(--line); border-radius: 11px; transition: transform .12s; cursor: pointer; position: relative; flex: none; }
+    .lyrow:hover { border-color: rgba(255,159,196,.35); }
+    .lyrow.drag { transition: none; z-index: 3; box-shadow: 0 10px 22px rgba(0,0,0,.45); background: #3D2660; }
+    .lyrow.sel { border-color: var(--accent); background: rgba(255,159,196,.18); box-shadow: inset 3px 0 0 var(--accent); }
+    .lyrow.cat { background: rgba(47,28,70,.55); }
+    .lyrow.cat .lyname { color: var(--dim); }
+    .lyrow.sel .lyname { color: var(--ink); font-weight: 500; }
+    .lyrow .grip { flex: none; width: 24px; align-self: stretch; display: grid; place-items: center; cursor: grab; touch-action: none; color: var(--dim); font-size: 15px; user-select: none; -webkit-user-select: none; }
+    .lyic { flex: none; width: 18px; display: grid; place-items: center; font-size: 13px; }
+    .lyic i { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.75); }
+    .lyname { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.3; }
+    .lyed { color: var(--warn); font-size: 11px; margin-left: 5px; }
+    .lybtn { flex: none; width: 34px; height: 36px; border: 0; background: none; border-radius: 9px; color: var(--ink); display: grid; place-items: center; font-size: 11.5px; padding: 0; }
+    .lybtn:hover { background: rgba(255,244,220,.08); }
+    .lybtn:disabled { opacity: .2; background: none; }
+    .lyrow.off .eye { color: var(--warn); }
+    .lyrow.off .lyname { opacity: .45; text-decoration: line-through; }
+    .lyrow.off .lyic { opacity: .35; }
+    /* เลือกหลายชั้น (Shift/Ctrl · ☑) · กลุ่ม (หัวกลุ่ม + สมาชิกเยื้องเข้า) · ชื่อรอง (ชั้นแยกมาจากไหน / จำนวนชั้นในกลุ่ม) */
+    .lyrow.msel { border-color: rgba(127,227,208,.7); background: rgba(127,227,208,.14); box-shadow: inset 3px 0 0 var(--accent2); }
+    .lyrow.lygrp { background: rgba(255,214,120,.1); border-color: rgba(255,214,120,.38); min-height: 40px; }
+    .lyrow.lygrp .lyname { font-weight: 500; color: #FFE3A6; }
+    .lyrow.lygrp.msel { border-color: rgba(127,227,208,.7); }
+    .lyrow.ingrp { margin-left: 16px; }
+    .lyrow.ingrp::before { content: ""; position: absolute; left: -11px; top: -5px; bottom: 50%; width: 8px; border-left: 2px solid rgba(255,214,120,.45); border-bottom: 2px solid rgba(255,214,120,.45); border-bottom-left-radius: 6px; pointer-events: none; }
+    .lysub { display: block; color: var(--dim); font-size: 11.5px; line-height: 1.5; font-weight: 400; }
+    .lyrow.lygrp .lysub { display: inline; margin-left: 6px; }
+    .btn.sm.on { background: var(--accent2); color: #10241F; border-color: transparent; font-weight: 600; }
+    /* เมนูคลิกขวา */
+    .ctxmenu { position: fixed; z-index: 50; min-width: 230px; max-width: min(92vw, 340px); max-height: calc(100dvh - 12px); overflow-y: auto; background: rgba(36,21,54,.97); border: 1px solid rgba(255,244,220,.16); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(8px); }
+    .ctxmenu[hidden] { display: none; }
+    .ctxmenu button { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; border-radius: 9px; padding: 6px 10px; min-height: 36px; text-align: left; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+    .ctxmenu button:hover:not(:disabled), .ctxmenu button:focus-visible { background: rgba(255,159,196,.18); outline: none; }
+    .ctxmenu button:active:not(:disabled) { filter: brightness(.93); }
+    .ctxmenu button:disabled { opacity: .5; }
+    .ctxmenu button.danger { color: #FFB3C1; }
+    .ctxmenu button i { font-style: normal; width: 20px; text-align: center; flex: none; }
+    .ctxmenu button span { flex: 1; }
+    .ctxmenu kbd { font-size: 11px; opacity: .65; }
+    .ctxmenu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 6px; }
+    .ctxhead { padding: 4px 10px 6px; font-size: 12px; line-height: 1.6; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* กล่องตั้งชื่อ / แยกกลุ่ม */
+    dialog.ask { width: min(92vw, 420px); }
+    dialog.ask p { margin: 0 0 10px; color: var(--dim); font-size: 13px; line-height: 1.6; }
+    dialog.ask input[type=text] { width: 100%; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 15px; line-height: 1.6; }
+    dialog.ask .btns { justify-content: flex-end; margin-top: 14px; }
+    .ckrow { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; font-size: 14px; line-height: 1.6; }
+    .ckrow:hover { background: rgba(255,244,220,.06); }
+    .ckrow input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+    .cklist { max-height: 46dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 6px; }
+    /* ปุ่มตกลง (CLAUDE.md: ปุ่ม "ตกลง" = .btn.okbtn วุ้นมิ้นต์ใส ไม่มีฐานขอบล่างเข้ม · กดแล้วแค่สว่างลด) */
+    .btn.okbtn { background: linear-gradient(180deg, rgba(160,245,226,.95), rgba(98,214,190,.92)); color: #0E2A24; border-color: rgba(255,255,255,.35); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 6px rgba(20,120,100,.25), 0 6px 16px rgba(60,200,170,.25); }
+    .btn.okbtn:disabled { background: rgba(190,180,220,.35); color: var(--dim); box-shadow: none; }
+    /* ปุ่มลัด */
+    dialog { background: #241536; color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; max-width: min(92vw, 560px); }
+    dialog::backdrop { background: rgba(8,3,14,.6); }
+    dialog h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+    dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; line-height: 1.5; }
+    dialog dt { color: var(--warn); white-space: nowrap; }
+    dialog dd { margin: 0; color: var(--dim); }
+
+    /* จอเตี้ย: คำอธิบายท้ายแผงเลเยอร์อยู่ใน ⌨ วิธีใช้ แล้ว — เก็บที่ให้รายการ */
+    @media (max-height: 760px) and (min-width: 901px) { .lyfoot { display: none; } }
+    /* ══ จอแคบ / มือถือ: แถบบน → จอ (ติดบนจอ) → เครื่องมือแนวนอน → แผง (เลื่อนลงดู) ══ */
+    @media (max-width: 900px) {
+      body { overflow: auto; }
+      .app { height: auto; grid-template: "top" auto "stage" 54dvh "tools" auto "side" auto / minmax(0, 1fr); gap: 8px; padding: 8px; }
+      .top { flex-wrap: wrap; padding: 6px 8px; gap: 6px; }
+      .title { flex-basis: 40%; }
+      .acts { flex-wrap: wrap; justify-content: flex-end; flex: 1; }
+      .stage { position: sticky; top: 0; z-index: 5; }
+      /* แถบเครื่องมือติดใต้ภาพ — เลื่อนลงไปดูแผงล่างแล้วยังสลับเครื่องมือได้ */
+      .tools { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 4px; position: sticky; top: calc(54dvh + 6px); z-index: 5; background: var(--panel2); box-shadow: 0 10px 18px -8px rgba(0,0,0,.6); }
+      .tools button { flex: 0 0 62px; }
+      .tools hr { border-top: 0; border-left: 1px solid var(--line); margin: 4px 2px; }
+      .side { overflow: visible; }
+      .split { display: none; }
+      .panel.prop { min-height: 0; flex: none; overflow: visible; }
+      .panel.layers { flex: none; }
+      .lylist { overflow: visible; }
+      .hint { display: none; }
+    }
+    @media (max-width: 600px) {
+      .back { padding: 6px; }
+      .pill { padding: 6px 10px; font-size: 12px; }
+      .save { padding: 8px 12px; }
+      .fitrow { grid-template-columns: 50px 30px minmax(0, 1fr) 30px 66px; gap: 4px; }
+    }
+
+    /* ══ iPad / จอสัมผัส (ผู้ใช้ 13 ธ.ค. "ปรับให้ใช้บน iPad") ══ */
+    /* กดค้างไม่เด้งเมนู/ไม่คลุมข้อความ · แตะสองทีไม่ซูมหน้า · หน้าไม่เด้งยืดตอนลากเกินขอบ */
+    html { -webkit-text-size-adjust: 100%; }
+    body { overscroll-behavior: none; }
+    .top, .tools, .view, .zoom, .lyrow, .seg, .chips, .btns, .lsnudge, .pad { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    button, select, input, .lyrow { touch-action: manipulation; }
+    /* ไม่มีเมาส์ = ไม่มีสีค้างจาก :hover หลังแตะ */
+    @media (hover: none) {
+      .tools button:hover:not(.on), .lybtn:hover, .back:hover { background: none; }
+      .lyrow:hover:not(.sel) { border-color: var(--line); }
+    }
+    /* นิ้ว: ปุ่ม/ช่องใหญ่ขึ้น (≥ 40px) · ช่องพิมพ์ 16px (เล็กกว่านี้ Safari ซูมทั้งหน้าตอนแตะช่อง) · ซ่อนป้ายปุ่มลัดคีย์บอร์ด */
+    @media (pointer: coarse) {
+      .ib { width: 44px; height: 44px; }
+      .pill { padding: 10px 14px; }
+      .save { padding: 11px 18px; }
+      .tools button { padding: 10px 2px 9px; }
+      .tools button kbd { display: none; }
+      .seg button { padding: 9px 14px; font-size: 13.5px; min-height: 40px; }
+      .chip { padding: 9px 13px; min-height: 40px; }
+      .btn { padding: 10px 14px; min-height: 42px; }
+      .btn.sm { padding: 8px 12px; min-height: 40px; }
+      .fold { width: 42px; height: 40px; }
+      .mini { min-height: 40px; font-size: 16px; }
+      .pad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 40px); }
+      .lsnudge { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 40px); gap: 6px; }
+      .fitrow { grid-template-columns: 58px 40px minmax(0, 1fr) 40px 78px; }
+      .fitnum, select, input[type=number], textarea { font-size: 16px; }
+      .fitnum { padding: 7px 6px; }
+      .lsnum .fitnum, .fitxy .fitnum { width: 72px; }
+      select { padding: 7px 8px; }
+      input[type=range] { height: 34px; }
+      input[type=color] { width: 52px; height: 40px; }
+      .lyrow { min-height: 52px; }
+      .lyrow .grip { width: 34px; font-size: 17px; }
+      .lybtn { width: 42px; height: 44px; font-size: 13px; }
+      .ctxmenu button { min-height: 46px; font-size: 15px; }
+      .ckrow { padding: 10px 8px; }
+      .ckrow input { width: 22px; height: 22px; }
+      .zoom { gap: 6px; }
+      .zoom .pill { min-width: 50px; padding: 9px 14px; font-size: 17px; }
+      .split { height: 26px; margin: -13px 0; }
+      .split::after { width: 60px; height: 5px; }
+      dialog form .btn { min-width: 120px; }
+    }
+    /* จอสัมผัสเตี้ย (iPad แนวนอน ~700–820 หลังหักแถบ Safari): แผงเลเยอร์ตั้งต้นเตี้ยลง ให้แผงปรับชั้นมีที่ (ลากเส้นแบ่งปรับเองได้)
+       · คำอธิบายท้ายแผงเลเยอร์อยู่ใน ⌨ วิธีใช้ แล้ว · ปุ่มเครื่องมือชิดขึ้นให้ครบโดยไม่ต้องเลื่อน */
+    @media (pointer: coarse) and (min-width: 901px) and (max-height: 900px) {
+      .panel.layers { flex-basis: var(--layH, 300px); }
+      .lyfoot { display: none; }
+      .tools { gap: 2px; }
+      .tools button { padding: 6px 2px 5px; }
+    }
+    /* iPad แนวนอน (กว้างไม่เกิน ~1200): แผงขวาแคบลงนิด ให้จอภาพกว้างขึ้น */
+    @media (min-width: 901px) and (max-width: 1240px) {
+      .app { grid-template-columns: 72px minmax(0, 1fr) 320px; gap: 8px; }
+    }
+    /* iPad แนวตั้ง: จอภาพด้านบน · เครื่องมือซ้าย · แผงปรับชั้น + เลเยอร์ วางคู่กันด้านล่าง (ไม่ต้องเลื่อนทั้งหน้าแบบมือถือ) */
+    @media (orientation: portrait) and (min-width: 700px) and (max-width: 1100px) and (min-height: 860px) {
+      body { overflow: hidden; }
+      .app { height: 100dvh; gap: 8px; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        grid-template: "top top" auto "tools stage" minmax(0, 1fr) "tools side" minmax(300px, 40dvh) / 76px minmax(0, 1fr); }
+      .top { flex-wrap: nowrap; padding: 6px 8px 6px 4px; }
+      .title { flex-basis: auto; }
+      .acts { flex-wrap: nowrap; flex: none; }
+      .stage { position: static; }
+      .tools { flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 6px; position: static; background: var(--panel); box-shadow: none; }
+      .tools button { flex: none; }
+      .tools hr { border-left: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+      .side { flex-direction: row; overflow: hidden; }
+      .panel.prop, .panel.layers { flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+      .panel.layers { display: flex; flex-direction: column; overflow: hidden; }
+      .lylist { overflow-y: auto; overscroll-behavior: contain; }
+      .split { display: none; }
+      body.propfold .panel.prop { flex: none; width: 64px; }
+      body.propfold .panel.prop .ph > :not(.fold) { display: none; }
+      .lyfoot { display: none; }
+    }
+  </style>
+</head>
+<body data-tool="move">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="./run-lab.html" title="กลับไปหน้า Run Lab">← Run Lab</a>
+      <div class="title"><b>👗 จัดชุดบนท่าวิ่ง</b><span id="tag"></span></div>
+      <div class="acts">
+        <button class="ib" id="undoBtn" title="ย้อน (Ctrl+Z)" aria-label="ย้อน">↶</button>
+        <button class="ib" id="redoBtn" title="ทำซ้ำ (Ctrl+Shift+Z)" aria-label="ทำซ้ำ">↷</button>
+        <button class="pill" id="peekBtn" title="กดค้าง = ดูค่าที่บันทึกล่าสุด (ก่อนแก้)">👀 ก่อนแก้</button>
+        <span class="dirty" id="dirty"></span>
+        <button class="pill" id="fitBak" hidden title="งานร่างที่ยังไม่บันทึกก่อนไฟล์เกมถูกแก้">♻ กู้งานร่างเดิม</button>
+        <button class="pill" id="fitCopy" title="คัดลอกค่าจุดยึดไปวางส่งในแชต (ใช้ได้แม้ไม่มี dev server)">📋 คัดลอกค่า</button>
+        <button class="save" id="fitSave" title="เขียนลงไฟล์เกม (Ctrl+S)">💾 บันทึกลงเกม</button>
+      </div>
+    </header>
+
+    <nav class="tools" id="tools" aria-label="เครื่องมือ">
+      <button data-tool="move" title="จัดชิ้น: ย้าย ย่อ หมุน ชิ้นชุด (V)"><i>✥</i><span>จัดชิ้น</span><kbd>V</kbd></button>
+      <button data-tool="lasso" title="แลสโซ่: ลากล้อมรอบส่วนของชั้นที่เลือก แล้วย้าย/ย่อ/หมุน/ลบ/เติมสี (L)"><i>➰</i><span>เลือก</span><kbd>L</kbd></button>
+      <button data-tool="brush" title="ระบายสีบนชั้นที่เลือก (B)"><i>🖌</i><span>ระบาย</span><kbd>B</kbd></button>
+      <button data-tool="eraser" title="ยางลบบนชั้นที่เลือก (E)"><i>🧽</i><span>ยางลบ</span><kbd>E</kbd></button>
+      <button data-tool="pan" title="เลื่อนจอ (H) · ค้าง Space แล้วลากก็ได้"><i>✋</i><span>เลื่อนจอ</span><kbd>H</kbd></button>
+      <hr>
+      <button class="tg" id="fineBtn" title="ปรับละเอียด: ลากแล้วขยับแค่ ¼ · ปุ่ม −/+ ทีละน้อยลง"><i>🐢</i><span>ละเอียด</span></button>
+      <button class="tg" id="handBtn" title="จุดสีบนชิ้นชุด (แตะเลือกชิ้น)"><i>🔘</i><span>จุดสี</span></button>
+      <button class="tg" id="soloBtn" title="ดูเฉพาะชั้นที่เลือก (ซ่อนชั้นอื่นบนจอใหญ่ชั่วคราว)"><i>👁</i><span>ชั้นเดียว</span></button>
+      <button class="tg" id="pauseBtn" title="หยุด/เล่น แอนิเมชันและเอฟเฟกต์ทั้งหมด — ผ้าพลิ้ว ประกาย ออร่า กล่องตอนวิ่ง (P)"><i>⏸</i><span>หยุดภาพ</span><kbd>P</kbd></button>
+      <button class="tg" id="liveBtn" title="กล่องดูตอนวิ่ง/กระโดดจริง (มุมซ้ายบนของจอ)"><i>🎬</i><span>ตอนวิ่ง</span></button>
+      <button id="helpBtn" title="วิธีใช้ + ปุ่มลัด"><i>⌨</i><span>วิธีใช้</span></button>
+    </nav>
+
+    <main class="stage">
+      <div class="view">
+        <canvas id="cv"></canvas>
+        <div class="msg" id="msg" hidden role="status"></div>
+        <div class="tr">
+          <button class="pill on hidepill" id="hidePill" hidden title="มีชั้นที่ปิดตาไว้ — แตะเพื่อแสดงทุกชั้น"></button>
+          <button class="pill pausepill" id="pausePill" hidden title="แตะ = เล่นต่อ (P)">⏸ หยุดภาพอยู่ · แตะเล่นต่อ</button>
+        </div>
+        <div class="hint" id="hint"></div>
+        <div class="zoom" id="zoomBar">
+          <button class="pill" id="stripBtn" title="ย่อ/ขยายแถวเฟรมล่างจอ (F) — ย่อแล้วยังแตะชื่อเฟรมเพื่อเลือกได้" aria-controls="cv"></button>
+          <button class="pill" id="fitZoomOut" title="ซูมออก" aria-label="ซูมออก">−</button>
+          <button class="pill" id="fitZoomFit" title="กลับพอดีจอ (0)">100%</button>
+          <button class="pill" id="fitZoomIn" title="ซูมเข้า + พาชิ้นที่เลือกมากลางจอ" aria-label="ซูมเข้า">＋</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="panel prop" aria-label="ปรับชั้นที่เลือก">
+        <header class="ph">
+          <i id="propDot"></i>
+          <div><h2 id="propTitle"></h2><small id="propKind"></small></div>
+          <button class="btn sm" id="fitReset" title="คืนชิ้นนี้ (เฟรมตามที่เลือกข้างล่าง) เป็นค่าที่บันทึกล่าสุด">↺ คืนค่า</button>
+          <button class="fold" id="propFold" aria-label="พับ/กางแผงปรับชั้น">▾</button>
+        </header>
+
+        <div class="when-move">
+          <p class="note nopiece-note" id="nopieceNote">ชั้นนี้เป็น<b>ส่วนตัวแมว/เอฟเฟกต์</b> — ตำแหน่งมาจากภาพวิ่ง จึงย้ายไม่ได้ · แก้เฉพาะจุดได้ด้วย <b>➰ เลือก</b> 🖌 🧽 · หรือแตะจุดสีบนจอเพื่อเลือกชิ้นชุด</p>
+          <div class="haspiece">
+            <h3>แก้แล้วเปลี่ยนเฟรมไหนบ้าง</h3>
+            <div class="seg" id="fitScope">
+              <button data-scope="same" title="เฟรมที่วาดส่วนนั้นเป็นภาพเดียวกัน (เช่น หัววิ่งทั้ง 4 จังหวะ · ตัววิ่ง 1 กับ 3)">เฟรมที่ภาพเหมือนกัน</button>
+              <button data-scope="one">เฟรมนี้เท่านั้น</button>
+              <button data-scope="all">ทุกเฟรม</button>
+            </div>
+            <p class="note" id="fitScopeNote"></p>
+            <div id="fitCtl"></div>
+          </div>
+        </div>
+
+        <div class="when-ls">
+          <h3>แก้กับเฟรมไหน</h3>
+          <div class="seg" id="lsScope">
+            <button data-ls="one">เฟรมนี้เท่านั้น</button>
+            <button data-ls="all" title="ชิ้นชุดเท่านั้น — รอยแก้ติดไปกับชิ้นทุกเฟรม">ทุกเฟรม</button>
+          </div>
+          <p class="note" id="lsScopeNote"></p>
+          <div class="lsmodes">
+            <h3>แปลงส่วนที่เลือกแบบ</h3>
+            <div class="seg" id="lsMode">
+              <button data-lsm="xf" title="ย้าย ย่อ/ขยาย หมุน โดยรักษารูปทรง">⤢ ปกติ</button>
+              <button data-lsm="persp" title="ดึง 4 มุมให้ด้านหนึ่งแคบ อีกด้านกว้าง (มุมมอง)">⬚ มุมมอง</button>
+              <button data-lsm="mesh" title="ตารางจุดควบคุม ดัดโค้งเฉพาะจุด">▦ ตาข่าย</button>
+            </div>
+            <p class="note" id="lsModeNote"></p>
+          </div>
+          <div class="lsx lsx-xf" id="lsXf">
+            <div class="lsnum"><label>เลื่อน</label><span>X</span><input class="fitnum" id="lsNx" type="number" step="1" aria-label="เลื่อนแนวนอน"><span>Y</span><input class="fitnum" id="lsNy" type="number" step="1" aria-label="เลื่อนแนวตั้ง"></div>
+            <div class="lsnum"><label>ขนาด</label><span>กว้าง</span><input class="fitnum" id="lsNw" type="number" step="1" aria-label="กว้าง (%)"><span>%</span><span>สูง</span><input class="fitnum" id="lsNh" type="number" step="1" aria-label="สูง (%)"><span>%</span></div>
+            <div class="lsnum"><label>หมุน</label><input class="fitnum" id="lsNr" type="number" step="1" aria-label="หมุน (องศา)"><span>°</span>
+              <button class="chip" id="lsLock" title="เปิด = ลากมุม/พิมพ์ขนาด แล้วกว้างกับสูงเปลี่ยนเท่ากัน ไม่เสียสัดส่วน (Shift ค้าง = สลับชั่วคราว)">🔒 ล็อกสัดส่วน</button>
+              <button class="chip" id="lsMid" title="เปิด = ลากมุม/ขอบแล้วย่อขยายรอบกลางส่วนที่เลือก (ไม่ยึดมุมตรงข้าม) · คอม: Alt ค้าง = สลับชั่วคราว">◎ จากกลาง</button></div>
+            <div class="lsnudge" aria-label="เลื่อนทีละนิด">
+              <span></span><button class="mini" data-nudge="0,-1" aria-label="ขึ้น">▲</button><span></span>
+              <button class="mini" data-nudge="-1,0" aria-label="ซ้าย">◀</button><button class="mini" data-nudge="0,1" aria-label="ลง">▼</button><button class="mini" data-nudge="1,0" aria-label="ขวา">▶</button>
+            </div>
+          </div>
+          <div class="lsx lsx-persp">
+            <div class="btns"><button class="btn" id="lsWarpReset" title="ทิ้งการดัดของส่วนนี้ (ยังไม่ปิดงาน) กลับเป็นรูปเดิม">⟲ กลับรูปเดิม</button></div>
+          </div>
+          <div class="lsx lsx-mesh">
+            <div class="lsnum"><label>ช่องตาราง</label><span>แกน X</span><select id="lsMeshX" aria-label="จำนวนช่องแกน X"></select><span>แกน Y</span><select id="lsMeshY" aria-label="จำนวนช่องแกน Y"></select></div>
+            <div class="row"><label>ความนุ่มนวล</label><input type="range" id="lsSmooth" min="0" max="100" step="1" aria-label="ความนุ่มนวล"><output id="lsSmoothOut"></output></div>
+            <div class="btns">
+              <button class="chip" id="lsMulti" title="เปิด = แตะจุดเพื่อเพิ่ม/เอาออกจากกลุ่ม แล้วลากทั้งกลุ่มพร้อมกัน (คอม: Shift+คลิก)">☝ เลือกหลายจุด</button>
+              <button class="btn sm" id="lsMeshReset" title="ทิ้งการดัดของส่วนนี้ (ยังไม่ปิดงาน) กลับเป็นตารางตรง">⟲ ตารางตรง</button>
+            </div>
+          </div>
+          <div class="row when-color"><label>สี</label><input type="color" id="lsColor" aria-label="สี"><button class="chip" id="lsTop" title="เปิด = สีลงเฉพาะที่มีเนื้อภาพของชั้นนี้ ไม่ล้นออกไปที่โปร่ง">🎯 ทาเฉพาะบนเนื้อภาพ</button></div>
+          <div class="row when-size"><label>ขนาดแปรง</label><input type="range" id="lsSize" min="2" max="90" step="1" aria-label="ขนาดแปรง"><output id="lsSizeOut"></output></div>
+          <div class="row when-alpha"><label>ความเข้ม</label><input type="range" id="lsAlpha" min="5" max="100" step="1" aria-label="ความเข้มสี"><output id="lsAlphaOut"></output></div>
+          <div class="btns when-lasso">
+            <button class="btn" id="lsCut" title="Delete">🗑 ลบส่วนที่เลือก</button>
+            <button class="btn" id="lsFill" title="เติมสีที่เลือกทั้งส่วน">🪣 เติมสี</button>
+            <button class="btn" id="lsFlip" title="กลับซ้ายขวาส่วนที่เลือก">↔ กลับด้าน</button>
+            <button class="btn" id="lsAll" title="เลือกทั้งชั้น (กรอบรอบภาพทั้งชั้น)">⬚ เลือกทั้งชั้น</button>
+            <button class="btn" id="lsDrop" title="Esc">✕ ยกเลิกการเลือก</button>
+          </div>
+          <div class="btns"><button class="btn" id="lsClear" title="ลบรอยแก้ทั้งหมดของชั้นนี้ (ตามเฟรมที่เลือกข้างบน)">↺ ล้างรอยแก้ของชั้นนี้</button></div>
+          <p class="note">แก้แค่ชั้นที่เลือก ชั้นอื่นไม่โดน · ชิ้นชุด: ย้าย/หมุนชิ้นทีหลัง รอยแก้ตามไปด้วย · ผ้า/ส่วนที่ขยับยังขยับตามเดิม</p>
+        </div>
+
+        <div class="when-pan"><p class="note">✋ ลากบนจอเพื่อเลื่อน · ลูกกลิ้งเมาส์/หยิกสองนิ้ว = ซูม · ปุ่ม − 100% ＋ มุมขวาล่างของจอ</p></div>
+        <textarea class="fitout" id="fitOut" hidden readonly></textarea>
+      </section>
+
+      <div class="split" id="sideSplit" role="separator" aria-orientation="horizontal" aria-label="ปรับความสูงแผงเลเยอร์" title="ลากขึ้น/ลง = ปรับความสูงแผงเลเยอร์ · ดับเบิลคลิก = ค่าเดิม"></div>
+      <section class="panel layers" aria-label="เลเยอร์">
+        <div class="lyhead">
+        <header class="ph"><div><h2>🗂 เลเยอร์</h2><small id="lyTitle"></small></div></header>
+        <div class="lytools">
+          <button class="btn sm" id="fitLyCat" title="ซ่อน/แสดงส่วนตัวแมวทั้ง 7 ชิ้น">🐱 ซ่อนตัวแมว</button>
+          <button class="btn sm" id="fitLyShowAll" hidden>👁 แสดงทุกชั้น</button>
+          <button class="btn sm" id="fitLyReset" title="คืนลำดับชั้นตั้งต้น (เฟรมตามที่เลือกข้างล่าง)">↺ คืนลำดับ</button>
+          <button class="btn sm" id="fitLyMulti" title="เปิด = แตะชื่อชั้นเพื่อเพิ่ม/เอาออกจากที่เลือก (แทน Shift/Ctrl บน iPad) แล้วคลิกขวา/กดค้าง = รวมกลุ่ม">☑ เลือกหลายชั้น</button>
+        </div>
+        </div>
+        <div class="lyscope">ย้ายชั้นกับ
+          <div class="seg" id="fitLyScope">
+            <button data-lyscope="same" title="วิ่ง 1 กับ 3 · 2 กับ 4 (ภาพตัวเดียวกัน) · กระโดด = เฟรมเดียว">เฟรมคู่</button>
+            <button data-lyscope="one">เฟรมนี้</button>
+            <button data-lyscope="all">ทุกเฟรม</button>
+          </div>
+        </div>
+        <p class="note" id="fitLyNote" hidden></p>
+        <div class="lylist" id="fitLayers"></div>
+        <p class="note lyfoot">บนสุด = หน้าสุด · <b>แตะ = เลือก</b> · Shift/Ctrl = เลือกหลายชั้น · <b>คลิกขวา/กดค้าง = เมนู</b> (รวมกลุ่ม ฯลฯ) · ⋮⋮ ▲▼ = ย้าย · 👁 = ซ่อนชั่วคราว</p>
+      </section>
+    </aside>
+  </div>
+
+  <dialog id="help">
+    <h2>⌨ วิธีใช้ + ปุ่มลัด</h2>
+    <dl>
+      <dt>เลือกชั้น</dt><dd>แตะชื่อในแผงเลเยอร์ หรือแตะจุดสีบนชิ้นชุด (เครื่องมือ ✥) — ใช้ได้กับทุกเครื่องมือ</dd>
+      <dt>แผงเลเยอร์</dt><dd>บนสุด = หน้าสุด · ⋮⋮ ลาก หรือ ▲▼ = ย้ายลำดับ · 👁 = ซ่อนชั่วคราว · ลากเส้นแบ่งเหนือแผง = ปรับความสูง (ดับเบิลคลิก = ค่าเดิม) · ▾ ที่หัวแผงปรับชั้น = พับเก็บ</dd>
+      <dt>คลิกขวา / กดค้าง</dt><dd><b>บนจอ</b>: ลากแลสโซ่ล้อมส่วนที่ต้องการแล้วคลิกขวา → ✂️ แยกเป็นเลเยอร์ใหม่ (ย้ายออกจากชั้นเดิม) หรือ 📄 คัดลอกเป็นเลเยอร์ใหม่ → ตั้งชื่อ · ชั้นใหม่ติดไปกับชิ้นเดิม ใช้ได้ในเกมด้วย · <b>ในแผงเลเยอร์</b>: เปลี่ยนชื่อ · ซ่อน · ดูชั้นเดียว · ไว้หน้าสุด/หลังสุด · ทำสำเนา · ล้างรอยแก้ · รวมกลับ/ลบชั้นที่แยก · คลิกขวาลากบนจอ = เลื่อนจอเหมือนเดิม</dd>
+      <dt>เลือกหลายชั้น / กลุ่ม</dt><dd><kbd>Shift</kbd>+คลิก = เลือกเป็นช่วง · <kbd>Ctrl</kbd>(<kbd>⌘</kbd>)+คลิก = เลือกทีละชั้น · iPad: ปุ่ม ☑ เลือกหลายชั้น · แล้วคลิกขวา → 🗂 รวมกลุ่ม · หัวกลุ่ม ⋮⋮ ▲▼ = ย้ายทั้งกลุ่ม · คลิกขวาที่กลุ่ม/สมาชิก → 🧩 แยกกลุ่ม (ติ๊กเลือกชั้นที่จะเอาออก) · เลือกหลายชั้นอยู่ (แตะหัวกลุ่ม = ทั้งกลุ่ม) แล้วใช้ ➰ = ย้าย/ขยาย/หมุน/ลบ/เติมสี โดนทุกชั้นที่เลือกพร้อมกัน · แตะชั้นเดียว = แก้ชั้นเดียว</dd>
+      <dt>เลือกเฟรม</dt><dd>แตะภาพในแถวล่างของจอ · <kbd>1</kbd>–<kbd>7</kbd> · <kbd>,</kbd> <kbd>.</kbd> ก่อน/ถัดไป · <kbd>F</kbd> หรือปุ่ม 🎞 = ย่อ/ขยายแถวเฟรม</dd>
+      <dt>เครื่องมือ</dt><dd><kbd>V</kbd> ✥ จัดชิ้น · <kbd>L</kbd> ➰ เลือก · <kbd>B</kbd> 🖌 ระบาย · <kbd>E</kbd> 🧽 ยางลบ · <kbd>H</kbd> ✋ เลื่อนจอ</dd>
+      <dt>แลสโซ่: แปลงแบบ</dt><dd>⤢ ปกติ = ย้าย/ย่อขยาย/หมุน ไม่เสียสัดส่วน (พิมพ์ตัวเลขได้) · ⬚ มุมมอง = ลาก 4 มุมให้ด้านหนึ่งแคบอีกด้านกว้าง · ▦ ตาข่าย = ลากจุดในตารางดัดโค้ง (ตั้งช่อง X/Y + ความนุ่มนวล) · ยังไม่ได้ลากเลือก = ใช้ทั้งชั้น · ลูกศร = เลื่อนทีละนิด</dd>
+      <dt>หยุดภาพ</dt><dd><kbd>P</kbd> หรือปุ่ม ⏸ = หยุด/เล่น แอนิเมชันกับเอฟเฟกต์ทั้งหมด (ผ้าพลิ้ว ประกาย ออร่า กล่องตอนวิ่ง) — หยุดแล้วยังจัดชิ้น/แลสโซ่ได้ตามปกติ และ<b>ลื่นขึ้น</b> (ชั้นอื่นเก็บเป็นภาพไว้ วาดใหม่แค่ชั้นที่แก้ · ภาพเท่าเดิม) · อยากซ่อนประกาย/ออร่าไปเลย = ปิดตา 👁 ในแผงเลเยอร์</dd>
+      <dt>✥ จัดชิ้น</dt><dd>ลากกลางกรอบ = ย้าย · □ มุม = ย่อ/ขยาย · ○ ขอบ = ยืด · ↻ = หมุน · ลูกศร = เลื่อน (Shift ทีละ 10) · <kbd>[</kbd> <kbd>]</kbd> หมุน · <kbd>−</kbd> <kbd>=</kbd> ขนาด</dd>
+      <dt>➰ เลือก</dt><dd>ลากล้อมรอบ → ลากในเส้น = ย้าย · มุม = ย่อ/ขยาย (Shift = ไม่ล็อกสัดส่วน · Alt = จากกลาง) · <kbd>Delete</kbd> ลบ · <kbd>Esc</kbd> ยกเลิก · ลูกศร = เลื่อน</dd>
+      <dt>🖌 🧽</dt><dd>มีเส้นแลสโซ่ = ทา/ลบแค่ในเส้น · ไม่มี = ทั้งชั้น</dd>
+      <dt>จอ</dt><dd>ลูกกลิ้ง/หยิกสองนิ้ว = ซูม · คลิกขวาลาก / ค้าง <kbd>Space</kbd> ลาก / สองนิ้วลาก = เลื่อน · <kbd>0</kbd> พอดีจอ</dd>
+      <dt>iPad / นิ้ว</dt><dd>หยิกสองนิ้ว = ซูม · สองนิ้วลาก = เลื่อนจอ · Apple Pencil ใช้ระบาย/ลากแลสโซ่ได้แม่น (ลอยเหนือจอเห็นวงแปรง) · ไม่มีคีย์บอร์ด: ↶ ↷ ด้านบน = ย้อน/ทำซ้ำ · 🗑 ✕ ในแผง = ลบ/ยกเลิก · 🔒 ล็อกสัดส่วน · ◎ จากกลาง แทน Shift/Alt · ☝ เลือกหลายจุด แทน Shift+คลิก · 💾 ใช้ได้เมื่อเปิดลิงก์จากคอมที่รัน dev server (Wi-Fi เดียวกัน)</dd>
+      <dt>ย้อน</dt><dd><kbd>Ctrl</kbd>+<kbd>Z</kbd> ย้อน · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> ทำซ้ำ · <kbd>Ctrl</kbd>+<kbd>S</kbd> บันทึกลงเกม</dd>
+      <dt>บันทึก</dt><dd>💾 เขียน src/render/moji-run-fit.js (+ moji-run-edit.js) — เปิดผ่านคอมที่รัน dev server เท่านั้น · ยังไม่บันทึกเก็บในเครื่องให้อัตโนมัติ</dd>
+    </dl>
+    <form method="dialog" class="btns"><button class="btn">ปิด</button></form>
+  </dialog>
+
+  <!-- เมนูคลิกขวา (src/lab/fit-lab.js ctxShow) -->
+  <div class="ctxmenu" id="ctxMenu" role="menu" hidden></div>
+  <!-- ตั้งชื่อเลเยอร์ใหม่ / กลุ่ม / เปลี่ยนชื่อ -->
+  <dialog id="nameDlg" class="ask">
+    <h2 id="nameTitle"></h2>
+    <p id="nameLabel"></p>
+    <input type="text" id="nameInp" maxlength="40" autocomplete="off" spellcheck="false" aria-labelledby="nameLabel">
+    <div class="btns"><button type="button" class="btn ghost" id="nameNo">ยกเลิก</button><button type="button" class="btn okbtn" id="nameOk">ตกลง</button></div>
+  </dialog>
+  <!-- แยกกลุ่ม: ติ๊กชั้นที่จะเอาออกจากกลุ่ม -->
+  <dialog id="ungroupDlg" class="ask">
+    <h2 id="ungroupTitle"></h2>
+    <p>ติ๊กชั้นที่จะเอาออกจากกลุ่ม</p>
+    <div class="cklist" id="ungroupList"></div>
+    <p class="note" id="ungroupNote"></p>
+    <div class="btns"><button type="button" class="btn sm" id="ungroupAll">ติ๊กทั้งหมด / ไม่ติ๊ก</button><span style="flex:1"></span><button type="button" class="btn ghost" id="ungroupNo">ยกเลิก</button><button type="button" class="btn okbtn" id="ungroupOk">ตกลง</button></div>
+  </dialog>
+
+  <script type="module" src="./src/lab/fit-lab.js"></script>
+  <script type="module">
+    document.getElementById('helpBtn').onclick = () => document.getElementById('help').showModal();
+  </script>
+</body>
+</html>

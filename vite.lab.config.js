@@ -18,6 +18,8 @@ export default defineConfig({
       input: {
         catLab: resolve(__dirname, 'cat-lab.html'),
         runLab: resolve(__dirname, 'run-lab.html'),
+        // จัดชุดบนท่าวิ่ง (แยกจาก run-lab 13 ธ.ค. 2026) · บนเว็บแล็บบันทึกลงไฟล์ไม่ได้ (ไม่มี dev server) → ใช้ 📋 คัดลอกค่า
+        fitLab: resolve(__dirname, 'fit-lab.html'),
         monsterLab: resolve(__dirname, 'monster-lab.html'),
         gameplayLab: resolve(__dirname, 'gameplay-lab.html'),
         // ห้องสร้างของใช้ในเกม (ตั๋วกาช่า ฯลฯ — 7 ธ.ค. 2026) · ไม่ใช้ไฟล์จาก public/ เหมือนกัน

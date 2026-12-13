@@ -27,7 +27,15 @@ export const FIT_FIELDS = {
 const OUTFITS = ['sweet'];
 // ลำดับชั้นต่อเฟรม (ไม่ใส่ = ลำดับตั้งต้น · cat2.js mrLayerOrder): ส่วนตัวแมว 7 ชิ้น + ชิ้นชุด
 export const FIT_LAYER_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm', 'tail', 'body', 'head',
-  'aura', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirt', 'bodice', 'tailBow', 'neck', 'bow', 'sparkle'];
+  'aura', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirt', 'bodice', 'bodiceFront', 'tailBow', 'neck', 'bow', 'sparkle'];
+// ชั้นที่แยกเอง (x1, x2, … · moji-edit-save.mjs $x) อยู่ในลำดับชั้นได้ด้วย
+export const XID = /^x\d{1,4}$/;
+const isLayer = (id) => FIT_LAYER_IDS.includes(id) || XID.test(id);
+/** ชื่อที่ผู้ใช้ตั้ง (ชั้นแยก/กลุ่ม): ตัดอักขระควบคุม ช่องว่างซ้อน · ไม่เกิน 40 ตัว */
+export const cleanName = (s, def) => {
+  const t = typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  return t || def;
+};
 // ปัดเศษ: ตำแหน่ง 0.1 หน่วย · ขนาด/มุม 0.001
 const rnd = (v, k) => Math.round(v * k) / k;
 const num = (v, lo, hi, what) => {
@@ -70,8 +78,23 @@ export function cleanFit(data) {
       }
       if (fr.layers != null) {
         const L = fr.layers;
-        if (!Array.isArray(L) || L.length > FIT_LAYER_IDS.length || L.some((id) => !FIT_LAYER_IDS.includes(id)) || new Set(L).size !== L.length) throw new Error(`ลำดับชั้นไม่ถูกต้อง: ${f}`);
+        if (!Array.isArray(L) || L.length > FIT_LAYER_IDS.length + 200 || L.some((id) => !isLayer(id)) || new Set(L).size !== L.length) throw new Error(`ลำดับชั้นไม่ถูกต้อง: ${f}`);
         if (L.length) o.layers = [...L];
+      }
+      // กลุ่มชั้น (หน้าแล็บ คลิกขวา "รวมกลุ่ม" — ย้ายลำดับทั้งกลุ่มพร้อมกัน · เกมไม่ได้ใช้) [{ id: 'g1', name, ids }]
+      if (fr.groups != null) {
+        const G = fr.groups, seen = new Set(), gid = new Set();
+        if (!Array.isArray(G) || G.length > 60) throw new Error(`กลุ่มชั้นไม่ถูกต้อง: ${f}`);
+        const out = [];
+        for (const g of G) {
+          if (!g || typeof g !== 'object' || !/^g\d{1,4}$/.test(g.id) || gid.has(g.id) || !Array.isArray(g.ids)) throw new Error(`กลุ่มชั้นไม่ถูกต้อง: ${f}`);
+          const ids = g.ids.filter((id) => isLayer(id) && !seen.has(id));
+          if (ids.length !== g.ids.length) throw new Error(`กลุ่มชั้นไม่ถูกต้อง: ${f}.${g.id}`);
+          if (ids.length < 2) continue;
+          ids.forEach((id) => seen.add(id)); gid.add(g.id);
+          out.push({ id: g.id, name: cleanName(g.name, 'กลุ่ม'), ids });
+        }
+        if (out.length) o.groups = out;
       }
     }
   }
@@ -86,7 +109,8 @@ const HEAD = `// จุดยึดชุดบนท่าวิ่ง/กร�
 //   body = กลางอกเสื้อ (r เอียง) · bow = ปมโบว์อก (+ ชายโบว์ + จี้ · แยกจากเสื้อ) · collar = ขนปุยคอเสื้อ (แยกจากเสื้อ) · skirt = กระโปรง: x y เลื่อนจากกลางเอวเสื้อ (r เอียง · s ย่อ · sx บีบแนวนอน)
 //   armF = แขนเสื้อแขนที่ยื่นไปหน้า · armB = แขนเสื้อแขนถือคทา — p = จุดยึด 3 จุด [ไหล่, ตามแขน, ขวางแขนฝั่งบน]
 //   wand = จุดจับคทา + มุม + ขนาด · tail = สร้อยหาง (r = มุมหางโคน→ปลาย) · footN / footF = ปลอกข้อเท้าขาใกล้ / ขาไกล
-//   sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง · layers = ลำดับวาดล่าง → บน (ไม่มี = ตั้งต้น · ส่วนตัวแมว farArm farLeg nearLeg nearArm tail body head)
+//   sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง · layers = ลำดับวาดล่าง → บน (ไม่มี = ตั้งต้น · ส่วนตัวแมว farArm farLeg nearLeg nearArm tail body head · x1… = ชั้นที่แยกเอง)
+//   groups = กลุ่มชั้นในหน้าแล็บ (ย้ายลำดับพร้อมกัน · เกมไม่ได้ใช้)
 `;
 
 /** ข้อมูล → เนื้อไฟล์ (ชิ้นละบรรทัด อ่านง่าย) */
@@ -99,6 +123,7 @@ export function formatFit(data) {
       s += `    ${f}: {\n`;
       for (const pc of Object.keys(FIT_FIELDS)) s += `      ${pc}: { ${FIT_FIELDS[pc].map((k) => val(k, frames[f][pc][k])).join(', ')} },\n`;
       if (frames[f].layers?.length) s += `      layers: [${frames[f].layers.map((id) => `'${id}'`).join(', ')}],\n`;   // ล่าง → บน
+      if (frames[f].groups?.length) s += `      groups: [${frames[f].groups.map((g) => `{ id: '${g.id}', name: ${JSON.stringify(g.name)}, ids: [${g.ids.map((id) => `'${id}'`).join(', ')}] }`).join(', ')}],\n`;
       s += '    },\n';
     }
     s += '  },\n';

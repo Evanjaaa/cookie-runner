@@ -1,7 +1,7 @@
 // tools/deploy-lab.mjs — npm run deploy:lab (เจ้าของโปรเจกต์รันเอง)
 // ─────────────────────────────────────────────────────────────
 // ขึ้นเว็บห้องทดสอบให้นักออกแบบเปิดดู: https://meowzing-lab.vercel.app
-//   หน้าแรก = รายการลิงก์ · /cat-lab.html · /run-lab.html · /monster-lab.html
+//   หน้าแรก = รายการลิงก์ · /cat-lab.html · /run-lab.html · /fit-lab.html · /monster-lab.html
 //
 // ไม่แตะเกมจริงเลย: เป็นโปรเจกต์ Vercel แยกชื่อ "meowzing-lab" (สร้างเองตอนรันครั้งแรก)
 //   ข้างในมีแค่ 3 หน้านี้ ไม่มีตัวเกม ไม่มีหน้าแอดมิน ไม่ต่อฐานข้อมูล
@@ -31,7 +31,7 @@ function run(cmd, cwd, keep = false) {
 // ไม่งั้นรอบถัดไป vercel จะถามสร้าง/ผูกโปรเจกต์ใหม่ทุกครั้ง
 const LINK = resolve(OUT, '.vercel'), KEEP = resolve(ROOT, '.lab-build/.vercel-keep');
 if (existsSync(LINK)) cpSync(LINK, KEEP, { recursive: true });
-console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · monster-lab · gameplay-lab · item-lab · shade-lab)…');
+console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · fit-lab · monster-lab · gameplay-lab · item-lab · shade-lab)…');
 run('npx vite build --config vite.lab.config.js', ROOT);
 if (existsSync(KEEP)) { cpSync(KEEP, LINK, { recursive: true }); rmSync(KEEP, { recursive: true, force: true }); }
 if (!existsSync(resolve(OUT, 'cat-lab.html'))) { console.error('✗ build ไม่มี cat-lab.html'); process.exit(1); }
@@ -61,6 +61,7 @@ writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
   <p>ห้องทดสอบตัวละครของเกม สำหรับทีมออกแบบ</p>
   <a href="./cat-lab.html"><i>🐱</i><span>Cat Lab<small>น้องแมวทุกตัว ท่าทาง สีหน้า ชุด หมุนดูได้</small></span></a>
   <a href="./run-lab.html"><i>🏃</i><span>Run Lab<small>ท่าวิ่ง กระโดด บนฉากด่านจริง</small></span></a>
+  <a href="./fit-lab.html"><i>👗</i><span>Fit Lab<small>จัดชุดบนท่าวิ่งของโมจิ · ย้าย/หมุน/ย่อชิ้นชุด · แลสโซ่ ระบาย ลบเฉพาะเลเยอร์ · บนเว็บนี้บันทึกลงไฟล์ไม่ได้ ใช้ 📋 คัดลอกค่าส่งให้ทีม</small></span></a>
   <a href="./gameplay-lab.html"><i>🎮</i><span>Gameplay Lab<small>ลองเล่น: ด่านวิ่ง → สู้ภูตตอไม้ → ช่วยน้อง</small></span></a>
   <a href="./monster-lab.html"><i>👾</i><span>Monster Lab<small>บอส: ท่าลอย เตรียมโจมตี เหนื่อย แพ้</small></span></a>
   <a href="./item-lab.html"><i>🎟️</i><span>Item Lab<small>ของใช้ในเกม: ตั๋วกาช่าสกินขนมหวาน · องค์หญิงหิมะ · พี่ชาวี · ลูกคุณหนูจอมซน · ตั๋วรุ้ง (ทุกตู้) · โทเคนแลกสกิน 4 ชุด · กรอบโปรไฟล์ 4 แบบ · พื้นหลังโปรไฟล์ 4 แบบ · บันทึกเป็นภาพได้</small></span></a>

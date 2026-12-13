@@ -65,7 +65,7 @@ function rain(seed, n, opt = {}) {
 // ม่านผ้าโปร่งกากเพชรรุ้ง (ระบายโค้งข้างบน ม่านข้างผูกโบว์) + สายมุก + โบว์ชมพูปลายฟ้าหัวใจทอง (แบบโบว์ของชุด)
 // ขยับ: ฟองสบู่หัวใจลอยขึ้น (แบบเอฟเฟกต์ชุด) · เม็ดสายรุ้งร่วง · ประกายวิ้ง · รุ้งเรืองแสงช้า ๆ
 // แบบเดิม (ทุ่งขนมหวาน ครีมย้อย อมยิ้ม) = sweetOldBgSvg ข้างล่าง — เก็บไว้เทียบใน Item Lab ไม่ได้ใช้ในเกม
-export function sweetBgSvg({ anim = true } = {}) {
+export function sweetBgSvg({ anim = true, frame = true } = {}) {   // frame:false = ไม่มีม่าน/ระบาย/สายมุก/โบว์ขอบ (หน้าโปรไฟล์ — ฉากต่อมีของตัวเอง ไม่ซ้อนกัน)
   const u = 'bg' + (++seq).toString(36);
   const r = rnd(17);
   const SPR = ['#FF5FAE', '#4FCBFF', '#FFD84A', '#4FE0B4', '#B07CFF', '#FF9A4A'];
@@ -231,10 +231,10 @@ export function sweetBgSvg({ anim = true } = {}) {
     ${twinkle(TW, anim)}
     ${fall(BUB, anim, (p) => `<path d="${heart(0, 0, p.s)}" fill="url(#${u}b${p.k % 3})"/><ellipse cx="${n2(-p.s * 0.48)}" cy="${n2(-p.s * 0.42)}" rx="${n2(p.s * 0.3)}" ry="${n2(p.s * 0.17)}" transform="rotate(-35 ${n2(-p.s * 0.48)} ${n2(-p.s * 0.42)})" fill="#FFFFFF" opacity=".9"/>`)}
     ${fall(FALL, anim, (p) => `<path d="M${-p.s} 0L${p.s} 0" stroke="${SPR[p.k % 6]}" stroke-width="${n2(p.s * 0.85)}" stroke-linecap="round"/>`)}
-    ${curtain}<g transform="matrix(-1 0 0 1 400 0)">${curtain}</g>
+    ${frame ? `${curtain}<g transform="matrix(-1 0 0 1 400 0)">${curtain}</g>
     ${swags}<g>${sGlit}</g>
     <g fill="url(#${u}pl)">${pearlStr}</g>
-    ${bow(80, 15, 1.1)}${bow(200, 15, 1.1)}${bow(320, 15, 1.1)}`);
+    ${bow(80, 15, 1.1)}${bow(200, 15, 1.1)}${bow(320, 15, 1.1)}` : ""}`);
 }
 
 // ══ ขนมหวาน (แบบเดิม — ก่อนชุดใหม่ 10 ธ.ค. 2026 · ไม่ได้ใช้ในเกมแล้ว เก็บไว้เทียบใน Item Lab): ทุ่งขนมหวาน ══
@@ -355,7 +355,7 @@ export function snowBgSvg({ anim = true } = {}) {
 // ══ ลูกคุณหนูจอมซน: ห้องโถงวัง ══
 // ผนังกำมะหยี่น้ำเงินลายดอกทอง · หน้าต่างโค้งใหญ่เรืองแสงหลังน้อง กรอบทอง มงกุฎบนยอด · ม่านแดงผูกเชือกทองสองข้าง ระบายทองข้างบน
 // พื้นหินอ่อน พรมแดงขลิบทองพาดเข้าหาน้อง · ผงทองร่วง ประกายแชนเดอเลียร์
-export function nobleBgSvg({ anim = true } = {}) {
+export function nobleBgSvg({ anim = true, frame = true } = {}) {   // frame:false = ไม่มีม่าน/ระบายบน (หน้าโปรไฟล์)
   const u = 'bg' + (++seq).toString(36);
   const fleur = '<path d="M10 3C12 7 12 10 10 13C8 10 8 7 10 3Z M10 13C7 10 4 10 3 13C5 13 7 14 10 15Z M10 13C13 10 16 10 17 13C15 13 13 14 10 15Z M8 15H12V16.6H8Z"/>';
   // ม่าน (ซ้าย — ขวาสะท้อน): ผ้าตกจากบน รวบที่ y 170 แล้วบานลงพื้น
@@ -401,9 +401,9 @@ export function nobleBgSvg({ anim = true } = {}) {
     <path d="M166 226H234L290 310H110Z" fill="url(#${u}cp)"/>
     <path d="M172 232H228" stroke="#F5C94F" stroke-width="1.6" opacity=".8"/>
     <rect x="-50" y="224" width="500" height="3" fill="#FFFFFF" opacity=".35"/>
-    ${curtain}<g transform="matrix(-1 0 0 1 400 0)">${curtain}</g>
+    ${frame ? `${curtain}<g transform="matrix(-1 0 0 1 400 0)">${curtain}</g>
     <path d="${swag}" fill="url(#${u}cv)"/>
-    <path d="${fringe}" fill="none" stroke="url(#${u}gd)" stroke-width="4" stroke-linecap="round"/>
+    <path d="${fringe}" fill="none" stroke="url(#${u}gd)" stroke-width="4" stroke-linecap="round"/>` : ""}
     ${twinkle(GL, anim)}
     ${fall(DUST, anim, (p) => (p.k % 3 === 2
       ? `<circle r="${n2(p.s * 1.9)}" fill="#FFF1C9" opacity=".4"/><circle r="${n2(p.s * 0.75)}" fill="#FFFDF5"/>`
@@ -454,6 +454,161 @@ export function vipBgSvg({ anim = true } = {}) {
       ? `<circle r="${n2(p.s * 2)}" fill="#DDEBFF" opacity=".35"/><path d="M0 ${-p.s}L${n2(p.s * 0.7)} 0L0 ${p.s}L${n2(-p.s * 0.7)} 0Z" fill="#F4F9FF"/>`
       : `<circle r="${n2(p.s * 1.9)}" fill="#FFE9A8" opacity=".35"/><path d="M0 ${-p.s}L${n2(p.s * 0.7)} 0L0 ${p.s}L${n2(-p.s * 0.7)} 0Z" fill="#FFD95E"/>`))}`);
 }
+
+// ══ ฉากต่อเต็มหน้าโปรไฟล์ (ผู้ใช้ 12 ธ.ค. 2026) ══
+// หน้าโปรไฟล์แบบจดหมาย: ภาพการ์ดพื้นหลัง (ข้างบน) วางตรงตัวน้องขนาดพอดีน้อง (ไม่ขยายเต็มจอ) ขอบจางเข้าฉากต่อนี้
+// ฉากต่อ = ท้องฟ้า/ผนังโลกเดียวกัน + ของประดับรอบ ๆ (ซ้ายสุด · แถบบนเหนือจดหมาย · แถบขวาหลังแท็บ) — ไม่มีของตั้งพื้น (พื้นต่อ = CSS ใน profile-letter.css)
+// viewBox 1600×900 · ชิดบน (xMidYMin slice — ระบาย/ม่านขอบบนไม่โดนตัด · ล่างโดนพื้นต่อทับอยู่แล้ว) · หน่วยของประดับ ≈ 2.4 เท่าหน่วยการ์ด (ขนาดบนจอใกล้กับของในการ์ด)
+const wrapX = (label, defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${label}"><defs>${defs}</defs>${body}</svg>`;
+
+/** ของร่วง/ลอยทั้งหน้า: n ชิ้น กระจายทั้งความกว้าง · up = ลอยขึ้น (ฟองสบู่) */
+function rainX(seed, n, opt = {}) {
+  const r = rnd(seed);
+  return Array.from({ length: n }, (_, i) => {
+    const x = n2((1640 * (i + r() * 0.8)) / n - 20);
+    return opt.up
+      ? { x, y: n2(930 + r() * 40), dx: n2((r() - 0.5) * 90), dy: n2(-1000 - r() * 60), d: n2((opt.d || 18) + r() * (opt.dv || 8)), b: n2(-r() * 26), sw: n2(10 + r() * 16), s: n2((opt.s || 6) * (0.7 + r() * 0.6)), k: i, spin: 0 }
+      : { x, y: n2(-30 - r() * 60), dx: n2((r() - 0.5) * 80), dy: n2(980 + r() * 60), d: n2((opt.d || 16) + r() * (opt.dv || 8)), b: n2(-r() * 24), sw: n2(8 + r() * 16),
+        spin: opt.spin ? n2((r() < 0.5 ? -1 : 1) * (opt.spin * (0.6 + r() * 0.8))) : 0, s: n2((opt.s || 4) * (0.7 + r() * 0.6)), k: i };
+  });
+}
+const twX = (seed, n, opt) => {
+  const r = rnd(seed);
+  return Array.from({ length: n }, (_, i) => ({ x: n2(30 + r() * 1540), y: n2(40 + r() * (opt.h || 560)), s: n2((opt.s || 8) * (0.7 + r() * 0.6)), f: opt.f || '#FFFFFF', g: opt.g?.[i % opt.g.length], d: n2(2.2 + r() * 1.8), b: n2(-r() * 4) }));
+};
+
+function sweetExt(anim) {
+  const u = 'bx' + (++seq).toString(36);
+  const r = rnd(71);
+  const HOLO = ['#FFB3DC', '#A9E6FF', '#FFF1A0', '#B5F4D8', '#D9C2FF', '#FFFFFF'];
+  const SPR = ['#FF5FAE', '#4FCBFF', '#FFD84A', '#4FE0B4', '#B07CFF', '#FF9A4A'];
+  const puff = (x, y, s, tint, o = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><g fill="${tint}"><circle cx="-24" cy="7" r="13"/><circle cx="-5" cy="-1" r="18"/><circle cx="16" cy="4" r="14"/><circle cx="31" cy="10" r="9"/><rect x="-36" y="9" width="72" height="12" rx="6"/></g><g fill="#FFFFFF"><circle cx="-24" cy="4" r="12"/><circle cx="-5" cy="-4.5" r="16.6"/><circle cx="16" cy="1" r="12.6"/><circle cx="31" cy="7.4" r="7.6"/><rect x="-35" y="6" width="70" height="11" rx="5.5"/></g></g>`;
+  // โบว์ชมพูปลายฟ้า หัวใจทอง (แบบโบว์ของชุด · ย่อจากการ์ด)
+  const W = 'M0 -1C-4 -6 -11 -10 -16 -9C-21 -8 -22.4 -1 -21 3.4C-19.6 8 -13.4 9 -8.6 7C-4.8 5.4 -2 3.6 0 2Z';
+  const T = 'M-1.2 2.2L-6.4 14.6L-3.4 13.6L-2 17.6L1.2 3.2Z';
+  const half = `<path d="${T}" fill="url(#${u}bt)"/><path d="${W}" fill="url(#${u}bw)"/><path d="M-15.4 -5.6Q-11 -7.2 -6.6 -4.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`;
+  const bow = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${half}<g transform="scale(-1 1)">${half}</g><path d="${heart(0, 0.8, 4)}" fill="url(#${u}gd)"/><path d="${heart(0, 0.9, 2.7)}" fill="#FF6FB8"/></g>`;
+  // ระบายผ้าโปร่งโค้งข้างบนทั้งแถบ + สายมุก + โบว์ที่รอยต่อ (แบบระบายในการ์ด ขยายเต็มหน้า)
+  const SEG = 240;
+  let swags = '', pearls = '', bows = '';
+  for (let a = -120; a < 1600; a += SEG) {
+    const b = a + SEG, m = a + SEG / 2;
+    swags += `<path d="M${a} -10H${b}V30Q${m} 130 ${a} 30Z" fill="url(#${u}sw)"/><path d="M${a + 26} 26Q${m} 100 ${b - 26} 26" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".4"/><path d="M${a} 30Q${m} 130 ${b} 30" fill="none" stroke="url(#${u}gd)" stroke-width="3.6"/>`;
+    for (let t = 0.04; t < 0.97; t += 0.04) {
+      const px = (1 - t) ** 2 * a + 2 * t * (1 - t) * m + t * t * b, py = (1 - t) ** 2 * 42 + 2 * t * (1 - t) * 166 + t * t * 42;
+      pearls += `<circle cx="${n2(px)}" cy="${n2(py)}" r="5"/>`;
+    }
+    bows += bow(b, 32, 2.3);
+  }
+  let glit = '';
+  for (let i = 0; i < 150; i++) glit += `<circle cx="${n2(r() * 1600)}" cy="${n2(120 + r() * 640)}" r="${n2(1.4 + r() * 2)}" fill="${HOLO[i % 6]}" opacity=".85"/>`;
+  const BUBC = ['#FFB8DD', '#C9B6FF', '#A9DCFF'];
+  const BUB = rainX(83, 16, { up: true, d: 20, dv: 10, s: 13 });
+  const FALL = rainX(89, 18, { d: 16, dv: 8, spin: 220, s: 7 });
+  const TW = twX(97, 20, { s: 10, g: ['#FFD6EE', '#D6E6FF'] });
+  return wrapX('ฉากวังขนมหวาน',
+    `${lg(u + 's', [[0, '#B9C7F7'], [0.4, '#CFBFF4'], [0.75, '#F1C5E4'], [1, '#FCDDEB']])}
+    ${rg(u + 'g', [[0, '#FFFFFF', 0.7], [1, '#FFFFFF', 0]])}
+    ${rg(u + 'p', [[0, '#FFC2E3', 0.75], [1, '#FFC2E3', 0]])}
+    ${rg(u + 'b', [[0, '#BFD8FF', 0.75], [1, '#BFD8FF', 0]])}
+    ${lg(u + 'gd', [[0, '#FFF2C4'], [0.4, '#F5C94F'], [0.75, '#D49A2A'], [1, '#F9DA7A']], 1, 1)}
+    ${lg(u + 'sw', [[0, '#FFFFFF', 0.85], [0.6, '#DDEBFF', 0.75], [1, '#C8DCFF', 0.7]])}
+    ${rg(u + 'pl', [[0, '#FFFFFF'], [0.6, '#FFF6EA'], [1, '#E6D4B4']], 0.38, 0.34, 0.75)}
+    <linearGradient id="${u}bw" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-21" y2="0"><stop offset="0" stop-color="#FF4FA8"/><stop offset=".4" stop-color="#FF86C7"/><stop offset=".72" stop-color="#DDB9F2"/><stop offset="1" stop-color="#8CD3FF"/></linearGradient>
+    <linearGradient id="${u}bt" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="18"><stop offset="0" stop-color="#FF5FB0"/><stop offset="1" stop-color="#9AD8FF"/></linearGradient>
+    ${BUBC.map((c, i) => rg(`${u}b${i}`, [[0, '#FFFFFF', 0.1], [0.62, c, 0.28], [1, c, 0.85]], 0.42, 0.38, 0.62)).join('')}`,
+    `<rect width="1600" height="900" fill="url(#${u}s)"/>
+    <ellipse cx="160" cy="300" rx="420" ry="300" fill="url(#${u}p)"/><ellipse cx="1500" cy="620" rx="420" ry="320" fill="url(#${u}b)"/><ellipse cx="1420" cy="140" rx="360" ry="240" fill="url(#${u}p)"/>
+    <ellipse cx="800" cy="420" rx="620" ry="420" fill="url(#${u}g)" opacity=".5"/>
+    ${glit}
+    ${puff(150, 260, 2.4, '#F8CFE6', 0.92)}${puff(420, 170, 1.4, '#E3D3FB', 0.75)}${puff(1480, 300, 2.2, '#CADCFB', 0.9)}${puff(1230, 210, 1.3, '#F8CFE6', 0.75)}
+    ${puff(60, 560, 2, '#CADCFB', 0.9)}${puff(1560, 560, 2.3, '#F8CFE6', 0.9)}${puff(980, 250, 1, '#E3D3FB', 0.6)}
+    ${twinkle(TW, anim)}
+    ${fall(BUB, anim, (p) => `<path d="${heart(0, 0, p.s)}" fill="url(#${u}b${p.k % 3})"/><ellipse cx="${n2(-p.s * 0.48)}" cy="${n2(-p.s * 0.42)}" rx="${n2(p.s * 0.3)}" ry="${n2(p.s * 0.17)}" transform="rotate(-35 ${n2(-p.s * 0.48)} ${n2(-p.s * 0.42)})" fill="#FFFFFF" opacity=".9"/>`)}
+    ${fall(FALL, anim, (p) => `<path d="M${-p.s} 0L${p.s} 0" stroke="${SPR[p.k % 6]}" stroke-width="${n2(p.s * 0.85)}" stroke-linecap="round"/>`)}
+    ${swags}<g fill="url(#${u}pl)">${pearls}</g>${bows}`);
+}
+
+function snowExt(anim) {
+  const u = 'bx' + (++seq).toString(36);
+  const aurora = (d, c, b) => (anim
+    ? `<path d="${d}" fill="url(#${c})" opacity=".5"><animateTransform attributeName="transform" type="translate" values="0 0;40 10;0 0" dur="14s" begin="${b}s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/><animate attributeName="opacity" values=".35;.6;.35" dur="9s" begin="${b}s" repeatCount="indefinite"/></path>`
+    : `<path d="${d}" fill="url(#${c})" opacity=".45"/>`);
+  const flake = (s) => `<g stroke="#FFFFFF" stroke-width="${n2(s * 0.22)}" stroke-linecap="round" opacity=".9"><path d="M0 ${-s}V${s}M${n2(-s * 0.87)} ${n2(-s / 2)}L${n2(s * 0.87)} ${n2(s / 2)}M${n2(-s * 0.87)} ${n2(s / 2)}L${n2(s * 0.87)} ${n2(-s / 2)}"/></g>`;
+  const SNOW = rainX(131, 34, { d: 18, dv: 10, s: 5.5 });
+  const FLK = rainX(137, 9, { d: 22, dv: 8, spin: 160, s: 11 });
+  const TW = twX(139, 18, { s: 9, h: 420, g: ['#E4F4FF'] });
+  return wrapX('ฉากเมืองหิมะ',
+    `${lg(u + 's', [[0, '#9EC2FF'], [0.55, '#C6C9FF'], [1, '#F4E6FF']])}
+    ${lg(u + 'a', [[0, '#8FF5D6', 0], [0.3, '#8FF5D6', 0.9], [0.65, '#D7A8FF', 0.8], [1, '#FFB8E2', 0]], 1, 0)}
+    ${lg(u + 'b', [[0, '#A8E8FF', 0], [0.4, '#A8E8FF', 0.8], [0.8, '#FFC4EC', 0.7], [1, '#FFC4EC', 0]], 1, 0)}
+    ${rg(u + 'w', [[0, '#FFF6D8', 0.6], [1, '#FFF6D8', 0]])}`,
+    `<rect width="1600" height="900" fill="url(#${u}s)"/>
+    ${aurora('M-100 200Q300 80 600 170Q900 260 1200 140Q1450 60 1700 130L1700 210Q1450 140 1200 230Q900 350 600 260Q300 180 -100 300Z', u + 'a', 0)}
+    ${aurora('M-100 360Q350 260 700 320Q1000 380 1300 280Q1480 230 1700 260L1700 320Q1480 290 1300 350Q1000 460 700 400Q350 340 -100 430Z', u + 'b', -5)}
+    <ellipse cx="800" cy="480" rx="520" ry="360" fill="url(#${u}w)"/>
+    ${twinkle(TW, anim)}
+    ${fall(SNOW, anim, (p) => `<circle r="${n2(p.s * 1.9)}" fill="#E8F4FF" opacity=".35"/><circle r="${p.s}" fill="#FFFFFF"/>`)}
+    ${fall(FLK, anim, (p) => flake(p.s))}`);
+}
+
+function nobleExt(anim) {
+  const u = 'bx' + (++seq).toString(36);
+  const fleur = '<path d="M10 3C12 7 12 10 10 13C8 10 8 7 10 3Z M10 13C7 10 4 10 3 13C5 13 7 14 10 15Z M10 13C13 10 16 10 17 13C15 13 13 14 10 15Z M8 15H12V16.6H8Z"/>';
+  // ระบายม่านแดงขลิบทองทั้งแถบบน + ม่านสูงสองข้างสุดจอ
+  let swag = 'M-20 -10H1620V30', fringe = '';
+  for (let x = 1620; x > -40; x -= 160) { swag += `Q${x - 80} 116 ${x - 160} 30`; fringe += `M${x} 30Q${x - 80} 116 ${x - 160} 30`; }
+  swag += 'Z';
+  const CURT = 'M-20 -10H150Q138 160 104 300Q88 380 96 420Q104 500 130 600Q140 700 128 910H-20Z';
+  const curtain = `<path d="${CURT}" fill="url(#${u}cv)"/><g clip-path="url(#${u}cc)" opacity=".5"><path d="M10 -10Q14 220 30 420Q16 600 24 910 M56 -10Q60 220 76 420Q62 600 72 910 M100 -10Q104 200 96 400" fill="none" stroke="#6E0B26" stroke-width="14" stroke-linecap="round"/><path d="M80 -10Q84 220 90 420Q84 600 90 910" fill="none" stroke="#FF6E8E" stroke-width="6" stroke-linecap="round" opacity=".7"/></g>
+    <path d="M-20 404Q60 432 110 410Q124 406 120 424Q60 450 -20 432Z" fill="url(#${u}gd)"/><circle cx="114" cy="418" r="12" fill="url(#${u}gd)"/><path d="M104 430h22l5 40h-32Z" fill="url(#${u}gd)"/>`;
+  const DUST = rainX(151, 22, { d: 18, dv: 8, spin: 120, s: 5.5 });
+  const TW = twX(157, 14, { s: 9, h: 480, g: ['#FFE7A0'] });
+  return wrapX('ฉากห้องโถงวัง',
+    `${lg(u + 'w', [[0, '#3D5AC8'], [1, '#1E2B76']])}
+    <pattern id="${u}p" width="82" height="82" patternUnits="userSpaceOnUse"><g fill="#F7CF5E" opacity=".2" transform="translate(17 17) scale(2.4)">${fleur}</g><g fill="#F7CF5E" opacity=".12" transform="translate(-24 -24) scale(2.4)">${fleur}</g><g fill="#F7CF5E" opacity=".12" transform="translate(58 58) scale(2.4)">${fleur}</g></pattern>
+    ${lg(u + 'gd', [[0, '#FFF2C4'], [0.4, '#F5C94F'], [0.75, '#D49A2A'], [1, '#F9DA7A']], 1, 1)}
+    ${lg(u + 'cv', [[0, '#7E0C2B'], [0.35, '#C8264B'], [0.7, '#A5163A'], [1, '#6B0A24']], 1, 0)}
+    ${rg(u + 'lt', [[0, '#FFF3C8', 0.45], [1, '#FFF3C8', 0]])}
+    <clipPath id="${u}cc"><path d="${CURT}"/></clipPath>`,
+    `<rect width="1600" height="900" fill="url(#${u}w)"/><rect width="1600" height="900" fill="url(#${u}p)"/>
+    <ellipse cx="800" cy="460" rx="560" ry="380" fill="url(#${u}lt)"/>
+    ${twinkle(TW, anim)}
+    ${fall(DUST, anim, (p) => (p.k % 3 === 2
+      ? `<circle r="${n2(p.s * 1.9)}" fill="#FFF1C9" opacity=".4"/><circle r="${n2(p.s * 0.75)}" fill="#FFFDF5"/>`
+      : `<circle r="${n2(p.s * 1.8)}" fill="#FFE9A8" opacity=".35"/><path d="${star4(0, 0, p.s)}" fill="#FFE27A"/>`))}
+    ${curtain}<g transform="matrix(-1 0 0 1 1600 0)">${curtain}</g>
+    <path d="${swag}" fill="url(#${u}cv)"/><path d="${fringe}" fill="none" stroke="url(#${u}gd)" stroke-width="9" stroke-linecap="round"/>`);
+}
+
+function vipExt(anim) {
+  const u = 'bx' + (++seq).toString(36);
+  const beam = (x, rot, b) => {
+    const shape = `<path d="M${x} -40L${x - 30} -40L${x < 800 ? 520 : 840} 900L${x < 800 ? 760 : 1080} 900Z" fill="url(#${u}bm)"/>`;
+    return anim ? `<g>${shape}<animateTransform attributeName="transform" type="rotate" values="${-rot} ${x} -40;${rot} ${x} -40;${-rot} ${x} -40" dur="8s" begin="${b}s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g>` : shape;
+  };
+  const FLASH = [[120, 220], [260, 420], [1480, 200], [1380, 440], [60, 600], [1540, 640], [700, 120], [980, 90]].map(([x, y], i) => {
+    const s = `<circle r="38" fill="#FFFFFF" opacity=".25"/><circle r="17" fill="#FFFFFF" opacity=".6"/><path d="${star4(0, 0, 29)}" fill="#FFFFFF"/>`;
+    if (!anim) return i < 3 ? `<g transform="translate(${x} ${y}) scale(.7)">${s}</g>` : '';
+    return `<g transform="translate(${x} ${y})"><g transform="scale(0)"><animateTransform attributeName="transform" type="scale" values="0;0;1;.2;0" keyTimes="0;.8;.86;.94;1" dur="${n2(3.6 + i * 0.6)}s" begin="${n2(-i * 1.1)}s" repeatCount="indefinite"/>${s}</g></g>`;
+  }).join('');
+  const GLIT = rainX(171, 22, { d: 16, dv: 8, spin: 240, s: 5.5 });
+  const TW = twX(173, 12, { s: 8, h: 480, f: '#FFF4C8', g: ['#FFE08A'] });
+  return wrapX('ฉากพรมแดง VIP',
+    `${lg(u + 'w', [[0, '#3B2C55'], [1, '#17121F']])}
+    <pattern id="${u}p" width="106" height="96" patternUnits="userSpaceOnUse"><path d="${star4(26, 24, 12)}" fill="#F2C65A" opacity=".28"/><path d="${star4(79, 72, 12)}" fill="#F2C65A" opacity=".28"/><path d="M79 17l6 7-6 7-6-7Z M26 65l6 7-6 7-6-7Z" fill="#CFA9FF" opacity=".25"/></pattern>
+    ${lg(u + 'bm', [[0, '#FFF6D6', 0.4], [1, '#FFF6D6', 0]])}`,
+    `<rect width="1600" height="900" fill="url(#${u}w)"/><rect width="1600" height="900" fill="url(#${u}p)"/>
+    <g opacity=".8">${beam(140, 7, 0)}${beam(1460, 7, -4)}</g>
+    ${FLASH}
+    ${twinkle(TW, anim)}
+    ${fall(GLIT, anim, (p) => (p.k % 3 === 1
+      ? `<circle r="${n2(p.s * 2)}" fill="#DDEBFF" opacity=".35"/><path d="M0 ${-p.s}L${n2(p.s * 0.7)} 0L0 ${p.s}L${n2(-p.s * 0.7)} 0Z" fill="#F4F9FF"/>`
+      : `<circle r="${n2(p.s * 1.9)}" fill="#FFE9A8" opacity=".35"/><path d="M0 ${-p.s}L${n2(p.s * 0.7)} 0L0 ${p.s}L${n2(-p.s * 0.7)} 0Z" fill="#FFD95E"/>`))}`);
+}
+
+/** ฉากต่อเต็มหน้าโปรไฟล์ตามตู้ (คู่กับ PROFILE_BGS) */
+export const PROFILE_BG_EXT = { sweet: sweetExt, princess: snowExt, noble: nobleExt, chawee: vipExt };
 
 /** พื้นหลังตามตู้ (id ตู้ = id สกิน S) */
 export const PROFILE_BGS = { sweet: sweetBgSvg, princess: snowBgSvg, noble: nobleBgSvg, chawee: vipBgSvg };

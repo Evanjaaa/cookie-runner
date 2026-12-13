@@ -12,6 +12,7 @@
 // ปุ่มทั้งสองไม่ได้เขียนตรรกะซ้ำ แต่ไปกดสวิตช์ตัวเดียวกับที่เกมใช้จริง
 // ผลที่เห็นจึงตรงกับตอนเล่นจริงเป๊ะ ไม่ใช่ทางลัดที่ทำงานคนละทาง
 // ─────────────────────────────────────────────────────────────
+import { AVATARS, avatarRid } from './avatars.js';
 import { BELLY, LIVES } from './config.js';
 import { EVENTS } from './run-extras.js';
 import { STATE } from './game.js';
@@ -444,6 +445,11 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
   add('🖼️ กรอบ + พื้นหลังโปรไฟล์ครบ 4 แบบ', () => {
     for (const m of MACHINES) { grantReward(m.id + ':frame'); grantReward(m.id + ':bg'); }
     toast('🖼️ ได้กรอบและพื้นหลังโปรไฟล์ครบแล้ว — เลือกใส่ที่หน้าโปรไฟล์');
+    return true;
+  });
+  add('🖼️ รูปโปรไฟล์ครบทุกรูป (รูปตัวอย่าง)', () => {
+    for (const a of AVATARS) grantReward(avatarRid(a.id));
+    toast('🖼️ ได้รูปโปรไฟล์ครบแล้ว — แตะรูปหน้าในหน้าโปรไฟล์ (ตอนกดแก้ไข) เพื่อเปลี่ยน');
     return true;
   });
   add('🎀 โทเคน +30 ทุกตู้', () => {

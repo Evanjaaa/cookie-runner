@@ -2880,6 +2880,8 @@
                ฝั่งขวา (เหนือจดหมาย + แถบแท็บ) = พื้นหลังของหน้าเอง (#pfPop) -->
           <div class="pfl-scene" aria-hidden="true">
             <!-- พื้นหลังโปรไฟล์ธีมตู้กาช่า (render/card-bg-art.js · main.js paintBg) — ว่าง = ชมพูม่วงตามแบบ -->
+            <!-- ฉากต่อเต็มหน้า (ผู้ใช้ 12 ธ.ค. · card-bg-art.js PROFILE_BG_EXT) — มีพื้นหลังโปรไฟล์ = ฉากทั้งหน้า + การ์ดวางตรงตัวน้อง -->
+            <span class="pfl-bgx" id="pfBgx"></span>
             <span class="pf-catbg" id="pfCatBg"></span>
           </div>
           <div class="pfl-vp">
@@ -2916,6 +2918,8 @@
                   <!-- หน้าโปรไฟล์ -->
                   <div class="pfl-page pfl-pg-profile">
                     <div class="pfl-head">
+                      <!-- ลายหัวจดหมายตามธีมพื้นหลังโปรไฟล์ (ลายเดียวกับแถบชื่อหน้าแรก · style.css .pf-theme) -->
+                      <i class="pf-theme" aria-hidden="true"></i>
                       <!-- ฟ้าฝันพาสเทล + โบเก้ + ปุยเมฆนูนสองชั้น + ประกายวิบ (วาดสด ไม่มีเส้นขอบ) -->
                       <div class="pfl-sky" aria-hidden="true">
                         <svg viewBox="0 0 353 106" preserveAspectRatio="none">
@@ -3093,6 +3097,7 @@
               <button type="button" class="xbtn pf-frames-x" id="pfFramesClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <b class="pf-frames-title" id="pfFramesTitle">ตกแต่งโปรไฟล์</b>
               <div class="pf-dec-tabs" role="tablist" aria-label="ตกแต่งโปรไฟล์">
+                <button type="button" class="pf-dec-tab" role="tab" aria-selected="false" data-tab="avatar">รูปโปรไฟล์</button>
                 <button type="button" class="pf-dec-tab on" role="tab" aria-selected="true" data-tab="frame">กรอบรูป</button>
                 <button type="button" class="pf-dec-tab" role="tab" aria-selected="false" data-tab="bg">พื้นหลัง</button>
               </div>
