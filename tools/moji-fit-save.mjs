@@ -27,7 +27,7 @@ export const FIT_FIELDS = {
 const OUTFITS = ['sweet'];
 // ลำดับชั้นต่อเฟรม (ไม่ใส่ = ลำดับตั้งต้น · cat2.js mrLayerOrder): ส่วนตัวแมว 7 ชิ้น + ชิ้นชุด
 export const FIT_LAYER_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm', 'tail', 'body', 'head',
-  'aura', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirt', 'bodice', 'bodiceFront', 'tailBow', 'neck', 'bow', 'sparkle'];
+  'aura', 'earTailS', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirtLining', 'skirt', 'bodice', 'bodiceFront', 'tailBow', 'neck', 'bow', 'sparkle'];
 // ชั้นที่แยกเอง (x1, x2, … · moji-edit-save.mjs $x) อยู่ในลำดับชั้นได้ด้วย
 export const XID = /^x\d{1,4}$/;
 const isLayer = (id) => FIT_LAYER_IDS.includes(id) || XID.test(id);

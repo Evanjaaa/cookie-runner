@@ -18244,6 +18244,7 @@ function s2SkirtPhys(c, t, keys, runner) {
   const dt = K.t == null ? -1 : t - K.t;
   const reset = dt < 0 || dt > 20 || Math.hypot(ax - K.x, ay - K.y) > 140 * U;
   let lx = 0, ly = 0, wx = 0, dth = 0, flip = false, vx = 0, vy = 0;
+  if (!reset && dt === 0) { vx = K.vx; vy = K.vy; }   // เรียกซ้ำเวลาเดิม (ชั้นที่วาดชิ้นเดิมซ้ำ) = ไม่ก้าว ไม่ล้างความเร็วที่จำไว้
   if (!reset && dt > 0) {
     flip = sg !== K.sg;
     vx = flip ? K.vx : (ax - K.x) / dt; vy = flip ? K.vy : (ay - K.y) / dt;
@@ -18448,8 +18449,8 @@ const S2_CLOTHS = new WeakMap();
  * ถ้าใช้ช่องตามลำดับ สถานะของกระโปรง/ริบบิ้น/ชายโบว์จะสลับช่องกันทุกจังหวะ → แยกช่องตามชื่อ (ตัวที่ 1, 2, … ของชื่อนั้นในเฟรม)
  */
 let S2_SLOT_TAG = null;
-// ชั้นที่แยกเอง (หน้าแล็บ "แยกเป็นเลเยอร์ใหม่") วาดชิ้นเดิมซ้ำ → ใช้ช่องเดียวกับชิ้นต้นทาง (นับลำดับแยก) · ผ้าไม่ก้าวซ้ำในเวลาเดียวกัน = พลิ้วตรงกันพอดี
-let S2_SLOT_SHARE = false;
+// ชั้นที่แยกเอง (หน้าแล็บ "แยกเป็นเลเยอร์ใหม่") / ชั้นกระโปรงม่วง วาดชิ้นเดิมซ้ำ → ใช้ช่องเดียวกับชิ้นต้นทาง (นับลำดับแยกต่อชั้น — ค่า = ชื่อชั้น) · ผ้าไม่ก้าวซ้ำในเวลาเดียวกัน = พลิ้วตรงกันพอดี
+let S2_SLOT_SHARE = null;
 function s2ClothSlot(c, t) {
   const key = c.$slot || c.canvas || c, now = typeof performance !== 'undefined' ? performance.now() : 0;
   let m = S2_CLOTHS.get(key);
@@ -18461,7 +18462,7 @@ function s2ClothSlot(c, t) {
   if (fr != null ? m.f !== fr || m.t !== t : m.t !== t || (m.i >= m.list.length && now - m.at > 12)) { m.i = 0; m.ti = {}; }
   m.t = t; m.at = now; m.f = fr;
   if (S2_SLOT_TAG) {
-    const ck = S2_SLOT_SHARE ? '~' + S2_SLOT_TAG : S2_SLOT_TAG;
+    const ck = S2_SLOT_SHARE ? '~' + S2_SLOT_SHARE + '~' + S2_SLOT_TAG : S2_SLOT_TAG;
     const L = m.tag[S2_SLOT_TAG] || (m.tag[S2_SLOT_TAG] = []), j = (m.ti[ck] = (m.ti[ck] || 0) + 1) - 1;
     return L[j] || (L[j] = {});
   }
@@ -28817,7 +28818,7 @@ export { MOJI_RUN_EDIT };   // หน้า run-lab แก้ก้อนนี�
  * ชั้นที่แก้ด้วยแลสโซ่ (moji-run-edit.js) — ชิ้นชุด → ชิ้นที่จัดจุดยึด (พิกัดแก้ = พิกัดในตัวชิ้น · ย้าย/หมุนชิ้นทีหลัง รอยแก้ตามไป)
  * ชั้นที่ไม่อยู่ในตาราง (ส่วนตัวแมว ออร่า ประกาย) = พิกัดของส่วนที่วาด (พิกัดจังหวะ) และแก้ได้ทีละเฟรมเท่านั้น
  */
-const MR_EDIT_PC = { earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
+const MR_EDIT_PC = { skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
 /**
  * ชั้นที่แยกเอง (ผู้ใช้ 13 ธ.ค. — หน้าแล็บ คลิกขวาส่วนที่เลือก → "แยกเป็นเลเยอร์ใหม่") · id = x1, x2, …
  *   MOJI_RUN_EDIT.sweet.$x = { x1: { src: ชั้นต้นทาง, name: ชื่อที่ผู้ใช้ตั้ง } }
@@ -28906,13 +28907,22 @@ function mrOutfit(key, a) {
     const [cx, cy] = S2_PIVOT.earTail, r = Math.sin(t * 0.06) * 0.03, cs = Math.cos(r), sn = Math.sin(r);
     c.transform(cs, sn, -sn, cs, cx - cx * cs + cy * sn, cy - cx * sn - cy * cs);
   };
-  /** กระโปรง: ซับใน → ชมพู → ขาว → ผ้าโปร่ง → ขอบเอว (ฟิสิกส์ชายกระโปรงชุดเดิม · วิ่ง = ลมตีชายไปหลัง) */
+  /**
+   * กระโปรง: ซับใน → ชมพู → ขาว → ผ้าโปร่ง → ขอบเอว (ฟิสิกส์ชายกระโปรงชุดเดิม · วิ่ง = ลมตีชายไปหลัง)
+   * ซับใน (lining = ชั้นม่วงกากเพชร) แยกเป็นเลเยอร์ skirtLining (ผู้ใช้ 14 ธ.ค.) — ฟิสิกส์ก้อนเดียวกัน (ช่อง mr:skirt) · ตั้งต้นวาดใต้กระโปรงพอดี = ภาพเหมือนเดิม
+   */
+  const SK_L = ['lining', 'skirtPink', 'skirtWhite', 'skirtBody'];
+  const skirtPh = (c) => { const m = skirtM; let ph = {}; c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); s2SlotTag('mr:skirt', () => { ph = s2SkirtPhys(c, t, SK_L, true); }); c.restore(); return ph; };
+  const skirtLining = (c) => {
+    const prev = S2_SLOT_SHARE;
+    S2_SLOT_SHARE = (prev || '') + '|lining';
+    let ph;
+    try { ph = skirtPh(c); } finally { S2_SLOT_SHARE = prev; }
+    s2SkirtDraw(c, 'lining', skirtM, ph.lining || null, t, true);
+  };
   const skirt = (c) => {
-    const m = skirtM;
-    const L = ['lining', 'skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'];
-    let ph = {};
-    c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); s2SlotTag('mr:skirt', () => { ph = s2SkirtPhys(c, t, L.filter((q) => q !== 'skirtWaist'), true); }); c.restore();
-    for (const key of L) s2SkirtDraw(c, key, m, ph[key] || null, t, true);
+    const m = skirtM, ph = skirtPh(c);
+    for (const key of ['skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist']) s2SkirtDraw(c, key, m, ph[key] || null, t, true);
     dot(c, [wx + S.x, wy + S.y], '#0AF');
     mark(c, 'skirt', [wx + S.x, wy + S.y]);
   };
@@ -28928,16 +28938,19 @@ function mrOutfit(key, a) {
   };
   /** ตัวแปลงไฟล์ท่ายืน (ขนาดจริง) รอบตัว — ออร่า/ประกายเท้า */
   const fileXf = (c) => { c.translate(-70, 0); c.scale(MR_F, MR_F); c.translate(-300, -FEET_Y); };
+  /** ริบบิ้นโบว์หูหนึ่งเส้น (ผ้า) */
+  const earRib = (c, key) => { c.save(); earT(c); s2SlotTag('mr:ear', () => s2Cloth(c, key, s2ClothSlot(c, t), t, 0, true)); c.restore(); };
   /** วาดชิ้นชุดหนึ่งชั้น (ctx = ตัวแปลงของส่วนตัวที่ชิ้นนี้ติดอยู่แล้ว — ดู MR_AT) */
   const PIECE = {
     // ข้างหลังทั้งตัว: ออร่า แสงพื้น ฟองหัวใจ
     aura(c) { c.save(); fileXf(c); s2Aura(c, { ...k, bodySil: true }); c.restore(); },
     // ริบบิ้นโบว์หู: ห้อยหลังหัว (มุมเฉียง หูไกลอยู่ขวาจอ ริบบิ้นห้อยหน้าหัวจะบังตาข้างไกล) — ปม/โบว์วาดทับหูทีหลัง
-    earTail(c) {
-      c.save();
-      earT(c);
-      s2SlotTag('mr:ear', () => { const slot = s2ClothSlot(c, t); s2Cloth(c, 'earTailS', slot, t, 0, true); s2Cloth(c, 'earTailL', slot, t, 0, true); });
-      c.restore();
+    // แยกเส้นละเลเยอร์ (ผู้ใช้ 14 ธ.ค.): earTail = เส้นยาว · earTailS = เส้นสั้น (ตั้งต้นอยู่ใต้เส้นยาว = ลำดับเดิม) · ช่องผ้าเดียวกัน (mr:ear)
+    earTail(c) { earRib(c, 'earTailL'); },
+    earTailS(c) {
+      const prev = S2_SLOT_SHARE;
+      S2_SLOT_SHARE = (prev || '') + '|earS';
+      try { earRib(c, 'earTailS'); } finally { S2_SLOT_SHARE = prev; }
     },
     // คทาในอุ้งเท้าใกล้ (ตั้งต้นวาดก่อนแขนใกล้ = อุ้งเท้าทับด้าม)
     wand(c) {
@@ -28963,6 +28976,7 @@ function mrOutfit(key, a) {
     // เสื้อแยก 2 ชั้น (ผู้ใช้ 13 ธ.ค.): เสื้อกั๊ก (bodiceVest) + แผงกลาง (bodiceFront) ตัวแปลงเดียวกัน · ภาพยังโหลดไม่ครบ = เสื้อทั้งชิ้นเดิม
     bodice(c) { s2Part(c, S2_IMG.bodiceVest && S2_IMG.bodiceFront ? 'bodiceVest' : 'bodice', bodyM, t); dot(c, [B.x, B.y], '#F0F'); dot(c, [wx, wy], '#0C0'); mark(c, 'body', [B.x, B.y]); },
     bodiceFront(c) { if (S2_IMG.bodiceVest && S2_IMG.bodiceFront) s2Part(c, 'bodiceFront', bodyM, t); },
+    skirtLining(c) { skirtLining(c); },
     skirt(c) { skirt(c); },
     hat(c) { const H = R.hat; s2Part(c, 'hat', mrPiece(R, 'hat').M, t); dot(c, [H.x, H.y], '#F00'); mark(c, 'hat', [H.x, H.y]); },
     earBow(c) { c.save(); earT(c); s2Part(c, 'earBow', S2_ID, t); c.restore(); dot(c, [R.ear.x, R.ear.y], '#00F'); mark(c, 'ear', [R.ear.x, R.ear.y]); },
@@ -28991,8 +29005,8 @@ function mrOutfit(key, a) {
     /** วาดชิ้นชุด id (ctx อยู่ในตัวแปลงของส่วนที่ติดแล้ว) · again = วาดซ้ำให้ชั้นที่แยกเอง (ใช้ผ้าพลิ้วชุดเดียวกับต้นทาง) */
     piece(c, id, again) {
       if (!again) { PIECE[id]?.(c); return; }
-      Q = true; S2_SLOT_SHARE = true;
-      try { PIECE[id]?.(c); } finally { Q = false; S2_SLOT_SHARE = false; }
+      Q = true; S2_SLOT_SHARE = typeof again === 'string' ? again : 'x';
+      try { PIECE[id]?.(c); } finally { Q = false; S2_SLOT_SHARE = null; }
     },
     /** การแก้ด้วยแลสโซ่ของชั้น id (ส่วนตัว/ชิ้นชุด) — ไม่มี = null */
     edit(id) { return id ? mrEditOf(fk, R, id) : null; },
@@ -29003,11 +29017,12 @@ function mrOutfit(key, a) {
 const MR_PART_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm'];
 const mrPartId = (Z, role, i) => { const n = Z.indexOf(i); return n >= 0 ? MR_PART_IDS[n] : role; };
 // ลำดับตั้งต้น = แบบเดิมก่อนมีหน้าเลเยอร์: ชิ้นชุดวาดก่อน/หลังส่วนตัวที่ติดอยู่
-const MR_PRE = { head: ['earTail'], nearArm: ['wand'] };
-const MR_POST = { farArm: ['sleeveF'], farLeg: ['cuffF'], tail: ['tailBow'], body: ['bodice', 'bodiceFront'], nearArm: ['sleeveB'], nearLeg: ['skirt', 'cuffN'], head: ['hat', 'earBow'] };
+const MR_PRE = { head: ['earTailS', 'earTail'], nearArm: ['wand'] };
+const MR_POST = { farArm: ['sleeveF'], farLeg: ['cuffF'], tail: ['tailBow'], body: ['bodice', 'bodiceFront'], nearArm: ['sleeveB'], nearLeg: ['skirtLining', 'skirt', 'cuffN'], head: ['hat', 'earBow'] };
 /** ชิ้นชุด → ส่วนตัวที่ติดอยู่ (ใช้ท่าขยับของส่วนนั้น เช่น หัวโยก แขนแกว่ง) · null = ทั้งตัว */
-const MR_AT = { aura: null, earTail: 'head', wand: 'nearArm', sleeveF: 'farArm', sleeveB: 'nearArm', cuffF: 'farLeg', cuffN: 'nearLeg', tailBow: 'tail', bodice: 'body', bodiceFront: 'body', skirt: 'nearLeg', hat: 'head', earBow: 'head', neck: null, bow: null, sparkle: null };
+const MR_AT = { aura: null, earTailS: 'head', earTail: 'head', wand: 'nearArm', sleeveF: 'farArm', sleeveB: 'nearArm', cuffF: 'farLeg', cuffN: 'nearLeg', tailBow: 'tail', bodice: 'body', bodiceFront: 'body', skirtLining: 'nearLeg', skirt: 'nearLeg', hat: 'head', earBow: 'head', neck: null, bow: null, sparkle: null };
 /** ลำดับวาด (ล่าง → บน) จากส่วนตัวในไฟล์ ids + ลำดับที่ผู้ใช้จัด saved (ชิ้นที่ไม่มีใน saved แทรกตามที่เดิม) · xs = ชั้นแยกในเฟรมนี้ (ตั้งต้น = เหนือต้นทาง) */
+const MR_BELOW = { skirtLining: 'skirt', earTailS: 'earTail' };
 function mrLayerOrder(ids, saved, xs = []) {
   const def = ['aura'];
   for (const id of ids) def.push(...(MR_PRE[id] || []), id, ...(MR_POST[id] || []));
@@ -29017,6 +29032,8 @@ function mrLayerOrder(ids, saved, xs = []) {
   const out = [...new Set(saved.filter((id) => def.includes(id)))];
   def.forEach((id, i) => {
     if (out.includes(id)) return;
+    const b = out.indexOf(MR_BELOW[id]);   // ชั้นที่เพิ่มทีหลัง ตั้งต้นติดใต้ชั้นเดิมของมัน (ข้อมูลเก่าที่จัดลำดับไว้แล้ว)
+    if (b >= 0) { out.splice(b, 0, id); return; }
     let j = -1;
     for (let q = i - 1; q >= 0 && j < 0; q--) j = out.indexOf(def[q]);
     out.splice(j + 1, 0, id);
@@ -29087,7 +29104,7 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
     if (it.at != null) xf(it.at);
     if (a.probe && it.id) (a.probe.$ly ||= {})[it.id] = ctx.getTransform();
     const ed = OF?.edit(it.id);
-    const one = (c) => { if (it.pi != null) drawPart(it.pi, c); else OF.piece(c, it.x || it.id, !!it.x); };
+    const one = (c) => { if (it.pi != null) drawPart(it.pi, c); else OF.piece(c, it.x || it.id, it.x ? it.id : false); };
     if (ed) drawEditedLayer(ctx, ed, one, win); else one(ctx);
     ctx.restore();
   }
@@ -29246,7 +29263,7 @@ export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
     if (it.at != null) xf(it.at);
     if (a.probe && it.id) (a.probe.$ly ||= {})[it.id] = ctx.getTransform();
     const ed = OF?.edit(it.id);   // ชั้นที่แก้ด้วยแลสโซ่ (เหมือนท่าวิ่ง)
-    const one = (c) => { if (it.pi != null) drawOps(c, parts[it.pi].ops, MOJI_PAL, {}, opt); else OF.piece(c, it.x || it.id, !!it.x); };
+    const one = (c) => { if (it.pi != null) drawOps(c, parts[it.pi].ops, MOJI_PAL, {}, opt); else OF.piece(c, it.x || it.id, it.x ? it.id : false); };
     if (ed) drawEditedLayer(ctx, ed, one, win); else one(ctx);
     ctx.restore();
   }

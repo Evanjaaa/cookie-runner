@@ -524,7 +524,7 @@ const FIT_CACHE = { on: true };
 window.__fitCache = FIT_CACHE;
 const FC_LIGHT = new Set(['aura', 'wand', 'sparkle']);
 /** ชิ้นจุดยึดที่ชั้น id ใช้ — ตัวแรก = ชิ้นของมันเอง (กระโปรง/ปก/โบว์อก วางต่อจากเสื้อด้วย) */
-const fcPieces = (id) => { const r = lyRoot(id), p = LY_PIECE[r]; return !p ? [] : r === 'skirt' || r === 'neck' || r === 'bow' ? [p, 'body'] : [p]; };
+const fcPieces = (id) => { const r = lyRoot(id), p = LY_PIECE[r]; return !p ? [] : r === 'skirt' || r === 'skirtLining' || r === 'neck' || r === 'bow' ? [p, 'body'] : [p]; };
 const fcPads = [];
 function fcPad(i, w, h) {
   let p = fcPads[i];
@@ -825,12 +825,12 @@ function fitSync() {
 // ── เลเยอร์: ลำดับวาดของเฟรม (cat2.js mojiRunLayers · ล่าง → บน) · แผงโชว์บนสุด = หน้าสุด ──
 const LY_NAME = {
   head: 'หัว', body: 'ตัว', tail: 'หาง', farArm: 'แขนหน้า', nearArm: 'แขนถือคทา', farLeg: 'ขาไกล', nearLeg: 'ขาใกล้',
-  aura: 'ออร่าหลังตัว', earTail: 'ริบบิ้นโบว์หู', earBow: 'โบว์หู', hat: 'หมวกคัพเค้ก', wand: 'คทา',
+  aura: 'ออร่าหลังตัว', earTailS: 'ริบบิ้นโบว์หู เส้นสั้น', earTail: 'ริบบิ้นโบว์หู เส้นยาว', earBow: 'โบว์หู', hat: 'หมวกคัพเค้ก', wand: 'คทา',
   sleeveF: 'แขนเสื้อ แขนหน้า', sleeveB: 'แขนเสื้อ แขนถือคทา', cuffF: 'ปลอกเท้า ขาไกล', cuffN: 'ปลอกเท้า ขาใกล้',
-  skirt: 'กระโปรง', bodice: 'เสื้อกั๊ก', bodiceFront: 'แผงกลางเสื้อ', tailBow: 'สร้อยหาง', neck: 'ขนปุยคอเสื้อ', bow: 'โบว์อก · จี้', sparkle: 'ประกายหน้าสุด',
+  skirtLining: 'กระโปรงชั้นม่วง', skirt: 'กระโปรง', bodice: 'เสื้อกั๊ก', bodiceFront: 'แผงกลางเสื้อ', tailBow: 'สร้อยหาง', neck: 'ขนปุยคอเสื้อ', bow: 'โบว์อก · จี้', sparkle: 'ประกายหน้าสุด',
 };
 const LY_CAT = new Set(['head', 'body', 'tail', 'farArm', 'nearArm', 'farLeg', 'nearLeg']);   // ส่วนตัวแมว
-const LY_PIECE = { earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
+const LY_PIECE = { skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
 // ── ชั้นที่แยกเอง (ผู้ใช้ 13 ธ.ค. — คลิกขวาส่วนที่เลือก → แยก/คัดลอกเป็นเลเยอร์ใหม่ · ตั้งชื่อเอง) ──
 // ข้อมูลอยู่ในไฟล์การแก้ (MOJI_RUN_EDIT.sweet.$x = { x1: { src, name } } + ขั้น cut/tag ที่มี x ในชั้นต้นทาง) — cat2.js mrOpsRaw วาดในเกมด้วย
 const XID = /^x\d+$/;
@@ -996,7 +996,22 @@ function fitLayersUI(force) {
 $('fitLyCat').onclick = () => fitSetHide(LY_CAT, ![...LY_CAT].every((id) => fitHideSet.has(id)));
 $('fitLyShowAll').onclick = () => fitSetHide([...fitHideSet], false);
 $('hidePill').onclick = () => fitSetHide([...fitHideSet], false);
-$('fitLyScope').onclick = (e) => { const b = e.target.closest('[data-lyscope]'); if (b) { st.fitLyScope = b.dataset.lyscope; save(); fitLayersUI(true); } };
+/**
+ * ขอบเขตเฟรมชุดเดียวทั้งหน้า (ผู้ใช้ 14 ธ.ค. "เลือกเฟรมนี้ แล้วอยากแก้เฉพาะเฟรมนั้น ไม่ให้วิ่งอื่นโดนไปด้วย"):
+ *   จัดชิ้น (fitScope) · ลำดับเลเยอร์ (fitLyScope) · แลสโซ่ (lsScope) — เลือกที่ไหน อีกสองที่เปลี่ยนตาม
+ *   same = เฟรมคู่/ภาพเหมือนกัน · one = เฟรมนี้ · all = ทุกเฟรม (แลสโซ่ไม่มีแบบคู่ → same = เฟรมนี้)
+ */
+function scopeSet(v) {
+  if (!['same', 'one', 'all'].includes(v)) return;
+  st.fitScope = v; st.fitLyScope = v; st.lsScope = v === 'all' ? 'all' : 'one';
+  save(); fitChips(); fitSync(); fitLayersUI(true); lsUI(true);
+}
+// ค่าเก่าที่ไม่ตรงกัน: เคยเลือก "เฟรมนี้" ที่ใดที่หนึ่ง = ใช้เฟรมนี้ (ไม่แก้เฟรมอื่นโดยไม่ตั้งใจ)
+if (st.fitScope !== st.fitLyScope || (st.lsScope === 'all') !== (st.fitScope === 'all')) {
+  const v = [st.fitScope, st.fitLyScope].includes('one') || st.lsScope === 'one' && st.fitScope === 'all' ? 'one' : st.fitScope;
+  st.fitScope = v; st.fitLyScope = v; st.lsScope = v === 'all' ? 'all' : 'one'; save();
+}
+$('fitLyScope').onclick = (e) => { const b = e.target.closest('[data-lyscope]'); if (b) scopeSet(b.dataset.lyscope); };
 $('fitLyReset').onclick = () => {
   fitCheckpoint(true);
   for (const g of fitLyTargets()) delete FIT()[g].layers;
@@ -1090,14 +1105,14 @@ function fitSetPiece(id) {
   save(); fitBuildCtl();
 }
 /** เลือกชั้น (แผงเลเยอร์) — ใช้กับทุกเครื่องมือ · ชิ้นชุด = เลือกชิ้นนั้นด้วย (ซูมอยู่ = พาชิ้นมากลางจอ) */
-function fitSetLayer(id) {
+function fitSetLayer(id, focus = true) {
   if (!lyOk(id)) return;
   st.layer = id;
   if (!lySel.has(id)) { lySel = new Set([id]); lyAnchor = id; }
-  if (LY_PIECE[id]) { st.fitPiece = LY_PIECE[id]; fitZoomBtn('focus'); }
+  if (LY_PIECE[id]) { st.fitPiece = LY_PIECE[id]; if (focus) fitZoomBtn('focus'); }
   save(); fitBuildCtl(); lsAutoWhole();
 }
-$('fitScope').onclick = (e) => { const b = e.target.closest('[data-scope]'); if (b) { st.fitScope = b.dataset.scope; save(); fitChips(); fitSync(); } };
+$('fitScope').onclick = (e) => { const b = e.target.closest('[data-scope]'); if (b) scopeSet(b.dataset.scope); };
 $('fitCtl').addEventListener('click', (e) => {
   const mv = e.target.closest('[data-mv]');
   if (mv) {
@@ -1237,6 +1252,66 @@ const fitR = () => (fitPT === 'touch' ? 24 : fitPT === 'pen' ? 18 : FIT_R);
 const fitBigCorner = (b, R) => Math.max(b.W, b.H) > R * 2.4;   // กรอบเล็กมาก = ไม่มีจุดมุม (ซูมเข้าก่อน) กันแย่งกับ ✥
 const fitBigEdge = (b, R, j) => (j % 2 ? b.H : b.W) > R * 3.2;
 /** แตะตรงไหน: rot · corner i · edge j · move (✥) · dot (จุดสีชิ้นอื่น) · pan (ที่ว่าง = เลื่อนจอ) */
+// ══ คลิกเลือกชิ้นจากภาพ (ผู้ใช้ 14 ธ.ค. "เครื่องมือจัดชิ้น กดคลิกซ้ายเลือกวัตถุนั้น ๆ ได้ แล้วเป็นการเลือกเลเยอร์นั้นด้วย") ══
+// ไล่ชั้นจากบนลงล่าง วาดทีละชั้นลงผ้าใบ 3×3 พิกเซลรอบจุดที่คลิก (ตัวแปลงเดียวกับจอ) → ชั้นแรกที่มีเนื้อภาพทึบพอ = ชั้นที่เลือก
+//   ผ้าใบเล็ก = ชั้นที่ดัดรูปทำแผ่นพักแค่ 3×3 (เร็ว) · ออร่า/ประกายหน้าสุดเป็นแสงฟุ้งทั้งจอ ไม่นับ (ไม่งั้นแย่งคลิกทุกชั้น)
+const FIT_PICK_SKIP = new Set(['aura', 'sparkle']);
+const pickCv = document.createElement('canvas');
+pickCv.width = pickCv.height = 3;
+const pickG = pickCv.getContext('2d', { willReadFrequently: true });
+// ชั้นที่มีรอยแก้ (ย้าย/ดัด ยกเนื้อจากที่อื่นมาวาง) ต้องวาดบนผ้าใบเท่าจอ — ผ้าใบเล็กไม่มีเนื้อต้นทางให้ยก
+const pickBig = document.createElement('canvas'), pickBG = pickBig.getContext('2d', { willReadFrequently: true });
+const PICK_MEMO = { key: '', ly: new Map() };
+function fitPickAt(x, y) {
+  const L = fitLay, d = L.draw;
+  if (!d || y >= L.mainH) return null;
+  const V = fitView(L.w, L.mainH), { order } = mojiRunLayers(st.fitFrame), H = Math.round(L.mainH);
+  const all = [...Object.keys(LY_NAME), ...Object.keys(lyX())];
+  const X = Math.round(x), Y = Math.round(y);
+  MOJI_RUN_OUTFIT.on = true;
+  for (let i = order.length - 1; i >= 0; i--) {
+    const id = order[i];
+    if (!lyOk(id) || fitHideSet.has(id) || FIT_PICK_SKIP.has(lyRoot(id)) || (st.lsSolo && id !== st.layer)) continue;
+    const big = XID.test(id) || lsHasEdit(st.fitFrame, id), g = big ? pickBG : pickG;
+    if (big) {
+      // ผลของชั้นนี้ (ความทึบในกรอบเนื้อภาพ) จำไว้ — คลิกครั้งถัดไปไม่ต้องวาดใหม่จนกว่าจะแก้/เปลี่ยนมุมมอง
+      const key = [st.fitFrame, L.w, H, V.z, V.ox, V.oy, d.cx, d.gy, d.px, fitT, JSON.stringify(FIT()[st.fitFrame]), JSON.stringify(EDIT()), s2ImgCount()].join('|');
+      if (PICK_MEMO.key !== key) { PICK_MEMO.key = key; PICK_MEMO.ly = new Map(); }
+      let A = PICK_MEMO.ly.get(id);
+      if (!A) {
+        if (pickBig.width !== L.w || pickBig.height !== H) { pickBig.width = L.w; pickBig.height = H; }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L.w, H);
+        g.setTransform(V.z, 0, 0, V.z, V.ox, V.oy);
+        try { fitDraw(g, st.fitFrame, d.cx, d.gy, d.px, fitT, {}, new Set(all.filter((q) => q !== id))); } catch { continue; }
+        const im = g.getImageData(0, 0, L.w, H).data;
+        let x0 = L.w, y0 = H, x1 = -1, y1 = -1;
+        for (let yy = 0; yy < H; yy++) for (let xx = 0, o = yy * L.w * 4 + 3; xx < L.w; xx++, o += 4) if (im[o] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; y1 = yy; }
+        A = { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1, a: null };
+        if (x1 >= 0) { A.a = new Uint8Array(A.w * A.h); for (let yy = 0; yy < A.h; yy++) for (let xx = 0; xx < A.w; xx++) A.a[yy * A.w + xx] = im[((yy + y0) * L.w + xx + x0) * 4 + 3]; }
+        PICK_MEMO.ly.set(id, A);
+      }
+      const al = (xx, yy) => { xx -= A.x0; yy -= A.y0; return A.a && xx >= 0 && yy >= 0 && xx < A.w && yy < A.h ? A.a[yy * A.w + xx] : 0; };
+      let ring = 0;
+      for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) ring = Math.max(ring, al(X + dx, Y + dy));
+      if (al(X, Y) > 60 || ring > 140) return id;
+      continue;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+    g.setTransform(V.z, 0, 0, V.z, big ? V.ox : V.ox - X + 1, big ? V.oy : V.oy - Y + 1);
+    try { fitDraw(g, st.fitFrame, d.cx, d.gy, d.px, fitT, {}, new Set(all.filter((q) => q !== id))); } catch { continue; }
+    const px = g.getImageData(big ? X - 1 : 0, big ? Y - 1 : 0, 3, 3).data;
+    if (px[19] > 60 || Math.max(px[3], px[7], px[11], px[15], px[23], px[27], px[31], px[35]) > 140) return id;   // กลาง หรือรอบ ๆ ทึบชัด
+  }
+  return null;
+}
+/** คลิก (ไม่ลาก) บนภาพด้วยเครื่องมือจัดชิ้น = เลือกชั้นใต้นิ้ว (ไม่ซูมตาม) */
+function fitPickClick(x, y) {
+  const id = fitPickAt(x, y);
+  if (!id) return;
+  if (id !== st.layer || lySel.size > 1) { lySel = new Set([id]); lyAnchor = id; fitSetLayer(id, false); fitLayersUI(true); }
+  fitMsg(`เลือก "${lyName(id)}"` + (LY_PIECE[id] ? '' : ' (ส่วนตัวแมว — ย้ายด้วยจุดสีของท่า หรือแก้ด้วย ➰)'));
+}
 function fitHitAt(x, y) {
   if (!st.fitHand || fitPeek) return { op: 'pan' };
   const R = fitR() * fitLay.dpr, dist = (p) => Math.hypot(p[0] - x, p[1] - y), b = fitBoxOf();
@@ -1338,7 +1413,11 @@ cv.addEventListener('pointerdown', (e) => {
   // ที่ว่าง (หรือคลิกขวา/ปุ่มกลาง/Space) = เลื่อนจอ — ไม่ลากเสื้อผ้า · ชิ้นขยับได้จากจุดบนกรอบ/✥/จุดสีเท่านั้น
   if (isLs() && !fitSpace && e.button !== 1 && e.button !== 2 && !fitPeek) { lsDown(e, x, y); return; }   // ➰ แลสโซ่
   const hit = fitSpace || st.tool === 'pan' || e.button === 1 || e.button === 2 ? { op: 'pan' } : fitHitAt(x, y);
-  if (hit.op === 'pan') { fitPanD = { id: e.pointerId, last: [x, y] }; cv.style.cursor = 'grabbing'; return; }
+  if (hit.op === 'pan') {
+    // จัดชิ้น + คลิกซ้าย/แตะ ที่ไม่ใช่จุดจับ: ปล่อยโดยไม่ลาก = เลือกชิ้นใต้นิ้ว · ลาก = เลื่อนจอเหมือนเดิม
+    const pick = st.tool === 'move' && !fitSpace && e.button === 0 && !fitPeek ? [x, y, e.clientX, e.clientY] : null;
+    fitPanD = { id: e.pointerId, last: [x, y], pick }; cv.style.cursor = 'grabbing'; return;
+  }
   if (hit.op === 'dot' && hit.id !== st.fitPiece) fitSetPiece(hit.id);
   if (hit.op === 'move' || hit.op === 'dot') {
     const hd = fitHandles[st.fitPiece];
@@ -1391,7 +1470,11 @@ const fitUp = (e) => {
   if (fitLP?.id === e.pointerId) { clearTimeout(fitLP.t); fitLP = null; }
   if (fitRC?.id === e.pointerId) { const R = fitRC; fitRC = null; if (e.type === 'pointerup') ctxCanvas(R.cx, R.cy); }
   if (fitPinch && fitPtr.size < 2) { fitPinch = null; fitHold = fitPtr.size > 0; }
-  if (fitPanD?.id === e.pointerId) { fitPanD = null; cv.style.cursor = ''; }
+  if (fitPanD?.id === e.pointerId) {
+    const pk = fitPanD.pick;
+    fitPanD = null; cv.style.cursor = '';
+    if (pk && e.type === 'pointerup' && Math.hypot(e.clientX - pk[2], e.clientY - pk[3]) <= 5) fitPickClick(pk[0], pk[1]);
+  }
   if (fitDrag?.id === e.pointerId) fitDrag = null;
   if (lsDrag?.id === e.pointerId) lsUp();
   if (!fitPtr.size) fitHold = false;
@@ -1756,7 +1839,7 @@ $('lsTop').onclick = () => { st.lsTop = !st.lsTop; save(); lsUI(true); };
 $('lsColor').oninput = (e) => { st.lsColor = e.target.value; save(); };
 $('lsSize').oninput = (e) => { st.lsSize = +e.target.value; save(); lsUI(true); };
 $('lsAlpha').oninput = (e) => { st.lsAlpha = +e.target.value; save(); lsUI(true); };
-$('lsScope').onclick = (e) => { const b = e.target.closest('[data-ls]'); if (b && !b.disabled) { st.lsScope = b.dataset.ls; save(); lsUI(true); } };
+$('lsScope').onclick = (e) => { const b = e.target.closest('[data-ls]'); if (b && !b.disabled) scopeSet(b.dataset.ls); };
 /** ชั้นที่ซ่อนตอน "ดูชั้นนี้ชั้นเดียว" */
 const lsSoloSet = () => new Set([...Object.keys(LY_NAME), ...Object.keys(lyX())].filter((id) => id !== st.layer));
 /** แผงแลสโซ่/แปรง (ขอบเขตเฟรม · สี · ขนาดแปรง · ความเข้ม) */
@@ -2187,6 +2270,113 @@ async function lyRename(id) {
   lyX()[id].name = nm;
   fitTouched(); fitChips(); fitLayersUI(true);
 }
+// ── คัดลอก/วางค่าของชิ้น (ผู้ใช้ 14 ธ.ค. — คลิกขวาเลเยอร์ → คัดลอกค่า กว้าง/เอียง/บิดเฉียง แยกกันเลือกได้ → วางที่เลเยอร์เดียวกันในเฟรมอื่น ให้สัดส่วนต่อกัน) ──
+//   ค่าเต็ม (ไม่ใช่ค่าเทียบที่บันทึกล่าสุดแบบแถบปรับ): ขนาด/กว้าง = % ของภาพในไฟล์ · เอียง/บิดเฉียง = องศา · แขนเสื้อ ยาว/หนา/ขนาด = หน่วยภาพ
+//   วางได้เฉพาะเลเยอร์เดียวกับที่คัดลอก · เลือกเฟรมที่จะวางได้หลายเฟรม · พิมพ์แก้ค่าก่อนคัดลอก/วางได้
+const VAL_CLIP = 'fitlab.valclip';
+let valClip = null;
+try { valClip = JSON.parse(localStorage.getItem(VAL_CLIP) || 'null'); } catch {}
+const VAL_DEF = ['sx', 'r', 'k'];   // ติ๊กไว้ตั้งต้นตอนคัดลอก (กว้าง · เอียง · บิดเฉียง)
+const valUnit = (kind, key) => (FIT_ANG.has(key) ? '°' : kind === 'arm' ? 'หน่วย' : '%');
+/** ค่าบนกล่อง (หน่วยที่โชว์) ของช่อง key */
+function valGet(o, kind, key) {
+  const v = fitGet(o, kind, key);
+  return FIT_ANG.has(key) ? (v * 180) / Math.PI : kind === 'arm' ? v : v * 100;
+}
+/** ตั้งช่อง key ของชิ้น o เป็นค่า d (หน่วยที่โชว์) */
+function valSet(o, kind, key, d) {
+  if (!Number.isFinite(d)) return;
+  const cur = fitGet(o, kind, key);
+  if (FIT_ANG.has(key)) { let x = (d * Math.PI) / 180 - cur; x = Math.atan2(Math.sin(x), Math.cos(x)); fitAdd(o, kind, key, x); return; }
+  const tgt = kind === 'arm' ? d : d / 100;
+  if (cur > 0 && tgt > 0) fitMul(o, kind, key, tgt / cur);
+}
+const valFmt = (kind, key, v) => String(fitFmt(v, FIT_ANG.has(key) ? 2 : kind === 'arm' ? 1 : 1));
+/** กล่องคัดลอก (paste false) / วาง (paste true) ค่าของเลเยอร์ id */
+function valDlg(id, paste) {
+  const pc = LY_PIECE[id];
+  if (!pc) return;
+  const kind = fitPc(pc).kind, f = st.fitFrame, o = FIT()[f][pc], rows = FIT_ROWS[kind];
+  const src = paste ? valClip : null;
+  if (paste && (!src || src.layer !== id)) { fitMsg('ยังไม่มีค่าที่คัดลอกจากเลเยอร์ "' + lyName(id) + '"', true); return; }
+  const keys = paste ? rows.filter(([k]) => k in src.vals) : rows;
+  const opsHere = (EDIT()[f]?.[id] || []).filter((q) => !q.x && q.k !== 'tag');   // รอยแก้เฉพาะเฟรมนี้ของชั้นนี้
+  const def = paste ? Object.keys(src.vals) : rows.some(([k]) => VAL_DEF.includes(k)) ? VAL_DEF : rows.map(([k]) => k);
+  $('valTitle').textContent = (paste ? '📌 วางค่า · ' : '📋 คัดลอกค่า · ') + lyName(id);
+  $('valLabel').textContent = paste
+    ? 'ค่าที่คัดลอกจาก ' + fitFr(src.frame).name + ' — ติ๊กค่าที่จะวาง แก้ตัวเลขได้ก่อนวาง'
+    : 'ติ๊กค่าที่จะคัดลอกจาก ' + fitFr(f).name + ' (เลือกแยกกันได้) — แก้ตัวเลขได้ก่อนคัดลอก';
+  $('valList').innerHTML = keys.map(([k, label]) => {
+    const now = valGet(o, kind, k), v = paste ? src.vals[k] : now;
+    return '<div class="valrow" data-key="' + k + '"><label class="ckrow"><input type="checkbox"' + (def.includes(k) ? ' checked' : '') + '><span>' + label + '</span></label>'
+      + '<input type="number" class="fitnum" step="' + (FIT_ANG.has(k) ? 0.5 : 1) + '" value="' + valFmt(kind, k, v) + '" data-raw="' + v + '" aria-label="' + label + ' (พิมพ์ค่า)"><em>' + valUnit(kind, k) + '</em>'
+      + (paste ? '<small>ตอนนี้ ' + valFmt(kind, k, now) + valUnit(kind, k) + '</small>' : '') + '</div>';
+  }).join('')
+    // รอยแก้แลสโซ่ของเฟรม (หมุน/ย้าย/ดัดด้วย ➰ — เก็บแยกจากค่าบนแถบปรับ · พิกัดผูกกับชิ้น จึงย้ายข้ามเฟรมได้ตรง)
+    + (opsHere.length || (paste && src.ops?.length)
+      ? '<div class="valrow valops" data-key="ops"><label class="ckrow"><input type="checkbox"' + (paste ? (src.ops?.length ? ' checked' : ' disabled') : ' checked') + '><span>➰ รอยแก้แลสโซ่ (หมุน/ย้าย/ดัด) '
+        + (paste ? (src.ops?.length || 0) + ' ขั้น — แทนรอยแก้เดิมของเฟรมที่วาง' : opsHere.length + ' ขั้น') + '</span></label></div>'
+      : '');
+  $('valFrames').hidden = !paste;
+  if (paste) {
+    $('valFrameList').innerHTML = FIT_FRAMES.map((F) => '<label class="ckrow"><input type="checkbox" value="' + F.id + '"' + (F.id === f ? ' checked' : '') + '><span>' + F.name + '</span></label>').join('');
+  }
+  const L = $('valList');
+  const sync = () => {
+    const n = L.querySelectorAll('.ckrow input:checked').length, nf = paste ? $('valFrameList').querySelectorAll('input:checked').length : 1;
+    $('valOk').disabled = !n || !nf;
+    $('valNote').textContent = !n ? 'ติ๊กค่าอย่างน้อย 1 ค่า' : !nf ? 'ติ๊กเฟรมที่จะวางอย่างน้อย 1 เฟรม' : paste ? 'วางที่เลเยอร์ "' + lyName(id) + '" เท่านั้น · ↶ ย้อนได้' : 'คัดลอกแล้ววางได้ที่เลเยอร์ "' + lyName(id) + '" ในเฟรมอื่น (คลิกขวา → 📌 วางค่า)';
+  };
+  L.oninput = (e) => { const r = e.target.closest('.valrow'); if (r && e.target.type === 'number') r.querySelector('.ckrow input').checked = true; sync(); };
+  L.onchange = sync;
+  $('valFrameList').onchange = sync;
+  $('valOk').textContent = paste ? 'วางค่า' : 'คัดลอก';
+  sync();
+  const d = $('valDlg');
+  d.returnValue = '';
+  d.onclose = () => {
+    d.onclose = null;
+    if (d.returnValue !== 'ok') return;
+    const vals = {};
+    const wantOps = !!L.querySelector('.valops .ckrow input:checked');
+    for (const r of L.querySelectorAll('.valrow:not(.valops)')) {
+      const n = r.querySelector('.fitnum'), v = n.value === n.defaultValue ? +n.dataset.raw : parseFloat(n.value);   // ไม่ได้พิมพ์แก้ = ค่าเต็ม (ไม่ปัดทศนิยม)
+      if (r.querySelector('.ckrow input').checked && Number.isFinite(v)) vals[r.dataset.key] = v;
+    }
+    const names = [...keys.filter(([k]) => k in vals).map(([, l]) => l), ...(wantOps ? ['รอยแก้ ➰'] : [])].join(' · ');
+    if (!names) return;
+    if (!paste) {
+      valClip = { layer: id, kind, frame: f, vals, ...(wantOps ? { ops: clone(opsHere) } : {}) };
+      try { localStorage.setItem(VAL_CLIP, JSON.stringify(valClip)); } catch {}
+      fitMsg('คัดลอก ' + names + ' ของ "' + lyName(id) + '" (' + fitFr(f).name + ') แล้ว — คลิกขวาเลเยอร์เดียวกันในเฟรมอื่น → 📌 วางค่า');
+      return;
+    }
+    const frs = [...$('valFrameList').querySelectorAll('input:checked')].map((i) => i.value);
+    fitCheckpoint(true);
+    // เสื้อ: กระโปรง (เก็บเป็นเลื่อนจากเอวเสื้อ) อยู่ที่เดิม เหมือนแก้เสื้อด้วยแถบปรับ
+    const p0 = st.fitPiece;
+    st.fitPiece = pc;
+    const w0 = fitWaists();
+    st.fitPiece = p0;
+    for (const fr of frs) for (const [k, v] of Object.entries(vals)) valSet(FIT()[fr][pc], kind, k, v);
+    fitKeepSkirt(w0);
+    if (wantOps && src.ops?.length) {
+      // แทนรอยแก้ของเฟรม (เฉพาะเฟรม · รอยแก้ "ทุกเฟรม" ใช้ร่วมกันอยู่แล้ว) — จุดแยกเลเยอร์ (ป้าย x) ของเฟรมที่วางเก็บไว้ท้ายเหมือนเดิม
+      const E = EDIT();
+      for (const fr of frs) {
+        const keep = (E[fr]?.[id] || []).filter((q) => q.x);
+        (E[fr] ||= {})[id] = clone(src.ops).concat(keep);
+      }
+      lsSel = null;
+    }
+    fitTouched();
+    fitMsg('วาง ' + names + ' ที่ "' + lyName(id) + '" แล้ว (' + frs.map((x) => fitFr(x).name).join(' · ') + ') · ↶ ย้อนได้');
+  };
+  d.showModal();
+}
+$('valOk').onclick = (e) => { e.preventDefault(); $('valDlg').close('ok'); };
+$('valNo').onclick = (e) => { e.preventDefault(); $('valDlg').close(''); };
+$('valDlg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !$('valOk').disabled) { e.preventDefault(); $('valDlg').close('ok'); } });
 // ── กลุ่ม ──
 async function lyGroupNew(ids) {
   const nm = await askName('🗂 รวมกลุ่ม', 'ตั้งชื่อกลุ่ม (' + ids.length + ' ชั้น: ' + ids.slice(0, 4).map(lyName).join(', ') + (ids.length > 4 ? ' …' : '') + ')', 'กลุ่ม ' + lyName(ids[0]), 'รวมกลุ่ม');
@@ -2272,6 +2462,8 @@ function lyItemsOne(r) {
     { ic: '⤓', t: g ? 'ไว้ล่างสุดของกลุ่ม' : 'ไว้หลังสุด', off: !lyStep(r, -1), fn: () => lyToEdge(r, -1) },
     '-',
     { ic: '📄', t: 'ทำสำเนาเลเยอร์…', fn: () => lyDup(id) },
+    LY_PIECE[id] && { ic: '📋', t: 'คัดลอกค่า กว้าง · เอียง · บิด · รอยแก้…', fn: () => valDlg(id, false) },
+    LY_PIECE[id] && { ic: '📌', t: valClip?.layer === id ? 'วางค่า (จาก' + fitFr(valClip.frame).name + ')…' : 'วางค่า (ยังไม่ได้คัดลอกจากชั้นนี้)', off: valClip?.layer !== id, fn: () => valDlg(id, true) },
     { ic: '↺', t: 'ล้างรอยแก้ของชั้นนี้', off: !lsHasEdit(st.fitFrame, id), fn: () => lyClearEdits(id) },
     g && '-',
     g && { ic: '🧩', t: 'แยกกลุ่ม "' + g.name + '"…', fn: () => lyUngroupDlg(g) },
@@ -2428,4 +2620,4 @@ histUI();
 requestAnimationFrame(frame);
 // ทดสอบอัตโนมัติ (สคริปต์ถ่ายภาพ)
 window.__fit = { st, LAYER_EDIT, lsModeSet, lsSelectWhole, lsWarpUI, fitPauseSet, get fitT() { return fitT; }, fitSetFrame, fitSetPiece, fitSetLayer, fitSetTool, get fitHandles() { return fitHandles; }, get fitLay() { return fitLay; }, fitBox: () => fitBoxOf(), lsBox: () => lsBoxOf(), get lsSel() { return lsSel; },
-  FIT_CACHE, renderFit, fitSetHide, lyDispRows, get lySel() { return lySel; }, fitUndo, fitRedo, get fitProbe() { return fitProbe; } };
+  FIT_CACHE, renderFit, fitSetHide, fitPickAt, PICK_MEMO, lyDispRows, get lySel() { return lySel; }, fitUndo, fitRedo, get fitProbe() { return fitProbe; } };

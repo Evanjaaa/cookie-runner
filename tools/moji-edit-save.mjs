@@ -10,7 +10,7 @@ import { FIT_FRAMES, FIT_LAYER_IDS, XID, cleanName } from './moji-fit-save.mjs';
 export const EDIT_FILE = resolve(import.meta.dirname, '../src/render/moji-run-edit.js');
 const OUTFITS = ['sweet'];
 // ชั้นที่แก้ "ทุกเฟรม" ได้ (ชิ้นชุดที่มีพิกัดในตัวชิ้น — ตรงกับ MR_EDIT_PC ใน cat2.js)
-const SHARED = new Set(['earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirt', 'bodice', 'bodiceFront', 'neck', 'bow', 'tailBow']);
+const SHARED = new Set(['earTailS', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirtLining', 'skirt', 'bodice', 'bodiceFront', 'neck', 'bow', 'tailBow']);
 const LAYERS = new Set([...FIT_LAYER_IDS]);
 const MAX_PTS = 6000;   // ตัวเลขต่อเส้น (x, y สลับกัน)
 // ชั้นที่แยกเอง (คลิกขวา "แยกเป็นเลเยอร์ใหม่" · cat2.js mrOpsRaw): $x = { x1: { src, name } } · จุดแยก = ขั้น cut/tag ที่มี x ในชั้นต้นทาง
