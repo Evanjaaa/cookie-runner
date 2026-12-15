@@ -381,8 +381,18 @@ MOJI_RUN_OUTFIT.onFile = (fresh) => {
 };
 // ── คัดลอกค่า (ส่งในแชต · ใช้ได้ทุกที่ รวมเว็บแล็บที่ไม่มี dev server) ──
 const fitRound = (d) => JSON.parse(JSON.stringify(d, (k, v) => (typeof v === 'number' ? (k === 'x' || k === 'y' || /^\d$/.test(k) ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000) : v)));
+/** รอยแก้แลสโซ่ที่ต่างจากไฟล์เกม — { เฟรม: { ชั้น: ขั้นทั้งหมด } } · ชั้นที่ล้างรอยแก้แล้ว = [] (ผู้ใช้ 15 ธ.ค.: เดิมส่งแค่จุดยึด รอยแก้หาย) */
+function fitCopyEdit() {
+  const a = EDIT(), b = EDIT_SAVED || {}, out = {};
+  for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) for (const id of new Set([...Object.keys(a[f] || {}), ...Object.keys(b[f] || {})])) {
+    const v = a[f]?.[id] || [];
+    if (JSON.stringify(v) !== JSON.stringify(b[f]?.[id] || [])) (out[f] ||= {})[id] = v;
+  }
+  return out;
+}
 async function fitCopy() {
-  const txt = 'ชุดบนท่าวิ่ง (fit-lab จัดเอง) ' + JSON.stringify({ sweet: fitRound(FIT()) });
+  const edit = fitCopyEdit();
+  const txt = 'ชุดบนท่าวิ่ง (fit-lab จัดเอง) ' + JSON.stringify({ sweet: fitRound(FIT()), ...(Object.keys(edit).length ? { edit } : {}) });
   const ta = $('fitOut');
   try { await navigator.clipboard.writeText(txt); ta.hidden = true; fitMsg('คัดลอกแล้ว ✓ วางส่งในแชตได้เลย'); return; } catch {}
   ta.hidden = false; ta.value = txt; ta.focus(); ta.select();

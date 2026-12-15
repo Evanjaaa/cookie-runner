@@ -26,7 +26,7 @@ import { mojiModel, mojiPart, toCat2Ops, findOp as mojiFind } from './moji-svg.j
 import { S2_PARTS, S2_RES, S2_WAND, S2_PIVOT, S2_TULLE, S2_CUP } from './sweet2-parts.js';   // ชุดขนมหวานเวอร์ชั่นใหม่ (ภาพที่ตัดจากไฟล์ผู้ใช้)
 import { MOJI_RUN_FIT } from './moji-run-fit.js';   // จุดยึดชุดบนท่าวิ่งของโมจิ (หน้า run-lab จัดเอง แล้วบันทึกลงไฟล์นี้)
 import { MOJI_RUN_EDIT } from './moji-run-edit.js';   // การแก้ภาพเฉพาะชั้นด้วยแลสโซ่ (หน้า run-lab ➰ แลสโซ่)
-import { drawEditedLayer } from './layer-edit.js';
+import { drawEditedLayer, prepEditedLayers } from './layer-edit.js';
 import { phase as perfPhase, phaseEnd as perfPhaseEnd } from '../perf-hud.js';   // ?perf=gpu วัดเวลาทาสีทีละขั้น (ไม่เปิด = ไม่ทำอะไร)
 
 /** หน้าที่ใช้น้องแบบใหม่ — ปิด (false) = กลับไปใช้แมวเดิมทันที · run = ตอนวิ่งในด่าน (ท่าวิ่ง cat2-run.js · ผู้ใช้สั่งลองในเกมจริง 18 ต.ค.) */
@@ -28759,6 +28759,35 @@ const MR_BOXES = {
   bow: mrBox('chestBow', 'pendant'),
   collar: mrBox('collar'),
 };
+// กรอบที่เนื้อของชั้นอยู่ได้ (พิกัดของชิ้น) = กรอบภาพ + ระยะผ้าพลิ้ว/แกว่ง/ประกาย — ตัวดัดครั้งเดียว (layer-mesh.js) วาดเฉพาะในกรอบนี้
+const mrGrow = ([x0, y0, x1, y1], l, t = l, r = l, b = t) => [x0 - l, y0 - t, x1 + r, y1 + b];
+const MR_EDIT_BOX = (() => {
+  const skirt = mrGrow(mrBox('lining', 'skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'), 70, 26, 70, 22);
+  return {
+    hat: mrGrow(mrBox('hat'), 12), earBow: mrGrow(mrBox('earBow'), 12), bodice: mrGrow(mrBox('bodice'), 10), bodiceFront: mrGrow(mrBox('bodiceFront', 'bodice'), 10),
+    sleeveF: mrGrow(mrBox('sleeveL'), 12), sleeveB: mrGrow(mrBox('sleeveL'), 12), cuffN: mrGrow(mrBox('shoeL'), 12), cuffF: mrGrow(mrBox('shoeR'), 12), tailBow: mrGrow(mrBox('tailBow'), 12),
+    neck: mrGrow(mrBox('collar'), 10), bow: mrGrow(mrBox('chestBow', 'pendant', 'chestTailL', 'chestTailR'), 44), skirt, skirtLining: skirt,
+    earTail: mrGrow(mrBox('earTailL'), 170, 130), earTailS: mrGrow(mrBox('earTailS'), 170, 130),
+    wand: mrGrow([-S2_WAND.grip[0] * S2_WAND_U, -S2_WAND.grip[1] * S2_WAND_U, (S2_WAND.w - S2_WAND.grip[0]) * S2_WAND_U, (S2_WAND.h - S2_WAND.grip[1]) * S2_WAND_U], 120),
+  };
+})();
+/** เนื้อภาพตอนผ้านิ่งของชั้น (พิกัดของชิ้น · หยาบ 2 หน่วยต่อช่อง) → (x, y) => มีเนื้อไหม · ภาพยังโหลดไม่ครบ/ชั้นส่วนตัว = null */
+const MR_SOLID_KEYS = { hat: ['hat'], earBow: ['earBow'], bodice: ['bodiceVest'], bodiceFront: ['bodiceFront'], sleeveF: ['sleeveL'], sleeveB: ['sleeveL'], cuffN: ['shoeL'], cuffF: ['shoeR'], tailBow: ['tailBow'], neck: ['collar'], bow: ['chestBow', 'pendant', 'chestTailL', 'chestTailR'], skirt: ['skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'], skirtLining: ['lining'], earTail: ['earTailL'], earTailS: ['earTailS'], wand: ['wand', 'wandTop', 'wandTailL', 'wandTailR'] };
+const mrSolidMap = {};
+function mrSolid(id) {
+  if (mrSolidMap[id]) return mrSolidMap[id];
+  const keys = MR_SOLID_KEYS[id];
+  if (!keys || keys.some((k) => !S2_IMG[k])) return null;
+  const [x0, y0, x1, y1] = MR_EDIT_BOX[id], W = Math.ceil((x1 - x0) / 2), H = Math.ceil((y1 - y0) / 2);
+  const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+  cv.width = W; cv.height = H;
+  g.setTransform(0.5, 0, 0, 0.5, -x0 / 2, -y0 / 2);
+  if (id === 'wand') g.drawImage(S2_IMG.wand, -S2_WAND.grip[0] * S2_WAND_U, -S2_WAND.grip[1] * S2_WAND_U, S2_WAND.w * S2_WAND_U, S2_WAND.h * S2_WAND_U);
+  else for (const k of keys) { const p = S2_PARTS[k]; g.drawImage(S2_IMG[k], p.x, p.y, p.w / S2_RES, p.h / S2_RES); }
+  const px = g.getImageData(0, 0, W, H).data, A = new Uint8Array(W * H);
+  for (let i = 0; i < A.length; i++) A[i] = px[i * 4 + 3] > 24 ? 1 : 0;
+  return (mrSolidMap[id] = (x, y) => { const i = Math.floor((x - x0) / 2), j = Math.floor((y - y0) / 2); return i >= 0 && j >= 0 && i < W && j < H && A[j * W + i] === 1; });
+}
 const MR_ANCHOR = { hat: MR_HAT_P, ear: S2_PIVOT.earTail, body: [300, 440], skirt: [300, 486], footN: [210, 618], footF: [386, 618], wand: [0, 0], bow: S2_PIVOT.chestBow, collar: [298, 404] };
 /**
  * ชิ้นที่แยกออกจากเสื้อ (ค่าในไฟล์ = ตำแหน่งจริง ไม่ผูกกับเสื้อ):
@@ -28861,8 +28890,8 @@ function mrXList(fk) {
 function mrEditOf(fk, R, id) {
   const raw = mrOpsRaw(fk, id), ops = raw?.some((o) => o.k === 'tag') ? raw.filter((o) => o.k !== 'tag') : raw;
   if (!ops?.length) return null;
-  const pc = MR_EDIT_PC[mrRoot(id)];
-  return { M: pc ? mrPiece(R, pc).M : null, ops };
+  const root = mrRoot(id), pc = MR_EDIT_PC[root];
+  return { M: pc ? mrPiece(R, pc).M : null, ops, box: MR_EDIT_BOX[root] || MR_WIN, solid: mrSolid(root) };
 }
 /** ใส่ชุดบนท่าวิ่งของโมจิได้ไหม (เปิดสวิตช์ + ชุดที่ทำจุดยึดแล้ว) */
 const mrOutfitOn = (id) => MOJI_RUN_OUTFIT.on && MR_OF.has(id);
@@ -29012,6 +29041,34 @@ function mrOutfit(key, a) {
     edit(id) { return id ? mrEditOf(fk, R, id) : null; },
   };
 }
+/**
+ * วาดชั้นตามลำดับ L (ท่าวิ่ง/กระโดดใช้ร่วมกัน) · xf(pi) = ท่าขยับของส่วนตัว · part(pi, c) = วาดส่วนตัว · win = กรอบชั้นที่แก้ (mrWin)
+ * ชั้นที่แก้ด้วยแลสโซ่ทุกชั้นเตรียมพร้อมกันรอบเดียวก่อน (prepEditedLayers) แล้วแปะแทรกตามลำดับ — เร็วกว่าดัดทีละชั้นมาก
+ */
+function mrDrawLayers(ctx, L, OF, a, xf, part, win) {
+  const list = [];
+  for (const it of L) {
+    if (a.hide && it.id && a.hide.has(it.id)) continue;
+    const one = (c) => { if (it.pi != null) part(it.pi, c); else OF.piece(c, it.x || it.id, it.x ? it.id : false); };
+    ctx.save();
+    if (it.at != null) xf(it.at);
+    if (a.probe && it.id) (a.probe.$ly ||= {})[it.id] = ctx.getTransform();
+    const ed = OF?.edit(it.id);
+    if (OF) list.push({ ed, T: ctx.getTransform(), draw: one }); else one(ctx);   // ไม่ใส่ชุด = วาดตรงเหมือนเดิม
+    ctx.restore();
+  }
+  if (!OF) return;
+  const E = list.filter((q) => q.ed), put = prepEditedLayers(ctx, E);
+  E.forEach((q, i) => { q.put = put[i]; });
+  for (const q of list) {
+    ctx.save();
+    ctx.setTransform(q.T);
+    // ชิ้นชุดย่อจากภาพใหญ่ ~5 เท่า — ค่าปกติของผ้าใบย่อแล้วเส้นเป็นหยัก (ผู้ใช้ 15 ธ.ค. "ลายเส้นให้ชัด")
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (q.put) q.put(); else if (q.ed) drawEditedLayer(ctx, q.ed, q.draw, win); else q.draw(ctx);
+    ctx.restore();
+  }
+}
 // ── ลำดับชั้น (เลเยอร์) ของชุดบนท่าวิ่งโมจิ ──
 // ส่วนตัวในไฟล์ภาพทุกเฟรมมี 7 ชิ้น: แขนไกล/ขาไกล/ขาใกล้/แขนใกล้ (ตาม MR_Z) + หาง ตัว หัว (ตามบทบาทในไฟล์)
 const MR_PART_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm'];
@@ -29098,16 +29155,7 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   // a.hide = ชั้นที่ซ่อน (Set ของชื่อชั้น) — เฉพาะหน้าแล็บจัดชุด (ปุ่มตาในแผงเลเยอร์) เกมไม่ได้ส่งมา
   // ชั้นที่แก้ด้วยแลสโซ่ (OF.edit) วาดผ่าน drawEditedLayer · a.probe.$ly = ตัวแปลงของแต่ละชั้นตอนวาด (หน้าแล็บใช้แปลงจุดบนจอ)
   const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
-  for (const it of L) {
-    if (a.hide && it.id && a.hide.has(it.id)) continue;
-    ctx.save();
-    if (it.at != null) xf(it.at);
-    if (a.probe && it.id) (a.probe.$ly ||= {})[it.id] = ctx.getTransform();
-    const ed = OF?.edit(it.id);
-    const one = (c) => { if (it.pi != null) drawPart(it.pi, c); else OF.piece(c, it.x || it.id, it.x ? it.id : false); };
-    if (ed) drawEditedLayer(ctx, ed, one, win); else one(ctx);
-    ctx.restore();
-  }
+  mrDrawLayers(ctx, L, OF, a, xf, drawPart, win);
   ctx.restore();
 }
 // ══ ท่าลอยฟ้าใหม่ของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-float.svg) ══
@@ -29257,16 +29305,7 @@ export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
   };
   // ใส่ชุด: วาดตามลำดับชั้น (เหมือนท่าวิ่ง) · ไม่ใส่ชุด = ตามลำดับในไฟล์
   const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
-  for (const it of L) {
-    if (a.hide && it.id && a.hide.has(it.id)) continue;   // ชั้นที่ซ่อนในหน้าแล็บ
-    ctx.save();
-    if (it.at != null) xf(it.at);
-    if (a.probe && it.id) (a.probe.$ly ||= {})[it.id] = ctx.getTransform();
-    const ed = OF?.edit(it.id);   // ชั้นที่แก้ด้วยแลสโซ่ (เหมือนท่าวิ่ง)
-    const one = (c) => { if (it.pi != null) drawOps(c, parts[it.pi].ops, MOJI_PAL, {}, opt); else OF.piece(c, it.x || it.id, it.x ? it.id : false); };
-    if (ed) drawEditedLayer(ctx, ed, one, win); else one(ctx);
-    ctx.restore();
-  }
+  mrDrawLayers(ctx, L, OF, a, xf, (pi, c) => drawOps(c, parts[pi].ops, MOJI_PAL, {}, opt), win);
   ctx.restore();
 }
 // ══ ท่ากระโดดชั้นสอง (ตีลังกา) ของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-double-jump.svg) ══

@@ -22,6 +22,8 @@
 //   ดัดรูป (warp) = ตัดภาพเป็นสามเหลี่ยมเล็ก (≤ ~1,600 ชิ้น) วาดทีละชิ้น — แพงสุดในชุดนี้ · เปิดในเกมจริงเมื่อไร ควรอบชั้นที่ดัดลงภาพชิ้นชุด
 //   ตอนนี้ใช้แค่ชุดบนท่าวิ่งของโมจิ (ยังปิดในเกมจริง) — ถ้าจะเปิดในเกมแล้วเครื่องช้า ค่อยอบภาพชั้นที่แก้เก็บไว้ต่อจังหวะ
 
+import { meshLayers } from './layer-mesh.js';
+
 // ความคม (ผู้ใช้ 13 ธ.ค. "ขยาย/บีบแล้วเส้นเบลอ"): แผ่นพักละเอียดกว่าผ้าใบ SS เท่า — วาดชั้นจากภาพต้นฉบับ (ละเอียดกว่าจอ) ลงแผ่นละเอียด
 //   ทำทุกขั้นการแก้บนแผ่นละเอียด แล้วย่อลงผ้าใบครั้งเดียวตอนท้าย → ย่อ/ขยาย/ดัด ไม่เบลอสะสม เส้นที่โดนบีบยังคม
 //   LAYER_EDIT.ss = 1 → แบบเดิม (เทียบ A/B ในหน้าแล็บ) · แผ่นใหญ่สุด 4096 พิกเซลต่อด้าน
@@ -30,7 +32,8 @@
 //   LAYER_EDIT.win = false → แผ่นละเอียดเท่าทั้งผ้าใบ (ไม่ใช้กรอบที่ผู้เรียกส่งมา · เทียบ A/B ความเร็ว)
 //   LAYER_EDIT.fast = false → ดัดรูปแบบเดิมทุกขั้น (สามเหลี่ยมตามพิกเซลแผ่น · ไม่ใช้ทางลัดตัวแปลงเส้นตรง) — เทียบ A/B
 //   ลองดัดรูปด้วย WebGL2 แล้ว (13 ธ.ค.) ช้ากว่า ~1.5 เท่า — ต้องส่งภาพผ้าใบ 2D ↔ การ์ดจอทุกขั้น เสียเวลามากกว่าที่ประหยัด จึงไม่ใช้
-export const LAYER_EDIT = { ss: 2, win: true, fast: true };
+//   LAYER_EDIT.mesh = false → แบบเดิมทุกชั้น (วาดทับทีละขั้น) · true = ชั้นที่มีแต่ย้าย/ดัด/ตัด วาดครั้งเดียวจากภาพต้นฉบับ (layer-mesh.js · ผู้ใช้ 15 ธ.ค. "ลายเส้นให้ชัดขึ้น")
+export const LAYER_EDIT = { ss: 2, win: true, fast: true, mesh: true };
 const PAD_MAX = 4096;
 // แผ่นพัก (i: 0 = ชั้นที่กำลังแก้ · 1 = ส่วนที่ยกออก) แยกตามช่วงขนาด (ปัดขึ้นทีละ 256) — ผู้เรียกใช้แค่มุมบนซ้าย w×h ของแผ่น
 //   ผู้ใช้ 13 ธ.ค. "กระตุก": เดิมสร้างแผ่นต่อขนาดจริง → กล่อง "ตอนวิ่งจริง" ตัวเด้ง กรอบเปลี่ยนทุกเฟรม = สร้างแผ่นใหม่แทบทุกเฟรม
@@ -117,22 +120,29 @@ export function warpFn(op) {
     if (j < 0) v += q[(cj * W + ci) * 2 + k] - q[((cj + 1) * W + ci) * 2 + k]; else if (j > ny) v += q[(cj * W + ci) * 2 + k] - q[((cj - 1) * W + ci) * 2 + k];
     return v;
   };
+  // จุดทั้งตาราง + ขอบนอกหนึ่งช่อง คิดครั้งเดียว (เรียกต่อจุดถี่มากตอนเดินตาข่าย)
+  const GW = nx + 3, Q = new Float64Array(GW * (ny + 3) * 2);
+  for (let j = -1; j <= ny + 1; j++) for (let i = -1; i <= nx + 1; i++) for (let k = 0; k < 2; k++) Q[((j + 1) * GW + i + 1) * 2 + k] = P(i, j, k);
   return (u, v) => {
     const fx = Math.max(0, Math.min(1, u)) * nx, fy = Math.max(0, Math.min(1, v)) * ny;
     const i = Math.min(nx - 1, Math.floor(fx)), j = Math.min(ny - 1, Math.floor(fy)), tx = fx - i, ty = fy - j;
     const out = [0, 0];
     for (let k = 0; k < 2; k++) {
-      const lin = (P(i, j, k) * (1 - tx) + P(i + 1, j, k) * tx) * (1 - ty) + (P(i, j + 1, k) * (1 - tx) + P(i + 1, j + 1, k) * tx) * ty;
+      const o = (j * GW + i) * 2 + k, r = GW * 2;   // มุมบนซ้ายของก้อน 4×4 จุดรอบช่องนี้
+      const lin = (Q[o + r + 2] * (1 - tx) + Q[o + r + 4] * tx) * (1 - ty) + (Q[o + r * 2 + 2] * (1 - tx) + Q[o + r * 2 + 4] * tx) * ty;
       let cub = lin;
       if (s > 0) {
-        const row = (jj) => cr(P(i - 1, jj, k), P(i, jj, k), P(i + 1, jj, k), P(i + 2, jj, k), tx);
-        cub = cr(row(j - 1), row(j), row(j + 1), row(j + 2), ty);
+        const row = (p) => cr(Q[p], Q[p + 2], Q[p + 4], Q[p + 6], tx);
+        cub = cr(row(o), row(o + r), row(o + r * 2), row(o + r * 3), ty);
       }
       out[k] = lin + (cub - lin) * s;
     }
     return out;
   };
 }
+const MESH_H = { pad, fresh, warpFn };
+/** เตรียมหลายชั้นที่แก้แล้วในรอบเดียว → [ตัวแปะของแต่ละชั้น | null = ใช้ drawEditedLayer ตามเดิม] (ดู layer-mesh.js meshLayers) */
+export const prepEditedLayers = (ctx, items) => (LAYER_EDIT.mesh && items.length ? meshLayers(ctx, items, LAYER_EDIT, MESH_H) : []);
 /** จุดตามกรอบต้นทาง (พิกัดแก้) → จุดปลายทาง */
 export function warpPoint(op, F, x, y) {
   const [x0, y0, x1, y1] = op.r;
@@ -317,6 +327,7 @@ function applyOp(A, op, E, w, h) {
 export function drawEditedLayer(ctx, ed, draw, win) {
   const cv = ctx.canvas, cw = cv?.width | 0, ch = cv?.height | 0;
   if (!ed?.ops?.length || !cw || !ch) { draw(ctx); return; }
+  if (LAYER_EDIT.mesh) { const [put] = meshLayers(ctx, [{ ed, T: ctx.getTransform(), draw }], LAYER_EDIT, MESH_H); if (put) { put(); return; } }
   const T0 = ctx.getTransform(), E0 = ed.M ? T0.multiply(new DOMMatrix(ed.M)) : T0;
   // กรอบทำงาน (พิกเซลผ้าใบ) = win ∪ ทุกส่วนที่แก้ (ต้นทาง + ปลายทาง) ∩ ผ้าใบ
   let r = [0, 0, cw, ch];
