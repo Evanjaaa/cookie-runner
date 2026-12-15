@@ -11,7 +11,7 @@
 //
 // ใช้: const A = createRunAnim();  ทุกเฟรม: const r = stepRunAnim(A, player, info)  แล้ว drawCat2Run(ctx, x, feetY, scale, skin, t, r)
 
-import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump, mojiRunOutfitOn } from './cat2.js';
+import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump } from './cat2.js';
 import { gfxLevel } from '../graphics.js';
 import { GROUND_Y } from '../config.js';
 
@@ -466,17 +466,10 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
       ctx.translate(x, py2); ctx.rotate(DJ_LEAN * e); ctx.scale(1 + 0.08 * e, 1 - 0.16 * e); ctx.translate(-x, -py2);
       drawMojiJump(ctx, x, feetY, ms, r.j2from, { t: t / 60, vy: r.vy, k: 0.5, ...of });
       ctx.restore();
-    } else if (of.of && mojiRunOutfitOn(of.of)) {
-      // ใส่ชุด (ชุดขนมหวานใหม่ · ผู้ใช้ 10 ธ.ค.): ภาพม้วนตัวยังไม่มีชุด → ภาพกระโดดย่อตัว (1) + ชุด หมุนตีลังกาทั้งตัวต่อจากท่าก้มหัว
-      //   ตัวหดนิดตอนหมุนแรงสุด · ชายกระโปรง/ริบบิ้นสะบัดตามการหมุนเอง (ฟิสิกส์อ่านการหมุนของผ้าใบ) — ชั่วคราว จนกว่าจะทำชุดบนภาพม้วนตัว
-      const py2 = feetY - SPIN_Y * scale, sq = 0.06 * r.j2k, p = Math.min(1, (jt - DJ_TUCK) / DJ_POP);   // มุมเริ่ม = ท่าก้มหัว แล้วจบตั้งตรงพอดี (แบบภาพม้วนตัว)
-      ctx.save();
-      ctx.translate(x, py2); ctx.rotate(r.spin + DJ_LEAN * (1 - p)); ctx.scale(1 - sq, 1 - sq); ctx.translate(-x, -py2);
-      drawMojiJump(ctx, x, feetY, ms, 1, { t: t / 60, vy: 0, k: 0.5, ...of });
-      ctx.restore();
     } else {
+      // ใส่ชุด (of · ผู้ใช้ 15 ธ.ค. "ใช้แบบหันหลัง"): ภาพม้วนตัวหันหลัง + ชุดด้านหลัง (d1) หมุนทั้งรอบ → คลายตัว (d2) · ดู drawMojiDJump
       const p = Math.min(1, (jt - DJ_TUCK) / DJ_POP), back = 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2;   // เลยเป้านิดแล้วเด้งกลับ
-      drawMojiDJump(ctx, x, feetY, ms, r.spin + DJ_LEAN * (1 - p), { k: r.j2k, t: t / 60, grow: 0.84 + 0.16 * back });
+      drawMojiDJump(ctx, x, feetY, ms, r.spin + DJ_LEAN * (1 - p), { k: r.j2k, t: t / 60, grow: 0.84 + 0.16 * back, ...of });
     }
   }
   else if (mf && MOJI_JUMP.on && r.jump) drawMojiJump(ctx, x, feetY, ms, r.jump, { t: t / 60, vy: r.vy, k: r.jumpK, land: r.jump === 1 && (r.land || 0) > 0, ...of });   // กระโดดครั้งเดียว: ท่ากระโดดของโมจิ (เกมจริง 30 พ.ย.)

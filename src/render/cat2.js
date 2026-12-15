@@ -18010,13 +18010,15 @@ function jgSpellOrb(c, k) {
 const S2_IMG = {};
 /** หน้าแล็บ: ภาพชิ้นชุดโหลดเสร็จแล้วกี่ภาพ (ภาพที่แคชไว้ต้องวาดใหม่เมื่อมีภาพเพิ่ม) */
 export const s2ImgCount = () => Object.keys(S2_IMG).length;
-let s2Loading = false;
+let s2Loading = 0;   // จำนวนภาพที่สั่งโหลด (0 = ยังไม่สั่ง)
+/** หน้าแล็บ: สั่งโหลดภาพชุดตั้งแต่เปิดหน้า (ไม่รอวาดครั้งแรก) · คืนจำนวนภาพทั้งหมด */
+export const s2Preload = () => { s2Load(); return s2Loading; };
 function s2Load() {
   if (s2Loading || typeof Image === 'undefined') return;
-  s2Loading = true;
   const base = import.meta.env?.BASE_URL || './';
   for (const key of [...Object.keys(S2_PARTS), 'wand', 'wandTop', 'wandTailL', 'wandTailR']) {
     if (!S2_TULLE_SATIN && key.endsWith('kirtSatin')) continue;   // ฐานซาตินทึบ: ปิดอยู่ ไม่ต้องโหลด
+    s2Loading++;
     const im = new Image();
     im.decoding = 'async';
     im.onload = () => { S2_IMG[key] = im; };
@@ -28759,20 +28761,28 @@ const MR_BOXES = {
   bow: mrBox('chestBow', 'pendant'),
   collar: mrBox('collar'),
 };
+// ภาพหันหลัง (ตีลังกา d1): ชิ้นด้านหลังของชุด (โบว์ = โบว์หลังเอว)
+const MR_BOXES_BK = {
+  body: mrBox('bkBodice'), skirt: mrBox('bkLining', 'bkSkirtPink', 'bkSkirtWhite', 'bkSkirtBody', 'bkSkirtWaist'), bow: mrBox('bkBowKnot'), collar: mrBox('bkCollar'),
+};
 // กรอบที่เนื้อของชั้นอยู่ได้ (พิกัดของชิ้น) = กรอบภาพ + ระยะผ้าพลิ้ว/แกว่ง/ประกาย — ตัวดัดครั้งเดียว (layer-mesh.js) วาดเฉพาะในกรอบนี้
 const mrGrow = ([x0, y0, x1, y1], l, t = l, r = l, b = t) => [x0 - l, y0 - t, x1 + r, y1 + b];
 const MR_EDIT_BOX = (() => {
   const skirt = mrGrow(mrBox('lining', 'skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'), 70, 26, 70, 22);
+  const bkSkirt = mrGrow(MR_BOXES_BK.skirt, 70, 26, 70, 22);
   return {
     hat: mrGrow(mrBox('hat'), 12), earBow: mrGrow(mrBox('earBow'), 12), bodice: mrGrow(mrBox('bodice'), 10), bodiceFront: mrGrow(mrBox('bodiceFront', 'bodice'), 10),
     sleeveF: mrGrow(mrBox('sleeveL'), 12), sleeveB: mrGrow(mrBox('sleeveL'), 12), cuffN: mrGrow(mrBox('shoeL'), 12), cuffF: mrGrow(mrBox('shoeR'), 12), tailBow: mrGrow(mrBox('tailBow'), 12),
     neck: mrGrow(mrBox('collar'), 10), bow: mrGrow(mrBox('chestBow', 'pendant', 'chestTailL', 'chestTailR'), 44), skirt, skirtLining: skirt,
     earTail: mrGrow(mrBox('earTailL'), 170, 130), earTailS: mrGrow(mrBox('earTailS'), 170, 130),
     wand: mrGrow([-S2_WAND.grip[0] * S2_WAND_U, -S2_WAND.grip[1] * S2_WAND_U, (S2_WAND.w - S2_WAND.grip[0]) * S2_WAND_U, (S2_WAND.h - S2_WAND.grip[1]) * S2_WAND_U], 120),
+    bkBodice: mrGrow(mrBox('bkBodice'), 10), bkCollar: mrGrow(mrBox('bkCollar'), 10), bkSkirt, bkLining: bkSkirt,
+    bkBow: mrGrow(mrBox('bkBowKnot', 'bkBowTailL', 'bkBowTailR', 'bkBowStreamL', 'bkBowStreamR'), 130, 60),
   };
 })();
 /** เนื้อภาพตอนผ้านิ่งของชั้น (พิกัดของชิ้น · หยาบ 2 หน่วยต่อช่อง) → (x, y) => มีเนื้อไหม · ภาพยังโหลดไม่ครบ/ชั้นส่วนตัว = null */
-const MR_SOLID_KEYS = { hat: ['hat'], earBow: ['earBow'], bodice: ['bodiceVest'], bodiceFront: ['bodiceFront'], sleeveF: ['sleeveL'], sleeveB: ['sleeveL'], cuffN: ['shoeL'], cuffF: ['shoeR'], tailBow: ['tailBow'], neck: ['collar'], bow: ['chestBow', 'pendant', 'chestTailL', 'chestTailR'], skirt: ['skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'], skirtLining: ['lining'], earTail: ['earTailL'], earTailS: ['earTailS'], wand: ['wand', 'wandTop', 'wandTailL', 'wandTailR'] };
+const MR_SOLID_KEYS = { hat: ['hat'], earBow: ['earBow'], bodice: ['bodiceVest'], bodiceFront: ['bodiceFront'], sleeveF: ['sleeveL'], sleeveB: ['sleeveL'], cuffN: ['shoeL'], cuffF: ['shoeR'], tailBow: ['tailBow'], neck: ['collar'], bow: ['chestBow', 'pendant', 'chestTailL', 'chestTailR'], skirt: ['skirtPink', 'skirtWhite', 'skirtBody', 'skirtWaist'], skirtLining: ['lining'], earTail: ['earTailL'], earTailS: ['earTailS'], wand: ['wand', 'wandTop', 'wandTailL', 'wandTailR'],
+  bkBodice: ['bkBodice'], bkCollar: ['bkCollar'], bkSkirt: ['bkSkirtPink', 'bkSkirtWhite', 'bkSkirtBody', 'bkSkirtWaist'], bkLining: ['bkLining'], bkBow: ['bkBowKnot', 'bkBowTailL', 'bkBowTailR', 'bkBowStreamL', 'bkBowStreamR'] };
 const mrSolidMap = {};
 function mrSolid(id) {
   if (mrSolidMap[id]) return mrSolidMap[id];
@@ -28789,6 +28799,9 @@ function mrSolid(id) {
   return (mrSolidMap[id] = (x, y) => { const i = Math.floor((x - x0) / 2), j = Math.floor((y - y0) / 2); return i >= 0 && j >= 0 && i < W && j < H && A[j * W + i] === 1; });
 }
 const MR_ANCHOR = { hat: MR_HAT_P, ear: S2_PIVOT.earTail, body: [300, 440], skirt: [300, 486], footN: [210, 618], footF: [386, 618], wand: [0, 0], bow: S2_PIVOT.chestBow, collar: [298, 404] };
+const MR_ANCHOR_BK = { bow: S2_PIVOT.backBow, collar: [302, 394] };   // ภาพหันหลัง: ปมโบว์หลังเอว · กลางปกหลัง
+/** เฟรมที่เห็นด้านหลังของน้อง (ใส่ชิ้นด้านหลังของชุด) */
+const MR_BACK = new Set(['d1']);
 /**
  * ชิ้นที่แยกออกจากเสื้อ (ค่าในไฟล์ = ตำแหน่งจริง ไม่ผูกกับเสื้อ):
  *   bow = โบว์อก (ปม + ชายโบว์ + จี้หัวใจ · ผู้ใช้ 10 ธ.ค. "แยกโบว์อกกับเสื้อกั๊ก")
@@ -28796,35 +28809,37 @@ const MR_ANCHOR = { hat: MR_HAT_P, ear: S2_PIVOT.earTail, body: [300, 440], skir
  * ข้อมูลเก่าที่ยังไม่มีชิ้นนั้น = วางตามเสื้อแบบเดิมพอดี (ตัวแปลงเท่ากับของเสื้อทุกอย่าง)
  */
 const MR_FROM_BODY = new Set(['bow', 'collar']);
-function mrFromBody(R, pc) {
-  const B = R.body, [ax, ay] = MR_ANCHOR[pc], [x, y] = mrPt(mrPiece(R, 'body').M)(ax, ay);
+function mrFromBody(R, pc, bk = false) {
+  const B = R.body, [ax, ay] = (bk && MR_ANCHOR_BK[pc]) || MR_ANCHOR[pc], [x, y] = mrPt(mrPiece(R, 'body').M)(ax, ay);
   return { x, y, s: B.s, r: B.r, sx: B.sx ?? 1, k: B.k ?? 0 };
 }
 export const mojiRunFromBody = mrFromBody;
 /**
  * ตัวแปลงของชิ้น pc ในเฟรม R: พิกัดของชิ้น (ไฟล์ท่ายืน / พิกัดคทา) → พิกัดส่วนที่ชิ้นติดอยู่ (หัว แขน หาง ตัว)
  * ตัววาดในเกม + หน้าแล็บ (จัดชุดเอง) ใช้ตัวเดียวกัน · คืน anchor/base/rOff/sMul ไว้ให้หน้าแล็บแปลงตัวแปลงกลับเป็นค่าในไฟล์
- * dr = มุมเพิ่ม (สร้อยหางส่ายเบา ๆ ตอนวาด)
+ * dr = มุมเพิ่ม (สร้อยหางส่ายเบา ๆ ตอนวาด) · bk = เฟรมหันหลัง (MR_BACK): กรอบ/จุดยึดของชิ้นด้านหลัง
  */
-function mrPiece(R, pc, dr = 0) {
+function mrPiece(R, pc, dr = 0, bk = false) {
   if (pc === 'armF' || pc === 'armB') return { M: mrAff(...MR_A_ARM, ...R[pc].p), box: MR_BOXES.arm, aff: MR_A_ARM };
-  const o = MR_FROM_BODY.has(pc) && !R[pc] ? mrFromBody(R, pc) : R[pc];
-  let anchor = MR_ANCHOR[pc], base = [0, 0], rOff = 0, sMul = 1;
+  const o = MR_FROM_BODY.has(pc) && !R[pc] ? mrFromBody(R, pc, bk) : R[pc];
+  let anchor = (bk && MR_ANCHOR_BK[pc]) || MR_ANCHOR[pc], base = [0, 0], rOff = 0, sMul = 1;
   if (pc === 'skirt') { const B = R.body; base = mrPt(mrRigid([300, 440], [B.x, B.y], B.s, B.r, B.sx ?? 1, B.k ?? 0))(300, 486); }   // กลางเอวเสื้อ
   else if (pc === 'wand') sMul = MR_F;
   else if (pc === 'tail') { anchor = [S2_TAILBOW.x, S2_TAILBOW.y]; rOff = Math.PI / 2 - S2_TAILBOW.rot + S2_TAILBOW.fix; }   // เหมือน s2TailBow (off = 0)
   const M = mrRigid(anchor, [base[0] + o.x, base[1] + o.y], o.s * sMul, o.r + rOff + dr, o.sx ?? 1, o.k ?? 0);
-  return { M, box: MR_BOXES[pc], anchor, base, rOff, sMul };
+  return { M, box: (bk && MR_BOXES_BK[pc]) || MR_BOXES[pc], anchor, base, rOff, sMul };
 }
 /** หน้าแล็บ: ตัวแปลงของชิ้นในเฟรมไหนก็ได้ (ค่าปัจจุบัน หรือ data ที่ส่งมา) */
-export const mojiRunPiece = (frameKey, pc, data = MOJI_RUN_FIT.sweet) => mrPiece(data[MR_KEY(frameKey)], pc);
+export const mojiRunPiece = (frameKey, pc, data = MOJI_RUN_FIT.sweet) => mrPiece(data[MR_KEY(frameKey)], pc, 0, MR_BACK.has(frameKey));
 /**
  * จุดยึดต่อจังหวะ = src/render/moji-run-fit.js (ผู้ใช้จัดเองได้ในหน้า run-lab โหมด "👗 จัดชุดเอง" แล้วกดบันทึกลงเกม · รูปแบบอธิบายที่หัวไฟล์นั้น)
  *   r1..r4 = วิ่ง · j1..j3 = กระโดดชั้นแรก (1 ย่อตัว · 2 ถีบพุ่ง · 3 ลอยยืดตัว) · j4 ขาลง = ภาพเดียวกับวิ่งจังหวะ 3 → ใช้ค่า r3
+ *   d1 · d2 = กระโดดชั้นสอง (ตีลังกา · ผู้ใช้ 15 ธ.ค. "ใช้แบบหันหลัง"): d1 ม้วนตัวหันหลัง หมุนทั้งรอบด้วยภาพเดียว · d2 คลายตัวกางแขนท้ายรอบ
+ *     พิกัดของ d1/d2 = จากกลางภาพ (จุดที่หมุน) ไม่ใช่จากพื้น
  * MR_Z = ลำดับชิ้นในไฟล์ภาพของ แขนไกล / ขาไกล / ขาใกล้ (ต้นขากลม) / แขนใกล้ ต่อจังหวะ — ผูกกับภาพ ไม่ใช่ค่าที่จัด
  *   (ชื่อชิ้นในไฟล์ไม่ได้บอกใกล้/ไกลตายตัว และกระโดดจังหวะ 3 มีขาชื่อซ้ำ — จึงใช้ลำดับ)
  */
-const MR_Z = { r1: [0, 1, 4, 5], r2: [1, 2, 6, 4], r3: [1, 0, 5, 4], r4: [1, 2, 6, 4], j1: [0, 1, 4, 5], j2: [0, 1, 4, 5], j3: [0, 1, 4, 5] };
+const MR_Z = { r1: [0, 1, 4, 5], r2: [1, 2, 6, 4], r3: [1, 0, 5, 4], r4: [1, 2, 6, 4], j1: [0, 1, 4, 5], j2: [0, 1, 4, 5], j3: [0, 1, 4, 5], d1: [5, 1, 3, 4], d2: [0, 1, 4, 5] };
 const MR_KEY = (key) => (key === 'j4' ? 'r3' : key);
 export { MOJI_RUN_FIT };   // หน้า run-lab แก้ค่าในก้อนนี้ตรง ๆ (เห็นผลทันที) แล้วค่อยบันทึกลงไฟล์
 // ไฟล์จุดยึดเปลี่ยนตอน dev (กดบันทึกจากแล็บ / แก้ไฟล์เอง): เปลี่ยนค่าในก้อนเดิม ไม่ต้องโหลดหน้าใหม่ · หน้าแล็บรับเองผ่าน MOJI_RUN_OUTFIT.onFile
@@ -28847,7 +28862,8 @@ export { MOJI_RUN_EDIT };   // หน้า run-lab แก้ก้อนนี�
  * ชั้นที่แก้ด้วยแลสโซ่ (moji-run-edit.js) — ชิ้นชุด → ชิ้นที่จัดจุดยึด (พิกัดแก้ = พิกัดในตัวชิ้น · ย้าย/หมุนชิ้นทีหลัง รอยแก้ตามไป)
  * ชั้นที่ไม่อยู่ในตาราง (ส่วนตัวแมว ออร่า ประกาย) = พิกัดของส่วนที่วาด (พิกัดจังหวะ) และแก้ได้ทีละเฟรมเท่านั้น
  */
-const MR_EDIT_PC = { skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
+const MR_EDIT_PC = { skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail',
+  bkLining: 'skirt', bkSkirt: 'skirt', bkBodice: 'body', bkCollar: 'collar', bkBow: 'bow' };   // ชิ้นด้านหลัง (เฟรม d1) = จุดยึดชื่อเดียวกับด้านหน้า แต่เป็นชั้นของตัวเอง (รอยแก้ไม่ปนกัน)
 /**
  * ชั้นที่แยกเอง (ผู้ใช้ 13 ธ.ค. — หน้าแล็บ คลิกขวาส่วนที่เลือก → "แยกเป็นเลเยอร์ใหม่") · id = x1, x2, …
  *   MOJI_RUN_EDIT.sweet.$x = { x1: { src: ชั้นต้นทาง, name: ชื่อที่ผู้ใช้ตั้ง } }
@@ -28865,7 +28881,7 @@ function mrRoot(id) {
 /** หน้าแล็บ: ตัวแปลง พิกัดแก้ → พิกัดที่ชั้นถูกวาด (null = ตัวเดียวกัน) */
 export function mojiRunEditSpace(frameKey, id, data = MOJI_RUN_FIT.sweet) {
   const pc = MR_EDIT_PC[mrRoot(id)], R = data?.[MR_KEY(frameKey)];
-  return pc && R ? mrPiece(R, pc).M : null;
+  return pc && R ? mrPiece(R, pc, 0, MR_BACK.has(frameKey)).M : null;
 }
 export const mojiRunEditShared = (id) => mrRoot(id) in MR_EDIT_PC;   // แก้ "ทุกเฟรม" ได้ไหม
 /** ขั้นการแก้ทั้งหมดของชั้น id ในเฟรม fk (ยังมีป้าย 'tag') — ทุกเฟรม ('*') ก่อน แล้วเฉพาะเฟรม · ชั้นแยกที่ไม่มีในเฟรมนี้ = null */
@@ -28891,7 +28907,7 @@ function mrEditOf(fk, R, id) {
   const raw = mrOpsRaw(fk, id), ops = raw?.some((o) => o.k === 'tag') ? raw.filter((o) => o.k !== 'tag') : raw;
   if (!ops?.length) return null;
   const root = mrRoot(id), pc = MR_EDIT_PC[root];
-  return { M: pc ? mrPiece(R, pc).M : null, ops, box: MR_EDIT_BOX[root] || MR_WIN, solid: mrSolid(root) };
+  return { M: pc ? mrPiece(R, pc, 0, MR_BACK.has(fk)).M : null, ops, box: MR_EDIT_BOX[root] || (fk[0] === 'd' ? MR_WIN_D : MR_WIN), solid: mrSolid(root) };
 }
 /** ใส่ชุดบนท่าวิ่งของโมจิได้ไหม (เปิดสวิตช์ + ชุดที่ทำจุดยึดแล้ว) */
 const mrOutfitOn = (id) => MOJI_RUN_OUTFIT.on && MR_OF.has(id);
@@ -28907,8 +28923,9 @@ export const mojiRunOutfitOn = mrOutfitOn;
  * ชั้นที่แก้ด้วยแลสโซ่วาดแผ่นละเอียดแค่ในกรอบนี้ (drawEditedLayer) ไม่ต้องเท่าทั้งจอ
  */
 const MR_WIN = [-760, -880, 540, 320];
-function mrWin(ctx) {
-  const M = ctx.getTransform(), [a, b, c, d] = MR_WIN, X = [], Y = [];
+const MR_WIN_D = [-680, -680, 680, 680];   // ตีลังกา: พิกัดจากกลางภาพ หมุนได้รอบทิศ
+function mrWin(ctx, W = MR_WIN) {
+  const M = ctx.getTransform(), [a, b, c, d] = W, X = [], Y = [];
   for (const [x, y] of [[a, b], [c, b], [a, d], [c, d]]) { X.push(M.a * x + M.c * y + M.e); Y.push(M.b * x + M.d * y + M.f); }
   return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
 }
@@ -28916,11 +28933,13 @@ function mrOutfit(key, a) {
   const fk = MR_KEY(key), R = MOJI_RUN_FIT.sweet?.[fk], Z = MR_Z[fk];
   if (!R || !Z) return null;
   const t = a.tick ?? (a.t || 0) * 60;
+  const bk = MR_BACK.has(fk), air = fk[0] === 'd';   // bk = เห็นด้านหลัง · air = ตีลังกา (พิกัดจากกลางภาพ · a.rot = มุมที่หมุนอยู่)
   const k = { t, runner: true, mode: 'stand', busy: 0 };
   const dbg = MOJI_RUN_OUTFIT.debug, PR = a.probe;
   let Q = false;   // กำลังวาดชิ้นซ้ำให้ชั้นที่แยกเอง: ไม่จดจุดจับ ไม่ปล่อยหางคทาซ้ำ
   // จดจุดจับ + ตัวแปลงของชิ้น/กรอบภาพ (หน้าแล็บใช้วาดกรอบจับมุม-ขอบ-หมุน)
-  const mark = (c, id, p) => { if (PR && !Q) { const P = mrPiece(R, id); PR[id] = { m: c.getTransform(), p, M: P.M, box: P.box }; } };
+  //   ชั้นที่แก้ด้วยแลสโซ่วาดลงแผ่นพัก → แปลงพิกเซลแผ่นกลับเป็นผ้าใบจริง ($phys) ไม่งั้นกรอบ/จุดสีไปโผล่นอกจอ (15 ธ.ค.)
+  const mark = (c, id, p) => { if (PR && !Q) { const P = mrPiece(R, id, 0, bk), T = c.getTransform(); PR[id] = { m: c.$phys ? c.$phys.multiply(T) : T, p, M: P.M, box: P.box }; } };
   const armMid = (p) => [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];   // จุดจับแขนเสื้อ = กลางท่อนบนแขน
   const dot = (c, p, col) => { if (!dbg) return; c.save(); c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], 3.2, 0, TAU); c.fill(); c.restore(); };
   const sleeve = (c, A) => { s2Sleeve(c, mrPt(mrAff(...MR_A_ARM, ...A.p)), t); A.p.forEach((p, i) => dot(c, p, ['#F0F', '#0AF', '#0C0'][i])); };
@@ -28941,7 +28960,8 @@ function mrOutfit(key, a) {
    * ซับใน (lining = ชั้นม่วงกากเพชร) แยกเป็นเลเยอร์ skirtLining (ผู้ใช้ 14 ธ.ค.) — ฟิสิกส์ก้อนเดียวกัน (ช่อง mr:skirt) · ตั้งต้นวาดใต้กระโปรงพอดี = ภาพเหมือนเดิม
    */
   const SK_L = ['lining', 'skirtPink', 'skirtWhite', 'skirtBody'];
-  const skirtPh = (c) => { const m = skirtM; let ph = {}; c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); s2SlotTag('mr:skirt', () => { ph = s2SkirtPhys(c, t, SK_L, true); }); c.restore(); return ph; };
+  const SK_BK = ['bkLining', 'bkSkirtPink', 'bkSkirtWhite', 'bkSkirtBody'];
+  const skirtPh = (c, keys = SK_L, tag = 'mr:skirt') => { const m = skirtM; let ph = {}; c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); s2SlotTag(tag, () => { ph = s2SkirtPhys(c, t, keys, true); }); c.restore(); return ph; };
   const skirtLining = (c) => {
     const prev = S2_SLOT_SHARE;
     S2_SLOT_SHARE = (prev || '') + '|lining';
@@ -28966,7 +28986,8 @@ function mrOutfit(key, a) {
     s2Part(c, 'pendant', s2Mul(m, [cs, sn, -sn, cs, px - px * cs + py * sn, py - px * sn - py * cs]), t);
   };
   /** ตัวแปลงไฟล์ท่ายืน (ขนาดจริง) รอบตัว — ออร่า/ประกายเท้า */
-  const fileXf = (c) => { c.translate(-70, 0); c.scale(MR_F, MR_F); c.translate(-300, -FEET_Y); };
+  //   ตีลังกา: ตัวหมุนแต่ออร่า/ประกายตั้งตรงเหมือนเดิม (หมุนกลับ) อยู่ใต้ตัวที่ระดับเท้า
+  const fileXf = (c) => { if (air) { c.rotate(-(a.rot || 0)); c.translate(0, MOJI_DJ_MID); } else c.translate(-70, 0); c.scale(MR_F, MR_F); c.translate(-300, -FEET_Y); };
   /** ริบบิ้นโบว์หูหนึ่งเส้น (ผ้า) */
   const earRib = (c, key) => { c.save(); earT(c); s2SlotTag('mr:ear', () => s2Cloth(c, key, s2ClothSlot(c, t), t, 0, true)); c.restore(); };
   /** วาดชิ้นชุดหนึ่งชั้น (ctx = ตัวแปลงของส่วนตัวที่ชิ้นนี้ติดอยู่แล้ว — ดู MR_AT) */
@@ -29010,6 +29031,22 @@ function mrOutfit(key, a) {
     hat(c) { const H = R.hat; s2Part(c, 'hat', mrPiece(R, 'hat').M, t); dot(c, [H.x, H.y], '#F00'); mark(c, 'hat', [H.x, H.y]); },
     earBow(c) { c.save(); earT(c); s2Part(c, 'earBow', S2_ID, t); c.restore(); dot(c, [R.ear.x, R.ear.y], '#00F'); mark(c, 'ear', [R.ear.x, R.ear.y]); },
     // ปก/โบว์อก/จี้ (ตั้งต้นทับคางตามไฟล์ชุด)
+    // ชิ้นด้านหลัง (d1): ชุดเดียวกับท่ายืนหันหลัง — ฟิสิกส์กระโปรง/ชายโบว์คนละช่องกับด้านหน้า
+    bkBodice(c) { s2Part(c, 'bkBodice', bodyM, t); mark(c, 'body', [B.x, B.y]); },
+    bkLining(c) {
+      const prev = S2_SLOT_SHARE;
+      S2_SLOT_SHARE = (prev || '') + '|lining';
+      let ph;
+      try { ph = skirtPh(c, SK_BK, 'mr:bkskirt'); } finally { S2_SLOT_SHARE = prev; }
+      s2SkirtDraw(c, 'bkLining', skirtM, ph.bkLining || null, t, true);
+    },
+    bkSkirt(c) {
+      const ph = skirtPh(c, SK_BK, 'mr:bkskirt');
+      for (const key of ['bkSkirtPink', 'bkSkirtWhite', 'bkSkirtBody', 'bkSkirtWaist']) s2SkirtDraw(c, key, skirtM, ph[key] || null, t, true);
+      mark(c, 'skirt', [wx + S.x, wy + S.y]);
+    },
+    bkCollar(c) { s2Part(c, 'bkCollar', mrPiece(R, 'collar', 0, true).M, t); const C = R.collar || mrFromBody(R, 'collar', true); mark(c, 'collar', [C.x, C.y]); },
+    bkBow(c) { s2SlotTag('mr:bkbow', () => s2BackBow(c, mrPiece(R, 'bow', 0, true).M, t, k)); const B = R.bow || mrFromBody(R, 'bow', true); mark(c, 'bow', [B.x, B.y]); },
     neck(c) { neck(c); const C = R.collar || mrFromBody(R, 'collar'); mark(c, 'collar', [C.x, C.y]); },
     bow(c) { chestBow(c); const B = R.bow || mrFromBody(R, 'bow'); mark(c, 'bow', [B.x, B.y]); },
     // ประกายระดับเท้า (หน้าสุด)
@@ -29025,7 +29062,7 @@ function mrOutfit(key, a) {
       ids.forEach((id, i) => { idx[id] = i; });
       // ชั้นแยก { id, x = ชั้นจริงข้างใต้ } — ท่าขยับ/ตัววาดเดียวกับชั้นจริง
       const it = (id, x) => (x in idx ? { id, pi: idx[x], at: idx[x] } : { id, at: MR_AT[x] ? idx[MR_AT[x]] : null });
-      return mrLayerOrder(ids, R.layers, mrXList(fk)).map((id) => {
+      return mrLayerOrder(ids, R.layers, mrXList(fk), bk).map((id) => {
         if (!mrIsX(id)) return it(id, id);
         const x = mrRoot(id);
         return x ? { ...it(id, x), x } : null;
@@ -29077,13 +29114,17 @@ const mrPartId = (Z, role, i) => { const n = Z.indexOf(i); return n >= 0 ? MR_PA
 const MR_PRE = { head: ['earTailS', 'earTail'], nearArm: ['wand'] };
 const MR_POST = { farArm: ['sleeveF'], farLeg: ['cuffF'], tail: ['tailBow'], body: ['bodice', 'bodiceFront'], nearArm: ['sleeveB'], nearLeg: ['skirtLining', 'skirt', 'cuffN'], head: ['hat', 'earBow'] };
 /** ชิ้นชุด → ส่วนตัวที่ติดอยู่ (ใช้ท่าขยับของส่วนนั้น เช่น หัวโยก แขนแกว่ง) · null = ทั้งตัว */
-const MR_AT = { aura: null, earTailS: 'head', earTail: 'head', wand: 'nearArm', sleeveF: 'farArm', sleeveB: 'nearArm', cuffF: 'farLeg', cuffN: 'nearLeg', tailBow: 'tail', bodice: 'body', bodiceFront: 'body', skirtLining: 'nearLeg', skirt: 'nearLeg', hat: 'head', earBow: 'head', neck: null, bow: null, sparkle: null };
+const MR_AT = { aura: null, earTailS: 'head', earTail: 'head', wand: 'nearArm', sleeveF: 'farArm', sleeveB: 'nearArm', cuffF: 'farLeg', cuffN: 'nearLeg', tailBow: 'tail', bodice: 'body', bodiceFront: 'body', skirtLining: 'nearLeg', skirt: 'nearLeg', hat: 'head', earBow: 'head', neck: null, bow: null, sparkle: null,
+  bkBodice: 'body', bkLining: 'nearLeg', bkSkirt: 'nearLeg', bkCollar: null, bkBow: null };
+// ภาพหันหลัง (d1): ปก + โบว์หลังเอวอยู่ใต้หัว/แขน · ริบบิ้นโบว์หูห้อยทับหลังหัว (ลำดับชั้นของท่ายืนหันหลัง)
+const MR_PRE_BK = { tail: ['wand'] };   // คทาพาดหลังตัว อุ้งเท้าทับด้าม
+const MR_POST_BK = { farArm: ['sleeveF'], farLeg: ['cuffF'], tail: ['tailBow'], body: ['bkBodice'], nearLeg: ['bkLining', 'bkSkirt', 'cuffN', 'bkBow', 'bkCollar'], nearArm: ['sleeveB'], head: ['hat', 'earTailS', 'earTail', 'earBow'] };
 /** ลำดับวาด (ล่าง → บน) จากส่วนตัวในไฟล์ ids + ลำดับที่ผู้ใช้จัด saved (ชิ้นที่ไม่มีใน saved แทรกตามที่เดิม) · xs = ชั้นแยกในเฟรมนี้ (ตั้งต้น = เหนือต้นทาง) */
-const MR_BELOW = { skirtLining: 'skirt', earTailS: 'earTail' };
-function mrLayerOrder(ids, saved, xs = []) {
-  const def = ['aura'];
-  for (const id of ids) def.push(...(MR_PRE[id] || []), id, ...(MR_POST[id] || []));
-  def.push('neck', 'bow', 'sparkle');   // ปก → โบว์อก (ทับคางตามไฟล์ชุด) → ประกายหน้าสุด
+const MR_BELOW = { skirtLining: 'skirt', earTailS: 'earTail', bkLining: 'bkSkirt' };
+function mrLayerOrder(ids, saved, xs = [], bk = false) {
+  const def = ['aura'], PRE = bk ? MR_PRE_BK : MR_PRE, POST = bk ? MR_POST_BK : MR_POST;
+  for (const id of ids) def.push(...(PRE[id] || []), id, ...(POST[id] || []));
+  def.push(...(bk ? ['sparkle'] : ['neck', 'bow', 'sparkle']));   // ปก → โบว์อก (ทับคางตามไฟล์ชุด) → ประกายหน้าสุด
   for (const { id, src } of xs) { const i = def.indexOf(src); if (i >= 0) def.splice(i + 1, 0, id); }
   if (!Array.isArray(saved) || !saved.length) return def;
   const out = [...new Set(saved.filter((id) => def.includes(id)))];
@@ -29100,9 +29141,9 @@ function mrLayerOrder(ids, saved, xs = []) {
 /** หน้าแล็บ: ลำดับชั้นของเฟรม (order = ที่ใช้อยู่ · def = ตั้งต้น) — ล่าง → บน */
 export function mojiRunLayers(frameKey, data = MOJI_RUN_FIT.sweet) {
   const fk = MR_KEY(frameKey), n = +frameKey[1], Z = MR_Z[fk];
-  const parts = frameKey[0] === 'r' ? mojiRunPartsOf(n) : mojiJumpPartsOf(n);
-  const ids = parts.map((p, i) => mrPartId(Z, p.role, i)), xs = mrXList(fk);
-  return { order: mrLayerOrder(ids, data[fk]?.layers, xs), def: mrLayerOrder(ids, null, xs), xs };
+  const parts = frameKey[0] === 'r' ? mojiRunPartsOf(n) : frameKey[0] === 'd' ? mojiDJumpParts(n + 1) : mojiJumpPartsOf(n);   // d1 = ภาพ 2 · d2 = ภาพ 3 ของไฟล์ตีลังกา
+  const ids = parts.map((p, i) => mrPartId(Z, p.role, i)), xs = mrXList(fk), bk = MR_BACK.has(fk);
+  return { order: mrLayerOrder(ids, data[fk]?.layers, xs, bk), def: mrLayerOrder(ids, null, xs, bk), xs };
 }
 export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
   const parts = mojiRunPartsOf(frame), PV = MOJI_RUN_PIV[frame];
@@ -29313,7 +29354,7 @@ export function drawMojiJump(ctx, x, feetY, scale, frame, a = {}) {
 //   หมุนรอบกลางตัว: ช่วงต้น = ภาพ 2 หมุนตาม → ครึ่งรอบ = ภาพ 1 (กลับหัวในภาพอยู่แล้ว · หมุนแค่ส่วนต่าง) → ภาพ 2 อีกที → ท้ายรอบ = ภาพ 3 คลายตัวตั้งตรง
 //   ม้วนแน่นสุดกลางรอบ (ย่อนิด) · คลายตัวแล้วต่อด้วยท่าลงของกระโดดชั้นแรก (ภาพ 4 ขาลง) · เปิดพร้อม MOJI_JUMP (หน้าแล็บ)
 const mojiDJumpCache = {};
-const mojiDJumpParts = (i) => (mojiDJumpCache[i] ||= Object.values(mojiModel('djump' + i).parts).map((ops) => toCat2Ops(ops, LINE_K)));
+const mojiDJumpParts = (i) => (mojiDJumpCache[i] ||= Object.entries(mojiModel('djump' + i).parts).map(([id, ops]) => ({ role: id.replace(/-\d+$/, ''), ops: toCat2Ops(ops, LINE_K) })));
 /** เลือกภาพ + มุมภาพตามมุมตีลังกา spin (0..2π) */
 export function mojiDJumpFrame(spin) {
   const P = Math.PI;
@@ -29322,9 +29363,16 @@ export function mojiDJumpFrame(spin) {
   if (spin < 1.78 * P) return { frame: 2, rot: spin };
   return { frame: 3, rot: spin - 2 * P };
 }
-/** วาดท่าตีลังกาของโมจิ: x, feetY, scale แบบ drawMojiJump · spin = มุมตีลังกา · k = ความแรงม้วน (0..1) · t วินาที */
+/**
+ * วาดท่าตีลังกาของโมจิ: x, feetY, scale แบบ drawMojiJump · spin = มุมตีลังกา · k = ความแรงม้วน (0..1) · t วินาที
+ * ใส่ชุด (a.of · ผู้ใช้ 15 ธ.ค. "กระโดดหมุนตัวใช้แบบหันหลัง"): จัดชุดไว้ 2 ภาพ d1 = ม้วนหันหลัง (ภาพ 2) · d2 = คลายตัว (ภาพ 3)
+ *   ภาพ 1 ในไฟล์ = ภาพ 2 หมุน 180° พอดีทุกจุด → ใช้ภาพ 2 หมุนตามมุมจริงทั้งรอบ (จัดชุดภาพเดียวพอ)
+ * หน้าแล็บจัดชุด: spin 0 = d1 ตั้งตรง · spin 2π = d2 ตั้งตรง
+ */
 export function drawMojiDJump(ctx, x, feetY, scale, spin, a = {}) {
-  const { frame, rot } = mojiDJumpFrame(spin), k = clamp01(a.k ?? 0);
+  let { frame, rot } = mojiDJumpFrame(spin);
+  const k = clamp01(a.k ?? 0), dress = a.of && mrOutfitOn(a.of);
+  if (dress && frame === 1) { frame = 2; rot = spin; }
   const K = scale * UNIT * MOJI_RUN_K;
   const cy = feetY - MOJI_DJ_MID * K, cx = x;   // จุดหมุนเดียวกับรอยลมตีลังกา (SPIN_Y ใน cat2-run.js)
   const sq = frame === 3 ? 0 : 0.05 * k;   // ม้วนแน่น = ตัวเล็กลงนิด
@@ -29336,7 +29384,9 @@ export function drawMojiDJump(ctx, x, feetY, scale, spin, a = {}) {
   ctx.rotate(rot);
   ctx.scale(K * (1 - sq) * g, K * (1 - sq) * g);
   const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
-  for (const ops of mojiDJumpParts(frame)) drawOps(ctx, ops, MOJI_PAL, {}, opt);
+  const parts = mojiDJumpParts(frame), OF = dress ? mrOutfit('d' + (frame - 1), { ...a, rot }) : null;
+  const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
+  mrDrawLayers(ctx, L, OF, a, () => {}, (pi, c) => drawOps(c, parts[pi].ops, MOJI_PAL, {}, opt), mrWin(ctx, MR_WIN_D));
   ctx.restore();
 }
 /** กลางตัวตอนตีลังกา: สูงจากเท้า (หน่วยไฟล์โมจิ) — ตรงจุดหมุนตีลังกาเดิม 228 หน่วยไฟล์ตัวเดิม ÷ MOJI_RUN_K */

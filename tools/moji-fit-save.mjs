@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const FIT_FILE = resolve(import.meta.dirname, '../src/render/moji-run-fit.js');
-export const FIT_FRAMES = ['r1', 'r2', 'r3', 'r4', 'j1', 'j2', 'j3'];
+export const FIT_FRAMES = ['r1', 'r2', 'r3', 'r4', 'j1', 'j2', 'j3', 'd1', 'd2'];
 // ชิ้น → ช่องตัวเลข (ลำดับนี้ = ลำดับที่เขียนลงไฟล์) · p = จุดยึดแขนเสื้อ 3 จุด
 // sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง (ไม่มี = 0) — เพิ่มทุกชิ้น 10 ธ.ค. (กรอบจับมุม/ขอบในหน้าแล็บ)
 export const FIT_FIELDS = {
@@ -27,7 +27,8 @@ export const FIT_FIELDS = {
 const OUTFITS = ['sweet'];
 // ลำดับชั้นต่อเฟรม (ไม่ใส่ = ลำดับตั้งต้น · cat2.js mrLayerOrder): ส่วนตัวแมว 7 ชิ้น + ชิ้นชุด
 export const FIT_LAYER_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm', 'tail', 'body', 'head',
-  'aura', 'earTailS', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirtLining', 'skirt', 'bodice', 'bodiceFront', 'tailBow', 'neck', 'bow', 'sparkle'];
+  'aura', 'earTailS', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirtLining', 'skirt', 'bodice', 'bodiceFront', 'tailBow', 'neck', 'bow', 'sparkle',
+  'bkLining', 'bkSkirt', 'bkBodice', 'bkCollar', 'bkBow'];   // ชิ้นด้านหลัง (ตีลังกา d1)
 // ชั้นที่แยกเอง (x1, x2, … · moji-edit-save.mjs $x) อยู่ในลำดับชั้นได้ด้วย
 export const XID = /^x\d{1,4}$/;
 const isLayer = (id) => FIT_LAYER_IDS.includes(id) || XID.test(id);
@@ -51,6 +52,8 @@ export function cleanFit(data) {
   for (const of of Object.keys(data)) {
     if (!OUTFITS.includes(of)) throw new Error('ไม่รู้จักชุด ' + of);
     const src = data[of], dst = (out[of] = {});
+    // เฟรมที่ไม่รู้จัก = ปฏิเสธ ห้ามตัดทิ้งเงียบ ๆ (15 ธ.ค.: เซิร์ฟเวอร์ค้างตัวตรวจรุ่นเก่า → เฟรมตีลังกาหายจากไฟล์)
+    for (const f of Object.keys(src || {})) if (!FIT_FRAMES.includes(f)) throw new Error('ไม่รู้จักเฟรม ' + f + ' — ต้องเปิด dev server ใหม่ (งานในหน้านี้ยังอยู่ กด 📋 คัดลอกค่าเก็บไว้ได้)');
     for (const f of FIT_FRAMES) {
       const fr = src?.[f];
       if (!fr || typeof fr !== 'object') throw new Error('ขาดจังหวะ ' + f);
@@ -104,7 +107,8 @@ export function cleanFit(data) {
 const HEAD = `// จุดยึดชุดบนท่าวิ่ง/กระโดดของโมจิ (ผู้ใช้ 10 ธ.ค. 2026) — cat2.js (mrOutfit) อ่านจากไฟล์นี้ ทั้งเกมและหน้าแล็บใช้ค่าชุดเดียวกัน
 // ไฟล์นี้เขียนใหม่ทั้งไฟล์จากหน้า run-lab (โหมด "👗 จัดชุดเอง" → 💾 บันทึกลงเกม · tools/moji-fit-save.mjs) — แก้มือได้ แต่ต้องคงรูปแบบเดิม
 // พิกัดจังหวะ: x จากกลางหัว (บวก = ไปทางหน้า/ขวาจอ) · y จากพื้น (ลบ = สูงขึ้น) · หน่วยภาพวิ่งของโมจิ · r = หมุน (เรเดียน ตามเข็มนาฬิกา)
-//   r1–r4 = วิ่ง 4 จังหวะ · j1–j3 = กระโดดชั้นแรก (j4 ขาลง = ภาพเดียวกับ r3 จึงใช้ค่า r3 · ตีลังกาชั่วคราวใช้ j1)
+//   r1–r4 = วิ่ง 4 จังหวะ · j1–j3 = กระโดดชั้นแรก (j4 ขาลง = ภาพเดียวกับ r3 จึงใช้ค่า r3)
+//   d1 = ตีลังกา ม้วนตัวหันหลัง (ชิ้นด้านหลัง: bow = โบว์หลังเอว · collar = ปกหลัง) · d2 = ตีลังกา คลายตัว — x y ของ d1/d2 นับจากกลางภาพ (จุดที่หมุน)
 //   hat = กลางก้นถ้วยหมวก · ear = ปมโบว์หู (s ย่อ · sx บีบแนวนอน)
 //   body = กลางอกเสื้อ (r เอียง) · bow = ปมโบว์อก (+ ชายโบว์ + จี้ · แยกจากเสื้อ) · collar = ขนปุยคอเสื้อ (แยกจากเสื้อ) · skirt = กระโปรง: x y เลื่อนจากกลางเอวเสื้อ (r เอียง · s ย่อ · sx บีบแนวนอน)
 //   armF = แขนเสื้อแขนที่ยื่นไปหน้า · armB = แขนเสื้อแขนถือคทา — p = จุดยึด 3 จุด [ไหล่, ตามแขน, ขวางแขนฝั่งบน]
