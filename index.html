@@ -3175,43 +3175,19 @@
       </div>
 
       <!-- ── รางวัลเลเวล ────────────────────────────────────
-           หนึ่งแถวต่อหนึ่งเลเวล ตั้งแต่เลเวล 2 ถึงเลเวลสูงสุด
-           แถวที่ยังไปไม่ถึงก็ยังเห็น เพราะครึ่งหนึ่งของคุณค่าหน้านี้คือ "รู้ว่ารออะไรอยู่"
-           ของรางวัลที่ยังไม่ได้กำหนดขึ้นเป็นกล่องปริศนา (ดูตาราง REWARDS ใน level-rewards.js) -->
+           เส้นทางที่นอนแมวไต่ขึ้นเรื่อย ๆ (ผู้ใช้ 16 ธ.ค. 2026) — ตัวหน้าอยู่ที่ src/level-road/ (road.js สร้างทุกอย่างใน #lvRoad เอง)
+           ที่นี่มีแค่หัวหน้า: ปุ่มกลับ ชื่อหน้า ป้ายจำนวน และ "รับทั้งหมด" (โผล่เมื่อมีค้างตั้งแต่ 2 กล่อง) -->
       <div class="panel hidden" id="lvPanel">
         <div class="pop">
-          <!-- พื้นหลังเส้นทางเติบโต (src/render/softbg.js) — ชั้นล่างสุดของการ์ด ไม่รับนิ้ว -->
-          <canvas class="level-bg" id="levelBg" aria-hidden="true"></canvas>
+          <div id="lvRoad"></div>
           <div class="panel-head lv-head">
             <h2 class="skin-title">รางวัลเลเวล</h2>
             <span class="count-pill" aria-label="รับได้ตอนนี้">
               <b id="lvReady">0</b><span class="count-sep">/</span><span id="lvTotal">0</span>
             </span>
-            <button type="button" class="btn ghost tiny" id="lvClaimAll">รับทั้งหมด</button>
+            <button type="button" class="btn buy tiny hidden" id="lvClaimAll">รับทั้งหมด</button>
           </div>
-
-          <!-- แถบสรุปเลเวลปัจจุบัน — ตอบคำถามแรกของคนเปิดหน้านี้ว่า
-               "ตอนนี้ถึงไหนแล้ว และอีกเท่าไหร่ถึงกล่องถัดไป" โดยไม่ต้องกลับไปดูการ์ดบัญชี -->
-          <div class="lv-now">
-            <b class="lv-now-badge" id="lvNowBadge">1</b>
-            <div class="lv-now-info">
-              <b class="lv-now-text" id="lvNowText">เลเวล 1</b>
-              <div class="lv-now-xp">
-                <b id="lvNowInto">0</b>
-                <i class="lv-arrow" aria-hidden="true"></i>
-                <b id="lvNowNeed">270</b>
-              </div>
-              <span class="lv-now-bar" aria-hidden="true"><i id="lvNowFill"></i></span>
-            </div>
-            <!-- รางวัลใหญ่ถัดไป (การ์ดพรสวรรค์ใบต่อไป) — เป้าหมายที่ทำให้อยากเล่นต่อ -->
-            <div class="lv-next hidden" id="lvNext"></div>
-          </div>
-
-          <!-- เส้นทางรางวัล: รางรวมอยู่ซ้าย หมุดของรางวัลเกาะอยู่บนราง
-               แถวที่ถึงแล้วแตะที่การ์ดเพื่อรับได้เลย (เหมือนหน้าเช็คอินรายวัน)
-               ข้างในสร้างจาก JS ทั้งหมด (buildLvList ใน main.js) -->
-          <div class="lv-rail" id="lvList"></div>
-          <small class="form-msg" id="lvMsg"></small>
+          <small class="form-msg" id="lvMsg" role="status"></small>
           <button class="backbtn" id="lvBack" aria-label="กลับ">
             <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true">
               <path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor"

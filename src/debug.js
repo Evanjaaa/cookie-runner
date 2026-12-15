@@ -22,7 +22,8 @@ import { addGems, getGems } from './vault.js';
 import { addGold, getGold, addTickets, addTokens, MACHINES, grantReward } from './gacha.js';
 import { resetOwnedOutfits, grantOutfit, OUTFITS } from './outfits.js';
 import { unlockAllSkills } from './skills.js';
-import { xpAtLevel, levelFromXp } from './progress.js';
+import { xpAtLevel, xpToNext, levelFromXp, LEVEL_CAP } from './progress.js';
+import { resetClaims } from './level-rewards.js';
 import { loadXp, saveXp } from './storage.js';
 import {
   debugAge, debugExp, debugAdopt, debugClearCats, roomCats, debugGrantGrown,
@@ -121,6 +122,15 @@ const CSS = `
   transition: background .1s ease, border-color .1s ease;
 }
 .dbg-body button:active { background: rgba(78,205,196,.3); }
+
+/* ปุ่มทดสอบเลเวลบนหน้ารางวัลเลเวล (มุมขวาล่าง ไม่ทับปุ่มกลับไปหาน้องตรงกลาง) */
+.dbg-lv { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; gap: 6px; }
+#stage .panel .dbg-lv button {
+  all: unset; box-sizing: border-box; padding: 3px 12px; border-radius: 99px; border: 1px dashed rgba(255,240,252,.75); cursor: pointer; white-space: nowrap;
+  background: rgba(74,36,104,.72); color: #FFF3FB; font: 600 12px/1.7 "Mali", "IBM Plex Sans Thai", sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+#stage .panel .dbg-lv button:active { filter: brightness(.93); }
+#stage .panel .dbg-lv button.no { border-color: #FF5C6E; color: #FF9BA6; }
 .dbg-body button.no { border-color: #FF5C6E; color: #FF9BA6; }
 
 /* ป้ายบอกผล — z-index สูงกว่าทุกอย่างในเกม เพราะจุดประสงค์เดียวคือ
@@ -289,14 +299,14 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
   tag.textContent = 'TEST';
   body.appendChild(tag);
 
-  const add = (label, run) => {
+  const add = (label, run, into = body) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
     b.addEventListener('click', () => {
       if (!run()) reject(b);
     });
-    body.appendChild(b);
+    into.appendChild(b);
   };
 
   // ── ความสามารถประจำตัว ──
@@ -514,9 +524,35 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
     return true;
   });
 
-  // ── ดันเลเวลไป 50 ──
-  // การ์ดพรสวรรค์แจกที่เลเวล 5-50 ปุ่มนี้ให้ XP พอถึงเลเวล 50 พอดี แล้วไปกดรับที่หน้ารางวัลเลเวลเอง
-  // (ไม่ได้ปลดการ์ดให้ตรง ๆ — จะได้เทสทางรับรางวัลจริงทั้งเส้น: ป้ายแดง แถวรางวัล กล่องฉลอง)
+  // ── เลเวล: ขึ้นทีละ 1 / ล้างทั้งหมด / ดันไป 50 ── (ผู้ใช้ 16 ธ.ค. 2026 — ไว้ดูหน้ารางวัลเลเวล กดตอนเปิดหน้านั้นค้างไว้ได้ น้องกระโดดให้ดูทันที)
+  // ขึ้นทีละ 1: หลอด XP ค้างสัดส่วนเดิมไว้ (ไม่ใช่เริ่มจากศูนย์) จะได้เห็นน้ำในหลอดทุกเลเวล
+  const lvUp = () => {
+    const s = levelFromXp(loadXp());
+    if (s.level >= LEVEL_CAP) { toast('⬆️ เลเวลตันแล้ว (' + LEVEL_CAP + ')'); return false; }
+    const n = s.level + 1;
+    saveXp(xpAtLevel(n) + (n < LEVEL_CAP ? Math.floor(xpToNext(n) * Math.min(0.95, s.ratio || 0)) : 0));
+    hooks.refreshLevel?.();
+    toast('⬆️ เลเวล ' + n + ' แล้ว');
+    return true;
+  };
+  // กลับไปเลเวล 1 และคืนกล่องรางวัลทุกเลเวลให้กดรับใหม่ได้ (ทอง/เพชรที่รับไปแล้วไม่ถูกหัก)
+  const lvZero = () => {
+    saveXp(0);
+    resetClaims();
+    hooks.resetLevelSeen?.();
+    hooks.refreshLevel?.();
+    toast('🗑 กลับไปเลเวล 1 แล้ว — กล่องรางวัลทุกเลเวลรับใหม่ได้');
+    return true;
+  };
+  add('⬆️ เลเวล +1', lvUp);
+  add('🗑 ล้างเลเวลทั้งหมด', lvZero);
+  // สองปุ่มเดียวกันวางมุมขวาล่างของหน้ารางวัลเลเวลด้วย — แผงหลักกางแล้วบังน้องพอดี กดแล้วไม่เห็นตอนกระโดด
+  const lvBar = document.createElement('div');
+  lvBar.className = 'dbg-lv';
+  add('🗑 ล้างเลเวลทั้งหมด', lvZero, lvBar);
+  add('⬆️ เลเวล +1', lvUp, lvBar);
+  document.getElementById('lvPanel')?.appendChild(lvBar);
+  // ดันไป 50: ให้ XP พอถึงเลเวล 50 พอดี แล้วไปกดรับที่หน้ารางวัลเลเวลเอง (จะได้เทสทางรับรางวัลจริงทั้งเส้น: ป้ายแดง กล่อง กล่องฉลอง)
   add('⬆️ เลเวล 50', () => {
     const goal = xpAtLevel(50);
     if (loadXp() >= goal) {

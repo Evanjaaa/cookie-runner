@@ -251,7 +251,7 @@ canvas[hidden] { display: none; }
 .panel:not(.home):not(.hidden) > .pop > *:nth-child(4) { animation-delay: .15s; }
 /* ผ้าใบพื้นหลังของการ์ด (คลังน้อง สกิล กาช่า กิจกรรม) เป็นลูกคนแรกของ .pop จึงโดนแอนิเมชันไล่ขึ้นไปด้วย
    พื้นหลังทั้งผืนเลยลอยขึ้น 14px ตอนเปิดหน้า (เห็นชัดที่หน้ากิจกรรม) — พื้นหลังต้องนิ่งอยู่กับการ์ด มีแค่เนื้อหาที่ไล่ขึ้น */
-.panel:not(.home):not(.hidden) > .pop > :is(.quest-bg, .dream-bg, .magic-bg, .gacha-bg, .create-bg, .stage-bg, .rank-bg, .friends-bg, .news-bg, .mail-bg, .settings-bg, .profile-bg, .level-bg, .daily-bg) { animation: none; }
+.panel:not(.home):not(.hidden) > .pop > :is(.quest-bg, .dream-bg, .magic-bg, .gacha-bg, .create-bg, .stage-bg, .rank-bg, .friends-bg, .news-bg, .mail-bg, .settings-bg, .profile-bg, .lvr, .daily-bg) { animation: none; }
 
 .panel h2 {
   font-family: "Mali", sans-serif;
@@ -2267,248 +2267,6 @@ canvas[hidden] { display: none; }
   .dl-grid { gap: 8px; }
   .dl-board { padding: 10px; gap: 12px; }
   .dl-cat { width: clamp(92px, 16vw, 142px); }
-}
-
-/* ══ หน้ารางวัลเลเวล ══════════════════════════════════════
-   โครงเดียวกับหน้ากิจกรรม (หัวเรื่อง + รายการที่เลื่อนได้ + หนึ่งแถวต่อหนึ่งรายการ)
-   ตั้งใจใช้ซ้ำ ไม่ได้ทำชุดใหม่ — สองหน้านี้คือ "ของที่รอให้กดรับ" เหมือนกัน
-   คนที่เคยใช้หน้ากิจกรรมจึงใช้หน้านี้เป็นทันทีโดยไม่ต้องเรียนรู้อะไรใหม่ */
-.lv-head { grid-template-columns: auto auto 1fr; align-items: center; }
-.lv-head > h2 { grid-column: 1; justify-self: start; }
-.lv-head > .count-pill { grid-column: 2; justify-self: start; }
-.lv-head > .btn { grid-column: 3; justify-self: end; margin-top: 0; }
-
-/* ── แถบสรุปเลเวลปัจจุบัน ──
-   ตราเลเวลกลม + ชื่อเลเวล + XP ตอนนี้ ▶ XP ที่ต้องใช้ (ตามแบบที่วางไว้) */
-.lv-now {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: clamp(8px, 1.8vw, 16px);
-  margin-bottom: clamp(6px, 1.4dvh, 12px);
-  padding: clamp(6px, 1.3dvh, 12px) clamp(12px, 2.2vw, 22px);
-  border-radius: clamp(14px, 2.2vw, 22px);
-}
-.lv-now-badge {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: clamp(30px, 5.6dvh, 46px);
-  height: clamp(30px, 5.6dvh, 46px);
-  border-radius: 50%;
-  border: 2px solid rgba(255,201,60,.6);
-  background: linear-gradient(180deg, #FFD25A, #E7A51F);
-  color: #3A2500;
-  font-family: "Mali", sans-serif;
-  font-weight: 700;
-  font-size: clamp(13px, 2.4dvh, 20px);
-  line-height: 1;
-}
-.lv-now-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.lv-now-text { font-family: "Mali", sans-serif; font-weight: 600; font-size: clamp(12px, 2dvh, 17px); color: var(--cream); }
-.lv-now-xp {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 1.4vw, 14px);
-  font-family: "Mali", sans-serif;
-  font-weight: 700;
-  font-size: clamp(12px, 2.1dvh, 18px);
-  color: var(--cream);
-  font-variant-numeric: tabular-nums;
-}
-/* ลูกศรสามเหลี่ยมแดงระหว่างสองตัวเลข — อ่านว่า "จากเท่านี้ ไปเท่านี้" */
-.lv-arrow {
-  width: clamp(11px, 1.9dvh, 17px);
-  height: clamp(12px, 2.1dvh, 19px);
-  clip-path: polygon(0 0, 100% 50%, 0 100%, 24% 50%);
-  background: linear-gradient(180deg, #FF5A5A, #C4162A);
-}
-
-/* ── เส้นทางรางวัล ──
-   ทั้งหน้าเป็นรางแนวตั้งเส้นเดียว หมุดของรางวัลเรียงอยู่บนราง
-   อ่านเป็น "ทางที่กำลังเดินอยู่" ไม่ใช่รายการที่ไล่ดูทีละใบ
-
-   ความกว้างเป็นค่าจริง (vw) ไม่ใช่ % ของการ์ด — % ไม่นับเป็น "ความกว้างที่ขอมา"
-   การ์ดจะหดตามหัวเรื่องแทน แล้วกรอบรางวัลก็แคบจนคำตกสองบรรทัด
-   (กับดักเดียวกับ .mail-list ที่เคยเจอมาแล้ว) */
-.lv-rail {
-  width: min(88vw, 500px);
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.lv-rail::-webkit-scrollbar { display: none; }
-/* กล่องในสุดสูงเท่าเนื้อหาจริง รางจึงยาวตลอดทั้งรายการ ไม่ใช่แค่ช่วงที่มองเห็น */
-/* ระยะห่างระหว่างขั้นต้องเห็นรางคั่นชัด ๆ ไม่ใช่หมุดเรียงติดกันเป็นแถว
-   (ของเดิม 11px หมุดเกือบแตะกัน อ่านเป็นรายการ ไม่ใช่เส้นทาง) */
-.lv-inner { position: relative; display: flex; flex-direction: column; gap: clamp(38px, 8dvh, 84px); }
-
-.lv-track {
-  position: absolute;
-  left: calc(var(--rail-x) - var(--rail-w) / 2);
-  top: 0;
-  bottom: 0;
-  width: var(--rail-w);
-  border-radius: 999px;
-  background: #E6C8FA;
-  overflow: hidden;
-}
-/* ส่วนที่เดินมาแล้ว — ไล่สีชมพูลงเหลืองแบบเดียวกับหลอดพลัง
-   ความสูงมาจาก JS (--fill) แล้วไหลขึ้นมาเองด้วย transition ตอนเปิดหน้า */
-/* ── ทำไมไล่สีแค่ช่วงท้าย ──
-   หลอดยาวเป็นพันพิกเซล (98 เลเวล) ถ้าไล่สีจากหัวถึงท้าย หน้าจอหนึ่งจะเห็นสีเดียว
-   ตลอด อ่านไม่ออกว่าเป็นหลอดไล่สี ล็อกช่วงไล่สีไว้ 420px สุดท้ายแทน
-   ข้างบนเป็นชมพูล้วน ปลายหลอดตรงจุดที่ยืนอยู่จึงเปลี่ยนเป็นเหลืองพอดีเสมอ */
-.lv-track b {
-  display: block;
-  width: 100%;
-  height: var(--fill, 0);
-  border-radius: 999px;
-  background-color: #FF4FD8;
-  background-image: linear-gradient(180deg, #FF4FD8, #FFD54A);
-  background-size: 100% 420px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: height .9s cubic-bezier(.2, .85, .3, 1);
-}
-/* หัวหลอดเรืองแสงเต้นเบา ๆ บอกว่า "ตอนนี้อยู่ตรงนี้"
-   ── ต้องเป็น absolute เท่านั้น ──
-   เคยใช้ margin-top ติดลบดึงขึ้นมาไว้ปลายหลอด ผลคือ margin ของลูกไหลออกไปรวมกับ
-   ขอบบนของตัวหลอดเอง (margin collapsing) หลอดทั้งเส้นจึงเลื่อนขึ้น 26px
-   ปลายหลอดเลยไปจบก่อนถึงบรรทัด XP อยู่เท่านั้นพอดี (วัดแล้วตรงเป๊ะ) */
-.lv-track b { position: relative; }
-.lv-track b::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: clamp(16px, 3dvh, 26px);
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.85));
-  animation: lvPulse 1.6s ease-in-out infinite;
-}
-@keyframes lvPulse { 50% { opacity: .35; } }
-
-.lv-rail { --rail-x: clamp(26px, 5vw, 42px); --rail-w: clamp(14px, 2.6vw, 22px); }
-
-/* หนึ่งขั้นของเส้นทาง: หมุดบนราง + การ์ดรางวัล */
-.lv-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: calc(var(--rail-x) * 2) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(4px, 1vw, 10px);
-}
-/* กล่องของขวัญในหมุดวาดด้วย CSS ชุดเดียวกับไอคอนปุ่มรางวัลในล็อบบี้ (.lg-box)
-   ไม่ใช้อีโมจิ 🎁 เพราะหน้าตาต่างกันทุกระบบ (กฎเดียวกับไอคอนอื่นในเกม) */
-.lv-node {
-  justify-self: center;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(34px, 6.4dvh, 58px);
-  height: clamp(34px, 6.4dvh, 58px);
-  border-radius: 50%;
-  border: 3px solid #F0D7FF;
-  background: linear-gradient(180deg, #8E3FC4, #5E2189);
-}
-/* ย่อกล่องของขวัญให้อยู่ในวงกลมพอดี — ค่าตั้งต้นของ .lg-box คิดจากปุ่มล็อบบี้ที่ใหญ่กว่านี้
-   ฝากล่องยื่นขึ้นไป 34% ถ้าไม่ย่อจะล้นออกนอกขอบหมุด */
-.lv-node .lg-box { width: 44%; height: 38%; margin-top: 14%; }
-
-/* การ์ดรางวัล = ปุ่มจริง แตะทั้งใบเพื่อรับ (ไม่มีปุ่มรับแยกแล้ว)
-   มีกรอบใบเดียวคือ "ได้อะไร" ส่วนเลขเลเวลเป็นข้อความเปล่า ๆ วางนำหน้า ไม่มีกล่องของตัวเอง */
-.lv-card {
-  display: flex;
-  align-items: stretch;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: transform .07s ease, filter .12s ease;
-}
-.lv-card:hover { filter: brightness(1.1); }
-.lv-card:active { transform: translateY(2px); }
-.lv-card:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
-.lv-when {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  padding-right: clamp(8px, 1.8vw, 18px);
-  color: var(--cream);
-  font-family: "Mali", sans-serif;
-  font-weight: 600;
-  font-size: clamp(11px, 1.9dvh, 16px);
-  white-space: nowrap;
-}
-.lv-row.locked .lv-when { opacity: .85; }
-.lv-what {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  padding: clamp(6px, 1.3dvh, 12px) clamp(10px, 2vw, 20px);
-  color: var(--cream);
-  font-family: "Mali", sans-serif;
-  font-weight: 600;
-  font-size: clamp(11px, 1.9dvh, 16px);
-  line-height: 1.25;
-  text-align: center;
-  /* ห้ามตัดคำ — ของรางวัลบางอย่างชื่อยาว ถ้าตัดจะอ่านไม่ออกว่าได้อะไร
-     ให้กรอบสูงขึ้นแทน (แถวสูงไม่เท่ากันไม่เป็นไร รางเป็นตัวร้อยให้อยู่แล้ว) */
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.lv-what .coin, .lv-what .gem { flex: none; }
-/* เลเวลที่มีการ์ดทั้งแถวเด่นขึ้นนิดหนึ่ง — เห็นเป้าหมายระหว่างเลื่อนผ่านแถวทอง */
-.lv-row.has-talent .lv-what { box-shadow: 0 0 0 2px rgba(255,214,92,.25), 0 0 14px rgba(199,125,255,.35); }
-
-/* ── สามสถานะของขั้นตอน ── */
-/* ถึงแล้วและยังไม่ได้กด = เรืองทอง (ภาษาสีเดียวกันทั้งเกม: ทองเรือง = อันนี้แหละที่ต้องกด) */
-.lv-row.ready .lv-node { border-color: #FFD65C; box-shadow: 0 0 16px rgba(255,201,60,.55); }
-/* ยังไปไม่ถึง — จางแต่ยังอ่านออก ครึ่งหนึ่งของคุณค่าหน้านี้คือ "รู้ว่ารออะไรอยู่" */
-.lv-row.locked .lv-node { background: linear-gradient(180deg, #5B3480, #40205E); border-color: rgba(240,215,255,.45); }
-
-/* หมุด "ตอนนี้อยู่ตรงนี้" — XP สะสมกับหน้าน้อง วางคั่นระหว่างขั้นเหมือนในแบบ */
-.lv-here {
-  position: relative;
-  margin-block: clamp(16px, 3.6dvh, 40px);
-  display: grid;
-  grid-template-columns: calc(var(--rail-x) * 2) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(4px, 1vw, 10px);
-}
-/* ข้อความก่อน หน้าน้องต่อท้ายทางขวา — ตามแบบที่วางไว้ */
-.lv-here-info {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 1.4vw, 14px);
-  font-family: "Mali", sans-serif;
-  font-weight: 700;
-  font-size: clamp(12px, 2.1dvh, 18px);
-  color: var(--cream);
-  font-variant-numeric: tabular-nums;
-}
-.lv-here-cat { width: clamp(26px, 4.6dvh, 40px); height: clamp(26px, 4.6dvh, 40px); }
-
-/* จอเตี้ย (มือถือแนวนอน): บีบระยะทุกจุดในหน้านี้ เป้าหมายคือให้เห็นรางวัลสามใบขึ้นไป
-   หน้าที่เห็นทีละสองใบอ่านไม่ออกว่าเป็น "เส้นทางรางวัล" มันดูเหมือนกล่องสองกล่องลอย ๆ */
-@media (max-height: 460px) {
-  .lv-now { padding: 4px clamp(8px, 1.6vw, 14px); margin-bottom: 5px; }
-  .lv-now-badge { width: 26px; height: 26px; font-size: 12px; }
-  .lv-node { width: 28px; height: 28px; border-width: 2px; }
-  .lv-what { padding: 4px clamp(8px, 1.6vw, 14px); }
-  .lv-when { padding-right: 8px; }
-  .lv-inner { gap: 44px; }
-  .lv-here { margin-block: 18px; }
-  .lv-rail { --rail-x: 20px; --rail-w: 12px; }
 }
 
 /* ── ภารกิจหนึ่งแถว ──
@@ -9503,156 +9261,6 @@ canvas[hidden] { display: none; }
   box-shadow: var(--plate-lift), 0 0 16px rgba(143,244,226,.28);
 }
 
-/* ══ หน้ารางวัลเลเวล (ชุดใหม่) ════════════════════════════════
-   แต่ละเลเวลเป็นแผ่นม่วงที่มี "ไทล์ของรางวัล" แยกชิ้น → เห็นทันทีว่าได้อะไร
-   เลเวลที่ได้การ์ดพรสวรรค์เป็นแถวพิเศษ (กรอบสีตามระดับ + ริบบิ้น + ไทล์การ์ดใหญ่)
-   ท้ายแถวเป็นชิปสถานะ: รับ! (ทองเด้ง) / ✓ / 🔒 */
-.lv-what {
-  position: relative;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: clamp(5px, 1.1dvh, 9px) clamp(8px, 1.4vw, 12px) clamp(5px, 1.1dvh, 9px) clamp(10px, 1.8vw, 16px);
-  border-radius: 18px;
-  border: 2px solid var(--plate-line);
-  background: var(--plate-face);
-  box-shadow: var(--plate-lift);
-}
-.lv-row.locked .lv-what { background: linear-gradient(180deg, rgba(118,76,164,.92), rgba(78,44,118,.96)); }
-.lv-row.ready .lv-what {
-  border-color: #FFD65C;
-  background: linear-gradient(180deg, #D98CF0, #A34FD0);
-  box-shadow: var(--plate-lift), 0 0 18px rgba(255,201,60,.5);
-}
-.lv-row.done { opacity: .5; }
-.lv-items { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.lv-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 11px 3px 5px;
-  border-radius: 12px;
-  background: rgba(27,15,43,.42);
-  box-shadow: inset 0 0 0 1px rgba(255,243,226,.16);
-  font-family: "Mali", sans-serif;
-  font-weight: 700;
-  line-height: 1;
-}
-.lv-item b { font-size: clamp(12px, 2dvh, 16px); color: #FFF3E2; }
-.lv-item.gold b { color: #FFE08A; }
-.lv-item.gems b { color: #FFC2DC; }
-/* ไทล์การ์ดพรสวรรค์ — รูปในช่องเข้ม + "การ์ดพรสวรรค์" ตัวเล็ก + ชื่อ + ตราระดับ */
-.lv-item.talent { padding: 4px 8px 4px 4px; gap: 7px; border: 1.5px solid rgba(240,215,255,.7); background: rgba(40,16,64,.6); }
-.lv-item.talent.rank-s { border-color: #FFD65C; }
-.lv-item.talent.rank-ss {
-  border-color: transparent;
-  background:
-    linear-gradient(rgba(40,16,64,.88), rgba(40,16,64,.88)) padding-box,
-    linear-gradient(90deg, #FF8FB0, #FFD65C, #8DF3EA, #C77DFF) border-box;
-}
-.lv-t-ico {
-  width: clamp(28px, 5.2dvh, 42px);
-  height: clamp(28px, 5.2dvh, 42px);
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: rgba(20,8,34,.6);
-  font-size: clamp(17px, 3.2dvh, 26px);
-}
-.lv-t-txt { display: flex; flex-direction: column; gap: 2px; text-align: left; }
-.lv-t-txt small { font-size: clamp(8.5px, 1.4dvh, 11px); font-weight: 600; color: #E8D0FF; letter-spacing: .02em; }
-.lv-t-txt b { font-size: clamp(12px, 2dvh, 15px); }
-.lv-t-sign { width: clamp(18px, 3.4dvh, 26px); height: auto; filter: drop-shadow(0 2px 3px rgba(12,4,24,.5)); }
-/* แถวที่ได้การ์ด: สูงขึ้น กรอบสีตามระดับ เรืองนิด ๆ */
-.lv-row.has-talent .lv-what { padding-block: clamp(8px, 1.6dvh, 13px); }
-.lv-row.has-talent.rank-a .lv-what { border-color: #D9B8FF; }
-.lv-row.has-talent.rank-s .lv-what { border-color: #FFD65C; }
-.lv-row.has-talent.rank-ss .lv-what {
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, rgba(150,90,200,.96), rgba(98,52,150,.97)) padding-box,
-    linear-gradient(135deg, #FF9FE0, #FFE49B 35%, #8DF3EA 65%, #C79BEA) border-box;
-}
-.lv-row.has-talent .lv-what::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  box-shadow: 0 0 16px rgba(199,125,255,.45);
-  pointer-events: none;
-  animation: lvGlow 2.4s ease-in-out infinite;
-}
-@keyframes lvGlow { 50% { opacity: .35; } }
-.lv-ribbon {
-  position: absolute;
-  top: -9px;
-  left: 14px;
-  padding: 1px 9px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #FF7EC8, #E8439A);
-  border: 1.5px solid #FFF6E6;
-  color: #FFFFFF;
-  font-family: "Mali", sans-serif;
-  font-weight: 700;
-  font-size: clamp(8.5px, 1.4dvh, 11px);
-  line-height: 1.3;
-  box-shadow: 0 2px 6px rgba(120,20,70,.45);
-  pointer-events: none;
-}
-/* ชิปสถานะท้ายแถว */
-.lv-claim {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  min-width: clamp(30px, 5.6dvh, 44px);
-  height: clamp(26px, 4.6dvh, 36px);
-  padding: 0 10px;
-  border-radius: 999px;
-  background: rgba(27,15,43,.4);
-  font-family: "Mali", sans-serif;
-  font-weight: 700;
-  font-size: clamp(11px, 1.9dvh, 15px);
-  color: #FFFFFF;
-}
-.lv-row.done .lv-claim { color: #8DF3EA; }
-.lv-row.done .lv-node .lg-box { opacity: .5; }
-
-/* แถบสรุปบนสุด: หลอด XP + รางวัลใหญ่ถัดไป */
-.lv-now { width: min(88vw, 560px); }
-.lv-now-bar {
-  display: block;
-  width: min(100%, 220px);
-  height: 7px;
-  margin-top: 3px;
-  border-radius: 999px;
-  background: rgba(27,15,43,.55);
-  overflow: hidden;
-}
-.lv-now-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #FF4FD8, #FFD54A); }
-.lv-next {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: auto auto;
-  grid-template-areas: "lead lead" "ico name" "ico when";
-  align-items: center;
-  column-gap: 7px;
-  padding: 5px 10px 5px 6px;
-  border-radius: 14px;
-  background: rgba(27,15,43,.45);
-  border: 1.5px solid rgba(240,215,255,.55);
-  font-family: "Mali", sans-serif;
-  text-align: left;
-}
-/* ไม่มีการ์ดใบต่อไปแล้ว (เลเวล 50 ขึ้นไป) main.js ใส่ .hidden ให้ แต่เกมนี้ไม่มีกฎ .hidden กลาง
-   display: grid ข้างบนจึงชนะ แล้วเหลือกรอบเปล่า ๆ ค้างอยู่ขวาสุดของแถบเลเวล — ต้องซ่อนเองที่นี่ */
-.lv-next.hidden { display: none; }
-.lv-next.rank-s { border-color: #FFD65C; }
-.lv-next.rank-ss { border-color: #FF9FE0; }
-.lv-next > small:first-child { grid-area: lead; font-size: clamp(8px, 1.3dvh, 10px); color: #FFE3A3; font-weight: 700; }
-.lv-next-ico { grid-area: ico; font-size: clamp(18px, 3.4dvh, 28px); line-height: 1; }
-.lv-next > b { grid-area: name; font-size: clamp(11px, 1.8dvh, 14px); color: #FFF3E2; }
-.lv-next-when { grid-area: when; font-size: clamp(8.5px, 1.4dvh, 11px); color: #FFFFFF; }
-@media (max-width: 720px) { .lv-next { display: none; } }
-
 /* ══ กล่องฉลอง: การ์ดพรสวรรค์มีตราระดับกับป้ายชนิดของ ══ */
 .got-card { position: relative; }
 .got-kind {
@@ -13325,22 +12933,32 @@ input.name-taken { border-color: #FF6B7D !important; box-shadow: 0 0 0 2px rgba(
 }
 #pfPop > .pf-body { position: relative; z-index: 1; }
 
-/* ══ หน้ารางวัลเลเวล: เส้นทางเติบโตวิเศษของน้องแมว ═══════════════════════
-   พื้นหลังวาดด้วย Canvas 2D (src/render/softbg.js) — บล็อกนี้แค่วางชั้น
-   ไม่แตะแถบสรุป ราง หมุด การ์ด หรือปุ่ม (ผูกกับ #lvPanel อย่างเดียว) */
-#lvPanel > .pop { background: #8657C8; }   /* สีรองระหว่างผ้าใบยังไม่ได้วาดเฟรมแรก */
-.level-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
+/* ══ หน้ารางวัลเลเวล: เส้นทางที่นอนแมวไต่ขึ้นฟ้า (ผู้ใช้ 16 ธ.ค. 2026) ══
+   ตัวหน้า (แท่น น้อง พื้นหลัง) อยู่ใน src/level-road/road.css — ตรงนี้แค่หัวหน้าที่ลอยอยู่บนภาพ: ปุ่มกลับ · ชื่อหน้า · ป้ายจำนวน · รับทั้งหมด */
+#lvPanel > .pop { background: #C9A6E6; padding: 0; overflow: hidden; }
+#lvPanel > .pop > .backbtn { z-index: 4; }
+/* แถวหัวเรื่องสูงเท่าปุ่มกลับและเริ่มต่อจากปุ่มกลับพอดี (แบบของผู้ใช้: ปุ่มกลับ · ชื่อหน้า · ป้ายจำนวน) */
+#lvPanel .lv-head {
+  position: absolute; z-index: 3; margin: 0; pointer-events: none;
+  top: var(--backbtn-y); height: var(--backbtn);
+  left: calc(var(--backbtn-x) + var(--backbtn) + clamp(8px, 1.3vw, 28px));   /* --backbtn-x เว้นรอยบากจอให้แล้ว */
+  right: var(--backbtn-x);
+  display: flex; align-items: center; gap: clamp(8px, 1.1vw, 20px);
 }
-#lvPanel > .pop > :not(.level-bg, .backbtn) { position: relative; z-index: 1; }
-#lvPanel > .pop > .backbtn { z-index: 2; }
-#lvPanel .skin-title { text-shadow: 0 2px 8px rgba(60,22,110,.5); }
+#lvPanel .lv-head > h2 { margin: .14em 0 0; white-space: nowrap; }   /* เผื่อสระบน ให้ตัวอักษรอยู่แนวเดียวกับปุ่มกลับ */
+#lvPanel .lv-head > .btn { pointer-events: auto; margin: 0 0 0 auto; flex: none; width: auto; font-size: clamp(12px, 1.8dvh, 17px); }
+#lvPanel .lv-head > .btn.hidden { display: none; }
+/* ข้อความบอกตอนแตะกล่อง: แถบวุ้นพลัมรองหลังให้อ่านออกทุกธีม · ลอยเหนือปุ่ม "กลับไปหาน้อง" */
+#lvPanel #lvMsg {
+  position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); margin: 0; pointer-events: none;
+  bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + clamp(44px, 12dvh, 76px));
+  width: max-content; max-width: 80%; padding: .2em 1.2em; border-radius: 999px;
+  background: rgba(96,52,146,.78); color: #FFFFFF; text-shadow: none;
+  font-size: clamp(12px, 1.9dvh, 17px); line-height: 1.8;
+  box-shadow: 0 6px 14px -6px rgba(60,20,100,.5), inset 0 1.5px 1px rgba(255,255,255,.28);
+}
+#lvPanel #lvMsg:empty { display: none; }
+.got-card.lv-ticket .lv-tic { width: 78%; height: auto; margin: auto; }
 
 /* ══ หน้าเช็คอินรายวัน: เช้าวันใหม่ที่น้องแมวรออยู่ ════════════════════════
    พื้นหลังวาดด้วย Canvas 2D (src/render/softbg.js) — บล็อกนี้แค่วางชั้น
@@ -15943,29 +15561,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 .btn.buy .coin { box-shadow: none; }
 
-/* ปุ่ม "รับ!" ในหน้ารางวัลเลเวล: วุ้นทอง แสงเรืองเต้นช้า ๆ แทนการกระโดด */
-.lv-row.ready .lv-claim {
-  border: 1.5px solid rgba(255,255,255,.75);
-  background:
-    radial-gradient(70% 45% at 50% 115%, rgba(255,250,222,.6) 0%, rgba(255,250,222,0) 70%),
-    linear-gradient(180deg, rgba(255,242,178,.98) 0%, rgba(255,216,110,.96) 52%, rgba(247,186,66,.97) 100%);
-  color: #7A4300;
-  box-shadow:
-    0 6px 11px -5px rgba(220,150,30,.55),
-    0 0 10px rgba(255,214,90,.35),
-    inset 0 -6px 9px -5px rgba(196,118,10,.45),
-    inset 0 5px 7px -5px rgba(255,255,255,.85);
-  animation: lvClaimGlow 1.8s ease-in-out infinite;
-}
-@keyframes lvClaimGlow {
-  50% {
-    box-shadow:
-      0 6px 11px -5px rgba(220,150,30,.55),
-      0 0 16px 2px rgba(255,214,90,.7),
-      inset 0 -6px 9px -5px rgba(196,118,10,.45),
-      inset 0 5px 7px -5px rgba(255,255,255,.85);
-  }
-}
 
 /* แดงชมพู: ปุ่มหยุดตอนตีรัว — วงแสงขยายออกยังอยู่ (บอกว่ากำลังทำงาน) แต่ไม่มีฐานเข้ม */
 .btn.ghost.stopping:not(.play):not(.big):not(.pull) {

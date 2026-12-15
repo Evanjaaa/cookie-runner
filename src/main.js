@@ -33,10 +33,10 @@ import {
 } from './outfits.js';
 import {
   getGold, addGold, pull, MULTI_PULLS, DUPE_REFUND, MACHINES, MACHINE_ODDS, TOKEN_NEED, machineById, machinePool,
-  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW, tokenRewards, rewardState, exchangeReward, rewardOwned, BG_NAME,
+  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW, addTickets, tokenRewards, rewardState, exchangeReward, rewardOwned, BG_NAME,
 } from './gacha.js';
 import { AVATARS, avatarById, avatarRid, loadAvatar, drawAvatarImg } from './avatars.js';
-import { loadBest, loadPref, savePref } from './storage.js';
+import { loadBest, loadPref, savePref, KEYS } from './storage.js';
 import { drawItemIcon } from './render/items.js';
 import { EXCHANGE, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats, growSale } from './shop.js';
 import { initWallet, wallet, catalogItem, order, ownedQty, DELIVERY_FEE, growBuyable, gemCost, GEM_RATE } from './town/wallet.js';
@@ -46,8 +46,9 @@ import { hasFace, saveFace, clearFace, setDraft, FACE_SIZE } from './face.js';
 import { levelFromXp, loadXp, awardRun, LEVEL_CAP } from './progress.js';
 import {
   FIRST_REWARD_LEVEL, rewardFor, isClaimed, canClaim, claim as claimLevel,
-  claimableCount as lvClaimableCount, claimAll as claimAllLevels, TALENT_AT,
+  claimableCount as lvClaimableCount, claimAll as claimAllLevels,
 } from './level-rewards.js';
+import { createLevelRoad } from './level-road/road.js';
 import { CYCLE, rewardOfDay, dayState, claimToday as claimDaily } from './daily.js';
 import { getLang, setLang, applyLang, watchLang, onLang, t as tr } from './i18n.js';
 import { setSexText } from './utils.js';
@@ -127,8 +128,8 @@ import { rimOn, setRimOn, castOn, setCastOn } from './town/rim-light.js';
 import { homeTimeMode, setHomeTimeMode } from './home-time.js';
 import { QUEST_EVENTS, applyEventPages, questList, questState, claimQuest, claimableCount, seasonText, daysLeft, msLeft, bonusState, claimBonus } from './quests.js';
 import { canPet, markPetted, rollPetGift, petLeftMs, petLeftText } from './pet.js';
-import { setupTalentUI, RANKS as T_RANKS } from './talent-ui.js';
-import { talentById, TALENTS, isUnlocked as talentUnlocked } from './talents.js';
+import { setupTalentUI } from './talent-ui.js';
+import { TALENTS, isUnlocked as talentUnlocked } from './talents.js';
 import { SKILLS, isSkillUnlocked, getEquippedSkill } from './skills.js';
 import { registerFresh, isFresh, hasFresh, markSeen, onFresh, setDot } from './fresh.js';
 import { setupSkillUI } from './skill-ui.js';
@@ -3937,6 +3938,7 @@ function payReward(reward) {
   if (!reward) return;
   if (reward.gold) addGold(reward.gold);
   if (reward.gems) addGems(reward.gems);
+  if (reward.ticket) addTickets(RAINBOW, reward.ticket);   // ตั๋วรุ้ง (รางวัลเลเวล)
   refreshGold();
   refreshProfile();
 }
@@ -4665,16 +4667,13 @@ function maybePopDaily() {
 
 // ── รางวัลเลเวล ────────────────────────────────────────────
 //
-// หน้าที่แบ่งกันสองส่วนเหมือนระบบอื่นในเกม:
+// หน้าที่แบ่งกันสามส่วนเหมือนระบบอื่นในเกม:
 //   src/level-rewards.js  ตารางของรางวัล และจำว่ากดรับเลเวลไหนไปแล้ว
-//   ไฟล์นี้                วาดหน้าจอ จ่ายของจริง และเล่นเสียง
-// ไฟล์นี้จึงไม่รู้ว่าเลเวลไหนได้อะไร และไฟล์นั้นก็ไม่รู้จักหน้าจอเลย
+//   src/level-road/       ตัวหน้า: เส้นทางที่นอนแมว น้องกระโดดขึ้นตามเลเวล กล้องตาม พื้นหลังเปลี่ยนธีมทุก 10 เลเวล
+//   ไฟล์นี้                จ่ายของจริง กล่องฉลอง และป้ายจำนวน
+// ลองอนิเมชั่นเลเวลอัพโดยไม่ต้องเล่นจริง: level-lab.html (dev)
 
 const lvPanel = document.getElementById('lvPanel');
-// ── พื้นหลังเส้นทางเติบโตของหน้ารางวัลเลเวล ── ตัวเฝ้าคลาสของแผงปลุกลูป ลูปหยุดเองเมื่อแผงปิด
-const levelBg = makeSoftBg(document.getElementById('levelBg'),
-  () => !lvPanel.classList.contains('hidden'), 'peach', 7);
-new MutationObserver(() => levelBg.kick()).observe(lvPanel, { attributes: true, attributeFilter: ['class'] });
 
 /** เลเวลตอนนี้ — อ่านสด ๆ ทุกครั้ง เพราะ XP ขึ้นได้ระหว่างเปิดหน้าอื่นค้างอยู่ */
 function curLevel() {
@@ -4689,274 +4688,89 @@ function refreshLvDot() {
   dot.classList.toggle('hidden', n === 0);
 }
 
-/** แถบสรุปบนสุด: เลเวลปัจจุบันกับความคืบหน้าไปเลเวลถัดไป */
-function paintLvNow() {
-  const st = levelFromXp(loadXp());
-  document.getElementById('lvNowBadge').textContent = st.level;
-  document.getElementById('lvNowText').textContent =
-    st.maxed ? 'เลเวล ' + st.level + ' · สูงสุดแล้ว' : 'เลเวล ' + st.level;
-  // XP ตอนนี้ ▶ XP ที่ต้องใช้ถึงเลเวลหน้า (ตันแล้วโชว์ตัวเลขเดียวกันทั้งคู่)
-  document.getElementById('lvNowInto').textContent = st.into.toLocaleString('en-US');
-  document.getElementById('lvNowNeed').textContent = st.maxed ? '—' : st.need.toLocaleString('en-US');
-  document.getElementById('lvNowFill').style.width = (st.maxed ? 100 : Math.round(st.ratio * 100)) + '%';
+// แท่นล่าสุดที่น้องเคยขึ้นไปยืน (เล่นอนิเมชั่นถึงเลเวลไหนแล้ว) — เก็บในเครื่องเฉย ๆ ไม่ปลุกการซิงก์ขึ้นคลาวด์ (แค่ภาพ ไม่ใช่ความคืบหน้า)
+const LV_SEEN = KEYS.pref('lvSeen');
+const lvSeen = () => { try { return Number(JSON.parse(localStorage.getItem(LV_SEEN))) || 1; } catch { return 1; } };
+const setLvSeen = (lv) => { try { localStorage.setItem(LV_SEEN, JSON.stringify(lv)); } catch { /* โหมดส่วนตัว = เล่นอนิเมชั่นใหม่ทุกครั้ง ไม่เสียหาย */ } };
 
-  // ── รางวัลใหญ่ถัดไป ── การ์ดพรสวรรค์ใบต่อไปที่ยังไปไม่ถึง (เป้าหมายระยะกลาง)
-  const next = document.getElementById('lvNext');
-  const nextLv = Object.keys(TALENT_AT).map(Number).sort((a, b) => a - b).find((lv) => lv > st.level);
-  next.classList.toggle('hidden', !nextLv);
-  if (nextLv) {
-    const t = talentById(TALENT_AT[nextLv]);
-    next.className = 'lv-next rank-' + t.rank.toLowerCase();
-    next.replaceChildren();
-    const lead = document.createElement('small');
-    lead.textContent = 'รางวัลใหญ่ถัดไป';
-    const ico = document.createElement('span');
-    ico.className = 'lv-next-ico';
-    ico.textContent = t.icon;
-    const name = document.createElement('b');
-    name.textContent = t.name;
-    const when = document.createElement('small');
-    when.className = 'lv-next-when';
-    when.textContent = `เลเวล ${nextLv} · อีก ${nextLv - st.level} เลเวล`;
-    next.append(lead, ico, name, when);
-  }
+const rainbowTicket = () => import('./render/item-art.js').then((m) => m.rainbowTicketSvg({ anim: false }));
+const lvRoad = createLevelRoad(document.getElementById('lvRoad'), {
+  cap: LEVEL_CAP, base: import.meta.env.BASE_URL,
+  state: () => levelFromXp(loadXp()),
+  reward: rewardFor, claimed: isClaimed, canClaim: (lv) => canClaim(lv, curLevel()),
+  claim: doClaimLv,
+  say: lvSay,
+  skin: getSkin,
+  seen: lvSeen, setSeen: setLvSeen,
+  ticketArt: rainbowTicket,
+  sfx: { tap: sfx.fish, jump: sfx.jump, double: sfx.double, land: sfx.land, star: sfx.kibble, open: sfx.shrimp },
+  fps: () => quality('home').fps, res: () => quality('home').scale * 960,
+});
+// หน้าปิดด้วยทางไหนก็ตาม (ปุ่มกลับ / สลับแผง) = หยุดลูปและคืนหน่วยความจำของหน้านี้
+new MutationObserver(() => { if (lvPanel.classList.contains('hidden')) lvRoad.hide(); else if (!lvRoad.active) lvRoad.show(); }).observe(lvPanel, { attributes: true, attributeFilter: ['class'] });
+
+let lvSayT = 0;
+function lvSay(text) {
+  setMsg(document.getElementById('lvMsg'), text);
+  clearTimeout(lvSayT);
+  if (text) lvSayT = setTimeout(() => setMsg(document.getElementById('lvMsg'), ''), 2600);
 }
 
-/** รูปตราระดับของการ์ดพรสวรรค์ (A / S / SS) — ใช้ในแถวรางวัลเลเวลกับกล่องฉลอง */
-function talentSign(rank, cls) {
-  const img = document.createElement('img');
-  img.className = cls;
-  img.src = import.meta.env.BASE_URL + T_RANKS[rank].sign;
-  img.alt = 'ระดับ ' + T_RANKS[rank].label;
-  return img;
-}
-
-/**
- * ของรางวัลของเลเวลหนึ่งเป็น "ไทล์" แยกชิ้น — เห็นทันทีว่าเลเวลนี้ได้อะไรบ้าง
- * การ์ดพรสวรรค์เป็นไทล์ใหญ่ (รูป + ป้าย "การ์ดพรสวรรค์" + ชื่อ + ตราระดับ) ขึ้นก่อนเสมอ
- */
-function lvPrizeTiles(reward) {
-  const box = document.createElement('span');
-  box.className = 'lv-items';
-  if (!reward) {
-    box.textContent = 'ยังไม่ประกาศของรางวัล';
-    return box;
-  }
-  const t = reward.talent && talentById(reward.talent);
-  if (t) {
-    const tile = document.createElement('span');
-    tile.className = 'lv-item talent rank-' + t.rank.toLowerCase();
-    const ico = document.createElement('span');
-    ico.className = 'lv-t-ico';
-    ico.textContent = t.icon;
-    const txt = document.createElement('span');
-    txt.className = 'lv-t-txt';
-    const kind = document.createElement('small');
-    kind.textContent = 'การ์ดพรสวรรค์';
-    const name = document.createElement('b');
-    name.textContent = t.name;
-    txt.append(kind, name);
-    tile.append(ico, txt, talentSign(t.rank, 'lv-t-sign'));
-    box.appendChild(tile);
-  }
-  const money = (cls, icon, amount) => {
-    const tile = document.createElement('span');
-    tile.className = 'lv-item ' + cls;
-    const i = document.createElement('span');
-    i.className = icon;
-    i.setAttribute('aria-hidden', 'true');
-    const b = document.createElement('b');
-    b.textContent = amount.toLocaleString('en-US');
-    tile.append(i, b);
-    box.appendChild(tile);
-  };
-  if (reward.gems) money('gems', 'gem', reward.gems);
-  if (reward.gold) money('gold', 'coin', reward.gold);
-  return box;
-}
-
-
-/**
- * รายการรางวัลทุกเลเวล
- *
- * สร้างครบทุกเลเวลตั้งแต่ 2 ถึงเลเวลสูงสุด ไม่ตัดเฉพาะที่ถึงแล้ว —
- * ครึ่งหนึ่งของคุณค่าหน้านี้คือ "รู้ว่าข้างหน้ามีอะไรรออยู่" ถ้าโชว์แต่ที่ได้แล้ว
- * มันจะกลายเป็นใบเสร็จ ไม่ใช่เป้าหมาย
- */
-function buildLvList() {
-  const list = document.getElementById('lvList');
-  const st = levelFromXp(loadXp());
-  const level = st.level;
-  list.innerHTML = '';
-
-  // กล่องในสุดสูงเท่าเนื้อหาจริง — รางกับหมุดจึงอ้างอิงความสูงเดียวกันได้
-  const inner = document.createElement('div');
-  inner.className = 'lv-inner';
-  const track = document.createElement('i');
-  track.className = 'lv-track';
-  track.setAttribute('aria-hidden', 'true');
-  track.innerHTML = '<b></b>';
-  inner.appendChild(track);
-
-  let firstReady = null;
-  let hereRow = null;
-
-  for (let lv = FIRST_REWARD_LEVEL; lv <= LEVEL_CAP; lv++) {
-    // หมุด "ตอนนี้อยู่ตรงนี้" แทรกก่อนเลเวลแรกที่ยังไปไม่ถึง
-    if (!hereRow && lv > level) {
-      hereRow = document.createElement('div');
-      hereRow.className = 'lv-here';
-      // ช่องซ้ายเว้นว่างให้รางผ่าน ส่วนข้อความกับหน้าน้องอยู่ช่องขวาเรียงกัน (ตามแบบ)
-      hereRow.innerHTML = '<span aria-hidden="true"></span>'
-        + '<span class="lv-here-info"><b></b>'
-        + '<canvas class="lv-here-cat" width="96" height="96" aria-hidden="true"></canvas></span>';
-      paintMini(hereRow.querySelector('.lv-here-cat'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
-      hereRow.querySelector('.lv-here-info b').textContent = st.into.toLocaleString('en-US') + ' XP';
-      inner.appendChild(hereRow);
-    }
-
-    const reward = rewardFor(lv);
-    const reached = lv <= level;
-    const claimed = isClaimed(lv);
-    const ready = canClaim(lv, level);
-
-    const row = document.createElement('div');
-    row.className = 'lv-row' + (ready ? ' ready' : claimed ? ' done' : reached ? '' : ' locked');
-    row.innerHTML = '<span class="lv-node" aria-hidden="true">'
-      + '<span class="lg-box"><i class="lg-lid"></i><i class="lg-band"></i><i class="lg-bow"></i></span></span>'
-      + '<button type="button" class="lv-card">'
-      + '<span class="lv-when"></span><span class="lv-what"></span></button>';
-
-    row.querySelector('.lv-when').textContent = 'เลเวล ' + lv;
-    const what = row.querySelector('.lv-what');
-    what.appendChild(lvPrizeTiles(reward));
-    // เลเวลที่ได้การ์ด = แถวพิเศษ (กรอบสีตามระดับ + ริบบิ้น "การ์ดใหม่!") เป็นหมุดหมายระหว่างทาง
-    if (reward?.talent) {
-      row.classList.add('has-talent', 'rank-' + talentById(reward.talent).rank.toLowerCase());
-      const rib = document.createElement('span');
-      rib.className = 'lv-ribbon';
-      rib.textContent = 'การ์ดใหม่!';
-      what.appendChild(rib);
-    } else if (reward?.gems) {
-      row.classList.add('has-gems');
-    }
-    // ท้ายแถว: สถานะเป็นชิป — รับ! (เด้ง ทองเรือง) / ✓ รับแล้ว / 🔒 ยังไปไม่ถึง
-    const chip = document.createElement('span');
-    chip.className = 'lv-claim';
-    chip.textContent = ready ? 'รับ!' : claimed ? '✓' : '🔒';
-    what.appendChild(chip);
-
-    row.querySelector('.lv-card').addEventListener('click', () => {
-      unlockAudio();
-      if (ready) { doClaimLv(lv); return; }
-      sfx.fish();
-      setMsg(document.getElementById('lvMsg'), claimed
-        ? 'รางวัลเลเวล ' + lv + ' รับไปแล้ว'
-        : !reached
-          ? 'ถึงเลเวล ' + lv + ' แล้วกดรับได้เลย'
-          : 'เลเวลนี้ยังไม่ได้ใส่ของรางวัล');
-    });
-
-    if (ready && firstReady === null) firstReady = row;
-    inner.appendChild(row);
-  }
-
-  list.appendChild(inner);
-  paintLvNow();
-  paintLvCount(level);
+/** หน้าที่เปิดอยู่วาดสถานะใหม่ (รับของแล้ว / เลเวลเพิ่งขึ้น) */
+function refreshLvPage() {
+  lvRoad.refresh();
+  paintLvCount(curLevel());
   refreshLvDot();
-
-  // ── ความยาวของหลอด ──
-  // ปลายหลอดต้องอยู่กึ่งกลางแถว "ตอนนี้อยู่ตรงนี้" พอดี เลข XP กับหน้าน้องจึงอยู่บรรทัดเดียวกับปลายหลอด
-  //
-  // ── ทำไมวัดครั้งเดียวไม่พอ ──
-  // ฟอนต์ Mitr โหลดเสร็จทีหลัง พอสลับฟอนต์ ความสูงของทุกแถวข้างบนเปลี่ยน
-  // ค่าที่วัดไว้ตอนแรกจึงเตี้ยกว่าจุดจริงอยู่หลายสิบพิกเซล (เห็นเป็นหลอดจบก่อนถึงหน้าน้อง)
-  // วัดซ้ำเมื่อฟอนต์พร้อม และเมื่อความสูงของรายการเปลี่ยนด้วย (หมุนจอ/ย่อขยายหน้าต่าง)
-  const fillTo = hereRow || inner.lastElementChild;
-  const bar = track.querySelector('b');
-  const syncFill = () => {
-    if (!fillTo.isConnected) return;
-    const y = fillTo.offsetTop + fillTo.offsetHeight / 2;
-    bar.style.setProperty('--fill', Math.round(y) + 'px');
-  };
-  requestAnimationFrame(syncFill);
-  if (document.fonts?.ready) document.fonts.ready.then(() => requestAnimationFrame(syncFill));
-  if (window.ResizeObserver) {
-    // ตัวสังเกตตายไปพร้อมรายการที่ถูกทิ้งตอนสร้างใหม่ (inner ถูกแทนที่ทั้งก้อน)
-    new ResizeObserver(syncFill).observe(inner);
-  }
-
-  // เปิดหน้ามาแล้วเลื่อนไปที่ของที่กดรับได้ทันที ถ้าไม่มีก็ไปที่จุดที่ยืนอยู่ตอนนี้
-  // ไม่งั้นคนเลเวล 40 ต้องเลื่อนผ่านแถวที่รับไปแล้วสี่สิบแถวกว่าจะเจอของจริง
-  const target = firstReady || hereRow;
-  if (target) {
-    requestAnimationFrame(() => {
-      list.scrollTop = Math.max(0, target.offsetTop - list.clientHeight * 0.35);
-    });
-  }
 }
 
-/** ป้ายจำนวนข้างหัวเรื่อง: รับได้ตอนนี้กี่ใบ จากทั้งหมดกี่ใบ */
+/** ป้ายจำนวนข้างหัวเรื่อง: รับได้ตอนนี้กี่กล่อง จากทั้งหมดกี่กล่อง */
 function paintLvCount(level) {
-  document.getElementById('lvReady').textContent = lvClaimableCount(level);
+  const n = lvClaimableCount(level);
+  document.getElementById('lvReady').textContent = n;
   document.getElementById('lvTotal').textContent = LEVEL_CAP - FIRST_REWARD_LEVEL + 1;
-  document.getElementById('lvClaimAll').disabled = lvClaimableCount(level) === 0;
+  document.getElementById('lvClaimAll').classList.toggle('hidden', n < 2);
 }
 
-/**
- * การ์ดพรสวรรค์ในกล่องฉลอง — ทรงเดียวกับการ์ดทอง/เพชร (got-card) ขอบตามระดับการ์ด
- * กดรับแล้วการ์ดปลดทันที (isUnlocked อ่านจากรายการเลเวลที่รับแล้ว) ไม่มีขั้นจ่ายของแยก
- */
-function talentGotCard(t) {
+/** การ์ดตั๋วรุ้งในกล่องฉลอง — ทรงเดียวกับการ์ดทอง/เพชร (got-card) */
+function ticketGotCard(n) {
   const card = document.createElement('div');
-  card.className = 'got-card talent rank-' + t.rank.toLowerCase();
-  // ป้ายมุมซ้ายบนบอกชนิดของ (การ์ดพรสวรรค์) / ตราระดับมุมขวาบน / ล่างเป็นชื่อกับระดับ
-  card.innerHTML = '<span class="got-kind"></span><span class="got-talent-ico" aria-hidden="true"></span><b></b><small></small>';
-  card.querySelector('.got-kind').textContent = 'การ์ดพรสวรรค์';
-  card.querySelector('.got-talent-ico').textContent = t.icon;
-  card.querySelector('b').textContent = t.name;
-  card.querySelector('small').textContent = 'ระดับ ' + T_RANKS[t.rank].label;
-  card.appendChild(talentSign(t.rank, 'got-sign'));
+  card.className = 'got-card gems lv-ticket';
+  card.innerHTML = '<img class="lv-tic" alt=""><b></b><small></small>';
+  rainbowTicket().then((s) => { card.querySelector('img').src = 'data:image/svg+xml,' + encodeURIComponent(s); }).catch(() => {});
+  card.querySelector('b').textContent = '×' + n;
+  card.querySelector('small').textContent = 'ตั๋วรุ้ง';
   return card;
-}
-
-function talentNote(ids) {
-  return ids.length ? 'ติดตั้งได้ที่ปุ่มสกิล › แท็บพรสวรรค์' : '';
 }
 
 function doClaimLv(lv) {
   const reward = claimLevel(lv, curLevel());
   if (!reward) return;   // กดซ้ำเร็ว ๆ หรือยังไม่ถึง — ไม่มีอะไรเกิดขึ้น
   payReward(reward);
-  buildLvList();
-  const ids = reward.talent ? [reward.talent] : [];
-  const note = reward.note || talentNote(ids);
+  refreshLvPage();
   showReward('รางวัลเลเวล ' + lv + '!', reward, {
-    ...(note ? { note } : {}),
-    cards: ids.map((id) => talentGotCard(talentById(id))),
+    ...(reward.note ? { note: reward.note } : {}),
+    cards: reward.ticket ? [ticketGotCard(reward.ticket)] : [],
   });
 }
 
 function doClaimAllLv() {
+  lvRoad.finish();   // กดตอนน้องกำลังกระโดด = ไปยืนแท่นปลายทางเลยแล้วรับของ
   const got = claimAllLevels(curLevel());
   if (!got.count) return;
   payReward(got);
-  buildLvList();
-  const note = talentNote(got.talents);
-  showReward('รับรางวัลครบ ' + got.count + ' เลเวล!', got, {
-    ...(note ? { note } : {}),
-    cards: got.talents.map((id) => talentGotCard(talentById(id))),
-  });
+  refreshLvPage();
+  showReward('รับรางวัลครบ ' + got.count + ' เลเวล!', got, { cards: got.ticket ? [ticketGotCard(got.ticket)] : [] });
 }
 
 function showLvPanel(on) {
   lvPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
   if (on) {
-    setMsg(document.getElementById('lvMsg'), '');
+    lvSay('');
     refreshGold();
-    buildLvList();
+    paintLvCount(curLevel());
+    refreshLvDot();
+    lvRoad.show();
   }
 }
 
@@ -12306,7 +12120,8 @@ function loop(now) {
   const idleHome = game.state === STATE.READY && !game.catRoom && !game.inRoom && now - lastInput > IDLE_MS;
   const menu = menuCovers(now);
   // ลบ 1.5 เผื่อจังหวะจอเหมือนเพดานเฟรมข้างบน ไม่งั้นจะเหลือ 20 แทน 30
-  if (now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
+  // หน้ารางวัลเลเวลทึบเต็มจอและกล้องวิ่งตามน้องอยู่ — ฉากข้างหลังไม่มีใครเห็น ไม่ต้องวาดเลย (ปิดหน้าแล้ววาดต่อเฟรมถัดไป)
+  if (!lvRoad.active && now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
     lastDraw = now;
     game.draw(ctx);
   }
@@ -12395,11 +12210,13 @@ const debugHooks = {
     if (!gachaPanel.classList.contains('hidden')) refreshGacha();
     if (!document.getElementById('tokPop').classList.contains('hidden')) buildTokPop();
   },
+  // ล้างเลเวล (ปุ่มทดสอบ): น้องกลับไปแท่นแรก ดันเลเวลใหม่แล้วจะกระโดดให้ดูอีกรอบ
+  resetLevelSeen: () => setLvSeen(1),
   // เลเวลเพิ่งถูกดัน — แถบเลเวลในล็อบบี้ ป้ายแดงรางวัล และหน้ารางวัลที่อาจเปิดค้างอยู่
   refreshLevel: () => {
     refreshHome();
     refreshLvDot();
-    if (!lvPanel.classList.contains('hidden')) buildLvList();
+    if (!lvPanel.classList.contains('hidden')) refreshLvPage();
   },
   // หน้าสกิลเปิดค้างอยู่ตอนกดปลด — วาดการ์ดใหม่ให้เห็นว่าปลดแล้วทันที
   refreshSkills: () => {
