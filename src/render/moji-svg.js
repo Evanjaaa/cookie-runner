@@ -175,12 +175,20 @@ function parseTransform(tr) {
 // ชิ้น: { kind: 'shape', id, name, cmds, path, fill, stroke, width, cap, join, alpha }
 //       { kind: 'group', id, name, ops, alpha } · { kind: 'clip', clip, clipCmds, ops }
 // fill/stroke = สี (string) หรือสีไล่ { linear, cx, cy, fx, fy, r, x1, y1, x2, y2, m, stops, at }
-function buildModel(text, rootId = 'cat-front') {
+// ไฟล์เดียวมีหลายจังหวะ (วิ่ง 1–4 / กระโดด 1–3) — อ่านไฟล์ครั้งเดียวแล้วใช้ต่อกัน (เดิมอ่านใหม่ทุกจังหวะ ครั้งละ ~100 ms) · ไม่ได้ใช้สักพักก็ปล่อยหน่วยความจำ
+let docAt = null, docOff = 0;
+function docOf(text) {
+  clearTimeout(docOff);
+  docOff = setTimeout(() => { docAt = null; }, 15000);
+  if (docAt?.text === text) return docAt;
   const at = text.indexOf('<svg');
   if (at < 0) throw new Error('ไม่พบ <svg ในไฟล์ลายเส้นโมจิ');
   const doc = new DOMParser().parseFromString(text.slice(at), 'image/svg+xml');
   if (doc.querySelector('parsererror')) throw new Error('อ่าน SVG ลายเส้นโมจิไม่ได้');
-  const css = parseCss([...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n'));
+  return (docAt = { text, doc, css: parseCss([...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n')) });
+}
+function buildModel(text, rootId = 'cat-front') {
+  const { doc, css } = docOf(text);
   const own = (el) => {
     const cls = new Set((el.getAttribute('class') || '').split(/\s+/).filter(Boolean));
     const p = {};

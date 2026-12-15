@@ -26,7 +26,7 @@ import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoa
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
-import { drawCat2 as drawCat2Raw, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import { drawCat2 as drawCat2Raw, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
 import { grownCats, catById, nameOf, partyCats } from '../cats.js';
@@ -2049,6 +2049,7 @@ function drawCat(c) {
 let noFloorShadow = false;   // วาดตัวลงผืนแยกเพื่อทำแสงขอบ (rim-light.js) = เงาพื้นวาดแยกบนฉากแล้ว ไม่ให้โดนแสงขอบ
 function drawCatBody(c) {
   const skin = townSkin();
+  primeMojiOutfit(skin, c, SC * MOJI_RUN_SIZE.k);   // ชุดที่มีท่าวิ่งใหม่: เตรียมภาพตั้งแต่ยังยืนอยู่ ก้าวแรกไม่สะดุด
   const x = cat.x;
   const P = cat.P;
   // เงาตกบนผิวใต้ตัว (ถนน หลังคา ชั้นคอนโด ...) — ยิ่งลอยสูงยิ่งเล็กและจาง (กระโดด หรือท่าที่ลอยตัว)
@@ -2459,7 +2460,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  const dt = Math.min(3, (now - last) / (1000 / 60));
+  const dt = Math.max(0, Math.min(3, (now - last) / (1000 / 60)));   // เฟรมแรก: เวลา rAF เก่ากว่า last ได้ — ติดลบแล้วกดเดินค้างไว้ตอนเข้าเมือง = เดินถอยเวลา ลูปพังทั้งเมือง
   last = now;
   if (dt > 0) { animAcc += dt; animSteps = Math.round(animAcc); animAcc -= animSteps; }
   else animSteps = 1;   // เฟรมแรก/เวลา rAF เก่ากว่า last = ก้าว 1 แบบก่อนแก้
@@ -3870,6 +3871,7 @@ function bagRow(id, qty) {
 // ── เริ่ม ──────────────────────────────────────────────────────
 (async () => {
   paintHud();
+  preloadMojiOutfit(townSkin());
   requestAnimationFrame(loop);
   await initWallet();
   paintHud();

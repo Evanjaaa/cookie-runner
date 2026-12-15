@@ -22,7 +22,7 @@
 //   ดัดรูป (warp) = ตัดภาพเป็นสามเหลี่ยมเล็ก (≤ ~1,600 ชิ้น) วาดทีละชิ้น — แพงสุดในชุดนี้ · เปิดในเกมจริงเมื่อไร ควรอบชั้นที่ดัดลงภาพชิ้นชุด
 //   ตอนนี้ใช้แค่ชุดบนท่าวิ่งของโมจิ (ยังปิดในเกมจริง) — ถ้าจะเปิดในเกมแล้วเครื่องช้า ค่อยอบภาพชั้นที่แก้เก็บไว้ต่อจังหวะ
 
-import { meshLayers } from './layer-mesh.js';
+import { meshLayers, editMesh } from './layer-mesh.js';
 
 // ความคม (ผู้ใช้ 13 ธ.ค. "ขยาย/บีบแล้วเส้นเบลอ"): แผ่นพักละเอียดกว่าผ้าใบ SS เท่า — วาดชั้นจากภาพต้นฉบับ (ละเอียดกว่าจอ) ลงแผ่นละเอียด
 //   ทำทุกขั้นการแก้บนแผ่นละเอียด แล้วย่อลงผ้าใบครั้งเดียวตอนท้าย → ย่อ/ขยาย/ดัด ไม่เบลอสะสม เส้นที่โดนบีบยังคม
@@ -143,6 +143,8 @@ export function warpFn(op) {
 const MESH_H = { pad, fresh, warpFn };
 /** เตรียมหลายชั้นที่แก้แล้วในรอบเดียว → [ตัวแปะของแต่ละชั้น | null = ใช้ drawEditedLayer ตามเดิม] (ดู layer-mesh.js meshLayers) */
 export const prepEditedLayers = (ctx, items) => (LAYER_EDIT.mesh && items.length ? meshLayers(ctx, items, LAYER_EDIT, MESH_H) : []);
+/** ตาข่ายสำเร็จของชั้นที่แก้ (ชุดที่แปลงเป็นภาพแล้ว · outfit-gl.js) · ทำไม่ได้ = null */
+export const editedMesh = (ed) => editMesh(ed, warpFn);
 /** จุดตามกรอบต้นทาง (พิกัดแก้) → จุดปลายทาง */
 export function warpPoint(op, F, x, y) {
   const [x0, y0, x1, y1] = op.r;

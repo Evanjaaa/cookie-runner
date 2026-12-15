@@ -10,7 +10,8 @@ import { drawMojiRun, drawMojiJump, drawMojiDJump, mojiRunFrame, MOJI_RUN_OUTFIT
 import { warpFn, warpPoint, LAYER_EDIT } from '../render/layer-edit.js';
 import { RUN4, run4At } from '../render/cat2-run.js';
 
-MOJI_RUN_OUTFIT.on = true;   // ชุดบนท่าวิ่งใหม่ (เกมจริงยังปิด — หน้านี้เปิดเสมอ)
+MOJI_RUN_OUTFIT.on = true;   // ชุดบนท่าวิ่งใหม่ (เกมจริงเปิดแล้ว 15 ธ.ค. — หน้านี้เปิดเสมอ)
+MOJI_RUN_OUTFIT.baked = false;   // หน้านี้แก้ค่าสด ๆ → วาดแบบคิดรอยแก้ทุกเฟรม (ไม่ใช้ภาพที่แปลงไว้)
 const S2_TOTAL = s2Preload();   // เริ่มโหลดภาพชุดทันที (ยังไม่ครบ = มีป้ายบอกบนจอ กันเข้าใจว่าชุดหาย)
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');

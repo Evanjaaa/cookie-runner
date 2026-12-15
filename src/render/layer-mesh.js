@@ -198,6 +198,8 @@ function meshOf(ops, box, warpFn, solid) {
   put(key, m);
   return m;
 }
+/** ตาข่ายของรอยแก้ทั้งชุด (outfit-gl.js) · มีขั้นที่ไม่ใช่เรื่องตำแหน่ง = null */
+export const editMesh = (ed, warpFn) => (ed.box && meshable(ed.ops) ? meshOf(ed.ops, ed.box, warpFn, ed.solid) : null);
 function put(key, m) {
   if (cache.size >= CACHE_MAX) { const k = cache.keys().next().value, o = cache.get(k); cache.delete(k); if (o.gl) freeGl(o.gl); }
   cache.set(key, m);
