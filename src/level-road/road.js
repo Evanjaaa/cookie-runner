@@ -12,6 +12,7 @@ import './road.css';
 import { drawCat2, primeMojiOutfit, preloadMojiOutfit, mojiSkin, MOJI_STYLE } from '../render/cat2.js';
 import { createRunAnim, stepRunAnim, drawCat2Run, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 import { framePacer } from '../graphics.js';
+import { skillById } from '../skills.js';
 import { bubbleSvg, svgUrl, STAR_DY, BED_N, BED_BOX, GIFT_BOX, STAR_BOX, BUB_BOX } from './art.js';
 import { TUBE_DEFS, tubeSvg, fillTube, setPill, pathAt, PATH_BOX } from './tube.js';
 
@@ -37,6 +38,8 @@ const EASE = [0, 0.04, 0.16, 0.34, 0.5, 0.66, 0.84, 0.96, 1];   // ความ�
 const VH = 1057, VW = 1900;                          // ความสูงแบบ / กว้างน้อยสุดที่ต้องเห็น
 const STEP_X = 586, STEP_Y = 202, SEAT_X = 283, SEAT_B = 187;   // ระยะต่อเลเวล · แท่นแรกห่างขอบซ้าย/ขอบล่าง
 const GIFT_ORDER = ['pink', 'mint', 'peach', 'sky', 'lilac'];
+const BIG = 1.32;                                    // กล่องรางวัลใหญ่ใหญ่กว่ากล่องปกติ
+const BIG_KINDS = ['pink', 'sky', 'violet', 'peach', 'mint', 'gold'];   // สีกล่องรางวัลใหญ่ เลเวล 10 20 … 60 (ตัดกับฉากธีมนั้น)
 // ── ตัวน้อง ──
 const CAT = 4;                                    // สเกลตัวน้อง (หน่วยแบบ)
 const RUN_SIZE_K = 0.93;                             // ภาพกระโดดให้ตัวเท่าท่ายืน (ค่าเดียวกับแมพเดินเล่น)
@@ -164,26 +167,31 @@ export function createLevelRoad(host, opts) {
   // ══ แท่นของแต่ละเลเวล ══
   const stateOf = (n) => { const r = opts.reward(n); return !r ? 'none' : opts.claimed(n) ? 'done' : opts.canClaim(n) && n <= lv ? 'ready' : 'locked'; };
   let ticketSrc = '';
+  function ticketRow(r) {
+    if (!ticketSrc && opts.ticketArt) opts.ticketArt().then((s) => { ticketSrc = svgUrl(s); host.querySelectorAll('.lvr-tic').forEach((im) => { im.src = ticketSrc; }); }).catch(() => {});
+    return `<span class="lvr-pz tic"><img class="lvr-tic" alt="" ${ticketSrc ? `src="${ticketSrc}"` : ''}><b>×${r.ticket}</b></span>`;
+  }
   function prizeRows(r) {
-    const rows = [];
+    const rows = [], sk = r.skill && skillById(r.skill);
+    if (sk) {   // รางวัลใหญ่: สกิลบรรทัดแรก · ทองกับเพชรคู่กันบรรทัดเดียว · ตั๋วบรรทัดล่าง
+      const pair = [r.gold && `<span class="lvr-pz gold"><i class="coin"></i><b>${fmt(r.gold)}</b></span>`, r.gems && `<span class="lvr-pz gems"><i class="gem"></i><b>${fmt(r.gems)}</b></span>`].filter(Boolean).join('');
+      return `<span class="lvr-pzs big"><span class="lvr-pz sk"><i>${sk.icon}</i><b>${sk.name}</b></span><span class="lvr-pzr">${pair}</span>${r.ticket ? ticketRow(r) : ''}</span>`;
+    }
     if (r.gold) rows.push(`<span class="lvr-pz gold"><i class="coin"></i><b>${fmt(r.gold)}</b></span>`);
     if (r.gems) rows.push(`<span class="lvr-pz gems"><i class="gem"></i><b>${fmt(r.gems)}</b></span>`);
-    if (r.ticket) {
-      rows.push(`<span class="lvr-pz tic"><img class="lvr-tic" alt="" ${ticketSrc ? `src="${ticketSrc}"` : ''}><b>×${r.ticket}</b></span>`);
-      if (!ticketSrc && opts.ticketArt) opts.ticketArt().then((s) => { ticketSrc = svgUrl(s); host.querySelectorAll('.lvr-tic').forEach((im) => { im.src = ticketSrc; }); }).catch(() => {});
-    }
+    if (r.ticket) rows.push(ticketRow(r));
     return `<span class="lvr-pzs n${rows.length}">${rows.join('')}</span>`;
   }
   function build(n) {
     const z = ZONES[zoneOf(n)].id, i = (n - 1) % ZONE, st = stateOf(n), r = opts.reward(n), el = document.createElement('div');
     el.className = `lvr-node ${st}${n === hereLv ? ' here' : ''}`; el.dataset.lv = n; el.style.zIndex = CAP - n + 1;   // แท่นล่างอยู่หน้า: เลข XP/เส้นทางไม่โดนที่นอนแท่นถัดไปบัง
-    const kind = n % ZONE === 0 ? 'gold' : GIFT_ORDER[(n - 2 + GIFT_ORDER.length) % GIFT_ORDER.length];
+    const big = !!r?.skill, kind = big ? 'big-' + BIG_KINDS[Math.min(BIG_KINDS.length, Math.max(1, Math.round(n / ZONE))) - 1] : GIFT_ORDER[(n - 2 + GIFT_ORDER.length) % GIFT_ORDER.length];   // รางวัลใหญ่ (มีสกิล) = กล่องมงกุฎ ขยาย ×1.32
     el.innerHTML = (n < CAP ? tubeSvg(box(PATH_BOX), file) + TWINKLE : '')
       + `<img class="lvr-bed" style="${box(BED_BOX)}" src="${url(`bed-${z}`, i % BED_N)}" alt="" draggable="false">`
       + `<button type="button" class="lvr-hit" aria-label="เลเวล ${n}">`
-      + (r ? `<span class="lvr-gift" style="${box([GIFT_BOX[0], GIFT_BOX[1] + 4, GIFT_BOX[2], GIFT_BOX[3]])}"><img src="${file(`gift-${kind}`)}" alt="" draggable="false"></span>` : '')
+      + (r ? `<span class="lvr-gift${big ? ' big' : ''}" style="${box(big ? GIFT_BOX.map((v, i) => v * BIG + (i === 1 ? 4 : 0)) : [GIFT_BOX[0], GIFT_BOX[1] + 4, GIFT_BOX[2], GIFT_BOX[3]])}">${big ? '<i class="lvr-rays" aria-hidden="true"></i>' : ''}<img src="${file(`gift-${kind}`)}" alt="" draggable="false"></span>` : '')
       + `<span class="lvr-star" style="${box([STAR_BOX[0] + 8, STAR_BOX[1] + STAR_DY, STAR_BOX[2], STAR_BOX[3]])}"><img src="${file('star')}" alt="" draggable="false"><svg viewBox="-52 -52 104 100" aria-hidden="true"><text x="-1" y="${n > 9 ? 17 : 20}" font-size="${n > 9 ? 47 : 58}">${n}</text></svg><i class="lvr-ok" aria-hidden="true"></i></span>`
-      + (r ? `<span class="lvr-bub" style="${box([BUB_BOX[0] + 162, BUB_BOX[1] - 297, BUB_BOX[2], BUB_BOX[3]])}"><img src="${svgUrl(bubbleSvg(z, n - 2))}" alt="" draggable="false">${prizeRows(r)}<em class="lvr-get">รับ!</em></span>` : '')
+      + (r ? `<span class="lvr-bub${big ? ' big' : ''}" style="${box([BUB_BOX[0] + 162, BUB_BOX[1] - 297, BUB_BOX[2], BUB_BOX[3]])}"><img src="${svgUrl(bubbleSvg(z, n - 2, big ? '#FFE18A' : 0))}" alt="" draggable="false">${prizeRows(r)}<em class="lvr-get">รับ!</em></span>` : '')
       + '</button>';
     const N = { n, el, st, op: -1, liq: el.querySelector('.liq'), bead: el.querySelector('.bead'), into: el.querySelector('.into'), need: el.querySelector('.need') };
     setPath(N);

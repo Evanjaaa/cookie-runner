@@ -34,6 +34,19 @@ export const TALENT_AT = {
   24: 'SS5', 28: 'SS2', 32: 'SS7', 36: 'SS1', 40: 'SS6', 45: 'SS3', 50: 'SS4',
 };
 
+/**
+ * สกิลพุงอิ่มที่เป็นรางวัลใหญ่ — { เลเวล: id สกิล } (ผู้ใช้ 16 ธ.ค. 2026: เลเวล 10 20 … 60 อย่างละหนึ่ง)
+ * "เต้นฉลอง" ทุกคนมีตั้งแต่เริ่มเกม ไม่อยู่ในตารางนี้ · ลำดับเป็นร่าง (เอาตัวรอดก่อน → คะแนน → อลังการ)
+ * สกิลปลดเมื่อกดรับเลเวลนั้นแล้ว — isSkillUnlocked ใน skills.js อ่านจากที่นี่
+ */
+export const SKILL_AT = { 10: 'leap', 20: 'snowball', 30: 'pounce', 40: 'goldpaw', 50: 'wings', 60: 'crystal' };
+
+/** สกิลนี้ได้จากรางวัลเลเวลไหน — null ถ้าไม่ได้มาจากรางวัลเลเวล */
+export function skillLevel(id) {
+  for (const [lv, sid] of Object.entries(SKILL_AT)) if (sid === id) return Number(lv);
+  return null;
+}
+
 /** การ์ดพรสวรรค์ใบนี้ได้จากเลเวลไหน — null ถ้าไม่มีในตาราง */
 export function talentLevel(id) {
   for (const [lv, tid] of Object.entries(TALENT_AT)) if (tid === id) return Number(lv);
@@ -47,16 +60,18 @@ export function talentLevel(id) {
  *   ทอง   ทุกเลเวล 500 + เลเวล×50 ปัดเป็นหลักร้อย (เลเวล 2 = 600, 30 = 2,000, 60 = 3,500)
  *   เพชร  ทุกเลเวล 10 · ทุก 5 เลเวล 20 · ทุก 10 เลเวล 50
  *   ตั๋วรุ้ง  ปลายธีม (เลเวล 10, 20, … 50) 1 ใบ · เลเวลตัน 2 ใบ (ใช้แทนทอง 5,000 ได้ทุกตู้สกิน)
+ *   สกิลพุงอิ่ม  ปลายธีมเลเวลละหนึ่งสกิล (SKILL_AT) — กล่องรางวัลใหญ่บนหน้ารางวัล
  *   รวมทั้งเส้นทาง: ทอง ~122,000 · เพชร 890 · ตั๋วรุ้ง 7 ใบ
  * ปรับทั้งตารางได้ที่ฟังก์ชันนี้ที่เดียว หน้าจอไม่ต้องแก้
  *
- * รูปแบบแต่ละเลเวล: { gold, gems, ticket, note }
+ * รูปแบบแต่ละเลเวล: { gold, gems, ticket, skill, note }
  */
 function buildRewards() {
   const out = {};
   for (let lv = FIRST_REWARD_LEVEL; lv <= LEVEL_CAP; lv++) {
     const r = { gold: Math.round((500 + lv * 50) / 100) * 100, gems: lv % 10 === 0 ? 50 : lv % 5 === 0 ? 20 : 10 };
     if (lv % 10 === 0) r.ticket = lv === LEVEL_CAP ? 2 : 1;   // ตั๋วรุ้ง
+    if (SKILL_AT[lv]) r.skill = SKILL_AT[lv];
     out[lv] = r;
   }
   return out;
@@ -68,7 +83,7 @@ export function rewardFor(lv) {
   const r = REWARDS[lv];
   if (!r) return null;
   // กันตารางที่ใส่ศูนย์ไว้ทุกช่อง ซึ่งเท่ากับยังไม่ได้กำหนด
-  if (!r.gold && !r.gems && !r.ticket && !r.note) return null;
+  if (!r.gold && !r.gems && !r.ticket && !r.skill && !r.note) return null;
   return r;
 }
 
@@ -134,13 +149,14 @@ export function claimableCount(level) {
  * คืนยอดรวมเพื่อให้กล่องฉลองโชว์เป็นก้อนเดียว ไม่ใช่เด้งทีละใบสิบรอบ
  */
 export function claimAll(level) {
-  const got = { gold: 0, gems: 0, ticket: 0, count: 0 };
+  const got = { gold: 0, gems: 0, ticket: 0, skills: [], count: 0 };
   for (let lv = FIRST_REWARD_LEVEL; lv <= Math.min(level, LEVEL_CAP); lv++) {
     const r = claim(lv, level);
     if (!r) continue;
     got.gold += r.gold || 0;
     got.gems += r.gems || 0;
     got.ticket += r.ticket || 0;
+    if (r.skill) got.skills.push(r.skill);
     got.count++;
   }
   return got;

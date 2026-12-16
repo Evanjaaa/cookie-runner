@@ -25,7 +25,7 @@ function localCatalog() {
   const out = [];
   for (const [tab, list] of Object.entries(SHOP_ITEMS)) {
     for (const it of list) {
-      const base = it.pack ? it.icon : it.id;
+      const base = it.pack ? it.gives || it.icon : it.id;
       out.push({ id: it.id, tab, price: it.price, gives: base, qty: it.pack ? it.pack[0] : 1, max_own: tab === 'toy' || tab === 'home' ? 1 : null });
     }
   }
@@ -225,7 +225,7 @@ export async function order(items, pay = 'gold') {
 }
 
 /**
- * ใช้ของในกระเป๋าหนึ่งชิ้น (เทอาหารให้น้องในห้องเลี้ยง — town/feed.js) → { ok, msg }
+ * ใช้ของในกระเป๋าหนึ่งชิ้น (เทอาหารให้น้องในห้องเลี้ยง — town/feed/) → { ok, msg }
  * server = ให้ฐานข้อมูลหัก (town_use_item ใน supabase/town.sql) · demo = หักในเครื่อง
  */
 export async function useItem(id) {

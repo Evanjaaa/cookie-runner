@@ -21,7 +21,7 @@ import { Level } from './level.js';
 import { addGems, getGems } from './vault.js';
 import { addGold, getGold, addTickets, addTokens, MACHINES, grantReward } from './gacha.js';
 import { resetOwnedOutfits, grantOutfit, OUTFITS } from './outfits.js';
-import { unlockAllSkills } from './skills.js';
+import { unlockAllSkills, clearTestSkills } from './skills.js';
 import { xpAtLevel, xpToNext, levelFromXp, LEVEL_CAP } from './progress.js';
 import { resetClaims } from './level-rewards.js';
 import { loadXp, saveXp } from './storage.js';
@@ -33,6 +33,13 @@ import {
 // และ Vite ตัดโค้ดทั้งก้อนทิ้งตอน build ผู้เล่นจึงงัดมาใช้ไม่ได้เลย
 // เปลี่ยนเป็น true ถ้าอยากเทสบนเว็บที่ deploy ด้วย
 const SHOW_ON_LIVE = false;
+
+// ── ปุ่มเทสบนเว็บทดสอบ ทุกไอดี (ผู้ใช้ 17 ธ.ค. 2026 · ชั่วคราว) ──
+// เทสเสร็จแล้วปิด: เปลี่ยน true → false บรรทัดเดียว แล้ว deploy:test ใหม่ = หายทุกไอดีพร้อมกัน (ปุ่มอยู่ที่โค้ดของเว็บ ไม่ได้ติดไปกับบัญชี)
+// ผูกกับชื่อเว็บ meowzing-test ตรงตัวเท่านั้น: เว็บจริง / ลิงก์ deploy รอบเก่า ๆ ของ Vercel ไม่ขึ้น แม้กด Promote เวอร์ชันนี้ขึ้นเว็บจริง
+// ⚠ เว็บทดสอบใช้ฐานข้อมูลเดียวกับเกมจริง — ของที่เสก (เพชร ทอง สกิน เลเวล) เข้าบัญชีจริงของไอดีนั้น
+const TEST_SITE_PANEL = true;
+const ON_TEST_SITE = TEST_SITE_PANEL && location.hostname === 'meowzing-test.vercel.app';
 
 // จำว่าพับอยู่หรือกางอยู่ ข้ามการรีเฟรช
 // เวลาไล่แก้หน้าตาเวอร์ชันมือถือต้องรีโหลดบ่อยมาก ถ้าไม่จำไว้
@@ -229,7 +236,7 @@ export const TESTER_CODES = ['8QQMVX2X', 'ZRTKTQD8'];   // ZRTKTQD8 เพิ่
 let mounted = false;
 
 export function setupDebug(game, hooks = {}, { force = false } = {}) {
-  if (!force && !SHOW_ON_LIVE && !import.meta.env.DEV) return;
+  if (!force && !SHOW_ON_LIVE && !ON_TEST_SITE && !import.meta.env.DEV) return;
   // เรียกซ้ำได้ (เช่น dev + ไอดีผู้ทดสอบพร้อมกัน) แต่สร้างแผงครั้งเดียว
   if (mounted) return;
   mounted = true;
@@ -539,9 +546,11 @@ export function setupDebug(game, hooks = {}, { force = false } = {}) {
   const lvZero = () => {
     saveXp(0);
     resetClaims();
+    clearTestSkills();   // สกิลจากรางวัลเลเวลกลับไปล็อก เหลือเต้นฉลอง
     hooks.resetLevelSeen?.();
     hooks.refreshLevel?.();
-    toast('🗑 กลับไปเลเวล 1 แล้ว — กล่องรางวัลทุกเลเวลรับใหม่ได้');
+    hooks.refreshSkills?.();
+    toast('🗑 กลับไปเลเวล 1 แล้ว — รับกล่องรางวัล/สกิลใหม่ได้ทุกเลเวล');
     return true;
   };
   add('⬆️ เลเวล +1', lvUp);

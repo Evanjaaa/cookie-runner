@@ -322,25 +322,8 @@
     </div>
   </div>
 
-  <!-- เทอาหาร ห้องเลี้ยงน้อง (ผู้ใช้ 15 พ.ย. 2026) — ชาม 5 ใบ ใบละตัว + เมนูจากกระเป๋า · src/town/feed.js -->
-  <div class="ov hidden" id="feedOv">
-    <div class="sheet feedsheet" role="dialog" aria-labelledby="feedTitle">
-      <button type="button" class="xbtn" id="feedX" aria-label="ปิด">
-        <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <div class="sh-head"><div><h2 id="feedTitle">เวลาอาหารของน้อง ๆ</h2><small id="feedSub"></small></div></div>
-      <div class="fd-bowls" id="feedBowls" role="group" aria-label="ชามอาหาร 5 ใบ"></div>
-      <div class="fd-menu">
-        <h3 class="fd-h">เมนูวันนี้</h3>
-        <div class="fd-foods" id="feedFoods" role="group" aria-label="เมนูอาหาร"></div>
-        <p class="fd-none hidden" id="feedNoFood">ของกินในกระเป๋าหมดแล้ว แวะซื้อที่ร้านแลกของกินในเมืองนะ</p>
-      </div>
-      <div class="fd-row">
-        <small id="feedHint"></small>
-        <button type="button" class="fd-pour" id="feedPour" disabled>เทอาหาร</button>
-      </div>
-    </div>
-  </div>
+  <!-- ให้อาหารน้อง (ผู้ใช้ 17 ธ.ค. 2026 ส่งแบบ 5 ภาพ) — เต็มจอ: เลือกน้อง → เทข้าวเม็ด/หั่นปลา · ข้างในสร้างโดย src/town/feed/index.js -->
+  <div class="fdp hidden" id="feedOv" role="dialog" aria-modal="true" aria-label="ให้อาหารน้องแมว"></div>
 
   <!-- หีบของเล่น ห้องเลี้ยงน้อง (ผู้ใช้ 16 พ.ย. 2026) — ไม้ตกแมว · บอลกระดิ่ง · หนูของเล่น · src/town/toys.js (คลาส fd-*) -->
   <div class="ov hidden" id="toyOv">

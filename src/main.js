@@ -50,6 +50,8 @@ import {
 } from './level-rewards.js';
 import { createLevelRoad } from './level-road/road.js';
 import { CYCLE, rewardOfDay, dayState, claimToday as claimDaily } from './daily.js';
+import { STAR_URL, STICKER_URL, STAMP_URL, BALLOONS_SVG, NUM_DEFS, numSvg, PAPER_TILE_URL, RAINBOW_URL, CLOUDS_URL } from './daily-art.js';
+import { drawChibi } from './render/chibi.js';
 import { getLang, setLang, applyLang, watchLang, onLang, t as tr } from './i18n.js';
 import { setSexText } from './utils.js';
 import {
@@ -4497,10 +4499,24 @@ paintLangPick();
 // ไฟล์นี้        วาดปฏิทิน จ่ายของ และเปิดหน้าให้เองตอนเข้าล็อบบี้วันแรกของวัน
 
 const dailyPanel = document.getElementById('dailyPanel');
-// ── พื้นหลังเช้าวันใหม่ของหน้าเช็คอินรายวัน ── ตัวเฝ้าคลาสปลุกลูปและเริ่มจังหวะสว่างขึ้นตอนเปิด ลูปหยุดเองเมื่อแผงปิด
-const dailyBg = makeSoftBg(document.getElementById('dailyBg'),
-  () => !dailyPanel.classList.contains('hidden'), 'butter', 6);
-new MutationObserver(() => dailyBg.kick()).observe(dailyPanel, { attributes: true, attributeFilter: ['class'] });
+// ── หน้าเช็คอินแบบปฏิทินตั้งโต๊ะ (ผู้ใช้ 16 ธ.ค. 2026) ── ชิ้นภาพอยู่ใน src/daily-art.js
+// ข้างหลังปฏิทิน = หน้าที่กดมา (เบลอ) ไม่มีการ์ดพื้นหลัง (ผู้ใช้ 16 ธ.ค.)
+dailyPanel.querySelector('.dc-balloons').innerHTML = BALLOONS_SVG;
+dailyPanel.querySelector('.dc-cal').insertAdjacentHTML('afterbegin', NUM_DEFS);
+{
+  const paper = dailyPanel.querySelector('.dc-paper');
+  paper.style.setProperty('--dc-tile', `url("${PAPER_TILE_URL}")`);
+  paper.style.setProperty('--dc-rainbow', `url("${RAINBOW_URL}")`);
+  paper.style.setProperty('--dc-clouds', `url("${CLOUDS_URL}")`);
+}
+// เบาะหูแมวสีฟ้าใต้น้อง (ภาพจาก tools/level-art/beds.js DAILY_BED)
+const dailyBed = new Image();
+let dailyBedOk = false;
+function loadDailyBed() {
+  if (dailyBed.src) return;
+  dailyBed.onload = () => { dailyBedOk = true; paintDailyCat(); };
+  dailyBed.src = import.meta.env.BASE_URL + 'level/daily-bed.webp';
+}
 
 /** จุดแดงบนปุ่มเช็คอิน — วันนี้ยังไม่ได้รับก็ขึ้นจุด (ไม่ต้องมีตัวเลข มีได้วันละชิ้นเดียว) */
 function refreshDailyDot() {
@@ -4509,43 +4525,42 @@ function refreshDailyDot() {
   dot.classList.toggle('hidden', !dayState().ready);
 }
 
-/** ของรางวัลหนึ่งวันเขียนเป็นชิปสั้น ๆ */
+/** ของรางวัลหนึ่งวัน: ไอคอน + จำนวน (วันที่ 7 มีทั้งทองทั้งเพชร) */
 function dailyPrizeHtml(reward) {
   const bits = [];
-  if (reward.gold) bits.push('<span class="coin" aria-hidden="true"></span>' + reward.gold.toLocaleString('en-US'));
-  if (reward.gems) bits.push('<span class="gem" aria-hidden="true"></span>' + reward.gems.toLocaleString('en-US'));
+  if (reward.gold) bits.push('<span class="dc-pz"><span class="coin" aria-hidden="true"></span>' + reward.gold.toLocaleString('en-US') + '</span>');
+  if (reward.gems) bits.push('<span class="dc-pz"><span class="gem" aria-hidden="true"></span>' + reward.gems.toLocaleString('en-US') + '</span>');
   return bits.join('');
 }
 
 /**
- * ปฏิทินเจ็ดช่อง — แตะช่องของวันนี้เพื่อรับของเลย ไม่มีปุ่มรับแยก
+ * ปฏิทินเจ็ดช่อง (ดาววันที่ 1–6 + กรอบยาววันที่ 7) — แตะช่องของวันนี้เพื่อรับของเลย ไม่มีปุ่มรับแยก
  *
  * ทุกช่องเป็นปุ่มจริง ไม่ใช่เฉพาะช่องที่กดรับได้ เพราะช่องอื่นก็ต้องตอบคนที่แตะมัน
  * ให้รู้ว่า "ทำไมช่องนี้ยังกดไม่ได้" — เงียบเฉย ๆ อ่านเป็นปุ่มเสีย
- *
- * ใบที่ผ่านไปแล้วยังอยู่ครบ ไม่ได้ซ่อนทิ้ง — ปฏิทินที่เหลือแต่วันข้างหน้า
- * ไม่ได้ให้ความรู้สึกว่า "มาต่อเนื่องมาหลายวันแล้ว" ซึ่งเป็นความรู้สึกเดียว
- * ที่ทำให้คนอยากกลับมาพรุ่งนี้
+ * ใบที่ผ่านไปแล้วยังอยู่ครบ (ประทับตรารอยตีนแมว) — เห็นว่า "มาต่อเนื่องมาหลายวันแล้ว"
  */
 function buildDailyGrid() {
-  const grid = document.getElementById('dlGrid');
+  const page = document.getElementById('dlGrid');
   const st = dayState();
-  grid.innerHTML = '';
+  page.querySelectorAll('.dc-day').forEach((el) => el.remove());
 
   for (let n = 1; n <= CYCLE; n++) {
     const reward = rewardOfDay(n);
     const done = n <= st.day;
     const today = st.ready && n === st.next;
+    const big = n === CYCLE;
 
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'dl-card'
-      + (reward.big ? ' big' : '')
-      + (done ? ' done' : today ? ' today' : n > st.next ? ' soon' : '');
-    card.innerHTML = '<span class="dl-day"></span><span class="dl-prize"></span>'
-      + (today ? '<span class="dl-tap">แตะเพื่อรับ</span>' : '');
-    card.querySelector('.dl-day').textContent = today ? 'วันนี้' : 'วันที่ ' + n;
-    card.querySelector('.dl-prize').innerHTML = dailyPrizeHtml(reward);
+    card.className = `dc-day d${n}${big ? ' big' : ''}${done ? ' done' : today ? ' today' : ''}`;
+    card.setAttribute('aria-label', (today ? 'วันนี้' : 'วันที่ ' + n) + (done ? ' รับแล้ว' : ''));
+    card.innerHTML = (big ? `<img class="dc-sticker" src="${STICKER_URL}" alt="">` : `<img class="dc-star" src="${STAR_URL}" alt="">`)
+      + '<span class="dc-prize"></span>'
+      + numSvg(n)
+      + (done ? `<img class="dc-stamp" src="${STAMP_URL}" alt="">` : '')
+      + (today ? '<span class="dc-tap">แตะเพื่อรับ</span>' : '');
+    card.querySelector('.dc-prize').innerHTML = '<span class="dc-pzs">' + dailyPrizeHtml(reward) + '</span>';
     card.addEventListener('click', () => {
       unlockAudio();
       if (today) { doClaimDaily(); return; }
@@ -4556,12 +4571,10 @@ function buildDailyGrid() {
           ? 'ต้องรับของวันที่ ' + st.next + ' ก่อนนะ'
           : 'วันนี้รับไปแล้ว พรุ่งนี้มาเปิดช่องนี้ต่อได้เลย');
     });
-    grid.appendChild(card);
+    page.appendChild(card);
   }
 
-  markScrollable(grid);
   document.getElementById('dlCycle').textContent = st.cycles + 1;
-
   document.getElementById('dlLead').textContent = st.ready
     ? 'แวะมาทักน้องทุกวันนะ มีของฝากให้ทุกวันเลย'
     : 'วันนี้รับไปแล้ว พรุ่งนี้มาใหม่นะ น้องรออยู่';
@@ -4569,37 +4582,17 @@ function buildDailyGrid() {
   refreshDailyDot();
 }
 
-// ── น้องนั่งรออยู่ข้างปฏิทิน ──
-// ใช้สีขนที่ผู้เล่นใส่อยู่จริง (ไม่ใช่ตัวส้มตายตัว) หน้านี้จึงเป็นน้องของเราเอง
-// ท่านั่งกับตาประกายมาจากชุดท่าเดียวกับที่ใช้ตอนน้องนั่งรอในล็อบบี้
+// ── น้องนั่งรออยู่ข้างปฏิทิน ── (ตามแบบ: น้องส้มตัวโต + ลูกแมวไข่มุกนั่งบนเบาะหูแมวสีฟ้า)
+// น้องตัวโตใช้สีขนที่ผู้เล่นใส่อยู่จริง (ไม่ใช่ตัวส้มตายตัว) หน้านี้จึงเป็นน้องของเราเอง · ตาประกายแบบ "ดีใจสุด ๆ"
 let dlTick = 0;
 let dlRAF = 0;
 
-/**
- * เบาะกลมสีฟ้าที่น้องนั่งอยู่ — วงรีสามชั้น: ขอบล่างเข้ม หน้าเบาะ แล้วแสงบนขอบบน
- * วาดด้วยโค้ดเหมือนของทุกชิ้นในเกม ไม่ใช้ไฟล์รูป
- */
-function drawCushion(c, x, y, w) {
-  const h = w * 0.34;
-  c.save();
-  c.fillStyle = '#1668CE';
-  c.beginPath(); c.ellipse(x, y + h * 0.26, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#2E90F0';
-  c.beginPath(); c.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill();
-  c.globalAlpha = 0.34;
-  c.fillStyle = '#B4E0FF';
-  c.beginPath(); c.ellipse(x, y - h * 0.14, w * 0.41, h * 0.3, 0, 0, Math.PI * 2); c.fill();
-  c.restore();
-}
-
-/**
- * น้องนั่งบนเบาะ ตาประกาย — ท่า "ดีใจสุด ๆ" ชุดเดียวกับตอนอยู่บนฟ้าในโบนัส
- * (mood: 'starry' = ตาแป๊วมีประกาย ปากอ้ายิ้ม)
- */
 function paintDailyCat() {
-  paintMini(document.getElementById('dlCat'), 240, (c) => {
-    drawCushion(c, 120, 220, 172);
-    drawCatAuto(c, 120, 213, 3.35, getSkin(), dlTick, { pose: 'sit', k: 1, mood: 'starry' });
+  // ผ้าใบ 360×300: เบาะกลางล่าง · น้องนั่งบนเบาะ · ลูกแมวนั่งชิดพี่แมวทางขวา (ผู้ใช้ 16 ธ.ค. ขอให้ชิดกัน)
+  paintBox(document.getElementById('dlCat'), 360, 300, (c) => {
+    if (dailyBedOk) c.drawImage(dailyBed, 180 - 0.74 * 215, 218 - 0.74 * 190, 0.74 * 430, 0.74 * 320);
+    drawCatAuto(c, 158, 222, 3.3, getSkin(), dlTick, { pose: 'sit', k: 1, mood: 'starry' });
+    drawChibi(c, 226, 222, 0.25, { view: 'sit', look: 'pearl', t: dlTick, act: 'auto' });   // นั่งแนวเดียวกับพี่ (เท้าเสมอกัน) ตัวเล็กกว่าพี่
   });
 }
 
@@ -4632,6 +4625,7 @@ function showDaily(on) {
   if (on) {
     setMsg(document.getElementById('dlMsg'), '');
     refreshGold();
+    loadDailyBed();
     buildDailyGrid();
     if (!dlRAF) dlRAF = requestAnimationFrame(dailyCatLoop);
   }
@@ -4742,15 +4736,31 @@ function ticketGotCard(n) {
   return card;
 }
 
+/** การ์ดสกิลพุงอิ่มที่ได้จากรางวัลใหญ่ (เลเวล 10 20 … 60) — สกิลปลดเองจากการกดรับ ไม่ต้องจ่ายอะไรเพิ่ม */
+function skillGotCard(id) {
+  const sk = SKILLS.find((s) => s.id === id);
+  const card = document.createElement('div');
+  card.className = 'got-card gems lv-skill';
+  card.innerHTML = '<span class="lv-sk-ico" aria-hidden="true"></span><b></b><small></small>';
+  card.querySelector('.lv-sk-ico').textContent = sk ? sk.icon : '✨';
+  card.querySelector('b').textContent = sk ? sk.name : id;
+  card.querySelector('small').textContent = 'สกิลพุงอิ่มใหม่';
+  return card;
+}
+/** ป้ายใต้หัวกล่องฉลองเมื่อได้สกิล */
+const skillNote = (ids) => (ids.length ? 'ติดตั้งสกิลได้ที่คลังน้อง → แพคเกจพุงอิ่ม' : '');
+/** การ์ดพิเศษของกล่องฉลอง: สกิลก่อน (รางวัลใหญ่) แล้วตั๋วรุ้ง */
+const lvCards = (skills, ticket) => [...skills.map(skillGotCard), ...(ticket ? [ticketGotCard(ticket)] : [])];
+
 function doClaimLv(lv) {
   const reward = claimLevel(lv, curLevel());
   if (!reward) return;   // กดซ้ำเร็ว ๆ หรือยังไม่ถึง — ไม่มีอะไรเกิดขึ้น
   payReward(reward);
   refreshLvPage();
-  showReward('รางวัลเลเวล ' + lv + '!', reward, {
-    ...(reward.note ? { note: reward.note } : {}),
-    cards: reward.ticket ? [ticketGotCard(reward.ticket)] : [],
-  });
+  refreshFreshDots();   // ได้สกิลใหม่ = จุดแดงที่ปุ่มแพคเกจพุงอิ่ม
+  const skills = reward.skill ? [reward.skill] : [];
+  const note = reward.note || skillNote(skills);
+  showReward('รางวัลเลเวล ' + lv + '!', reward, { ...(note ? { note } : {}), cards: lvCards(skills, reward.ticket) });
 }
 
 function doClaimAllLv() {
@@ -4759,7 +4769,9 @@ function doClaimAllLv() {
   if (!got.count) return;
   payReward(got);
   refreshLvPage();
-  showReward('รับรางวัลครบ ' + got.count + ' เลเวล!', got, { cards: got.ticket ? [ticketGotCard(got.ticket)] : [] });
+  refreshFreshDots();
+  const note = skillNote(got.skills);
+  showReward('รับรางวัลครบ ' + got.count + ' เลเวล!', got, { ...(note ? { note } : {}), cards: lvCards(got.skills, got.ticket) });
 }
 
 function showLvPanel(on) {
@@ -9408,7 +9420,7 @@ const SB_CATS = [['all', 'ทั้งหมด'], ...SO_CATS];
 const SO_ITEMS = Object.fromEntries(Object.values(SHOP_ITEMS).flat().map((it) => [it.id, it]));
 /** รหัสของในกระเป๋า (gives) → ข้อมูลของ (ชื่อ/ไอคอน) + หมวด — แพ็กให้ของชิ้นเดี่ยวตัวเดียวกัน */
 const SB_ITEM = {}, SB_TAB = {};
-for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) if (!it.pack) { SB_ITEM[it.id] = it; SB_TAB[it.id] = tab; }
+for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) { const id = it.pack ? it.gives : it.id; if (id && !SB_ITEM[id]) { SB_ITEM[id] = it; SB_TAB[id] = tab; } }   // กล่องข้าวขนาดใหม่ (kibblem) มีแต่แบบแพ็ก = ใช้ชื่อ/ภาพของแพ็กเลย
 // คำใบ้ในช่องรายละเอียดกระเป๋า = ชุดเดียวกับในห้อง (town/main.js RB_HINT / RB_ITEM_HINT) · ปุ่มข้างล่างบอก "ไปใช้ที่บ้านลูกเหมียว" อยู่แล้ว
 const SB_HINT = { food: 'เทใส่ชามที่มุมให้อาหาร', care: 'ใช้ตอนดูแลน้อง', toy: 'เล่นได้ที่หีบของเล่น', home: 'ของแต่งห้องน้อง' };
 const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง' };
@@ -9575,6 +9587,7 @@ function paintOnline() {
   const grid = document.getElementById('soGrid');
   grid.replaceChildren();
   for (const it of SHOP_ITEMS[soCat] || []) {
+    if (!catalogItem(it.id)) continue;   // เซิร์ฟเวอร์ยังไม่มีสินค้านี้ = ไม่โชว์
     const n = soCart[it.id] || 0, max = soMax(it.id), owned = max === 0 && !n;
     const d = document.createElement('div');
     d.className = 'so-card' + (n ? ' in' : '') + (owned ? ' owned' : '');

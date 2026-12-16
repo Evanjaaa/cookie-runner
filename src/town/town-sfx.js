@@ -299,6 +299,43 @@ export class TownSfx extends GameSfx {
     const t = this._now();
     [84, 88, 91, 96].forEach((m, i) => this._bell(this._midi(m), t + i * 0.07, 0.4, 0.14));
   }
+  // ── หน้าให้อาหาร (ผู้ใช้ 17 ธ.ค. 2026 — town/feed/) ──
+  /** ฉีกปากถุง "แคว่ก" */
+  rip() {
+    const t = this._now();
+    for (let i = 0; i < 5; i++) this._noiseHit(t + i * 0.022, 0.035, 'bandpass', 2200 + i * 520, 0.16);
+    this._tone(620, t + 0.1, 0.07, 'sine', 0.1, 1100);
+  }
+  /** เม็ดข้าวลงชาม "กรุ๊ก" · k = ชามเต็มแค่ไหน (ชามโล่งดังก้อง ชามเต็มเสียงทึบแน่น) */
+  kibbleTick(k = 0) {
+    const t = this._now(), f = this._vary(1500 - k * 520, 0.28);
+    this._noiseHit(t, 0.03, 'bandpass', this._vary(3100 - k * 900, 0.25), 0.12);
+    this._tone(f, t, 0.035, 'sine', 0.05 * (1 - k * 0.4), f * 0.72);
+  }
+  /** เต็มพอดี: ระฆังแก้วสองเม็ด "ติ๊ง~ง" */
+  fillDone() {
+    const t = this._now();
+    [84, 91].forEach((m, i) => this._bell(this._midi(m), t + i * 0.09, 0.5, 0.16));
+  }
+  /** มีดลงเขียง "ตึก!" + เนื้อนุ่ม ๆ · n = รอยที่เท่าไร (สูงขึ้นทีละรอย) */
+  chop(n = 1) {
+    const t = this._now(), f = this._vary(190 + n * 26, 0.04);
+    this._tone(f, t, 0.09, 'triangle', 0.34, f * 0.6);
+    this._noiseHit(t, 0.03, 'bandpass', 1300, 0.26);
+    this._bell(this._midi(88 + n * 2), t + 0.015, 0.16, 0.05);
+  }
+  /** วางลงนุ่ม ๆ "แปะ" */
+  plop() {
+    const t = this._now(), f = this._vary(330, 0.08);
+    this._tone(f, t, 0.1, 'sine', 0.24, f * 0.5);
+    this._noiseHit(t, 0.05, 'lowpass', 900, 0.14);
+  }
+  /** ตักลอยขึ้น "วื้ด" */
+  scoop() {
+    const t = this._now(), f = this._vary(360, 0.06);
+    this._tone(f, t, 0.2, 'sine', 0.13, f * 2.3);
+    this._noiseHit(t, 0.12, 'highpass', 3600, 0.04);
+  }
   /** งับขนม: "หงึบ" กรอบ ๆ สองจังหวะ */
   nom() {
     const t = this._now();

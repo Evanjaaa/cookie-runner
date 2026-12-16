@@ -19,7 +19,8 @@ try {
   const list = await ch.cdp.evaluate(`(async()=>{ const B = await import('/tools/level-art/beds.js'), G = await import('/tools/level-art/gifts.js'), T = await import('/tools/level-art/tube.js'), R = await import('/src/level-road/tube.js'), A = await import('/src/level-road/art.js');
     window.JOBS = {}; const add = (n, box, svg, k, q) => { JOBS[n] = { box, svg, k, q }; };
     for (const t of Object.keys(B.BEDS)) B.BEDS[t].forEach((_, i) => add('bed-' + t + '-' + i, A.BED_BOX, B.bedSvg(t, i), 1.6, .86));
-    for (const g of Object.keys(G.GIFTS)) add('gift-' + g, A.GIFT_BOX, G.giftSvg(g), 1.7, .86);
+    for (const g of Object.keys(G.GIFTS)) add('gift-' + g, A.GIFT_BOX, G.giftSvg(g), g.startsWith('big') ? 2.3 : 1.7, .86);   // กล่องใหญ่โชว์ขยาย ×1.32
+    add('daily-bed', A.BED_BOX, B.bedOf(...B.DAILY_BED), 1.4, .86);   // หน้าเช็คอินรายวัน
     add('tube-back', R.PATH_BOX, T.tubeBack(), 1.6, .9); add('tube-front', R.PATH_BOX, T.tubeFront(), 1.6, .92);
     add('bead', R.BEAD_BOX, T.bead(), 2, .92); add('star', A.STAR_BOX, T.star(), 2.2, .92);
     return Object.keys(JOBS) })()`);

@@ -45,7 +45,8 @@ grant select on public.shop_catalog to anon, authenticated;
 
 insert into public.shop_catalog (id, tab, price, gives, qty, max_own, sort) values
   ('kibble',   'food',   100, 'kibble',  1, null, 10),
-  ('kibble10', 'food',   900, 'kibble', 10, null, 11),
+  ('kibble10', 'food',   900, 'kibble', 10, null, 11),   -- กล่องเล็ก 1 กก. = 10 มื้อ
+  ('kibble30', 'food',  2500, 'kibblem', 30, null, 12),  -- กล่องกลาง 3 กก. = 30 มื้อ (ผู้ใช้ 17 ธ.ค. 2026)
   ('fish',     'food',   400, 'fish',    1, null, 20),
   ('fish5',    'food',  1800, 'fish',    5, null, 21),
   ('salmon',   'food',   900, 'salmon',  1, null, 30),
@@ -365,5 +366,5 @@ revoke all on function public.town_order(jsonb, text) from public;
 revoke all on function public.town_grow_take(uuid, integer) from public, anon, authenticated;   -- เรียกได้เฉพาะจากฟังก์ชันซื้อ (ไม่ให้ผู้เล่นเรียกตรง)
 grant execute on function public.town_order(jsonb, text) to authenticated;
 
--- ── เช็คผล (ควรเห็นสินค้า 14 แถว) ──
+-- ── เช็คผล (ควรเห็นสินค้ารวม 15 ชิ้น · food 6) ──
 select tab, count(*) as items from public.shop_catalog group by tab order by tab;

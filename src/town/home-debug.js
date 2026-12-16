@@ -81,8 +81,8 @@ export function mountHomeDebug(hooks) {
     return true;
   });
   add('🍚 เติมของกินในกระเป๋า (+5 ทุกเมนู)', () => {
-    if (!['kibble', 'fish', 'salmon'].every((id) => debugBag(id, 5))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
-    hooks.refreshHud?.(); hooks.toast('🍚 ข้าวเม็ด ปลาทู แซลมอน +5'); return true;
+    if (!['kibble', 'kibblem', 'fish', 'salmon'].every((id) => debugBag(id, id === 'kibblem' ? 30 : 5))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
+    hooks.refreshHud?.(); hooks.toast('🍚 ข้าวเม็ด ปลาทู แซลมอน +5 · กล่องกลาง 3 กก. +1'); return true;
   });
   add('🧸 ของเล่นครบ 3 ชิ้น + แชมพู 3 ขวด', () => {
     const ok = ['feather', 'ball', 'mouse'].every((id) => (wallet().bag[id] || 0) > 0 || debugBag(id, 1)) && debugBag('shampoo', 3);

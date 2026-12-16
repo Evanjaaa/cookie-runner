@@ -34,8 +34,9 @@ export const BUB_TINT = {
   rainbow: ['#FFCBE6', '#C4F2E4', '#D9CBFF', '#FFEBA6'], sunset: ['#FFD3B4', '#FFC3CC', '#FFE7A6', '#F1CBF0'], night: ['#D2C8FF', '#FFEBB0', '#C3E4FF', '#F2CDF4'],
 };
 const bubCache = new Map();
-export function bubbleSvg(theme, i) {
-  const list = BUB_TINT[theme] || BUB_TINT.room, k = ((i % list.length) + list.length) % list.length, key = theme + k;
+/** tint = สีขอบเอง (กรอบของรางวัลใหญ่ใช้สีทอง) */
+export function bubbleSvg(theme, i, tint) {
+  const list = tint ? [tint] : BUB_TINT[theme] || BUB_TINT.room, k = ((i % list.length) + list.length) % list.length, key = theme + k + (tint || '');
   if (bubCache.has(key)) return bubCache.get(key);
   const s = svg(BUB_BOX,
     P(BUB_OUT, list[k], `stroke="${INK}" stroke-width="1.1"`) + P(BUB_IN, '#FFFFFF', `stroke="${INK}" stroke-width="1" stroke-dasharray="5.4 3.6"`)

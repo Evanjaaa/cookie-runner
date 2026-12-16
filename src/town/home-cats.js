@@ -21,7 +21,7 @@
 //     เดินตามต้อย ๆ ตอนผู้เล่นเดินผ่าน (follow — หยุดเมื่อผู้เล่นหยุด แล้วนั่งมอง)
 //     ผู้เล่นกระโดดใกล้ ๆ = สะดุ้งกระโดดตัวลอยแล้วหันมามอง (startle)
 //   น้องที่หิว/ง่วง (cats.js needNow) ไปชาม/ที่นอนบ่อยขึ้น
-// ชามอาหาร (ผู้ใช้ 15 พ.ย. 2026 — หน้าเทอาหาร town/feed.js): ชามใบละตัว ผูกถาวร (cats.js bowlCats · k.bowl)
+// ชามอาหาร (ผู้ใช้ 15 พ.ย. 2026 — หน้าเทอาหาร town/feed/): ชามใบละตัว ผูกถาวร (cats.js bowlCats · k.bowl)
 //   น้องกินเฉพาะชามตัวเอง · เทอาหารแล้ว (callToBowl) = ร้องเหมียววิ่งจู๊ดมากินทันที (ท่าวิ่งของ chibi-acts) อาหารในชามค่อย ๆ หมด แล้วชามว่าง (eatDish)
 // อาบน้ำ (ผู้ใช้ 15 พ.ย. — town/bath.js เลือกน้อง → callToTub): วิ่งไปข้างอ่าง กระโดดลงไปนั่งแช่ ฟองแชมพูฟูบนหัว โยกตัว ฟองลอย
 //   สะบัดหัว → กระโดดออก สะบัดตัวไล่น้ำ ประกายวิ้ง = อาบเสร็จ (cats.js care 'bathe') · อ่างใช้ได้ทีละตัว
@@ -191,10 +191,14 @@ function pick(k, kits, P) {
   if (Math.abs(k.y - laneY(k)) > 1) { k.spot = null; goTo(k, k.x + rnd(-24, 24), kitDish(k) || k.wantBath ? 'hurry' : 'idle', laneY(k)); return; }   // มีอาหาร/ถูกเรียกอาบน้ำ = ก้าวออกมาแล้วไปต่อทันที
   unpair(k);
   const freeBeds = S.beds.filter((b) => !taken(kits, k, b));
-  // ถูกเรียกไปอาบน้ำ = วิ่งจู๊ดไปข้างอ่าง (ก่อนอย่างอื่น)
-  if (k.wantBath && S.tub) { k.wantBath = false; k.bathing = true; goTo(k, S.tub.out, 'tub', null, DASH, true); return; }
+  // ถูกเรียกไปอาบน้ำ = วิ่งจู๊ดไปข้างอ่าง (ก่อนอย่างอื่น · ยกเว้นเพิ่งเทข้าวให้ = กินก่อนแล้วค่อยไปอาบ)
+  if (k.wantBath && S.tub && !(k.called && kitDish(k))) { k.wantBath = false; k.bathing = true; goTo(k, S.tub.out, 'tub', null, DASH, true); return; }
   const myBowl = bowlSpot(k), fed = !!kitDish(k);
-  if (myBowl && fed) { k.spot = myBowl; goTo(k, myBowl.x, 'eat', GY - 2, Math.abs(myBowl.x - k.x) > 60 ? DASH : 1.6, Math.abs(myBowl.x - k.x) > 60); return; }   // มีอาหารในชาม = วิ่งจู๊ดไปนั่งหลังชามตัวเองก่อนเสมอ
+  if (!fed) k.called = false;
+  if (myBowl && fed) {
+    const far = Math.abs(myBowl.x - k.x);
+    k.spot = myBowl; goTo(k, myBowl.x, 'eat', GY - 2, far > 60 ? DASH * Math.min(2, Math.max(1, far / 650)) : 1.6, far > 60); return;   // อยู่ไกลสุดห้อง = วิ่งเร็วขึ้น จะได้ถึงไล่ ๆ กัน
+  }   // มีอาหารในชาม = วิ่งจู๊ดไปนั่งหลังชามตัวเองก่อนเสมอ
   const seatFree = S.seat && S.seat.spots.filter((b) => !taken(kits, k, b));
   const mates = kits.filter((o) => freeMate(k, o) && Math.abs(o.x - k.x) < 420);   // ชวนเฉพาะเพื่อนที่อยู่ไม่ไกล (ไกลไป = อีกตัวนั่งรอนาน)
   const dP = Math.abs(P.x - k.x);
@@ -340,6 +344,8 @@ export function stepKittens(kits, dt, px, py, tick) {
       if (u >= 1) {
         k.hop = null; k.y = H.y1; k.land = H.h > 10 ? 26 : 0;
         if (k.land) snd('kitLand', k, 4);
+        // ถูกเรียกกินข้าวกลางอากาศ: ลงแตะแล้วเปลี่ยนทางมาที่ชามเลย ไม่ไต่/นอน/เล่นต่อ
+        if (k.called && BREAK_HOP.has(H.next)) { if (H.next === 'bed') k.inBed = k.spot; rest(k, 'idle', 1); comeEat(k, kits); continue; }
         if (H.next === 'bath') snd('kitSplash', k, 10);
         if (H.next === 'window') rest(k, 'window', rnd(500, 1100));
         else if (H.next === 'bed') { k.inBed = k.spot; rest(k, 'sleep', rnd(600, 1500)); }
@@ -440,6 +446,7 @@ function arrive(k, px) {
   else if (th === 'bedhop') { face(k, k.spot.x); hopTo(k, k.spot.x, k.spot.y, 22 + Math.max(0, GY - k.spot.y) * 0.4, 24, 'bed'); }
   else if (th === 'eat') {
     const d = kitDish(k);
+    k.called = false;
     if (d) { rest(k, 'eat', rnd(300, 420)); k.eatK = 0; } else rest(k, 'sniff', rnd(90, 150));   // ชามว่าง = ดมแล้วนั่งมอง
   }
   else if (th === 'hopup') hopTo(k, k.spot.x, k.spot.y, 26, 26, 'window');
@@ -1100,17 +1107,42 @@ export function drawKitWants(c, kits, tick, px) {
 
 /**
  * เพิ่งเทอาหารลงชามของน้อง (หน้าเทอาหาร) — ตัวอย่าง ?kits จำอาหารไว้ในตัว · ทุกตัว: ร้องเหมียวแล้ววิ่งมาที่ชาม
- * น้องกำลังหลับ/นั่งหน้าต่าง/เล่นกับเพื่อน = ทำต่อให้จบก่อน แล้วค่อยมากิน (pick เลือกไปชามก่อนอย่างอื่น)
+ * ทำอะไรค้างอยู่ก็เลิกแล้วมาทันที (หลับ ปีนคอนโด เล่นกับเพื่อน ฯลฯ) · unseen = จอยังบังห้องอยู่ จัดให้เริ่มวิ่งจากระยะใกล้ ๆ กันได้เลย
  */
-export function callToBowl(kits, catId, food) {
-  const k = kits.find((q) => q.cat.id === catId);
-  if (!k || k.bowl == null) return;
+export function callToBowl(kits, catId, food, unseen = false) {
+  const k = kits.find((q) => q.cat.id === catId), b = k && bowlSpot(k);
+  if (!b) return;
   if (k.cat.demoLv) k.dish = { food, at: Date.now(), eaten: false };
-  // ได้กลิ่นอาหาร: หลับอยู่ก็ตื่น · นั่งหน้าต่างอยู่ = กระโดดลงแล้วมา · กลางอากาศ/เล่นกับเพื่อนอยู่ = จบก่อนแล้วค่อยมา
-  if (k.st === 'hop' || k.other || k.st === 'eat' || k.route || k.st === 'litter') return;
-  k.meowT = 0;
-  if (k.st === 'window' || k.st === 'perch') { k.t = k.dur; return; }   // นั่งหน้าต่าง/บนคอนโด = ลงมาก่อนแล้ววิ่งมา
-  if (k.bathing || k.st === 'dry') return;   // อาบน้ำอยู่ = อาบให้เสร็จก่อน
+  if (k.st === 'held') return;
+  k.called = true; k.meowT = 0;
+  if (unseen) {
+    // หน้าให้อาหารยังบังทั้งจอ (ผู้ใช้ 17 ธ.ค.: "ให้ 5 ตัว แต่วิ่งมา 3 ตัว อีกสักพัก 2 ตัวถึงมา")
+    //   → เลิกทุกอย่างที่ทำค้าง แล้วมารอข้างจอระยะพอ ๆ กัน ม่านเปิดมาจึงวิ่งมากินพร้อมกันทุกตัว
+    const bathed = k.st === 'bath' || (k.st === 'hop' && k.hop?.next === 'dry'), later = k.wantBath || (k.bathing && !bathed && k.st !== 'dry'), off = k.y < laneY(k) - 6 || k.inBed || k.st === 'litter';
+    if (bathed) dryOff(k);   // แช่น้ำอยู่ = นับว่าอาบแล้ว
+    releaseAll(k); k.wantBath = later; k.called = true;
+    if (off || Math.abs(k.x - b.x) > 420) k.x = clampX(b.x + (k.x < b.x - 420 ? -1 : 1) * (230 + k.bowl * 34));
+    k.y = laneY(k);
+    rest(k, 'idle', 1);
+  }
+  comeEat(k, kits);
+}
+const BREAK_HOP = new Set(['window', 'bed', 'perchland', 'shelfland', 'look', 'route', 'toyland', 'drinkland']);
+/** เลิกสิ่งที่ทำอยู่แล้ววิ่งมาที่ชามตัวเองทันที (เห็นอยู่ในจอ = เปลี่ยนท่าต่อเนื่อง ไม่วาร์ป) */
+function comeEat(k, kits) {
+  if (k.st === 'hop' || k.st === 'eat') return;   // กลางอากาศ = ลงแตะแล้วมาเอง (stepKittens) · กินอยู่แล้ว
+  if (k.st === 'litter') { k.t = Math.max(k.t, LITTER_T - 30); return; }   // รีบมุดออกมา
+  if (k.st === 'bath') { k.t = Math.max(k.t, k.dur); return; }
+  if (k.st === 'dry') { k.t = Math.max(k.t, k.dur - 34); return; }
+  unpair(k);
+  k.route = null; k.parkour = false; k.useWater = false;
+  const up = laneY(k) - k.y;
+  if (up > 40 && !k.inBed) {   // อยู่ที่สูง (คอนโด/หน้าต่าง/เปล) → กระโดดลงพื้นฝั่งที่ใกล้ชามกว่า
+    const b = bowlSpot(k), x1 = clampX(k.x + (b && b.x < k.x ? -1 : 1) * 40);
+    k.spot = null; face(k, x1);
+    hopTo(k, x1, laneY(k), 14, 20 + Math.sqrt(up) * 1.5, 'pick');
+    return;
+  }
   pick(k, kits, { x: -1e6, y: GY, moving: false });
 }
 

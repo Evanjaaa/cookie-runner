@@ -299,10 +299,15 @@
 #pfPop .pfl-past .none { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 8.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(160,40,120,.5); }
 
 /* ── หน้าพรติดตัว ── */
-#pfPop .pfl-b-head { position: absolute; left: 0; right: 0; top: 0; height: 50px; background: linear-gradient(90deg, #BEF7CF 0%, #ACDDED 50%, #8FB3F7 100%); }
+/* แถบหัวสองหน้า (พรติดตัว · สมุดสะสม) เป็นกระจกใส (ผู้ใช้ 16 ธ.ค.: "ไม่ดูใส ดูนูน") — สีโปร่งเห็นกระดาษข้างหลัง · ขอบขาวบางคม · แสงสะท้อนเฉียงสองเส้น · ไม่มีเงานูน */
+#pfPop .pfl-b-head { position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 50px;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 18%, rgba(255,255,255,.38) 24%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.22) 62%, rgba(255,255,255,0) 68%), linear-gradient(90deg, rgba(170,246,198,.8) 0%, rgba(150,216,246,.76) 50%, rgba(128,166,255,.8) 100%);
+  box-shadow: 0 2px 6px -3px rgba(80,90,170,.25); }   /* ไม่มีเส้นขอบขาว (ผู้ใช้ 16 ธ.ค.) — แถบกับป้ายรวมพรต่อกันเป็นชิ้นเดียว */
 #pfPop :is(.pfl-b-head, .pfl-k-head) .pfl-ol { position: absolute; left: 30px; top: 15px; font: 700 16px/1.5 "Mali", sans-serif; --sw: 4.5px; --sc: #8E3A9E; }
 #pfPop :is(.pfl-b-head, .pfl-k-head) .pfl-ol > span { color: #FFE3F3; }
-#pfPop .pfl-b-sum { position: absolute; right: 0; top: 50px; width: 69px; height: 27px; border-radius: 0 0 0 14px; background: linear-gradient(90deg, #9BC4F6, #8FB3F7); display: grid; place-items: center; font-size: 8.5px; font-weight: 700; color: #6B2FA0; white-space: nowrap; }
+#pfPop .pfl-b-sum { position: absolute; right: 0; top: 50px; width: 69px; height: 27px; border-radius: 0 0 0 14px;
+  background: linear-gradient(90deg, rgba(146,196,252,.78), rgba(128,166,255,.8));
+  box-shadow: 0 2px 6px -3px rgba(80,90,170,.25); display: grid; place-items: center; font-size: 8.5px; font-weight: 700; color: #6B2FA0; white-space: nowrap; }
 #pfPop .pfl-b-chips { position: absolute; left: 18px; top: 62px; right: 74px; display: flex; flex-wrap: wrap; gap: 5px; }
 #pfPop .pfl-b-chips span { background: #FFF5A6; border-radius: 999px; padding: 0 7px; height: 13px; line-height: 13px; font-size: 7.5px; font-weight: 700; color: #7A2FA8; box-shadow: 0 1px 2px rgba(200,140,40,.2); white-space: nowrap; }
 #pfPop .pfl-b-main { position: absolute; left: 84px; top: 92px; width: 76px; height: 76px; }
@@ -337,7 +342,9 @@
 @keyframes pflWiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 /* ── หน้าสมุดสะสม ── */
-#pfPop .pfl-k-head { position: absolute; left: 0; right: 0; top: 0; height: 48px; border-radius: 0 0 26px 0; background: linear-gradient(90deg, #E5579E 0%, #F9A9D3 45%, #F7A4CB 100%); }
+#pfPop .pfl-k-head { position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 48px; border-radius: 22px 22px 26px 26px;   /* มนล่างทั้งสองข้าง (ผู้ใช้ 16 ธ.ค.) · บน = มุมกระดาษ .pfl-paper เส้นขอบขาวจึงต่อกันรอบ */
+  background: linear-gradient(115deg, rgba(255,255,255,0) 18%, rgba(255,255,255,.38) 24%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.22) 62%, rgba(255,255,255,0) 68%), linear-gradient(90deg, rgba(229,87,158,.6) 0%, rgba(246,160,206,.52) 45%, rgba(244,150,198,.58) 100%);
+  box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.75), 0 2px 6px -3px rgba(170,50,120,.28); }
 #pfPop .pfl-k-count { position: absolute; left: 18px; top: 67px; font-size: 9px; color: #A0309E; white-space: nowrap; }
 /* แถบเลือกหมวด: รางครีมบุ๋มลง + เม็ดวุ้นเหลืองเลื่อนไปหาหมวดที่เลือก (เลื่อนนุ่มเลยนิดแล้วเข้าที่) */
 #pfPop .pfl-k-seg { position: absolute; right: 5px; top: 58px; width: 176px; height: 24px; padding: 2.5px; border-radius: 6px; display: flex; gap: 2px;

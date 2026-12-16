@@ -260,6 +260,11 @@ export const BEDS = {
     ['planet', { top: '#C2AAFF', mid: '#8468E6', deep: '#4E36B4', cush: '#FFF0FA', cushDk: '#FFBDE6', cushLn: '#B45CB8', ring: '#7FDDF2', ring2: '#FFC4EC', patCol: '#FFF0A0' }],
   ],
 };
+/** วาดที่นอนทรงไหนก็ได้ด้วยสีของตัวเอง (หน้าอื่นยืมไปใช้ เช่นเบาะหูแมวสีฟ้าของหน้าเช็คอิน) */
+export const bedOf = (shape, c) => SHAPE[shape](c);
+/** เบาะหูแมวสีฟ้าของหน้าเช็คอินรายวัน (แบบผู้ใช้ 16 ธ.ค. "หน้าเช็ครายวันใหม่") */
+export const DAILY_BED = ['ear', { top: '#C8EBFF', mid: '#7CC4FF', deep: '#3A84E4', inner: '#E8F5FF', innerDk: '#9CCBF2', cush: '#FFFFFF', cushDk: '#DCEEFF', cushLn: '#7AAEE4', pat: 'paw', patCol: '#FFFFFF' }];
+
 const bedCache = new Map();
 export function bedSvg(theme, i) {
   const list = BEDS[theme] || BEDS.room, k = ((i % list.length) + list.length) % list.length, key = theme + k;

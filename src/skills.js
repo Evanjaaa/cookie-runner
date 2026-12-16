@@ -45,12 +45,17 @@
 
 import { loadPref, savePref } from './storage.js';
 import { loadStats, raiseStat } from './stats.js';
+import { skillLevel, isClaimed } from './level-rewards.js';
+import { levelFromXp, loadXp } from './progress.js';
 
 // ══ สกิลชุดใหม่ (เกมเพลย์ใหม่ ผู้ใช้ตกลง 25 ต.ค. 2026 · GAME_PLAN.md ข้อ 8–10) ══
 // ฤทธิ์ออกแบบใหม่ทั้งหมด (ไม่ใช้ฤทธิ์ของสกิลเดิม) — ใช้ภาพ/ท่า/เพลงของสกิลเดิม (pose · music · screen · look)
 // ชาร์จด้วย "เกจพุงอิ่ม" (กินของกินจนเต็ม — BELLY ใน config.js) แล้วผู้เล่นกดใช้เอง (ปุ่มท่าพิเศษ / E X Shift)
 // ไม่ชาร์จเองตามเวลา ไม่ออกฤทธิ์เอง · ทุกสกิลใช้เกจเท่ากัน ต่างกันที่ประโยชน์ (เอาตัวรอด / คะแนน / คอมโบ)
-// ช่วงแรกทุกตัวมีครบทุกสกิลให้ลองเล่น (starter) — ระบบพลังจากการเลี้ยงมาทีหลัง
+// ── หาสกิลได้จากไหน (ผู้ใช้ 16 ธ.ค. 2026) ── เริ่มเกมทุกคนมี "เต้นฉลอง" (starter) อันเดียว
+// ที่เหลือหกอันเป็นรางวัลใหญ่ของหน้ารางวัลเลเวล เลเวล 10 20 30 40 50 60 (SKILL_AT ใน level-rewards.js)
+// ปลดเมื่อ "กดรับรางวัลเลเวลนั้นแล้ว" — คิดจากรายการที่รับแล้วทุกครั้ง (ซิงก์คลาวด์ไปพร้อมกัน) ไม่เก็บสถานะปลดแยก
+// เรียงในตารางนี้ตามลำดับที่ได้ หน้าสกิลจึงเรียงตามด้วย · ฤทธิ์/ลำดับยังเป็นร่าง ผู้ใช้จะมาปรับให้เก่งขึ้นทีหลัง
 //
 // ── ช่อง tune (ความหมายใหม่) ──
 //   active   ออกฤทธิ์นานกี่เฟรม (ไม่รวมกะพริบท้าย SKILL.blinkFrames)
@@ -66,6 +71,17 @@ import { loadStats, raiseStat } from './stats.js';
 //   treatMult  คูณคะแนนของกิน (เหมือนเดิม)
 export const SKILLS = [
   {
+    id: 'party',
+    icon: '💃',
+    name: 'เต้นฉลอง',
+    button: 'ฉลอง',
+    short: 'ปิดยอดคอมโบตอนนี้เป็นคะแนนก้อนใหญ่ แล้วเริ่มใหม่',
+    desc: 'น้องเต้นฉลองความอร่อย เปลี่ยนคอมโบที่สะสมไว้เป็นคะแนนก้อนโตทันที — ใช้ตอนคอมโบสูง ๆ คุ้มที่สุด',
+    effect: ['ได้คะแนน = คอมโบ × 300 × ตัวคูณคอมโบ', 'คอมโบเริ่มนับใหม่จากศูนย์'],
+    starter: true,
+    tune: { active: 90, cash: 300, pose: 'dance', music: 'dance', screen: 'party' },
+  },
+  {
     id: 'leap',
     icon: '🐾',
     name: 'กระโจนเหมียว',
@@ -73,22 +89,19 @@ export const SKILLS = [
     short: 'กระโดดไกลพิเศษ ข้ามหลุมหรืออุปสรรคได้ 1 ครั้ง',
     desc: 'น้องย่อตัวแล้วดีดขาหลังกระโจนสูงลิ่ว ลอยข้ามทุกอย่างข้างหน้าได้สบาย ๆ',
     effect: ['กระโจนสูงและไกลกว่ากระโดดปกติมาก', 'ระหว่างลอยไม่โดนชน และข้ามหลุมได้'],
-    starter: true,
     tune: { active: 75, leap: true, invuln: true, pose: 'hero', screen: 'hero' },
   },
   {
-    id: 'crystal',
-    icon: '💎',
-    name: 'คำรามคริสตัล',
-    button: 'คำราม',
-    short: 'อุปสรรคทั้งจอแตกเป็นของกิน คอมโบนับต่อ',
-    desc: 'น้องร้องเหมียวก้องเป็นคลื่นคริสตัล ทุกอย่างที่ขวางทางข้างหน้าแตกกลายเป็นคริสตัลให้เก็บ',
-    effect: ['ทุบอุปสรรคทั้งจอข้างหน้าในครั้งเดียว', 'ของที่แตกกลายเป็นคริสตัลให้เก็บ นับคอมโบต่อ'],
-    starter: true,
+    id: 'snowball',
+    icon: '☃️',
+    name: 'บอลหิมะ',
+    button: 'บอลหิมะ',
+    short: 'กลิ้งบนบอลหิมะ กันชนได้ 2 ครั้งไม่เสียหัวใจ',
+    desc: 'น้องกระโดดขึ้นไปวิ่งบนก้อนหิมะกลม ๆ ชนอะไรก้อนหิมะรับแทนให้ 2 ครั้ง',
+    effect: ['กันชนได้ 2 ครั้งโดยไม่เสียหัวใจ (นานสุด 12 วินาที)', 'กันครบ 2 ครั้งแล้วก้อนหิมะแตก หมดฤทธิ์'],
     tune: {
-      active: 70, invuln: true, shout: true, pose: 'shout', music: 'skillCrystal', screen: 'crystal',
-      pulse: { every: 9999, speed: 34, reach: 900, gems: 3 },
-      look: { rain: ['#B98CFF', '#F0E6FF', '#5B3A9E'], shape: 'star', glow: '#E6D8FF' },
+      active: 720, hits: 2, pose: 'ball', music: 'skillSnow', screen: 'snow',
+      look: { rain: ['#DDF1FF', '#FFFFFF', '#7FA9CC'], shape: 'snow', glow: '#FFFFFF' },
     },
   },
   {
@@ -99,22 +112,7 @@ export const SKILLS = [
     short: 'พุ่ง 3 วิ ชนอะไรพังหมด คอมโบได้ ×2',
     desc: 'น้องยื่นอุ้งเท้าพุ่งตะครุบไปข้างหน้า สิ่งกีดขวางกระเด็นแตก ของกินที่เก็บระหว่างพุ่งได้คะแนนคอมโบสองเท่า',
     effect: ['พุ่งเร็ว อมตะ ข้ามหลุมได้ 3 วินาที', 'ชนสิ่งกีดขวางให้กระเด็นแตก', 'ของกินระหว่างพุ่งได้คะแนนเพิ่ม ×2'],
-    starter: true,
     tune: { active: 180, invuln: true, dash: true, comboX: 2, pose: 'hero', music: 'skillHero', screen: 'hero' },
-  },
-  {
-    id: 'wings',
-    icon: '🦋',
-    name: 'ปีกผีเสื้อ',
-    button: 'บิน',
-    short: 'บินลอย 5 วิ เลือกระดับเอง ข้ามหลุมทั้งหมด',
-    desc: 'ปีกผีเสื้อสีพาสเทลงอกออกมาจากหลัง พาน้องลอยข้ามทุกอย่าง ขบวนขนมลอยมาเป็นแถวบนฟ้า',
-    effect: ['บินลอย 5 วินาที อมตะ ไม่มีหลุมให้ตก', 'กดกระโดด = บินขึ้น / กดหมอบ = บินลง', 'ขบวนขนมลอยมาตามระดับบิน แล้วลงพื้นอย่างปลอดภัย'],
-    starter: true,
-    tune: {
-      active: 300, invuln: true, pose: 'fly', music: 'skillFly', screen: 'sky',
-      rain: 'sky', fly: true, lanes: [250, 180, 110], flyEase: 0.12, trainEvery: 34, trainLen: 5,
-    },
   },
   {
     id: 'goldpaw',
@@ -124,36 +122,37 @@ export const SKILLS = [
     short: '8 วิ ของกินเป็นทอง คอมโบไม่หลุดแม้พลาด',
     desc: 'อุ้งเท้าน้องเรืองแสงทอง ของกินที่แตะกลายเป็นทองคำ และคอมโบไม่หลุดแม้ปล่อยของกินหลุดผ่านตัว',
     effect: ['8 วินาที ของกินได้คะแนน ×1.5', 'ปล่อยของกินหลุดผ่านตัว คอมโบไม่หาย (ชนยังหาย)'],
-    starter: true,
     tune: {
       active: 480, comboLock: true, treatMult: 1.5, pose: 'gold', music: 'skillGold', screen: 'gold',
       look: { rain: ['#FFCE3A', '#FFF3B0', '#B97A0E'], shape: 'coin', glow: '#FFF6C8' },
     },
   },
   {
-    id: 'snowball',
-    icon: '☃️',
-    name: 'บอลหิมะ',
-    button: 'บอลหิมะ',
-    short: 'กลิ้งบนบอลหิมะ กันชนได้ 2 ครั้งไม่เสียหัวใจ',
-    desc: 'น้องกระโดดขึ้นไปวิ่งบนก้อนหิมะกลม ๆ ชนอะไรก้อนหิมะรับแทนให้ 2 ครั้ง',
-    effect: ['กันชนได้ 2 ครั้งโดยไม่เสียหัวใจ (นานสุด 12 วินาที)', 'กันครบ 2 ครั้งแล้วก้อนหิมะแตก หมดฤทธิ์'],
-    starter: true,
+    id: 'wings',
+    icon: '🦋',
+    name: 'ปีกผีเสื้อ',
+    button: 'บิน',
+    short: 'บินลอย 5 วิ เลือกระดับเอง ข้ามหลุมทั้งหมด',
+    desc: 'ปีกผีเสื้อสีพาสเทลงอกออกมาจากหลัง พาน้องลอยข้ามทุกอย่าง ขบวนขนมลอยมาเป็นแถวบนฟ้า',
+    effect: ['บินลอย 5 วินาที อมตะ ไม่มีหลุมให้ตก', 'กดกระโดด = บินขึ้น / กดหมอบ = บินลง', 'ขบวนขนมลอยมาตามระดับบิน แล้วลงพื้นอย่างปลอดภัย'],
     tune: {
-      active: 720, hits: 2, pose: 'ball', music: 'skillSnow', screen: 'snow',
-      look: { rain: ['#DDF1FF', '#FFFFFF', '#7FA9CC'], shape: 'snow', glow: '#FFFFFF' },
+      active: 300, invuln: true, pose: 'fly', music: 'skillFly', screen: 'sky',
+      rain: 'sky', fly: true, lanes: [250, 180, 110], flyEase: 0.12, trainEvery: 34, trainLen: 5,
     },
   },
   {
-    id: 'party',
-    icon: '💃',
-    name: 'เต้นฉลอง',
-    button: 'ฉลอง',
-    short: 'ปิดยอดคอมโบตอนนี้เป็นคะแนนก้อนใหญ่ แล้วเริ่มใหม่',
-    desc: 'น้องเต้นฉลองความอร่อย เปลี่ยนคอมโบที่สะสมไว้เป็นคะแนนก้อนโตทันที — ใช้ตอนคอมโบสูง ๆ คุ้มที่สุด',
-    effect: ['ได้คะแนน = คอมโบ × 300 × ตัวคูณคอมโบ', 'คอมโบเริ่มนับใหม่จากศูนย์'],
-    starter: true,
-    tune: { active: 90, cash: 300, pose: 'dance', music: 'dance', screen: 'party' },
+    id: 'crystal',
+    icon: '💎',
+    name: 'คำรามคริสตัล',
+    button: 'คำราม',
+    short: 'อุปสรรคทั้งจอแตกเป็นของกิน คอมโบนับต่อ',
+    desc: 'น้องร้องเหมียวก้องเป็นคลื่นคริสตัล ทุกอย่างที่ขวางทางข้างหน้าแตกกลายเป็นคริสตัลให้เก็บ',
+    effect: ['ทุบอุปสรรคทั้งจอข้างหน้าในครั้งเดียว', 'ของที่แตกกลายเป็นคริสตัลให้เก็บ นับคอมโบต่อ'],
+    tune: {
+      active: 70, invuln: true, shout: true, pose: 'shout', music: 'skillCrystal', screen: 'crystal',
+      pulse: { every: 9999, speed: 34, reach: 900, gems: 3 },
+      look: { rain: ['#B98CFF', '#F0E6FF', '#5B3A9E'], shape: 'star', glow: '#E6D8FF' },
+    },
   },
 ];
 
@@ -170,6 +169,8 @@ export function starterSkill() {
 
 /** ความคืบหน้าของภารกิจปลดล็อก — อ่านตัวนับสดจาก stats.js ทุกครั้ง ไม่เก็บสำเนา */
 export function skillProgress(sk) {
+  const lv = skillLevel(sk.id);
+  if (lv) { const now = Math.min(lv, levelFromXp(loadXp()).level); return { now, goal: lv, ratio: now / lv }; }
   if (!sk.unlock) return { now: 1, goal: 1, ratio: 1 };
   const now = Math.min(sk.unlock.goal, Number(loadStats()[sk.unlock.stat]) || 0);
   return { now, goal: sk.unlock.goal, ratio: now / sk.unlock.goal };
@@ -181,7 +182,16 @@ export function skillProgress(sk) {
  * และไม่มีทางที่ "สถานะปลด" กับ "ตัวนับจริง" จะหลุดออกจากกัน
  */
 export function isSkillUnlocked(sk) {
-  return !!sk && (sk.starter || skillProgress(sk).ratio >= 1);
+  if (!sk) return false;
+  if (sk.starter || testUnlocked().includes(sk.id)) return true;
+  const lv = skillLevel(sk.id);
+  return lv ? isClaimed(lv) : !!sk.unlock && skillProgress(sk).ratio >= 1;
+}
+
+/** ข้อความบอกวิธีปลดบนการ์ดสกิลที่ยังล็อก */
+export function skillUnlockText(sk) {
+  const lv = skillLevel(sk.id);
+  return lv ? `รับรางวัลเลเวล ${lv} เพื่อปลดล็อก` : sk.unlock?.text || '';
 }
 
 /**
@@ -201,16 +211,23 @@ export function setEquippedSkill(id) {
   return true;
 }
 
-/**
- * ปลดทุกสกิล (ปุ่มในแผงทดสอบ) — ดันตัวนับภารกิจให้ถึงเป้า ไม่ได้ตั้งธงปลดแยก
- * สกิลจึงปลดผ่านทางเดียวกับเล่นจริง หน้าสกิลเห็นหลอดเต็ม และไม่มีสถานะที่หลุดจากตัวนับ
- * คืนจำนวนสกิลที่เพิ่งปลดในครั้งนี้
- */
+// ── ปลดทุกสกิลแบบทดสอบ (ปุ่มในแผงทดสอบ) ──
+// สกิลจากรางวัลเลเวลปลดได้ทางเดียวคือกดรับ ซึ่งจะไปจ่ายทอง/ปิดกล่องบนหน้ารางวัลด้วย
+// ปุ่มทดสอบจึงเก็บรายการแยกไว้ในเครื่อง (ไม่แตะรางวัลเลเวล) · "ล้างเลเวลทั้งหมด" ล้างรายการนี้ด้วย
+const TEST_KEY = 'skillTest';
+const testUnlocked = () => { const v = loadPref(TEST_KEY, []); return Array.isArray(v) ? v : []; };
+export function clearTestSkills() { savePref(TEST_KEY, []); }
+
+/** ปลดทุกสกิล (ปุ่มในแผงทดสอบ) — คืนจำนวนสกิลที่เพิ่งปลดในครั้งนี้ */
 export function unlockAllSkills() {
   let n = 0;
+  const list = testUnlocked();
   for (const sk of SKILLS) {
-    if (sk.unlock && raiseStat(sk.unlock.stat, sk.unlock.goal)) n++;
+    if (isSkillUnlocked(sk)) continue;
+    if (sk.unlock && !skillLevel(sk.id)) raiseStat(sk.unlock.stat, sk.unlock.goal); else list.push(sk.id);
+    n++;
   }
+  savePref(TEST_KEY, list);
   return n;
 }
 

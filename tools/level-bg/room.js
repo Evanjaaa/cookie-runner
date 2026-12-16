@@ -64,7 +64,7 @@ export function makeRoom(K) {
 
   // ══ ชิ้นใหญ่ ══
   /** หน้าต่างโค้งหูแมว เห็นฟ้ายามเย็นกับดวงจันทร์ · ลูกแมวนั่งริมหน้าต่าง · x = กลาง y = ขอบล่าง */
-  function catWindow(c, x, y, w, h) {
+  function catWindow(c, x, y, w, h, bare = false) {
     const R = w / 2, cy = y - h + R;
     const arch = (k) => P((p) => { p.moveTo(x - R - k, y + Math.max(0, k * 0.4)); p.lineTo(x - R - k, cy); p.arc(x, cy, R + k, Math.PI, 0); p.lineTo(x + R + k, y + Math.max(0, k * 0.4)); p.closePath(); });
     glow(c, x, cy + 40, w * 1.3, '#FFE6F2', 0.5);
@@ -82,7 +82,7 @@ export function makeRoom(K) {
     c.save(); c.shadowColor = 'rgba(122,79,182,.35)'; c.shadowBlur = 7; c.shadowOffsetY = 3; for (const q of [rr(x - 7, y - h + 2, 14, h, 4), rr(x - R, cy - 6, w, 13, 4)]) vol(c, q, [x - R, y - h, w, h], '#FFF3FA', { b: 3, lo: 0.3 }); c.restore();
     c.save(); c.clip(pane); c.filter = 'blur(8px)'; c.lineWidth = 16; c.strokeStyle = 'rgba(126,84,186,.4)'; c.translate(3, 5); c.stroke(pane); c.restore();
     shadow(c, x + 6, y + 44, R + 60, 12, 0.3); vol(c, rr(x - R - 62, y + 2, w + 124, 32, 16), [x - R - 62, y, w + 124, 34], '#FFF0F8', { b: 6, lo: 0.4 });
-    kitten(c, x - R * 0.42, y + 6, 1.12); pot(c, x + R * 0.62, y + 6, 0.92);
+    if (!bare) { kitten(c, x - R * 0.42, y + 6, 1.12); pot(c, x + R * 0.62, y + 6, 0.92); }
   }
   /** ลูกแมวนั่งหันหลังมองฟ้า (เงานุ่มม่วง ขอบรับแสงจันทร์) */
   function kitten(c, x, y, s) {
@@ -269,6 +269,8 @@ export function makeRoom(K) {
 
   // ══ ชั้นภาพ ══
   return {
+    // พู่กันชุดนี้ให้ฉากอื่นยืมใช้ (ครัวของหน้าให้อาหาร tools/feed-art/) — ลายมือเดียวกันทั้งเกม
+    kit: { ...K, TAU, P, rr, el, cl, ease, deep, vol, shadow, paw, heart, star5, ear, drape, catWindow, kitten, pot, curtain, shelf, frameArt, clock, yarn, basket, fish },
     sky(c, w, h, { softSky }) { softSky(c, w, h); },
     far: { h: 1180, draw(c, H) {
       const FL = H - 322, RAIL = H - 500, X = 690;   // เส้นพื้นห้อง · คิ้วไม้กลางผนัง · กลางหน้าต่าง

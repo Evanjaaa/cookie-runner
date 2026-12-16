@@ -160,6 +160,7 @@ function paint() {
   const grid = $('.es-grid');
   grid.replaceChildren();
   for (const it of SHOP_ITEMS[cat] || []) {
+    if (!catalogItem(it.id)) continue;   // เซิร์ฟเวอร์ยังไม่มีสินค้านี้ (ยังไม่ได้รัน town.sql รอบใหม่) = ไม่โชว์
     const n = cart[it.id] || 0, max = maxOf(it.id), owned = max === 0 && !n;
     const d = document.createElement('div');
     d.className = 'es-card' + (n ? ' in' : '') + (owned ? ' owned' : '');

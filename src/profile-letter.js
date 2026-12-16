@@ -338,23 +338,35 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
     if (stage.dataset.page === p) return;
     if (calm.matches) { stage.dataset.page = p; return; }
     busy = true;
-    paper.animate([
+    // จม → เปลี่ยนหน้า → ดึงขึ้น ต่อกันด้วยจังหวะจบของอนิเมชันเอง (ผู้ใช้ 16 ธ.ค.: เคยเห็นหน้าเดิมเด้งขึ้นมาก่อนแล้วค่อยเปลี่ยน)
+    // เดิมเปลี่ยนหน้าด้วย setTimeout แยกจากอนิเมชัน — เครื่องหน่วง (iPad) เฟรมแรกของอนิเมชันมาช้า ตัวจับเวลาจึงเปลี่ยนหน้าตอนกระดาษกำลังขึ้นแล้ว
+    const seq = ++swapSeq, DOWN = 'translateY(250px) rotate(-.6deg)';
+    const down = paper.animate([
       { transform: 'none', easing: 'cubic-bezier(.5,0,.75,.45)' },
-      { transform: 'translateY(250px) rotate(-.6deg)', offset: SWAP_AT, easing: 'cubic-bezier(.2,.75,.35,1)' },
-      { transform: 'translateY(-5px)', offset: .84, easing: 'cubic-bezier(.4,0,.4,1)' },
-      { transform: 'none' },
-    ], { duration: SWAP_MS });
-    setTimeout(() => {
+      { transform: DOWN },
+    ], { duration: SWAP_MS * SWAP_AT, fill: 'forwards' });
+    down.finished.then(() => {
+      if (seq !== swapSeq) return;
       stage.dataset.page = p;
       setPicking(false);
       pocket.animate([{ transform: 'none' }, { transform: 'scale(1.015, .975)' }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' });
-    }, SWAP_MS * SWAP_AT);
-    setTimeout(() => {
+      const up = paper.animate([
+        { transform: DOWN, easing: 'cubic-bezier(.2,.75,.35,1)' },
+        { transform: 'translateY(-5px)', offset: (0.84 - SWAP_AT) / (1 - SWAP_AT), easing: 'cubic-bezier(.4,0,.4,1)' },
+        { transform: 'none' },
+      ], { duration: SWAP_MS * (1 - SWAP_AT) });
+      down.cancel();   // ท่าขึ้นเริ่มแล้วในงานเดียวกัน — ทิ้งท่าจมที่ค้างไว้ได้โดยไม่กระพริบ
+      return up.finished;
+    }).catch(() => {}).then(() => {
+      if (seq !== swapSeq) return;
       busy = false;
       const w = want; want = null;
       if (w && w !== stage.dataset.page) goPage(w);
-    }, SWAP_MS);
+    });
   }
+  let swapSeq = 0;
+  /** หยุดการสลับหน้าที่ค้างอยู่ (เปิดหน้าโปรไฟล์ใหม่) */
+  function stopSwap() { swapSeq++; paper.getAnimations().forEach((a) => { if (!(window.CSSAnimation && a instanceof CSSAnimation)) a.cancel(); }); }
 
   // ── อนิเมชันเปิดหน้า: กระดาษเด้งขึ้นจากซอง (+ประกาย) → แท็บโผล่ (ไม่มีท่าเปิดฝาซองแล้ว — ผู้ใช้ 12 ธ.ค.) · แตะระหว่างเปิด = ข้าม ──
   function sparkle() {
@@ -367,6 +379,7 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
   function open() {
     endOpening();
     closeShowcase();
+    stopSwap();
     busy = false; want = null;
     stage.dataset.page = 'profile';
     for (const b of tabs.children) { const on = b.dataset.p === 'profile'; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
