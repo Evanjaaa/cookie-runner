@@ -35,6 +35,7 @@ export function createScene({ cv, sfx, on }) {
   let u = 1, SW = 1830, SH = 1030, dpr = 1, A0 = 720;
   let T = 0, page = 1, kind = null, menu = null, together = false, ending = false, locked = false;
   let actors = [], queue = [], floats = [], bits = [], drops = [];
+  let light = null, SHADE = [1, 0.62, 0.2, 0].map((v) => `rgba(104,58,146,${v})`), CLOTH = [0.75, 0.34, 0].map((v) => `rgba(150,50,70,${v})`), live = true;   // แสงห้อง (care-light.js) + สีเงา · live = ภาพพร้อมวาดแล้ว
   const tw = [];
   const table = { x: 0, y: 0, s: 1 };
   const view = { pan: 0 };
@@ -388,10 +389,10 @@ export function createScene({ cv, sfx, on }) {
     c.setTransform(r, 0, 0, r, (PW / 2) * r, (MOUND + 50) * r);
     kib(c, s.i, s.x, s.y, s.r, KB * s.k);
   }
-  const shadowEl = (x, y, rx, ry, a) => { g.save(); g.globalAlpha *= a; const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(150,50,70,.75)'); q.addColorStop(0.6, 'rgba(150,50,70,.34)'); q.addColorStop(1, 'rgba(150,50,70,0)'); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+  const shadowEl = (x, y, rx, ry, a) => { g.save(); g.globalAlpha *= a; const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, CLOTH[0]); q.addColorStop(0.6, CLOTH[1]); q.addColorStop(1, CLOTH[2]); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
 
   /** เงานุ่มสีม่วงพลัมหลังน้อง: แถบเงาเหนือขอบโต๊ะ (ช่องว่างระหว่างตัว) + เงาฟุ้งหลังตัว + เงาสองข้างโต๊ะ — ให้น้องตัดกับครัว (ผู้ใช้ 17 ธ.ค. ส่งแบบจุดลงเงา) */
-  const shade = (x, y, rx, ry, a) => { if (a <= 0.005) return; g.save(); g.globalAlpha = a; const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(104,58,146,1)'); q.addColorStop(0.45, 'rgba(104,58,146,.62)'); q.addColorStop(0.75, 'rgba(104,58,146,.2)'); q.addColorStop(1, 'rgba(104,58,146,0)'); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+  const shade = (x, y, rx, ry, a) => { if (a <= 0.005) return; g.save(); g.globalAlpha = a; const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, SHADE[0]); q.addColorStop(0.45, SHADE[1]); q.addColorStop(0.75, SHADE[2]); q.addColorStop(1, SHADE[3]); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   function drawShade() {
     const s = table.s, hw = (ART.table.w / 2 - 34) * s, fy = table.y + (ART.table.front - ART.table.back) * s;
     shade(table.x, table.y - 6, hw * 1.02, 190, 0.2);
@@ -399,6 +400,13 @@ export function createScene({ cv, sfx, on }) {
     for (const a of actors) if (a.alpha > 0.01) shade(a.cat.x, a.cat.y - CAT_H * a.cat.s * 0.5, 215 * a.cat.s + 22, 235 * a.cat.s + 14, 0.22 * a.alpha);
   }
   function drawTable() { const A = ART.table, s = table.s, im = img('table'); if (im) g.drawImage(im, table.x - (A.w / 2) * s, table.y - A.back * s, A.w * s, A.h * s); }
+  /** แสงเข้าตัวน้องจากทางไหน (หน้าต่างอยู่หลังโต๊ะ · หน้าเทอาหารกล้องเลื่อนไปขวา แสงจึงมาจากซ้าย) — คิดจากที่นั่งปลายทาง ปัดเป็นขั้น ภาพน้องไม่ต้องทำใหม่ระหว่างเลื่อน */
+  const LT = {};
+  function litOf(a) {
+    if (!(light?.a > 0)) return null;
+    const R = ART.kitchen, k = Math.max(1, SH / R.h), q = Math.round(clamp((R.wx * k - 40 - (R.w * k - SW - 80) * view.tp - a.cat.tx) / 720, -0.75, 0.75) * 4) / 4;
+    return LT[q]?.L === light ? LT[q] : (LT[q] = { ux: q, L: light });
+  }
   function drawCat(a) {
     if (a.alpha < 0.01 || !(a.cat.s > 0)) return;
     const c = a.cat, t = T * 60 + a.bowl * 137, hop = T - c.hop, hk = hop < 0.9 ? Math.abs(Math.sin(clamp(hop / 0.45, 0, 2) * Math.PI)) * (hop < 0.45 ? 1 : 0.5) : 0;
@@ -415,7 +423,7 @@ export function createScene({ cv, sfx, on }) {
     g.globalAlpha *= a.alpha;
     // ตัวน้อง = ภาพสำเร็จจาก cat-sprites.js (แปะซ้ำ ไม่วาดเส้นใหม่ทุกเฟรม) · ทำภาพที่ขนาดปลายทาง ระหว่างย่อ/ขยายยืดภาพเดิม
     const faded = a.alpha < 0.98, k = u * dpr, to = c.ts || c.s;
-    const sp = catSprite(c, { look: a.look, t, px: to * k, sleep: sleepy, right: page === 2 && kind === 'pour' && c.x < a.x - 10, shadow: faded ? 0 : 20 * k, ear: fx.ear, open: fx.open, mouth: fx.mouth, gaze: fx.gaze, puppy: fx.puppy });
+    const sp = catSprite(c, { lit: litOf(a), look: a.look, t, px: to * k, sleep: sleepy, right: page === 2 && kind === 'pour' && c.x < a.x - 10, shadow: faded ? 0 : 20 * k, ear: fx.ear, open: fx.open, mouth: fx.mouth, gaze: fx.gaze, puppy: fx.puppy });
     if (sp) {
       const z = (c.s * k) / sp.px, px = (v) => Math.round(v * k) / k, w = (sp.cv.width / k) * z, h = (sp.cv.height / k) * z, x0 = px(c.x - (BOX_W / 2 + PAD) * c.s), y0 = px(c.y - (FOOT + PAD) * c.s - hk * 62);
       if (!faded) g.drawImage(sp.cv, x0, y0, w, h);
@@ -434,7 +442,7 @@ export function createScene({ cv, sfx, on }) {
   function drawBowl(a) {
     if (a.alpha < 0.01) return;
     const B = ART.bowl, i = a.bowl % 5, back = img(`bowl-${i}-back`), front = img(`bowl-${i}-front`);
-    shadowEl(a.x + 6 * a.s, a.y - 4, 190 * a.s, 34 * a.s, 0.55 * a.alpha);
+    const cast = light ? light.a : 0; shadowEl(a.x + (6 + 22 * cast) * a.s, a.y - 4, (190 + 8 * cast) * a.s, 34 * a.s, 0.55 * a.alpha);   // แสงมาจากซ้าย เงาทอดไปขวา
     if (a.glow > 0.01) {   // เลือกแล้ว: วงแสงมิ้นต์ใต้ชาม
       g.save(); g.translate(a.x, a.y - 22 * a.s); g.scale(1, 0.3); g.globalAlpha = a.glow * (0.8 + Math.sin(T * 4) * 0.12);
       const q = g.createRadialGradient(0, 0, 120 * a.s, 0, 0, 262 * a.s); q.addColorStop(0, 'rgba(120,240,214,.95)'); q.addColorStop(0.55, 'rgba(150,246,226,.5)'); q.addColorStop(1, 'rgba(170,250,235,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 262 * a.s, 0, TAU); g.fill();
@@ -474,8 +482,8 @@ export function createScene({ cv, sfx, on }) {
   }
 
   const bagCache = new Map();
-  function bagSprite(im, A) {
-    const r = Math.max(0.5, Math.min(2, K.s * u * dpr)), key = im.src + '|' + r.toFixed(2); let e = bagCache.get(key); if (e) return e;
+  function bagSprite(im, A, name) {
+    const r = Math.max(0.5, Math.min(2, K.s * u * dpr)), key = name + '|' + r.toFixed(2); let e = bagCache.get(key); if (e) return e;
     if (bagCache.size > 8) bagCache.clear();
     e = document.createElement('canvas'); e.width = Math.ceil((A.w + 80) * r); e.height = Math.ceil((A.h + 80) * r); const q = e.getContext('2d'); q.imageSmoothingQuality = 'high'; q.shadowColor = 'rgba(120,50,130,.34)'; q.shadowBlur = 26 * u * dpr; q.shadowOffsetY = 12 * u * dpr; q.drawImage(im, 40 * r, 40 * r, A.w * r, A.h * r);
     bagCache.set(key, e); return e;
@@ -485,7 +493,7 @@ export function createScene({ cv, sfx, on }) {
     const A = bagArt(), shut = img(`${K.menu.art}-shut`), open = img(`${K.menu.art}-open`), k = clamp(K.in, 0, 1), sc = K.s * (0.35 + 0.65 * Math.min(1, outBack(k, 1.4)));
     if (K.tilt < 0.6 && kind === 'pour') shadowEl(K.x, Math.min(SH - 190, table.y + table.s * 110), 120 * K.s, 20, 0.4 * (1 - K.tilt) * k);
     g.save(); g.globalAlpha = Math.min(1, k * 2.4); g.translate(K.x, K.y); g.rotate(K.r); g.scale(sc, sc);
-    const im = K.rip ? open : shut; if (im) g.drawImage(bagSprite(im, A), -A.w / 2 - 40, -A.h / 2 - 40, A.w + 80, A.h + 80);
+    const im = K.rip ? open : shut; if (im) g.drawImage(bagSprite(im, A, K.menu.art + (K.rip ? 1 : 0)), -A.w / 2 - 40, -A.h / 2 - 40, A.w + 80, A.h + 80);
     if (K.rip > 0 && K.rip < 1 && shut) { g.globalAlpha = 1 - K.rip; g.drawImage(shut, -A.w / 2, -A.h / 2 - K.rip * 40, A.w, A.h); }
     g.restore();
   }
@@ -559,7 +567,7 @@ export function createScene({ cv, sfx, on }) {
   function draw() {
     tickSprites();
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-    if (!img('table')) return;
+    if (!live || !img('table')) return;
     unit(); g.imageSmoothingQuality = 'high';
     const back = actors.slice().sort((a, b) => a.s - b.s);
     drawShade();
@@ -647,6 +655,10 @@ export function createScene({ cv, sfx, on }) {
     newBox() { if (K.menu) { const m = K.menu; swapBag(m, null); } },
     hold(v) { if (kind === 'pour') { K.hold = v; if (v) K.warned = false; } else if (v && kind === 'cut') tapBoard(null); },
     cheer, float, burst, layout,
+    /** แสงของห้องตอนเปิดหน้า (care-light.js) */
+    setLight(L) { if (light?.key === L.key) return; light = L; SHADE = [1, 0.62, 0.2, 0].map((v) => `rgba(${L.shade},${v})`); CLOTH = [0.75, 0.34, 0].map((v) => `rgba(${L.cloth},${v})`); bagCache.clear(); },
+    /** false = ภาพยังย้อมแสงไม่ครบ อย่าเพิ่งวาด (ไม่งั้นทำทุกชิ้นในเฟรมเดียวแล้วสะดุด) */
+    show(v) { live = v; },
     finale() { ending = true; seq++; const my = seq; layout(); actors.forEach((a) => { if (a.q == null) a.alpha = 0; }); queue.slice().reverse().forEach((a, i) => tween(0.55 + i * 0.16).then(() => { if (my === seq) { cheer(a); burst(a.x, opening(a) - 60 * a.s, 10); } })); return tween(2.1 + queue.length * 0.16); },
     step, draw,
     warm() { for (const a of actors) pileOf(a); kibbleSheet(); },

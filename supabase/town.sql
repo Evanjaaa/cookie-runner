@@ -54,14 +54,26 @@ insert into public.shop_catalog (id, tab, price, gives, qty, max_own, sort) valu
   ('ball',     'toy',   2500, 'ball',    1, 1,    20),
   ('mouse',    'toy',   4000, 'mouse',   1, 1,    30),
   ('grow',     'care',  3000, 'grow',    1, null, 10),
-  ('shampoo',  'care',   500, 'shampoo', 1, null, 20),
-  ('vitamin',  'care',   800, 'vitamin', 1, null, 30),
+  ('shampoo',  'care',   500, 'shampoo', 1, null, 90),   -- เลิกขายแล้ว (ปิดข้างล่าง) คนที่มีอยู่ยังใช้ได้
+  -- สบู่อาบน้ำน้อง 5 กลิ่น (ผู้ใช้ 17 ธ.ค. 2026 · src/soaps.js) — กระเป๋านับเป็นจำนวนครั้ง: ก้อนละ 20 ครั้ง · ขวดละ 50 ครั้ง
+  ('soaprose',  'care',  600, 'soaprose',  20, null, 20),
+  ('soaplav',   'care',  600, 'soaplav',   20, null, 21),
+  ('soapsea',   'care',  600, 'soapsea',   20, null, 22),
+  ('soappeach', 'care',  600, 'soappeach', 20, null, 23),
+  ('soapapple', 'care',  600, 'soapapple', 20, null, 24),
+  ('liqrose',   'care', 1800, 'liqrose',   50, null, 30),
+  ('liqlav',    'care', 1800, 'liqlav',    50, null, 31),
+  ('liqsea',    'care', 1800, 'liqsea',    50, null, 32),
+  ('liqpeach',  'care', 1800, 'liqpeach',  50, null, 33),
+  ('liqapple',  'care', 1800, 'liqapple',  50, null, 34),
+  ('vitamin',  'care',   800, 'vitamin', 1, null, 40),
   ('tub',      'home',  8000, 'tub',     1, 1,    10),
   ('bed',      'home',  6000, 'bed',     1, 1,    20),
   ('tree',     'home', 10000, 'tree',    1, 1,    30)
 on conflict (id) do update set
   tab = excluded.tab, price = excluded.price, gives = excluded.gives, qty = excluded.qty,
   max_own = excluded.max_own, sort = excluded.sort;
+update public.shop_catalog set active = false where id = 'shampoo';   -- สบู่เหลวมาแทน (17 ธ.ค. 2026)
 
 -- ── กระเป๋า (ของที่ซื้อแล้ว) ─────────────────────────────────
 create table if not exists public.inventory (
@@ -325,7 +337,7 @@ begin
     v_n := v_n + 1;
     if v_c.gives = 'grow' then perform public.town_grow_take(v_uid, v_c.qty * v_q); end if;   -- ยาเร่งโต: รอบเวลา + วันละ 1 ขวด
   end loop;
-  if v_n = 0 or v_n > 20 then raise exception 'ไม่มีสินค้านี้'; end if;
+  if v_n = 0 or v_n > 40 then raise exception 'ไม่มีสินค้านี้'; end if;
 
   if p_pay = 'gems' then
     v_gem := (v_total + v_rate - 1) / v_rate;

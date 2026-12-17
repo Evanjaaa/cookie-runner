@@ -23,7 +23,8 @@
 //   น้องที่หิว/ง่วง (cats.js needNow) ไปชาม/ที่นอนบ่อยขึ้น
 // ชามอาหาร (ผู้ใช้ 15 พ.ย. 2026 — หน้าเทอาหาร town/feed/): ชามใบละตัว ผูกถาวร (cats.js bowlCats · k.bowl)
 //   น้องกินเฉพาะชามตัวเอง · เทอาหารแล้ว (callToBowl) = ร้องเหมียววิ่งจู๊ดมากินทันที (ท่าวิ่งของ chibi-acts) อาหารในชามค่อย ๆ หมด แล้วชามว่าง (eatDish)
-// อาบน้ำ (ผู้ใช้ 15 พ.ย. — town/bath.js เลือกน้อง → callToTub): วิ่งไปข้างอ่าง กระโดดลงไปนั่งแช่ ฟองแชมพูฟูบนหัว โยกตัว ฟองลอย
+// อาบน้ำ: หน้าเต็มจอ town/bath/ (ผู้ใช้ 17 ธ.ค. 2026) อาบเสร็จแล้วปิดหน้า = afterBath น้องมายืนสะบัดขนข้างอ่าง
+//   อุ้มน้องไปวางในอ่างเอง (dropGrab) / แผงทดสอบ (callToTub) ยังแช่ในห้องแบบเดิม: วิ่งไปข้างอ่าง กระโดดลงไปนั่งแช่ ฟองแชมพูฟูบนหัว โยกตัว ฟองลอย
 //   สะบัดหัว → กระโดดออก สะบัดตัวไล่น้ำ ประกายวิ้ง = อาบเสร็จ (cats.js care 'bathe') · อ่างใช้ได้ทีละตัว
 // คอนโดแมว: เดินไปข้างบันได กระโดดขึ้นเบาะทีละชั้น (สุ่มว่าขึ้นถึงชั้นไหน) นั่งพักบนเบาะ แล้วกระโดดลงทีละชั้น (จองเบาะ ไม่แย่งกัน)
 // ตำแหน่งที่นอน/ชาม/ม้านั่ง มาจาก home.js (NURSE_SPOTS) — ชุดของแต่ละแบบห้อง (โล่ง/เริ่มต้น/ครบ)
@@ -519,19 +520,33 @@ function dryOff(k) {
   k.shampoo = false;
 }
 /**
- * ส่งน้องไปอาบน้ำ (หน้าเลือกน้อง town/bath.js) · คืน false = อ่างไม่ว่าง / ห้องยังไม่มีอ่าง
+ * ส่งน้องไปแช่อ่างในห้อง (แผงทดสอบ · หน้าอาบน้ำจริงอยู่ที่ town/bath/) · คืน false = อ่างไม่ว่าง / ห้องยังไม่มีอ่าง
  * น้องหลับ/อยู่บนคอนโด = ตื่น/ลงมาก่อน · กลางอากาศ/เล่นกับเพื่อน/กำลังกิน = ทำให้จบก่อนแล้วค่อยมา
  */
 export function callToTub(kits, catId, opt = {}) {
   const k = kits.find((q) => q.cat.id === catId);
   if (!k || !NURSE_SPOTS.tub || tubBusy(kits)) return false;
   k.wantBath = true;
-  k.shampoo = !!opt.shampoo;   // แชมพูหอม (bath.js): ฟองชมพูหอม หัวใจลอย · อาบเสร็จสะอาดนานขึ้น (cats.js cleanSlow)
+  k.shampoo = !!opt.shampoo;   // แชมพูหอม: ฟองชมพูหอม หัวใจลอย · อาบเสร็จสะอาดนานขึ้น (cats.js cleanSlow)
   k.meowT = 0;
   if (k.st === 'perch' || k.st === 'window') { k.t = k.dur; return true; }
   if (k.st === 'hop' || k.other || k.st === 'eat' || k.route || k.st === 'litter') return true;   // กำลังไต่/กระโดด = จบก่อนแล้วค่อยมา
   pick(k, kits, { x: -1e6, y: GY, moving: false });
   return true;
+}
+
+/**
+ * อาบจากหน้าอาบน้ำเสร็จแล้ว (town/bath/ · บันทึกการดูแลไปแล้วที่นั่น) → ปิดหน้ามาเจอน้องสะบัดขนวิ้ง ๆ เรียงกันบนพรมหน้าอ่าง
+ * i = ลำดับที่อาบเสร็จ (ตัวแรกกลางพรม ตัวถัดไปสลับซ้ายขวา + สะบัดไม่พร้อมกันเป๊ะ)
+ */
+export function afterBath(kits, catId, i = 0) {
+  const k = kits.find((q) => q.cat.id === catId);
+  if (!k || !NURSE_SPOTS.tub) return;
+  releaseAll(k);
+  k.wetT = 0;
+  k.x = clampX(NURSE_SPOTS.tub.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 50); k.y = laneY(k);
+  rest(k, 'dry', 100 + i * 12);
+  addHeart(k);
 }
 
 // ── เล่นของเล่นจากหีบ (ผู้ใช้ 16 พ.ย. 2026 — หน้าเลือก town/toys.js) ──
@@ -900,7 +915,7 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
       c.save(); c.translate(T.x, T.rim); c.scale(k.k, k.k);
       // ฟองลอยขึ้นส่ายไปมา (มากขึ้น ลอยช้า ๆ บางลูกลอยออกนอกอ่าง)
       for (let i = 0; i < 20; i++) { const a = (((tick + k.tOff) * (0.45 + 0.25 * ((i * 0.61) % 1)) + i * 23) % 190) / 190; bubble(c, -230 + 460 * ((i * 0.37) % 1) + Math.sin(a * 7 + i) * 22 + (i % 3 - 1) * a * 60, -30 - a * 420, 7 + 6 * ((i * 0.53) % 1), Math.sin(a * Math.PI) * 0.95); }
-      // แชมพูหอม (bath.js): หัวใจชมพูลอยหอมฟุ้งขึ้นจากอ่าง
+      // แชมพูหอม: หัวใจชมพูลอยหอมฟุ้งขึ้นจากอ่าง
       if (k.shampoo) for (let i = 0; i < 6; i++) {
         const a = (((tick + k.tOff) * 0.5 + i * 37) % 160) / 160;
         c.save(); c.globalAlpha = Math.sin(a * Math.PI) * 0.9; c.fillStyle = i % 2 ? '#FF8FB8' : '#FFB7D2';

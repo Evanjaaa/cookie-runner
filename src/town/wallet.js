@@ -25,8 +25,9 @@ function localCatalog() {
   const out = [];
   for (const [tab, list] of Object.entries(SHOP_ITEMS)) {
     for (const it of list) {
+      if (it.old) continue;   // เลิกขายแล้ว
       const base = it.pack ? it.gives || it.icon : it.id;
-      out.push({ id: it.id, tab, price: it.price, gives: base, qty: it.pack ? it.pack[0] : 1, max_own: tab === 'toy' || tab === 'home' ? 1 : null });
+      out.push({ id: it.id, tab, price: it.price, gives: base, qty: it.uses || (it.pack ? it.pack[0] : 1), max_own: tab === 'toy' || tab === 'home' ? 1 : null });
     }
   }
   return out;

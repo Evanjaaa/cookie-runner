@@ -1,0 +1,75 @@
+/* src/town/bath/bath.css — หน้าอาบน้ำน้องแมว (ผู้ใช้ 17 ธ.ค. 2026)
+   ใช้คลาสเดียวกับหน้าให้อาหาร (feed/feed.css · .fdp-*) ไฟล์นี้มีเฉพาะส่วนที่ต่าง — ทุกกฎขึ้นด้วย .bth กันไปโดนหน้าให้อาหาร
+   หน้า 1 เลือกน้อง · 2 เลือกสบู่ · 3 เล่น */
+.bth { background: linear-gradient(180deg, #E4E9FC 0%, #F7E6F6 55%, #E2D3F2 100%); }
+.bth[data-sky="dusk"] { background: linear-gradient(180deg, #B48CB4 0%, #E3AFB8 55%, #A679B0 100%); }
+.bth[data-sky="night"] { background: linear-gradient(180deg, #5A4FA0 0%, #8C80CC 55%, #6A5CB0 100%); }
+/* ลำแสงหน้าจอ: อยู่หน้าน้อง หลังปุ่ม · หายใจช้า ๆ ด้วยความโปร่งอย่างเดียว (index.js loop ตั้งให้พร้อมเฟรมของฉาก — ให้ CSS เดินเองแล้วเฟรมตกจาก 31 เหลือ 24 ตอนฉีดน้ำ 5 ตัวบนเครื่องช้า) */
+.bth-beam { pointer-events: none; opacity: .8; }
+.bth[data-page="3"] .fdp-head.h1 { opacity: 0; transform: translate(-50%, -60%); visibility: hidden; transition: opacity .25s, transform .4s, visibility 0s .4s; }
+.bth[data-page="3"] .fdp-head.h2 { opacity: 0; transform: translate(-50%, -60%); visibility: hidden; transition: opacity .25s, transform .4s, visibility 0s .4s; }
+.bth .fdp-head .st1, .bth .fdp-head .st2, .bth .fdp-head .st3 { transform-box: fill-box; transform-origin: center; }
+/* กระเป๋าเด้งออกจากฉากตอนกดตกลง */
+.bth[data-page="3"] .fdp-bag { transform: translateX(-115%); opacity: 0; visibility: hidden; transition: transform .5s cubic-bezier(.6,-.35,.75,.4), opacity .4s .12s, visibility 0s .5s; }
+
+/* ── หน้า 1: การ์ดความสะอาด + พื้นที่แตะทั้งตัวน้อง ── */
+.bth-clean { display: flex; align-items: center; gap: calc(var(--u) * 12); margin-top: calc(var(--u) * 2); }
+.bth-clean .bar { flex: none; width: max(62px, calc(var(--u) * 168)); height: max(7px, calc(var(--u) * 18)); border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.72); box-shadow: inset 0 1px 3px rgba(90,50,150,.28); }
+.bth-clean .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #9BE6F8, #55C0EC); }
+.bth-clean .bar.low i { background: linear-gradient(180deg, #FFD09A, #F3A057); }
+.bth-clean em { font-style: normal; font-weight: 400; font-size: max(10px, calc(var(--u) * var(--f))); line-height: 1.5; min-width: 2.1em; text-align: right; font-variant-numeric: tabular-nums; }
+.bth .fdp-hit { width: calc(var(--u) * 320 * var(--s)); height: calc(var(--u) * 420 * var(--s)); margin: calc(var(--u) * -370 * var(--s)) 0 0 calc(var(--u) * -160 * var(--s)); border-radius: calc(var(--u) * 130 * var(--s)); }
+.bth .fdp-chk { right: calc(var(--u) * -14 * var(--s)); bottom: calc(var(--u) * 24 * var(--s)); }
+
+/* ── หน้า 2: แท็บชนิดสบู่ ── */
+.bth-tabs { display: flex; justify-content: center; gap: calc(var(--u) * 14); padding: calc(var(--u) * 2) 0 calc(var(--u) * 4); }
+.bth-tabs button {
+  position: relative; isolation: isolate; flex: 1 1 0; cursor: pointer; border: max(1.2px, calc(var(--u) * 3.5)) solid rgba(255,255,255,.95); border-radius: 999px; padding: calc(var(--u) * 5) calc(var(--u) * 16);
+  font-weight: 700; font-size: max(11.5px, calc(var(--u) * 27)); line-height: 1.6; color: #8A4FA8; white-space: nowrap;
+  background: linear-gradient(180deg, #FBF3FF, #EBDCFA 60%, #DFC9F5); background-clip: padding-box;
+  box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 14) calc(var(--u) * -7) rgba(120,60,170,.5), inset 0 calc(var(--u) * -9) calc(var(--u) * 11) calc(var(--u) * -4) rgba(160,100,215,.42), inset 0 calc(var(--u) * 7) calc(var(--u) * 8) calc(var(--u) * -4) rgba(255,255,255,.95);
+}
+.bth-tabs button::before { content: ""; position: absolute; z-index: -1; left: 5%; right: 5%; top: 8%; height: 40%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0)); }
+.bth-tabs button.on { color: #A8246E; background: linear-gradient(180deg, #FFE9F4, #FFC6E1 58%, #FFA9D0); background-clip: padding-box; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 14) calc(var(--u) * -7) rgba(220,70,140,.6), inset 0 calc(var(--u) * -9) calc(var(--u) * 11) calc(var(--u) * -4) rgba(240,80,150,.42), inset 0 calc(var(--u) * 7) calc(var(--u) * 8) calc(var(--u) * -4) rgba(255,255,255,.95); }
+.bth-tabs button i { font-style: normal; display: inline-block; min-width: 1.5em; margin-left: .35em; border-radius: 999px; text-align: center; font-size: .86em; background: rgba(255,255,255,.8); }
+.bth-tabs button:active { filter: brightness(.93); }
+.bth-tabs button:focus-visible, .bth .bth-ok:focus-visible { outline: 3px solid #B67BE8; outline-offset: 3px; }
+.bth .fdp-foods { grid-template-columns: 1fr 1fr 1fr; gap: calc(var(--u) * 26) calc(var(--u) * 22); padding: calc(var(--u) * 26) calc(var(--u) * 14) calc(var(--u) * 14); }
+.bth .fdp-food .pic { height: calc(var(--u) * 146); }
+.bth .fdp-food img { height: calc(var(--u) * 142); max-width: 94%; object-fit: contain; }
+
+/* ── หน้า 2: รายละเอียดสบู่ที่เลือก + ปุ่มตกลง (แก้วใส แบนเรียบ — ที่กดได้มีแค่ปุ่ม) ── */
+.bth-info {
+  position: absolute; left: calc(var(--u) * (var(--bagw) + 72) + (100% - var(--u) * (var(--bagw) + 72)) / 2); top: calc(var(--u) * 164); translate: -50% calc(var(--u) * -16); width: max-content; max-width: calc(100% - var(--u) * (var(--bagw) + 120)); box-sizing: border-box;
+  display: flex; align-items: center; gap: calc(var(--u) * 26); padding: calc(var(--u) * 14) calc(var(--u) * 30) calc(var(--u) * 14) calc(var(--u) * 20); border-radius: calc(var(--u) * 44); opacity: 0; visibility: hidden; transition: opacity .25s, translate .35s, visibility 0s .3s;
+  background: linear-gradient(160deg, rgba(255,255,255,.8), rgba(255,250,255,.56)); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.95), 0 calc(var(--u) * 14) calc(var(--u) * 30) calc(var(--u) * -14) rgba(90,50,150,.5);
+}
+.bth-info.on { opacity: 1; visibility: visible; translate: -50% 0; transition: opacity .25s, translate .35s; }
+.bth-info .pic { flex: none; display: grid; place-items: center; width: calc(var(--u) * 168); height: calc(var(--u) * 158); }
+.bth-info img { display: block; max-width: 100%; height: calc(var(--u) * 154); object-fit: contain; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 7) rgba(90,40,130,.32)); }
+.bth-info .tx { min-width: 0; display: flex; flex-direction: column; }
+.bth-info strong { font-weight: 700; font-size: max(13px, calc(var(--u) * 34)); line-height: 1.6; color: #7A1F7E; white-space: nowrap; }
+.bth-info b { font-weight: 400; font-size: max(11px, calc(var(--u) * 27)); line-height: 1.55; color: #7A1F9A; }
+.bth-info b i { font-style: normal; font-weight: 700; font-size: 1.22em; color: #E0438C; font-variant-numeric: tabular-nums; }
+.bth-info :is(b, small) span { display: inline-block; white-space: nowrap; }
+.bth-info .bar { height: max(7px, calc(var(--u) * 16)); margin: max(3px, calc(var(--u) * 6)) 0 max(5px, calc(var(--u) * 12)); border-radius: 999px; overflow: hidden; background: rgba(150,170,230,.34); box-shadow: inset 0 1px 3px rgba(80,60,150,.3); }
+.bth-info .bar i { display: block; width: 100%; height: 100%; border-radius: inherit; transform-origin: 0 50%; transition: transform .35s; background: linear-gradient(180deg, #FFB9DA, #FF87BD); }
+.bth-info small { font-weight: 400; font-size: max(10.5px, calc(var(--u) * 24)); line-height: 1.55; color: #A0509E; }
+.bth-info.low small { color: #D6336C; }
+.bth .fdp-btn.mint { --b0: rgba(206,255,236,.84); --b1: rgba(142,238,207,.82); --b2: rgba(82,212,178,.9); --bd: rgba(20,150,120,.5); --bs: rgba(20,140,116,.6); color: #0E6B58; flex: none; }
+
+/* ── หน้า 3: หลอดบอกขั้น ── */
+.bth-top { position: absolute; left: 50%; top: calc(var(--u) * 18); translate: -50% 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; opacity: 0; transform: translateY(-40%); transition: opacity .3s, transform .45s cubic-bezier(.3,.9,.3,1.05); }
+.bth[data-page="3"] .bth-top:not(.off) { opacity: 1; transform: none; transition-delay: .2s; }
+.bth-top div { display: flex; align-items: center; gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 7); }
+.bth-top small { font-weight: 700; font-size: max(10.5px, calc(var(--u) * 23)); line-height: 1.6; padding: 0 calc(var(--u) * 20); white-space: nowrap; border-radius: 999px; color: #8A22A8; background: rgba(255,255,255,.8); }
+.bth-top b { font-weight: 700; font-size: max(16px, calc(var(--u) * 48)); line-height: 1.6; white-space: nowrap; color: #FFF3D6; -webkit-text-stroke: max(3px, calc(var(--u) * 8)) var(--line); paint-order: stroke fill; }
+.bth-top .bar { width: max(180px, calc(var(--u) * 520)); height: max(12px, calc(var(--u) * 30)); padding: max(2px, calc(var(--u) * 5)); box-sizing: border-box; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.82); box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * -6) rgba(90,50,150,.5), inset 0 1px 4px rgba(110,70,180,.32); transition: opacity .2s; }
+/* ตอนแกะกล่อง: ไม่มีหลอด */
+.bth[data-stage="unbox"] .bth-top .bar { display: none; }
+.bth-top .bar i { display: block; width: 100%; height: 100%; border-radius: 999px; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(180deg, #B4ECFC 0%, #6CCBF2 55%, #4FB2EA 100%); }
+.bth[data-kind] .bth-top .bar.full i { background: linear-gradient(180deg, #B6F8DD 0%, #5FDDB4 55%, #35C79C 100%); }
+.bth-mode { position: absolute !important; right: calc(var(--u) * 30 + env(safe-area-inset-right, 0px) * .4); bottom: calc(var(--u) * 26); opacity: 0; visibility: hidden; transition: opacity .25s; }
+.bth .fdp-btn.bth-mode { padding: calc(var(--u) * 9) calc(var(--u) * 32); font-size: max(12px, calc(var(--u) * 30)); }
+.bth[data-page="3"] .bth-mode { opacity: 1; visibility: visible; transition: opacity .25s .3s; }
+.bth.ending .bth-mode { opacity: 0; visibility: hidden; }

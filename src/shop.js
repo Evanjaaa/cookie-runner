@@ -16,6 +16,7 @@
 import { loadPref, savePref } from './storage.js';
 import { todayKey } from './daily.js';
 import { addGold } from './gacha.js';
+import { SOAPS, scentOf } from './soaps.js';
 
 /**
  * แลกทองได้จริงไหมบนเครื่องนี้ — เครื่องพัฒนา (vite dev) · ลิงก์ทดสอบ meowzing-test · ลิงก์ Preview ของ Vercel
@@ -38,6 +39,8 @@ export const EXCHANGE = {
  * pack = ซื้อยกแพ็ก (จำนวน · ส่วนลด %) · tag = ป้ายมุมการ์ด
  * gives = ของที่เข้ากระเป๋าเมื่อรหัสไม่ตรงกับ icon · base = ชิ้นเดี่ยวที่ใช้เทียบราคาว่าประหยัดเท่าไร
  * ข้าวเม็ด (ผู้ใช้ 17 ธ.ค. 2026): 1 ถ้วย = 1 มื้อ · กล่องเล็ก 1 กก. = 10 ถ้วย · กล่องกลาง 3 กก. = 30 ถ้วย — กติกาหน้าเทอาหารอยู่ใน town/feed/logic.js
+ * สบู่ (ผู้ใช้ 17 ธ.ค. 2026 · src/soaps.js): uses = ซื้อ 1 ก้อน/ขวด ได้กี่ครั้ง (เข้ากระเป๋าเป็นจำนวนครั้ง) · unit = หน่วยเรียก
+ * old = เลิกขายแล้ว — เก็บชื่อไว้ให้กระเป๋าของคนที่ยังมีอยู่ ไม่ขึ้นแผงเมื่อเซิร์ฟเวอร์ปิดขาย
  * ⚠ เพิ่ม/แก้สินค้าต้องแก้ shop_catalog ใน supabase/town.sql ด้วย (เซิร์ฟเวอร์ที่ยังไม่มีแถวนั้น = ร้านซ่อนสินค้าให้เอง)
  */
 export const SHOP_TABS = [
@@ -64,8 +67,9 @@ export const SHOP_ITEMS = {
   ],
   care: [
     { id: 'grow', icon: 'grow', name: 'ยาเร่งโต', desc: 'น้องโตขึ้นทันที 2 วัน · ใช้ได้ตัวละ 1 ขวด', price: 3000, tag: 'ขายเป็นรอบ' },
-    { id: 'shampoo', icon: 'shampoo', name: 'แชมพูหอม', desc: 'อาบน้ำแล้วสะอาดนานขึ้น', price: 500 },
+    ...SOAPS.map((s) => ({ id: s.id, icon: s.id, name: s.name, desc: s.kind === 'bar' ? `สี${scentOf(s.scent).color} · อาบได้ 20 ครั้ง` : `สี${scentOf(s.scent).color} · อาบได้ 50 ครั้ง หอมนานกว่า`, price: s.price, uses: s.uses, unit: s.unit })),
     { id: 'vitamin', icon: 'vitamin', name: 'วิตามินขนสวย', desc: 'ความผูกพัน +2 วันละครั้ง', price: 800 },
+    { id: 'shampoo', icon: 'shampoo', name: 'แชมพูหอม', desc: 'ขวดเล็กแบบเก่า อาบได้ 1 ครั้ง', price: 500, old: true },
   ],
   home: [
     { id: 'tub', icon: 'tub', name: 'อ่างอาบน้ำใหญ่', desc: 'อาบน้ำเร็วขึ้น', price: 8000 },

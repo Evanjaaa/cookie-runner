@@ -64,7 +64,7 @@ export function makeRoom(K) {
 
   // ══ ชิ้นใหญ่ ══
   /** หน้าต่างโค้งหูแมว เห็นฟ้ายามเย็นกับดวงจันทร์ · ลูกแมวนั่งริมหน้าต่าง · x = กลาง y = ขอบล่าง */
-  function catWindow(c, x, y, w, h, bare = false) {
+  function catWindow(c, x, y, w, h, bare = false, view = null) {   // view(c, { x, y, w, h, R }) = ฟ้านอกหน้าต่างแบบอื่น (หน้าอาบน้ำ/ให้อาหาร ตามเวลา)
     const R = w / 2, cy = y - h + R;
     const arch = (k) => P((p) => { p.moveTo(x - R - k, y + Math.max(0, k * 0.4)); p.lineTo(x - R - k, cy); p.arc(x, cy, R + k, Math.PI, 0); p.lineTo(x + R + k, y + Math.max(0, k * 0.4)); p.closePath(); });
     glow(c, x, cy + 40, w * 1.3, '#FFE6F2', 0.5);
@@ -72,12 +72,12 @@ export function makeRoom(K) {
     c.save(); c.filter = 'blur(12px)'; c.globalAlpha = 0.28; c.translate(8, 14); c.fillStyle = '#7A4FB6'; c.fill(frame); c.restore();
     vol(c, frame, [x - R - 30, cy - R - 110, w + 60, h + 110], '#FBE9F6', { b: 9, lo: 0.3 });
     for (const a of [-128, -52]) vol(c, P((p) => ear(p, x, cy, R + 34, a, 9, 48, 12)), [x - R, cy - R - 100, w, 110], '#F9B6D4', { b: 5, hi: 0.3 });
-    const pane = arch(-2); c.save(); c.clip(pane);
+    const pane = arch(-2); c.save(); c.clip(pane); if (view) view(c, { x, y, w, h, R }); else {
     c.fillStyle = vgrad(c, y - h, y, [[0, '#9D96F4'], [0.34, '#C6A6F4'], [0.62, '#F8BFDF'], [0.84, '#FFDCC9'], [1, '#FFF0D4']]); c.fillRect(x - R - 10, y - h - 10, w + 20, h + 20);
     const r = rng(44); for (let i = 0; i < 26; i++) { const sx = x - R + r() * w, sy = y - h + 20 + r() * h * 0.5; starShape(c, sx, sy, 3 + r() * 7, WHITE, 0.4 + r() * 0.5); }
     const mx = x + R * 0.36, my = y - h * 0.68; glow(c, mx, my, 190, '#FFF1C8', 0.75); vol(c, el(mx, my, 52, 52), [mx - 52, my - 52, 104, 104], '#FFF0C0', { b: 7, dark: '#F2B77C', lo: 0.4 });
     const pal = ['#B88FE0', '#D8AEEA', '#F7CCE6', '#FFEFF7', '#FFFFFF'];
-    cloud(c, rng(7), x - R * 0.62, y - h * 0.42, 260, 86, pal, { alpha: 0.95 }); cloud(c, rng(12), x + R * 0.66, y - h * 0.3, 250, 80, pal, { alpha: 0.95 }); cloud(c, rng(23), x - R * 0.1, y + 26, 620, 150, pal, { foot: 0 });
+    cloud(c, rng(7), x - R * 0.62, y - h * 0.42, 260, 86, pal, { alpha: 0.95 }); cloud(c, rng(12), x + R * 0.66, y - h * 0.3, 250, 80, pal, { alpha: 0.95 }); cloud(c, rng(23), x - R * 0.1, y + 26, 620, 150, pal, { foot: 0 }); }
     c.restore();
     c.save(); c.shadowColor = 'rgba(122,79,182,.35)'; c.shadowBlur = 7; c.shadowOffsetY = 3; for (const q of [rr(x - 7, y - h + 2, 14, h, 4), rr(x - R, cy - 6, w, 13, 4)]) vol(c, q, [x - R, y - h, w, h], '#FFF3FA', { b: 3, lo: 0.3 }); c.restore();
     c.save(); c.clip(pane); c.filter = 'blur(8px)'; c.lineWidth = 16; c.strokeStyle = 'rgba(126,84,186,.4)'; c.translate(3, 5); c.stroke(pane); c.restore();

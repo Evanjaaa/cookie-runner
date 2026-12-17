@@ -11,8 +11,13 @@
 .fdp.leaving { pointer-events: none; }
 .fdp button { font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .fdp-bg { position: absolute; left: 0; bottom: 0; will-change: transform; }
-.fdp-bg img { display: block; opacity: 0; transition: opacity .35s; pointer-events: none; }
-.fdp-bg img.on { opacity: 1; }
+.fdp-bg { pointer-events: none; }
+.fdp-bg canvas { display: block; opacity: 0; transition: opacity .35s; }
+.fdp-bg canvas.on { opacity: 1; }
+/* แสงตามเวลา (18 ธ.ค. 2026 · care-light.js): สีรองระหว่างรอภาพครัว + ลำแสงหน้าจอ อยู่หน้าน้อง หลังปุ่ม (ความโปร่งตั้งจาก index.js loop) */
+.fdp[data-sky="dusk"] { background: linear-gradient(180deg, #C58FA8 0%, #F0B7AE 50%, #B87DA8 100%); }
+.fdp[data-sky="night"] { background: linear-gradient(180deg, #6A5CB0 0%, #9A8CD4 50%, #6C5CB2 100%); }
+.fdp-beam { opacity: .8; }
 .fdp-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .3s; }
 .fdp.ready .fdp-cv { opacity: 1; }
 

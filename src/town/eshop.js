@@ -166,7 +166,7 @@ function paint() {
     d.className = 'es-card' + (n ? ' in' : '') + (owned ? ' owned' : '');
     d.dataset.id = it.id;
     const src = hooks.iconSrc?.(it.icon);
-    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : ''}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : ''}</span>`
+    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : ''}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : it.uses ? `<i class="pack use">${it.uses} ครั้ง</i>` : ''}</span>`
       + (it.tag ? `<em class="tag">${it.tag}</em>` : '')
       + `<b class="nm"></b><small class="ds"></small>`
       + `<span class="pr">${money(priceOf(it.id))}</span>`

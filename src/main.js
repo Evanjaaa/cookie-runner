@@ -39,6 +39,7 @@ import { AVATARS, avatarById, avatarRid, loadAvatar, drawAvatarImg } from './ava
 import { loadBest, loadPref, savePref, KEYS } from './storage.js';
 import { drawItemIcon } from './render/items.js';
 import { EXCHANGE, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats, growSale } from './shop.js';
+import { SOAPS, pieces, usesText } from './soaps.js';
 import { initWallet, wallet, catalogItem, order, ownedQty, DELIVERY_FEE, growBuyable, gemCost, GEM_RATE } from './town/wallet.js';
 import { addParcel, orderBlock, shipping, atDoor, reloadParcels, SHIP_MS, MAX_PARCELS } from './town/delivery.js';
 import { now as clockNow } from './clock.js';
@@ -9423,7 +9424,7 @@ const SB_ITEM = {}, SB_TAB = {};
 for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) { const id = it.pack ? it.gives : it.id; if (id && !SB_ITEM[id]) { SB_ITEM[id] = it; SB_TAB[id] = tab; } }   // กล่องข้าวขนาดใหม่ (kibblem) มีแต่แบบแพ็ก = ใช้ชื่อ/ภาพของแพ็กเลย
 // คำใบ้ในช่องรายละเอียดกระเป๋า = ชุดเดียวกับในห้อง (town/main.js RB_HINT / RB_ITEM_HINT) · ปุ่มข้างล่างบอก "ไปใช้ที่บ้านลูกเหมียว" อยู่แล้ว
 const SB_HINT = { food: 'เทใส่ชามที่มุมให้อาหาร', care: 'ใช้ตอนดูแลน้อง', toy: 'เล่นได้ที่หีบของเล่น', home: 'ของแต่งห้องน้อง' };
-const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง' };
+const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง', ...Object.fromEntries(SOAPS.map((s) => [s.id, 'ใช้ที่อ่างอาบน้ำน้อง'])) };
 const SO_BLOCK = {
   ship: ['ของรอบก่อนยังส่งไม่ถึง · ถึงแล้วค่อยสั่งเพิ่มได้นะ', 'รอของถึงก่อนนะ'],
   full: [`กล่องพัสดุรอเปิดครบ ${MAX_PARCELS} กล่องแล้ว · ไปเปิดที่บ้านลูกเหมียวก่อนนะ`, 'เปิดกล่องเก่าก่อนนะ'],
@@ -9592,7 +9593,7 @@ function paintOnline() {
     const d = document.createElement('div');
     d.className = 'so-card' + (n ? ' in' : '') + (owned ? ' owned' : '');
     d.dataset.id = it.id;
-    d.innerHTML = `<span class="ic">${shopIco(it.icon)}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : ''}</span>`
+    d.innerHTML = `<span class="ic">${shopIco(it.icon)}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : it.uses ? `<i class="pack use">${tr(`${it.uses} ครั้ง`)}</i>` : ''}</span>`
       + (it.tag ? `<em class="tag">${shopEsc(tr(it.tag))}</em>` : '')
       + `<b class="nm">${shopEsc(tr(it.name))}</b><small class="ds">${shopEsc(tr(it.id === 'grow' ? soGrowNote() : it.desc))}</small>`
       + `<span class="pr">${soCur()}${fmtN(soAmt(soPrice(it.id)))}</span>`
@@ -9743,7 +9744,8 @@ function paintHomeBag() {
   const W = wallet();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   const tabOf = (id) => SB_TAB[id] || 'care';
-  const total = ids.reduce((a, id) => a + W.bag[id], 0);
+  const qty = (id) => pieces(id, W.bag[id]);   // สบู่เก็บเป็นจำนวนครั้ง → โชว์เป็นก้อน/ขวด
+  const total = ids.reduce((a, id) => a + qty(id), 0);
   // แท็บ "ทั้งหมด" = จำนวนชิ้นรวม · หมวดอื่น = จำนวนชนิดในหมวด (แบบในห้อง)
   for (const b of document.querySelectorAll('#hbTabs button')) {
     const n = b.dataset.cat === 'all' ? total : ids.filter((id) => tabOf(id) === b.dataset.cat).length;
@@ -9764,8 +9766,8 @@ function paintHomeBag() {
     d.dataset.id = id;
     d.setAttribute('role', 'option');
     d.setAttribute('aria-selected', String(id === sbSel));
-    d.setAttribute('aria-label', `${tr(it.name)} ×${W.bag[id]}`);   // การ์ดมีแค่ภาพ+จำนวน — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
-    d.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><em class="q">×${W.bag[id]}</em>`;
+    d.setAttribute('aria-label', `${tr(it.name)} ×${qty(id)}`);   // การ์ดมีแค่ภาพ+จำนวน — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
+    d.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><em class="q">×${qty(id)}</em>`;
     grid.appendChild(d);
   }
   // หมวดว่าง: มีกล่องพัสดุค้างอยู่ = บอกให้ไปเปิดกล่อง · ไม่มี = ชวนสั่งของเพิ่ม (แบบในห้อง)
@@ -9779,9 +9781,9 @@ function paintHomeBag() {
   det.classList.toggle('on', !!sbSel);
   if (sbSel) {
     const it = SB_ITEM[sbSel] || { icon: sbSel, name: sbSel };
-    det.innerHTML = `<div class="hb-pic">${shopIco(it.icon)}<em class="q">×${W.bag[sbSel]}</em></div>`
+    det.innerHTML = `<div class="hb-pic">${shopIco(it.icon)}<em class="q">×${qty(sbSel)}</em></div>`
       + `<b class="nm">${shopEsc(tr(it.name))}</b><span class="ht">${shopEsc(tr(SB_ITEM_HINT[sbSel] || SB_HINT[tabOf(sbSel)] || ''))}</span>`
-      + (it.desc ? `<small class="ds">${shopEsc(tr(it.desc))}</small>` : '')
+      + (usesText(sbSel, 1) ? `<small class="ds">${shopEsc(tr(usesText(sbSel, W.bag[sbSel])))}</small>` : it.desc ? `<small class="ds">${shopEsc(tr(it.desc))}</small>` : '')
       + `<button type="button" class="hb-go">${shopEsc(tr('ไปใช้ที่บ้านลูกเหมียว'))}</button>`;
   } else det.innerHTML = '';
   paintHbFoot();

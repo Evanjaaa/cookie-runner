@@ -21,12 +21,15 @@ try {
     const K = await import('/tools/feed-art/kitchen.js'), I = await import('/tools/feed-art/items.js'), F = await import('/tools/feed-art/fish.js');
     // ชื่อ: [ฟังก์ชัน, ย่อ/ขยาย, คุณภาพ, ชื่อไฟล์ย่อย]
     window.JOBS = {
-      kitchen: [K.kitchen, .8, .86], table: [I.table, 1, .88], kibbles: [I.kibbles, 1, .92], hint: [I.pawHint, 1, .9],
+      kitchen: [() => K.kitchen('day'), .8, .86], lit: [() => ['day', 'dusk', 'night'].map((p) => K.kitchen(p, true)), .8, .86, (i) => ['day', 'dusk', 'night'][i]], suncloth: [K.sunCloth, .25, .9],
+      win: [() => ['dusk', 'night'].map((p) => { const s = K.kitchen(p), c = document.createElement('canvas'); c.width = 460; c.height = 440; c.getContext('2d').drawImage(s, -600, -170); return c; }), .8, .88, (i) => ['dusk', 'night'][i]],
+      beam: [() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 1250; K.beams(c.getContext('2d'), '#FFFFFF', 1, 34); return c; }, .25, .8],
+      table: [I.table, 1, .88], kibbles: [I.kibbles, 1, .92], hint: [I.pawHint, 1, .9],
       bowl: [I.bowls, 1, .9, (i) => (i >> 1) + (i % 2 ? '-front' : '-back')], 'pouch-s': [I.pouchS, 1.1, .9, (i) => ['shut', 'open'][i]], 'pouch-m': [I.pouchM, 1.1, .9, (i) => ['shut', 'open'][i]],
       fish: [F.fishParts, 1, .9, (i) => i], salmon: [F.salmonParts, 1, .9, (i) => i], board: [F.board, 1, .88], knife: [F.knife, 1, .9], bed: [F.beds, 1, .9, (i) => ['fish', 'salmon'][i]],
     }; })()`, { timeout: 60000 });
   let sum = 0;
-  for (const n of ['kitchen', 'table', 'kibbles', 'hint', 'bowl', 'pouch-s', 'pouch-m', 'fish', 'salmon', 'board', 'knife', 'bed']) {
+  for (const n of ['kitchen', 'lit', 'win', 'beam', 'suncloth', 'table', 'kibbles', 'hint', 'bowl', 'pouch-s', 'pouch-m', 'fish', 'salmon', 'board', 'knife', 'bed']) {
     if (only && !n.startsWith(only)) continue;
     const list = await ch.cdp.evaluate(`(()=>{ const [fn, k, q, nm] = JOBS['${n}'], r = fn(), a = Array.isArray(r) ? r : [r];
       return a.map((s, i) => { const c = document.createElement('canvas'); c.width = Math.round(s.width * k); c.height = Math.round(s.height * k); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height);

@@ -442,6 +442,19 @@ export class TownSfx extends GameSfx {
       this._tone(fr, now + 0.01, 0.05, 'sine', 0.035 * level, fr * 1.4);
     }
   }
+  /** ถูตัวน้อง "ฟืด ๆ" นุ่ม ๆ · sponge = ฟองน้ำ (ทุ้มฟูกว่า + ฟองแตกเบา ๆ) · ไม่ใส่ = สบู่ก้อนลื่น ๆ */
+  soapRub(sponge = 0) {
+    const t = this._now(), f = this._vary(sponge ? 1150 : 1700, 0.2);
+    this._noiseHit(t, sponge ? 0.11 : 0.08, 'bandpass', f, sponge ? 0.085 : 0.06);
+    if (Math.random() < 0.5) { const q = this._vary(sponge ? 620 : 840, 0.25); this._tone(q, t + 0.02, 0.05, 'sine', 0.035, q * 1.5); }
+  }
+  /** กดขวดปั๊มสบู่ "ฟึบ—ปุ๊ด" */
+  pump() {
+    const t = this._now(), f = this._vary(520, 0.08);
+    this._noiseHit(t, 0.06, 'lowpass', 1500, 0.13);
+    this._tone(f, t + 0.07, 0.12, 'sine', 0.17, f * 0.55);
+    this._noiseHit(t + 0.09, 0.07, 'bandpass', this._vary(2100, 0.15), 0.07);
+  }
   /** เลียน้ำ "แจ๊บ" เบา ๆ (ลูกแมวดื่มน้ำที่น้ำพุ) */
   kitLap() {
     const t = this._now();

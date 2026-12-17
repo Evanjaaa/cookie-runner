@@ -4,7 +4,9 @@
 // พู่กันชุดเดียวกับห้องนอนแมว (tools/level-bg/room.js → kit): ทรงอวบมน ลงเงาด้วยแสงในเนื้อ ไม่มีเส้นขอบตัด
 // วาดครั้งเดียวเป็นไฟล์ภาพ: node tools/bake-feed-art.mjs kitchen → public/feed/kitchen.webp
 // ผืนกว้าง 3000 สูง 1250 (หน่วยแบบ · จอแบบสูง 1030 เกาะขอบล่าง) — หน้าเลือกน้องเห็นฝั่งซ้าย หน้าเทอาหารกล้องเลื่อนไปทางขวา
+// 18 ธ.ค. 2026 (ผู้ใช้ "ทำหน้าให้อาหารได้เลย" ต่อจากหน้าอาบน้ำ): ครัวพร้อมแสง 3 เวลา — แดดจากหน้าต่างซ้ายลงมาทางโต๊ะ · โคมกับเตาอบสว่างตอนเย็น/กลางคืน
 import { THEMES } from '../level-bg/paint.js';
+import { view } from '../bath-art/room.js';
 
 export const KW = 3000, KH = 1250;
 const K = THEMES.room.kit;
@@ -13,14 +15,19 @@ const WHITE = '#FFFFFF', PLUM = '#8A5FC2';
 const TILE = 566, TOP = 776, CAB = 812, FLOOR = 1112;   // ขอบบนกระเบื้อง · หน้าเคาน์เตอร์ · ตู้ล่าง · พื้น
 
 /** ตู้เย็นหูแมว */
-function fridge(c, x, y, w, h) {
+const FRIDGE = [186, FLOOR + 24, 296, 800];
+const fridgeBody = (x, y, w, h) => {
   const x0 = x - w / 2, t = y - h;
-  shadow(c, x + 10, y, w * 0.6, 20, 0.34);
-  const body = P((p) => {
+  return P((p) => {
     p.moveTo(x0, y - 30); p.lineTo(x0, t + 70); p.quadraticCurveTo(x0 - 2, t - 6, x0 + 10, t - 44); p.quadraticCurveTo(x0 + 18, t - 66, x0 + 38, t - 50); p.lineTo(x0 + 92, t - 6);
     p.quadraticCurveTo(x, t - 16, x0 + w - 92, t - 6); p.lineTo(x0 + w - 38, t - 50); p.quadraticCurveTo(x0 + w - 18, t - 66, x0 + w - 10, t - 44); p.quadraticCurveTo(x0 + w + 2, t - 6, x0 + w, t + 70);
     p.lineTo(x0 + w, y - 30); p.quadraticCurveTo(x0 + w, y, x0 + w - 30, y); p.lineTo(x0 + 30, y); p.quadraticCurveTo(x0, y, x0, y - 30); p.closePath();
   });
+};
+function fridge(c, x, y, w, h) {
+  const x0 = x - w / 2, t = y - h;
+  shadow(c, x + 10, y, w * 0.6, 20, 0.34);
+  const body = fridgeBody(x, y, w, h);
   vol(c, body, [x0, t - 60, w, h + 60], '#BFE7EA', { b: 16, lo: 0.36, dark: '#5C9FC4' });
   for (const sg of [-1, 1]) vol(c, P((p) => { const ex = x + sg * (w / 2 - 14); p.moveTo(ex, t + 14); p.quadraticCurveTo(ex + sg * 4, t - 16, ex - sg * 6, t - 34); p.quadraticCurveTo(ex - sg * 10, t - 42, ex - sg * 20, t - 34); p.lineTo(ex - sg * 54, t - 4); p.quadraticCurveTo(ex - sg * 24, t - 2, ex, t + 14); }), [x - w / 2, t - 44, w, 60], '#FFC6DC', { b: 5, hi: 0.35 });
   // ร่องบานบน/ล่าง
@@ -158,11 +165,11 @@ function toaster(c, x, y) {
   c.save(); c.filter = 'blur(4px)'; c.globalAlpha = 0.6; c.fillStyle = '#FF9FC0'; for (const sg of [-1, 1]) { c.beginPath(); c.ellipse(x + sg * 48, y - 40, 11, 7, 0, 0, TAU); c.fill(); } c.restore();
 }
 /** โคมห้อยหูแมว */
-function lamp(c, x, y, col) {
+function lamp(c, x, y, col, on = 1) {
   c.save(); c.strokeStyle = 'rgba(150,108,196,.6)'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, -20); c.lineTo(x, y - 84); c.stroke(); c.restore();
-  glow(c, x, y + 24, 320, '#FFE9B4', 0.62, 260);
+  if (on > 0) glow(c, x, y + 24, 320, '#FFE9B4', 0.62 * on, 260);
   vol(c, P((p) => { p.moveTo(x - 92, y); p.bezierCurveTo(x - 88, y - 40, x - 64, y - 70, x - 52, y - 98); p.quadraticCurveTo(x - 46, y - 110, x - 36, y - 100); p.lineTo(x - 18, y - 86); p.quadraticCurveTo(x, y - 91, x + 18, y - 86); p.lineTo(x + 36, y - 100); p.quadraticCurveTo(x + 46, y - 110, x + 52, y - 98); p.bezierCurveTo(x + 64, y - 70, x + 88, y - 40, x + 92, y); p.quadraticCurveTo(x, y + 18, x - 92, y); }), [x - 92, y - 106, 184, 118], col, { b: 9, hi: 0.75 });
-  c.save(); c.fillStyle = '#FFF8DA'; c.beginPath(); c.ellipse(x, y + 4, 76, 11, 0, 0, TAU); c.fill(); c.restore(); glow(c, x, y + 8, 120, '#FFFFFF', 0.9, 60);
+  c.save(); c.fillStyle = on < 0.5 ? mix(col, '#FFF8DA', 0.6) : '#FFF8DA'; c.beginPath(); c.ellipse(x, y + 4, 76, 11, 0, 0, TAU); c.fill(); c.restore(); if (on > 0) glow(c, x, y + 8, 120, '#FFFFFF', 0.9 * on, 60);
 }
 /** ธงราวสามเหลี่ยม */
 function bunting(c, x0, x1, y, sag, n) {
@@ -171,7 +178,65 @@ function bunting(c, x0, x1, y, sag, n) {
   for (let i = 0; i < n; i++) { const [ax, ay] = at((i + 0.1) / n), [bx, by] = at((i + 0.9) / n), mx = (ax + bx) / 2, my = (ay + by) / 2, h = (bx - ax) * 0.95; vol(c, P((p) => { p.moveTo(ax, ay); p.lineTo(bx, by); p.quadraticCurveTo(mx + 9, my + h * 0.82, mx, my + h); p.quadraticCurveTo(mx - 9, my + h * 0.82, ax, ay); }), [ax, ay, bx - ax, h], cols[i % 5], { b: 5 }); if (i % 2) paw(c, mx, my + h * 0.32, 0.72, WHITE, 0.9); }
 }
 
-export function kitchen() {
+const WX = 830, WY = TILE + 18, WR = 200, WH = 404;   // หน้าต่างเหนืออ่าง (กลาง · ขอบล่าง · ครึ่งกว้าง · สูง)
+const LAMPS = [[1120, 196, '#FFC3DC'], [1960, 190, '#CDB5F5']];
+/** ตำแหน่งดวงอาทิตย์/ดวงจันทร์ในหน้าต่าง — ต่ำ ให้พ้นแถบหัวเรื่อง · ดวงจันทร์จริงวาดทับตอนเปิดหน้า (ART.kitchen.moon ใน src/town/feed/art.js) */
+const SUN = { day: [-0.44, 0.3], dusk: [-0.42, 0.27], night: [-0.42, 0.27] };
+const valance = () => P((p) => { const X = WX; p.moveTo(X - 300, 126); p.lineTo(X + 300, 126); p.lineTo(X + 306, 206); for (let i = 0; i < 8; i++) { const a = X + 306 - i * 76.5; p.quadraticCurveTo(a - 38, 252, a - 76.5, 206); } p.closePath(); });
+/** ลำแสงในอากาศจากหน้าต่างลงขวาล่าง (พาดถึงฝั่งหน้าเทอาหารด้วย) */
+export function beams(c, col, a, blur = 26) {
+  c.save(); c.filter = `blur(${blur}px)`;
+  for (const [x0, w0, x1, w1, k] of [[560, 90, 760, 260, 0.6], [680, 120, 1180, 360, 1], [830, 90, 1660, 300, 0.75], [940, 110, 2120, 380, 0.85]]) { const g = c.createLinearGradient(x0, 200, x1, H0); g.addColorStop(0, rgba(col, a * k)); g.addColorStop(0.55, rgba(col, a * k * 0.6)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x0, 170); c.lineTo(x0 + w0, 170); c.lineTo(x1 + w1, H0 + 30); c.lineTo(x1, H0 + 30); c.closePath(); c.fill(); }
+  c.restore();
+}
+const H0 = KH;
+/** ช่องแดดรูปหน้าต่าง: บนเคาน์เตอร์ (แถบแบน) และบนพื้น เฉียงไปทางขวา */
+function pools(c, col, a, blur) {
+  const quad = (x0, x1, y0, y1, sk) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.lineTo(x1 + (y1 - y0) * sk, y1); c.lineTo(x0 + (y1 - y0) * sk, y1); c.closePath(); c.fill(); };
+  c.save(); c.filter = `blur(${blur}px)`; c.fillStyle = rgba(col, a);
+  for (const [x0, x1] of [[860, 1010], [1034, 1190]]) { quad(x0, x1, TOP + 2, CAB - 2, 1.4); quad(x0 + 190, x1 + 220, FLOOR + 8, FLOOR + 56, 1.7); quad(x0 + 286, x1 + 330, FLOOR + 68, KH + 10, 1.7); }
+  c.restore();
+}
+/** แดดบนผ้าปูโต๊ะ (หน้ากากขาว วางทับ table.webp พิกัดเดียวกัน 2120×280) */
+export function sunCloth() {
+  const cv = document.createElement('canvas'); cv.width = 2120; cv.height = 280; const c = cv.getContext('2d'), q = (u, v) => [1060 + u * (860 + v * 175) + (v - 0.5) * 210, 24 + v * 244];
+  c.filter = 'blur(9px)'; c.fillStyle = WHITE;
+  for (const [a, b] of [[-0.46, -0.2], [-0.165, 0.1]]) for (const [d, e] of [[0.05, 0.43], [0.52, 0.95]]) { c.beginPath(); c.moveTo(...q(a, d)); c.lineTo(...q(b, d)); c.lineTo(...q(b, e)); c.lineTo(...q(a, e)); c.closePath(); c.fill(); }
+  return cv;
+}
+const LIT = {
+  day: { mul: [[0, '#FBF6FF'], [0.45, '#FFFAFE'], [1, '#F1E6F8']], edge: ['#D3C4EC', 0.5], warm: ['#FFEFC4', 0.5, 0.28], pool: ['#FFF6D6', 0.8, 9], beam: ['#FFF8DC', 0.34], lamp: 0.2, oven: 0.1, over: 0.3, dots: ['#FFFBE6', 0.5], haze: 'rgba(255,248,250,.2)', vig: ['#7A63B4', 0.18] },
+  dusk: { mul: [[0, '#E9BCC4'], [0.45, '#E8B6C0'], [0.75, '#D3A0BE'], [1, '#BB8BB9']], edge: ['#B07CAE', 0.5], warm: ['#FF9E45', 0.66, 0.44], pool: ['#FFC45C', 1, 7], beam: ['#FFC978', 0.42], lamp: 0.6, oven: 0.8, over: 0.4, dots: ['#FFE2A0', 0.85], haze: 'rgba(255,216,190,.2)', vig: ['#4E2558', 0.46] },
+  night: { mul: [[0, '#8E86D0'], [0.45, '#988ED6'], [0.75, '#8B7FCB'], [1, '#7A6DBE']], edge: ['#6C60B4', 0.42], warm: ['#A9B8FF', 0.4, 0.34], pool: ['#CBD6FF', 0.6, 10], beam: ['#C6D2FF', 0.24], lamp: 1, oven: 1, over: 0.24, dots: ['#FFE9B8', 0.55], haze: 'rgba(160,150,230,.14)', vig: ['#1C1450', 0.5] },
+};
+/** แสงทั้งครัว: มืดลงตามเวลา → แดด/จันทร์จากหน้าต่าง → โคม + เตาอบ → ฝุ่นแสง → ขอบภาพ (แบบเดียวกับ tools/bath-art/room.js) */
+function relight(c, ph) {
+  const W = KW, H = KH, L = LIT[ph], cy = WY - WH + WR, fill = (s) => { c.fillStyle = s; c.fillRect(0, 0, W, H); }, rad = (x, y, r0, r1, st) => { const g = c.createRadialGradient(x, y, r0, x, y, r1); st.forEach(([k, s]) => g.addColorStop(k, s)); return g; };
+  const sheet = () => { const s = document.createElement('canvas'); s.width = W; s.height = H; return s; }, old = sheet(); old.getContext('2d').drawImage(c.canvas, 0, 0);
+  c.save(); c.globalCompositeOperation = 'multiply'; fill(vgrad(c, 0, H, L.mul)); fill(rad(WX + 420, WY, 700, 2500, [[0, WHITE], [0.3, WHITE], [1, mix(WHITE, L.edge[0], L.edge[1])]])); c.restore();
+  c.save(); c.globalCompositeOperation = 'soft-light'; fill(rad(WX, 380, 60, 1700, [[0, rgba(L.warm[0], L.warm[1])], [1, rgba(L.warm[0], 0)]])); c.restore();
+  c.save(); c.globalCompositeOperation = 'screen'; fill(rad(WX - 40, 420, 60, 1050, [[0, rgba(L.warm[0], L.warm[2])], [0.5, rgba(L.warm[0], L.warm[2] * 0.36)], [1, rgba(L.warm[0], 0)]])); c.restore();
+  c.save(); c.globalCompositeOperation = 'soft-light'; pools(c, ...L.pool); c.globalCompositeOperation = 'screen'; pools(c, L.pool[0], L.pool[1] * 0.42, L.pool[2] + 4); beams(c, ...L.beam); c.restore();
+  { const t = sheet(); t.getContext('2d').drawImage(c.canvas, 0, 0); c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = L.over; c.drawImage(t, 0, 0); c.restore(); }   // เพิ่มมิติ ไม่ให้ซีดเป็นหมอก
+  // หน้าต่าง: เอาฟ้าเดิมกลับมา (เว้นม่านสั้น) · ม่านโดนแดดส่องทะลุ
+  const val = valance(), pn = sheet(), p = pn.getContext('2d'); p.save(); p.clip(P((q) => { q.moveTo(WX - WR + 2, WY); q.lineTo(WX - WR + 2, cy); q.arc(WX, cy, WR - 2, Math.PI, 0); q.lineTo(WX + WR - 2, WY); q.closePath(); })); p.drawImage(old, 0, 0);
+  p.globalCompositeOperation = 'multiply'; p.fillStyle = mix(L.mul[1][1], ph === 'dusk' ? '#FFC890' : WHITE, 0.45); p.fillRect(WX - 7, WY - WH, 14, cy - 6 - WY + WH); p.fillRect(WX - 7, cy + 7, 14, WY - cy - 7); p.fillRect(WX - WR, cy - 6, WR * 2, 13); p.restore(); p.globalCompositeOperation = 'destination-out'; p.fill(val);
+  c.save(); c.globalAlpha = 0.94; c.drawImage(pn, 0, 0); c.globalAlpha = 1; c.clip(val); c.globalCompositeOperation = 'screen'; c.fillStyle = vgrad(c, 120, 250, [[0, rgba(L.warm[0], 0.05)], [1, rgba(L.warm[0], { day: 0.1, dusk: 0.42, night: 0.12 }[ph])]]); c.fillRect(WX - 310, 110, 620, 150); c.restore();
+  // ขอบในหน้าต่างรับแสง (ให้กรอบยังอ่านออกตอนแดดจัด) · ตู้เย็นคงสีฟ้ามิ้นต์ไว้ ไม่กลายเป็นเทาตอนเย็น
+  c.save(); c.beginPath(); c.rect(0, 226, W, H); c.clip(); c.globalCompositeOperation = 'screen'; c.filter = 'blur(2.5px)'; c.lineWidth = 11; c.strokeStyle = rgba(L.pool[0], { day: 0.4, dusk: 0.62, night: 0.34 }[ph]); c.stroke(P((q) => { const e = WR + 7; q.moveTo(WX - e, WY - 4); q.lineTo(WX - e, cy); q.arc(WX, cy, e, Math.PI, 0); q.lineTo(WX + e, WY - 4); })); c.restore();
+  if (ph !== 'day') { const f = sheet(), q = f.getContext('2d'); q.fillStyle = '#000'; q.filter = 'blur(2px)'; q.fill(fridgeBody(...FRIDGE)); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = ph === 'dusk' ? '#8FA8F5' : '#86A6F2'; q.fillRect(0, 0, W, H); c.save(); c.globalCompositeOperation = 'color'; c.globalAlpha = ph === 'dusk' ? 0.62 : 0.18; c.drawImage(f, 0, 0); c.restore(); }
+  // เตาอบอุ่น ๆ + โคม
+  if (L.oven > 0.3) { c.save(); c.clip(rr(1452, 888, 236, 152, 22)); c.globalAlpha = 0.85 * L.oven; c.drawImage(old, 0, 0); c.restore(); c.save(); c.globalCompositeOperation = 'screen'; glow(c, 1570, 980, 330, '#FF9E55', 0.42 * L.oven); c.restore(); }
+  for (const [x, y, col] of LAMPS) { if (L.lamp > 0.3) { c.save(); c.globalCompositeOperation = 'screen'; glow(c, x, y + 120, 520, '#FFB765', 0.4 * L.lamp); glow(c, x, y + 40, 210, '#FFE0A0', 0.5 * L.lamp); c.restore(); c.save(); c.globalAlpha = 0.6; lamp(c, x, y, mix(col, L.mul[0][1], 0.5), 0); c.restore(); c.save(); c.filter = 'blur(1.5px)'; c.fillStyle = '#FFF6D2'; c.beginPath(); c.ellipse(x, y + 4, 76, 11, 0, 0, TAU); c.fill(); c.restore(); glow(c, x, y + 8, 120, '#FFF6DC', 0.85 * L.lamp, 60); } }
+  const r = rng(91); c.save(); c.globalCompositeOperation = 'screen';   // วงแสงลอย + ฝุ่นแสง
+  for (let i = 0; i < (ph === 'dusk' ? 9 : 4); i++) { const x = 300 + r() * 2300, y = 280 + r() * 560, q = 20 + r() * 38; c.globalAlpha = (0.08 + r() * 0.12) * L.dots[1]; c.filter = 'blur(5px)'; c.fillStyle = L.dots[0]; c.fill(el(x, y, q, q)); }
+  for (let i = 0; i < 60; i++) { const x = 300 + r() * 2500, y = 240 + r() * 900, q = 1.6 + r() * 3.6; c.globalAlpha = (0.22 + r() * 0.5) * L.dots[1]; c.filter = `blur(${(0.5 + r() * 2).toFixed(1)}px)`; c.fillStyle = L.dots[0]; c.fill(el(x, y, q, q)); } c.restore();
+  fill(L.haze);
+  c.save(); c.translate(1500, 700); c.scale(2.1, 1); c.fillStyle = rad(0, 0, 430, 900, [[0, rgba(L.vig[0], 0)], [1, rgba(L.vig[0], L.vig[1])]]); c.fillRect(-W, -H, W * 2, H * 2); c.restore();
+}
+
+/** ph = เวลา · lit = ใส่แสงเงาด้วย (ไม่ใส่ = ครัวเดิม เปลี่ยนแค่ฟ้านอกหน้าต่าง — ใช้ตอนผู้เล่นปิดแสงเงา และผสมตามระดับ อ่อน/กลาง/เข้ม) */
+export function kitchen(ph = 'day', lit = false) {
   const cv = document.createElement('canvas'); cv.width = KW; cv.height = KH; const c = cv.getContext('2d'), W = KW, H = KH;
   // ── ผนัง ──
   c.fillStyle = vgrad(c, 0, TILE, [[0, '#EBD3F5'], [0.5, '#F7DDF0'], [1, '#FFE9EE']]); c.fillRect(0, 0, W, TILE + 10);
@@ -193,10 +258,10 @@ export function kitchen() {
   c.filter = 'blur(9px)'; c.fillStyle = 'rgba(112,70,172,.32)'; c.fillRect(-20, FLOOR - 4, W + 40, 18); c.restore();
 
   // ── หน้าต่างเหนืออ่าง ──
-  const X = 830; catWindow(c, X, TILE + 18, 400, 404, true);
+  const X = WX; catWindow(c, X, WY, WR * 2, WH, true, view(ph, SUN[ph], 0.7));
   vol(c, rr(X - 330, 116, 660, 17, 8), [X - 330, 116, 660, 17], '#FFE3A6', { b: 4, dark: '#D98E3C' });
   // ม่านสั้นบนหน้าต่าง (ลายตารางพีช เข้าชุดกับผ้าปูโต๊ะ)
-  const val = P((p) => { p.moveTo(X - 300, 126); p.lineTo(X + 300, 126); p.lineTo(X + 306, 206); for (let i = 0; i < 8; i++) { const a = X + 306 - i * 76.5; p.quadraticCurveTo(a - 38, 252, a - 76.5, 206); } p.closePath(); });
+  const val = valance();
   c.save(); c.filter = 'blur(10px)'; c.globalAlpha = 0.25; c.translate(4, 14); c.fillStyle = '#7A4FB6'; c.fill(val); c.restore(); vol(c, val, [X - 306, 126, 612, 110], '#FFF1E4', { b: 8, dark: '#E98F86' });
   c.save(); c.clip(val); c.globalAlpha = 0.42; c.fillStyle = '#FF9F8F'; for (let i = -6; i <= 6; i++) c.fillRect(X + i * 50 - 12, 120, 24, 130); for (const y of [146, 194]) c.fillRect(X - 320, y, 640, 20); c.restore();
 
@@ -217,16 +282,17 @@ export function kitchen() {
   shelf(c, 1250, 372, 230); jar(c, 1206, 372, 78, 90, '#FFE08E', bits(['#F4C27E', '#E0A060'], 15, 0.7, 2)); pot(c, 1304, 372, 0.8);
   shelf(c, 2030, 392, 280); sack(c, 1972, 392, 108, 130, '#C9B2F5'); jar(c, 2094, 392, 86, 100, '#FF9FC6', bits(['#D69A62', '#C48450'], 16, 0.72));
   clock(c, 2310, 330, 66);
-  lamp(c, 1120, 196, '#FFC3DC'); lamp(c, 1960, 190, '#CDB5F5');
+  for (const q of LAMPS) lamp(c, ...q, lit ? 0 : 1);
   bunting(c, 1270, 1820, 24, 70, 8);
-  fridge(c, 186, FLOOR + 24, 296, 800);
+  fridge(c, ...FRIDGE);
   larder(c, 2660, FLOOR + 26);
   // ต้นไม้กระถางใหญ่ริมขวา
   c.save(); c.translate(2938, FLOOR + 40); c.scale(2.1, 2.1); pot(c, 0, 0, 1, ['#8CCDAE', '#A5DDBC'], ['#FFE3A3', '#FFB3D2', '#FFFFFF']); c.restore();
+  if (lit) relight(c, ph); else {
   // แสงจากหน้าต่างทาบเคาน์เตอร์ + พื้น
   c.save(); c.globalCompositeOperation = 'screen'; c.filter = 'blur(20px)'; for (const [a, b] of [[700, 810], [850, 960]]) { const g = c.createLinearGradient(0, TILE, 0, H); g.addColorStop(0, 'rgba(255,232,214,.5)'); g.addColorStop(1, 'rgba(255,220,236,.06)'); c.fillStyle = g; c.beginPath(); c.moveTo(a, TILE); c.lineTo(b, TILE); c.lineTo(b + 300, H); c.lineTo(a + 260, H); c.fill(); } c.restore();
   // หมอกชมพูครีมบาง ๆ ให้ครัวถอยไปหลังโต๊ะ + เบลอระยะโฟกัสนิดเดียว
-  c.save(); c.fillStyle = vgrad(c, 0, H, [[0, 'rgba(253,236,247,.36)'], [0.5, 'rgba(255,241,247,.42)'], [1, 'rgba(240,216,243,.34)']]); c.fillRect(0, 0, W, H); c.restore();
+  c.save(); c.fillStyle = vgrad(c, 0, H, [[0, 'rgba(253,236,247,.36)'], [0.5, 'rgba(255,241,247,.42)'], [1, 'rgba(240,216,243,.34)']]); c.fillRect(0, 0, W, H); c.restore(); }
   const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.drawImage(cv, 0, 0); g.filter = 'blur(3.6px)'; g.drawImage(cv, 0, 0); g.filter = 'none';
   return out;
 }

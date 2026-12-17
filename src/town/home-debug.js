@@ -8,6 +8,7 @@ import { debugAdopt, debugNeeds, debugClearDishes, roomCats, ROOM_SLOTS } from '
 import { debugBag, wallet } from './wallet.js';
 import { debugKits, callToBowl, callToTub } from './home-cats.js';
 import { pourBowl } from '../cats.js';
+import { SOAPS } from '../soaps.js';
 
 const OPEN_KEY = 'cookie-runner:dbg-open';
 const CSS = `
@@ -83,6 +84,10 @@ export function mountHomeDebug(hooks) {
   add('🍚 เติมของกินในกระเป๋า (+5 ทุกเมนู)', () => {
     if (!['kibble', 'kibblem', 'fish', 'salmon'].every((id) => debugBag(id, id === 'kibblem' ? 30 : 5))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
     hooks.refreshHud?.(); hooks.toast('🍚 ข้าวเม็ด ปลาทู แซลมอน +5 · กล่องกลาง 3 กก. +1'); return true;
+  });
+  add('🧼 สบู่ครบ 5 กลิ่น (ก้อน + เหลว อย่างละ 1)', () => {
+    if (!SOAPS.every((s) => debugBag(s.id, s.uses))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
+    hooks.refreshHud?.(); hooks.toast('🧼 สบู่ก้อน 5 กลิ่น + สบู่เหลว 5 กลิ่น เข้ากระเป๋าแล้ว'); return true;
   });
   add('🧸 ของเล่นครบ 3 ชิ้น + แชมพู 3 ขวด', () => {
     const ok = ['feather', 'ball', 'mouse'].every((id) => (wallet().bag[id] || 0) > 0 || debugBag(id, 1)) && debugBag('shampoo', 3);

@@ -3,9 +3,12 @@
 //   → ครบทุกชาม "พร้อมเสิร์ฟ" → ม่านวงกลมหุบกลับไปเห็นน้องวิ่งมากินในห้อง
 // ไฟล์นี้ = ปุ่ม/ตัวหนังสือ (DOM) + ลำดับการเล่น · ภาพเคลื่อนไหว = scene.js · กติกา = logic.js · ข้อมูลน้อง/กระเป๋า = source.js (ส่งเข้ามาทาง opts.src)
 import { quality, framePacer, onQuality } from '../../graphics.js';
-import { ART, artUrl, loadArt } from './art.js';
+import { ART, artUrl, loadArt, loadRoom, rawImg, setArtLight, img, litReady, dropLit } from './art.js';
+import { readLight, roomNames, composeRoom, composeBeam } from '../care-light.js';
 import { MENU, stockOf, boxNow, fmtWait } from './logic.js';
 import { createScene } from './scene.js';
+import { clearSprites } from './cat-sprites.js';
+import { svgBitmap } from '../svg-bitmap.js';
 import './feed.css';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -17,8 +20,9 @@ const BACK = '<svg viewBox="0 0 24 24" width="56%" height="56%" aria-hidden="tru
 const CLOCHE = '<svg viewBox="0 0 80 80" aria-hidden="true"><g fill="none" stroke="#FF8DB8" stroke-width="4" stroke-linecap="round"><path class="st1" d="M29 22c-5-5 4-8 0-14"/><path class="st2" d="M40 20c-5-5 4-9 0-16"/><path class="st3" d="M51 22c-5-5 4-8 0-14"/></g><circle cx="40" cy="31" r="5" fill="#FF7FAE"/><path d="M10 62a30 27 0 0 1 60 0Z" fill="#FF86B3"/><path d="M19 55a22 20 0 0 1 15-15" fill="none" stroke="#FFD3E4" stroke-width="5" stroke-linecap="round"/><rect x="4" y="65" width="72" height="8" rx="4" fill="#FF7FAE"/></svg>';
 
 const HTML = `
-<div class="fdp-bg" aria-hidden="true"><img alt="" draggable="false"></div>
+<div class="fdp-bg" aria-hidden="true"><canvas width="1" height="1"></canvas></div>
 <canvas class="fdp-cv"></canvas>
+<div class="fdp-bg fdp-beam" aria-hidden="true"><canvas width="1" height="1"></canvas></div>
 <header class="fdp-head h1"><h2>เวลาอาหารของน้อง ๆ<i>${CLOCHE}</i></h2><p class="fdp-sub"></p></header>
 <header class="fdp-head h2"><b class="fdp-say" aria-live="polite"></b><button type="button" class="fdp-btn sun fdp-mode" aria-pressed="false"></button></header>
 <div class="fdp-tags"></div>
@@ -35,6 +39,7 @@ const HTML = `
 let root = null, $ = null, scene = null, O = null, raf = 0, last = 0, timer = 0;
 let page = 1, menu = null, together = false, covering = false, closing = false, ending = false, opened = 0;
 let pend = {}, chain = Promise.resolve(), served = [], tags = [], gram = 0;
+let bgs = [], light = null, bgKey = '', beamO = -1, still = false, jobs = [], rest = 0;
 const pace = framePacer();
 const sfx = (n, ...a) => O?.sfx?.(n, ...a);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,7 +48,7 @@ function mount() {
   root = document.getElementById('feedOv');
   root.innerHTML = HTML;
   $ = (q) => root.querySelector(q);
-  $('.fdp-bg img').addEventListener('load', (e) => e.target.classList.add('on'));
+  bgs = [...root.querySelectorAll('.fdp-bg')];
   scene = createScene({
     cv: $('.fdp-cv'), sfx,
     on: {
@@ -66,7 +71,6 @@ function mount() {
   $('.fdp-mode').addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); toggleMode(); });
   $('.fdp-foods').addEventListener('click', (e) => { const b = e.target.closest('.fdp-food'); if (b) { if (e.detail) b.blur(); chooseFood(b.dataset.id, b); } });   // คลิกด้วยเมาส์แล้วปล่อยโฟกัส ไม่งั้นกด Space เทไม่ได้
   $('.fdp-shop').addEventListener('click', () => { if (ending) return; sfx('click'); const go = O.onShop; shut(() => go?.()); });
-  $('.fdp-shop i').innerHTML = O.basket || '';
   const keys = (down) => (e) => {
     if (!feedOpen() || closing) return;
     if (e.code === 'Space' || e.code === 'Enter') { if (page !== 2 || e.target.closest?.('button')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) scene.hold(down); }
@@ -85,12 +89,13 @@ function size() {
   const bag = Math.round(Math.min(748, Math.max(640, (W / u) * 0.352)));
   root.style.setProperty('--bagw', bag); root.style.setProperty('--lift', Math.max(0, H / u - 1031) * 0.3);
   scene.resize(W, H, Math.min(quality('room').scale, window.devicePixelRatio || 1), (bag + 72) * u);
-  const im = $('.fdp-bg img'), k = Math.max(1, (H / u) / 1250) * u;
-  im.style.width = `${ART.kitchen.w * k}px`;
-  bgK = { k, span: ART.kitchen.w * k - W };
+  const R = ART.kitchen, k = Math.max(1, (H / u) / R.h) * u;
+  for (const el of bgs) { el.firstElementChild.style.width = `${R.w * k}px`; el.firstElementChild.style.height = `${R.h * k}px`; }
+  bgK = { k, span: R.w * k - W }; bgX = null;
+  const ico = Math.ceil(Math.max(24, 54 * u) * Math.min(3, window.devicePixelRatio || 1)); if (ico !== icoPx) { icoPx = ico; svgBitmap($('.fdp-shop i'), O.basket, ico); }
   layTags();
 }
-let bgK = { k: 1, span: 0 }, bgX = null;
+let bgK = { k: 1, span: 0 }, bgX = null, icoPx = 0;
 
 // ═══════════════ หน้า 1: เลือกน้อง ═══════════════
 function listCats() {
@@ -149,7 +154,8 @@ function pillText() {
 }
 function layTags() {
   pillText();
-  for (const t of tags) {  const { a } = t; t.key = ''; t.card.classList.toggle('side', !!a.side); t.card.classList.toggle('big', tags.length < 4); t.cw = t.card.offsetWidth / scene.u; t.ch = t.card.offsetHeight / scene.u; t.el.style.setProperty('--pw', Math.max(150, a.pitch - 8)); }
+  for (const t of tags) { const { a } = t; t.key = ''; t.card.classList.toggle('side', !!a.side); t.card.classList.toggle('big', tags.length < 4); t.el.style.setProperty('--pw', Math.max(150, a.pitch - 8)); }
+  for (const t of tags) { t.cw = t.card.offsetWidth / scene.u; t.ch = t.card.offsetHeight / scene.u; }   // เขียนให้ครบก่อนค่อยวัดรวดเดียว
 }
 function toggle(a) {
   if (closing || page !== 1) return;
@@ -321,16 +327,36 @@ async function finish() {
   shut();
 }
 
+// ═══════════════ แสงตามเวลา (care-light.js · ตัวเดียวกับหน้าอาบน้ำ) ═══════════════
+/** อ่านครั้งเดียวตอนเปิดหน้า: เวลาเดียวกับห้องเลี้ยงน้อง + ระดับแสงในเมนู "ภาพ" · แสงเดิม = ใช้ครัวที่รวมไว้แล้วต่อ */
+async function lightUp(my) {
+  light = readLight(); setArtLight(light); scene.setLight(light); root.dataset.sky = light.night > 0.5 ? 'night' : light.dusk > 0.5 ? 'dusk' : 'day';
+  const [room, beam] = bgs.map((el) => el.firstElementChild); if (bgKey === light.key) return;
+  room.classList.remove('on'); beam.classList.remove('on');
+  await loadRoom([...roomNames(light, ART.kitchen.base), ...(light.a > 0 ? ['suncloth'] : [])]); if (my !== opened) return;
+  if (composeRoom(room, rawImg, light, ART.kitchen)) { bgKey = light.key; room.classList.add('on'); }
+  composeBeam(beam, rawImg, light); beam.classList.toggle('on', light.a > 0);
+}
+/** ของที่ยังไม่อยู่บนจอ (ถุง เขียง มีด ปลา): ย้อมแสงทีละชิ้นตอนหน้าว่าง · กดไวกว่าที่เตรียมทัน = ทำตอนใช้ */
+const LATER = ['pouch-s-shut', 'pouch-s-open', 'pouch-m-shut', 'pouch-m-open', 'board', 'knife', 'kibbles', ...['fish', 'salmon'].flatMap((f) => [`bed-${f}`, ...[0, 1, 2, 3, 4].map((i) => `${f}-${i}`)])];
+function work(now) {
+  if (now < rest || !covering || closing) return;
+  while (jobs.length && litReady(jobs[0])) jobs.shift();
+  if (!jobs.length) return;
+  const t = performance.now(); img(jobs.shift()); rest = performance.now() + Math.max(50, (performance.now() - t) * 2);
+}
+
 // ═══════════════ วงจรเปิด/ปิด ═══════════════
 function loop(now) {
   if (!feedOpen()) { raf = 0; return; }
   raf = requestAnimationFrame(loop);
   if (!pace(now, quality('room').fps)) return;
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  scene.step(dt); scene.draw(); placeTags();
+  scene.step(dt); scene.draw(); placeTags(); work(now);
+  if (light?.a > 0) { const o = still ? 0.8 : Math.round((0.775 + 0.225 * Math.sin(now / 2865)) * 80) / 80; if (o !== beamO) { beamO = o; bgs[1].style.opacity = o; } }   // ลำแสงหายใจช้า ๆ (ไม่ใช้ CSS animation: เฟรมตก)
   if (page === 2 && scene.modeLock !== lockSeen) modeBtn();
   const x = -(40 * scene.u + Math.max(0, bgK.span - 80 * scene.u) * scene.pan);
-  if (bgX == null || Math.abs(x - bgX) > 0.05) { bgX = x; $('.fdp-bg').style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; }
+  if (bgX == null || Math.abs(x - bgX) > 0.05) { bgX = x; for (const el of bgs) el.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; }
   // ลากถุงมาทางซ้าย = ป้ายน้ำหนักย้ายไปฝั่งขวา (ไม่บังถุง) · ลากกลับ = ย้ายกลับ
   if (page === 2 && menu?.kind === 'pour') { const gl = $('.fdp-gauge'), bx = scene.bag.x, edge = (scene.SW + Number(root.style.getPropertyValue('--bagw')) + 72) / 2, r = gl.classList.contains('right'); if (!r && bx < edge - 40) gl.classList.add('right'); else if (r && bx > edge + 60) gl.classList.remove('right'); }
   const h = $('.fdp-hold'), k = scene.hint;
@@ -354,16 +380,22 @@ export async function openFeed(opts) {
   served = []; pend = {}; chain = Promise.resolve(); ending = closing = covering = false; menu = null; gram = 0; bgX = null; opened++;
   const my = opened;
   root.classList.remove('hidden', 'ending', 'ready'); setPage(1);
-  const im = $('.fdp-bg img'); if (!im.src) im.src = artUrl('kitchen');
+  const lit = lightUp(my); still = reduced(); jobs = []; scene.show(false);
   scene.back(); scene.setCats(listCats()); size(); buildTags(); layTags(); foot(); subtitle(); modeBtn(); gauge(); bagList();
   root.getAnimations().forEach((a) => a.cancel());
   iris(true).finished.then(() => { if (my === opened && !closing) covering = true; }).catch(() => {});
   last = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
   clearInterval(timer); timer = setInterval(refreshWait, 10000);
-  await loadArt();
+  await Promise.all([loadArt(), lit]);
+  // ย้อมแสงโต๊ะกับชามทีละชิ้นก่อนโชว์ (ม่านกำลังบานอยู่ ห้ามสะดุด)
+  let t = performance.now();
+  for (const n of ['table', 'kibbles', ...scene.actors.flatMap((a) => [`bowl-${a.bowl % 5}-back`, `bowl-${a.bowl % 5}-front`])]) { if (my !== opened || !feedOpen()) return; if (!litReady(n)) img(n); if (performance.now() - t > 7) { await new Promise((r) => setTimeout(r)); t = performance.now(); } }
   if (my !== opened || !feedOpen()) return;
-  scene.warm(); root.classList.add('ready');
+  scene.show(true); scene.warm(); root.classList.add('ready'); jobs = LATER.slice();
 }
+/** ปิดหน้าไปสักพักแล้ว: คืนหน่วยความจำภาพที่ย้อมแสงกับผืนห้อง (มือถือ) · เปิดใหม่ก่อนนั้น = ใช้ของเดิมต่อทันที */
+let freeT = 0;
+const freeLater = () => { clearTimeout(freeT); freeT = setTimeout(() => { if (feedOpen()) return; dropLit(); bgKey = ''; for (const el of bgs) { const c = el.firstElementChild; c.width = c.height = 1; c.classList.remove('on'); } }, 15000); };
 function shut(after) {
   if (closing || !feedOpen()) return;
   closing = true; covering = false; scene.hold(false); clearInterval(timer);
@@ -373,7 +405,7 @@ function shut(after) {
   list.forEach((s) => o.onServe?.(s.id, s.food, true));   // true = จอยังบังห้องอยู่ (ม่านเพิ่งเริ่มหุบ)
   o.onClose?.(list.length);
   root.classList.add('leaving'); if (list.length) sfx('warp');
-  iris(false).finished.catch(() => {}).then(() => { root.classList.add('hidden'); root.classList.remove('leaving', 'ending'); root.getAnimations().forEach((a) => a.cancel()); closing = false; after?.(); });
+  iris(false).finished.catch(() => {}).then(() => { root.classList.add('hidden'); root.classList.remove('leaving', 'ending'); root.getAnimations().forEach((a) => a.cancel()); closing = false; clearSprites(); freeLater(); after?.(); });   // คืนหน่วยความจำภาพน้อง (มือถือ)
 }
 /** ปุ่ม Esc / ปุ่มย้อนกลับของเครื่อง: หน้า 2 → หน้า 1 → ปิด · คืน true = จัดการแล้ว */
 export function closeFeed() {

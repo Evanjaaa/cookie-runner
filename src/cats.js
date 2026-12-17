@@ -309,7 +309,7 @@ export function noteAdopt() {
 export function needNow(cat, key, t = now()) {
   const [v, at] = cat.need[key];
   const hours = Math.max(0, t - at) / 3600000;
-  // อาบด้วยแชมพูหอม (ห้องเลี้ยงน้องในเมือง town/bath.js) = สะอาดนานขึ้นเท่าตัวจนกว่าจะอาบครั้งถัดไป
+  // อาบด้วยสบู่เหลว / แชมพูหอมขวดเก่า (หน้าอาบน้ำ town/bath/) = สะอาดนานขึ้นเท่าตัวจนกว่าจะอาบครั้งถัดไป
   const rate = NEEDS[key].perHour * (key === 'clean' && cat.cleanSlow ? 0.5 : 1);
   return Math.max(0, Math.min(100, v - hours * rate));
 }

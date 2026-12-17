@@ -62,11 +62,13 @@ import {
   drawHomeBack, drawHomeWorld, drawNurseBack, drawNurseWorld, recordOn, toggleRecord, homeRug, NURSE_SPOTS,
   homeLightMap, nurseLightMap,
 } from './home.js';
-import { createKittens, stepKittens, drawKittens as drawKittensRaw, drawBowlFood, callToBowl, callToTub, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
+import { createKittens, stepKittens, drawKittens as drawKittensRaw, drawBowlFood, callToBowl, afterBath, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
 import { openFeed, closeFeed, feedCovers, feedHolds } from './feed/index.js';   // หน้าให้อาหาร เลือกน้อง → เทข้าว/หั่นปลา (ผู้ใช้ 17 ธ.ค. 2026)
 import { townSource } from './feed/source.js';
 import { ON_TEST_SITE } from '../test-site.js';
-import { openBath, closeBath } from './bath.js';
+import { openBath, closeBath, bathCovers, bathHolds } from './bath/index.js';   // หน้าอาบน้ำ เลือกน้อง → เลือกสบู่ → เล่นอาบน้ำ (ผู้ใช้ 17 ธ.ค. 2026)
+import { townSource as bathSource } from './bath/source.js';
+import { soapOf, pieces, usesText } from '../soaps.js';
 import { openToys, closeToys } from './toys.js';
 import { initHudIcons, HUD_ICONS } from './hud-icons.js';
 import { openAlbum } from './album.js';
@@ -189,7 +191,7 @@ const NURSERY = { id: 'nursery', w: NURSE_W, places: NURSE_PLACES, surfaces: NUR
 // น้องแมวเด็กในห้อง (home-cats.js): เดินเล่นเอง · ตัวที่อยู่หลังแนวเท้าผู้เล่นวาดก่อนตัวผู้เล่น ตัวที่อยู่หน้าวาดทีหลัง
 let kits = null;
 const kitsNow = () => (kits ??= createKittens(SC));
-NURSERY.step = (dt) => { if (kd?.moved) moveGrab(kd.sx + camX, kd.sy - camY); if (!feedHolds()) stepKittens(kitsNow(), dt, cat.x, cat.y, tick); };   // หน้าให้อาหารเปิดอยู่ = น้องรอ แล้วค่อยวิ่งมากินพร้อมกันตอนปิด
+NURSERY.step = (dt) => { if (kd?.moved) moveGrab(kd.sx + camX, kd.sy - camY); if (!feedHolds() && !bathHolds()) stepKittens(kitsNow(), dt, cat.x, cat.y, tick); };   // หน้าให้อาหาร/อาบน้ำเปิดอยู่ = น้องรอ แล้วค่อยวิ่งมากินพร้อมกันตอนปิด
 NURSERY.under = (c, cx, w) => { drawParcels(c, GY); drawBowlFood(c, kitsNow(), tick); drawShower(c, tick); drawKittens(c, kitsNow(), tick, (q) => q.y <= cat.y, cat.x, cx, w, kitLit()); drawToy(c, tick); };   // บอล/หนูของเล่นบนพื้น (หีบของเล่น toys.js)   // อาหารในชาม (หน้าเทอาหาร feed.js) ก่อนตัวน้อง
 NURSERY.front = (c, cx, w, t) => {
   drawKittens(c, kitsNow(), tick, (q) => q.y > cat.y, cat.x, cx, w, kitLit());
@@ -423,9 +425,8 @@ function use(p) {
   else if (p.kind === 'feed') {   // มุมให้อาหาร ห้องเลี้ยงน้อง → หน้าเทอาหาร (ชาม 5 ใบ ใบละตัว · feed.js)
     openFeedNow();
   }
-  else if (p.kind === 'bath') {   // อ่างอาบน้ำ ห้องเลี้ยงน้อง → เลือกน้องที่จะพาไปอาบ (bath.js)
-    paused = true;
-    openBath({ kits: kitsNow(), toast, sfx, onBathe: (id, opt) => callToTub(kitsNow(), id, opt), onClose: () => { paused = false; } });
+  else if (p.kind === 'bath') {   // อ่างอาบน้ำ ห้องเลี้ยงน้อง → หน้าอาบน้ำเต็มจอ (bath/index.js)
+    openBathNow();
   }
   else if (p.kind === 'toys') {   // หีบของเล่น ห้องเลี้ยงน้อง → เลือกของเล่น (toys.js) · เล่นจบ = น้องที่เล่นได้หัวใจ + ดูแลแบบเล่น
     paused = true;
@@ -2469,7 +2470,7 @@ function loop(now) {
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
   update(dt);
   if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
-  if (!feedCovers()) draw();   // หน้าให้อาหารบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
+  if (!feedCovers() && !bathCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
   if (PERF) { perfEnd(); perfInfo(`ผ้าใบ ${cv.width}×${cv.height} · เพดาน ${quality('room').fps} fps · คนอื่น ${peers.size} ตัว`); perfFrameEnd(); }
   requestAnimationFrame(loop);
 }
@@ -3421,7 +3422,7 @@ function iconEl(it, cls) {
   const src = iconSrc(it.icon);
   if (src) { const im = new Image(); im.src = src; im.alt = ''; d.appendChild(im); }
   else d.textContent = it.icon;
-  if (it.pack) { const b = document.createElement('i'); b.className = 'pack'; b.textContent = '×' + it.pack[0]; d.appendChild(b); }
+  if (it.pack || it.uses) { const b = document.createElement('i'); b.className = it.pack ? 'pack' : 'pack use'; b.textContent = it.pack ? '×' + it.pack[0] : `${it.uses} ครั้ง`; d.appendChild(b); }
   return d;
 }
 
@@ -3596,9 +3597,9 @@ function refreshShop() {
   tag.classList.toggle('hidden', !it.tag);
   $('sdDesc').textContent = it.desc;
   const facts = [
-    it.pack ? `ได้รับ ×${it.pack[0]} ชิ้น (ลด ${it.pack[1]}%)` : 'ได้รับ 1 ชิ้น',
-    FACT[shopPlace.tab],
-    `มีในกระเป๋า ${fmt(st.have)} ชิ้น`,
+    it.uses ? `ได้รับ 1 ${it.unit} · อาบน้ำน้องได้ ${it.uses} ครั้ง` : it.pack ? `ได้รับ ×${it.pack[0]} ชิ้น (ลด ${it.pack[1]}%)` : 'ได้รับ 1 ชิ้น',
+    it.uses ? 'ใช้ที่อ่างในห้องเลี้ยงน้อง' : FACT[shopPlace.tab],
+    it.uses ? (st.have ? `มีอยู่ ${fmt(pieces(it.id, st.have))} ${it.unit} · ${usesText(it.id, st.have)}` : `ยังไม่มีในกระเป๋า`) : `มีในกระเป๋า ${fmt(st.have)} ชิ้น`,
   ];
   if (it.id === 'grow') facts.splice(1, 1, `ขายวันละ 2 รอบ ${growSaleText()} น.`, 'ซื้อได้วันละ 1 ขวด · ใช้ได้น้องตัวละ 1 ขวด');
   if (!st.maxed && !st.poor) facts.push(`ทองหลังซื้อ ${fmt(W.gold - st.price)}`);
@@ -3721,7 +3722,7 @@ function paintBag() {
   list.replaceChildren();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   $('bagEmpty').classList.toggle('hidden', ids.length > 0);
-  for (const id of ids) list.appendChild(bagRow(id, '×' + W.bag[id]));
+  for (const id of ids) list.appendChild(bagRow(id, '×' + pieces(id, W.bag[id]) + (usesText(id, W.bag[id]) ? ' · ' + usesText(id, W.bag[id]) : '')));
 }
 
 // ── กระเป๋าห้องน้องเหมียว (ผู้ใช้ 4 ธ.ค. 2026 ส่งแบบ public/หน้ากระเป๋าใหม่.png) ──
@@ -3746,7 +3747,15 @@ const openFeedNow = () => {
     onClose: () => { paused = false; paintHud(); },
   });
 };
-const openBathNow = () => { paused = true; openBath({ kits: kitsNow(), toast, sfx, onBathe: (id, opt) => callToTub(kitsNow(), id, opt), onClose: () => { paused = false; } }); };
+const openBathNow = () => {
+  paused = true; keys.left = keys.right = false; joyReset();
+  openBath({
+    src: bathSource(kitsNow()), toast, sfx, basket: HUD_ICONS.basket,
+    onBathed: (id, i) => afterBath(kitsNow(), id, i),   // ม่านหุบกลับมา = น้องยืนสะบัดขนวิ้ง ๆ ข้างอ่าง
+    onShop: () => $('btnShopOnline').click(),
+    onClose: () => { paused = false; paintHud(); },
+  });
+};
 const openToysNow = () => {
   paused = true;
   openToys({
@@ -3760,7 +3769,7 @@ const RB_ACT = {
   grow: ['เปิดสมุดน้อง', () => $('btnAlbum').click()],
   shampoo: ['ไปอาบน้ำน้อง', openBathNow],
 };
-const rbActOf = (id) => RB_ACT[id] || (TAB_OF[id] === 'food' || TAB_OF[id] === 'toy' ? RB_ACT[TAB_OF[id]] : null);
+const rbActOf = (id) => (soapOf(id) ? RB_ACT.shampoo : RB_ACT[id]) || (TAB_OF[id] === 'food' || TAB_OF[id] === 'toy' ? RB_ACT[TAB_OF[id]] : null);
 let rbTab = 'all', rbSel = null;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function roomBagParts() {
@@ -3818,7 +3827,8 @@ function paintRoomBag() {
   const page = roomBagParts();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   const tabOf = (id) => TAB_OF[id] || 'care';
-  const total = ids.reduce((a, id) => a + W.bag[id], 0);
+  const qty = (id) => pieces(id, W.bag[id]);   // สบู่เก็บเป็นจำนวนครั้ง → โชว์เป็นก้อน/ขวด
+  const total = ids.reduce((a, id) => a + qty(id), 0);
   // แท็บ "ทั้งหมด" = จำนวนชิ้นรวม · หมวดอื่น = จำนวนชนิดในหมวด
   for (const b of page.querySelectorAll('.rb-tabs button')) {
     const n = b.dataset.tab === 'all' ? total : ids.filter((id) => tabOf(id) === b.dataset.tab).length;
@@ -3841,8 +3851,8 @@ function paintRoomBag() {
     d.dataset.id = id;
     d.setAttribute('role', 'option');
     d.setAttribute('aria-selected', String(id === rbSel));
-    d.setAttribute('aria-label', `${it.name} ×${W.bag[id]}`);   // การ์ดเหลือแค่ภาพ+จำนวน (ผู้ใช้ 4 ธ.ค.) — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
-    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}</span><em class="q">×${W.bag[id]}</em>`;
+    d.setAttribute('aria-label', `${it.name} ×${qty(id)}`);   // การ์ดเหลือแค่ภาพ+จำนวน (ผู้ใช้ 4 ธ.ค.) — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
+    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}</span><em class="q">×${qty(id)}</em>`;
     grid.appendChild(d);
   }
   const empty = page.querySelector('.rb-empty');
@@ -3854,8 +3864,8 @@ function paintRoomBag() {
   if (!rbSel) { det.innerHTML = ''; return; }
   const it = ITEM_NAME[rbSel] || { icon: rbSel, name: rbSel };
   const src = iconSrc(it.icon), act = rbActOf(rbSel);
-  det.innerHTML = `<div class="rb-pic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}<em class="q">×${W.bag[rbSel]}</em></div>
-    <b class="nm">${esc(it.name)}</b><span class="ht">${RB_ITEM_HINT[rbSel] || RB_HINT[tabOf(rbSel)] || ''}</span>${it.desc ? `<small class="ds">${esc(it.desc)}</small>` : ''}
+  det.innerHTML = `<div class="rb-pic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}<em class="q">×${qty(rbSel)}</em></div>
+    <b class="nm">${esc(it.name)}</b><span class="ht">${RB_ITEM_HINT[rbSel] || (soapOf(rbSel) ? 'ใช้ที่อ่างอาบน้ำน้อง' : RB_HINT[tabOf(rbSel)]) || ''}</span>${usesText(rbSel, 1) ? `<small class="ds">${usesText(rbSel, W.bag[rbSel])}</small>` : it.desc ? `<small class="ds">${esc(it.desc)}</small>` : ''}
     ${act ? `<button type="button" class="rb-go" data-id="${rbSel}">${act[0]}</button>` : ''}`;
 }
 /** แถวของในกระเป๋า (ไอคอน · ชื่อ · ข้อความจำนวน) */
@@ -4068,7 +4078,7 @@ function claimParcels() {
     setTimeout(() => { d.style.transition = ''; d.style.transform = `translate(${dx}px, ${dy}px) scale(.45)`; d.style.opacity = '0'; }, 820 + n * 90);
     setTimeout(() => d.remove(), 1800 + n * 90);
   });
-  toast('รับของแล้ว! ' + ids.map((id) => (ITEM_NAME[id]?.name || id) + ' ×' + got[id]).join(' · ') + ' · เข้ากระเป๋าห้องแล้ว');
+  toast('รับของแล้ว! ' + ids.map((id) => (ITEM_NAME[id]?.name || id) + ' ×' + pieces(id, got[id])).join(' · ') + ' · เข้ากระเป๋าห้องแล้ว');
   parcelTick();
   paintHud();
 }

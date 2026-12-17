@@ -1,11 +1,14 @@
 // src/town/feed/art.js — ภาพของหน้าให้อาหาร (public/feed/*.webp · อบจาก tools/feed-art ด้วย tools/bake-feed-art.mjs)
 // ตัวเลขทั้งหมดเป็น "หน่วยแบบ" ของภาพต้นฉบับ (ไฟล์จริงย่อ/ขยายได้ — วาดตามหน่วยนี้เสมอ)
-// ผู้ใช้วางภาพของตัวเองทับชื่อเดิมได้ ขอแค่สัดส่วนเท่าเดิม
+// ผู้ใช้วางภาพของตัวเองทับชื่อเดิมได้ ขอแค่สัดส่วนเท่าเดิม (ครัว = 4 ภาพ: kitchen ตอนปิดแสง + lit-day / lit-dusk / lit-night ตอนมีแสง)
+// แสงตามเวลา (18 ธ.ค. 2026): img() คืนภาพที่ย้อมแสงห้องแล้ว ทำครั้งเดียวต่อชิ้นเก็บไว้ใช้ซ้ำ (care-light.js)
+import { grade } from '../care-light.js';
 
 const BASE = `${import.meta.env?.BASE_URL || '/'}feed/`;
 
 export const ART = {
-  kitchen: { w: 3000, h: 1250 },
+  /** ครัว: k = ไฟล์จริงย่อเท่าไร · win = มุมแผ่นฟ้าหน้าต่าง (win-*.webp) · moon = ดวงจันทร์ [x, y, รัศมี] · wx = กลางหน้าต่าง (แสงมาจากตรงนี้) */
+  kitchen: { w: 3000, h: 1250, base: 'kitchen', k: 0.8, win: [600, 170], moon: [746, 475, 27], wx: 830 },
   table: { w: 2120, h: 760, back: 24, front: 262 },
   /** ชามหูแมว: oy = กึ่งกลางปากชาม · rx/ry = วงรีด้านใน · bot = ก้นชาม · rim = ครึ่งความกว้างขอบนอก */
   bowl: { w: 460, h: 400, ox: 230, oy: 158, rx: 176, ry: 46, bot: 352, rim: 202, ear: 50 },
@@ -26,18 +29,42 @@ const FILES = ['table', 'kibbles', 'hint', 'pouch-s-shut', 'pouch-s-open', 'pouc
 
 export const artUrl = (name) => `${BASE}${name}.webp`;
 
-let IMG = null, wait = null;
-/** โหลดภาพทั้งหมดครั้งเดียว (เรียกตอนเปิดหน้าเท่านั้น) → { ชื่อ: HTMLImageElement } · ภาพไหนโหลดไม่ได้ = ข้ามชิ้นนั้น ไม่พังทั้งหน้า */
-export function loadArt() {
-  wait ??= Promise.all(FILES.map(async (n) => {
-    const im = new Image();
-    im.src = artUrl(n);
-    try { await im.decode(); } catch { return [n, null]; }
-    return [n, im];
-  })).then((all) => { IMG = Object.fromEntries(all); if (all.some(([, v]) => !v)) wait = null; return IMG; });
-  return wait;
+const IMG = {}, WAIT = {};
+const load = (names) => Promise.all(names.map((n) => (WAIT[n] ??= (async () => {
+  const im = new Image(); im.src = artUrl(n);
+  try { await im.decode(); IMG[n] = im; } catch { delete WAIT[n]; }   // โหลดไม่ได้ = ข้ามชิ้นนั้น ไม่พังทั้งหน้า เปิดใหม่ค่อยลองอีก
+})())));
+/** ของบนโต๊ะทั้งหมด (เรียกตอนเปิดหน้าเท่านั้น) · ภาพห้องโหลดเฉพาะเวลาที่ใช้ */
+export const loadArt = () => load(FILES);
+export const loadRoom = (names) => load(names);
+export const rawImg = (name) => IMG[name] || null;
+
+/** แสงของรอบนี้ · null = ภาพเดิม */
+let LIGHT = null, LIT = {};
+export function setArtLight(L) { const N = L?.a > 0 ? L : null; if ((N?.key || '') === (LIGHT?.key || '')) return; LIGHT = N; LIT = {}; SHEET = null; }
+/** ต่อชนิด: rim = เส้นแสงขอบ (พิกเซลของไฟล์) · ux = แสงมาจากซ้ายเท่าไร · k = ความแรง (ของกินย้อมเบา ๆ ให้ยังน่ากิน) */
+const HOW = { table: { rim: 4 }, bowl: { rim: 5 }, pouch: { rim: 6, ux: -0.5 }, board: { rim: 4 }, knife: { rim: 3 }, fish: { k: 0.6 }, salmon: { k: 0.6 }, bed: { k: 0.6 }, kibbles: { k: 0.6 } };
+const copy = (im) => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return c; };
+/** แดดรูปหน้าต่างทาบบนผ้าปูโต๊ะ: รอบ ๆ หม่นลงนิด (ชายผ้าด้านหน้าหันหลังให้หน้าต่าง) แล้วช่องแดดสว่างขึ้น */
+function sunOn(cv) {
+  const im = IMG.suncloth; if (!im) return cv;
+  const g = cv.getContext('2d'), w = cv.width, h = Math.round(w * im.naturalHeight / im.naturalWidth), t = document.createElement('canvas'); t.width = im.naturalWidth; t.height = im.naturalHeight; const q = t.getContext('2d'), [r, gg, b] = LIGHT.beam;
+  q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${r},${gg},${b})`; q.fillRect(0, 0, t.width, t.height); g.imageSmoothingQuality = 'high';
+  const s = document.createElement('canvas'); s.width = w; s.height = cv.height; const p = s.getContext('2d'), L = LIGHT, m = [[246, 236, 244], [246, 208, 200], [196, 190, 236]], v = [0, 1, 2].map((i) => Math.round(255 - (255 - (m[0][i] * L.day + m[1][i] * L.dusk + m[2][i] * L.night)) * L.a));
+  p.fillStyle = `rgb(${v})`; p.fillRect(0, 0, w, s.height); p.imageSmoothingQuality = 'high'; p.globalCompositeOperation = 'destination-out'; p.drawImage(im, 0, 0, w, h); p.globalCompositeOperation = 'destination-in'; p.drawImage(cv, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.drawImage(s, 0, 0);
+  for (const [op, al] of [['soft-light', 0.95], ['screen', 0.3 + 0.12 * LIGHT.dusk]]) { g.globalCompositeOperation = op; g.globalAlpha = al * LIGHT.a; g.drawImage(t, 0, 0, w, h); }
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; return cv;
 }
-export const img = (name) => IMG?.[name] || null;
+export function img(name) {
+  const im = IMG[name]; if (!im) return null;
+  if (!LIGHT || name === 'hint') return im;   // อุ้งเท้าสาธิต = ปุ่ม ไม่ย้อม
+  return (LIT[name] ??= (() => { const H = HOW[name.split('-')[0]] || {}, c = grade(copy(im), LIGHT, { ux: H.ux ?? -0.3, rim: H.rim || 0, k: H.k ?? 1, ends: /^bowl.*front$/.test(name) ? 92 : 0, out: document.createElement('canvas') }); return name === 'table' ? sunOn(c) : c; })());
+}
+/** ทิ้งภาพที่ย้อมแล้ว (ใช้ครั้งหน้าค่อยย้อมใหม่) */
+export const dropLit = () => { LIT = {}; SHEET = null; };
+/** ย้อมแล้วหรือยัง (ยังไม่เปิดแสง = ไม่ต้องย้อม) — index.js ใช้ทยอยทำทีละชิ้น */
+export const litReady = (name) => !LIGHT || !IMG[name] || !!LIT[name];
 
 // ── แผ่นเม็ดข้าว + เงานุ่มใต้เม็ด (เม็ดซ้อนกันแล้วอ่านออกทีละเม็ด) ──
 let SHEET = null;
