@@ -65,6 +65,7 @@ import {
 import { createKittens, stepKittens, drawKittens as drawKittensRaw, drawBowlFood, callToBowl, callToTub, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
 import { openFeed, closeFeed, feedCovers, feedHolds } from './feed/index.js';   // หน้าให้อาหาร เลือกน้อง → เทข้าว/หั่นปลา (ผู้ใช้ 17 ธ.ค. 2026)
 import { townSource } from './feed/source.js';
+import { ON_TEST_SITE } from '../test-site.js';
 import { openBath, closeBath } from './bath.js';
 import { openToys, closeToys } from './toys.js';
 import { initHudIcons, HUD_ICONS } from './hud-icons.js';
@@ -255,8 +256,8 @@ function syncMusic() {
 const sfx = (name, ...args) => { if (sfxKit) sfxKit.play(name, ...args); };
 // เสียงกิจกรรมลูกแมวในห้องเลี้ยง (กระโดด กินข้าว อาบน้ำ) — เฉพาะตัวที่อยู่ในจอ
 setKitSound((name, x, ...args) => { if (WD === NURSERY && x > camX - 40 && x < camX + vw + 40) sfx(name, ...args); });
-// แผงปุ่มทดสอบ 🐞 ของบ้านของฉัน — เฉพาะ dev server (เว็บจริงตัดทิ้งตอน build) · ลบได้ทั้งบล็อก + ไฟล์ home-debug.js
-if (import.meta.env.DEV) {
+// แผงปุ่มทดสอบ 🐞 ของบ้านของฉัน — dev server + เว็บทดสอบ (สวิตช์ใน test-site.js · เว็บจริงไม่โหลดไฟล์นี้) · ลบได้ทั้งบล็อก + ไฟล์ home-debug.js
+if (import.meta.env.DEV || ON_TEST_SITE) {
   import('./home-debug.js').then((m) => m.mountHomeDebug({
     visible: () => WD === HOME || WD === NURSERY,
     nursery: () => WD === NURSERY,
@@ -264,7 +265,7 @@ if (import.meta.env.DEV) {
     toast: (msg) => toast(msg),
     refreshHud: () => paintHud(),
   }));
-  window.__nurse = { kits: () => kitsNow(), cam: () => camX, camY: () => camY, k: () => k, spots: NURSE_SPOTS };   // สคริปต์ทดสอบ (dev เท่านั้น)
+  if (import.meta.env.DEV) window.__nurse = { kits: () => kitsNow(), cam: () => camX, camY: () => camY, k: () => k, spots: NURSE_SPOTS };   // สคริปต์ทดสอบ (dev เท่านั้น)
 }
 window.addEventListener('pointerdown', wakeAudio, { capture: true });
 window.addEventListener('keydown', wakeAudio, { capture: true });

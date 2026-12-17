@@ -27,7 +27,7 @@ const HTML = `
 <path id="fdpP" d="M16 7H226a13 13 0 0 1 9 4L290 57a10 10 0 0 1 0 14L235 117a13 13 0 0 1-9 4H16a8 8 0 0 1-7-12L37 70a10 10 0 0 0 0-12L9 19A8 8 0 0 1 16 7Z" fill="url(#fdpA)"/><use href="#fdpP" style="fill:url(#fdpC)"/><use href="#fdpP" style="fill:url(#fdpD)"/><path d="M16 7H226a13 13 0 0 1 9 4L290 57a10 10 0 0 1 0 14L235 117a13 13 0 0 1-9 4H16a8 8 0 0 1-7-12L37 70a10 10 0 0 0 0-12L9 19A8 8 0 0 1 16 7Z" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="4.5"/><path d="M29 15H221a11 11 0 0 1 8 3L258 43Q250 52 236 52H54Q46 52 42 46L25 22A4.500 4.500 0 0 1 29 15Z" fill="url(#fdpB)"/><circle cx="48" cy="26" r="5" fill="#fff" fill-opacity=".95"/><circle cx="63" cy="22" r="2.600" fill="#fff" fill-opacity=".85"/></svg><span>ไปให้อาหาร</span></button>
 <section class="fdp-bag" aria-label="กระเป๋าคลังอาหาร"><div class="fdp-lid"><h3>กระเป๋าคลังอาหาร</h3><small>เสบียงอาหารน้องแมว แตะเลือกให้อาหารได้เลยนะ</small></div>
   <div class="fdp-body"><div class="fdp-in"><span class="fdp-chip"></span><div class="fdp-foods" role="group" aria-label="อาหารในกระเป๋า"></div><p class="fdp-none">ยังไม่มีอาหารเลย<br>สั่งจากเหมียวช็อปได้ที่ตะกร้าข้างล่าง</p><div class="fdp-shoprow"><button type="button" class="fdp-shop"><span>สั่งซื้ออาหารเพิ่มคลิกเลย</span><i aria-hidden="true"></i></button></div></div></div></section>
-<div class="fdp-gauge" aria-live="off"><small></small><b></b><span class="bar"><i></i></span><em></em></div>
+<div class="fdp-gauge" aria-live="off"><strong></strong><small></small><b></b><span class="bar"><i></i></span><em></em></div>
 <span class="fdp-hold" aria-hidden="true"></span>
 <div class="fdp-fin" aria-live="polite"><b>พร้อมเสิร์ฟแล้ว!</b><small>น้อง ๆ กำลังวิ่งมากินแล้วนะ</small></div>
 <button type="button" class="backbtn fdp-back" aria-label="ย้อนกลับ">${BACK}</button>`;
@@ -63,8 +63,8 @@ function mount() {
   $('.fdp-back').addEventListener('click', () => { sfx('click'); back(); });
   $('.fdp-all').addEventListener('click', pickAll);
   $('.fdp-next').addEventListener('click', toPour);
-  $('.fdp-mode').addEventListener('click', toggleMode);
-  $('.fdp-foods').addEventListener('click', (e) => { const b = e.target.closest('.fdp-food'); if (b) chooseFood(b.dataset.id, b); });
+  $('.fdp-mode').addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); toggleMode(); });
+  $('.fdp-foods').addEventListener('click', (e) => { const b = e.target.closest('.fdp-food'); if (b) { if (e.detail) b.blur(); chooseFood(b.dataset.id, b); } });   // คลิกด้วยเมาส์แล้วปล่อยโฟกัส ไม่งั้นกด Space เทไม่ได้
   $('.fdp-shop').addEventListener('click', () => { if (ending) return; sfx('click'); const go = O.onShop; shut(() => go?.()); });
   $('.fdp-shop i').innerHTML = O.basket || '';
   const keys = (down) => (e) => {
@@ -83,7 +83,7 @@ function size() {
   const W = root.clientWidth, H = root.clientHeight, u = Math.min(H / 1031, W / 1760);
   root.style.setProperty('--u', `${u}px`);
   const bag = Math.round(Math.min(748, Math.max(640, (W / u) * 0.352)));
-  root.style.setProperty('--bagw', bag);
+  root.style.setProperty('--bagw', bag); root.style.setProperty('--lift', Math.max(0, H / u - 1031) * 0.3);
   scene.resize(W, H, Math.min(quality('room').scale, window.devicePixelRatio || 1), (bag + 72) * u);
   const im = $('.fdp-bg img'), k = Math.max(1, (H / u) / 1250) * u;
   im.style.width = `${ART.kitchen.w * k}px`;
@@ -128,8 +128,8 @@ function placeTags() {
     t.key = key;
     t.el.style.visibility = vis ? '' : 'hidden';
     const at = (el, x, y) => { el.style.transform = `translate(${(x * u).toFixed(2)}px, ${(y * u).toFixed(2)}px)`; };
-    at(t.pill, a.x, cut ? a.y - 74 * s : a.y + 12);
-    t.pill.style.setProperty('--k', cut ? Math.max(0.62, Math.min(0.8, s * 1.3)) : page === 2 && !ending ? Math.max(0.7, Math.min(0.92, s * 1.15)) : wide());
+    at(t.pill, a.x, cut ? a.y - 96 * s : a.y + 12);   // ตอนหั่น: ป้ายเล็กอยู่บนตัวชาม ไม่ชนเขียงกับมีด
+    t.pill.style.setProperty('--k', cut ? Math.max(0.56, Math.min(0.64, s)) : page === 2 && !ending ? Math.max(0.7, Math.min(0.92, s * 1.15)) : wide());
     if (page !== 1) continue;
     at(t.wait, a.x, top + 6 * s);
     at(t.hit, a.x, a.y); t.hit.style.setProperty('--s', s);
@@ -198,7 +198,7 @@ const mealsOf = (m) => stock(m).meals;
 
 function setPage(p) { page = p; root.dataset.page = p; $('.fdp-back').setAttribute('aria-label', p === 2 ? 'กลับไปเลือกน้อง' : 'ปิดหน้าให้อาหาร'); }
 function toPour() {
-  const list = scene.actors.filter((a) => a.sel); if (!list.length || closing) return;
+  const list = scene.actors.filter((a) => a.sel); if (page !== 1 || !list.length || closing) return;   // กดรัวตอนกำลังเปลี่ยนหน้า = นับครั้งเดียว
   sfx('warp');
   together = false; menu = null; gram = 0;
   scene.setTogether(false); scene.feed(list); setPage(2);
@@ -226,11 +226,11 @@ function bagList() {
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.className = 'fdp-food'; b.dataset.id = m.id;
       const pic = m.kind === 'pour' ? `<img src="${artUrl(`${m.art}-shut`)}" alt="" draggable="false">` : `<img class="wide" src="${artUrl(`${m.art}-0`)}" alt="" draggable="false">`;
-      b.innerHTML = `<span class="ic">${pic}</span><b>${esc(m.name)}</b><small></small><em></em>`;
+      b.innerHTML = `<span class="ic"><span class="pic">${pic}</span><b>${esc(m.name)}</b></span>`; b.firstElementChild.append(document.createElement('em'));   // รายละเอียดอยู่ในกรอบด้านข้างตอนกดเลือก (gauge · ผู้ใช้ 17 ธ.ค.)
     }
     if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
     const s = stock(m);
-    b.querySelector('small').innerHTML = two(m.kind === 'pour' ? m.box : s.half && !s.n ? 'หั่นไว้แล้ว' : `1 ${m.unit} = ${m.parts} มื้อ`, `ได้อีก ${s.meals} มื้อ`);
+    b.setAttribute('aria-label', `${m.name} ${m.kind === 'pour' ? m.box : ''} ได้อีก ${s.meals} มื้อ`);
     b.querySelector('em').textContent = `×${m.kind === 'pour' ? s.boxes : s.n + (s.half ? 1 : 0)}`;
     b.classList.toggle('on', menu?.id === m.id); b.setAttribute('aria-pressed', String(menu?.id === m.id));
   });
@@ -269,14 +269,18 @@ function modeBtn() {
 }
 /** ป้ายน้ำหนัก: เหลือกี่กรัม ได้อีกกี่มื้อ (เลขวิ่งตามเม็ดที่ไหลจริง) */
 function gauge() {
-  const el = $('.fdp-gauge'); el.classList.toggle('on', page === 2 && !!menu && !ending); el.classList.toggle('flat', menu?.kind === 'cut');
+  const el = $('.fdp-gauge'); el.classList.toggle('on', page === 2 && !!menu && !ending); el.classList.toggle('flat', menu?.kind === 'cut'); el.classList.toggle('side', menu?.kind === 'cut' && scene.queue.length > 1);
   if (!menu) return;
-  const [t, b, bar, e] = el.children;
+  const [nm, t, b, bar, e] = el.children;
+  if (el.dataset.id !== menu.id) {   // เพิ่งกดเลือกเมนูนี้ → กรอบเด้งขึ้นมาพร้อมรายละเอียดของมัน
+    el.dataset.id = menu.id; nm.textContent = menu.name;
+    if (!reduced()) el.animate([{ opacity: 0, transform: `translateX(${-26 * scene.u}px) scale(.94)` }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  }
   if (menu.kind === 'pour') {
     const q = boxNow(menu, nOf(menu), gram);
     t.innerHTML = two(menu.box, q.more ? `+ อีก ${q.more} กล่อง` : ''); b.innerHTML = `เหลือ <i>${q.gram.toLocaleString('en-US')}</i> กรัม`; bar.firstElementChild.style.transform = `scaleX(${q.frac.toFixed(4)})`; e.textContent = q.gram ? `กล่องนี้ให้ได้อีก ${q.meals} มื้อ` : 'กล่องนี้หมดแล้ว';
   } else {
-    const s = stock(menu); t.textContent = `${menu.name} 1 ${menu.unit} = ${menu.parts} มื้อ`; b.innerHTML = `เหลือ <i>${s.n}</i> ${menu.unit}${s.half ? ' + ที่หั่นไว้' : ''}`; bar.firstElementChild.style.transform = `scaleX(${Math.min(1, s.meals / Math.max(8, s.meals)).toFixed(3)})`; e.textContent = `ให้ได้อีก ${s.meals} มื้อ`;
+    const s = stock(menu); t.textContent = `1 ${menu.unit} = ${menu.parts} มื้อ`; b.innerHTML = `เหลือ <i>${s.n}</i> ${menu.unit}${s.half ? ' + ที่หั่นไว้' : ''}`; bar.firstElementChild.style.transform = `scaleX(${Math.min(1, s.meals / Math.max(8, s.meals)).toFixed(3)})`; e.textContent = `ให้ได้อีก ${s.meals} มื้อ`;
   }
   el.classList.toggle('low', menu.kind === 'pour' && mealsOf(menu) <= 2);
 }
@@ -327,8 +331,10 @@ function loop(now) {
   if (page === 2 && scene.modeLock !== lockSeen) modeBtn();
   const x = -(40 * scene.u + Math.max(0, bgK.span - 80 * scene.u) * scene.pan);
   if (bgX == null || Math.abs(x - bgX) > 0.05) { bgX = x; $('.fdp-bg').style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; }
+  // ลากถุงมาทางซ้าย = ป้ายน้ำหนักย้ายไปฝั่งขวา (ไม่บังถุง) · ลากกลับ = ย้ายกลับ
+  if (page === 2 && menu?.kind === 'pour') { const gl = $('.fdp-gauge'), bx = scene.bag.x, edge = (scene.SW + Number(root.style.getPropertyValue('--bagw')) + 72) / 2, r = gl.classList.contains('right'); if (!r && bx < edge - 40) gl.classList.add('right'); else if (r && bx > edge + 60) gl.classList.remove('right'); }
   const h = $('.fdp-hold'), k = scene.hint;
-  if (k > 0.01) { const tx = scene.hintKind === 'pour' ? 'แตะค้างเพื่อเท' : scene.hintKind === 'cut' ? 'แตะเพื่อหั่น' : 'แตะส่งเข้าชาม'; if (h.textContent !== tx) h.textContent = tx; h.style.transform = `translate(${scene.hx * scene.u}px, ${(scene.hy + 70) * scene.u}px)`; }
+  if (k > 0.01) { const tx = scene.hintKind === 'pour' ? 'แตะค้างเพื่อเท · ลากได้' : scene.hintKind === 'cut' ? 'แตะหรือลากมีดไปหั่น' : 'แตะหรือลากใส่ชาม'; if (h.textContent !== tx) h.textContent = tx; h.style.transform = `translate(${scene.hx * scene.u}px, ${(scene.hy + 70) * scene.u}px)`; }
   h.style.opacity = k.toFixed(2);
 }
 /** ม่านวงกลม: เปิด = บานออก · ปิด = หุบเข้าเห็นห้องข้างหลัง */

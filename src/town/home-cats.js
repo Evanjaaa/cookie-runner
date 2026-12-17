@@ -30,6 +30,7 @@
 // ─────────────────────────────────────────────────────────────
 import { GY } from './layout.js';
 import { drawChibi, chibiLookFor, kitLookOf, CHIBI_INK } from '../render/chibi.js';
+import { kitChibi, kitFrame } from './kit-sprites.js';
 import { roomCats, levelOf, sizeOf, nameOf, needNow, bowlCats, dishOf, eatDish, catById, care, petCat, careInfo, dayChecklist } from '../cats.js';
 import { IC } from './care-icons.js';
 import { foamHead, foam, bubble, puff, sparkle, chibiRunPose, drawChibiAct, jumpSquash } from '../render/chibi-acts.js';
@@ -724,7 +725,7 @@ export function drawToyWand(c, hand, tick) {
 /** วาดหัวน้องซ้ำ (ตัดเหนือคาง) ทับของที่อยู่หน้าตัว — ชาม/น้ำพุ · มีชั้นแสง = แสงขอบเหมือนตัว (ไม่วาดเงาทอดซ้ำ) */
 function headOver(c, k, P, chin, lit) {
   c.save(); c.beginPath(); c.rect(k.x - 200 * k.k, k.y - 420 * k.k, 400 * k.k, chin - (k.y - 420 * k.k)); c.clip();
-  const fn = (g) => drawChibi(g, k.x, k.y, k.k, { ...P, look: k.look });
+  const fn = (g) => kitChibi(g, k.x, k.y, k.k, { ...P, look: k.look }, (k.spr2 ||= {}));
   if (lit) lit.draw(c, k, null, fn); else fn(c);
   c.restore();
 }
@@ -768,7 +769,8 @@ function pose(k, tick) {
   const mouth = k.meowT >= 0 ? 'meow' : null;
   switch (k.st) {
     case 'walk': case 'chase': case 'flee':
-      if (k.run) { const R = chibiRunPose(k.ph % 4); return { ...R.opt, t, faceRight, rot: R.rot, lift: R.lift }; }   // วิ่งจู๊ด: เอนหน้า หูลู่ หางชี้
+      if (k.run) { const R = chibiRunPose(Math.round((k.ph % 4) * 4) / 4 % 4);   // 16 จังหวะต่อรอบวิ่ง (ใช้ภาพซ้ำ)
+        return { ...R.opt, t, faceRight, rot: R.rot, lift: R.lift }; }   // วิ่งจู๊ด: เอนหน้า หูลู่ หางชี้
       return { view: 'q', t, act: mouth || 'idle', walk4: Math.floor(k.ph) % 4, walkPhase: k.ph, faceRight };
     case 'perch': return { view: 'sit', t, act: mouth || 'auto', faceRight };
     case 'shelfsit': return { view: 'sit', t, act: k.spot?.sit && k.t > 60 ? 'sleep' : mouth || 'auto', faceRight };
@@ -863,6 +865,7 @@ function pose(k, tick) {
  *   เงาทอดเปิด = ไม่วาดเงาวงรีใต้ตัว (ห้ามซ้อนกัน)
  */
 export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
+  kitFrame(tick);
   const list = kits.filter((k) => k.st !== 'held' && pass(k) && k.x > camX - 80 && k.x < camX + vw + 80).sort((a, b) => a.y - b.y);
   for (const k of list) {
     const P = pose(k, tick);
@@ -931,7 +934,7 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
       if (inside) continue;   // ทำธุระอยู่ข้างใน = ไม่เห็นตัว (ผู้ใช้ 15 พ.ย.) — เห็นแค่ทรายกระเด็นกับเสียงขุด
       c.save();
       if (clip) c.clip(D.path);
-      drawChibi(c, x, y, k.k * sx, { view, t: tick + k.tOff, act: inside && view === 'sit' ? 'auto' : 'idle', look: k.look, fx, faceRight: k.dir > 0 });
+      kitChibi(c, x, y, k.k * sx, { view, t: tick + k.tOff, act: inside && view === 'sit' ? 'auto' : 'idle', look: k.look, fx, faceRight: k.dir > 0 });
       if (clip) {
         const g = c.createLinearGradient(0, D.top, 0, D.y);
         g.addColorStop(0, 'rgba(60,35,95,.5)'); g.addColorStop(1, 'rgba(60,35,95,.08)');
@@ -944,7 +947,7 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
     if (cave) {
       // นอนในโดม/บ้านไม้: ตัวน้องอยู่ข้างใน — ตัดตามช่องประตู ตัวเล็กลงนิด (ไกลเข้าไปข้างใน) + เงามืดด้านบน
       c.save(); c.clip(cave.path);
-      drawChibi(c, k.x, cave.y, k.k * 0.84, { ...P, look: k.look });
+      kitChibi(c, k.x, cave.y, k.k * 0.84, { ...P, look: k.look }, (k.spr ||= {}));
       const g = c.createLinearGradient(0, cave.top, 0, cave.y);
       g.addColorStop(0, 'rgba(60,35,95,.45)'); g.addColorStop(0.55, 'rgba(60,35,95,.12)'); g.addColorStop(1, 'rgba(60,35,95,0)');
       c.fillStyle = g; c.fill(cave.path);
@@ -953,9 +956,9 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
       const body = (g) => {
         if (P.rot || P.lift) {
           g.save(); g.translate(k.x, k.y - (P.lift || 0) * k.k); g.rotate((P.rot || 0) * (P.faceRight ? -1 : 1));
-          drawChibi(g, 0, 0, k.k, { ...P, look: k.look });
+          kitChibi(g, 0, 0, k.k, { ...P, look: k.look }, (k.spr ||= {}));
           g.restore();
-        } else drawChibi(g, k.x, k.y, k.k, { ...P, look: k.look });
+        } else kitChibi(g, k.x, k.y, k.k, { ...P, look: k.look }, (k.spr ||= {}));
       };
       if (plainLit) lit.draw(c, k, ground, body);
       else if (inTub && lit) lit.draw(c, k, null, body);   // แช่ในอ่าง: แสงขอบ/เงาในตัว (ไม่มีเงาทอด — ตัวจมน้ำ) · ผู้ใช้ 16 พ.ย.

@@ -45,7 +45,7 @@
 .fdp-head .st2 { animation-delay: .35s; }
 .fdp-head .st3 { animation-delay: .7s; }
 @keyframes fdpSteam { 0%, 100% { opacity: .25; transform: translateY(3px); } 50% { opacity: 1; transform: translateY(-2px); } }
-.fdp-sub { margin: 0; font-weight: 700; font-size: max(12px, calc(var(--u) * 33)); line-height: 1.6; color: #8A22A8; max-width: calc(var(--u) * 1330); }
+.fdp-sub { margin: 0; font-weight: 400; font-size: max(12px, calc(var(--u) * 33)); line-height: 1.6; color: #8A22A8; max-width: calc(var(--u) * 1330); }
 .fdp-head.h2 {
   left: calc(var(--u) * (var(--bagw) + 72) + (100% - var(--u) * (var(--bagw) + 72)) / 2); width: calc(100% - var(--u) * (var(--bagw) + 60)); height: calc(var(--u) * 140);
   flex-direction: row; gap: calc(var(--u) * 34); transform: translateX(-50%);
@@ -126,7 +126,7 @@
 .fdp-card.side::after { left: calc(var(--u) * -10); bottom: auto; top: 42%; margin: 0; width: calc(var(--u) * 11); height: calc(var(--u) * 20); background: var(--c0); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 .fdp-card { --f: 23; --b: 33; }
 .fdp-card.big { --f: 27; --b: 40; }
-.fdp-card p { margin: 0; font-weight: 600; font-size: max(10px, calc(var(--u) * var(--f))); line-height: 1.5; color: #7A1F9A; }
+.fdp-card p { margin: 0; font-weight: 400; font-size: max(10px, calc(var(--u) * var(--f))); line-height: 1.5; color: #7A1F9A; }
 .fdp-card p span { display: block; white-space: nowrap; }
 .fdp-meals { display: inline-flex; gap: calc(var(--u) * 12); margin-top: calc(var(--u) * 4); vertical-align: top; }
 .fdp-meals i { width: max(13px, calc(var(--u) * var(--b))); height: max(13px, calc(var(--u) * var(--b))); border-radius: max(3.5px, calc(var(--u) * 9)); background: rgba(236,253,255,.92); box-shadow: inset 0 0 0 max(1.2px, calc(var(--u) * 2.6)) #46C3E2; color: #FFF; }
@@ -172,7 +172,7 @@
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * 4)) rgba(190,110,220,.75), inset 0 calc(var(--u) * 8) calc(var(--u) * 10) rgba(255,255,255,.55), 0 calc(var(--u) * 10) calc(var(--u) * 24) calc(var(--u) * -10) rgba(90,30,120,.5);
 }
 .fdp-lid h3 { margin: 0; font-weight: 700; font-size: max(15px, calc(var(--u) * 45)); line-height: 1.5; color: #FFF6FD; -webkit-text-stroke: max(2.6px, calc(var(--u) * 7)) #A24CC6; paint-order: stroke fill; }
-.fdp-lid small { display: block; white-space: nowrap; letter-spacing: -.01em; font-weight: 700; font-size: max(9.5px, calc(var(--u) * 22)); line-height: 1.55; color: #86269E; }
+.fdp-lid small { display: block; white-space: nowrap; letter-spacing: -.01em; font-weight: 400; font-size: max(9.5px, calc(var(--u) * 22)); line-height: 1.55; color: #86269E; }
 .fdp-body {
   position: relative; flex: 1; min-height: 0; padding: calc(var(--u) * 30); border-radius: calc(var(--u) * 96);
   background: radial-gradient(60% 26% at 22% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%), linear-gradient(180deg, rgba(233,186,247,.97), rgba(216,155,238,.97));
@@ -181,24 +181,23 @@
 .fdp-in { position: relative; height: 100%; display: flex; flex-direction: column; border-radius: calc(var(--u) * 70); padding: calc(var(--u) * 20) calc(var(--u) * 28) calc(var(--u) * 8); background: radial-gradient(60% 40% at 15% 0%, #FFFFFF, rgba(255,255,255,0) 70%), linear-gradient(180deg, #FFF6FB, #F4EAFD); box-shadow: inset 0 calc(var(--u) * 5) calc(var(--u) * 12) rgba(170,90,200,.22); }
 .fdp-chip { align-self: flex-start; margin-left: calc(var(--u) * 14); padding: calc(var(--u) * 2) calc(var(--u) * 16); border-radius: 999px; background: #FFF; box-shadow: inset 0 0 0 1.5px #E6D2F7; font-weight: 700; font-size: max(10px, calc(var(--u) * 22)); line-height: 1.6; color: #8A4FA8; }
 .fdp-chip i { font-style: normal; display: inline-block; min-width: 1.5em; text-align: center; margin-left: .25em; border-radius: 999px; background: #EBDCFB; }
-.fdp-foods { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: calc(var(--u) * 16) calc(var(--u) * 20); padding: calc(var(--u) * 10) calc(var(--u) * 8) calc(var(--u) * 12); }
+.fdp-foods { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: calc(var(--u) * 20) calc(var(--u) * 32); padding: calc(var(--u) * 24) calc(var(--u) * 20) calc(var(--u) * 14); }
 .fdp-foods::-webkit-scrollbar { display: none; }
-.fdp-food {
-  position: relative; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: calc(var(--u) * 12) calc(var(--u) * 8) calc(var(--u) * 10); border-radius: calc(var(--u) * 30);
-  isolation: isolate; color: #7A1F7E; transition: box-shadow .2s;
-  background: radial-gradient(70% 30% at 50% 104%, #FFFFFF, rgba(255,255,255,0) 100%), linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(252,240,255,.82) 60%, rgba(240,220,252,.86) 100%);
-  box-shadow: 0 calc(var(--u) * 13) calc(var(--u) * 20) calc(var(--u) * -9) rgba(130,60,170,.55), 0 0 0 max(1px, calc(var(--u) * 2.5)) rgba(214,172,240,.85), inset 0 0 0 max(1.2px, calc(var(--u) * 4)) rgba(255,255,255,.95), inset 0 calc(var(--u) * -14) calc(var(--u) * 17) calc(var(--u) * -6) rgba(196,140,232,.55);
+/* ป้ายอาหาร (ผู้ใช้ 17 ธ.ค. ส่งแบบ): กรอบม่วงอ่อนวุ้นนูน ภาพใหญ่ · ป้ายจำนวนเกาะมุมขวาบนยื่นพ้นกรอบ · ชื่ออยู่ในกรอบใต้ภาพ · รายละเอียดไปอยู่กรอบด้านข้าง (.fdp-gauge) */
+.fdp-food { position: relative; border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: #7A1F7E; border-radius: calc(var(--u) * 38); }
+.fdp-food .ic {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; width: 100%; padding: calc(var(--u) * 14) calc(var(--u) * 6) calc(var(--u) * 10); border-radius: calc(var(--u) * 38); transition: box-shadow .2s;
+  background: radial-gradient(70% 34% at 50% 106%, rgba(255,255,255,.95), rgba(255,255,255,0) 100%), linear-gradient(180deg, #FBF1FF 0%, #F0DCFD 52%, #E4C6F9 100%);
+  box-shadow: 0 calc(var(--u) * 13) calc(var(--u) * 20) calc(var(--u) * -9) rgba(130,60,170,.55), 0 0 0 max(1px, calc(var(--u) * 2.5)) rgba(206,160,238,.85), inset 0 0 0 max(1.2px, calc(var(--u) * 4)) rgba(255,255,255,.95), inset 0 calc(var(--u) * -16) calc(var(--u) * 18) calc(var(--u) * -6) rgba(176,112,222,.5);
 }
-.fdp-food::before { content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; top: 3%; height: 26%; border-radius: calc(var(--u) * 24) calc(var(--u) * 24) 50% 50% / calc(var(--u) * 24) calc(var(--u) * 24) 30% 30%; background: linear-gradient(180deg, #FFFFFF, rgba(255,255,255,0)); }
-.fdp-food.on { background: radial-gradient(70% 30% at 50% 104%, #FFFFFF, rgba(255,255,255,0) 100%), linear-gradient(180deg, #FFFFFF 0%, #FFEAF5 60%, #FFD3E8 100%); box-shadow: 0 calc(var(--u) * 13) calc(var(--u) * 20) calc(var(--u) * -9) rgba(230,80,145,.6), 0 0 0 max(2px, calc(var(--u) * 5.5)) #FF8DC2, inset 0 0 0 max(1.2px, calc(var(--u) * 4)) rgba(255,255,255,.95), inset 0 calc(var(--u) * -14) calc(var(--u) * 17) calc(var(--u) * -6) rgba(255,120,180,.45); }
-.fdp-food .ic { display: grid; place-items: center; width: calc(var(--u) * 118); height: calc(var(--u) * 118); border-radius: 50%; background: radial-gradient(circle at 35% 28%, #FFFFFF, #EFE2FF 74%); box-shadow: inset 0 calc(var(--u) * -6) calc(var(--u) * 12) rgba(180,140,230,.3), inset 0 calc(var(--u) * 4) calc(var(--u) * 6) #FFF; }
-.fdp-food img { display: block; height: calc(var(--u) * 102); width: auto; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(120,50,120,.3)); }
-.fdp-food img.wide { width: calc(var(--u) * 112); height: auto; }
-.fdp :is(.fdp-food small, .fdp-gauge small) span { display: inline-block; white-space: nowrap; }
-.fdp .fdp-food small span { display: block; }
-.fdp-food b { font-weight: 700; font-size: max(11px, calc(var(--u) * 27)); line-height: 1.5; margin-top: calc(var(--u) * 3); }
-.fdp-food small { font-weight: 600; font-size: max(9px, calc(var(--u) * 20)); line-height: 1.4; color: #9D6CAB; }
-.fdp-food em { position: absolute; right: calc(var(--u) * 10); top: calc(var(--u) * 10); font-style: normal; font-weight: 700; font-size: max(10px, calc(var(--u) * 23)); line-height: 1.5; padding: 0 .6em; border-radius: 999px; color: #FFF; background: linear-gradient(180deg, #FFB0D2, #FF7BAE); box-shadow: 0 2px 5px -1px rgba(220,70,130,.45); }
+.fdp-food .ic::before { content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; top: 5%; height: 36%; border-radius: calc(var(--u) * 30) calc(var(--u) * 30) 50% 50% / calc(var(--u) * 30) calc(var(--u) * 30) 34% 34%; background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,0)); }
+.fdp-food.on .ic { background: radial-gradient(70% 34% at 50% 106%, #FFFFFF, rgba(255,255,255,0) 100%), linear-gradient(180deg, #FFF6FB 0%, #FFDDEE 55%, #FFC4E0 100%); box-shadow: 0 calc(var(--u) * 13) calc(var(--u) * 20) calc(var(--u) * -9) rgba(230,80,145,.6), 0 0 0 max(2px, calc(var(--u) * 6)) #FF8DC2, inset 0 0 0 max(1.2px, calc(var(--u) * 4)) rgba(255,255,255,.95), inset 0 calc(var(--u) * -16) calc(var(--u) * 18) calc(var(--u) * -6) rgba(255,110,176,.45); }
+.fdp-food .pic { display: grid; place-items: center; width: 100%; height: calc(var(--u) * 138); }
+.fdp-food img { display: block; height: calc(var(--u) * 134); width: auto; pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 5) calc(var(--u) * 6) rgba(110,40,120,.32)); }
+.fdp-food img.wide { width: calc(var(--u) * 218); max-width: 88%; height: auto; }
+.fdp-food b { font-weight: 700; font-size: max(9.5px, calc(var(--u) * 22)); line-height: 1.6; margin-top: calc(var(--u) * 4); white-space: nowrap; }
+.fdp-food em { position: absolute; right: calc(var(--u) * -12); top: calc(var(--u) * -15); font-style: normal; font-weight: 700; font-size: max(10.5px, calc(var(--u) * 25)); line-height: 1.55; padding: 0 .62em; border-radius: 999px; color: #FFF; background: linear-gradient(180deg, #FFB6D6, #FF78AD); box-shadow: 0 0 0 max(1.2px, calc(var(--u) * 3.5)) rgba(255,255,255,.95), 0 calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * -2) rgba(220,70,130,.5); }
+.fdp .fdp-gauge small span { display: inline-block; white-space: nowrap; }
 .fdp-none { display: none; position: absolute; inset: 30% 8% auto; margin: 0; text-align: center; font-weight: 700; font-size: max(12px, calc(var(--u) * 28)); line-height: 1.7; color: #B08CC0; }
 .fdp-bag.empty .fdp-none { display: block; }
 .fdp-shoprow { display: flex; justify-content: flex-end; border-top: 1.5px dashed #E6CFF0; padding: calc(var(--u) * 10) calc(var(--u) * 4) calc(var(--u) * 8); }
@@ -213,22 +212,26 @@
 /* ── ป้ายน้ำหนัก (แก้วใส) ── */
 .fdp-gauge {
   position: absolute; left: calc(var(--u) * (var(--bagw) + 108)); top: calc(var(--u) * 178); width: max(150px, calc(var(--u) * 356)); padding: calc(var(--u) * 14) calc(var(--u) * 26) calc(var(--u) * 18); border-radius: calc(var(--u) * 34); pointer-events: none;
-  display: flex; flex-direction: column; opacity: 0; translate: 0 calc(var(--u) * -14); transition: opacity .3s, translate .4s;
+  display: flex; flex-direction: column; opacity: 0; translate: 0 calc(var(--u) * -14); transition: opacity .3s, translate .4s, left .45s cubic-bezier(.3,.8,.3,1);
   background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(255,255,255,.44)); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9), 0 calc(var(--u) * 12) calc(var(--u) * 26) calc(var(--u) * -14) rgba(110,50,150,.5);
 }
 .fdp-gauge.on { opacity: 1; translate: 0 0; }
-.fdp-gauge small { font-weight: 700; font-size: max(10px, calc(var(--u) * 22)); line-height: 1.55; color: #A0509E; }
+.fdp-gauge.right:not(.flat) { left: calc(100% - max(150px, var(--u) * 356) - var(--u) * 46); }
+.fdp-gauge strong { font-weight: 700; font-size: max(12px, calc(var(--u) * 29)); line-height: 1.6; color: #7A1F7E; white-space: nowrap; }
+.fdp-gauge small { font-weight: 400; font-size: max(10px, calc(var(--u) * 22)); line-height: 1.55; color: #A0509E; }
 .fdp-gauge b { font-weight: 700; font-size: max(13.5px, calc(var(--u) * 34)); line-height: 1.5; color: #7A1F9A; }
 .fdp-gauge b i { font-style: normal; font-variant-numeric: tabular-nums; font-size: 1.28em; color: #E0438C; }
-.fdp-gauge .bar { height: max(7px, calc(var(--u) * 17)); margin: calc(var(--u) * 3) 0 calc(var(--u) * 5); border-radius: 999px; overflow: hidden; background: rgba(196,150,220,.32); box-shadow: inset 0 1px 3px rgba(120,50,150,.3); }
+.fdp-gauge .bar { height: max(7px, calc(var(--u) * 17)); margin: max(3px, calc(var(--u) * 8)) 0 max(6px, calc(var(--u) * 16)); border-radius: 999px; overflow: hidden; background: rgba(196,150,220,.32); box-shadow: inset 0 1px 3px rgba(120,50,150,.3); }
 .fdp-gauge .bar i { display: block; width: 100%; height: 100%; border-radius: inherit; transform-origin: 0 50%; background: linear-gradient(180deg, #FFD9A0, #F2A864); }
-.fdp-gauge em { font-style: normal; font-weight: 700; font-size: max(11px, calc(var(--u) * 25)); line-height: 1.5; color: #8A22A8; }
+.fdp-gauge em { font-style: normal; font-weight: 400; font-size: max(11px, calc(var(--u) * 25)); line-height: 1.5; color: #8A22A8; }
 .fdp-gauge.low em { color: #E0438C; }
-/* ตอนหั่นปลา: แถบเดียวใต้หัวเรื่อง (แถวน้องอยู่ตรงกลางจอ) */
-.fdp-gauge.flat { flex-direction: row; align-items: center; justify-content: center; gap: calc(var(--u) * 22); width: max-content; top: calc(var(--u) * 158); left: calc(var(--u) * (var(--bagw) + 72) + (100% - var(--u) * (var(--bagw) + 72)) / 2); translate: -50% calc(var(--u) * -14); padding: calc(var(--u) * 4) calc(var(--u) * 34); border-radius: 999px; white-space: nowrap; }
-.fdp-gauge.flat.on { translate: -50% 0; }
+/* ตอนหั่นปลา (ผู้ใช้ 17 ธ.ค. ส่งแบบ): เรียงบรรทัดเดียวลงมา ชื่อ · 1 ตัว = 2 มื้อ · เหลือ · ให้ได้อีก
+   น้องตัวเดียว = ที่เดิมด้านบน · หลายตัว (.side) = บนโต๊ะข้างเขียง ไม่บังหน้าน้องตัวซ้ายสุด (ฉากเลื่อนเขียงหลบให้ — scene.js layout) */
+.fdp-gauge.flat { width: max-content; padding: calc(var(--u) * 12) calc(var(--u) * 26) calc(var(--u) * 16); border-radius: calc(var(--u) * 32); white-space: nowrap; }
 .fdp-gauge.flat .bar { display: none; }
-.fdp-gauge.flat b { font-size: max(12px, calc(var(--u) * 29)); }
+.fdp-gauge.flat b { font-size: max(12px, calc(var(--u) * 29)); line-height: 1.5; margin: calc(var(--u) * 4) 0 calc(var(--u) * 2); }
+.fdp-gauge.flat em { font-size: max(10px, calc(var(--u) * 22)); }
+.fdp-gauge.flat.side { top: auto; bottom: calc(var(--u) * (206 + var(--lift, 0))); left: calc(var(--u) * (var(--bagw) + 90)); background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,247,253,.86)); }
 /* ── คำบอก "แตะค้าง" ใต้อุ้งเท้า ── */
 .fdp-hold { position: absolute; left: 0; top: 0; translate: -50% 0; pointer-events: none; opacity: 0; white-space: nowrap; padding: calc(var(--u) * 3) calc(var(--u) * 20); border-radius: 999px; font-weight: 700; font-size: max(11px, calc(var(--u) * 24)); line-height: 1.6; color: #8A22A8; background: rgba(255,255,255,.78); }
 /* ── จบ ── */
