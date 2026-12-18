@@ -113,7 +113,8 @@ const HTML = `
 function mount() {
   root = document.getElementById('playOv');
   root.innerHTML = HTML;
-  for (const n of SKY_ART) root.style.setProperty(`--${n}`, `url("${artUrl(n)}")`);   // ฉากฟ้าเมฆลอย (ภาพอบ backdrop.js)
+  // ฉากฟ้าเมฆลอย (ภาพอบ backdrop.js) · ต้องเป็นที่อยู่เต็ม: ตอน build BASE_URL = './' และ url() ในตัวแปร CSS ถูกตีความเทียบไฟล์ CSS (/assets/) → รูปหาย
+  for (const n of SKY_ART) root.style.setProperty(`--${n}`, `url("${new URL(artUrl(n), document.baseURI).href}")`);
   $ = (q) => root.querySelector(q);
   $('.pl-back').addEventListener('click', () => { sfx('click'); back(); });
   $('.pl-all').addEventListener('click', pickAll);
