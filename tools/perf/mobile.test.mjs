@@ -3,7 +3,8 @@ import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 test('ตัดเวลาเก่าจาก rAF และเมนู แต่เก็บช่วงห่างข้ามชุดและลำดับเหตุการณ์', () => {
@@ -57,10 +58,25 @@ test('ตัดเวลาเก่าจาก rAF และเมนู แ�
 });
 
 test('จำกัดการเข้าถึงและนับชุดข้อมูลซ้ำเพียงครั้งเดียว', async () => {
-  const srv = spawn(process.execPath, [fileURLToPath(new URL('./mobile.mjs',import.meta.url)), '127.0.0.1','5413'],
+  const out = fileURLToPath(new URL('./out/', import.meta.url));
+  mkdirSync(out, { recursive: true });
+  const pair = mkdtempSync(join(out, 'pair-'));
+  for (const side of ['A', 'B']) {
+    const dir = join(pair, side);
+    mkdirSync(dir);
+    for (const file of ['index.html', 'town.html', 'admin.html', 'editor.html']) {
+      writeFileSync(join(dir, file), '<html><head></head><body></body></html>');
+    }
+    writeFileSync(join(dir, 'offline.js'), 'const endpoint = "http://127.0.0.1:1";');
+  }
+  const srv = spawn(process.execPath, [fileURLToPath(new URL('./mobile.mjs',import.meta.url)), '127.0.0.1', '5413', basename(pair)],
     {stdio:['ignore','pipe','inherit']});
   try {
-    const link = (await once(srv.stdout,'data'))[0].toString().split(/\s/)[0];
+    const [chunk] = await Promise.race([
+      once(srv.stdout, 'data'),
+      once(srv, 'exit').then(([code]) => { throw Error('mobile.mjs exit ' + code); }),
+    ]);
+    const link = chunk.toString().split(/\s/)[0];
     const origin = new URL(link).origin;
     const r = await fetch(link,{redirect:'manual'});
     const cookie = r.headers.get('set-cookie').split(';')[0];
