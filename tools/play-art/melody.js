@@ -81,59 +81,75 @@ function bow(c, x, y, s, col) {
   for (const sg of [-1, 1]) vol(c, P((p) => { p.moveTo(x - 6 * s, y + 4 * s); p.lineTo(x + sg * 30 * s, y + 70 * s); p.lineTo(x + sg * 44 * s, y + 60 * s); p.lineTo(x + 6 * s, y + 4 * s); p.closePath(); }), [x - 44 * s, y, 88 * s, 70 * s], mix(col, WHITE, 0.15), { b: 3 * s });
   vol(c, el(x, y + 2 * s, 18 * s, 16 * s), [x - 18 * s, y - 14 * s, 36 * s, 32 * s], mix(col, '#E25C98', 0.15), { b: 3 * s });
 }
-// ══ เปียโนหลังใหญ่สีชมพู (ฝายกด้านหลัง น้องนั่งหลังแป้น) ══
+// ══ เปียโนหลังใหญ่สีชมพู (ฝายกด้านหลัง น้องนั่งหลังแป้น) ══ (รอบ 7: ฝาทรงปีกเปียโนจริง มีขอบหนา+ไม้ค้ำ · ตัวมีขอบทอง · ที่วางโน้ตมีแผ่นโน้ต · คีย์ดำเรียงตามคู่แปด)
 const PK = { L: 10, R: 380, kt: 646, kb: 700 };
 function pianoBack(c) {
   const { L, R, kt } = PK;
   shadow(c, 190, 906, 300, 28, 0.3);
-  // ฝายก (เอียงขึ้นทางซ้ายหลัง)
-  const lid = P((p) => { p.moveTo(L - 30, 560); p.quadraticCurveTo(L - 60, 380, L + 40, 300); p.quadraticCurveTo(L + 140, 250, R - 10, 470); p.lineTo(R - 20, 560); p.closePath(); });
-  vol(c, lid, [L - 60, 250, R - L + 60, 310], '#FFC3DA', { b: 12, dark: '#D2509A' });
-  c.save(); c.clip(lid); soft(c, 20, 0.55, WHITE, (g) => { g.beginPath(); g.ellipse(L + 60, 380, 30, 120, 0.5, 0, TAU); g.fill(); }); c.restore();
+  // ฝายก: ด้านตรงซ้าย · ขอบบนโค้งแบบปีกเปียโนลาดลงขวา
+  const lid = P((p) => { p.moveTo(L - 30, 552); p.lineTo(L - 22, 312); p.quadraticCurveTo(L - 16, 286, L + 30, 290); p.bezierCurveTo(L + 150, 300, R - 90, 360, R - 10, 430); p.quadraticCurveTo(R + 24, 462, R + 22, 552); p.closePath(); });
+  vol(c, lid, [L - 30, 286, R - L + 56, 266], '#FFC6DC', { b: 12, dark: '#D2509A' });
+  c.save(); c.clip(lid);
+  c.fillStyle = 'rgba(255,236,244,.55)'; c.fill(P((p) => { p.moveTo(L - 4, 552); p.lineTo(L + 2, 330); p.bezierCurveTo(L + 150, 334, R - 100, 390, R - 4, 470); p.lineTo(R - 4, 552); p.closePath(); }));   // ด้านในฝา (สว่างกว่าขอบ)
+  soft(c, 20, 0.6, WHITE, (g) => { g.beginPath(); g.ellipse(L + 70, 380, 24, 90, 0.35, 0, TAU); g.fill(); });
+  c.strokeStyle = 'rgba(245,200,110,.85)'; c.lineWidth = 3; c.beginPath(); c.moveTo(L + 2, 336); c.bezierCurveTo(L + 150, 340, R - 100, 396, R - 4, 476); c.stroke();   // เส้นทองตามขอบฝา
+  c.restore();
   // ไม้ค้ำฝา
-  vol(c, rr(R - 120, 470, 14, 110, 7), [R - 120, 470, 14, 110], '#F2C99C', { b: 3, dark: '#B5794E' });
-  // ตัวเปียโนด้านบน (เห็นสายข้างใน)
-  const top = P((p) => { p.moveTo(L - 40, 560); p.quadraticCurveTo(L - 50, 520, L + 10, 516); p.lineTo(R - 10, 516); p.quadraticCurveTo(R + 30, 520, R + 26, 560); p.lineTo(R + 20, kt + 2); p.lineTo(L - 30, kt + 2); p.closePath(); });
-  vol(c, top, [L - 50, 516, R - L + 80, kt - 514], '#FFB6D1', { b: 10, dark: '#D2509A' });
-  const inside = P((p) => { p.moveTo(L - 4, 534); p.lineTo(R - 14, 534); p.lineTo(R - 4, 576); p.lineTo(L - 12, 576); p.closePath(); });
-  c.fillStyle = '#C7769E'; c.fill(inside); c.save(); c.clip(inside); c.strokeStyle = 'rgba(255,226,160,.8)'; c.lineWidth = 2; for (let i = 0; i < 24; i++) { c.beginPath(); c.moveTo(L + i * 15, 534); c.lineTo(L + i * 15 + 8, 576); c.stroke(); } c.restore();
-  // ที่วางโน้ต (ข้างหลังน้อง เห็นแค่ขอบบน)
-  vol(c, rr(L + 70, 474, 230, 54, 10), [L + 70, 474, 230, 54], '#FFE3EE', { b: 5 });
-  c.save(); c.globalAlpha = 0.6; c.fillStyle = '#B5679A'; c.fill(noteGlyph(L + 130, 512, 0.6)); c.fill(noteGlyph(L + 200, 506, 0.6, true)); c.restore();
+  vol(c, P((p) => { p.moveTo(R - 104, 548); p.lineTo(R - 92, 404); p.lineTo(R - 80, 406); p.lineTo(R - 90, 548); p.closePath(); }), [R - 104, 404, 24, 144], '#F2C99C', { b: 3, dark: '#B5794E' });
+  // ตัวเปียโนด้านบน + ขอบทอง
+  const top = P((p) => { p.moveTo(L - 40, 560); p.quadraticCurveTo(L - 46, 524, L + 6, 522); p.lineTo(R - 6, 522); p.quadraticCurveTo(R + 32, 524, R + 28, 560); p.lineTo(R + 22, kt + 2); p.lineTo(L - 32, kt + 2); p.closePath(); });
+  vol(c, top, [L - 46, 522, R - L + 80, kt - 520], '#FFB9D3', { b: 10, dark: '#D2509A' });
+  c.save(); c.strokeStyle = '#F4C86E'; c.lineWidth = 4; c.beginPath(); c.moveTo(L - 36, 566); c.lineTo(R + 26, 566); c.stroke(); c.strokeStyle = 'rgba(255,250,220,.8)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(L - 30, 564); c.lineTo(R + 10, 564); c.stroke(); c.restore();
+  // ที่วางโน้ต + แผ่นโน้ตสองหน้า
+  vol(c, rr(L + 64, 470, 244, 60, 12), [L + 64, 470, 244, 60], '#FFE3EE', { b: 5 });
+  for (const [sx, rot] of [[L + 92, -0.05], [L + 190, 0.05]]) { c.save(); c.translate(sx + 44, 500); c.rotate(rot); vol(c, rr(-44, -38, 88, 60, 4), [-44, -38, 88, 60], '#FFFDF8', { b: 3, dark: '#C9A0B8', lo: 0.2 }); c.strokeStyle = 'rgba(180,120,160,.45)'; c.lineWidth = 1.4; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-34, -24 + k * 9); c.lineTo(34, -24 + k * 9); c.stroke(); } c.fillStyle = 'rgba(181,103,154,.8)'; c.fill(noteGlyph(-14, -4, 0.42)); c.fill(noteGlyph(8, -10, 0.42, true)); c.restore(); }
 }
 function pianoFront(c) {
   const { L, R, kt, kb } = PK;
-  // ขา + แป้นเหยียบ
-  for (const x of [L + 34, R - 30]) { vol(c, P((p) => { p.moveTo(x - 20, kb + 60); p.lineTo(x + 20, kb + 60); p.lineTo(x + 14, 880); p.quadraticCurveTo(x, 900, x - 14, 880); p.closePath(); }), [x - 20, kb + 60, 40, 180], '#FFC3DA', { b: 6, dark: '#D2509A' }); vol(c, el(x, 884, 22, 12), [x - 22, 872, 44, 24], '#F5CF6A', { b: 3, dark: '#C98A2E' }); }
-  vol(c, rr(170, 800, 40, 70, 10), [170, 800, 40, 70], '#F7B6CF', { b: 4 });
-  for (const dx of [-14, 0, 14]) vol(c, rr(190 + dx - 5, 870, 10, 18, 4), [180, 870, 30, 18], '#F5CF6A', { b: 2, dark: '#C98A2E' });
-  // แผงหน้าใต้แป้น + โบว์ + ดาวทองห้อย
-  const front = rr(L - 34, kb - 6, R - L + 58, 92, 26);
-  vol(c, front, [L - 34, kb - 6, R - L + 58, 92], '#FFBBD5', { b: 10, dark: '#D2509A' });
-  c.save(); c.clip(front); soft(c, 14, 0.5, WHITE, (g) => g.fill(rr(L, kb + 6, R - L - 40, 22, 11))); c.restore();
-  bow(c, (L + R) / 2 - 10, kb + 30, 0.62, '#FFD2E4');
-  c.save(); c.strokeStyle = '#E7B23F'; c.lineWidth = 3; c.beginPath(); c.moveTo((L + R) / 2 - 10, kb + 50); c.lineTo((L + R) / 2 - 10, kb + 104); c.stroke(); c.restore();
-  vol(c, star5((L + R) / 2 - 10, kb + 120, 22), [(L + R) / 2 - 32, kb + 98, 44, 44], '#FFE27A', { b: 4, dark: '#E9A12E' });
-  paw(c, R - 40, kb + 40, 1.5, '#FFF4F8', 0.9);
-  // แป้นเปียโน (มองเฉียงจากหน้า: ขาวยาว + ดำสั้น) + ไม้กันสองข้าง
+  // ขาโค้งปลายทอง + กล่องแป้นเหยียบ
+  for (const x of [L + 34, R - 30]) { vol(c, P((p) => { p.moveTo(x - 22, kb + 60); p.lineTo(x + 22, kb + 60); p.bezierCurveTo(x + 20, kb + 110, x + 8, kb + 140, x + 12, 878); p.quadraticCurveTo(x, 896, x - 12, 878); p.bezierCurveTo(x - 8, kb + 140, x - 20, kb + 110, x - 22, kb + 60); p.closePath(); }), [x - 22, kb + 60, 44, 180], '#FFC3DA', { b: 6, dark: '#D2509A' }); vol(c, el(x, 884, 20, 10), [x - 20, 874, 40, 20], '#F5CF6A', { b: 3, dark: '#C98A2E' }); }
+  c.save(); c.strokeStyle = '#E7B9CC'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(190, kb + 82); c.lineTo(190, 852); c.stroke(); c.restore();
+  vol(c, rr(160, 846, 60, 26, 10), [160, 846, 60, 26], '#F7B6CF', { b: 4 });
+  for (const dx of [-16, 0, 16]) vol(c, rr(190 + dx - 5, 866, 10, 16, 4), [180, 866, 30, 16], '#F5CF6A', { b: 2, dark: '#C98A2E' });
+  // แผงหน้าใต้แป้น: ขอบทอง + โบว์ + อุ้งเท้า
+  const front = rr(L - 34, kb - 6, R - L + 58, 84, 24);
+  vol(c, front, [L - 34, kb - 6, R - L + 58, 84], '#FFBBD5', { b: 10, dark: '#D2509A' });
+  c.save(); c.clip(front); soft(c, 14, 0.5, WHITE, (g) => g.fill(rr(L, kb + 6, R - L - 40, 20, 10)));
+  c.strokeStyle = 'rgba(244,200,110,.9)'; c.lineWidth = 3; c.stroke(rr(L - 20, kb + 6, R - L + 30, 58, 16)); c.restore();
+  bow(c, (L + R) / 2 - 10, kb + 32, 0.5, '#FFD2E4');
+  paw(c, R - 40, kb + 40, 1.4, '#FFF4F8', 0.9); paw(c, L + 30, kb + 40, 1.4, '#FFF4F8', 0.9, -0.2);
+  // แป้นเปียโน (มองเฉียงจากหน้า) · คีย์ดำตามคู่แปด: หลัง C D F G A
   const keys = P((p) => { p.moveTo(L, kt); p.lineTo(R, kt); p.lineTo(R + 8, kb); p.lineTo(L - 8, kb); p.closePath(); });
   c.save(); c.fillStyle = vgrad(c, kt, kb, [[0, '#FFFFFF'], [1, '#F2E6EE']]); c.fill(keys); c.clip(keys);
-  const n = 21, wkt = (R - L) / n;
-  for (let i = 1; i < n; i++) { const x0 = L + i * wkt; c.strokeStyle = 'rgba(160,110,140,.45)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, kt); c.lineTo(x0 + ((x0 - (L + R) / 2) / ((R - L) / 2)) * 8, kb); c.stroke(); }
-  for (let i = 0; i < n - 1; i++) { if ([2, 6, 9, 13, 16, 20].includes(i % 21) || i % 7 === 2 || i % 7 === 6) continue; const x0 = L + (i + 1) * wkt; c.fillStyle = '#5E3A58'; c.fill(rr(x0 - wkt * 0.3, kt - 2, wkt * 0.6, (kb - kt) * 0.58, 3)); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0 - wkt * 0.18, kt + 2, wkt * 0.12, (kb - kt) * 0.4); }
+  const n = 21, wkt = (R - L) / n, skew = (x0) => ((x0 - (L + R) / 2) / ((R - L) / 2)) * 8;
+  for (let i = 1; i < n; i++) { const x0 = L + i * wkt; c.strokeStyle = 'rgba(160,110,140,.45)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, kt); c.lineTo(x0 + skew(x0), kb); c.stroke(); }
+  for (let i = 0; i < n - 1; i++) { if (![0, 1, 3, 4, 5].includes(i % 7)) continue; const x0 = L + (i + 1) * wkt; c.fillStyle = vgrad(c, kt, kt + (kb - kt) * 0.6, [[0, '#4E2E4A'], [1, '#6E4466']]); c.fill(rr(x0 - wkt * 0.3, kt - 2, wkt * 0.6, (kb - kt) * 0.6, 3)); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0 - wkt * 0.16, kt + 2, wkt * 0.1, (kb - kt) * 0.4); }
+  c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(L - 8, kb - 5, R - L + 16, 3);
   c.restore();
   vol(c, rr(L - 10, kt - 14, R - L + 20, 18, 8), [L - 10, kt - 14, R - L + 20, 18], '#FFC9DD', { b: 4, dark: '#D2509A' });
   for (const x of [L - 30, R + 2]) vol(c, rr(x, kt - 16, 30, kb - kt + 20, 10), [x, kt - 16, 30, kb - kt + 20], '#FFB6D1', { b: 5, dark: '#D2509A' });
 }
-// ══ โซฟานุ่มฝั่งขวา + หมอนดาว ══
+// ══ โซฟานุ่มฝั่งขวา + หมอนดาว ══ (รอบ 7: พนักพิงตอกกระดุม · เบาะสองตัวมีตะเข็บ · ท้าวแขนม้วน · ขาไม้ทอง · ผ้าห่มพาด)
 function sofa(c) {
   const x0 = 1420, x1 = 1980, seat = 812;
   shadow(c, 1700, 920, 320, 26, 0.3);
-  vol(c, rr(x0 + 20, 620, x1 - x0 - 40, 230, 70), [x0 + 20, 620, x1 - x0 - 40, 230], '#D9C2F6', { b: 14, dark: '#9061D6' });
-  for (const [cx, cy, r0, col] of [[x0 + 120, 700, 90, '#E8D9FB'], [x0 + 300, 690, 96, '#F6D2EA'], [x0 + 470, 700, 92, '#E8D9FB']]) vol(c, el(cx, cy, r0, r0 * 0.78), [cx - r0, cy - r0, r0 * 2, r0 * 1.6], col, { b: 10 });
-  vol(c, rr(x0, seat - 20, x1 - x0, 110, 40), [x0, seat - 20, x1 - x0, 110], '#CDB2F0', { b: 12, dark: '#9061D6' });
-  c.save(); c.clip(rr(x0, seat - 20, x1 - x0, 110, 40)); soft(c, 16, 0.6, WHITE, (g) => g.fill(rr(x0 + 40, seat - 12, x1 - x0 - 80, 24, 12))); c.restore();
-  for (const x of [x0 - 20, x1 - 70]) vol(c, rr(x, 700, 90, 200, 45), [x, 700, 90, 200], '#E2CDF9', { b: 10, dark: '#9061D6' });
+  for (const x of [x0 + 40, x1 - 40]) vol(c, P((p) => { p.moveTo(x - 12, 890); p.lineTo(x + 12, 890); p.lineTo(x + 8, 918); p.quadraticCurveTo(x, 924, x - 8, 918); p.closePath(); }), [x - 12, 890, 24, 34], '#F5CF6A', { b: 3, dark: '#C98A2E' });
+  const back = P((p) => { p.moveTo(x0 + 20, 860); p.lineTo(x0 + 20, 690); p.bezierCurveTo(x0 + 20, 610, x0 + 150, 626, (x0 + x1) / 2, 608); p.bezierCurveTo(x1 - 150, 626, x1 - 20, 610, x1 - 20, 690); p.lineTo(x1 - 20, 860); p.closePath(); });
+  vol(c, back, [x0 + 20, 608, x1 - x0 - 40, 252], '#DCC6F7', { b: 14, dark: '#9061D6' });
+  c.save(); c.clip(back);
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) { const bx = x0 + 110 + i * 70 + (j ? 35 : 0), by = 680 + j * 56; if (bx > x1 - 90) continue; soft(c, 6, 0.35, '#8E62CE', (g) => { g.beginPath(); g.arc(bx, by + 3, 9, 0, TAU); g.fill(); }); vol(c, el(bx, by, 7, 7), [bx - 7, by - 7, 14, 14], '#C9AEF0', { b: 2, hi: 0.6 }); }
+  soft(c, 20, 0.5, WHITE, (g) => { g.beginPath(); g.ellipse(x0 + 160, 650, 120, 16, -0.05, 0, TAU); g.fill(); });
+  c.restore();
+  // เบาะนั่งสองตัว
+  for (const [a, b2] of [[x0 + 50, (x0 + x1) / 2 + 2], [(x0 + x1) / 2 - 2, x1 - 50]]) { const q = rr(a, seat - 24, b2 - a, 70, 30); vol(c, q, [a, seat - 24, b2 - a, 70], '#D2B8F3', { b: 10, dark: '#9061D6' }); c.save(); c.clip(q); soft(c, 12, 0.6, WHITE, (g) => g.fill(rr(a + 24, seat - 18, b2 - a - 48, 16, 8))); c.restore(); }
+  vol(c, rr(x0 + 30, seat + 36, x1 - x0 - 60, 58, 22), [x0 + 30, seat + 36, x1 - x0 - 60, 58], '#C6A8EE', { b: 10, dark: '#8556CC' });
+  // ท้าวแขนม้วน
+  for (const [x, sg] of [[x0 - 14, 1], [x1 - 78, -1]]) { const arm = rr(x, 716, 92, 182, 44); vol(c, arm, [x, 716, 92, 182], '#E2CDF9', { b: 10, dark: '#9061D6' }); const ax = x + 46; vol(c, el(ax, 742, 40, 30), [ax - 40, 712, 80, 60], '#EADAFB', { b: 6, hi: 0.6 }); c.save(); c.strokeStyle = 'rgba(144,97,214,.35)'; c.lineWidth = 3; c.beginPath(); c.arc(ax, 744, 18, 0.3, TAU - 0.6); c.stroke(); c.restore(); void sg; }
+  // ผ้าห่มลายจุดพาดพนัก
+  const bl = P((p) => { p.moveTo(x0 + 70, 640); p.quadraticCurveTo(x0 + 130, 626, x0 + 190, 632); p.lineTo(x0 + 200, 790); p.quadraticCurveTo(x0 + 150, 806, x0 + 96, 790); p.closePath(); });
+  vol(c, bl, [x0 + 70, 626, 130, 180], '#FFD3E4', { b: 8 });
+  c.save(); c.clip(bl); for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x0 + 96 + i * 36 + (j % 2) * 18, 660 + j * 36, 6, 0, TAU); c.fill(); } c.restore();
+  c.save(); c.strokeStyle = WHITE; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0 + 98, 790); c.quadraticCurveTo(x0 + 150, 806, x0 + 200, 790); c.stroke(); c.restore();
   // หมอนดาวเหลือง (มุมโซฟาด้านใน)
   const sx = 1760, sy = 742; vol(c, star5(sx, sy, 74, -Math.PI / 2 + 0.2), [sx - 74, sy - 74, 148, 148], '#FFE48A', { b: 10, dark: '#E9A12E' });
   c.fillStyle = '#7A4A3A'; for (const dx of [-20, 18]) { c.beginPath(); c.ellipse(sx + dx, sy - 4, 5, 6, 0, 0, TAU); c.fill(); }

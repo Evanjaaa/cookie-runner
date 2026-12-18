@@ -24,7 +24,7 @@ function cord(c, path, col, dark, w, a = 1) {
 }
 /** ลูกไหมพรม (18 ธ.ค. ผู้ใช้: "เส้นแปลก ๆ วาดใหม่"): เส้นด้ายพันเป็นแถบตามวงบนผิวลูกกลมจริง หมุนคนละแกน
  *  แถบหลังทับแถบก่อนเหมือนพันทับกัน · ลงแสงทรงกลมทับทั้งลูก (ซ้ายบนสว่าง ขอบล่างขวาเงา) */
-function yarnBall(c, x, y, r, col, dark, seed = 1) {
+export function yarnBall(c, x, y, r, col, dark, seed = 1) {
   const R = rng(seed), ball = el(x, y, r, r);
   c.save(); c.fillStyle = mix(col, dark, 0.18); c.fill(ball); c.clip(ball);
   const norm = (v) => { const l = Math.hypot(...v); return v.map((k) => k / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -54,7 +54,7 @@ function yarnBall(c, x, y, r, col, dark, seed = 1) {
   c.restore();
 }
 /** ปลายด้ายหลุดออกจากลูก (เส้นโค้งตามจุดควบคุม) */
-function yarnTail(c, pts, col, dark, w) { const p = new Path2D(); p.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 6) p.bezierCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5]); cord(c, p, col, dark, w); }
+export function yarnTail(c, pts, col, dark, w) { const p = new Path2D(); p.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 6) p.bezierCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5]); cord(c, p, col, dark, w); }
 
 // ══ หีบสมบัติ ══ (วาดใหม่ 18 ธ.ค. รอบ 4 — ผู้ใช้: "ไม่ค่อยสวยน่ารัก")
 // ทรงอวบมุมมน ไม้น้ำผึ้งเคลือบเงา ขอบทองครีม หมุดมุก · ข้างในบุผ้านวมลายตาราง + กระดุมมุก (ฝาชมพู · ในหีบม่วงพลัมให้ของเล่นเด่น)

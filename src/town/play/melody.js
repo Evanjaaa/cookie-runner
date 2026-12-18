@@ -273,7 +273,7 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
       bestKey: `melody-${song.id}`, reward: pct, wait: 2900, endText: full ? 'ฟูลคอมโบ!' : 'จบเพลงแล้ว!', endSfx: null,
       title: grade === 'S' ? 'สุดยอดนักดนตรี!' : grade === 'A' ? 'เพราะมากเลย!' : grade === 'B' ? 'เก่งมาก!' : 'สนุกจังเลย!',
       big: grade, sub: `แม่นยำ ${pct}%`,
-      lines: [`เป๊ะ ${counts.perfect} · ดีมาก ${counts.great}`, `ดี ${counts.good} · พลาด ${counts.miss}`, full ? `ฟูลคอมโบ ${best}!` : `คอมโบสูงสุด ${best}`],
+      lines: [['เป๊ะ · ดีมาก', `${counts.perfect} · ${counts.great}`], ['ดี · พลาด', `${counts.good} · ${counts.miss}`], [full ? 'ฟูลคอมโบ!' : 'คอมโบสูงสุด', best, 'combo']],
     });
   }
 
@@ -433,7 +433,8 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
     if (combo >= 3 && !over) {
       const b = clamp(1 - (t - comboBump) / 0.18, 0, 1), s = 1 + b * 0.16;
       g.save(); g.translate(ROAD.cx, 318); g.scale(s, s);
-      const gr = g.createLinearGradient(0, -50, 0, 40); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, '#FFE3F2');
+      // เลขคอมโบชมพูเข้มไล่ลงบานเย็น ขอบขาว (เดิมขาวล้วนกลืนกับทางสีม่วง · ผู้ใช้ 18 ธ.ค.)
+      const gr = g.createLinearGradient(0, -56, 0, 30); gr.addColorStop(0, '#FFA6D2'); gr.addColorStop(0.5, '#FF5CA8'); gr.addColorStop(1, '#D63E8C');
       drawText(String(combo), 0, -14, 96, gr, 16);
       laurel(g, -112, 56, 1.15, 1); laurel(g, 112, 56, 1.15, -1);
       drawText('COMBO', 0, 62, 40, '#D9668F', 10);

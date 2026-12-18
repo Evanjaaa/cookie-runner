@@ -485,4 +485,12 @@ export class TownSfx extends GameSfx {
     const t = this._now();
     [88, 92, 95].forEach((m, i) => this._bell(this._midi(m), t + i * 0.06, 0.32, 0.07));
   }
+  /** จ๊ะเอ๋: แตะโดนอึหลอก "ปู้ด~ ว้า ว้า ว้าาา" ทรอมโบนเศร้าตลก ๆ (ผู้ใช้ 18 ธ.ค.) */
+  poop() {
+    const t = this._now();
+    this._noiseHit(t, 0.09, 'lowpass', 420, 0.3);
+    this._tone(150, t, 0.16, 'triangle', 0.28, 95);
+    [[392, 0.16], [370, 0.32], [349, 0.48]].forEach(([f, d]) => this._tone(f, t + d, 0.13, 'triangle', 0.2, f * 0.96));
+    this._tone(330, t + 0.64, 0.5, 'triangle', 0.22, 247);
+  }
 }

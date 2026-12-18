@@ -16,6 +16,7 @@ import { clearSprites } from '../feed/cat-sprites.js';
 import { menuSkin } from './lobby-skin.js';
 import { loadPref } from '../../storage.js';
 import { HUD_ICONS } from '../hud-icons.js';
+import * as RS from './result-skin.js';
 import './play.css';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -24,7 +25,8 @@ const TAU = Math.PI * 2;
 const BACK = '<svg viewBox="0 0 24 24" width="56%" height="56%" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8 10 18 19.5 6.8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const BELL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="plBell" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#FFF4C4"/><stop offset=".45" stop-color="#F7C948"/><stop offset="1" stop-color="#C98A2E"/></radialGradient></defs><circle cx="32" cy="36" r="24" fill="url(#plBell)"/><path d="M8 34h48" stroke="#B57A22" stroke-width="4"/><path d="M9 31h46" stroke="#FFE7A0" stroke-width="2.4"/><circle cx="32" cy="46" r="5" fill="#6A4012"/><path d="M30 46h4v10h-4z" fill="#6A4012"/><rect x="26" y="7" width="12" height="9" rx="4" fill="#E9AE3A"/><ellipse cx="22" cy="24" rx="6" ry="4" fill="#fff" opacity=".7" transform="rotate(-30 22 24)"/></svg>';
-const PAD = '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M10 3h20a9 9 0 0 1 9 9v2a9 9 0 0 1-15 7h-8A9 9 0 0 1 1 14v-2a9 9 0 0 1 9-9Z" fill="#FFF" stroke="#C792E0" stroke-width="2"/><path d="M10 9v8M6 13h8" stroke="#C792E0" stroke-width="2.4" stroke-linecap="round"/><circle cx="27" cy="11" r="2.2" fill="#FF9CC2"/><circle cx="31" cy="15" r="2.2" fill="#9FD9F2"/><path d="M17 8.5q3 2 6 0" stroke="#C792E0" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+/** จอยเกมหน้ายิ้ม (ช่องภารกิจมินิเกมประจำวันบนการ์ดน้อง) */
+const PAD = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M10 3.5h20a9 9 0 0 1 9 9v3a9 9 0 0 1-15.4 6.3L22 20h-4l-1.6 1.8A9 9 0 0 1 1 15.5v-3a9 9 0 0 1 9-9Z" fill="#EADFFF" stroke="#B08AE6" stroke-width="2"/><path d="M5 9.5q2-4 6-4.5" stroke="#FFF" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9"/><path d="M10 10v7M6.5 13.5h7" stroke="#FF8FC0" stroke-width="2.8" stroke-linecap="round"/><circle cx="28.5" cy="10.5" r="2.1" fill="#FFB0D0"/><circle cx="32.5" cy="14" r="2.1" fill="#8FD6F4"/><circle cx="28.5" cy="17.5" r="2.1" fill="#FFE07A"/><circle cx="24.5" cy="14" r="2.1" fill="#9FE6C8"/><circle cx="17" cy="12.5" r="1.1" fill="#6E4FA8"/><circle cx="23" cy="12.5" r="1.1" fill="#6E4FA8"/><path d="M18.4 15q1.6 1.4 3.2 0" stroke="#6E4FA8" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
 const CLOCK = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="19" y="2" width="10" height="6" rx="2" fill="#E87FA8"/><circle cx="24" cy="27" r="19" fill="#FFF" stroke="#E87FA8" stroke-width="5"/><path d="M24 27V15M24 27l7 4" stroke="#7A1F9A" stroke-width="3.6" stroke-linecap="round"/><circle cx="24" cy="27" r="2.6" fill="#7A1F9A"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" width="50%" height="50%" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>';
 const NOTE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 34V10l22-5v24" fill="none" stroke="#C0569A" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 15l22-5" stroke="#C0569A" stroke-width="7"/><ellipse cx="12.5" cy="35" rx="7.5" ry="6" fill="#FF8FC0" transform="rotate(-20 12.5 35)"/><ellipse cx="34.5" cy="30" rx="7.5" ry="6" fill="#C9A4F4" transform="rotate(-20 34.5 30)"/><ellipse cx="10" cy="33" rx="2.4" ry="1.6" fill="#FFF" opacity=".8"/><ellipse cx="32" cy="28" rx="2.4" ry="1.6" fill="#FFF" opacity=".8"/></svg>';
@@ -33,10 +35,10 @@ const NOTE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 34V10l22-
 const GAMES = {
   peek: {
     en: 'Peek-a-Meow', th: 'จ๊ะเอ๋เจ้าเหมียว', ready: true, art: PEEK_ART,
-    how: ['น้องที่ลงเล่นจะผลัดกันแอบโผล่ออกมาจากที่ซ่อน 6 จุด', 'แตะตัวน้องให้ทันก่อนน้องหลบกลับเข้าไป ได้ 10 คะแนน', 'แตะโดนติดกันได้คอมโบ ทุก 5 คอมโบได้คะแนนเพิ่ม', 'ยิ่งใกล้หมดเวลา น้องยิ่งโผล่เร็วและโผล่พร้อมกันหลายจุด', 'แตะไม่ทันไม่ถูกหักคะแนน แต่คอมโบจะเริ่มนับใหม่'],
+    how: ['น้องที่ลงเล่นจะผลัดกันแอบโผล่ออกมาจากที่ซ่อน 6 จุด', 'แตะตัวน้องให้ทันก่อนน้องหลบกลับเข้าไป ได้ 10 คะแนน', 'แตะโดนติดกันได้คอมโบ ทุก 5 คอมโบได้คะแนนเพิ่ม', 'ระวังอึแมวหลอก! แตะโดนถูกหัก 10 คะแนนและคอมโบหาย ปล่อยไว้เฉย ๆ ไม่เป็นไร', 'ยิ่งใกล้หมดเวลา น้องยิ่งโผล่เร็วและโผล่พร้อมกันหลายจุด', 'แตะน้องไม่ทันไม่ถูกหักคะแนน แต่คอมโบจะเริ่มนับใหม่'],
     time: `${PEEK_TIME} วินาที`, make: createPeek, room: 'peek-room',
     title: (r) => (r.score >= 300 ? 'เก่งสุด ๆ เลย!' : r.score >= 120 ? 'เก่งมาก!' : 'สนุกจังเลย!'),
-    lines: (r) => [`แตะโดน ${r.hits} ครั้ง`, `คอมโบสูงสุด ${r.best}`],
+    lines: (r) => [['แตะโดน', `${r.hits} ครั้ง`], ['คอมโบสูงสุด', r.best], ...(r.poops ? [['โดนอึหลอก', `${r.poops} ครั้ง`, 'poop']] : [])],
   },
   melody: {
     en: 'Meow Melody', th: 'ท่วงทำนองเจ้าเหมียว', ready: true, art: MELODY_ART, make: createMelody, room: 'melody-room', songs: true,
@@ -45,7 +47,7 @@ const GAMES = {
   },
   claw: {
     en: 'Meow Claw', th: 'คีบของให้เจ้าเหมียว', ready: true, art: CLAW_ART, make: createClaw, room: 'claw-room',
-    how: ['น้องแต่ละตัวที่ลงเล่นจะขอของคนละ 1 อย่าง ดูได้ที่รายการเควสด้านขวา', 'เลื่อนที่คีบด้วยคันโยกหรือลูกศร (คอมพิวเตอร์ใช้ ← → หรือ A D)', 'กด GRAB (หรือ Space) ที่คีบจะลงไปคีบ แล้วพาไปปล่อยที่ช่องรับของมุมซ้าย', 'เล็งให้ตรงกลางชิ้นจะคีบได้แน่น ถ้าเล็งเบี้ยวหรือมีของทับอยู่ ของอาจหลุดกลางทาง', 'คีบผิดชิ้นไม่เป็นไร ของจะกลับลงตู้ ลองใหม่ได้จนหมดเวลา', 'น้องที่ได้ของที่ขอจะได้ความสุขเต็ม ๆ ตัวที่ยังไม่ได้ก็ได้กำลังใจนิดหน่อย'],
+    how: ['น้องแต่ละตัวที่ลงเล่นจะขอของคนละ 1 อย่าง ดูได้ที่รายการเควสด้านขวา', 'เลื่อนที่คีบด้วยคันโยกหรือลูกศร (คอมพิวเตอร์ใช้ ← → หรือ A D)', 'กด GRAB (หรือ Space) ที่คีบจะลงไปคีบ แล้วพาไปปล่อยที่ช่องรับของมุมซ้าย', 'ที่คีบห้อยสายเหมือนตู้จริง เลื่อนแล้วหยุดจะแกว่งไปมาและบิดหมุนได้ รอให้นิ่งหรือกะจังหวะก่อนกด GRAB', 'เล็งให้ตรงกลางชิ้นตอนขาที่คีบหันตรงจะคีบได้แน่น ถ้าเล็งเบี้ยว ขาหันเฉียง หรือมีของทับอยู่ ของอาจหลุดกลางทาง', 'คีบผิดชิ้นไม่เป็นไร ของจะกลับลงตู้ ลองใหม่ได้จนหมดเวลา', 'น้องที่ได้ของที่ขอจะได้ความสุขเต็ม ๆ ตัวที่ยังไม่ได้ก็ได้กำลังใจนิดหน่อย'],
     time: 'ตามจำนวนน้อง 1 ตัว 20 วินาที เพิ่มตัวละ 15 วินาที',
   },
 };
@@ -83,9 +85,10 @@ const HTML = `
   </div>
 </section>
 <section class="pl-page pl-lobby" data-page="lobby">
+  <!-- ปุ่มตั้งค่า: มุมขวาบนของจอ ตำแหน่ง/ขนาดเดียวกับแถวไอคอนห้องเลี้ยงแมว (--hr/--ht/--hs ใน town.css) -->
+  <button type="button" class="pl-gear" aria-label="ตั้งค่าเสียง"><span class="hico">${HUD_ICONS.gear}</span></button>
   <div class="pl-panel">
     <div class="pl-banner"><span class="pl-art"></span><b class="t"></b></div>
-    <button type="button" class="pl-gear" aria-label="ตั้งค่าเสียง"><span class="hico">${HUD_ICONS.gear}</span></button>
     <div class="pl-tag pick"><b>เลือกตัวที่จะลงเล่น</b></div>
     <div class="pl-kits" role="group" aria-label="น้องที่จะลงเล่น"></div>
     <p class="pl-none">ยังไม่มีน้องในห้องนี้ ไปรับเลี้ยงน้องก่อนนะ</p>
@@ -241,16 +244,17 @@ function buildKits() {
   $('.pl-tag.pick b').textContent = solo ? 'น้องที่จะลงเล่น' : 'เลือกตัวที่จะลงเล่น';
   box.replaceChildren(); box.dataset.n = list.length;
   list.forEach((c, i) => {
-    const el = document.createElement('div'); el.className = solo ? 'pl-kit solo' : 'pl-kit'; el.style.setProperty('--i', i);
-    el.innerHTML = `<canvas width="${Math.round(200 * z * dpr)}" height="${Math.round(212 * z * dpr)}"></canvas><b>${esc(c.name)}</b>${solo ? '' : `<button type="button" class="pl-pick" aria-pressed="${sel.has(c.id)}" aria-label="เลือก${esc(nong(c.name))}ลงเล่น">${PAD}<i>${TICK}</i></button>`}`;
+    // ทั้งการ์ดเป็นปุ่มเลือกลงเล่น · ช่องจอยเกมด้านขวา = ภารกิจวันนี้ "เล่นมินิเกม" ของน้องตัวนี้ (ผู้ใช้ 18 ธ.ค. รอบ 7 · ติ๊กถูก = เล่นแล้ว · paintPicks)
+    const el = document.createElement('button'); el.type = 'button'; el.className = solo ? 'pl-kit solo' : 'pl-kit'; el.style.setProperty('--i', i);
+    el.setAttribute('aria-label', solo ? `${nong(c.name)}ลงเล่น` : `เลือก${nong(c.name)}ลงเล่น`);
+    el.innerHTML = `<canvas width="${Math.round(200 * z * dpr)}" height="${Math.round(212 * z * dpr)}"></canvas><b>${esc(c.name)}</b><span class="pl-q" role="img">${PAD}<i>${TICK}</i></span>`;
     const cv = el.querySelector('canvas'), g = cv.getContext('2d'); g.scale(dpr * 0.46 * z, dpr * 0.46 * z); drawChibi(g, 217, 452, 1, { view: 'sit', look: c.look, t: 40 + i * 37, act: 'idle' });
-    if (solo) {
-      cv.addEventListener('click', () => { sfx('kitMeow', 1.1 + Math.random() * 0.2); cv.classList.remove('hop'); void cv.offsetWidth; cv.classList.add('hop'); });
-      cv.addEventListener('animationend', () => cv.classList.remove('hop'));
-    } else {
-      el.querySelector('.pl-pick').addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); togglePick(c.id); });
-      cv.addEventListener('click', () => togglePick(c.id));
-    }
+    el.addEventListener('click', (e) => {
+      if (e.detail) el.blur();
+      if (!solo) { togglePick(c.id); return; }
+      sfx('kitMeow', 1.1 + Math.random() * 0.2); cv.classList.remove('hop'); void cv.offsetWidth; cv.classList.add('hop');
+    });
+    if (solo) cv.addEventListener('animationend', () => cv.classList.remove('hop'));
     box.append(el);
   });
   $('.pl-none').classList.toggle('on', !list.length);
@@ -268,7 +272,11 @@ function pickAll() {
 }
 function paintPicks() {
   const list = O.cats(), sel = picks[game], all = list.length > 0 && list.every((c) => sel.has(c.id));
-  root.querySelectorAll('.pl-kit').forEach((el, i) => { const on = sel.has(list[i].id); el.classList.toggle('on', on); el.querySelector('.pl-pick')?.setAttribute('aria-pressed', String(on)); });
+  root.querySelectorAll('.pl-kit').forEach((el, i) => {
+    const c = list[i], on = sel.has(c.id), done = !!O.src.gameToday?.(c.id), q = el.querySelector('.pl-q');
+    el.classList.toggle('on', on); if (!el.classList.contains('solo')) el.setAttribute('aria-pressed', String(on));
+    q.classList.toggle('done', done); q.setAttribute('aria-label', done ? 'ภารกิจวันนี้: เล่นมินิเกมแล้ว' : 'ภารกิจวันนี้: ยังไม่ได้เล่นมินิเกม');
+  });
   const b = $('.pl-all'); b.innerHTML = `<span>${all ? 'เลือกครบแล้ว' : 'เลือกน้องทุกตัว'}</span>`; b.classList.toggle('on', all); b.hidden = list.length < 2;
   $('.pl-mb[data-go="play"]').classList.toggle('dim', !sel.size);
 }
@@ -371,7 +379,8 @@ async function countdown() {
 }
 function onScore(score, combo, pts) {
   hud();
-  if (pts) { const s = $('.pl-score'); s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 240 }); }
+  if (pts > 0) { const s = $('.pl-score'); s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 240 }); }
+  else if (pts < 0) $('.pl-score').animate([{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-3deg)', filter: 'hue-rotate(-40deg) saturate(.6)' }, { transform: 'translateX(6px) rotate(2deg)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 380 });   // โดนอึหลอก = ตัวเลขสั่น
   const c = $('.pl-combo'); c.classList.toggle('on', combo >= 2);
   if (combo >= 2) { c.querySelector('b').textContent = `x${combo}`; c.animate([{ transform: 'scale(.7) rotate(-6deg)' }, { transform: 'scale(1.15) rotate(3deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); }
 }
@@ -383,6 +392,8 @@ function onEnd(r) {
 }
 /**
  * สรุปผล · r จากตัวเกม: score · title / lines (ไม่ส่ง = ใช้ของตาราง GAMES) · big (ป้ายเกรด) · bestKey (คะแนนสูงสุดแยกเพลง)
+ *   lines = แถวในการ์ดสถิติ: [ชื่อ, ค่า, ไอคอน?] (ไอคอนใน result-skin.js ICONS · ไม่ส่ง = เดาจากชื่อ) · ข้อความล้วน = บรรทัดหมายเหตุเต็มแถว
+ *   หน้าตาตามแบบผู้ใช้ 18 ธ.ค. รอบ 7: กรอบชมพูหูแมว + มงกุฎ + ริบบิ้นชื่อ · คะแนนใหญ่ซ้าย การ์ดสถิติขวา · น้องพร้อมป้ายชื่อ/สถานะ · ปุ่มมีไอคอน
  *   reward (ค่าที่ใช้แบ่งขั้นรางวัล ไม่ส่ง = score) · per { id: ค่าของตัวนั้น } (รางวัลแยกตัว)
  */
 function results(r) {
@@ -390,12 +401,16 @@ function results(r) {
   const def = GAMES[game], key = r.bestKey ?? game;
   const isNew = O.src.saveBest(key, r.score), best = O.src.best(key), rew = O.src.reward(game, playIds, r.reward ?? r.score, r.per ?? null), cats = O.cats();
   resRows = rew;
-  const rows = rew.map((x) => { const c = cats.find((q) => q.id === x.id) || { name: '' }; return `<li><canvas data-look="${esc(c.look || 'soft')}" width="96" height="96"></canvas><b>${esc(nong(c.name))}</b><span>${x.demo ? 'น้องตัวอย่าง (ไม่บันทึก)' : x.full ? `ได้เล่นแล้ว${x.exp ? ` · +${x.exp} EXP` : ''}` : `<i class="h">♥ +${x.aff}</i>${x.exp ? ` <i class="e">+${x.exp} EXP</i>` : ''}`}</span></li>`; }).join('');
-  const title = r.title ?? def.title(r), lines = r.lines ?? def.lines(r);
-  sheet(`<h3>${esc(title)}</h3>
-    <div class="pl-sum">${r.big ? `<p class="pl-grade g${esc(r.big)}"><b>${esc(r.big)}</b><small>${esc(r.sub || '')}</small></p>` : ''}<p class="pl-big">${r.score.toLocaleString('th-TH')}<small>คะแนน</small></p><div>${isNew && r.score > 0 ? '<p class="pl-new">สถิติใหม่!</p>' : `<p class="pl-note">สูงสุด ${best.toLocaleString('th-TH')}</p>`}
-    <p class="pl-stat">${lines.map(esc).join('<br>')}</p></div></div><ul class="pl-rew">${rows}</ul>`,
-  [['เล่นอีกครั้ง', 'mint', () => startGame(playIds)], ['กลับหน้าเกม', 'ghost', () => { closeSheet(); setPage('lobby'); }]], false, 'res');
+  const rows = rew.map((x) => { const c = cats.find((q) => q.id === x.id) || { name: '' }; return `<li><canvas data-look="${esc(c.look || 'soft')}" width="96" height="96"></canvas><i class="rsp">${RS.SPARK}</i><div><b>${esc(nong(c.name))}</b><span>${x.demo ? 'น้องตัวอย่าง' : x.full ? `ได้เล่นแล้ว${x.exp ? ` <i class="e">+${x.exp} EXP</i>` : ''}` : `<i class="h">♥ +${x.aff}</i>${x.exp ? ` <i class="e">+${x.exp} EXP</i>` : ''}`}</span></div></li>`; }).join('');
+  const title = r.title ?? def.title(r), lines = r.lines ?? def.lines(r), num = (v) => (typeof v === 'number' ? v.toLocaleString('th-TH') : String(v));
+  const stat = (l) => (Array.isArray(l) ? `<li><i>${RS.ICONS[l[2] || RS.iconFor(l[0])]}</i><span>${esc(l[0])}</span><b>${esc(num(l[1]))}</b></li>` : `<li class="note"><i>${RS.ICONS.heart}</i><span>${esc(l)}</span></li>`);
+  const stats = [['สูงสุด', best, 'star'], ...lines].map(stat).join('');
+  const paws = [[6, 20, 1.1, -0.3], [90, 16, 1, 0.3], [4, 62, 0.9, 0.2], [93, 70, 1.1, -0.2], [12, 86, 0.8, 0.4], [86, 90, 0.9, -0.4]].map(([x, y, s, r]) => `<i class="pw" style="left:${x}%;top:${y}%;--s:${s};--r:${r}rad">${RS.PAWBG}</i>`).join('');
+  sheet(`<div class="rs-deco" aria-hidden="true">${paws}${RS.EARS}${RS.CROWN}</div>
+    <div class="rs-title">${RS.RIBBON}<i class="pa l">${RS.PAWBG}</i><h3>${esc(title)}</h3><i class="pa r">${RS.PAWBG}</i></div>
+    <div class="rs-top"><div class="rs-score"><div class="rs-num${r.score.toLocaleString('th-TH').length >= 6 ? ' long' : ''}"><i class="glow"></i>${[[-8, 14, 1], [96, 4, 0.8], [100, 70, 1], [-4, 74, 0.7], [88, 40, 0.55]].map(([x, y, s]) => `<i class="rsp" style="left:${x}%;top:${y}%;--s:${s}">${RS.SPARK}</i>`).join('')}<p class="pl-big">${r.score.toLocaleString('th-TH')}</p>${isNew && r.score > 0 ? '<em class="pl-new">สถิติใหม่!</em>' : ''}<span class="rs-pill"><i>${RS.PAWBG}</i>คะแนน<i>${RS.PAWBG}</i></span>${r.big ? `<p class="pl-grade rs-gr g${esc(r.big)}"><b>${esc(r.big)}</b><small>${esc(r.sub || '')}</small></p>` : ''}</div></div>
+    <ul class="rs-stats">${stats}</ul></div><ul class="pl-rew" data-n="${rew.length}">${rows}</ul>`,
+  [[`${RS.BTN_PAW}เล่นอีกครั้ง`, 'mint', () => startGame(playIds)], [`${RS.BTN_HOME}กลับหน้าเกม`, 'ghost', () => { closeSheet(); setPage('lobby'); }]], false, 'res');
   sfx(isNew && r.score > 0 ? 'fillDone' : 'kitHappy');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   for (const cv of $('.pl-sheet').querySelectorAll('canvas[data-look]')) { cv.width = cv.height = Math.round(96 * dpr); const g = cv.getContext('2d'); g.scale(dpr * 0.205, dpr * 0.205); drawChibi(g, 234, 450, 1, { view: 'sit', look: cv.dataset.look, t: 40, act: 'idle', fx: { open: 0, mouth: 0.7 } }); }
@@ -424,6 +439,7 @@ function setPage(p) {
   page = p; root.dataset.page = p;
   if (p !== 'game') { phase = 'idle'; paused = false; G?.stop?.(); hush(false); }
   if (p === 'hub') { paintToys(); paintCards(); }
+  if (p === 'lobby' && game) paintPicks();
 }
 function back() {
   if (closing) return;
@@ -477,4 +493,4 @@ export const playOpen = () => !!root && !root.classList.contains('hidden');
 /** หน้านี้บังเมืองทั้งจออยู่ (เมืองไม่ต้องวาดฉากข้างหลัง) */
 export const playCovers = () => playOpen() && covering;
 /** ทดสอบ (play-lab / เทสอัตโนมัติ) */
-export const playDebug = () => ({ root, get G() { return G; }, get page() { return page; }, get phase() { return phase; }, openLobby, startGame, songSheet, pickAll, menuGo, back, pause, get picks() { return picks; } });
+export const playDebug = () => ({ root, get G() { return G; }, get page() { return page; }, get phase() { return phase; }, openLobby, startGame, songSheet, pickAll, menuGo, back, pause, get picks() { return picks; }, ...(import.meta.env.DEV ? { endNow: onEnd } : {}) });   // endNow = ทดสอบหน้าสรุปผล (เฉพาะตอนพัฒนา ไม่เข้าเว็บจริง)

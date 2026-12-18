@@ -3,8 +3,10 @@
 //   ของตรงกับที่น้องขอ = เควสตัวนั้นสำเร็จ (หน้ายิ้ม + หัวใจ + ติ๊กถูก) · ผิดชิ้น/หลุด = ลองใหม่ได้จนหมดเวลา (ของผิดชิ้นกลับลงตู้)
 //   เวลาตามจำนวนน้อง 1 ตัว 20 วิ · 2 = 35 · 3 = 50 · 4 = 65 · 5 = 80
 // ความแม่นสำคัญกว่าดวง: เล็งตรงกลางชิ้น = คีบแน่น · เบี้ยว/ปลายที่คีบไปค้างบนชิ้นข้าง ๆ/มีของทับ = หลวม อาจหลุดกลางทาง · เบี้ยวมาก = พลาด
+// ที่คีบห้อยสายแบบตู้จริง (รอบ 7 ผู้ใช้: "ให้มันหมุน ๆ เหมือนตู้คีบจริง เพิ่มความยาก"): แกว่งเป็นลูกตุ้มตามแรงเร่งของรถเลื่อน (หัวลงตรงไหนตามจังหวะแกว่ง)
+//   + บิดหมุนไปมารอบสาย (ขาหันเฉียง = คีบหลวมกว่า) · เส้นเล็ง/ตัวชนตามหัวที่แกว่งจริง
 // ของในตู้เป็นวงกลมมีฟิสิกส์ (แรงโน้มถ่วง ชนกัน เด้งนิด ๆ ไถลบนกองเมฆ) · ที่คีบเป็นตัวดันของ (ไม่มีมวล) · ภาพทุกชิ้นอยู่ใน claw-items.webp
-import { FIELD, ROOM, M, BULBS, ITEMS, QUEST_TYPES, FILLERS, ATLAS, FILL_R, CLAW_TIME, FRONT_AT } from './claw-layout.js';
+import { FIELD, ROOM, M, BULBS, ITEMS, QUEST_TYPES, FILLERS, ATLAS, FILL_R, FILL_ART, CLAW_TIME, FRONT_AT } from './claw-layout.js';
 import { img } from './art.js';
 import { drawChibi } from '../../render/chibi.js';
 
@@ -21,6 +23,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const GRAV = 2600, SUB = 4, REST = 0.14, HUB_R = 34, TIP_R = 14, ELB_R = 13;
 // ── ที่คีบ ──
 const SPEED = 560, ACC = 2600, DOWN = 520, UP = 430, CARRY = 620, CLOSE_T = 0.36, OPEN_T = 0.26;
+// แกว่ง: SWAY = สัดส่วนแรงเร่งรถเลื่อนที่ส่งถึงหัว · SW_MAX = มุมแกว่งสูงสุด · บิด: TW_MIN..TW_MAX มุมบิดรอบสาย · TW_PEN = เล็งต้องตรงขึ้นเท่าไรตอนขาหันเฉียง
+const SWAY = 0.24, SW_MAX = 0.3, TW_MIN = 0.14, TW_MAX = 0.72, TW_PEN = 0.15;
 const PIV = [24, 18], TIP = [26, 118], ELB = [60, 62];
 /** มุมหุบของขาข้างหนึ่ง: o = 1 อ้าสุด · 0 หุบสุด (ปลายสองข้างชนกันกลาง) */
 const angOf = (o) => lerp(0.42, -0.22, o);
@@ -30,41 +34,52 @@ function prongPt(cx, cy, sg, o, [lx, ly]) {
   return [cx + sg * PIV[0] + x * c - ly * s, cy + PIV[1] + x * s + ly * c];
 }
 const ITEM_R = (t) => ITEMS[t]?.r ?? FILL_R;
+const ART_R = (t) => ITEMS[t]?.art ?? FILL_ART;
 
-/** วาดที่คีบ (ใช้ทั้งในเกมและภาพตัวอย่างหน้าแรก) · hold = วาดของที่คีบอยู่ระหว่างตัวกับขา */
-export function drawClawRig(g, cx, cy, o, swing = 0, hold = null) {
-  const L = cy - M.rail;
+/** วาดที่คีบ (ใช้ทั้งในเกมและภาพตัวอย่างหน้าแรก) · swing = มุมแกว่งของสาย (+ = หัวไปทางขวา) · tw = มุมบิดรอบสาย
+ *  hold = วาดของที่คีบอยู่ระหว่างขาหลังกับขาหน้า */
+export function drawClawRig(g, cx, cy, o, swing = 0, hold = null, tw = 0) {
+  const L = cy - M.rail, ct = Math.cos(tw), st = Math.sin(tw);
   // รถเลื่อนบนราง
   g.save(); g.translate(cx, M.rail);
   let gr = g.createLinearGradient(0, -24, 0, 22); gr.addColorStop(0, '#FFE3EF'); gr.addColorStop(1, '#F29CC2');
   g.fillStyle = gr; g.beginPath(); g.roundRect(-50, -24, 100, 44, 16); g.fill();
   g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.roundRect(-40, -18, 60, 8, 4); g.fill();
-  g.rotate(swing);
-  // ก้าน
-  gr = g.createLinearGradient(-10, 0, 10, 0); gr.addColorStop(0, '#F6D6E6'); gr.addColorStop(0.45, '#FFFFFF'); gr.addColorStop(1, '#E7A9C8');
+  g.rotate(-swing);
+  // ก้าน (แถบแสงเลื่อนตามการบิด)
+  gr = g.createLinearGradient(-10, 0, 10, 0); gr.addColorStop(0, '#F6D6E6'); gr.addColorStop(clamp(0.45 + st * 0.3, 0.1, 0.9), '#FFFFFF'); gr.addColorStop(1, '#E7A9C8');
   g.fillStyle = gr; g.fillRect(-10, 14, 20, Math.max(0, L - 40));
   g.fillStyle = '#F7B5D2'; g.beginPath(); g.roundRect(-16, L - 46, 32, 18, 8); g.fill();
   g.translate(0, L);
-  // ขาที่คีบ: ข้างหลังก่อน (ขาซ้ายบางส่วนอยู่หลังของ) → ของ → ขาหน้า
+  // ขาสองข้างอยู่คนละฝั่งของสาย: บิด tw → ขาขวาหันมาหน้า (sin > 0) ขาซ้ายไปหลัง · ระยะกางบนจอหดตาม cos
   const prong = (sg) => {
-    const p0 = prongPt(0, 0, sg, o, [0, 0]), pe = prongPt(0, 0, sg, o, ELB), pt = prongPt(0, 0, sg, o, TIP), pc = prongPt(0, 0, sg, o, [ELB[0] + 18, 8]), pd = prongPt(0, 0, sg, o, [ELB[0] - 2, 108]);
+    const pp = (P) => { const [px, py] = prongPt(0, 0, 1, o, P); return [sg * px * ct, py]; };
+    const p0 = pp([0, 0]), pe = pp(ELB), pt = pp(TIP), pc = pp([ELB[0] + 18, 8]), pd = pp([ELB[0] - 2, 108]);
+    const back = clamp(-sg * st * 1.6, 0, 1), path = new Path2D(); path.moveTo(...p0); path.quadraticCurveTo(...pc, ...pe); path.quadraticCurveTo(...pd, ...pt);
     g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = '#E796BC'; g.lineWidth = 26; g.beginPath(); g.moveTo(...p0); g.quadraticCurveTo(...pc, ...pe); g.quadraticCurveTo(...pd, ...pt); g.stroke();
-    g.strokeStyle = '#FBC8DD'; g.lineWidth = 20; g.stroke();
-    g.save(); g.translate(-sg * 2.5, -3); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6; g.beginPath(); g.moveTo(...p0); g.quadraticCurveTo(...pc, ...pe); g.quadraticCurveTo(...pd, ...pt); g.stroke(); g.restore();
-    const tg = g.createRadialGradient(pt[0] - 4, pt[1] - 5, 2, pt[0], pt[1], 16); tg.addColorStop(0, '#FFFFFF'); tg.addColorStop(0.4, '#FFD2E4'); tg.addColorStop(1, '#E98DB8');
+    g.strokeStyle = back ? mixHex('#E796BC', '#C9729E', back) : '#E796BC'; g.lineWidth = 26; g.stroke(path);
+    g.strokeStyle = back ? mixHex('#FBC8DD', '#E9A6C6', back) : '#FBC8DD'; g.lineWidth = 20; g.stroke(path);
+    g.save(); g.translate(-sg * 2.5 * ct, -3); g.globalAlpha = 1 - back * 0.5; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6; g.stroke(path); g.restore();
+    const tg = g.createRadialGradient(pt[0] - 4, pt[1] - 5, 2, pt[0], pt[1], 16); tg.addColorStop(0, '#FFFFFF'); tg.addColorStop(0.4, back ? '#F6BDD4' : '#FFD2E4'); tg.addColorStop(1, '#E98DB8');
     g.fillStyle = tg; g.beginPath(); g.arc(pt[0], pt[1], 15, 0, TAU); g.fill();
   };
-  prong(-1);
+  const [rear, near] = st > 0.02 ? [-1, 1] : st < -0.02 ? [1, -1] : [-1, 1];
+  prong(rear);
   if (hold) hold();
-  prong(1);
-  // หัว (จานกลมลายอุ้งเท้า)
+  prong(near);
+  // หัว (จานกลมลายอุ้งเท้า · ลายเลื่อน/หดตามการบิด)
   gr = g.createRadialGradient(-10, -12, 4, 0, 0, 40); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.35, '#FFD9E8'); gr.addColorStop(1, '#EE9CC2');
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 38, 0, TAU); g.fill();
-  g.fillStyle = '#FF9CC6'; g.beginPath(); g.arc(0, 2, 25, 0, TAU); g.fill();
-  pawIcon(g, 0, 3, 1.3, '#FFFFFF');
+  g.save(); g.translate(14 * st, 2); g.scale(Math.max(0.35, ct), 1);
+  g.fillStyle = '#FF9CC6'; g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.fill();
+  pawIcon(g, 0, 1, 1.3, '#FFFFFF');
+  g.restore();
   g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-14, -18, 10, 5, -0.5, 0, TAU); g.fill();
   g.restore();
+}
+function mixHex(a, b, k) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`;
 }
 function pawIcon(g, x, y, s, col, a = 1) {
   g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha *= a; g.fillStyle = col;
@@ -74,7 +89,7 @@ function pawIcon(g, x, y, s, col, a = 1) {
 }
 /** วาดของชิ้นหนึ่งจากภาพรวม (กลางที่ x, y · รัศมี r) */
 function drawItem(g, atlas, type, x, y, r, rot = 0) {
-  const [sx, sy, sw, sh] = ATLAS[type], k = r / ITEM_R(type);
+  const [sx, sy, sw, sh] = ATLAS[type], k = r / ART_R(type);
   g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(k, k);
   g.drawImage(atlas, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
   g.restore();
@@ -83,11 +98,12 @@ function drawItem(g, atlas, type, x, y, r, rot = 0) {
 /** ภาพตัวอย่างบนตู้คีบหน้าแรก (ครอปตู้แนวตั้ง + ของกองนิ่ง ๆ + ที่คีบ) */
 export function drawClawPreview(g, w, h) {
   const room = img('claw-room'), atlas = img('claw-items'), front = img('claw-front'); if (!room) return;
-  const k = room.naturalWidth / ROOM.w, fw = 470, fh = fw * (h / w), fx = 560, fy = 770 - fh, sc = w / fw;
+  const k = room.naturalWidth / ROOM.w, fw = 470, fh = fw * (h / w), fx = 560, fy = M.win.y + M.win.h - fh, sc = w / fw;
   g.drawImage(room, (fx + ROOM.fx) * k, (fy + ROOM.fy) * k, fw * k, fh * k, 0, 0, w, h);
   g.save(); g.scale(sc, sc); g.translate(-fx, -fy);
-  if (atlas) for (const [t, x, y, r] of [['fPink', 600, 712, 40], ['fMint', 1010, 714, 38], ['cushion', 700, 694, 56], ['yarn', 812, 700, 50], ['fLemon', 900, 716, 36], ['fish', 960, 660, 50], ['star', 640, 610, 54], ['bell', 860, 618, 46], ['mouse', 750, 600, 50], ['candy', 990, 586, 44]]) drawItem(g, atlas, t, x, y, r);
-  drawClawRig(g, 800, M.rest, 1);
+  // กองนิ่ง ๆ สองชั้น [ชนิด, x, ชั้น]
+  if (atlas) for (const [t, x, row] of [['fPink', 598, 0], ['cushion', 668, 0], ['yarn', 754, 0], ['fLemon', 830, 0], ['bell', 900, 0], ['fMint', 986, 0], ['star', 628, 1], ['mouse', 716, 1], ['fish', 804, 1], ['candy', 884, 1], ['milk', 958, 1]]) { const r = ITEM_R(t); drawItem(g, atlas, t, x, M.floor - r * 0.85 - row * 70, r); }
+  drawClawRig(g, 800, M.rest, 1, 0.04, null, 0.25);
   if (front) g.drawImage(front, ...FRONT_AT);
   g.restore();
 }
@@ -104,6 +120,8 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
   let claw = null, dirKeys = { l: false, r: false }, joyDir = 0, joyId = null, grabT = -9;
   let panel = null, nid = 0;
   let glowSpr = null;
+  // คอม (เมาส์ + มีปุ่มกด): ป้ายปุ่ม Space บนปุ่ม GRAB ให้รู้ว่ากดจากคีย์บอร์ดได้ (ผู้ใช้ 18 ธ.ค. รอบ 7) · มือถือไม่แสดง
+  const keyHint = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   function resize(w, h, d) {
     W = w; H = h; dpr = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
@@ -138,7 +156,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
     }
     for (let i = 0; i < 150; i++) physics(1 / 60);
     for (const it of items) { it.vx = it.vy = it.vr = 0; }
-    claw = { x: M.home, y: M.rest, o: 1, v: 0, ph: 'aim', t: 0, hold: null, grip: null, slipY: null, hx: 0, hy: 0, swing: 0, sv: 0, target: null, o0: 1, oEnd: 0, msg: null };
+    claw = { x: M.home, y: M.rest, o: 1, v: 0, ph: 'aim', t: 0, hold: null, grip: null, slipY: null, hx: 0, hy: 0, th: 0, om: 0, tw: 0, twA: TW_MIN, twP: rnd(0, TAU), target: null, o0: 1, oEnd: 0, msg: null };
     fx = []; respawn = []; running = over = timeUp = false; t = 0; lastSec = 99; flashT = -9; grabT = -9;
     total = left = CLAW_TIME[n - 1]; joyDir = 0; joyId = null; dirKeys = { l: false, r: false };
     buildPanel();
@@ -157,7 +175,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
   function icon(canvas, type) {
     const atlas = img('claw-items'), d = Math.min(2, window.devicePixelRatio || 1); canvas.width = canvas.height = Math.round(80 * d * 1.6);
     if (!atlas) return;
-    const q = canvas.getContext('2d'), [sx, sy, sw, sh] = ATLAS[type], pad = type === 'yarn' ? 0.02 : 0.1;
+    const q = canvas.getContext('2d'), [sx, sy, sw, sh] = ATLAS[type], pad = type === 'yarn' ? 0.1 : 0.15;
     q.drawImage(atlas, sx + sw * pad, sy + sh * pad, sw * (1 - pad * 2), sh * (1 - pad * 2), 0, 0, canvas.width, canvas.height);
   }
   function buildPanel() {
@@ -178,11 +196,17 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
     face(li.querySelector('.qf'), quests[i].cat.look, true);
   }
 
+  // ═══════════════ ตำแหน่งหัวที่คีบ (ห้อยสายจากรถเลื่อน แกว่ง th · บิด tw) ═══════════════
+  const headPos = () => { const L = claw.y - M.rail; return [claw.x + L * Math.sin(claw.th), M.rail + L * Math.cos(claw.th)]; };
+  /** จุดในกรอบหัวที่คีบ (เอียงตามสาย) → พิกัดจริง · ตรงกับ g.rotate(-th) ใน drawClawRig */
+  const rigW = (lx, ly) => { const [hx, hy] = headPos(), co = Math.cos(claw.th), si = Math.sin(claw.th); return [hx + lx * co + ly * si, hy - lx * si + ly * co]; };
+  const prongW = (sg, o, P) => { const [px, py] = prongPt(0, 0, 1, o, P); return rigW(sg * px * Math.cos(claw.tw), py); };
+
   // ═══════════════ ฟิสิกส์ของในตู้ ═══════════════
   function clawColliders() {
     if (!claw) return [];
-    const { x, y, o } = claw, list = [[x, y, HUB_R]];
-    for (const sg of [-1, 1]) { list.push([...prongPt(x, y, sg, o, TIP), TIP_R]); list.push([...prongPt(x, y, sg, o, ELB), ELB_R]); }
+    const o = claw.o, list = [[...headPos(), HUB_R]];
+    for (const sg of [-1, 1]) { list.push([...prongW(sg, o, TIP), TIP_R]); list.push([...prongW(sg, o, ELB), ELB_R]); }
     return list;
   }
   function physics(dt) {
@@ -240,7 +264,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
   }
 
   // ═══════════════ ที่คีบ ═══════════════
-  const tipsY = (o = claw.o) => prongPt(claw.x, claw.y, 1, o, TIP)[1];
+  const tipsY = (o = claw.o) => prongW(1, o, TIP)[1];
   /** ผิวบนสุดของกองใต้จุด x (เงาเล็ง) */
   function surfaceAt(x) {
     let top = M.floor;
@@ -249,7 +273,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
   }
   /** ลงจนหัวที่คีบแตะของ (ปลายขาที่อ้าอยู่แค่เบียดชิ้นข้าง ๆ ออก ไม่ได้ทำให้หยุด) หรือปลายขาถึงพื้นตู้ */
   function touching() {
-    const { x, y } = claw;
+    const [x, y] = headPos();
     for (const it of items) {
       if (it.gone || it.held || it.zone !== 'pile') continue;
       const dx = it.x - x, dy = it.y - y, m = it.r + HUB_R - 4;
@@ -265,30 +289,32 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
   }
   /** หุบที่คีบ: เลือกชิ้นที่อยู่ระหว่างขาบนสุด แล้วตัดสินว่าคีบแน่น / หลวม / พลาด */
   function decide() {
-    const cx = claw.x, ty = tipsY(1);
+    const [cx, cy] = headPos(), ty = tipsY(1);
     let best = null;
     for (const it of items) {
       if (it.gone || it.held || it.zone !== 'pile') continue;
-      if (Math.abs(it.x - cx) < it.r * 0.95 && it.y > claw.y + 16 && it.y - it.r < ty + 8 && (!best || it.y < best.y)) best = it;
+      if (Math.abs(it.x - cx) < it.r * 0.95 && it.y > cy + 16 && it.y - it.r < ty + 8 && (!best || it.y < best.y)) best = it;
     }
     claw.target = best; claw.grip = 'miss'; claw.slipY = null; claw.o0 = claw.o; claw.oEnd = 0;
     if (!best) return;
-    const off = Math.abs(best.x - cx) / best.r, depth = (ty - best.y) / best.r;
+    // ขาหันเฉียง (บิดรอบสาย) = จับไม่เต็มมือ เหมือนเล็งเบี้ยวเพิ่ม
+    const off = Math.abs(best.x - cx) / best.r + TW_PEN * Math.abs(Math.sin(claw.tw)), depth = (ty - best.y) / best.r;
     const covered = items.some((q) => q !== best && !q.gone && !q.held && q.zone === 'pile' && q.y < best.y - best.r * 0.3 && Math.hypot(q.x - best.x, q.y - best.y) < q.r + best.r + 3 && Math.abs(q.x - best.x) < best.r * 0.95);
-    if (off < 0.45 && depth > -0.15 && !covered) claw.grip = 'tight';
-    else if (off < 0.8 && depth > -0.55) {
+    // 18 ธ.ค. รอบ 7 (ผู้ใช้: "หลวมง่ายไปนิด คีบง่ายกว่านี้หน่อย") → ช่วงคีบแน่นกว้างขึ้น 0.45 → 0.6 · หลวมแล้วหลุดน้อยลง
+    if (off < 0.6 && depth > -0.25 && !covered) claw.grip = 'tight';
+    else if (off < 0.9 && depth > -0.6) {
       claw.grip = 'loose';
-      const slip = clamp(0.15 + clamp((off - 0.45) / 0.35, 0, 1) * 0.5 + clamp((-depth - 0.15) / 0.4, 0, 1) * 0.35 + (covered ? 0.4 : 0), 0.15, 0.9);
+      const slip = clamp(0.08 + clamp((off - 0.6) / 0.3, 0, 1) * 0.4 + clamp((-depth - 0.25) / 0.35, 0, 1) * 0.25 + (covered ? 0.3 : 0), 0.08, 0.75);
       if (Math.random() < slip) claw.slipY = lerp(claw.y, M.rest, rnd(0.2, 0.85));
     } else { claw.target = null; return; }
     // หุบถึงแค่ปลายขาแตะของ (ไม่ทะลุ)
     let lo = 0, hi = 1;
-    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2, [px] = prongPt(cx, claw.y, 1, mid, TIP); if (px - cx < best.r * 0.62) lo = mid; else hi = mid; }
+    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2, [px] = prongPt(0, 0, 1, mid, TIP); if (px < best.r * 0.62) lo = mid; else hi = mid; }
     claw.oEnd = hi;
-    claw.hx = (best.x - cx) * (claw.grip === 'tight' ? 0.2 : 0.55); claw.hy = Math.min(prongPt(cx, claw.y, 1, hi, TIP)[1] - claw.y - best.r * 0.36, best.y - claw.y);
+    claw.hx = (best.x - cx) * (claw.grip === 'tight' ? 0.2 : 0.55); claw.hy = Math.min(prongPt(0, 0, 1, hi, TIP)[1] - best.r * 0.36, best.y - cy);
     best.pin = true; best.vx = best.vy = 0;
   }
-  function say(txt, col, x = claw.x, y = claw.y - 104) { fx.push({ k: 'txt', txt, col, x, y, t: 0, life: 1.1 }); }
+  function say(txt, col, x = headPos()[0], y = claw.y - 104) { fx.push({ k: 'txt', txt, col, x, y, t: 0, life: 1.1 }); }
   function stars(x, y, n = 8, col = '#FFE58A') { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(160, 380); fx.push({ k: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 700, t: 0, life: rnd(0.5, 0.8), s: rnd(9, 17), c: i % 3 ? col : '#FFFFFF', r: rnd(0, TAU) }); } }
   function release(it, vx = 0) {
     it.held = false; it.vx = vx; it.vy = 40; it.zone = it.x < M.pile[0] - 4 ? 'chute' : 'pile';
@@ -308,7 +334,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
     } else if (c.ph === 'close') {
       const k = clamp(c.t / CLOSE_T, 0, 1), oe = c.target ? c.oEnd : 0;
       c.o = lerp(1, oe, k * k * (3 - 2 * k));
-      if (c.target) { const it = c.target; it.x = lerp(it.x, c.x + c.hx, 0.18); it.y = lerp(it.y, c.y + c.hy, 0.12); it.vx = it.vy = 0; }
+      if (c.target) { const it = c.target, [gx, gy] = rigW(c.hx, c.hy); it.x = lerp(it.x, gx, 0.18); it.y = lerp(it.y, gy, 0.12); it.vx = it.vy = 0; }
       if (k >= 1) {
         c.ph = 'up'; c.t = 0;
         if (c.target) {
@@ -323,7 +349,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
       if (c.hold && c.slipY != null && c.y <= c.slipY) { const it = c.hold; c.hold = null; release(it, rnd(-60, 60)); say('หลุดแล้ว!', '#E25C98', it.x, it.y - it.r - 20); sfx('plop'); c.slipY = null; c.o = Math.min(1, c.o + 0.25); }
       if (c.y <= M.rest) { c.ph = 'carry'; c.t = 0; }
     } else if (c.ph === 'carry') {
-      const d = M.home - c.x, step = Math.sign(d) * Math.min(Math.abs(d), CARRY * dt * clamp(c.t * 3, 0.2, 1));
+      const d = M.home - c.x, step = Math.sign(d) * Math.min(Math.abs(d), CARRY * dt * clamp(c.t * 3, 0.2, 1) * clamp(Math.abs(d) / 150 + 0.15, 0, 1));
       c.x += step; c.v = step / dt;
       if (Math.abs(M.home - c.x) < 0.5) { c.x = M.home; c.v = 0; c.ph = 'drop'; c.t = 0; }
     } else if (c.ph === 'drop') {
@@ -331,11 +357,17 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
       if (c.hold && c.o > 0.45) { const it = c.hold; c.hold = null; release(it, 0); }
       if (c.t > OPEN_T + 0.12) { c.ph = 'aim'; c.t = 0; c.o = 1; c.grip = null; }
     }
-    // ของที่คีบอยู่ตามที่คีบ (แกว่งนิด ๆ)
-    if (c.hold) { const it = c.hold; c.hxEff = c.hx * (c.grip === 'tight' ? 0.85 : 1); it.x = c.x + c.hxEff + Math.sin(c.swing) * (c.y + c.hy - M.rail); it.y = c.y + c.hy; it.vx = it.vy = 0; }
-    // แกว่งตามแรงเร่ง (ภาพเท่านั้น)
-    const acc = (c.x - prevX) / Math.max(dt, 1e-3) - (c.lastV ?? 0); c.lastV = (c.x - prevX) / Math.max(dt, 1e-3);
-    c.sv += (-c.swing * 60 - c.sv * 5 - acc * 0.004) * dt; c.swing = clamp(c.swing + c.sv * dt, -0.12, 0.12);
+    // ลูกตุ้ม: สายยาว L (ยาวขึ้นตอนลง) แรงเร่งรถเลื่อนผลักหัวไปฝั่งตรงข้าม · สายยืด/หด = แกว่งแคบ/กว้างขึ้นตามจริง
+    const vx = (c.x - prevX) / Math.max(dt, 1e-3), acc = clamp((vx - (c.lastV ?? 0)) / Math.max(dt, 1e-3), -6000, 6000); c.lastV = vx;
+    const L = Math.max(60, c.y - M.rail), Ld = (L - (c.lastL ?? L)) / Math.max(dt, 1e-3); c.lastL = L;
+    const damp = c.ph === 'close' ? 9 : c.ph === 'down' ? 0.6 : 1.1;
+    c.om += (-(GRAV / L) * Math.sin(c.th) - ((acc * SWAY) / L) * Math.cos(c.th) - 2 * (Ld / L) * c.om - damp * c.om) * dt;
+    c.th += c.om * dt; if (Math.abs(c.th) > SW_MAX) { c.th = Math.sign(c.th) * SW_MAX; c.om *= -0.3; }
+    // บิดรอบสาย: ขยับ/เบรกแรง ๆ = บิดกว้างขึ้น ค่อย ๆ คลายลงเอง
+    c.twA = clamp(c.twA + (Math.abs(acc) / ACC) * 0.5 * dt - (c.twA - TW_MIN) * 0.2 * dt, TW_MIN, TW_MAX);
+    c.twP += dt * (c.ph === 'close' ? 0.4 : 1.7); c.tw = c.twA * Math.sin(c.twP);
+    // ของที่คีบอยู่ตามหัวที่คีบ
+    if (c.hold) { const it = c.hold; c.hxEff = c.hx * (c.grip === 'tight' ? 0.85 : 1); [it.x, it.y] = rigW(c.hxEff, c.hy); it.vx = it.vy = 0; }
   }
   function deliver(it) {
     it.gone = true;
@@ -388,7 +420,7 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
       score: score(), per, reward: done, bestKey: 'claw', wait: all ? 1700 : 1500,
       endText: all ? 'ครบทุกตัวแล้ว!' : 'หมดเวลา!', endSfx: all ? null : 'bell',
       title: all ? 'น้อง ๆ ได้ของครบเลย!' : done ? 'เก่งมาก!' : 'ไว้ลองใหม่นะ!',
-      lines: [`ทำเควสสำเร็จ ${done}/${quests.length}`, all ? `เหลือเวลา ${Math.ceil(left)} วินาที` : done ? 'ตัวที่ยังไม่ได้ของได้กำลังใจนิดหน่อย' : 'น้อง ๆ ได้กำลังใจนิดหน่อยนะ'],
+      lines: [['ทำเควสสำเร็จ', `${done}/${quests.length}`], all ? ['เหลือเวลา', `${Math.ceil(left)} วินาที`] : done ? 'ตัวที่ยังไม่ได้ของได้กำลังใจนิดหน่อย' : 'น้อง ๆ ได้กำลังใจนิดหน่อยนะ'],
     });
   }
 
@@ -404,12 +436,12 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
   function drawAim(atlas) {
     void atlas;
     const c = claw; if (c.ph !== 'aim' && c.ph !== 'down') return;
-    const sy = surfaceAt(c.x), ty = tipsY(), a = 0.55 + 0.25 * Math.sin(t * 6);
+    const [hx] = headPos(), sy = surfaceAt(hx), ty = tipsY(), a = 0.55 + 0.25 * Math.sin(t * 6);
     g.save(); g.globalAlpha = a; g.strokeStyle = '#FF8FC0'; g.lineWidth = 4; g.setLineDash([4, 14]); g.lineCap = 'round';
-    if (sy - ty > 24) { g.beginPath(); g.moveTo(c.x, ty + 18); g.lineTo(c.x, sy - 10); g.stroke(); }
+    if (sy - ty > 24) { g.beginPath(); g.moveTo(hx, ty + 18); g.lineTo(hx, sy - 10); g.stroke(); }
     g.setLineDash([]); g.globalAlpha = a * 0.85;
-    const gr = g.createRadialGradient(c.x, sy, 2, c.x, sy, 40); gr.addColorStop(0, 'rgba(255,120,180,.7)'); gr.addColorStop(1, 'rgba(255,120,180,0)');
-    g.fillStyle = gr; g.beginPath(); g.ellipse(c.x, sy, 40, 14, 0, 0, TAU); g.fill();
+    const gr = g.createRadialGradient(hx, sy, 2, hx, sy, 40); gr.addColorStop(0, 'rgba(255,120,180,.7)'); gr.addColorStop(1, 'rgba(255,120,180,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(hx, sy, 40, 14, 0, 0, TAU); g.fill();
     g.restore();
   }
   function drawControls(atlas) {
@@ -420,7 +452,35 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
     g.save(); g.translate(joy.x, joy.y + 28); g.rotate((claw.ph === 'aim' ? dir : 0) * 0.32); g.scale(0.85, 0.85); g.drawImage(atlas, kx, ky, kw, kh, -kw / 2, -237, kw, kh); g.restore();
     const down = t - grabT < 0.2 || (claw.ph !== 'aim' && claw.ph !== 'drop'), [bx, by, bw, bh] = ATLAS[down ? 'grab1' : 'grab0'];
     const pulse = claw.ph === 'aim' && running ? 1 + Math.sin(t * 4) * 0.015 : 1;
-    g.save(); g.translate(gb.x, gb.y - 6); g.scale(pulse, pulse); g.drawImage(atlas, bx, by, bw, bh, -bw / 2, -bh / 2 - 22, bw, bh); g.restore();
+    g.save(); g.translate(gb.x, gb.y - 6); g.scale(pulse * 0.92, pulse * 0.92); g.drawImage(atlas, bx, by, bw, bh, -bw / 2, -bh / 2 - 22, bw, bh); g.restore();
+    if (keyHint) keycap(gb.x, gb.y + (down ? 50 : 36), 'Space');
+  }
+  /** ประกายวิบวับรอบของที่น้องยังขออยู่ (ช่วยหาของ + ให้ของเด่นกว่าตู้) */
+  function drawTwinkles() {
+    const want = new Set(quests.filter((q) => !q.done).map((q) => q.type));
+    g.save(); g.fillStyle = '#FFFFFF';
+    for (const it of items) {
+      if (it.held || it.zone !== 'pile' || !want.has(it.type)) continue;
+      for (let k = 0; k < 2; k++) {
+        const ph = t * 1.1 + it.id * 1.7 + k * Math.PI, a = 0.5 + 0.5 * Math.sin(t * 3.2 + it.id + k * 2.1), s = 4 + 7 * a;
+        const x = it.x + Math.cos(ph) * it.r * 1.0, y = it.y + Math.sin(ph) * it.r * 0.85 - 4;
+        g.globalAlpha = 0.35 + a * 0.6; g.beginPath();
+        for (let i = 0; i < 8; i++) { const an = (i * Math.PI) / 4 - Math.PI / 2, q = i % 2 ? s * 0.24 : s; g.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q); }
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  /** ป้ายปุ่มคีย์บอร์ดเล็ก ๆ (แผ่นขาวมนขอบชมพู เงานุ่ม) */
+  function keycap(x, y, txt) {
+    g.save(); g.font = '700 22px Mali, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = g.measureText(txt).width + 30, h = 34;
+    g.shadowColor = 'rgba(160,40,100,.3)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
+    g.fillStyle = 'rgba(255,255,255,.94)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 12); g.fill();
+    g.shadowColor = 'transparent'; g.lineWidth = 2.5; g.strokeStyle = '#F7A9CB'; g.stroke();
+    g.fillStyle = 'rgba(255,190,220,.45)'; g.fillRect(x - w / 2 + 8, y + h / 2 - 7, w - 16, 3);
+    g.fillStyle = '#D6447F'; g.fillText(txt, x, y + 1);
+    g.restore();
   }
   function drawFx() {
     for (const f of fx) {
@@ -446,9 +506,10 @@ export function createClaw({ cv, sfx = () => {}, on = {}, hud = null }) {
     // ของในตู้ (กองก่อน ช่องรับของทีหลัง) · เงาเล็ง · ที่คีบ + ของที่คีบ
     g.save(); g.beginPath(); g.roundRect(M.win.x, M.win.y, M.win.w, M.win.h + 40, 26); g.clip();
     for (const it of items) if (!it.held && it.zone === 'pile') drawItem(g, atlas, it.type, it.x, it.y, it.r, it.rot);
+    drawTwinkles();
     drawAim();
     const c = claw;
-    drawClawRig(g, c.x, c.y, c.o, c.swing, c.hold ? () => drawItem(g, atlas, c.hold.type, c.hxEff || 0, c.hy, c.hold.r, c.hold.rot) : null);
+    drawClawRig(g, c.x, c.y, c.o, c.th, c.hold ? () => drawItem(g, atlas, c.hold.type, c.hxEff || 0, c.hy, c.hold.r, c.hold.rot) : null, c.tw);
     for (const it of items) if (!it.held && it.zone === 'chute') drawItem(g, atlas, it.type, it.x, it.y, it.r, it.rot);
     g.restore();
     const front = img('claw-front'); if (front) g.drawImage(front, ...FRONT_AT);

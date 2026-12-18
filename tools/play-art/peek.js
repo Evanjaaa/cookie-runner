@@ -24,39 +24,67 @@ export function holePath(spot) {
   const [x0, y0, x1, y1] = k.rect; return rr(x0, y0, x1 - x0, y1 - y0, 4);
 }
 
-// ══ เต็นท์แมว ══
+// ══ เต็นท์แมว ══ (รอบ 7: ผ้าสองแผงมีตะเข็บ · ลายดาว/หัวใจเรียงแถวตามทรงกรวย · ชายลูกไม้ · ประตูผ้ารวบโบว์ · พู่ห้อยเหนือประตู · ธงบนเสา)
 function tentShape(cx, base) {
   return P((p) => { p.moveTo(cx - 214, base + 8); p.quadraticCurveTo(cx - 120, base - 160, cx - 14, base - 372); p.quadraticCurveTo(cx, base - 392, cx + 14, base - 372); p.quadraticCurveTo(cx + 120, base - 160, cx + 214, base + 8); p.quadraticCurveTo(cx, base + 24, cx - 214, base + 8); });
 }
 function tent(c, front) {
-  const { cx, base, hw, top } = S.tent.clip.arch, body = tentShape(cx, base);
+  const { cx, base, hw, top } = S.tent.clip.arch, body = tentShape(cx, base), ax = cx, ay = base - 380;
+  const half = (y) => 214 * Math.min(1, Math.max(0, (y - ay) / (base + 8 - ay))) ** 0.9;   // ครึ่งความกว้างกรวยที่ระดับ y
   if (!front) {
-    drop(c, cx + 10, base + 14, 240, 26, 0.32);
-    // เสาไม้สองต้นไขว้ยื่นพ้นยอด
-    for (const sg of [-1, 1]) vol(c, P((p) => { p.moveTo(cx - sg * 46, base - 330); p.lineTo(cx + sg * 64, base - 452); p.quadraticCurveTo(cx + sg * 74, base - 462, cx + sg * 80, base - 450); p.lineTo(cx - sg * 30, base - 322); p.closePath(); }), [cx - 60, base - 462, 140, 140], '#E7B98E', { b: 4, dark: '#B5794E' });
+    drop(c, cx + 10, base + 14, 250, 26, 0.32);
+    // เสาไม้สองต้นไขว้ยื่นพ้นยอด (มน มีแสงตามแนวไม้) + ธงชมพูบนเสาขวา
+    c.save(); c.lineCap = 'round';
+    for (const sg of [-1, 1]) { const x0 = cx - sg * 40, y0 = base - 320, x1 = cx + sg * 70, y1 = base - 458;
+      c.strokeStyle = '#B98053'; c.lineWidth = 16; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.strokeStyle = '#E6B888'; c.lineWidth = 11; c.beginPath(); c.moveTo(x0 - 1, y0 - 1); c.lineTo(x1 - 1, y1 - 1); c.stroke();
+      c.strokeStyle = 'rgba(255,240,220,.8)'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(x0 - 3, y0 - 3); c.lineTo(x1 - 3, y1 - 3); c.stroke(); }
+    c.restore();
+    const fx = cx + 70, fy = base - 458;
+    vol(c, P((p) => { p.moveTo(fx - 2, fy + 4); p.quadraticCurveTo(fx + 30, fy + 2, fx + 58, fy + 16); p.quadraticCurveTo(fx + 30, fy + 26, fx + 4, fy + 40); p.closePath(); }), [fx, fy, 60, 40], '#FF9EC4', { b: 4, hi: 0.5 });
   }
-  c.save(); vol(c, body, [cx - 214, base - 392, 428, 410], '#FFF4E4', { b: 14, dark: '#C98D9E', lo: 0.32 });
+  c.save(); vol(c, body, [cx - 214, base - 392, 428, 410], '#FFF4E6', { b: 14, dark: '#C98D9E', lo: 0.3 });
   c.clip(body);
-  // ลายผ้า: ดาว + จุดชมพูอ่อน · เงาจีบสองข้างประตู
-  const r = rng(31); for (let i = 0; i < 46; i++) { const x = cx - 200 + r() * 400, y = base - 360 + r() * 360; if (i % 3) { c.fillStyle = rgba('#FFB9CF', 0.5); c.beginPath(); c.arc(x, y, 5 + r() * 4, 0, TAU); c.fill(); } else { c.fillStyle = rgba('#FFD98F', 0.75); c.fill(star5(x, y, 9 + r() * 4, r())); } }
-  for (const sg of [-1, 1]) soft(c, 16, 0.3, '#B9768E', (g) => { g.lineWidth = 30; g.beginPath(); g.moveTo(cx + sg * 30, base - 360); g.quadraticCurveTo(cx + sg * 110, base - 150, cx + sg * 150, base + 10); g.stroke(); });
-  soft(c, 24, 0.5, WHITE, (g) => { g.beginPath(); g.ellipse(cx - 92, base - 150, 34, 140, 0.45, 0, TAU); g.fill(); });
+  // แผงขวาอยู่ในเงา · ตะเข็บผ้าจากยอดลงชาย
+  soft(c, 26, 0.16, '#B26F8C', (g) => g.fill(P((p) => { p.moveTo(ax + 4, ay); p.lineTo(cx + 240, base + 30); p.lineTo(cx + 40, base + 30); p.closePath(); })));
+  for (const k of [-0.62, -0.3, 0.3, 0.62]) { c.strokeStyle = 'rgba(214,160,176,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay + 10); c.quadraticCurveTo(ax + k * 120, base - 160, ax + k * 214, base + 14); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax + 2, ay + 12); c.quadraticCurveTo(ax + k * 120 + 3, base - 160, ax + k * 214 + 3, base + 14); c.stroke(); }
+  // ลายดาวทอง/หัวใจชมพูเรียงแถวตามทรงกรวย (แถวสลับฟันปลา)
+  for (let j = 0, y = ay + 70; y < base - 20; j++, y += 44) {
+    const w = half(y) - 16, n = Math.max(1, Math.round((w * 2) / 50));
+    for (let i = 0; i <= n; i++) { const x = cx - w + (w * 2 * (i + (j % 2 ? 0.5 : 0))) / n; if (Math.abs(x - cx) > w) continue;
+      if ((i + j) % 2) vol(c, heart(x, y, 7), [x - 10, y - 8, 20, 16], '#FFAFCB', { b: 2, hi: 0.4 }); else { c.fillStyle = '#FFD98F'; c.fill(star5(x, y, 8, -Math.PI / 2)); } }
+  }
+  soft(c, 24, 0.5, WHITE, (g) => { g.beginPath(); g.ellipse(cx - 96, base - 150, 30, 140, 0.45, 0, TAU); g.fill(); });
+  // ชายลูกไม้ + แถบชมพูรอบฐาน
+  c.lineCap = 'round'; c.strokeStyle = '#FFC4D8'; c.lineWidth = 20; c.beginPath(); c.moveTo(cx - 214, base - 6); c.quadraticCurveTo(cx, base + 12, cx + 214, base - 6); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx - 214, base - 13); c.quadraticCurveTo(cx, base + 5, cx + 214, base - 13); c.stroke();
   c.restore();
+  for (let i = 0; i <= 20; i++) { const k = i / 20, x = cx - 214 + 428 * k, y = base + 2 + 18 * 4 * k * (1 - k) * 0.5; c.fillStyle = WHITE; c.beginPath(); c.arc(x, y + 6, 10, 0, Math.PI); c.fill(); c.fillStyle = 'rgba(255,190,210,.8)'; c.beginPath(); c.arc(x, y + 8, 3, 0, TAU); c.fill(); }
   const door = holePath(S.tent);
   if (!front) {
-    // ข้างในประตู: เงาลึกม่วง + เบาะนอนกลม
-    c.save(); c.fillStyle = vgrad(c, top, base, [[0, '#7E5BA6'], [0.7, '#A07CC2'], [1, '#B894D2']]); c.fill(door); c.clip(door);
+    // ข้างในประตู: เงาลึกม่วง + เบาะนอนกลม + ไฟดาวดวงเล็ก
+    c.save(); c.fillStyle = vgrad(c, top, base, [[0, '#7A57A2'], [0.7, '#9F7BC2'], [1, '#B894D2']]); c.fill(door); c.clip(door);
     soft(c, 14, 0.6, '#55357E', (g) => { g.lineWidth = 34; g.stroke(door); });
+    for (let i = 0; i < 5; i++) { const x = cx - 60 + i * 30, y = top + 50 + Math.sin(i * 1.3) * 10; glow(c, x, y, 16, '#FFF0B8', 0.8); c.fillStyle = '#FFF4C8'; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); }
     vol(c, el(cx + 6, base - 18, 92, 38), [cx - 86, base - 56, 184, 76], '#D4C1F2', { b: 8 });
     vol(c, el(cx + 6, base - 30, 64, 20), [cx - 58, base - 50, 128, 40], '#E8DCFB', { b: 6, hi: 0.4 });
     c.restore();
   } else cut(c, door);
-  // ปีกประตูผ้า: รวบสองข้างด้วยโบว์ (ทับขอบช่อง น้องดูเหมือนอยู่ในเต็นท์จริง)
+  // ปีกประตูผ้า: จีบนุ่ม รวบด้วยโบว์ชมพู
   for (const sg of [-1, 1]) {
-    const flap = P((p) => { p.moveTo(cx + sg * (hw - 22), top + 26); p.quadraticCurveTo(cx + sg * (hw + 8), top + 90, cx + sg * (hw + 4), top + 150); p.quadraticCurveTo(cx + sg * (hw + 22), base - 70, cx + sg * (hw + 44), base + 6); p.lineTo(cx + sg * (hw + 6), base + 4); p.quadraticCurveTo(cx + sg * (hw - 12), base - 80, cx + sg * (hw - 22), top + 26); });
-    vol(c, flap, [cx + sg * hw - 30, top + 20, 60, base - top], '#FFE7EF', { b: 6, dark: '#C98D9E' });
-    vol(c, heart(cx + sg * (hw + 8), top + 158, 16), [cx + sg * (hw + 8) - 18, top + 142, 36, 32], '#FF9FC2', { b: 3 });
+    const flap = P((p) => { p.moveTo(cx + sg * (hw - 22), top + 26); p.quadraticCurveTo(cx + sg * (hw + 8), top + 90, cx + sg * (hw + 2), top + 150); p.quadraticCurveTo(cx + sg * (hw + 20), base - 70, cx + sg * (hw + 44), base + 6); p.lineTo(cx + sg * (hw + 4), base + 4); p.quadraticCurveTo(cx + sg * (hw - 12), base - 80, cx + sg * (hw - 22), top + 26); });
+    vol(c, flap, [cx + sg * hw - 30, top + 20, 60, base - top], '#FFE4EE', { b: 6, dark: '#C98D9E' });
+    c.save(); c.clip(flap); c.strokeStyle = 'rgba(201,141,158,.4)'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx + sg * (hw - 8), top + 40); c.quadraticCurveTo(cx + sg * (hw + 6), top + 150, cx + sg * (hw + 22), base); c.stroke(); c.restore();
+    const bx = cx + sg * (hw + 6), by = top + 156;
+    for (const d of [-1, 1]) vol(c, el(bx + d * 15, by - 2, 15, 9, d * 0.5), [bx + d * 15 - 15, by - 11, 30, 18], '#FF8FB8', { b: 3, hi: 0.5 });
+    for (const d of [-1, 1]) vol(c, P((p) => { p.moveTo(bx, by); p.lineTo(bx + d * 12, by + 26); p.lineTo(bx + d * 4, by + 22); p.closePath(); }), [bx - 12, by, 24, 26], '#FF7FAE', { b: 2 });
+    vol(c, el(bx, by, 7, 7), [bx - 7, by - 7, 14, 14], '#FFB2CE', { b: 2, hi: 0.6 });
   }
+  // พู่ปอมปอมห้อยเหนือประตู
+  const g0 = top - 62, pts = [];
+  c.save(); c.strokeStyle = 'rgba(190,130,150,.8)'; c.lineWidth = 2.5; c.beginPath();
+  for (let i = 0; i <= 12; i++) { const k = i / 12, x = cx - 62 + 124 * k, y = g0 + 26 * 4 * k * (1 - k) * 0.6; pts.push([x, y]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.restore();
+  ['#FFB0CC', '#FFE29A', '#C7B3F2', '#A9E3E0', '#FFB0CC'].forEach((col, i) => { const [x, y] = pts[1 + i * 2.5 | 0]; vol(c, el(x, y + 9, 9, 9), [x - 9, y, 18, 18], col, { b: 2.5, hi: 0.6 }); });
   vol(c, P((p) => { p.moveTo(cx - 22, base - 376); p.quadraticCurveTo(cx, base - 410, cx + 22, base - 376); p.quadraticCurveTo(cx, base - 360, cx - 22, base - 376); }), [cx - 24, base - 404, 48, 40], '#F2C99C', { b: 3, dark: '#B5794E' });
 }
 
@@ -76,6 +104,8 @@ function cup(c, front) {
   c.save(); c.clip(bodyP);
   soft(c, 26, 0.6, WHITE, (g) => { g.beginPath(); g.ellipse(x - 110, lip + 90, 30, 90, -0.2, 0, TAU); g.fill(); });
   paw(c, x + 14, lip + 136, 3.2, '#FFF4F8', 0.95);
+  c.save(); c.lineCap = 'round'; c.strokeStyle = '#F4C86E'; c.lineWidth = 7; c.beginPath(); c.ellipse(x, lip + 30, rx - 6, ry - 4, 0, 0.05, Math.PI - 0.05); c.stroke(); c.strokeStyle = 'rgba(255,250,220,.85)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, lip + 28, rx - 8, ry - 5, 0, 0.5, 1.4); c.stroke(); c.restore();
+  for (const [hx, hy, hs] of [[x - 92, lip + 120, 9], [x + 112, lip + 100, 8], [x - 60, lip + 196, 7], [x + 96, lip + 190, 7]]) vol(c, heart(hx, hy, hs), [hx - hs * 1.4, hy - hs, hs * 2.8, hs * 2], '#FFF0F6', { b: 2, hi: 0.4 });
   soft(c, 18, 0.35, '#C25A90', (g) => { g.beginPath(); g.ellipse(x + 160, lip + 120, 40, 130, 0.1, 0, TAU); g.fill(); });
   c.restore();
   if (!front) {
@@ -106,13 +136,18 @@ function condo(c, front) {
     vol(c, P((p) => { p.moveTo(cx - 90, 128); p.quadraticCurveTo(cx + 60, 96, cx + 210, 128); p.quadraticCurveTo(cx + 222, 164, cx + 196, 176); p.lineTo(cx - 76, 176); p.quadraticCurveTo(cx - 102, 164, cx - 90, 128); }), [cx - 100, 100, 320, 80], '#FFE6C4', { b: 8, dark: '#D99A6A' });
     vol(c, el(cx + 60, 132, 120, 22), [cx - 60, 110, 240, 44], '#E3B5EA', { b: 6 });
     vol(c, rr(x0 - 26, y1 - 6, x1 - x0 + 52, 30, 15), [x0 - 26, y1 - 6, x1 - x0 + 52, 30], '#F6D9B6', { b: 6, dark: '#B57A8C' });
+    // ปอมปอมห้อยจากเบาะบนสุด (ของเล่นแมว)
+    const tx = cx + 188; c.save(); c.strokeStyle = 'rgba(200,120,150,.85)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(tx, 172); c.quadraticCurveTo(tx + 8, 230, tx + 2, 282); c.stroke(); c.restore();
+    vol(c, el(tx + 2, 296, 17, 17), [tx - 15, 279, 34, 34], '#FF9EC4', { b: 4, hi: 0.6 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(tx + 2 + Math.cos(a) * 12, 296 + Math.sin(a) * 12, 2.4, 0, TAU); c.fill(); }
   }
   vol(c, box, [x0, y0 - 80, x1 - x0, y1 - y0 + 80], '#F7DCC0', { b: 14, dark: '#C68A78', lo: 0.32 });
   c.save(); c.clip(box);
   for (const sg of [-1, 1]) vol(c, P((p) => { p.moveTo(cx + sg * 110, y0 - 8); p.lineTo(cx + sg * 122, y0 - 54); p.quadraticCurveTo(cx + sg * 122, y0 - 62, cx + sg * 114, y0 - 58); p.lineTo(cx + sg * 80, y0 - 22); p.closePath(); }), [cx + sg * 100 - 24, y0 - 62, 48, 56], '#FFC2D8', { b: 4, hi: 0.3 });
   soft(c, 22, 0.5, WHITE, (g) => { g.beginPath(); g.ellipse(x0 + 40, y0 + 120, 22, 110, 0, 0, TAU); g.fill(); });
   // หน้าต่างกลมเล็กด้านขวา
-  const win = el(x1 - 50, y0 + 70, 20, 30); c.fillStyle = '#9E6E86'; c.fill(win); soft(c, 5, 0.6, '#5A2E4E', (g) => { g.lineWidth = 9; g.stroke(win); });
+  // ตะเข็บผ้าพรมรอบตัวคอนโด + เงาข้างขวา
+  c.save(); c.setLineDash([9, 8]); c.lineCap = 'round'; c.strokeStyle = 'rgba(198,138,120,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0 + 18, y1 - 14); c.lineTo(x0 + 18, y0 + 60); c.bezierCurveTo(x0 + 18, y0 + 6, x0 + 70, y0 - 8, cx, y0 - 8); c.bezierCurveTo(x1 - 70, y0 - 8, x1 - 18, y0 + 6, x1 - 18, y0 + 60); c.lineTo(x1 - 18, y1 - 14); c.stroke(); c.restore();
+  soft(c, 22, 0.32, '#B0706A', (g) => { g.beginPath(); g.ellipse(x1 - 20, y0 + 150, 24, 150, 0, 0, TAU); g.fill(); });
   c.restore();
   const hole = holePath(S.condo);
   if (!front) {
@@ -120,81 +155,130 @@ function condo(c, front) {
   } else cut(c, hole);
   // ขอบช่องนูน (ทับขอบตัวน้อง)
   c.save(); c.lineWidth = 16; c.strokeStyle = '#FFE9D2'; c.stroke(el(cx, cy, rx + 6, ry + 6)); c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(cx, cy, rx + 8, ry + 8, 0, Math.PI * 1.05, Math.PI * 1.6); c.stroke(); c.strokeStyle = 'rgba(176,110,110,.35)'; c.beginPath(); c.ellipse(cx, cy, rx + 3, ry + 3, 0, 0.1, Math.PI * 0.9); c.stroke(); c.restore();
+  // ป้ายหัวใจใต้ช่อง
+  vol(c, rr(cx - 46, 552, 92, 34, 17), [cx - 46, 552, 92, 34], '#FFE3EC', { b: 4, dark: '#C98D9E' }); vol(c, heart(cx, 570, 10), [cx - 14, 560, 28, 22], '#FF8FB8', { b: 2, hi: 0.5 });
 }
 
-// ══ กล่องกระดาษ ══
+// ══ กล่องกระดาษ ══ (รอบ 7: มุมมองสามส่วนสี่ตรงกันทุกด้าน · ฝาสี่ฝาบานออกเห็นด้านในกระดาษอ่อนกว่า · ขอบลอนกระดาษ · เทปกาว · สติกเกอร์)
 function box(c, front) {
   const x = S.box.x, L = x - 176, R = x + 170, top = 706, base = 934, back = 652, sd = 54;
-  const flapC = '#E9BC8E', faceC = '#F4CB9C', sideC = '#DCA878', inC = '#B98560';
+  const inC = '#F1CDA2', outC = '#EDB989', faceC = '#F4CB9C', sideC = '#DDA574', edgeD = '#A86A48';
+  /** ขอบลอนกระดาษตามเส้น a→b */
+  const corr = (a, b) => { c.save(); c.strokeStyle = 'rgba(168,106,72,.55)'; c.lineWidth = 2.2; c.beginPath(); const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9)); for (let i = 0; i <= n; i++) { const k = i / n, px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k + (i % 2 ? -2 : 2); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.restore(); };
+  const flap = (pts, col, dark = edgeD, hi = 0.5) => { const p = P((q) => { q.moveTo(...pts[0]); pts.slice(1).forEach((v) => q.lineTo(...v)); q.closePath(); }); const xs = pts.map((v) => v[0]), ys = pts.map((v) => v[1]); vol(c, p, [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)], col, { b: 6, dark, hi }); return p; };
   if (!front) {
-    drop(c, x + 30, base + 10, 250, 26, 0.34);
-    // ฝาหลังตั้งขึ้น + ผนังในกล่อง
-    vol(c, P((p) => { p.moveTo(L + sd, back); p.lineTo(L + sd + 10, back - 96); p.lineTo(R + sd - 12, back - 104); p.lineTo(R + sd, back); p.closePath(); }), [L + sd, back - 104, R - L, 104], flapC, { b: 7, dark: '#A86A48' });
-    c.fillStyle = vgrad(c, back, top + 40, [[0, '#A87452'], [1, inC]]); c.fill(P((p) => { p.moveTo(L, top); p.lineTo(L + sd, back); p.lineTo(R + sd, back); p.lineTo(R, top); p.closePath(); }));
-    soft(c, 10, 0.5, '#6E4230', (g) => { g.lineWidth = 24; g.beginPath(); g.moveTo(L + sd, back + 6); g.lineTo(R + sd, back + 6); g.stroke(); });
+    drop(c, x + 34, base + 10, 256, 26, 0.34);
+    // ฝาหลังเปิดเอนไปข้างหลัง (เห็นด้านใน) + ด้านในกล่อง
+    flap([[L + sd, back], [L + sd + 22, back - 58], [R + sd + 14, back - 64], [R + sd, back]], inC);
+    corr([L + sd + 22, back - 58], [R + sd + 14, back - 64]);
+    const open = P((p) => { p.moveTo(L, top); p.lineTo(L + sd, back); p.lineTo(R + sd, back); p.lineTo(R, top); p.closePath(); });
+    c.fillStyle = vgrad(c, back, top, [[0, '#8E5C3E'], [1, '#B7835C']]); c.fill(open);
+    c.save(); c.clip(open);
+    c.fillStyle = 'rgba(214,160,112,.55)'; c.fill(P((p) => { p.moveTo(L, top); p.lineTo(L + sd, back); p.lineTo(L + sd + 6, top + 20); p.closePath(); }));   // ผนังในซ้ายรับแสง
+    soft(c, 10, 0.55, '#5E3622', (g) => { g.lineWidth = 22; g.beginPath(); g.moveTo(L + sd, back + 6); g.lineTo(R + sd, back + 6); g.stroke(); });
+    c.restore();
   }
-  // ฝาซ้าย/ขวาบานออก
-  vol(c, P((p) => { p.moveTo(L, top); p.lineTo(L + 6, top - 92); p.lineTo(L + sd + 4, back - 100); p.lineTo(L + sd, back); p.closePath(); }), [L, back - 100, sd + 10, 150], mix(flapC, WHITE, 0.08), { b: 6, dark: '#A86A48' });
-  // หน้ากล่อง + ข้างกล่อง
+  // ฝาซ้ายบานออกซ้าย · ฝาขวาบานออกขวา (เห็นด้านในทั้งคู่)
+  flap([[L, top], [L + sd, back], [L + sd - 96, back - 14], [L - 98, top - 16]], inC); corr([L + sd - 96, back - 14], [L - 98, top - 16]);
+  // ข้างขวา
   vol(c, P((p) => { p.moveTo(R, top); p.lineTo(R + sd, back); p.lineTo(R + sd, base - 40); p.lineTo(R, base); p.closePath(); }), [R, back, sd, base - back], sideC, { b: 6, dark: '#8E5A3E' });
-  vol(c, P((p) => { p.moveTo(R, top); p.lineTo(R + sd, back); p.lineTo(R + sd + 40, back - 50); p.lineTo(R + 38, top - 62); p.closePath(); }), [R, back - 50, sd + 40, 110], flapC, { b: 6, dark: '#A86A48' });
-  const face = rr(L, top, R - L, base - top, 8);
-  vol(c, face, [L, top, R - L, base - top], faceC, { b: 10, dark: '#A86A48', lo: 0.3 });
+  flap([[R, top], [R + sd, back], [R + sd + 88, back - 18], [R + 86, top - 20]], inC); corr([R + sd + 88, back - 18], [R + 86, top - 20]);
+  // หน้ากล่อง
+  const face = rr(L, top, R - L, base - top, 6);
+  vol(c, face, [L, top, R - L, base - top], faceC, { b: 10, dark: edgeD, lo: 0.3 });
   c.save(); c.clip(face);
-  c.fillStyle = 'rgba(176,118,80,.22)'; c.fillRect(L, top + 44, R - L, 7);
-  paw(c, x + 10, top + 142, 3.6, '#A86A48', 0.6);
-  c.font = '700 20px Mali, sans-serif'; c.fillStyle = 'rgba(150,96,66,.45)'; c.fillText('FRAGILE', R - 108, base - 24);
-  soft(c, 20, 0.45, WHITE, (g) => { g.beginPath(); g.ellipse(L + 40, top + 100, 20, 80, 0, 0, TAU); g.fill(); });
+  for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(190,130,90,.035)'; c.fillRect(L + 8 + i * 13.2, top, 2, base - top); }   // ลายลอนกระดาษจาง ๆ
+  c.fillStyle = 'rgba(255,248,232,.55)'; c.fillRect(x - 34, top, 68, 58); c.fillStyle = 'rgba(214,170,120,.35)'; c.fillRect(x - 34, top + 56, 68, 3);   // เทปกาวหน้า
+  paw(c, x - 18, top + 140, 3.4, '#B0714C', 0.55, -0.12);
+  // ป้ายสติกเกอร์ "ระวังแตก": แก้ว + ลูกศร
+  const sx = R - 92, sy = base - 76; vol(c, rr(sx, sy, 76, 56, 10), [sx, sy, 76, 56], '#FFF4E6', { b: 4, dark: '#C9946A', lo: 0.25 });
+  c.strokeStyle = 'rgba(200,90,110,.75)'; c.lineWidth = 3; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(sx + 16, sy + 12); c.lineTo(sx + 32, sy + 12); c.quadraticCurveTo(sx + 32, sy + 30, sx + 24, sy + 30); c.quadraticCurveTo(sx + 16, sy + 30, sx + 16, sy + 12); c.moveTo(sx + 24, sy + 30); c.lineTo(sx + 24, sy + 44); c.moveTo(sx + 17, sy + 44); c.lineTo(sx + 31, sy + 44); c.stroke();
+  for (const ax of [sx + 48, sx + 62]) { c.beginPath(); c.moveTo(ax, sy + 44); c.lineTo(ax, sy + 14); c.moveTo(ax - 6, sy + 21); c.lineTo(ax, sy + 13); c.lineTo(ax + 6, sy + 21); c.stroke(); }
+  soft(c, 20, 0.45, WHITE, (g) => { g.beginPath(); g.ellipse(L + 36, top + 110, 18, 78, 0, 0, TAU); g.fill(); });
+  soft(c, 18, 0.25, '#8E5A3E', (g) => { g.beginPath(); g.ellipse(R - 10, top + 120, 16, 120, 0, 0, TAU); g.fill(); });
   c.restore();
-  // ขอบปากกล่องด้านหน้า (น้องเกาะตรงนี้)
-  vol(c, rr(L - 6, top - 8, R - L + 12, 18, 7), [L - 6, top - 8, R - L + 12, 18], mix(faceC, WHITE, 0.2), { b: 4, dark: '#A86A48' });
+  // ฝาหน้าแง้มพับลงมานิด ๆ (น้องเกาะตรงนี้) + ขอบลอน
+  flap([[L - 4, top - 6], [R + 4, top - 6], [R + 10, top + 30], [L - 10, top + 28]], mix(outC, WHITE, 0.15), edgeD, 0.6);
+  corr([L - 10, top + 28], [R + 10, top + 30]);
 }
 
-// ══ ตะกร้านอน + ผ้าห่มลายอุ้งเท้า ══
+// ══ ตะกร้านอน + ผ้าห่มลายอุ้งเท้า ══ (รอบ 7: ลายสานโค้งตามตัวตะกร้า · ขอบเปียเกลียวจริง · เบาะนุ่มข้างใน · ผ้าห่มพาดขอบห้อยเป็นจีบ ชายระบาย)
 function basket(c, front) {
   const { x, lip } = S.basket, rx = 222, ry = 56, base = 992;
+  const rim = (a, d = 0) => [x + Math.cos(a) * (rx - 8 + d), lip + Math.sin(a) * (ry - 4 + d * 0.25)];
+  const braid = (a0, a1) => {   // เปียสามเกลียว: ข้อละสองชั้น เงา-แสง
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#C28A5C'; c.lineWidth = 30; c.beginPath(); c.ellipse(x, lip + 2, rx - 8, ry - 4, 0, a0, a1); c.stroke();
+    const n = Math.round(Math.abs(a1 - a0) * 13);
+    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n), [px, py] = rim(a), t = Math.atan2(Math.cos(a) * (ry - 4), -Math.sin(a) * (rx - 8)) + 0.75;
+      c.save(); c.translate(px, py); c.rotate(t); const gr = c.createLinearGradient(0, -8, 0, 8); gr.addColorStop(0, '#FBDDB2'); gr.addColorStop(1, '#D9A06C'); c.fillStyle = gr; c.beginPath(); c.ellipse(0, 0, 15, 8.5, 0, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-3, -3, 7, 2.6, 0, 0, TAU); c.fill(); c.restore(); }
+    c.restore();
+  };
   if (!front) {
-    drop(c, x + 10, base + 6, 280, 26, 0.34);
+    drop(c, x + 10, base + 6, 290, 26, 0.34);
     const inner = el(x, lip, rx - 22, ry - 14);
     c.save(); c.fillStyle = vgrad(c, lip - ry, lip + ry, [[0, '#9C6A4E'], [1, '#D9A37A']]); c.fill(inner); c.clip(inner);
-    for (let i = -10; i <= 10; i++) { c.strokeStyle = 'rgba(255,230,190,.25)'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + i * 22, lip - ry); c.lineTo(x + i * 22 + 10, lip + ry); c.stroke(); }
+    for (let i = -10; i <= 10; i++) { c.strokeStyle = 'rgba(255,230,190,.22)'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + i * 22, lip - ry); c.lineTo(x + i * 22 + 8, lip + ry); c.stroke(); }
     soft(c, 10, 0.6, '#5E3424', (g) => { g.lineWidth = 22; g.beginPath(); g.ellipse(x, lip - 6, rx - 18, ry - 8, 0, Math.PI, TAU); g.stroke(); });
+    vol(c, el(x, lip + 18, rx - 40, ry - 16), [x - rx + 40, lip - 22, (rx - 40) * 2, (ry - 16) * 2], '#E3D4F8', { b: 8, hi: 0.5 });   // เบาะนุ่ม
+    for (const dx of [-90, 0, 90]) { c.fillStyle = 'rgba(150,110,200,.35)'; c.beginPath(); c.arc(x + dx, lip + 18, 4, 0, TAU); c.fill(); }
     c.restore();
-    c.save(); c.lineCap = 'round'; c.strokeStyle = '#E7B68A'; c.lineWidth = 24; c.beginPath(); c.ellipse(x, lip, rx - 10, ry - 4, 0, Math.PI, TAU); c.stroke(); c.restore();
+    braid(Math.PI, TAU);
   }
   const bodyP = P((p) => { p.moveTo(x - rx, lip); p.bezierCurveTo(x - rx + 4, lip + 110, x - rx + 40, base, x - 120, base); p.lineTo(x + 120, base); p.bezierCurveTo(x + rx - 40, base, x + rx - 4, lip + 110, x + rx, lip); p.ellipse(x, lip, rx, ry, 0, 0, Math.PI, false); p.closePath(); });
-  vol(c, bodyP, [x - rx, lip, rx * 2, base - lip], '#EDBE8E', { b: 12, dark: '#A0663E', lo: 0.32 });
-  c.save(); c.clip(bodyP);   // ลายสาน
-  for (let j = 0; j < 7; j++) for (let i = -11; i <= 11; i++) { const px = x + i * 22 + (j % 2 ? 11 : 0), py = lip + 30 + j * 22 + Math.cos(i / 10) * 6, k = (i + j) & 1; c.fillStyle = k ? 'rgba(255,240,210,.55)' : 'rgba(150,90,60,.2)'; c.beginPath(); c.ellipse(px, py, 12, 6, k ? 0.3 : -0.3, 0, TAU); c.fill(); }
-  soft(c, 20, 0.4, '#7E4A2E', (g) => { g.beginPath(); g.ellipse(x + 170, lip + 90, 40, 90, 0, 0, TAU); g.fill(); });
+  vol(c, bodyP, [x - rx, lip, rx * 2, base - lip], '#E9B886', { b: 12, dark: '#A0663E', lo: 0.32 });
+  c.save(); c.clip(bodyP);
+  // ลายสาน: เส้นยืนตั้ง + เส้นสานนอนขึ้นลงสลับ ระยะห่างบีบตามความโค้ง (มุม θ รอบตัวตะกร้า)
+  const W = (y) => { const k = (y - lip) / (base - lip); return rx - 6 - k * k * 90; };
+  for (let j = 0; j < 7; j++) { const y = lip + 34 + j * 22, w = W(y);
+    for (let i = -12; i <= 12; i++) { const th = (i + (j % 2) * 0.5) / 12 * (Math.PI / 2) * 0.98, px = x + Math.sin(th) * w, cw = 15 * Math.cos(th) + 2;
+      const gr = c.createLinearGradient(0, y - 9, 0, y + 9); gr.addColorStop(0, '#FBDCB0'); gr.addColorStop(1, '#C98F5E'); c.fillStyle = gr; c.beginPath(); c.ellipse(px, y + Math.cos(th) * 4, cw, 8.5, 0, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(px - cw * 0.2, y - 3 + Math.cos(th) * 4, cw * 0.5, 2.4, 0, 0, TAU); c.fill(); } }
+  soft(c, 22, 0.42, '#7E4A2E', (g) => { g.beginPath(); g.ellipse(x + 190, lip + 90, 44, 110, 0, 0, TAU); g.fill(); });
+  soft(c, 22, 0.35, WHITE, (g) => { g.beginPath(); g.ellipse(x - 150, lip + 70, 30, 70, 0.2, 0, TAU); g.fill(); });
   c.restore();
-  // ขอบเปียหน้า
-  c.save(); c.lineCap = 'round';
-  for (const [col, w, dy] of [['#C88E5E', 28, 4], ['#F6CFA0', 24, 0], ['rgba(255,255,255,.6)', 6, -6]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(x, lip + dy, rx - 8, ry - 4, 0, 0.02, Math.PI - 0.02); c.stroke(); }
-  for (let i = 0; i < 16; i++) { const a = 0.12 + i * (Math.PI - 0.24) / 15; c.strokeStyle = 'rgba(160,100,62,.45)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x + Math.cos(a) * (rx - 8), lip + Math.sin(a) * (ry - 4), 9, 12, a + 0.6, 0, Math.PI); c.stroke(); }
+  braid(0, Math.PI);
+  // ผ้าห่มพาดขอบหน้าขวา: บนตามขอบเปีย ห้อยลงเป็นจีบ ชายระบายขาว
+  const top = []; for (let i = 0; i <= 12; i++) top.push(rim(0.04 + (1.42 - 0.04) * (i / 12), 6));
+  const [lx, ly] = top[12], [qx, qy] = top[0];
+  const hem = (t) => [lx - 14 + (qx + 20 - (lx - 14)) * t, ly + 74 - 40 * t + Math.sin(t * Math.PI * 3) * 9];
+  const bl = P((p) => { p.moveTo(qx + 6, qy - 10); top.forEach(([px, py]) => p.lineTo(px, py - 10)); p.quadraticCurveTo(lx - 16, ly + 60, ...hem(0)); for (let i = 1; i <= 24; i++) p.lineTo(...hem(i / 24)); p.quadraticCurveTo(qx + 26, qy + 50, qx + 6, qy - 10); p.closePath(); });
+  vol(c, bl, [lx - 20, qy - 20, qx - lx + 50, ly + 150 - qy], '#FFC6D9', { b: 10, hi: 0.6 });
+  c.save(); c.clip(bl);
+  for (const t of [0.18, 0.5, 0.82]) { const [hx, hy] = hem(t); soft(c, 8, 0.32, '#C25A90', (g) => { g.lineWidth = 12; g.beginPath(); g.moveTo(hx + 6, ly - 10); g.quadraticCurveTo(hx, hy - 50, hx, hy); g.stroke(); }); soft(c, 8, 0.55, WHITE, (g) => { g.lineWidth = 9; g.beginPath(); g.moveTo(hx + 26, ly - 14); g.quadraticCurveTo(hx + 22, hy - 50, hx + 22, hy); g.stroke(); }); }
+  for (const [t, dy, r] of [[0.1, 30, 0.2], [0.34, 40, -0.25], [0.58, 22, 0.15], [0.8, 14, 0.3], [0.22, 64, -0.1], [0.48, 58, 0.25]]) { const [hx] = hem(t); paw(c, hx, ly + dy - 10 - t * 26, 1.5, WHITE, 0.9, r); }
   c.restore();
-  // ผ้าห่มชมพูพาดขอบหน้าขวา
-  const bl = P((p) => { p.moveTo(x - 10, lip + ry - 6); p.quadraticCurveTo(x + 90, lip + ry + 2, x + 214, lip + 6); p.quadraticCurveTo(x + 248, lip + 90, x + 236, base - 20); p.quadraticCurveTo(x + 170, base + 6, x + 96, base - 16); p.quadraticCurveTo(x + 40, lip + 150, x - 10, lip + ry - 6); });
-  vol(c, bl, [x - 10, lip, 260, base - lip], '#FFC8DA', { b: 10 });
-  c.save(); c.clip(bl); for (const [px, py, r] of [[x + 70, lip + 100, 0.2], [x + 150, lip + 70, -0.3], [x + 190, lip + 150, 0.1], [x + 120, base - 50, -0.2], [x + 40, lip + 70, 0.4]]) paw(c, px, py, 1.6, WHITE, 0.85, r);
-  soft(c, 12, 0.35, '#C25A90', (g) => { g.lineWidth = 16; g.beginPath(); g.moveTo(x + 60, lip + 60); g.quadraticCurveTo(x + 110, lip + 120, x + 120, base - 10); g.stroke(); }); c.restore();
+  c.save(); c.lineCap = 'round'; c.strokeStyle = WHITE; c.lineWidth = 9; c.beginPath(); for (let i = 0; i <= 24; i++) { const [hx, hy] = hem(i / 24); i ? c.lineTo(hx, hy - 2) : c.moveTo(hx, hy - 2); } c.stroke();
+  for (let i = 0; i <= 16; i++) { const [hx, hy] = hem(i / 16); c.fillStyle = WHITE; c.beginPath(); c.arc(hx, hy + 2, 6.5, 0, Math.PI); c.fill(); } c.restore();
 }
 
-// ══ อุโมงค์ลายจุด ══
+// ══ อุโมงค์ลายจุด ══ (รอบ 7: ลอนสปริงห่างเท่ากัน · ลายจุดเรียงตามผิวโค้ง หดตามมุมมอง · ปลายอีกด้านเห็นขอบปาก)
 function tunnel(c, front) {
   const { cx, cy, rx, ry } = S.tunnel.clip.ellipse, ex = cx + 290, ey = cy - 30, base = S.tunnel.lip;
-  const body = P((p) => { p.moveTo(cx, cy - ry - 14); p.bezierCurveTo(cx + 120, cy - ry - 30, ex - 40, ey - ry - 6, ex, ey - ry + 6); p.ellipse(ex, ey, 66, ry - 6, 0, -Math.PI / 2, Math.PI / 2); p.bezierCurveTo(ex - 40, base + 4, cx + 120, base + 10, cx, base + 6); p.closePath(); });
-  if (!front) drop(c, cx + 150, base + 8, 260, 22, 0.32);
-  vol(c, body, [cx, ey - ry - 30, ex - cx + 66, base - ey + ry + 40], '#D6B6F2', { b: 16, dark: '#7C55B8', lo: 0.32 });
+  const midY = (k) => cy + (ey - cy) * k, hh = (k) => ry + 12 - 18 * k;
+  const body = P((p) => { p.moveTo(cx, cy - ry - 14); p.bezierCurveTo(cx + 120, cy - ry - 30, ex - 40, ey - ry - 6, ex, ey - ry + 6); p.ellipse(ex, ey, 62, ry - 6, 0, -Math.PI / 2, Math.PI / 2); p.bezierCurveTo(ex - 40, base + 4, cx + 120, base + 10, cx, base + 6); p.closePath(); });
+  if (!front) drop(c, cx + 150, base + 8, 270, 22, 0.32);
+  vol(c, body, [cx, ey - ry - 30, ex - cx + 66, base - ey + ry + 40], '#D3B3F1', { b: 16, dark: '#7C55B8', lo: 0.32 });
   c.save(); c.clip(body);
-  for (let i = 1; i < 6; i++) { const k = i / 6, x = cx + (ex - cx) * k, h = ry + 12 - 16 * k; soft(c, 6, 0.32, '#6E46AA', (g) => { g.lineWidth = 9; g.beginPath(); g.ellipse(x, cy - 30 * k, 40, h, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); }); soft(c, 5, 0.5, WHITE, (g) => { g.lineWidth = 6; g.beginPath(); g.ellipse(x - 12, cy - 30 * k, 40, h, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); }); }
-  const r = rng(77); for (let i = 0; i < 26; i++) { const k = r(), x = cx + 30 + (ex - cx - 20) * k, y = cy - 30 * k + (r() * 2 - 1) * (ry - 20); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(x, y, 16 - 5 * k, 18 - 5 * k, 0, 0, TAU); c.fill(); }
-  soft(c, 26, 0.5, WHITE, (g) => { g.beginPath(); g.ellipse(cx + 140, cy - ry + 20, 120, 22, -0.08, 0, TAU); g.fill(); });
+  // ลายจุดขาว: แถวตามความยาว k · รอบตัว v (ด้านหน้าครึ่งเดียว) · จุดแคบลงตรงขอบบน-ล่าง
+  for (let a = 0; a < 6; a++) { const k = 0.13 + a * 0.15, sx = cx + (ex - cx) * k;
+    for (let b = -2; b <= 2; b++) { const v = (b + (a % 2 ? 0.5 : 0)) / 2.7; if (Math.abs(v) > 0.88) continue; const fz = Math.sqrt(1 - v * v), r = 19 - 6 * k;
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(sx + 34 * fz * (1 - k * 0.4), midY(k) + v * hh(k), r * 0.62 * fz + 2, r, 0, 0, TAU); c.fill(); } }
+  // ลอนสปริง: เงาเข้ม + แสงขาว ห่างเท่ากัน
+  for (let i = 0; i < 6; i++) { const k = 0.055 + i * 0.15, x = cx + (ex - cx) * k, h = hh(k);
+    soft(c, 5, 0.3, '#6E46AA', (g) => { g.lineWidth = 8; g.beginPath(); g.ellipse(x, midY(k), 38 - 10 * k, h, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); });
+    soft(c, 4, 0.55, WHITE, (g) => { g.lineWidth = 5; g.beginPath(); g.ellipse(x - 10, midY(k), 38 - 10 * k, h, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); }); }
+  soft(c, 26, 0.5, WHITE, (g) => { g.beginPath(); g.ellipse(cx + 150, cy - ry + 22, 130, 20, -0.08, 0, TAU); g.fill(); });
+  soft(c, 24, 0.3, '#5E3A98', (g) => { g.beginPath(); g.ellipse(cx + 150, base - 10, 150, 22, -0.05, 0, TAU); g.fill(); });
   c.restore();
+  // ปลายอีกด้าน: ขอบห่วง
+  c.save(); c.strokeStyle = '#A884DE'; c.lineWidth = 12; c.beginPath(); c.ellipse(ex - 2, ey, 58, ry - 8, 0, -Math.PI / 2, Math.PI / 2); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 4; c.beginPath(); c.ellipse(ex - 6, ey, 56, ry - 10, 0, -Math.PI / 2, -0.4); c.stroke(); c.restore();
   const hole = holePath(S.tunnel);
   if (!front) {
     c.save(); c.fillStyle = '#4E2E78'; c.fill(hole); c.clip(hole);
     const g = c.createRadialGradient(cx + 34, cy - 10, 10, cx, cy, rx * 1.1); g.addColorStop(0, '#B897E2'); g.addColorStop(0.35, '#7F5BB4'); g.addColorStop(1, '#3E2266'); c.fillStyle = g; c.fill(hole);
+    for (let i = 1; i <= 3; i++) { c.strokeStyle = `rgba(200,170,240,${0.22 - i * 0.05})`; c.lineWidth = 4; c.beginPath(); c.ellipse(cx + 12 * i, cy - 6 * i, rx - 24 * i, ry - 24 * i, 0, 0, TAU); c.stroke(); }
     c.restore();
   } else cut(c, hole);
   // ขอบปากอุโมงค์: ห่วงนูน

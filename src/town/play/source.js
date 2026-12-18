@@ -6,7 +6,7 @@
 //   ตัวที่อยากเล่นอยู่ (ความสนุกต่ำกว่าเกณฑ์) = ดูแลแบบเล่น care 'play' ความผูกพันตามคะแนน 1–3 (+EXP ตามรายการประจำวัน) · เล่นจนพอใจแล้ว = ไม่ได้ความผูกพันเพิ่ม (กันกดรัวปั๊ม)
 // คะแนนสูงสุด: เก็บในเครื่อง (cookie-runner:best:mg-<เกม>) · ล็อกอินอยู่ = ส่งขึ้นตาราง best_scores เดิม (ไม่ต้องรัน SQL ใหม่)
 //   กระดานอันดับอ่านเฉพาะตอนผู้เล่นกดดูเท่านั้น (รักษาโควตา Supabase)
-import { catById, care, careInfo, cheerCat } from '../../cats.js';
+import { catById, care, careInfo, cheerCat, dayChecklist } from '../../cats.js';
 import { ownsToy } from '../../cats.js';
 import { loadBest, saveBest } from '../../storage.js';
 import { pushScore, fetchLeaderboard } from '../../net/cloud.js';
@@ -22,6 +22,8 @@ export function townSource(kits) {
   const byId = (id) => kits().find((k) => k.cat.id === id);
   return {
     cats: () => kits().map((k) => ({ id: k.cat.id, name: k.name, look: kitLook(k.cat), demo: !!k.cat.demoLv })),
+    /** ภารกิจวันนี้ "เล่นมินิเกม" ของน้องตัวนี้ทำแล้วหรือยัง (ช่องจอยเกมบนการ์ดหน้าเข้าเกม · นับจาก cheerCat ตอนจบเกม) */
+    gameToday: (id) => { const k = byId(id), cat = k && real(k); return !!cat && (dayChecklist(cat).rows.find((r) => r.key === 'game')?.done || 0) >= 1; },
     owns: (toy) => toy === 'yarn' || (wallet().bag[toy] || 0) > 0 || ownsToy(toy),
     best: (game) => loadBest(stageOf(game)),
     /** บันทึกคะแนน → true = สถิติใหม่ */

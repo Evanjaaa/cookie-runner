@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 const CATS = [['pearl', 'ไข่มุก'], ['salid', 'ไข่หวาน'], ['calico', 'ขนมชั้น'], ['manee', 'มณี'], ['wilat', 'วิลาศ']];
 const TOY_LIST = [['feather', 'ไม้ตกแมว'], ['ball', 'บอลกระดิ่ง'], ['mouse', 'หนู']];
 const S = {
-  n: Number(q.get('n') || 5), in: true, best: {},
+  n: Number(q.get('n') || 5), in: true, best: {}, played: new Set(q.has('played') ? ['lab1'] : []),
   toys: new Set(q.has('toys') ? q.get('toys').split(',') : ['feather', 'ball']),
 };
 
@@ -21,6 +21,7 @@ const NAMES = ['มะลิ', 'ส้มจี๊ด', 'ปุยฝ้าย',
 const src = {
   cats: () => CATS.slice(0, S.n).map(([look, name], i) => ({ id: `lab${i}`, name, look })),
   owns: (id) => id === 'yarn' || S.toys.has(id),
+  gameToday: (id) => S.played.has(id),
   best: (g) => S.best[g] || 0,
   saveBest: (g, s) => { if (s <= (S.best[g] || 0)) return false; S.best[g] = s; return true; },
   rank: async (g) => { await new Promise((r) => setTimeout(r, 500)); if (!S.in) return null; const top = Math.max(S.best[g] || 0, 420); return NAMES.map((name, i) => ({ name, score: Math.round(top * (1 - i * 0.11)) })); },
@@ -32,7 +33,7 @@ const open = () => openPlay({
   audio: () => (actx ? { ctx: actx, out: aout } : null),
   bgm: (on) => { $('log').textContent = on ? 'เพลงเมือง: เล่นต่อ' : 'เพลงเมือง: พักไว้ (เกมดนตรี)'; },
   onToy: (id) => { $('log').textContent = `ในเกมจริง: ปิดหน้านี้แล้วน้องทุกตัวในห้องมาเล่น "${id}" ด้วยกัน`; },
-  onPlayed: (ids, g) => { $('log').textContent = `เล่น ${g} กับน้อง ${ids.length} ตัวแล้ว`; },
+  onPlayed: (ids, g) => { ids.forEach((id) => S.played.add(id)); $('log').textContent = `เล่น ${g} กับน้อง ${ids.length} ตัวแล้ว`; },
 });
 function paint() {
   $('n').innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `<button data-n="${n}" class="${n === S.n ? 'on' : ''}">${n}</button>`).join('');
