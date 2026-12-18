@@ -5,6 +5,8 @@
 // หน้าตาเดียวกับของจริงในห้อง (ชามทอง ลูกบอลกระดิ่ง ไม้ตกแมว ฯลฯ) ซื้อแล้วได้ตรงที่เห็น
 // ผู้ใช้ 1 พ.ย.: วาดใหม่ให้ดูดีขึ้น — ไล่สี มีแสงเงา เส้นขอบน้ำตาลนุ่ม · ลูกบอล/ไหมพรม/หนูยังหมุนกลิ้งในห้องได้ (ทรงอยู่กลางกรอบ)
 // ─────────────────────────────────────────────────────────────
+import { SCENTS } from '../soaps.js';
+
 const LINE = '#5C3B26';
 const TAU = Math.PI * 2;
 
@@ -47,6 +49,22 @@ function sparkle(ctx, x, y, r, col = '#FFFFFF') {
 }
 
 /** ชามทอง — ผิวข้างในเป็นสีของที่ใส่ (fill) · ลายอุ้งเท้านูนหน้าชาม */
+/** ถุงข้าวเม็ด: ตัวถุงวุ้น + แถบซีลบน + หน้าแมว + เม็ดข้าวตรงก้น · k = ขนาด */
+function pouch(ctx, c0, c1, c2, k) {
+  shadow(ctx, 20, 37, 12 * k);
+  ctx.save(); ctx.translate(20, 37); ctx.scale(k, k); ctx.translate(-20, -37);
+  ctx.beginPath(); ctx.moveTo(9.5, 8); ctx.quadraticCurveTo(6.5, 13, 7, 22); ctx.lineTo(7, 33.5); ctx.quadraticCurveTo(7, 36.5, 10, 36.6); ctx.quadraticCurveTo(20, 37.6, 30, 36.6); ctx.quadraticCurveTo(33, 36.5, 33, 33.5); ctx.lineTo(33, 22); ctx.quadraticCurveTo(33.5, 13, 30.5, 8); ctx.closePath();
+  fs(ctx, lin(ctx, 8, 8, 32, 36, [[0, c0], [1, c1]]), 1.3);
+  ctx.beginPath(); ctx.moveTo(9, 3.6); ctx.lineTo(31, 3.6); ctx.lineTo(31.4, 8.6); ctx.lineTo(8.6, 8.6); ctx.closePath(); fs(ctx, c2, 1.2);
+  // หน้าแมว
+  ctx.beginPath(); ctx.moveTo(13.2, 18); ctx.lineTo(13.6, 11.6); ctx.lineTo(17.4, 14.2); ctx.quadraticCurveTo(20, 13.6, 22.6, 14.2); ctx.lineTo(26.4, 11.6); ctx.lineTo(26.8, 18); ctx.quadraticCurveTo(26.4, 23.6, 20, 23.6); ctx.quadraticCurveTo(13.6, 23.6, 13.2, 18); ctx.closePath(); fs(ctx, '#FFFDF8', 1);
+  ctx.fillStyle = LINE; for (const x of [17, 23]) { ctx.beginPath(); ctx.ellipse(x, 18.4, 1.05, 1.4, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#FF8FB0'; ctx.beginPath(); ctx.ellipse(20, 20.2, 0.9, 0.65, 0, 0, TAU); ctx.fill();
+  // กองเม็ดข้าว
+  for (const [x, y, c] of [[13, 32, '#D99350'], [18, 32.6, '#C27A3C'], [23, 32.4, '#E7AE6A'], [27.4, 32, '#C27A3C'], [15.6, 29.2, '#E7AE6A'], [20.4, 28.8, '#D99350'], [25, 29.2, '#D99350']]) { ctx.beginPath(); ctx.ellipse(x, y, 2.6, 2.1, 0, 0, TAU); ctx.closePath(); fs(ctx, c, 0.8); }
+  gloss(ctx, 10.6, 18, 0.9, 5.4, 0.06, 0.7);
+  ctx.restore();
+}
 function bowl(ctx, fill) {
   shadow(ctx, 20, 35, 15);
   ctx.beginPath();
@@ -123,6 +141,9 @@ const DRAW = {
     gloss(ctx, 27.2, 11.5, 1, 2, 0.3, 0.9);
     sparkle(ctx, 9, 10, 2.6, '#BDE8FF');
   },
+  // ข้าวเม็ดเป็นถุง (หน้าเทอาหาร town/feed · ผู้ใช้ 17 ธ.ค. 2026): กล่องเล็กชมพู 1 กก. · กล่องกลางม่วง 3 กก.
+  kibblebox(ctx) { pouch(ctx, '#FFD0E2', '#FF93BE', '#FF74A9', 0.9); },
+  kibblem(ctx) { pouch(ctx, '#E2D4FF', '#B79AF2', '#9B78E6', 1); },
   kibble(ctx) {
     bowl(ctx, '#7A4A22');
     // กองข้าวเม็ดพูน: ทรงปลา/หัวใจ/กลม สามโทน
@@ -404,6 +425,32 @@ const DRAW = {
     sparkle(ctx, 8, 10, 2.4, '#FFF2B0');
   },
 };
+
+// ── สบู่ 5 กลิ่น (src/soaps.js · ผู้ใช้ 17 ธ.ค. 2026): ก้อน = สบู่ลายอุ้งเท้ามีฟอง · เหลว = ขวดปั๊มหูแมว — สีตามกลิ่น ──
+const pawMark = (ctx, x, y, s, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y + s * 0.5, s * 1.15, s * 0.9, 0, 0, TAU); ctx.fill(); for (const [dx, dy] of [[-1.35, -0.5], [-0.5, -1.25], [0.5, -1.25], [1.35, -0.5]]) { ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, s * 0.42, s * 0.5, 0, 0, TAU); ctx.fill(); } };
+const suds = (ctx, list) => { for (const [x, y, r] of list) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = 'rgba(214,238,255,.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(120,160,220,.75)'; ctx.lineWidth = 0.8; ctx.stroke(); gloss(ctx, x - r * 0.35, y - r * 0.35, r * 0.3, r * 0.2, -0.6, 0.95); } };
+function soapBar(ctx, [lt, mid, dk]) {
+  shadow(ctx, 20, 33.5, 15, 2);
+  ctx.save(); ctx.translate(20, 22); ctx.rotate(-0.14);
+  ctx.beginPath(); ctx.roundRect(-15.5, -6.5, 31, 17.5, 6.5); fs(ctx, dk, 1.3);   // สันข้าง
+  ctx.beginPath(); ctx.roundRect(-15.5, -10.5, 31, 17.5, 6.5); fs(ctx, lin(ctx, 0, -10, 0, 8, [[0, lt], [1, mid]]), 1.3);
+  ctx.beginPath(); ctx.roundRect(-11.6, -7.4, 23.2, 11.4, 4.6); ctx.fillStyle = lin(ctx, 0, -8, 0, 5, [[0, mid], [1, lt]]); ctx.fill();
+  pawMark(ctx, 0, -1.4, 2.5, 'rgba(255,255,255,.92)'); gloss(ctx, -10.6, -8.4, 2.6, 0.9, -0.1, 0.9);
+  ctx.restore();
+  suds(ctx, [[7, 9.5, 3.4], [12.4, 5.6, 2], [33.5, 9, 2.7], [35.4, 32, 2.1]]);
+}
+function soapPump(ctx, [lt, mid, dk]) {
+  shadow(ctx, 20, 37.5, 10, 1.8);
+  ctx.beginPath(); ctx.roundRect(18, 6, 4, 7, 1); fs(ctx, '#FFFFFF', 1);
+  ctx.beginPath(); ctx.moveTo(8.5, 6.6); ctx.quadraticCurveTo(8, 4, 12, 3.4); ctx.lineTo(24, 2.4); ctx.quadraticCurveTo(27, 2.4, 27, 5); ctx.quadraticCurveTo(27, 7.4, 24, 7.4); ctx.lineTo(12, 7.2); ctx.closePath(); fs(ctx, '#FF9CC2', 1.1);
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(20 + s * 9.6, 20); ctx.lineTo(20 + s * 9, 12.4); ctx.lineTo(20 + s * 3.4, 15.8); ctx.closePath(); fs(ctx, mid, 1.2); }   // หูแมว
+  ctx.beginPath(); ctx.roundRect(15.5, 11.6, 9, 4, 1.4); fs(ctx, '#FF8FB9', 1);
+  ctx.beginPath(); ctx.roundRect(9.8, 15.2, 20.4, 22, 6.4); fs(ctx, lin(ctx, 10, 0, 30, 0, [[0, lt], [0.5, mid], [1, dk]]), 1.3);
+  ctx.beginPath(); ctx.ellipse(20, 26.4, 6.8, 6.3, 0, 0, TAU); fs(ctx, '#FFFFFF', 0.9); pawMark(ctx, 20, 26.6, 2.1, dk);
+  gloss(ctx, 12.8, 21.6, 1.2, 4.4, 0.05, 0.75);
+  suds(ctx, [[34.2, 13, 2.8], [35.4, 21, 1.7], [5, 18, 2.6]]);
+}
+for (const s of SCENTS) { DRAW[`soap${s.id}`] = (ctx) => soapBar(ctx, s.c); DRAW[`liq${s.id}`] = (ctx) => soapPump(ctx, s.c); }
 
 /** วาดไอคอนของชิ้นนั้นลงกรอบ 40×40 — id ไม่รู้จัก = ไม่วาดอะไร */
 export function drawItemIcon(ctx, id) {

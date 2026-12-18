@@ -11,11 +11,20 @@
 //   • พิกัดเลื่อนจากไฟล์เดิม (−88, −40.449) — อ่านแล้วเลื่อนกลับ ให้ตรงกับไฟล์เดิม (กลางตัว x 300 · เท้า y 648)
 //   • หัวไฟล์ที่ได้มามีไบต์เสียก่อน <svg — ตัดทิ้งตอนอ่าน (ไม่แก้ไฟล์ของนักวาด)
 // ─────────────────────────────────────────────────────────────
-import MOJI_SVG from './cat2/cat-orange-front.svg?raw';
+// ด้านหน้า V.3 ของโมจิ (ผู้ใช้ 19 ธ.ค. · public/cat-orange-front V.3.svg) แทนไฟล์เดิม cat-orange-front.svg — แก้ 2 อย่าง:
+//   • ไหล่/แขน: ขอบบนลำตัวลาดต่อเนียนเข้าแขน · แขนวาดใหม่ (สีไล่แขนส่งมาแบบกระจายเป็นชั้น — mojiFront แปลงกลับเป็นสีไล่วงกลม)
+//   • นัยตา (reflection): ขาว → ใส แทนขาว → น้ำตาลเข้ม (เปลี่ยนสีตาเป็นโทนสว่างแล้วไม่มีเงาเข้มปน) — ทุกไฟล์ใช้แบบใหม่ (REFLECT_STOPS)
+//   ชิ้นอื่น (หัว หู ขา หน้า) ทรงเดิมทุกจุด · ไฟล์เลื่อนจากไฟล์เดิม 36.859 ทางซ้าย (มีหาง) แบบ V.2 · สีเขียนใน style="" (ไม่ใช้คลาส) · ขวามี Exploded View (ไม่อ่าน)
+import MOJI_SVG from './cat2/cat-orange-front-v3.svg?raw';
 import MOJI_BACK_SVG from './cat2/cat-orange-back.svg?raw';
-import MOJI_Q3_SVG from './cat2/cat-orange-perspective.svg?raw';
+// มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · public/cat-orange-perspective V.3.svg) แทนไฟล์เดิม — ใช้ตอนน้องหันข้าง (เดิน/ยืนนิ่งในเมือง)
+//   ไฟล์ส่งมากลับซ้าย-ขวาจากไฟล์เดิม (หันไปอีกทาง · พิกัดทุกจุด = 1491.267 − x ของเดิม) → อ่านแบบกลับด้าน (flip) ให้ตรงไฟล์เดิม ระบบมุมเฉียงเดิมใช้ต่อได้
+//   ที่วาดใหม่: แขนข้างไกล (arm-right) · อุ้งเท้าหลังเป็นชิ้นเดียว (cream-paw_2/_3 ไม่มีเส้นตัด) · ลายข้างลำตัวเลื่อนนิด
+import MOJI_Q3_SVG from './cat2/cat-orange-perspective-v3.svg?raw';
 import MOJI_EMO_SVG from './cat2/cat-orange-emotion.svg?raw';
 import MOJI_EMO2_SVG from './cat2/cat-orange-emotion-2.svg?raw';
+// ชุดปากใหม่ (ผู้ใช้ 19 ธ.ค. · public/cat-orange-emotion V.3(2).svg): ปรับสีปาก · ปากหาวทรงใหม่ + จมูกยกตอนหาว (nose-2 ในกลุ่มปากหาว) · ลิ้นใหม่ — ไม่มีตา
+import MOJI_EMO3_SVG from './cat2/cat-orange-emotion-v3-2.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
@@ -32,14 +41,16 @@ import MOJI_FRONT2_SVG from './cat2/cat-orange-front-v2.svg?raw';
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
 /** ไฟล์ด้านหลัง (cat-orange-back 460.986 × 621.551) เลื่อนจากไฟล์เดิม (−51.014, −40.449) — วัดจากจุดหมุนหู/ไหล่ */
-const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX, oy: MOJI_OY, root: 'cat-front' }, back: { text: MOJI_BACK_SVG, ox: 51.014, oy: 40.449, root: 'cat-back' },
+const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' }, back: { text: MOJI_BACK_SVG, ox: 51.014, oy: 40.449, root: 'cat-back' },
   // มุมเฉียงขวา (cat-orange-perspective 22 พ.ย. — ไฟล์ส่งออกที่โมจิแก้ · น้องหัน yaw 0.75) — ไฟล์ใหญ่ วางห่างจากมุม (−445.44, −413.351)
-  q3: { text: MOJI_Q3_SVG, ox: -445.44, oy: -413.351, root: 'cat-orange-perspective' },
+  q3: { text: MOJI_Q3_SVG, ox: -445.44, oy: -413.351, root: 'cat-orange-perspective', flip: 1491.267 },
   // ชุดหน้า (cat-orange-emotion V.2 · 24 พ.ย.): หัวอย่างเดียว ตา 7 แบบ × ปาก 6 แบบ วางซ้อนกันในกลุ่ม eyes / mouth
   //   หัวตรงกับไฟล์ด้านหน้าหลังเลื่อนเพิ่ม 14.685 (วัดจากจุดแรกของหัว fill_8 และจมูก — ตรงกันทั้งสองจุด)
   emo: { text: MOJI_EMO_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
   // ชุดหน้าเพิ่ม (cat-orange-emotion V.3 · 24 พ.ย.): หัวเดียวกัน ตา มึน/หัวใจ/เจ็บ/เจ้าเล่ห์ · ปาก งอน/แลบลิ้นซน/เจ็บ/เจ้าเล่ห์/ตกใจ
   emo2: { text: MOJI_EMO2_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
+  // ชุดปากใหม่ V.3(2) · 19 ธ.ค.: หัวเดียวกัน (จมูกพิกัดตรงกับชุดหน้าเดิมทุกจุด) · ปาก แลบลิ้นซน/ตกใจ/หิว/หาว/เศร้า/ยิ้ม/อ้า แทนของเดิม
+  emo3: { text: MOJI_EMO3_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
   // ท่าหมอบใหม่ของโมจิ (cat-orange-loaf · 27 พ.ย.): ขนาดเดียวกับไฟล์ด้านหน้า หัวอยู่ตำแหน่งท่ายืนพอดี (จมูก/หูในตรงกัน)
   //   ไฟล์เลื่อนจากด้านหน้า (+1002.7, +997.9) · ตัว/หางวางลงอีก LOAF_HEAD_MOJI (114.5) ให้ก้นแตะพื้น (เท้า y 648) ตามหัวที่ลดลงตอนหมอบ
   loaf: { text: MOJI_LOAF_SVG, ox: MOJI_OX - 1002.7, oy: MOJI_OY - 997.9 + 114.5, root: 'cat-orange-loaf' } };
@@ -52,8 +63,13 @@ FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root:
 [[216, 824], [853, 794], [1463, 777]].forEach(([cx, cy], i) => { FILES['djump' + (i + 1)] = { text: MOJI_DJUMP_SVG, ox: -cx, oy: -cy, root: 'cat-orange-double-jump-' + (i + 1) }; });
 [639, 1286, 1873, 2489.5].forEach((hx, i) => { FILES['jump' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root: 'cat-orange-jump-' + (i + 1) }; });
 [756.5, 1414, 2009, 2656].forEach((hx, i) => { FILES['run' + (i + 1)] = { text: MOJI_RUN_SVG, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
+/** สีไล่นัยตาแบบใหม่ (ด้านหน้า V.3 radial-gradient-52): ขาวทึบกลาง → ใสที่ขอบ — ทาด้วยความจาง .38 ตามไฟล์ */
+const REFLECT_STOPS = [[0, 'rgba(255,255,255,1)'], [0.193, 'rgba(255,255,255,1)'], [0.801, 'rgba(255,255,255,0)'], [0.997, 'rgba(255,255,255,0)']];
 // ระยะเลื่อนของไฟล์ที่กำลังอ่าน (buildModel ตั้งค่าก่อนอ่าน — อ่านทีละไฟล์ ไม่ซ้อนกัน)
 let OX = MOJI_OX, OY = MOJI_OY;
+// FX = กลับซ้าย-ขวาก่อนเลื่อน (x → FX − x) · 0 = ไม่กลับ (FILES[…].flip = ความกว้างไฟล์)
+let FX = 0;
+const fx = (x) => (FX ? FX - x : x);
 
 // ══ อ่านเส้น (d) → คำสั่ง M / L / C / Z พิกัดจริง ══
 export function parseD(d) {
@@ -122,7 +138,7 @@ function circleCmds(cx, cy, r) {
     ['Z'],
   ];
 }
-const shiftCmds = (cmds) => cmds.map((q) => (q[0] === 'Z' ? q : q.map((v, j) => (j === 0 ? v : j % 2 ? v + OX : v + OY))));
+const shiftCmds = (cmds) => cmds.map((q) => (q[0] === 'Z' ? q : q.map((v, j) => (j === 0 ? v : j % 2 ? fx(v) + OX : v + OY))));
 export function buildPath(cmds, f, into = new Path2D()) {
   for (const c of cmds) {
     if (c[0] === 'M') into.moveTo(...(f ? f(c[1], c[2]) : [c[1], c[2]]));
@@ -175,17 +191,31 @@ function parseTransform(tr) {
 // ชิ้น: { kind: 'shape', id, name, cmds, path, fill, stroke, width, cap, join, alpha }
 //       { kind: 'group', id, name, ops, alpha } · { kind: 'clip', clip, clipCmds, ops }
 // fill/stroke = สี (string) หรือสีไล่ { linear, cx, cy, fx, fy, r, x1, y1, x2, y2, m, stops, at }
-function buildModel(text, rootId = 'cat-front') {
+// ไฟล์เดียวมีหลายจังหวะ (วิ่ง 1–4 / กระโดด 1–3) — อ่านไฟล์ครั้งเดียวแล้วใช้ต่อกัน (เดิมอ่านใหม่ทุกจังหวะ ครั้งละ ~100 ms) · ไม่ได้ใช้สักพักก็ปล่อยหน่วยความจำ
+let docAt = null, docOff = 0;
+function docOf(text) {
+  clearTimeout(docOff);
+  docOff = setTimeout(() => { docAt = null; }, 15000);
+  if (docAt?.text === text) return docAt;
   const at = text.indexOf('<svg');
   if (at < 0) throw new Error('ไม่พบ <svg ในไฟล์ลายเส้นโมจิ');
   const doc = new DOMParser().parseFromString(text.slice(at), 'image/svg+xml');
   if (doc.querySelector('parsererror')) throw new Error('อ่าน SVG ลายเส้นโมจิไม่ได้');
-  const css = parseCss([...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n'));
+  return (docAt = { text, doc, css: parseCss([...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n')) });
+}
+function buildModel(text, rootId = 'cat-front') {
+  const { doc, css } = docOf(text);
   const own = (el) => {
     const cls = new Set((el.getAttribute('class') || '').split(/\s+/).filter(Boolean));
     const p = {};
     for (const a of [...INHERIT, 'opacity', 'mask', 'clip-path']) if (el.hasAttribute(a)) p[a] = el.getAttribute(a);
     for (const r of css) if (r.classes.some((c) => cls.has(c))) Object.assign(p, r.props);
+    // สีใน style="" (ไฟล์ด้านหน้า V.3 ส่งออกแบบนี้ทั้งไฟล์) — ชนะคลาสแบบ CSS จริง
+    for (const decl of (el.getAttribute('style') || '').split(';')) {
+      const m = decl.indexOf(':');
+      if (m > 0) p[decl.slice(0, m).trim()] = decl.slice(m + 1).trim();
+    }
+    if (el.hasAttribute('fill-opacity')) p['fill-opacity'] ??= el.getAttribute('fill-opacity');
     return p;
   };
   const gradCache = {};
@@ -209,7 +239,7 @@ function buildModel(text, rootId = 'cat-front') {
       linear: chain[0].tagName === 'linearGradient',
       cx, cy, fx: +attr('fx', cx), fy: +attr('fy', cy), r: +attr('r', 1),
       x1: +attr('x1', 0), y1: +attr('y1', 0), x2: +attr('x2', 1), y2: +attr('y2', 0),
-      m: new DOMMatrix().translate(OX, OY).multiply(parseTransform(attr('gradientTransform', ''))),
+      m: new DOMMatrix().translate(OX, OY).multiply(FX ? new DOMMatrix([-1, 0, 0, 1, FX, 0]) : new DOMMatrix()).multiply(parseTransform(attr('gradientTransform', ''))),
       stops,
     };
     // จุดกลางของสีไล่ในพิกัดตัว — ใช้หาว่าชิ้นนั้นถูกดัดไปเท่าไหร่ตรงจุดนี้
@@ -255,7 +285,7 @@ function buildModel(text, rootId = 'cat-front') {
     }
     return null;
   };
-  const compile = (el, inh) => {
+  const compile = (el, inh, refl = false) => {
     const ops = [];
     for (const c of el.children) {
       const tag = c.tagName;
@@ -263,17 +293,24 @@ function buildModel(text, rootId = 'cat-front') {
       const p = own(c);
       const sty = { ...inh };
       for (const a of INHERIT) if (p[a] != null) sty[a] = p[a];
-      const alpha = p.opacity != null ? +p.opacity : 1;
+      let alpha = p.opacity != null ? +p.opacity : 1;
+      // นัยตา (กลุ่ม/ชิ้นชื่อ reflection…): ไฟล์ท่าวิ่ง/กระโดดตั้งความจางด้วย fill-opacity (.38) — อ่านเฉพาะชิ้นนี้ (ชิ้นอื่นคงแบบเดิม)
+      const inRefl = refl || /^reflection/.test(c.id || '') || /^reflection/.test(c.getAttribute('data-name') || '');
+      if (inRefl && p['fill-opacity'] != null) alpha *= +p['fill-opacity'];
       let op;
       if (tag === 'g') {
-        op = { kind: 'group', id: c.id || '', name: c.getAttribute('data-name') || c.id || '', ops: compile(c, sty), alpha };
+        op = { kind: 'group', id: c.id || '', name: c.getAttribute('data-name') || c.id || '', ops: compile(c, sty, inRefl), alpha };
       } else {
         const cmds = shapeCmds(c);
         if (!cmds) continue;
+        let fill = paint(sty.fill ?? '#000');
+        // นัยตาแบบใหม่ (ด้านหน้า V.3 · ผู้ใช้ 19 ธ.ค.): ขาว → ใส แทนขาว → น้ำตาลเข้ม — ทุกไฟล์ (ท่าวิ่ง กระโดด ชุดหน้า มุมเฉียง) ยังเป็นแบบเก่า
+        //   เปลี่ยนเฉพาะสีไล่นัยตาที่ปลายเป็นน้ำตาลเข้ม (#2b1911) · นัยตาสีอื่น (ตาหัวใจชมพู) คงเดิม
+        if (inRefl && fill && typeof fill === 'object' && /^rgba\(43,25,17,/.test(fill.stops[fill.stops.length - 1]?.[1] || '')) fill = { ...fill, stops: REFLECT_STOPS };
         op = {
           kind: 'shape', id: c.id || '', name: c.getAttribute('data-name') || c.id || '', cmds, alpha,
           path: buildPath(cmds, null),
-          fill: paint(sty.fill ?? '#000'),
+          fill,
           stroke: paint(sty.stroke),
           width: parseFloat(sty['stroke-width'] ?? '1'),
           cap: sty['stroke-linecap'] || 'butt',
@@ -308,17 +345,17 @@ function buildModel(text, rootId = 'cat-front') {
   const piv = {};
   for (const p of root.querySelectorAll('#pivots path, #pivots circle')) {
     const name = p.id.replace(/^pivot-/, '');
-    if (p.tagName === 'circle') piv[name] = { x: +p.getAttribute('cx') + OX, y: +p.getAttribute('cy') + OY };
+    if (p.tagName === 'circle') piv[name] = { x: fx(+p.getAttribute('cx')) + OX, y: +p.getAttribute('cy') + OY };
     else {
       const [x, y] = (p.getAttribute('d').match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number);
-      piv[name] = { x: x + OX, y: y - 5 + OY };
+      piv[name] = { x: fx(x) + OX, y: y - 5 + OY };
     }
   }
   // กลางตา = วงตาดำ (iris)
   const eye = {};
   for (const side of ['left', 'right']) {
     const c = root.querySelector(`#eye-${side} circle`);
-    if (c) eye[side] = { x: +c.getAttribute('cx') + OX, y: +c.getAttribute('cy') + OY, r: +c.getAttribute('r') };
+    if (c) eye[side] = { x: fx(+c.getAttribute('cx')) + OX, y: +c.getAttribute('cy') + OY, r: +c.getAttribute('r') };
   }
   // ปาก (เส้น ω) — จุดกลาง/ขอบบน-ล่าง ไว้วางปากอ้า
   const mouthOp = findOp(parts.face || [], 'mouth');
@@ -343,7 +380,7 @@ const MODELS = {};
 export function mojiModel(which = 'front') {
   if (!MODELS[which]) {
     const f = FILES[which];
-    OX = f.ox; OY = f.oy;
+    OX = f.ox; OY = f.oy; FX = f.flip || 0;
     MODELS[which] = buildModel(f.text, f.root);
   }
   return MODELS[which];

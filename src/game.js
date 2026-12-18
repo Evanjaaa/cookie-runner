@@ -56,7 +56,7 @@ import { homeSky } from './home-time.js';
 const HOME_SCENE = 'riverside';
 const drawHomeScene = HOME_SCENE === 'riverside' ? drawRiverside : drawKingdom;
 import { setCatEdgeScale } from './render/entities.js';
-import { CAT2, drawCat2, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin } from './render/cat2.js';
+import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin } from './render/cat2.js';
 import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
@@ -3827,6 +3827,7 @@ export class Game {
    * target = ผ้าใบที่ตัวน้องลง (จอ หรือชั้นแสงตะเกียง) — ขนาด/transform เดียวกับจอ
    */
   drawHomeCat(target, x, feet, scale, skin, t, pose) {
+    primeMojiOutfit(skin, target, CAT_LOOK * RUN_K);   // ชุดที่มีท่าวิ่งใหม่: เตรียมภาพตั้งแต่หน้าแรก เริ่มวิ่งจะได้ไม่สะดุด
     if (catStride() < 2) {
       this.homeCatCache = null;
       drawCat2(target, x, feet, scale, skin, t, pose);

@@ -10,7 +10,7 @@ import { FIT_FRAMES, FIT_LAYER_IDS, XID, cleanName } from './moji-fit-save.mjs';
 export const EDIT_FILE = resolve(import.meta.dirname, '../src/render/moji-run-edit.js');
 const OUTFITS = ['sweet'];
 // ชั้นที่แก้ "ทุกเฟรม" ได้ (ชิ้นชุดที่มีพิกัดในตัวชิ้น — ตรงกับ MR_EDIT_PC ใน cat2.js)
-const SHARED = new Set(['earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirt', 'bodice', 'bodiceFront', 'neck', 'bow', 'tailBow']);
+const SHARED = new Set(['earTailS', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirtLining', 'skirt', 'bodice', 'bodiceFront', 'neck', 'bow', 'tailBow', 'bkLining', 'bkSkirt', 'bkBodice', 'bkCollar', 'bkBow']);
 const LAYERS = new Set([...FIT_LAYER_IDS]);
 const MAX_PTS = 6000;   // ตัวเลขต่อเส้น (x, y สลับกัน)
 // ชั้นที่แยกเอง (คลิกขวา "แยกเป็นเลเยอร์ใหม่" · cat2.js mrOpsRaw): $x = { x1: { src, name } } · จุดแยก = ขั้น cut/tag ที่มี x ในชั้นต้นทาง
@@ -105,7 +105,7 @@ export function cleanEdit(data) {
 
 const HEAD = `// การแก้ภาพเฉพาะชั้นด้วยแลสโซ่ บนชุดท่าวิ่ง/กระโดดของโมจิ (ผู้ใช้ 13 ธ.ค. 2026) — cat2.js อ่านจากไฟล์นี้ วาดด้วย src/render/layer-edit.js
 // ไฟล์นี้เขียนใหม่ทั้งไฟล์จากหน้า run-lab (โหมด "👗 จัดชุดเอง" → ➰ แลสโซ่ → 💾 บันทึกลงเกม · tools/moji-edit-save.mjs)
-// รูปแบบ: ชุด → เฟรม (r1–r4 j1–j3 · '*' = ทุกเฟรม เฉพาะชิ้นชุด) → ชั้น → ขั้นการแก้ตามลำดับ (อธิบายใน layer-edit.js)
+// รูปแบบ: ชุด → เฟรม (r1–r4 j1–j3 d1–d2 · '*' = ทุกเฟรม เฉพาะชิ้นชุด) → ชั้น → ขั้นการแก้ตามลำดับ (อธิบายใน layer-edit.js)
 //   $x = ชั้นที่แยกเอง { x1: { src: ชั้นต้นทาง, name } } · จุดแยก = ขั้น cut/tag ที่มี x ในชั้นต้นทาง (cat2.js mrOpsRaw)
 //   พิกัด: ชิ้นชุด = พิกัดในตัวชิ้น (ย้ายชิ้นทีหลัง รอยแก้ตามไป) · ส่วนตัวแมว/ออร่า/ประกาย = พิกัดจังหวะ
 `;

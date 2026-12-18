@@ -151,7 +151,8 @@
             <button data-draw="mojipair" title="เทียบ ตัวใหม่ (ในเกม) กับ เดิม+โมจิ">ใหม่ ↔ โมจิ</button>
           </div>
           <button class="pill" id="trailBtn" title="ภาพซ้อนเห็นเส้นทางกระโดด (ปุ่ม T)">👻 ภาพซ้อน</button>
-          <button class="pill" id="mrofBtn" title="ชุดขนมหวานใหม่บนท่าวิ่ง/กระโดดของโมจิ (ผู้ใช้ 10 ธ.ค. · ยังไม่เปิดในเกมจริง) — ปิด = ใส่ชุดแล้วกลับไปท่าวิ่งเดิมแบบในเกมตอนนี้">👗 ชุดบนท่าวิ่งใหม่</button>
+          <button class="pill" id="mrofBtn" title="ชุดขนมหวานใหม่บนท่าวิ่ง/กระโดดของโมจิ (เปิดในเกมจริงแล้ว 15 ธ.ค.) — ปิด = ใส่ชุดแล้วกลับไปท่าวิ่งเดิม">👗 ชุดบนท่าวิ่งใหม่</button>
+          <button class="pill" id="bakedBtn" title="สลับเทียบ: ชุดที่แปลงเป็นภาพแล้ว (ลื่น · กระโปรง/หางโบว์ยังพริ้ว) ↔ แบบเดิมที่คำนวณสดทุกเฟรม"></button>
         </div>
         <div class="ov tr"><button class="pill" id="cleanBtn" title="ซ่อน/โชว์ปุ่มบนจอภาพ (H)" aria-label="ซ่อนปุ่มบนจอภาพ" aria-pressed="false">👁</button><button class="pill" id="showSide" title="แสดงแผงข้าง (F)">☰ แผงตั้งค่า</button></div>
         <div class="ov bl lvl"><span class="pill tag" id="poseTag">—</span></div>
@@ -388,7 +389,7 @@
       pose: 'jump1', view: 'close', draw: 'new', trail: false, tab: 'pose', wide: false, zoom: 1.5, f: 0, playing: true, speed: 1,
       stage: STAGES[0].id, cat: 'orange', outfit: 'none', manual: false,
       mode: 'level', art4: 'old', beat: 0, beatRate: 8, smooth: false, ref: false, onion: false, fourBg: 'plain', kidLook: 'orange', clean: false,
-      mrof: true,   // ชุดบนท่าวิ่งใหม่ของโมจิ (เปิดในแล็บ · เกมจริงยังปิด)
+      mrof: true,   // ชุดบนท่าวิ่งใหม่ของโมจิ (เปิดในเกมจริงแล้ว 15 ธ.ค.)
     };
     const fitKeep = {};   // ค่าตั้งของโหมดจัดชุดเดิม — ไม่ใช้ในหน้านี้แล้ว เก็บต่อไว้ให้ fit-lab.html รับไปตอนเปิดครั้งแรก
     try {
@@ -818,6 +819,10 @@
     setSeg('art4Seg', 'art4', st.art4);
     $('trailBtn').classList.toggle('on', st.trail);
     MOJI_RUN_OUTFIT.on = !!st.mrof;
+    // 🖼 ชุดแปลงเป็นภาพแล้ว ↔ คำนวณสดแบบเดิม (ผู้ใช้ 15 ธ.ค. ลองแบบ B) — เปิดหน้าใหม่ = แบบใหม่เสมอ
+    const bakedUI = () => { $('bakedBtn').classList.toggle('on', MOJI_RUN_OUTFIT.baked); $('bakedBtn').textContent = MOJI_RUN_OUTFIT.baked ? '🖼 ชุดแบบภาพ (ลื่น)' : '🐢 ชุดแบบเดิม'; };
+    bakedUI();
+    $('bakedBtn').onclick = () => { MOJI_RUN_OUTFIT.baked = !MOJI_RUN_OUTFIT.baked; bakedUI(); };
     $('mrofBtn').classList.toggle('on', !!st.mrof);
     pick(st.pose);
 

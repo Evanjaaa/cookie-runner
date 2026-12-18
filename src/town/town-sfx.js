@@ -299,6 +299,43 @@ export class TownSfx extends GameSfx {
     const t = this._now();
     [84, 88, 91, 96].forEach((m, i) => this._bell(this._midi(m), t + i * 0.07, 0.4, 0.14));
   }
+  // ── หน้าให้อาหาร (ผู้ใช้ 17 ธ.ค. 2026 — town/feed/) ──
+  /** ฉีกปากถุง "แคว่ก" */
+  rip() {
+    const t = this._now();
+    for (let i = 0; i < 5; i++) this._noiseHit(t + i * 0.022, 0.035, 'bandpass', 2200 + i * 520, 0.16);
+    this._tone(620, t + 0.1, 0.07, 'sine', 0.1, 1100);
+  }
+  /** เม็ดข้าวลงชาม "กรุ๊ก" · k = ชามเต็มแค่ไหน (ชามโล่งดังก้อง ชามเต็มเสียงทึบแน่น) */
+  kibbleTick(k = 0) {
+    const t = this._now(), f = this._vary(1500 - k * 520, 0.28);
+    this._noiseHit(t, 0.03, 'bandpass', this._vary(3100 - k * 900, 0.25), 0.12);
+    this._tone(f, t, 0.035, 'sine', 0.05 * (1 - k * 0.4), f * 0.72);
+  }
+  /** เต็มพอดี: ระฆังแก้วสองเม็ด "ติ๊ง~ง" */
+  fillDone() {
+    const t = this._now();
+    [84, 91].forEach((m, i) => this._bell(this._midi(m), t + i * 0.09, 0.5, 0.16));
+  }
+  /** มีดลงเขียง "ตึก!" + เนื้อนุ่ม ๆ · n = รอยที่เท่าไร (สูงขึ้นทีละรอย) */
+  chop(n = 1) {
+    const t = this._now(), f = this._vary(190 + n * 26, 0.04);
+    this._tone(f, t, 0.09, 'triangle', 0.34, f * 0.6);
+    this._noiseHit(t, 0.03, 'bandpass', 1300, 0.26);
+    this._bell(this._midi(88 + n * 2), t + 0.015, 0.16, 0.05);
+  }
+  /** วางลงนุ่ม ๆ "แปะ" */
+  plop() {
+    const t = this._now(), f = this._vary(330, 0.08);
+    this._tone(f, t, 0.1, 'sine', 0.24, f * 0.5);
+    this._noiseHit(t, 0.05, 'lowpass', 900, 0.14);
+  }
+  /** ตักลอยขึ้น "วื้ด" */
+  scoop() {
+    const t = this._now(), f = this._vary(360, 0.06);
+    this._tone(f, t, 0.2, 'sine', 0.13, f * 2.3);
+    this._noiseHit(t, 0.12, 'highpass', 3600, 0.04);
+  }
   /** งับขนม: "หงึบ" กรอบ ๆ สองจังหวะ */
   nom() {
     const t = this._now();
@@ -405,6 +442,19 @@ export class TownSfx extends GameSfx {
       this._tone(fr, now + 0.01, 0.05, 'sine', 0.035 * level, fr * 1.4);
     }
   }
+  /** ถูตัวน้อง "ฟืด ๆ" นุ่ม ๆ · sponge = ฟองน้ำ (ทุ้มฟูกว่า + ฟองแตกเบา ๆ) · ไม่ใส่ = สบู่ก้อนลื่น ๆ */
+  soapRub(sponge = 0) {
+    const t = this._now(), f = this._vary(sponge ? 1150 : 1700, 0.2);
+    this._noiseHit(t, sponge ? 0.11 : 0.08, 'bandpass', f, sponge ? 0.085 : 0.06);
+    if (Math.random() < 0.5) { const q = this._vary(sponge ? 620 : 840, 0.25); this._tone(q, t + 0.02, 0.05, 'sine', 0.035, q * 1.5); }
+  }
+  /** กดขวดปั๊มสบู่ "ฟึบ—ปุ๊ด" */
+  pump() {
+    const t = this._now(), f = this._vary(520, 0.08);
+    this._noiseHit(t, 0.06, 'lowpass', 1500, 0.13);
+    this._tone(f, t + 0.07, 0.12, 'sine', 0.17, f * 0.55);
+    this._noiseHit(t + 0.09, 0.07, 'bandpass', this._vary(2100, 0.15), 0.07);
+  }
   /** เลียน้ำ "แจ๊บ" เบา ๆ (ลูกแมวดื่มน้ำที่น้ำพุ) */
   kitLap() {
     const t = this._now();
@@ -434,5 +484,13 @@ export class TownSfx extends GameSfx {
   kitHappy() {
     const t = this._now();
     [88, 92, 95].forEach((m, i) => this._bell(this._midi(m), t + i * 0.06, 0.32, 0.07));
+  }
+  /** จ๊ะเอ๋: แตะโดนอึหลอก "ปู้ด~ ว้า ว้า ว้าาา" ทรอมโบนเศร้าตลก ๆ (ผู้ใช้ 18 ธ.ค.) */
+  poop() {
+    const t = this._now();
+    this._noiseHit(t, 0.09, 'lowpass', 420, 0.3);
+    this._tone(150, t, 0.16, 'triangle', 0.28, 95);
+    [[392, 0.16], [370, 0.32], [349, 0.48]].forEach(([f, d]) => this._tone(f, t + d, 0.13, 'triangle', 0.2, f * 0.96));
+    this._tone(330, t + 0.64, 0.5, 'triangle', 0.22, 247);
   }
 }

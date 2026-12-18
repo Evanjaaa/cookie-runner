@@ -160,12 +160,13 @@ function paint() {
   const grid = $('.es-grid');
   grid.replaceChildren();
   for (const it of SHOP_ITEMS[cat] || []) {
+    if (!catalogItem(it.id)) continue;   // เซิร์ฟเวอร์ยังไม่มีสินค้านี้ (ยังไม่ได้รัน town.sql รอบใหม่) = ไม่โชว์
     const n = cart[it.id] || 0, max = maxOf(it.id), owned = max === 0 && !n;
     const d = document.createElement('div');
     d.className = 'es-card' + (n ? ' in' : '') + (owned ? ' owned' : '');
     d.dataset.id = it.id;
     const src = hooks.iconSrc?.(it.icon);
-    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : ''}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : ''}</span>`
+    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : ''}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : it.uses ? `<i class="pack use">${it.uses} ครั้ง</i>` : ''}</span>`
       + (it.tag ? `<em class="tag">${it.tag}</em>` : '')
       + `<b class="nm"></b><small class="ds"></small>`
       + `<span class="pr">${money(priceOf(it.id))}</span>`

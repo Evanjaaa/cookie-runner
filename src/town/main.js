@@ -26,7 +26,7 @@ import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoa
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
-import { drawCat2 as drawCat2Raw, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import { drawCat2 as drawCat2Raw, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
 import { grownCats, catById, nameOf, partyCats } from '../cats.js';
@@ -62,10 +62,15 @@ import {
   drawHomeBack, drawHomeWorld, drawNurseBack, drawNurseWorld, recordOn, toggleRecord, homeRug, NURSE_SPOTS,
   homeLightMap, nurseLightMap,
 } from './home.js';
-import { createKittens, stepKittens, drawKittens as drawKittensRaw, drawBowlFood, callToBowl, callToTub, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
-import { openFeed, closeFeed } from './feed.js';
-import { openBath, closeBath } from './bath.js';
-import { openToys, closeToys } from './toys.js';
+import { createKittens, stepKittens, drawKittens as drawKittensRaw, drawBowlFood, callToBowl, afterBath, setKitSound, foamBurst, drawFoamBursts, drawShower, showerLevel, kitAt, grabKit, moveGrab, dropGrab, grabbing, petKit, cheerKit, drawKitWants, drawGrab, startToy, stopToy, drawToy, drawToyWand } from './home-cats.js';
+import { openFeed, closeFeed, feedCovers, feedHolds } from './feed/index.js';   // หน้าให้อาหาร เลือกน้อง → เทข้าว/หั่นปลา (ผู้ใช้ 17 ธ.ค. 2026)
+import { townSource } from './feed/source.js';
+import { ON_TEST_SITE } from '../test-site.js';
+import { openBath, closeBath, bathCovers, bathHolds } from './bath/index.js';   // หน้าอาบน้ำ เลือกน้อง → เลือกสบู่ → เล่นอาบน้ำ (ผู้ใช้ 17 ธ.ค. 2026)
+import { townSource as bathSource } from './bath/source.js';
+import { soapOf, pieces, usesText } from '../soaps.js';
+import { openPlay, closePlay, playCovers } from './play/index.js';   // หน้าเวลาเล่น: หีบของเล่น + มินิเกม (ผู้ใช้ 18 ธ.ค. 2026 · แทนหน้าเลือกของเล่นเดิม toys.js)
+import { townSource as playSource } from './play/source.js';
 import { initHudIcons, HUD_ICONS } from './hud-icons.js';
 import { openAlbum } from './album.js';
 import { peekToday } from './today-card.js';
@@ -203,7 +208,7 @@ const NURSERY = { id: 'nursery', w: NURSE_W, places: NURSE_PLACES, surfaces: NUR
 // น้องแมวเด็กในห้อง (home-cats.js): เดินเล่นเอง · ตัวที่อยู่หลังแนวเท้าผู้เล่นวาดก่อนตัวผู้เล่น ตัวที่อยู่หน้าวาดทีหลัง
 let kits = null;
 const kitsNow = () => (kits ??= createKittens(SC));
-NURSERY.step = (dt) => { if (kd?.moved) moveGrab(kd.sx + camX, kd.sy - camY); stepKittens(kitsNow(), dt, cat.x, cat.y, tick); };
+NURSERY.step = (dt) => { if (kd?.moved) moveGrab(kd.sx + camX, kd.sy - camY); if (!feedHolds() && !bathHolds()) stepKittens(kitsNow(), dt, cat.x, cat.y, tick); };   // หน้าให้อาหาร/อาบน้ำเปิดอยู่ = น้องรอ แล้วค่อยวิ่งมากินพร้อมกันตอนปิด
 NURSERY.under = (c, cx, w) => { drawParcels(c, GY); drawBowlFood(c, kitsNow(), tick); drawShower(c, tick); drawKittens(c, kitsNow(), tick, (q) => q.y <= cat.y, cat.x, cx, w, kitLit()); drawToy(c, tick); };   // บอล/หนูของเล่นบนพื้น (หีบของเล่น toys.js)   // อาหารในชาม (หน้าเทอาหาร feed.js) ก่อนตัวน้อง
 NURSERY.front = (c, cx, w, t) => {
   drawKittens(c, kitsNow(), tick, (q) => q.y > cat.y, cat.x, cx, w, kitLit());
@@ -248,8 +253,8 @@ let photo = null;     // จุดถ่ายรูปในสวน { p, phas
 // เบราว์เซอร์ให้เริ่มเสียงหลังผู้เล่นแตะ/กดปุ่มเท่านั้น · เพลงหรี่จน 0 = หยุดเพลงจริง (ไม่สร้างเสียงทิ้ง) · สลับแท็บ = พักเพลง
 setTownAudio(true);
 // เพลงตามโลกที่อยู่ (ผู้ใช้ 31 ต.ค.): เมือง = เพลงเมือง (MeowSong) · สวนดอกไม้ = เพลงฝัน (DreamSong ใน garden-song.js)
-let song = null, gardenSong = null, sfxKit = null;
-const musicWanted = () => getTownMix('music') > 0 && !document.hidden;
+let song = null, gardenSong = null, sfxKit = null, musicHush = false;   // musicHush = เกมดนตรีในหน้าเวลาเล่นขอพักเพลงเมือง
+const musicWanted = () => getTownMix('music') > 0 && !document.hidden && !musicHush;
 function wakeAudio() {
   unlockAudio();
   if (!song) {
@@ -270,8 +275,8 @@ function syncMusic() {
 const sfx = (name, ...args) => { if (sfxKit) sfxKit.play(name, ...args); };
 // เสียงกิจกรรมลูกแมวในห้องเลี้ยง (กระโดด กินข้าว อาบน้ำ) — เฉพาะตัวที่อยู่ในจอ
 setKitSound((name, x, ...args) => { if (WD === NURSERY && x > camX - 40 && x < camX + vw + 40) sfx(name, ...args); });
-// แผงปุ่มทดสอบ 🐞 ของบ้านของฉัน — เฉพาะ dev server (เว็บจริงตัดทิ้งตอน build) · ลบได้ทั้งบล็อก + ไฟล์ home-debug.js
-if (import.meta.env.DEV) {
+// แผงปุ่มทดสอบ 🐞 ของบ้านของฉัน — dev server + เว็บทดสอบ (สวิตช์ใน test-site.js · เว็บจริงไม่โหลดไฟล์นี้) · ลบได้ทั้งบล็อก + ไฟล์ home-debug.js
+if (import.meta.env.DEV || ON_TEST_SITE) {
   import('./home-debug.js').then((m) => m.mountHomeDebug({
     visible: () => WD === HOME || WD === NURSERY,
     nursery: () => WD === NURSERY,
@@ -279,7 +284,7 @@ if (import.meta.env.DEV) {
     toast: (msg) => toast(msg),
     refreshHud: () => paintHud(),
   }));
-  window.__nurse = { kits: () => kitsNow(), cam: () => camX, camY: () => camY, k: () => k, spots: NURSE_SPOTS };   // สคริปต์ทดสอบ (dev เท่านั้น)
+  if (import.meta.env.DEV) window.__nurse = { kits: () => kitsNow(), cam: () => camX, camY: () => camY, k: () => k, spots: NURSE_SPOTS };   // สคริปต์ทดสอบ (dev เท่านั้น)
 }
 window.addEventListener('pointerdown', wakeAudio, { capture: true });
 window.addEventListener('keydown', wakeAudio, { capture: true });
@@ -437,16 +442,11 @@ function use(p) {
   else if (p.kind === 'feed') {   // มุมให้อาหาร ห้องเลี้ยงน้อง → หน้าเทอาหาร (ชาม 5 ใบ ใบละตัว · feed.js)
     openFeedNow();
   }
-  else if (p.kind === 'bath') {   // อ่างอาบน้ำ ห้องเลี้ยงน้อง → เลือกน้องที่จะพาไปอาบ (bath.js)
-    paused = true;
-    openBath({ kits: kitsNow(), toast, sfx, onBathe: (id, opt) => callToTub(kitsNow(), id, opt), onClose: () => { paused = false; } });
+  else if (p.kind === 'bath') {   // อ่างอาบน้ำ ห้องเลี้ยงน้อง → หน้าอาบน้ำเต็มจอ (bath/index.js)
+    openBathNow();
   }
-  else if (p.kind === 'toys') {   // หีบของเล่น ห้องเลี้ยงน้อง → เลือกของเล่น (toys.js) · เล่นจบ = น้องที่เล่นได้หัวใจ + ดูแลแบบเล่น
-    paused = true;
-    openToys({
-      kits: kitsNow(), toast, sfx, onClose: () => { paused = false; },
-      onPlay: (id) => startToy(kitsNow(), id, cat.x, (n) => toast(n > 0 ? `เล่นสนุกมาก! น้อง ${n} ตัวหายเหงาแล้ว ♥` : 'เก็บของเล่นเข้าหีบแล้ว')),
-    });
+  else if (p.kind === 'toys') {   // หีบของเล่น ห้องเลี้ยงน้อง → หน้าเวลาเล่น (play/index.js) · หยิบของเล่น = น้องทุกตัวมาเล่นในห้อง · มินิเกม = เล่นเต็มจอ
+    openPlayNow();
   }
   else if (p.kind === 'pick') pickFlower(p);
 }
@@ -1821,7 +1821,7 @@ function peerBody(c, q, skin, P, x, y, D) {
       const ly = emoteLift(pose) * SC;
       head -= ly;
       drawCat2(c, x, y - ly, SC, skin, T, { k: pose.k, shape: { ...pose.shape, noHang: 9 } });
-    } else drawCat2(c, x, y, SC, skin, T, { k: 1, shape: { turn: RUN_TURN * 0.6 * q.face, noHang: 1, armFar: 1 } });
+    } else drawCat2(c, x, y, SC, skin, T, { k: 1, shape: { turn: RUN_TURN * 0.6 * q.face, noHang: 1, armFar: 1, side: 1 } });   // side = ยืนหันข้างจากไฟล์มุมเฉียง V.3 (น้องส้มโมจิไม่ใส่ชุด · drawMojiSide)
   }
   c.restore();
   return head;
@@ -2085,6 +2085,7 @@ function drawCat(c) {
 let noFloorShadow = false;   // วาดตัวลงผืนแยกเพื่อทำแสงขอบ (rim-light.js) = เงาพื้นวาดแยกบนฉากแล้ว ไม่ให้โดนแสงขอบ
 function drawCatBody(c) {
   const skin = townSkin();
+  primeMojiOutfit(skin, c, SC * MOJI_RUN_SIZE.k);   // ชุดที่มีท่าวิ่งใหม่: เตรียมภาพตั้งแต่ยังยืนอยู่ ก้าวแรกไม่สะดุด
   const x = cat.x;
   const P = cat.P;
   // เงาตกบนผิวใต้ตัว (ถนน หลังคา ชั้นคอนโด ...) — ยิ่งลอยสูงยิ่งเล็กและจาง (กระโดด หรือท่าที่ลอยตัว)
@@ -2153,7 +2154,7 @@ function drawCatBody(c) {
     else {
       // armFar: หันเฉียงตอนยืนนิ่ง แขนฝั่งไกลไม่หดจนดูเหมือนข้อมือพับ (ผู้ใช้ 8 พ.ย.) · เต็นท์ชั้น 2 = หมอบหลับในเต็นท์
       const shape = lying(cat.sit) ? { loaf: 1, shut: 1, noHang: 1 }
-        : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, ...stance?.lift };   // stance = ยืนคร่อมขั้นบันได
+        : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, side: stance ? 0 : 1, ...stance?.lift };   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · น้องส้มโมจิไม่ใส่ชุด · ยืนคร่อมบันไดใช้ตัววาดเดิม)   // stance = ยืนคร่อมขั้นบันได
       // นั่งม้านั่ง = บนเบาะ · มุดกล่อง = นั่งจมลงในกล่อง (ผนังหน้ากล่องวาดทับทีหลัง)
       const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22));   // sitDy = เบาะ/เต็นท์ในปราสาท
       drawCat2(c, x, y, SC, skin, tick, { k: 1, shape, ...heldOpt() });
@@ -2505,7 +2506,7 @@ function loop(now) {
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
   update(dt);
   if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
-  draw();
+  if (!feedCovers() && !bathCovers() && !playCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
   if (PERF) { perfEnd(); perfInfo(`ผ้าใบ ${cv.width}×${cv.height} · เพดาน ${quality('room').fps} fps · คนอื่น ${peers.size} ตัว`); perfFrameEnd(); }
   requestAnimationFrame(loop);
 }
@@ -3188,9 +3189,10 @@ window.addEventListener('cat-daystar', (e) => {
 });
 
 let toastT = 0;
-function toast(msg) {
+function toast(msg, pics = null) {
   const el = $('toast');
   el.textContent = msg;
+  if (pics) el.append(...pics);   // รูปของ + ตัวคูณ (ต่อท้ายข้อความ)
   el.classList.add('on');
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('on'), 2200);
@@ -3362,7 +3364,7 @@ function stepFade(dt) {
 }
 function closeAll() {
   if (emoteOpen()) { toggleEmotes(false); return; }
-  if (closeFeed() || closeBath() || closeToys()) return;
+  if (closeFeed() || closeBath() || closePlay()) return;
   if (!$('wardOv').classList.contains('hidden')) { $('wardOv').classList.add('hidden'); if (scene !== 'shop') paused = false; return; }
   if (!$('setOv').classList.contains('hidden')) { $('setOv').classList.add('hidden'); if (scene !== 'shop') paused = false; return; }
   if (!$('bagOv').classList.contains('hidden')) { $('bagOv').classList.add('hidden'); if (scene !== 'shop') paused = false; return; }
@@ -3457,7 +3459,7 @@ function iconEl(it, cls) {
   const src = iconSrc(it.icon);
   if (src) { const im = new Image(); im.src = src; im.alt = ''; d.appendChild(im); }
   else d.textContent = it.icon;
-  if (it.pack) { const b = document.createElement('i'); b.className = 'pack'; b.textContent = '×' + it.pack[0]; d.appendChild(b); }
+  if (it.pack || it.uses) { const b = document.createElement('i'); b.className = it.pack ? 'pack' : 'pack use'; b.textContent = it.pack ? '×' + it.pack[0] : `${it.uses} ครั้ง`; d.appendChild(b); }
   return d;
 }
 
@@ -3470,7 +3472,7 @@ function itemState(it) {
   const maxed = !!(c?.max_own && have >= c.max_own);
   return { price, have, maxed, poor: !maxed && W.gold < price };
 }
-const shopItems = () => SHOP_ITEMS[shopPlace?.tab] || [];
+const shopItems = () => (SHOP_ITEMS[shopPlace?.tab] || []).filter((it) => catalogItem(it.id));   // เซิร์ฟเวอร์ยังไม่มีสินค้านี้ = ไม่โชว์
 
 function buildShop() {
   const p = shopPlace;
@@ -3515,7 +3517,7 @@ function promoInfo(it) {
   let kicker = 'แม่ค้าแนะนำ', kind = 'rec', deal = it.desc, was = 0;
   if (it.pack) {
     kicker = 'แพ็กสุดคุ้ม'; kind = 'deal';
-    const base = shopItems().find((x) => x.icon === it.icon && !x.pack);
+    const base = shopItems().find((x) => x.id === (it.base || it.gives || it.icon) && !x.pack);
     const full = base ? itemState(base).price * it.pack[0] : 0;
     if (full > st.price) { was = full; deal = `${it.pack[0]} ชิ้น ประหยัด ${fmt(full - st.price)} ทอง`; }
   } else if (it.tag) { kicker = it.tag === 'ใหม่' ? 'มาใหม่!' : it.tag; kind = TAG_KIND[it.tag] || 'hot'; }
@@ -3632,9 +3634,9 @@ function refreshShop() {
   tag.classList.toggle('hidden', !it.tag);
   $('sdDesc').textContent = it.desc;
   const facts = [
-    it.pack ? `ได้รับ ×${it.pack[0]} ชิ้น (ลด ${it.pack[1]}%)` : 'ได้รับ 1 ชิ้น',
-    FACT[shopPlace.tab],
-    `มีในกระเป๋า ${fmt(st.have)} ชิ้น`,
+    it.uses ? `ได้รับ 1 ${it.unit} · อาบน้ำน้องได้ ${it.uses} ครั้ง` : it.pack ? `ได้รับ ×${it.pack[0]} ชิ้น (ลด ${it.pack[1]}%)` : 'ได้รับ 1 ชิ้น',
+    it.uses ? 'ใช้ที่อ่างในห้องเลี้ยงน้อง' : FACT[shopPlace.tab],
+    it.uses ? (st.have ? `มีอยู่ ${fmt(pieces(it.id, st.have))} ${it.unit} · ${usesText(it.id, st.have)}` : `ยังไม่มีในกระเป๋า`) : `มีในกระเป๋า ${fmt(st.have)} ชิ้น`,
   ];
   if (it.id === 'grow') facts.splice(1, 1, `ขายวันละ 2 รอบ ${growSaleText()} น.`, 'ซื้อได้วันละ 1 ขวด · ใช้ได้น้องตัวละ 1 ขวด');
   if (!st.maxed && !st.poor) facts.push(`ทองหลังซื้อ ${fmt(W.gold - st.price)}`);
@@ -3749,6 +3751,7 @@ function paintExchange() {
 // ── กระเป๋า ────────────────────────────────────────────────────
 const ITEM_NAME = {};
 for (const list of Object.values(SHOP_ITEMS)) for (const it of list) if (!it.pack) ITEM_NAME[it.id] = it;
+for (const list of Object.values(SHOP_ITEMS)) for (const it of list) if (it.pack && it.gives) ITEM_NAME[it.gives] ??= it;   // กล่องข้าวขนาดใหม่ (kibblem) มีแต่แบบแพ็ก
 function paintBag() {
   if (bagRoom) { paintRoomBag(); return; }
   const W = wallet();
@@ -3756,7 +3759,7 @@ function paintBag() {
   list.replaceChildren();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   $('bagEmpty').classList.toggle('hidden', ids.length > 0);
-  for (const id of ids) list.appendChild(bagRow(id, '×' + W.bag[id]));
+  for (const id of ids) list.appendChild(bagRow(id, '×' + pieces(id, W.bag[id]) + (usesText(id, W.bag[id]) ? ' · ' + usesText(id, W.bag[id]) : '')));
 }
 
 // ── กระเป๋าห้องน้องเหมียว (ผู้ใช้ 4 ธ.ค. 2026 ส่งแบบ public/หน้ากระเป๋าใหม่.png) ──
@@ -3772,22 +3775,51 @@ const RB_HINT = { food: 'เทใส่ชามที่มุมให้อ�
 const RB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง' };   // ของที่ใช้คนละที่กับหมวด
 const RB_EMPTY = { all: 'ยังไม่มีของเลย', food: 'ยังไม่มีอาหาร', care: 'ยังไม่มีของดูแลน้อง', toy: 'ยังไม่มีของเล่น', home: 'ยังไม่มีของแต่งห้อง' };
 // ปุ่มในช่องรายละเอียด: ปิดกระเป๋าแล้วพาไปที่ใช้ของชิ้นนั้น (ของที่ไม่มีที่กดใช้ = ไม่มีปุ่ม)
-const openFeedNow = () => { paused = true; openFeed({ kits: kitsNow(), bowlCount: NURSE_SPOTS.bowls.length, toast, sfx, onPour: (id, food) => callToBowl(kitsNow(), id, food), onClose: () => { paused = false; } }); };
-const openBathNow = () => { paused = true; openBath({ kits: kitsNow(), toast, sfx, onBathe: (id, opt) => callToTub(kitsNow(), id, opt), onClose: () => { paused = false; } }); };
-const openToysNow = () => {
-  paused = true;
-  openToys({
-    kits: kitsNow(), toast, sfx, onClose: () => { paused = false; },
-    onPlay: (id) => startToy(kitsNow(), id, cat.x, (n) => toast(n > 0 ? `เล่นสนุกมาก! น้อง ${n} ตัวหายเหงาแล้ว ♥` : 'เก็บของเล่นเข้าหีบแล้ว')),
+const openFeedNow = () => {
+  paused = true; keys.left = keys.right = false; joyReset();
+  openFeed({
+    src: townSource(kitsNow()), toast, sfx, basket: HUD_ICONS.basket,
+    onServe: (id, food, unseen) => callToBowl(kitsNow(), id, food, unseen),   // ม่านหุบกลับมา = น้องทุกตัววิ่งมากินที่ชามของตัวเองพร้อมกัน
+    onShop: () => $('btnShopOnline').click(),
+    onClose: () => { paused = false; paintHud(); },
+  });
+};
+const openBathNow = () => {
+  paused = true; keys.left = keys.right = false; joyReset();
+  openBath({
+    src: bathSource(kitsNow()), toast, sfx, basket: HUD_ICONS.basket,
+    onBathed: (id, i) => afterBath(kitsNow(), id, i),   // ม่านหุบกลับมา = น้องยืนสะบัดขนวิ้ง ๆ ข้างอ่าง
+    onShop: () => $('btnShopOnline').click(),
+    onClose: () => { paused = false; paintHud(); },
+  });
+};
+const TOY_NAME = { feather: 'ไม้ตกแมว', ball: 'บอลกระดิ่ง', yarn: 'ไหมพรม', mouse: 'หนูของเล่น' };
+const openPlayNow = () => {
+  paused = true; keys.left = keys.right = false; joyReset();
+  openPlay({
+    src: playSource(kitsNow), toast, sfx,
+    sound: () => getTownMix('sfx') > 0,
+    setSound: (on) => { if (!on && getTownMix('sfx') > 0) { volBeforeMute.sfx = getTownMix('sfx'); setTownMix('sfx', 0); } else if (on && getTownMix('sfx') <= 0) setTownMix('sfx', volBeforeMute.sfx > 0 ? volBeforeMute.sfx : 0.8); },
+    // หยิบของเล่น: ม่านหุบกลับมาที่ห้อง → น้องที่ว่างอยู่ทุกตัววิ่งมาเล่นด้วยกัน · เล่นจบ = หายเหงา + ดูแลแบบเล่น (home-cats.js)
+    onToy: (id) => {
+      stopToy(kitsNow());
+      const n = startToy(kitsNow(), id, cat.x, (k) => toast(k > 0 ? `เล่นสนุกมาก! น้อง ${k} ตัวหายเหงาแล้ว ♥` : 'เก็บของเล่นเข้าหีบแล้ว'));
+      toast(n > 0 ? `หยิบ${TOY_NAME[id] || 'ของเล่น'}ออกมาแล้ว น้อง ${n} ตัววิ่งมาเล่น!` : `หยิบ${TOY_NAME[id] || 'ของเล่น'}ออกมาแล้ว แต่น้องยังติดธุระอยู่ ลองใหม่ทีหลังนะ`);
+    },
+    onPlayed: () => paintHud(),
+    onClose: () => { paused = false; paintHud(); },
+    // เกมดนตรี (ท่วงทำนองเจ้าเหมียว): เสียงเพลงออกช่องเอฟเฟกต์ของเมือง · ระหว่างเล่นพักเพลงพื้นหลัง
+    audio: () => { wakeAudio(); return { ctx: audioCtx(), out: sfxOut() }; },
+    bgm: (on) => { musicHush = !on; syncMusic(); },
   });
 };
 const RB_ACT = {
   food: ['ไปให้อาหาร', openFeedNow],
-  toy: ['เล่นเลย', openToysNow],
+  toy: ['เล่นเลย', openPlayNow],
   grow: ['เปิดสมุดน้อง', () => $('btnAlbum').click()],
   shampoo: ['ไปอาบน้ำน้อง', openBathNow],
 };
-const rbActOf = (id) => RB_ACT[id] || (TAB_OF[id] === 'food' || TAB_OF[id] === 'toy' ? RB_ACT[TAB_OF[id]] : null);
+const rbActOf = (id) => (soapOf(id) ? RB_ACT.shampoo : RB_ACT[id]) || (TAB_OF[id] === 'food' || TAB_OF[id] === 'toy' ? RB_ACT[TAB_OF[id]] : null);
 let rbTab = 'all', rbSel = null;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function roomBagParts() {
@@ -3845,7 +3877,8 @@ function paintRoomBag() {
   const page = roomBagParts();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   const tabOf = (id) => TAB_OF[id] || 'care';
-  const total = ids.reduce((a, id) => a + W.bag[id], 0);
+  const qty = (id) => pieces(id, W.bag[id]);   // สบู่เก็บเป็นจำนวนครั้ง → โชว์เป็นก้อน/ขวด
+  const total = ids.reduce((a, id) => a + qty(id), 0);
   // แท็บ "ทั้งหมด" = จำนวนชิ้นรวม · หมวดอื่น = จำนวนชนิดในหมวด
   for (const b of page.querySelectorAll('.rb-tabs button')) {
     const n = b.dataset.tab === 'all' ? total : ids.filter((id) => tabOf(id) === b.dataset.tab).length;
@@ -3868,8 +3901,8 @@ function paintRoomBag() {
     d.dataset.id = id;
     d.setAttribute('role', 'option');
     d.setAttribute('aria-selected', String(id === rbSel));
-    d.setAttribute('aria-label', `${it.name} ×${W.bag[id]}`);   // การ์ดเหลือแค่ภาพ+จำนวน (ผู้ใช้ 4 ธ.ค.) — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
-    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}</span><em class="q">×${W.bag[id]}</em>`;
+    d.setAttribute('aria-label', `${it.name} ×${qty(id)}`);   // การ์ดเหลือแค่ภาพ+จำนวน (ผู้ใช้ 4 ธ.ค.) — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
+    d.innerHTML = `<span class="ic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}</span><em class="q">×${qty(id)}</em>`;
     grid.appendChild(d);
   }
   const empty = page.querySelector('.rb-empty');
@@ -3881,8 +3914,8 @@ function paintRoomBag() {
   if (!rbSel) { det.innerHTML = ''; return; }
   const it = ITEM_NAME[rbSel] || { icon: rbSel, name: rbSel };
   const src = iconSrc(it.icon), act = rbActOf(rbSel);
-  det.innerHTML = `<div class="rb-pic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}<em class="q">×${W.bag[rbSel]}</em></div>
-    <b class="nm">${esc(it.name)}</b><span class="ht">${RB_ITEM_HINT[rbSel] || RB_HINT[tabOf(rbSel)] || ''}</span>${it.desc ? `<small class="ds">${esc(it.desc)}</small>` : ''}
+  det.innerHTML = `<div class="rb-pic">${src ? `<img alt="" src="${src}">` : esc(it.icon)}<em class="q">×${qty(rbSel)}</em></div>
+    <b class="nm">${esc(it.name)}</b><span class="ht">${RB_ITEM_HINT[rbSel] || (soapOf(rbSel) ? 'ใช้ที่อ่างอาบน้ำน้อง' : RB_HINT[tabOf(rbSel)]) || ''}</span>${usesText(rbSel, 1) ? `<small class="ds">${usesText(rbSel, W.bag[rbSel])}</small>` : it.desc ? `<small class="ds">${esc(it.desc)}</small>` : ''}
     ${act ? `<button type="button" class="rb-go" data-id="${rbSel}">${act[0]}</button>` : ''}`;
 }
 /** แถวของในกระเป๋า (ไอคอน · ชื่อ · ข้อความจำนวน) */
@@ -3909,6 +3942,7 @@ function bagRow(id, qty) {
 // ── เริ่ม ──────────────────────────────────────────────────────
 (async () => {
   paintHud();
+  preloadMojiOutfit(townSkin());
   requestAnimationFrame(loop);
   await initWallet();
   paintHud();
@@ -4094,7 +4128,8 @@ function claimParcels() {
     setTimeout(() => { d.style.transition = ''; d.style.transform = `translate(${dx}px, ${dy}px) scale(.45)`; d.style.opacity = '0'; }, 820 + n * 90);
     setTimeout(() => d.remove(), 1800 + n * 90);
   });
-  toast('รับของแล้ว! ' + ids.map((id) => (ITEM_NAME[id]?.name || id) + ' ×' + got[id]).join(' · ') + ' · เข้ากระเป๋าห้องแล้ว');
+  // ผู้ใช้ 18 ธ.ค. 2026: บอกของที่ได้เป็นรูป + ตัวคูณ ไม่ต้องมีชื่อ
+  toast('รับของแล้ว!', ids.map((id) => { const s = document.createElement('span'), src = iconSrc((ITEM_NAME[id] || {}).icon || id); s.className = 'toast-got'; if (src) { const im = new Image(); im.alt = ITEM_NAME[id]?.name || ''; im.src = src; s.append(im); } else s.append(ITEM_NAME[id]?.name || id); s.append('×' + pieces(id, got[id])); return s; }));
   parcelTick();
   paintHud();
 }
