@@ -12,6 +12,10 @@ const CSS = `
   display: flex; flex-direction: column; gap: 5px; padding: 7px 9px; border-radius: 16px;
   background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 6px 18px -8px rgba(80,40,140,.45), inset 0 1px 1px rgba(255,255,255,.9); font-family: Mali, sans-serif; }
+@media (min-aspect-ratio: 5/4) {
+  body.scope .fxp { left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); padding: 9px; }
+  body.scope .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
+}
 .fxp.off { display: none; }
 .fxp-row { display: flex; align-items: center; gap: 4px; }
 .fxp-row > b { min-width: 3.4em; color: #6B4FA0; font-size: 12px; font-weight: 700; }

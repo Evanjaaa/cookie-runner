@@ -4,8 +4,11 @@ import { mix3 } from './castle-sky.js';
 
 const WIDTH = 1600, TOP = 110, HEIGHT = 208;
 const TAU = Math.PI * 2;
-const CLOUD_Y = [167, 188, 207, 153];
-let vista, cloud, lastKey;
+const LIGHTS = Array.from({ length: 40 }, (_, i) => ({
+  x: i * 81 + 18 * Math.sin(12 * i), y: 242 + 8 * Math.sin(i * 7),
+}));
+const CLOUD_Y = [142, 82, 134, 48, 118, 78];
+let vista, lastKey, clouds, cloudTint, cloudKey;
 
 function surface(w, h, scale) {
   const cv = document.createElement('canvas');
@@ -60,12 +63,12 @@ function palace(c, x, y, k, p) {
 function landscape(c, S) {
   const color = (a, b, d) => mix3(S, a, b, d);
   const p = {
-    shade: color('#94ACDA', '#BC7AAB', '#7666AD'), wall: color('#F8EDFA', '#FEBEB1', '#B295CD'),
+    shade: color('#84A2D1', '#B86F9D', '#574D96'), wall: color('#F8EDFA', '#FEBEB1', '#9984CF'),
     roof: color('#AD9CE3', '#A4699E', '#6758A4'), edge: color('#FFFBE4', '#FFE4B3', '#EBC5DC'),
     glass: color('#FFFDF9', '#FFF2C0', '#FFECAB'),
   };
   c.translate(0, -TOP);
-  const mist = color('#FFF5EE', '#FFD29D', '#E5B5E1');
+  const mist = color('#FFF3ED', '#FFD498', '#CB95DA');
   c.fillStyle = lg(c, 0, 135, 0, 255, [[0, 'rgba(255,218,219,0)'], [1, mist]]);
   c.fillRect(0, 135, WIDTH, 155);
   // แนวเขาต่อวนได้ตามความกว้างของจอ
@@ -105,44 +108,70 @@ function landscape(c, S) {
   c.fillStyle = p.shade; c.fillRect(0, 285, WIDTH, 33);
 }
 
-function cloudBank(c, S) {
-  const rim = mix3(S, '#FFFEF8', '#FFE7C2', '#EBD0FA');
-  const low = mix3(S, '#DCEBFF', '#F2A4BA', '#9682D5');
-  for (const [x, y, w, h] of [[37, 38, 28, 7], [127, 35, 31, 9], [54, 29, 20, 13], [101, 28, 21, 17], [78, 26, 26, 23], [86, 41, 53, 9]]) {
-    oval(c, x, y, w, h, lg(c, 0, y - h, 0, 51, [[0, rim], [.14, rim], [1, low]]));
+// เมฆสองทรงจากสูตร cloud() ของหน้ารางวัลเลเวล (tools/level-bg/paint.js)
+// โหลดเมื่อมองฟ้าครั้งแรก ใช้ภาพเดียวทั้งในเลนส์และบนดาดฟ้า
+export function puff(c, S, x, y, w, h, row = 0) {
+  if (!clouds) {
+    clouds = new Image();
+    clouds.src = new URL('./roof-clouds.webp', import.meta.url).href;
   }
-  oval(c, 58, 47, 58, 2, rim);
-  oval(c, 143, 49, 15, 1, rim);
+  if (!clouds.naturalWidth) return false;
+  if (S.day > .99) {
+    c.drawImage(clouds, 0, row * 340, 800, 340, x, y, w, h);
+    return true;
+  }
+  if (cloudKey !== S.key) {
+    const g = cloudTint ??= surface(480, 408, 1);
+    g.clearRect(0, 0, 480, 408);
+    g.drawImage(clouds, 0, 0, 480, 408);
+    g.save(); g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = S.dusk * .65 + S.night * .64;
+    for (const y0 of [0, 204]) {
+      g.fillStyle = lg(g, 0, y0 + 28, 0, y0 + 195, [
+        [0, mix3(S, '#FFFFFF', '#FFF4C2', '#E1B6FF')],
+        [.52, mix3(S, '#F2EEFF', '#FFB298', '#9071CF')],
+        [1, mix3(S, '#BFD3FF', '#A465B5', '#3B338E')]]);
+      g.fillRect(0, y0, 480, 204);
+    }
+    g.restore(); cloudKey = S.key;
+  }
+  c.drawImage(cloudTint.canvas, 0, row * 204, 480, 204, x, y, w, h);
+  return true;
 }
 
 export function drawVista(c, camX, vw, t, S) {
   if (lastKey !== S.key) {
     // แคชขนาด 2 เท่า เฉพาะแถบวิวกับเมฆ ไม่มีบัฟเฟอร์เต็มจอ
     vista ??= surface(WIDTH, HEIGHT, 2);
-    cloud ??= surface(160, 54, 2);
     vista.save(); vista.clearRect(0, 0, WIDTH, HEIGHT); landscape(vista, S); vista.restore();
-    cloud.clearRect(0, 0, 160, 54); cloudBank(cloud, S);
     lastKey = S.key;
   }
   c.save(); c.translate(camX, 0);
+  c.globalAlpha = .93 - .4 * S.night;
+  for (let i = 0; i < 11; i++) {
+    const w = 158 + (i % 3) * 62, x = (i * 328 + t * .043) % 3608 - 342 - camX * .22;
+    if (x < -w || x > vw) continue;
+    puff(c, S, x, CLOUD_Y[i % 6], w, w * .41, i % 2);
+  }
+  c.globalAlpha = 1;
   for (let x = -(camX * .36 % WIDTH); x < vw; x += WIDTH) {
     c.drawImage(vista.canvas, x, TOP, WIDTH, HEIGHT);
   }
   const light = S.night + S.dusk * .6;
   if (light > .05) {
-    for (let i = 0; i < 40; i++) {
-      const x = i * 81 + 18 * Math.sin(12 * i) - camX * .36;
+    for (let i = 0; i < LIGHTS.length; i++) {
+      const x = LIGHTS[i].x - camX * .36;
       if (x < -2 || x > vw + 2) continue;
       c.globalAlpha = (.65 + .35 * Math.sin(t * .04 + i)) * light;
-      oval(c, x, 242 + 8 * Math.sin(i * 7), 1.5, 1.4, i % 3 ? '#FFE3A0' : '#FFC2DD');
+      oval(c, x, LIGHTS[i].y, 1.5, 1.4, i % 3 ? '#FFE3A0' : '#FFC2DD');
     }
   }
-  c.globalAlpha = .68 - .36 * S.night;
+  // เมฆชั้นล่างเคลื่อนผ่านเชิงเขา เว้นส่วนยอดปราสาทให้มองเห็น
+  c.globalAlpha = .78 - .31 * S.night;
   for (let i = 0; i < 10; i++) {
-    const k = .66 + (i % 3) * .24, y = CLOUD_Y[i % 4];
-    const x = ((i * 350 + t * .045 * k) % 3500) - 255 - camX * .48;
-    if (x < -195 || x > vw) continue;
-    c.drawImage(cloud.canvas, x, y, 160 * k, 54 * k);
+    const w = 215 + i % 3 * 48, x = ((i * 350 + t * .061) % 3500) - 255 - camX * .48;
+    if (x < -w || x > vw) continue;
+    puff(c, S, x, 197 + i % 4 * 6, w, w * .31, i % 2);
   }
   c.restore();
 }
