@@ -65,12 +65,15 @@ export async function launch({ gpu = false, extra = [], tmp } = {}) {
   const page = list.find((t) => t.type === 'page');
   const cdp = await connect(page.webSocketDebuggerUrl);
   const close = async () => {
-    try { await cdp.send('Browser.close'); } catch {}
+    try { await Promise.race([cdp.send('Browser.close'), sleep(1500)]); } catch {}
     cdp.ws.close();
-    await sleep(400);
-    try { proc.kill(); } catch {}
-    await sleep(300);
-    try { rmSync(dir, { recursive: true, force: true }); } catch {}
+    // Windows อาจยังล็อกไฟล์ในโปรไฟล์หลังรับ Browser.close
+    if (proc.exitCode === null && !proc.signalCode) {
+      await Promise.race([new Promise(resolve => proc.once('exit', resolve)), sleep(5000)]);
+      if (proc.exitCode === null && !proc.signalCode) proc.kill();
+    }
+    await sleep(700);
+    rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });
   };
   return { cdp, proc, close, profileDir: dir, port };
 }
@@ -82,6 +85,10 @@ export async function connect(wsUrl) {
   let id = 0;
   const wait = new Map();
   const subs = new Map();
+  ws.onclose = () => {
+    for (const { bad, method } of wait.values()) bad(new Error('CDP closed: ' + method));
+    wait.clear();
+  };
   ws.onmessage = (ev) => {
     const m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString());
     if (m.id && wait.has(m.id)) {

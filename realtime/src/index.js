@@ -132,6 +132,11 @@ function cleanState(m) {
     x: num(m.x, 0, 5000, 400), y: num(m.y, -600, 600, 330),
     dir: m.dir < 0 ? -1 : 1,
     mv: m.mv ? 1 : 0, run: m.run ? 1 : 0,
+    // เก็บความละเอียดตอนเร่ง (เช่น 0.325) และไม่เติม vx ให้ผู้เล่นรุ่นเก่า
+    vx: Number.isFinite(m.vx) ? Math.max(-5.6, Math.min(5.6, m.vx)) : undefined,
+    phase: Number.isFinite(m.phase) ? Math.max(0, Math.min(1e9, m.phase)) : undefined,
+    brake: m.brake ? 1 : 0,
+    goal: Number.isFinite(m.goal) ? num(m.goal, 0, 5000) : undefined,
     air: m.air ? 1 : 0, vy: num(m.vy, -40, 40),
     on: ident(m.on), sit: ident(m.sit),
     em: ident(m.em), ea: num(m.ea, 0, 100000),

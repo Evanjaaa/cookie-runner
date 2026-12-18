@@ -31,11 +31,16 @@ export function drawGateFront(ctx, def, view) {
   if (art) art.front(ctx, view);
 }
 
+// ใช้ซ้ำสำหรับสร้าง pattern ของประตู ไม่ใช่ผืนที่แสดงบนจอ
+let warmCtx;
+
 /**
  * สร้างสไปรต์/ชั้นแคชของทางเข้าไว้ก่อนตัวอาคารโผล่เข้าจอ
  * scale = สเกลจริงของผ้าใบเกม ชั้นแคชจะได้คมเท่าจอ (ดู garden.js)
  */
 export function warmGateArt(def, scale = 1) {
   const art = GATE_ART[def.art];
-  if (art && art.warm) art.warm(document.createElement('canvas').getContext('2d'), def.layout, scale);
+  if (!art?.warm) return;
+  warmCtx ??= document.createElement('canvas').getContext('2d');
+  art.warm(warmCtx, def.layout, scale);
 }

@@ -277,7 +277,7 @@ function buildLayers(layout, scale) {
     g.translate(PAD - lm.doorIn, 0);
     paintTunnel(g, lm);
   });
-  return { key: `${scale}|${layout.interior}|${layout.houseLead}`, mount, wall };
+  return { key: `${scale}|${layout.interior}|${layout.houseLead}|${layout.frame}`, mount, wall };
 }
 
 function layers(ctx, m) {
@@ -286,8 +286,11 @@ function layers(ctx, m) {
     interior: m.doorOut - m.doorIn,
     frame: m.houseR - m.doorOut,
   };
-  const scale = layerScale(ctx);
-  const key = `${scale}|${layout.interior}|${layout.houseLead}`;
+  return cachedLayers(layout, layerScale(ctx));
+}
+
+function cachedLayers(layout, scale) {
+  const key = `${scale}|${layout.interior}|${layout.houseLead}|${layout.frame}`;
   if (!CACHE || CACHE.key !== key) CACHE = buildLayers(layout, scale);
   return CACHE;
 }
@@ -300,7 +303,7 @@ export function warmCavernArt(_ctx, layout, scale = 1) {
   rock(true);
   for (let i = 0; i < CRYSTAL_KINDS.length; i++) crystal(i);
   const s = Math.min(2, Math.max(1, Math.round(scale * 4) / 4));
-  CACHE = buildLayers(layout, s);
+  cachedLayers(layout, s);
 }
 
 /** แปะเฉพาะส่วนของชั้นที่อยู่ในจอ */

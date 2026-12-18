@@ -120,6 +120,22 @@ const WALK = 2.6;            // หน่วยโลกต่อเฟรม (6
 const RUN = 5.6;             // ตอนวิ่ง (ปุ่มวิ่ง / Shift)
 // แรงเฉื่อยตอนเดินเล่น (หน่วยโลก/เฟรม²): acc เร่ง · dec ชะลอเมื่อปล่อย · turn เบรกตอนกลับทิศ · air = ในอากาศบังคับได้น้อยลง
 const MOVE = { acc: 0.26, dec: 0.3, turn: 0.55, air: 0.55 };
+// ใช้กฎเร่ง เบรก และจังหวะก้าวเดียวกันทั้งตัวเราและเพื่อนระหว่างรอข้อความ
+function nextVelocity(vx, want, run, grounded, dt) {
+  const turning = vx && want && Math.sign(want) !== Math.sign(vx);
+  const a = (turning ? MOVE.turn : Math.abs(want) > Math.abs(vx) ? MOVE.acc * (run ? 1.25 : 1) : MOVE.dec) * (grounded ? 1 : MOVE.air);
+  const next = vx + Math.max(-a * dt, Math.min(a * dt, want - vx));
+  return !want && Math.abs(next) < 0.12 ? 0 : next;
+}
+
+function stride(vx, dt) {
+  const v = Math.abs(vx), runK = Math.max(0, Math.min(1, (v - WALK) / (RUN - WALK)));
+  return 0.408 * (v / 6.8) * (1.25 - 0.2 * runK) * dt;
+}
+
+function approachSpeed(d, sp) {
+  return Math.sign(d) * Math.min(sp, Math.sqrt(2 * MOVE.dec * Math.abs(d)) + 0.4);
+}
 let velWD = null;
 const NEAR = 46;             // ยืนห่างประตูไม่เกินเท่านี้ = ใช้งานได้
 const SC = CAT_LOOK * RUN_K; // ขนาดตัวน้องเท่าตอนวิ่งในเกม
@@ -1350,19 +1366,14 @@ function update(dt) {
       cat.vx = 0;
       want = 0;
     } else {
-      want = Math.sign(d) * Math.min(sp, Math.sqrt(2 * MOVE.dec * Math.abs(d)) + 0.4);
+      want = approachSpeed(d, sp);
       dir = Math.sign(d);
     }
   }
   // ถึงที่หมายแล้วค่อยใช้งาน — ยังลอยอยู่ (แตะที่นั่งระหว่างกระโดด) = รอจนเท้าแตะพื้นก่อน ไม่นั่งกลางอากาศ (ผู้ใช้ 15 พ.ย. 2026)
   if (!dir && cat.target == null && cat.pending && cat.P.onGround) { const p = cat.pending; cat.pending = null; cat.vx = 0; use(p); }
-  {
-    const turning = cat.vx && want && Math.sign(want) !== Math.sign(cat.vx);
-    const a = (turning ? MOVE.turn : Math.abs(want) > Math.abs(cat.vx) ? MOVE.acc * (running ? 1.25 : 1) : MOVE.dec) * (cat.P.onGround ? 1 : MOVE.air);
-    const dv = want - cat.vx;
-    cat.vx += Math.max(-a * dt, Math.min(a * dt, dv));
-    if (!want && Math.abs(cat.vx) < 0.12) cat.vx = 0;
-  }
+  cat.vx = nextVelocity(cat.vx, want, running, cat.P.onGround, dt);
+  cat.braking = !want && Math.abs(cat.vx) > 0.3;
   if (dir) {
     cat.sit = null;
     stopEmote(true);   // เดิน = เลิกทำท่า
@@ -1373,8 +1384,7 @@ function update(dt) {
     if (nx !== cat.x + cat.vx * dt) cat.vx = 0;   // ชนขอบโลก = หยุด
     cat.x = nx;
     // จังหวะก้าวตามความเร็วจริง — ช้า (เดิน) ก้าวยาวช้า · เร็ว (วิ่ง) ก้าวถี่ขึ้น (ท่าวิ่งสี่จังหวะของเกม)
-    const v = Math.abs(cat.vx), runK = Math.max(0, Math.min(1, (v - WALK) / (RUN - WALK)));
-    cat.P.runPhase += 0.408 * (v / 6.8) * (1.25 - 0.2 * runK) * dt;
+    cat.P.runPhase += stride(cat.vx, dt);
   }
   cat.moving = Math.abs(cat.vx) > 0.3 || !!dir;
   if (act && (dir || WD !== LOUNGE)) act = null;
@@ -1536,6 +1546,8 @@ function netState() {
   return {
     w: WD.id, x: Math.round(cat.x * 10) / 10, y: Math.round(cat.y * 10) / 10, dir: cat.dir,
     mv: cat.moving ? 1 : 0, run: running ? 1 : 0, air: P.onGround ? 0 : 1, vy: Math.round(P.vy * 100) / 100,
+    vx: Math.round(cat.vx * 1000) / 1000, phase: Math.round(P.runPhase * 1000) / 1000,
+    brake: cat.braking ? 1 : 0, goal: cat.target ?? undefined,
     on: cat.on?.id || '', sit: cat.sit?.id || '', em: emoteId() || '', ea: emoteAge(),
     j: P.onGround ? 0 : P.jumps, ac: myActivity(), aa: act ? Math.round(act.t) : 0,
   };
@@ -1552,7 +1564,7 @@ function myActivity() {
 let netAt = -1e9, netDirty = false, lookKey = '', netLookAt = -1e9;
 // สถานะล่าสุดที่เทียบ "เปลี่ยนไหม" — เดิมต่อเป็นสตริงด้วย join('|') ทุกเฟรม · ตอนนี้เทียบทีละช่องใน array เดิม (perf M1 · 4 ธ.ค. 2026)
 // ค่าเริ่มเป็น null (ไม่เท่ากับสตริงใด ๆ) = เฟรมแรกนับว่าเปลี่ยนเสมอ เหมือนเดิมที่ netKey = ''
-const netPrev = new Array(9).fill(null);
+const netPrev = new Array(11).fill(null);
 /** ใส่ค่าลงช่อง i — คืน true ถ้าต่างจากเดิม (แปลงเป็นสตริงแบบเดียวกับ join เดิม: null/undefined = '') */
 function netSet(i, v) {
   const s = v == null ? '' : String(v);
@@ -1572,7 +1584,8 @@ function syncOnline() {
   const P = cat.P;
   // ใช้ | ไม่ใช่ || — ต้องอัปเดตครบทุกช่องทุกเฟรมเหมือนเดิมที่ต่อสตริงทั้งก้อน
   const ch = netSet(0, WD.id) | netSet(1, cat.moving ? cat.dir : 0) | netSet(2, cat.moving ? +running : 0) | netSet(3, P.onGround ? 0 : 1)
-    | netSet(4, P.jumps) | netSet(5, cat.on?.id || '') | netSet(6, cat.sit?.id || '') | netSet(7, emoteId() || '') | netSet(8, myActivity());
+    | netSet(4, P.jumps) | netSet(5, cat.on?.id || '') | netSet(6, cat.sit?.id || '') | netSet(7, emoteId() || '') | netSet(8, myActivity())
+    | netSet(9, +!!cat.braking) | netSet(10, cat.target);
   if (ch) netDirty = true;
   if (!netDirty && (cat.moving || !P.onGround) && tick - netAt > 90) netDirty = true;
   if (netDirty && tick - netAt >= 3) { sendState(netState()); netAt = tick; netDirty = false; }
@@ -1615,6 +1628,11 @@ function applyPeer(q, s, first = false) {
   if (newFloor) q.aura = performance.now();   // ขึ้น/ลงชั้นมาถึง = ออร่าเข้าห้อง
   const wasAir = q.air;
   q.w = s.w; q.x = s.x; q.y = s.y; q.dir = s.dir < 0 ? -1 : 1; q.mv = s.mv ? 1 : 0; q.run = s.run ? 1 : 0;
+  // ห้องหรือไคลเอนต์รุ่นเก่าไม่มี vx ให้ใช้ความเร็วคงที่แบบเดิม
+  q.vx = Number.isFinite(s.vx) ? s.vx : null;
+  q.braking = !!s.brake;
+  q.goal = Number.isFinite(s.goal) ? s.goal : null;
+  if (Number.isFinite(s.phase)) q.P.runPhase = s.phase;
   q.air = !!s.air; q.vy = s.vy || 0;
   if (q.air && !wasAir) q.P.squash = CAT_ANIM.squash.jump;
   q.P.jumps = q.air ? Math.max(1, s.j || 1) : 0;   // 2 = กระโดดสองชั้น → ท่าวิ่งเล่นม้วนตัว/หมุนเองเหมือนเครื่องเขา
@@ -1687,8 +1705,15 @@ function stepPeers(dt) {
     const P = q.P;
     if (!q.sit) {
       const sp = q.run ? RUN : WALK, x0 = q.x;
-      const x1 = q.mv ? Math.max(40, Math.min(W.w - 40, q.x + q.dir * sp * dt)) : q.x;
-      if (q.mv) P.runPhase += 0.408 * (sp / 6.8) * (sp === RUN ? 1.05 : 1.25) * dt;
+      let vx = q.mv ? q.dir * sp : 0;
+      if (q.vx != null) {
+        let want = q.braking ? 0 : vx;
+        if (q.mv && q.goal != null) want = approachSpeed(q.goal - x0, sp);
+        vx = q.vx = nextVelocity(q.vx, want, q.run, !q.air, dt);
+      }
+      const x1 = Math.max(40, Math.min(W.w - 40, x0 + vx * dt));
+      if (q.vx != null && x1 !== x0 + vx * dt) vx = q.vx = 0;
+      if (vx) P.runPhase += stride(vx, dt);
       if (q.air) {
         q.x = x1;
         const prevY = q.y;
@@ -1727,22 +1752,28 @@ function stepPeers(dt) {
  *   กติกาเดียวทุกเครื่อง: เท้าอยู่ลึกกว่า (y น้อย) อยู่หลัง · ระดับเดียวกัน = รหัสผู้เล่นน้อยกว่าอยู่หลัง
  *   front = false → ตัวที่อยู่หลังตัวเรา (วาดก่อนตัวเรา) · true → ตัวที่อยู่หน้าตัวเรา (วาดหลังตัวเรา) · ยังไม่ต่อห้อง = อยู่หลังทั้งหมดแบบเดิม
  */
-function peerInFront(q) {
-  const me = onlineMe()?.id;
+function peerInFront(q, me) {
   if (!me) return false;
   const qy = q.y + q.oy;
   if (Math.abs(qy - cat.y) > 2) return qy > cat.y;
   return q.id > me;
 }
-function drawPeers(c, front = false) {
-  const list = [];
-  for (const q of peers.values()) if (q.w === WD.id && peerInFront(q) === front) list.push(q);
-  list.sort((a, b) => (a.y + a.oy) - (b.y + b.oy) || (a.id < b.id ? -1 : 1));
-  for (const q of list) {
+// แบ่งชั้นครั้งเดียวต่อเฟรม คัดด้วยขอบเขตเดิมก่อนเรียง และไม่เก็บผู้เล่นข้ามเฟรม
+function visiblePeers() {
+  if (!peers.size) return null;
+  const me = onlineMe()?.id;
+  const back = [], front = [];
+  for (const q of peers.values()) {
+    if (q.w !== WD.id) continue;
     const x = q.x + q.ox;
     if (x < camX - 90 || x > camX + vw + 90) continue;
-    drawPeer(c, q);
+    (peerInFront(q, me) ? front : back).push(q);
   }
+  return { back, front };
+}
+function drawPeers(c, list) {
+  if (list.length > 1) list.sort((a, b) => (a.y + a.oy) - (b.y + b.oy) || (a.id < b.id ? -1 : 1));
+  for (const q of list) drawPeer(c, q);
 }
 /** ตัวแมวผู้เล่นอื่น (ไม่รวมเงาพื้น/ป้าย) — คืนตำแหน่งหัวสำหรับป้ายชื่อ */
 function peerBody(c, q, skin, P, x, y, D) {
@@ -1760,6 +1791,7 @@ function peerBody(c, q, skin, P, x, y, D) {
   const T = tick + q.tOff;   // จังหวะท่าของตัวนี้เอง
   // ประกาย/ของโปรยชุดระดับ S (TRAIL) แบบเดียวกับตัวเรา — ค้างในฉากตามจุดที่เขาเดินผ่าน
   if (q.mv || q.air || P.squash > 0.05) {
+    q.animActive = true;
     trailMark(q.A);
     const r = stepAnim(q.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !q.mv });
     trailWorld(q.A, r, D, x);
@@ -1771,7 +1803,10 @@ function peerBody(c, q, skin, P, x, y, D) {
       trailMark(q.A);
       trail = stepAnim(q.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, dead: true });
       trailWorld(q.A, trail, D, x);
-    } else q.A = createRunAnim();
+    } else if (q.animActive) {
+      q.A = createRunAnim();
+      q.animActive = false;
+    }
     if (D < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
     if (trail && (trail.parts || trail.ribbon)) drawTrail(c, trail.parts, x, SC, trail.ribbon);
     const pose = q.emId && !q.sit && !q.act ? emoteShapeAt(q.emId, skin.outfit, tick - q.emT0, T) : null;
@@ -1794,7 +1829,8 @@ function peerBody(c, q, skin, P, x, y, D) {
 function drawPeer(c, q) {
   const skin = peerSkin(q), P = q.P, W = WORLD_OF[q.w], x = q.x + q.ox, y = q.y + q.oy, D = q.dir < 0 ? -1 : 1;
   if (q.aura && !drawAura(c, x, y, q.aura)) q.aura = 0;   // เพิ่งเข้าปราสาท/ขึ้นลงชั้น (ชั้นหลัง)
-  const floor = q.air ? floorIn(W, x, y, 0.5).y : y;
+  const landing = q.air ? floorIn(W, x, y, 0.5) : null;
+  const floor = landing ? landing.y : y;
   const up = Math.min(1, Math.max(0, floor - y) / 160);
   // แสง/เงาของฉาก (rim-light.js): เงาทอดแบบใหม่เปิดอยู่ = ไม่วาดวงรีเดิม (ไม่ซ้อนกัน)
   const lit = lightFxOn() && q.sit?.kind !== 'tent' ? sceneEnv() : null;
@@ -1809,7 +1845,7 @@ function drawPeer(c, q) {
   let head;
   if (lit) {
     const box = { x0: x - 95 * SC, x1: x + 95 * SC, y0: y - 140 * SC, y1: y + 16 * SC };
-    drawWithRim(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(q.air ? floorIn(W, x, y, 0.5).s : q.on, floor, W.ground(x)) }, { camX, camY, vw, H, ...lit });
+    drawWithRim(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)) }, { camX, camY, vw, H, ...lit });
   } else head = peerBody(c, q, skin, P, x, y, D);
   if (q.aura) drawAura(c, x, y, q.aura, true);   // ออร่าชั้นหน้า: วงแสง + ดาวลอยรอบตัว
   if (q.act?.kind === 'snack' && q.w === 'lounge') drawSnackFlight(c, q.act, SNACK_POP, { x, y: y - 236 * U }, U * 1.3, tick);
@@ -2333,14 +2369,15 @@ function drawHall(lay, back = drawHallBack, world = drawHallWorld) {   // ใช
   back(ctx, camX, vw, tick);
   world(ctx, camX, vw, tick);
   drawMark(ctx);
-  drawPeers(ctx, false);   // แมวผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา — หลังของในฉาก
+  const visible = visiblePeers();
+  if (visible) drawPeers(ctx, visible.back);   // แมวผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา — หลังของในฉาก
   const p = nearPlace();
   if (bubbleFor(p) && !act) drawPrompt(ctx, p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
   WD.under?.(ctx, camX, vw);   // ห้องแมว: น้องที่อยู่หลังตัวผู้เล่น
   if (myAura && !drawAura(ctx, cat.x, cat.y, myAura)) myAura = 0;   // ออร่าตอนเพิ่งเข้าปราสาท/ขึ้นลงชั้น (ข้างหลังตัว)
   drawMe(ctx);
   if (myAura) drawAura(ctx, cat.x, cat.y, myAura, true);
-  drawPeers(ctx, true);   // แมวผู้เล่นคนอื่นที่อยู่หน้าตัวเรา (peerInFront — ลำดับเดียวกับจอของเขา)
+  if (visible) drawPeers(ctx, visible.front);   // แมวผู้เล่นคนอื่นที่อยู่หน้าตัวเรา (peerInFront — ลำดับเดียวกับจอของเขา)
   drawMyBubble(ctx);   // ฟองแชตของเรา (ออนไลน์)
   WD.front?.(ctx, camX, vw, tick);   // ชั้น 2: ผ้าหน้าเต็นท์ทับน้องที่นอนอยู่ข้างใน (ไม่บังใครที่อยู่ข้างนอก)
   drawSplashes(ctx, tick);   // น้ำกระเซ็นในน้ำพุโถงชั้น 1
@@ -2459,8 +2496,10 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  const dt = Math.min(3, (now - last) / (1000 / 60));
-  last = now;
+  // rAF แรกอาจใช้เวลาเก่ากว่าตอนตั้ง last ห้ามย้อนทั้งเวลาเกมและจุดเริ่มเฟรมถัดไป
+  const frameTime = Math.max(last, now);
+  const dt = Math.min(3, (frameTime - last) / (1000 / 60));
+  last = frameTime;
   if (dt > 0) { animAcc += dt; animSteps = Math.round(animAcc); animAcc -= animSteps; }
   else animSteps = 1;   // เฟรมแรก/เวลา rAF เก่ากว่า last = ก้าว 1 แบบก่อนแก้
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }

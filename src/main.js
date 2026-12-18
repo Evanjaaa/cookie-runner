@@ -12279,10 +12279,9 @@ function loop(now) {
   game.update(dt);
   // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
   // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
-  const homeCover = game.state === STATE.READY && !game.catRoom && !game.inRoom
-    && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
-  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
   const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
+  const homeCover = homeBg && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
+  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
   if (stageEl.classList.contains('home-bg') !== homeBg) {
     stageEl.classList.toggle('home-bg', homeBg);
     fitDPR();
@@ -12303,7 +12302,7 @@ function loop(now) {
 
   // วาดเมื่อถึงรอบของสถานะนั้น ๆ เท่านั้น — เฟรมที่ข้ามไปผ้าใบยังค้างภาพเดิมอยู่
   // จึงไม่มีอะไรกะพริบหรือหายไป
-  const idleHome = game.state === STATE.READY && !game.catRoom && !game.inRoom && now - lastInput > IDLE_MS;
+  const idleHome = homeBg && now - lastInput > IDLE_MS;
   const menu = menuCovers(now);
   // ลบ 1.5 เผื่อจังหวะจอเหมือนเพดานเฟรมข้างบน ไม่งั้นจะเหลือ 20 แทน 30
   if (now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {

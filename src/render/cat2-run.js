@@ -50,6 +50,28 @@ const DJ_TUCK = 4, DJ_LEAN = 0.7, DJ_POP = 5;
 export const RUN_SIZE = 1.2;
 export const RUN_K = 0.86 * RUN_SIZE;
 
+// ใช้สีเงาชุดเดียวต่อ context แล้วปรับขนาดวงรีตามการกระโดด
+const shadowPaints = new WeakMap();
+export function drawContactShadow(ctx, x, y, rx, ry, alpha) {
+  if (alpha <= 0 || rx <= 0 || ry <= 0) return;
+  let g = shadowPaints.get(ctx);
+  if (!g) {
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, '#000');
+    g.addColorStop(0.52, 'rgba(0,0,0,0.95)');
+    g.addColorStop(0.8, 'rgba(0,0,0,0.56)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    shadowPaints.set(ctx, g);
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(rx, ry);
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+
 /**
  * เงาใต้ตัวน้องตอนวิ่ง — อยู่บนพื้นเสมอ จางและหดตามความสูงที่ลอย (ค่าเดียวกับตัวเดิม × RUN_SIZE)
  * x = กลางตัว · feetY = เท้า · catS = สเกลตัวในเกม (ก่อนคูณ RUN_K)
@@ -58,24 +80,24 @@ export const RUN_K = 0.86 * RUN_SIZE;
 export function drawRunShadow(ctx, x, feetY, catS) {
   const air = Math.max(0, GROUND_Y - feetY);
   const a = Math.max(0, 0.32 - air / 500);
-  if (a <= 0) return;
-  const a0 = ctx.globalAlpha;
-  ctx.globalAlpha = a0 * a;
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.ellipse(x, GROUND_Y + 4, Math.max(0, 22 - air * 0.02) * catS * RUN_SIZE, 5 * catS * RUN_SIZE, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = a0;
+  drawContactShadow(ctx, x, GROUND_Y + 4, (22 - air * 0.02) * catS * RUN_SIZE, 5 * catS * RUN_SIZE, a);
 }
 
 export function createRunAnim() {
   return { sm: {}, air: 0, fall: 0, land: 99, j2: null, j2t: 0, prevJumps: 0, prevGround: true, slide: 0, t: 0 };
 }
 
-/** ตัวกรองนุ่ม: ค่าวิ่งเข้าหาเป้าแบบหน่วง (rate ต่อเฟรม) */
+// rate คือสัดส่วนที่ขยับเข้าเป้าในหนึ่งก้าวที่ 60 Hz
+// ทบส่วนที่เหลือตามเวลา เพื่อให้ครึ่งก้าวสองครั้งเท่ากับหนึ่งก้าว
+function blendRate(rate, dt) {
+  if (dt <= 0) return 0;
+  if (dt === 1 || rate === 1) return rate;
+  return 1 - (1 - rate) ** dt;
+}
+
 function sm(A, key, target, rate) {
   const cur = A.sm[key] ?? target;
-  const v = cur + (target - cur) * Math.min(1, rate);
+  const v = cur + (target - cur) * rate;
   A.sm[key] = v;
   return v;
 }
@@ -141,12 +163,12 @@ export function stepRunAnim(A, P, info = {}) {
   // ── น้ำหนักแต่ละสถานะ (นุ่ม) ──
   if (!ground && A.prevAir === false) A.airT = 0; else A.airT = (A.airT ?? 99) + dt;   // เฟรมนับจากเท้าพ้นพื้น
   A.prevAir = !ground;
-  const air = sm(A, 'air', ground ? 0 : 1, ground ? 0.45 : 0.3);
+  const air = sm(A, 'air', ground ? 0 : 1, blendRate(ground ? 0.45 : 0.3, dt));
   const fallT = clamp01((P.vy + 3) / 9);                 // 0 = กำลังพุ่งขึ้น · 1 = ร่วงเร็ว
-  const fall = sm(A, 'fall', fallT, 0.2);
+  const fall = sm(A, 'fall', fallT, blendRate(0.2, dt));
   const apex = ground ? 0 : Math.exp(-((P.vy / 2.6) ** 2));   // ช่วงลอยค้างบนยอด
   const kick0 = ground ? 0 : Math.exp(-A.airT * 0.22);        // แรงถีบตอนเพิ่งพ้นพื้น (จางใน ~10 เฟรม)
-  const slide = sm(A, 'slide', P.sliding ? 1 : 0, 0.35);
+  const slide = sm(A, 'slide', P.sliding ? 1 : 0, blendRate(0.35, dt));
   const landK = A.land < 16 ? Math.sin((A.land / 16) * Math.PI) * Math.exp(-A.land * 0.08) : 0;
   // หูเด้งหลังลงพื้น (สปริงหน่วง): ตกลงแล้วดีดกลับสองสามที
   const landEar = A.land < 30 ? Math.sin(A.land * 0.55) * Math.exp(-A.land * 0.13) : 0;
@@ -208,7 +230,7 @@ export function stepRunAnim(A, P, info = {}) {
   target.ear += 0.4 * landEar;
   // ช่องที่เปลี่ยนเร็วตามก้าวต้องไม่กรองหนัก (ไม่งั้นขาก้าวไม่สุด) — กรองเฉพาะช่วงเปลี่ยนสถานะ
   const shape = {};
-  const rate = 0.3 + 0.7 * (1 - Math.abs(air - (ground ? 0 : 1)));   // ตามเป้าเกือบทันทีตอนอยู่นิ่งในสถานะ
+  const rate = blendRate(0.3 + 0.7 * (1 - Math.abs(air - (ground ? 0 : 1))), dt);
   for (const k of Object.keys(target)) shape[k] = sm(A, 's_' + k, target[k], rate);
 
   // ── ตัวแบนตอนลงพื้น/ยืดตอนถีบ (ค่าเดียวกับตัวเดิม) ──
@@ -235,7 +257,10 @@ export function stepRunAnim(A, P, info = {}) {
   if (A.j2) {
     const len = J2_LEN[A.j2];
     // แตะพื้นก่อนครบรอบ = เร่งให้จบใน ~5 เฟรม (ไม่หยุดค้างกลางรอบ)
-    A.j2t += ground ? Math.max(dt, (len - A.j2t) / 5) : dt;
+    if (ground) {
+      const left = len - A.j2t;
+      A.j2t += Math.max(dt, dt === 1 ? left / 5 : left * blendRate(0.2, dt));
+    } else A.j2t += dt;
     const u = clamp01((A.j2t - JUMP_PREP) / (len - JUMP_PREP));   // ช่วงแรกเป็นท่าเตรียม (หดตัว) ยังไม่หมุน
     j2k = Math.sin(Math.PI * u);
     if (A.j2 === 'flip') {
@@ -350,8 +375,11 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
   const parts = (A.parts ||= []);
   // พื้นที่น้องยืนล่าสุด (เม็ดชนิด ground ร่วงไปหยุดตรงนี้)
   if (P.onGround || A.gy == null) A.gy = P.y;
+  let kept = 0;
   for (const p of parts) {
     p.age += dt;
+    if (p.age >= p.life) continue;
+    parts[kept++] = p;
     if (p.landed) { p.x -= sp * dt; continue; }   // นอนบนพื้น: เลื่อนตามฉากอย่างเดียว
     p.vy = Math.min(1.4, p.vy + p.fall * dt);
     p.vx *= 0.96;
@@ -364,7 +392,7 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
       // อายุเดิมเดินต่อ: จางลงเรื่อย ๆ บนพื้น (ไม่ตัดอายุ = ไม่วูบหาย)
     }
   }
-  A.parts = parts.filter((p) => p.age < p.life);
+  parts.length = kept;
   // จุดเกิดในพิกัดเกม (สัมพัทธ์กับตัว / y จริง): ตำแหน่งจริงจากตัววาด (A.emitPos ของเฟรมก่อน) หรือพิกัดไฟล์ (หมุนตามตีลังกา)
   const fromFile = (fx, fy) => {
     let dx = (fx - 300) * U, dy = (fy - 648) * U - bob * sc;

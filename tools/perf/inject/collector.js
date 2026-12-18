@@ -132,11 +132,29 @@
 
   // ── (dev) เวลา update/draw ของเกม ── main.js ตั้ง window.__game ตอน DEV
   let G;
+  const wrapped = new WeakSet();
+  // ใน build ไม่มี __game จึงใช้สัญญาณจากผืนหลัก นับครั้งเดียวต่อ timestamp
+  let canvasSource = null;
+  document.addEventListener('DOMContentLoaded', () => {
+    const cv = document.getElementById('town') || document.getElementById('game');
+    if (!cv || G) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const method = cv.id === 'town' ? 'setTransform' : 'getTransform';
+    canvasSource = cv.id + '.' + method;
+    const original = ctx[method];
+    ctx[method] = function (...args) {
+      if (!G && cur && inRAF && P.on) cur[5] = 1;
+      return original.apply(this, args);
+    };
+  }, { once: true });
   Object.defineProperty(window, '__game', {
     configurable: true,
     get() { return G; },
     set(g) {
       G = g;
+      if (!g || wrapped.has(g)) return;
+      wrapped.add(g);
       const up = g.update, dr = g.draw;
       g.update = function (dt) { const a = now(); try { return up.call(this, dt); } finally { if (cur && inRAF) cur[3] += now() - a; } };
       // วาดนอกลูป (เช่นตอนผ้าใบเปลี่ยนขนาด) นับแยก ไม่ปนกับเฟรม
@@ -200,6 +218,10 @@
       cbPerFrame: r2(F.reduce((s, f) => s + f[1], 0) / Math.max(1, F.length)),
       cbMs: { p50: r2(pct(cbs, 0.5)), p95: r2(pct(cbs, 0.95)), p99: r2(pct(cbs, 0.99)), max: r2(cbs[cbs.length - 1] || 0), perSec: r2(cbs.reduce((s, x) => s + x, 0) / secs) },
       gap: { p50: r2(pct(sg, 0.5)), p95: r2(pct(sg, 0.95)), p99: r2(pct(sg, 0.99)), max: r2(sg[sg.length - 1] || 0), over20: gaps.filter((g) => g > 20).length, over34: gaps.filter((g) => g > 34).length },
+      canvasSize: [...document.querySelectorAll('canvas#game,canvas#town')].map(c => [c.id, c.width, c.height]),
+      drawSource: G ? 'game.draw' : canvasSource, gameTiming: !!G,
+      spikes: gaps.map((gap, i) => ({ gap: r2(gap), at: r2(F[i][0] - P.t0), prevCb: r2(F[i][2]), nextCb: r2(F[i + 1][2]) }))
+        .sort((a, b) => b.gap - a.gap).slice(0, 8),
       draws: draws.length, drawFps: r2(draws.length / secs),
       drawMs: { p50: r2(pct(dms, 0.5)), p95: r2(pct(dms, 0.95)), p99: r2(pct(dms, 0.99)), max: r2(dms[dms.length - 1] || 0), perSec: r2(dms.reduce((s, x) => s + x, 0) / secs) },
       updMs: { p50: r2(pct(ums, 0.5)), p95: r2(pct(ums, 0.95)), perSec: r2(ums.reduce((s, x) => s + x, 0) / secs) },

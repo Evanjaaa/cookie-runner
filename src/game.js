@@ -57,7 +57,7 @@ const HOME_SCENE = 'riverside';
 const drawHomeScene = HOME_SCENE === 'riverside' ? drawRiverside : drawKingdom;
 import { setCatEdgeScale } from './render/entities.js';
 import { CAT2, drawCat2, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin } from './render/cat2.js';
-import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
+import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
 import { fillCoverExt, fillFullView, coverExt } from './render/cover-ext.js';
@@ -566,6 +566,7 @@ export class Game {
   }
 
   reset() {
+    this.cancelGameOver();
     // อ่านด่านใหม่ทุกครั้งที่รีเซ็ต ผู้เล่นอาจเพิ่งเลือกด่านอื่นจากหน้าแรก
     // ด่านที่เลือกจากหน้าแรก = "ฉากเริ่มต้น" ของตานี้ ไม่ใช่ฉากเดียวทั้งตา
     // ครบเวลาแล้วจะไล่ไปฉากถัดไปเอง (ดู updateScene)
@@ -1076,7 +1077,12 @@ export class Game {
     this.applySkyMods();
 
     let justLanded = false, justSlid = false, fellOut = false;
-    for (this.stepAcc += gdt; this.stepAcc >= 1; this.stepAcc -= 1) {
+    this.stepAcc += gdt;
+    // 45/90 Hz สะสมเศษ 1/3 แล้วอาจขาดไปเพียง 1e-16 จนก้าวเต็มเลื่อนไปเฟรมหน้า
+    // ปัดเฉพาะจุดที่เกือบครบก้าว เก็บเศษเวลาจริงไว้ตามเดิม
+    const nextStep = Math.ceil(this.stepAcc);
+    if (nextStep - this.stepAcc < 1e-12) this.stepAcc = nextStep;
+    for (; this.stepAcc >= 1; this.stepAcc -= 1) {
       this.camera += this.speed;
       this.distance += this.speed;
       const r = this.player.update(1, this);
@@ -2040,6 +2046,7 @@ export class Game {
     // ── เลิกชาร์จเองตามเวลาแล้ว (เกมเพลย์ใหม่ 25 ต.ค. 2026) ── เกจพุงอิ่มเต็มจากการกิน (pickTreats) แล้วผู้เล่นกดใช้เอง (useSkill)
 
     // เม็ดที่โปรยแล้ว: ร่วงลงมาก่อน พอเข้าระยะก็พุ่งเข้าตัวเอง
+    if (!this.rain.length) return;
     const pullRange = this.skillDef.tune.pull || SKILL.pullRange;
     const rainCfg = {
       range: pullRange,
@@ -2048,6 +2055,7 @@ export class Game {
       turn: SKILL.turn,
       ease: SKILL.ease,
     };
+    let kept = 0;
     for (const d of this.rain) {
       if (d.got) continue;
       const dx = cx - d.x;
@@ -2074,13 +2082,11 @@ export class Game {
         this.treat += Math.round((SCORING.pointsPerRain + this.foodBonus) * this.skillTreatMult * this.comboMult * this.skillComboX);
         this.particles.burst(d.x, d.y, 9, 'kibble');
         sfx.kibble();
+      } else if (d.y < VIEW.H + 60 && d.x > this.camera - 120) {
+        this.rain[kept++] = d;
       }
     }
-
-    // ทิ้งเม็ดที่เก็บแล้วหรือหลุดจอ ไม่งั้น array โตไม่หยุด
-    this.rain = this.rain.filter(
-      (d) => !d.got && d.y < VIEW.H + 60 && d.x > this.camera - 120
-    );
+    this.rain.length = kept;
   }
 
   /**
@@ -2648,7 +2654,16 @@ export class Game {
     // หน่วงเท่ากันทั้งสองทาง เพราะ 750ms คือเวลาที่แอนิเมชันตกใช้จริง
     // ถ้าถามเร็วกว่านั้น กล่องจะเด้งทับภาพน้องที่ยังร่วงไม่พ้นจอ
     // เกมเพลย์ใหม่ (25 ต.ค. 2026): หัวใจหมด = จบรอบ ไม่มีจ่ายทองดึงขึ้นจากหลุมแล้ว (ผู้ใช้เลือก)
-    setTimeout(() => this.onGameOver(), 750);
+    this.gameOverTimer = setTimeout(() => {
+      this.gameOverTimer = null;
+      this.onGameOver();
+    }, 750);
+  }
+
+  cancelGameOver() {
+    if (this.gameOverTimer == null) return;
+    clearTimeout(this.gameOverTimer);
+    this.gameOverTimer = null;
   }
 
   /**
@@ -2707,6 +2722,7 @@ export class Game {
    */
   revive() {
     if (this.state !== STATE.DEAD) return false;
+    this.cancelGameOver();
 
     // นับก่อนทำอย่างอื่น ครั้งถัดไปจะได้แพงขึ้นทันทีแม้ผู้เล่นตกซ้ำในวินาทีเดียวกัน
     this.revives++;
@@ -3395,15 +3411,18 @@ export class Game {
 
   stepHomeFx(dt) {
     if (!this.homeFx.length) return;
+    let kept = 0;
     for (const p of this.homeFx) {
       p.age += dt;
+      if (p.age >= p.life) continue;
+      this.homeFx[kept++] = p;
       if (p.age < 0) continue;     // ดวงที่หน่วงเวลาไว้ยังไม่ออก
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += (p.g || 0) * dt;
       p.vx *= 0.985;
     }
-    this.homeFx = this.homeFx.filter((p) => p.age < p.life);
+    this.homeFx.length = kept;
   }
 
   /** วาดของประกอบ — เรียกหลังวาดตัวน้อง ของจึงอยู่หน้าตัวเสมอ */
@@ -3527,14 +3546,17 @@ export class Game {
       });
     }
 
+    let kept = 0;
     for (const h of L.hearts) {
       h.age += dt;
+      if (h.age >= h.life) continue;
+      L.hearts[kept++] = h;
       h.x += h.vx * dt;
       h.y += h.vy * dt;
       h.vy += 0.028 * dt;    // ลอยขึ้นแล้วช้าลง ไม่ใช่พุ่งขึ้นเป็นเส้นตรงตลอด
       h.vx *= 0.985;
     }
-    L.hearts = L.hearts.filter((h) => h.age < h.life);
+    L.hearts.length = kept;
 
     if (L.t >= LOVE_TOTAL) {
       this.love = null;
@@ -3731,19 +3753,15 @@ export class Game {
     // ท่าตอบการแตะที่ลอย/เด้ง (นอนลอย ส่งหัวใจ) ยกเท้าขึ้นด้วยทางเดียวกัน เงาจึงหดตามเอง
     const hop = this.homeAnchorsLift();
 
-    ctx.save();
     // เงาหดลงตอนตัวลอย = สัญญาณเดียวที่บอกความสูงได้ในมุมมองหน้าตรง
     // ถ้าเงาคงเดิม การกระโดดจะอ่านเป็น "ตัวยืดขึ้น" แทนที่จะเป็น "ตัวลอยขึ้น"
     const hopK = 1 - Math.min(0.42, hop / 40);
     // ชั้นแสงเปิด + เงาทอดแบบใหม่เปิด = ไม่วาดวงรีเดิม (ห้ามมีสองเงาซ้อน — เหมือนในเมือง)
     const homeLit = HOME_SCENE === 'riverside' && lightFxOn();
-    ctx.globalAlpha = homeLit && castOn() ? 0 : 0.3 * hopK;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(x, GROUND_Y + 5, (44 - Math.sin(t * 0.045) * 2.5) * shadowK * hopK,
-                8.5 * shadowK * hopK, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (!(homeLit && castOn())) {
+      drawContactShadow(ctx, x, GROUND_Y + 5, (44 - Math.sin(t * 0.045) * 2.5) * shadowK * hopK,
+                        8.5 * shadowK * hopK, 0.3 * hopK);
+    }
 
     // กราฟิกระดับสูง: วาดตัวน้องลงชั้นแยกก่อนแล้วแปะ — ชั้นนี้ใช้เป็นแม่แบบรับแสงตะเกียงตอนท้าย
     // (source-over ผ่านชั้นแยกให้ภาพเท่าวาดตรงทุกพิกเซล)

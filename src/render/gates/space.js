@@ -111,7 +111,10 @@ function buildRoad(layout, scale) {
 
 function layers(ctx, m) {
   const layout = { houseLead: m.doorIn - m.houseL, interior: m.doorOut - m.doorIn };
-  const scale = layerScale(ctx);
+  return cachedLayers(layout, layerScale(ctx));
+}
+
+function cachedLayers(layout, scale) {
   const key = `${scale}|${layout.interior}|${layout.houseLead}`;
   if (!CACHE || CACHE.key !== key) CACHE = buildRoad(layout, scale);
   return CACHE;
@@ -120,7 +123,7 @@ function layers(ctx, m) {
 export function warmSpaceGateArt(_ctx, layout, scale = 1) {
   warmSpaceArt();
   const s = Math.min(2, Math.max(1, Math.round(scale * 4) / 4));
-  CACHE = buildRoad(layout, s);
+  cachedLayers(layout, s);
 }
 
 /**

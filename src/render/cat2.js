@@ -18559,27 +18559,43 @@ function s2ClothCR(A, u) {
   const der = (k) => 0.5 * ((p2[k] - p0[k]) + 2 * (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f + 3 * (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * f2);
   return [val(0), val(1), der(0), der(1)];
 }
-/** วาดริบบิ้นตามเส้นเชือก: แถบแนวนอนบาง ๆ แต่ละแถบเลื่อนไปบนเส้น + หมุนตามที่เส้นโค้งไปจากทรงพัก (ต่อกันเนียน) */
+// ทรงพักของผ้าหนึ่งชิ้นใช้ร่วมกันทุกตัว แยกแถบตามจำนวนที่ใช้ในแต่ละระดับภาพ
+function s2RestStrips(p, rest, NS) {
+  const { R, y0, y1 } = rest, hU = p.h / NS / p.res;
+  return Array.from({ length: NS }, (_, i) => {
+    const yA = p.y + i * hU, yB = yA + hU;
+    const fixed = yB <= y0;
+    const uA = Math.max(0, (yA - y0) / (y1 - y0) * S2_CLOTH_N);
+    const uB = fixed ? 0 : Math.min(S2_CLOTH_N, (yB - y0) / (y1 - y0) * S2_CLOTH_N);
+    const mid = (uA + uB) / 2, r = s2ClothCR(R, mid);
+    const rA = s2ClothCR(R, uA), rB = s2ClothCR(R, uB);
+    return { yA, fixed, uA, uB, mid, angle: Math.atan2(r[3], r[2]), rA,
+      ex: rB[0] - rA[0], ey: rB[1] - rA[1] || 1e-3 };
+  });
+}
 function s2ClothDraw(c, im, p, rest, D) {
-  const N = S2_CLOTH_N, R = rest.R, y0 = rest.y0, y1 = rest.y1, RS = p.res, W = p.w / RS;
-  const NS = gfxLevel() === 'save' ? 14 : p.h < 160 ? 26 : 48, sh = p.h / NS, hU = sh / RS;
-  const turn = (u) => {
-    const d = s2ClothCR(D, u), r = s2ClothCR(R, u), a = Math.atan2(d[3], d[2]) - Math.atan2(r[3], r[2]);
-    return Math.atan2(Math.sin(a), Math.cos(a));
-  };
+  const R = rest.R, RS = p.res, W = p.w / RS;
+  const NS = gfxLevel() === 'save' ? 14 : p.h < 160 ? 26 : 48, sh = p.h / NS;
+  const cache = rest.strips ??= {};
+  const strips = cache[NS] ??= s2RestStrips(p, rest, NS);
   const base = c.getTransform();
+  let lastEnd;
   c.save();
   for (let i = 0; i < NS; i++) {
-    const yA = p.y + i * hU, yB = yA + hU;
+    const { yA, fixed, uA, uB, mid, angle, rA, ex, ey } = strips[i];
+    const d = s2ClothCR(D, mid), delta = Math.atan2(d[3], d[2]) - angle;
+    const a = Math.atan2(Math.sin(delta), Math.cos(delta));
     c.setTransform(base);
-    if (yB <= y0) {
+    if (fixed) {
       // เหนือปม (ใต้โบว์): ติดข้อแรกแบบแข็ง
-      const a = turn(0), cs = Math.cos(a), sn = Math.sin(a), [rx, ry] = R[0], [dx, dy] = D[0];
+      const cs = Math.cos(a), sn = Math.sin(a), [rx, ry] = R[0], [dx, dy] = D[0];
       c.transform(cs, sn, -sn, cs, dx - (cs * rx - sn * ry), dy - (sn * rx + cs * ry));
     } else {
-      const uA = Math.max(0, (yA - y0) / (y1 - y0) * N), uB = Math.min(N, (yB - y0) / (y1 - y0) * N);
-      const dA = s2ClothCR(D, uA), dB = s2ClothCR(D, uB), rA = s2ClothCR(R, uA), rB = s2ClothCR(R, uB);
-      const a = turn((uA + uB) / 2), ux = Math.cos(a), uy = Math.sin(a), ey = rB[1] - rA[1] || 1e-3, ex = rB[0] - rA[0];
+      // ใช้จุดปลายแถบก่อนหน้าเฉพาะเมื่อพิกัดตรงกันทุกหลักในเฟรมนี้
+      const dA = lastEnd && strips[i - 1].uB === uA ? lastEnd : s2ClothCR(D, uA);
+      const dB = s2ClothCR(D, uB);
+      lastEnd = dB;
+      const ux = Math.cos(a), uy = Math.sin(a);
       // แถวพัก (rA → rB บนเส้นกลาง) ไปทับ (dA → dB) · แนวแถวหมุนตามความโค้ง
       const vx = (dB[0] - dA[0] - ex * ux) / ey, vy = (dB[1] - dA[1] - ex * uy) / ey;
       c.transform(ux, uy, vx, vy, dA[0] - ux * rA[0] - vx * rA[1], dA[1] - uy * rA[0] - vy * rA[1]);
@@ -18737,11 +18753,20 @@ const s2Ring = (R, th, t) => {
   const y = 520 + Math.sin(th) * (125 + 5 * Math.sin(th * 2 + t * 0.02)) + (x - 300) * R.tilt;
   return [x, y];
 };
+function s2RibbonStyle(R, M) {
+  return Array.from({ length: M + 1 }, (_, j) => {
+    const u = j / M, i = u < 0.5 ? 0 : 1, v = u * 2 - i;
+    const rgb = R.cols[i].map((q, k) => Math.round(q + (R.cols[i + 1][k] - q) * v));
+    return { color: 'rgb(' + rgb.join(',') + ')', alpha: (1 - u) ** 0.85, width: R.w * (1 - u) ** 0.7 + 1.6 };
+  });
+}
 function s2Orbit(c, t, half) {
   const save = gfxLevel() === 'save';
   const M = save ? 20 : 44;
   for (const [ri, R] of S2_RIBBONS.entries()) {
     if (save && ri) break;
+    const styles = R.styles ??= {};
+    const style = styles[M] ??= s2RibbonStyle(R, M);
     const head = t * R.sp + R.ph, dir = Math.sign(R.sp) || 1;
     // แนวสาย + หน้าตัดของผ้า (กว้างแคบเป็นจังหวะ = ผ้าแสงบิดตัว)
     const P = [];
@@ -18749,7 +18774,7 @@ function s2Orbit(c, t, half) {
       const u = j / M, th = head - dir * u * R.len;
       const [x, y] = s2Ring(R, th, t);
       const twist = 0.3 + 0.7 * Math.abs(Math.cos(u * R.tw + t * 0.045 + ri));
-      P.push({ x, y, th, u, w: (R.w * (1 - u) ** 0.7 + 1.6) * twist });
+      P.push({ x, y, th, u, w: style[j].width * twist });
     }
     for (let j = 0; j <= M; j++) {
       const p = P[j], q = P[Math.min(M, j + 1)], o = P[Math.max(0, j - 1)];
@@ -18757,10 +18782,6 @@ function s2Orbit(c, t, half) {
       p.nx = -dy / l; p.ny = dx / l;
     }
     const inHalf = (th) => (half === 'front') === (Math.sin(th) > 0);
-    const col = (u) => {
-      const [A, B] = u < 0.5 ? [R.cols[0], R.cols[1]] : [R.cols[1], R.cols[2]], v = u < 0.5 ? u * 2 : u * 2 - 1;
-      return A.map((q, i) => Math.round(q + (B[i] - q) * v));
-    };
     // ผ้าเป็นแผ่นต่อกัน (ไม่ซ้อนทับ ไม่เป็นเม็ด): ชั้นฟุ้งบวกแสง → ผ้าสี → แกนขาว
     const quad = (p, q, k) => {
       c.beginPath();
@@ -18778,9 +18799,8 @@ function s2Orbit(c, t, half) {
         const p = P[j], q = P[j + 1];
         if (!inHalf((p.th + q.th) / 2)) continue;
         if (pass === 2 && p.u > 0.5) continue;
-        const a = (1 - p.u) ** 0.85;
-        const [r, g, bb] = col(p.u);
-        c.fillStyle = pass === 2 ? '#FFFFFF' : `rgb(${r},${g},${bb})`;
+        const a = style[j].alpha;
+        c.fillStyle = pass === 2 ? '#FFFFFF' : style[j].color;
         c.globalAlpha = pass === 0 ? a * 0.28 : pass === 1 ? a * 0.82 : a * 0.85 * (1 - p.u / 0.5);
         quad(p, q, pass === 0 ? 1.5 : pass === 1 ? 0.5 : 0.12);
       }
@@ -27310,16 +27330,19 @@ function softGrad(ctx, s, pal) {
 const AB = { a: null, b: null, c: null, d: null, e: null, f: null, g: null };
 function abCanvas(k, w, h) {
   let c = AB[k];
+  const fresh = !c;
   if (!c) c = AB[k] = document.createElement('canvas').getContext('2d');
   if (c.canvas.width < w || c.canvas.height < h) {
     c.canvas.width = Math.max(w, c.canvas.width);
     c.canvas.height = Math.max(h, c.canvas.height);
+    if (k === 'e') c.imageSmoothingQuality = 'high';
+  } else if (fresh && k === 'e') c.imageSmoothingQuality = 'high';
+  // d–g ใช้ย่อ/ขยายอย่างเดียว จึงคง transform และโหมดผสมสีเริ่มต้นเสมอ
+  // ทุกช่องเป็นผืนภายใน ไม่มีการเปลี่ยน globalAlpha หรือเงาของ Canvas
+  if (k === 'a' || k === 'b' || k === 'c') {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
   }
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.globalCompositeOperation = 'source-over';
-  c.globalAlpha = 1;
-  c.shadowColor = 'transparent';
-  c.shadowBlur = 0;
   c.clearRect(0, 0, w, h);
   return c;
 }
@@ -27347,29 +27370,30 @@ function blurInto(dst, src, W, H, px) {
   while (sw > w1 * 2 || sh > h1 * 2) {
     const nw = Math.max(w1, Math.ceil(sw / 2)), nh = Math.max(h1, Math.ceil(sh / 2));
     const c = abCanvas(n++ % 2 ? 'g' : 'f', nw, nh);
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'low';
     c.drawImage(s.canvas, 0, 0, sw, sh, 0, 0, nw, nh);
     s = c; sw = nw; sh = nh;
   }
   const d = abCanvas('d', w1, h1);
-  d.imageSmoothingEnabled = true;
-  d.imageSmoothingQuality = 'low';
   d.drawImage(s.canvas, 0, 0, sw, sh, 0, 0, w1, h1);
   // ── ขยายกลับสองขั้นแบบเดิม ('high' ตอนขยาย = เกลี่ยนุ่ม ไม่ต้องใช้ภาพย่อหลายระดับ ไม่ก๊อป) ──
   const e = abCanvas('e', w2, h2);
-  for (const c of [e, dst]) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; }
+  dst.imageSmoothingEnabled = true;
+  dst.imageSmoothingQuality = 'high';
   e.drawImage(d.canvas, 0, 0, w1, h1, 0, 0, w2, h2);
   dst.drawImage(e.canvas, 0, 0, w2, h2, 0, 0, W, H);
 }
 /** กรอบพิกเซลจริงของตัวน้อง (พิกัดไฟล์ 0..600 × 0..700) */
 function abBox(m) {
-  const P = [[0, -20], [600, -20], [0, 700], [600, 700]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+  // เลือกค่าน้อย/มากของแต่ละแกนก่อนบวก รองรับการหมุนและกลับด้าน
+  const dx = m.a * 600, dy = m.b * 600;
+  const ax = m.c * -20, bx = m.c * 700, ay = m.d * -20, by = m.d * 700;
   // ตรึงกรอบกับตาราง 16 พิกเซล — ผ้าใบครึ่งความละเอียดจึงเริ่มที่พิกเซลคู่เสมอ และขนาดไม่เปลี่ยนทีละพิกเซลตามท่า
   // (เดิมกรอบขยับทีละ 1px ทุกเฟรม → ตารางพิกเซลครึ่งความละเอียดเลื่อนครึ่งช่องสลับไปมา + ขนาดย่อตอนเบลอเด้ง = เงาส้มกะพริบรัว ๆ ตอนตัวหมุน)
   const G = 16;
-  const x0 = Math.floor(Math.min(...P.map((q) => q[0])) / G) * G, y0 = Math.floor(Math.min(...P.map((q) => q[1])) / G) * G;
-  const x1 = Math.ceil(Math.max(...P.map((q) => q[0])) / G) * G, y1 = Math.ceil(Math.max(...P.map((q) => q[1])) / G) * G;
+  const x0 = Math.floor((Math.min(0, dx) + Math.min(ax, bx) + m.e) / G) * G;
+  const y0 = Math.floor((Math.min(0, dy) + Math.min(ay, by) + m.f) / G) * G;
+  const x1 = Math.ceil((Math.max(0, dx) + Math.max(ax, bx) + m.e) / G) * G;
+  const y1 = Math.ceil((Math.max(0, dy) + Math.max(ay, by) + m.f) / G) * G;
   return { x0, y0, w: x1 - x0, h: y1 - y0 };
 }
 /** วาดเงา (sil ทุกชิ้นตาม xf) ลงผ้าใบเล็ก ในพิกัดเดียวกับจอแต่ย่อ AB_RES */
@@ -27527,6 +27551,18 @@ function shadeRgba(pal, a) {
 }
 
 function drawLayer(ctx, items, pal, hooks, opt) {
+  // กรอบตัดอยู่ในพิกัดชิ้นเดิม ใช้ซ้ำได้เฉพาะภายในการวาดชั้นนี้
+  let holes;
+  function clipBehind(j) {
+    holes ??= [];
+    if (!holes[j]) {
+      const hole = new Path2D();
+      hole.rect(...HOLE_BOX);
+      hole.addPath(items[j].all);
+      holes[j] = hole;
+    }
+    ctx.clip(holes[j], 'evenodd');
+  }
   perfPhase('· น้อง: เส้นรอบ', ctx);
   // 1) เส้นรอบนอก: ทุกชิ้นลงเส้นหนาสองเท่าไว้ข้างใต้ (ครึ่งในจะถูกเนื้อทับ เหลือเส้นแค่รอบนอก)
   ctx.strokeStyle = pal.line;
@@ -27567,10 +27603,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
         if (!o.sil.length || (it.sheet && o.sheet)) continue;
         ctx.setTransform(mP);
         o.xf?.(ctx);
-        const hole = new Path2D();
-        hole.rect(...HOLE_BOX);
-        hole.addPath(o.all);
-        ctx.clip(hole, 'evenodd');
+        clipBehind(j);
       }
       ctx.setTransform(mP);
       it.xf?.(ctx);
@@ -27600,10 +27633,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
       if (!items[j].sil.length) continue;
       ctx.setTransform(m00);
       items[j].xf?.(ctx);
-      const hole = new Path2D();
-      hole.rect(...HOLE_BOX);
-      hole.addPath(items[j].all);
-      ctx.clip(hole, 'evenodd');
+      clipBehind(j);
     }
     ctx.setTransform(m00);
     // แสงตามชิ้นเจ้าของสนาม (หัว) — หัวลดต่ำตอนหมอบ/นั่ง จุดสว่างต้องลงตามด้วย ไม่งั้นหัวมืดทั้งหัว
@@ -27628,10 +27658,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
       if (!o.sil.length || o.fill?.grad) continue;
       ctx.setTransform(m2);
       o.xf?.(ctx);
-      const hole = new Path2D();
-      hole.rect(...HOLE_BOX);
-      hole.addPath(o.all);
-      ctx.clip(hole, 'evenodd');
+      clipBehind(j);
     }
     ctx.setTransform(m2);
     it.xf?.(ctx);
@@ -27671,10 +27698,7 @@ function drawLayer(ctx, items, pal, hooks, opt) {
       if (!items[j].sil.length) continue;
       ctx.setTransform(m0);
       items[j].xf?.(ctx);
-      const hole = new Path2D();
-      hole.rect(...HOLE_BOX);
-      hole.addPath(items[j].all);
-      ctx.clip(hole, 'evenodd');
+      clipBehind(j);
     }
     ctx.setTransform(m0);
     it.xf?.(ctx);
@@ -27903,7 +27927,7 @@ function mojiTail2Src() {
   const acc = [0];
   for (let i = 1; i < sp.length; i++) acc.push(acc[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
   const det = ops.filter((o) => o.id !== 'line_9');   // เส้นขอบ drawLayer วาดเองจากรูปทรง (ความหนาเดียวกับทั้งตัว)
-  return (mojiTail2Ref = { fill, det, sp, acc, L: acc[acc.length - 1] });
+  return (mojiTail2Ref = { fill, det, sp, acc, L: acc[acc.length - 1], uv: new Map() });
 }
 /**
  * ท่าพักของหางใหม่ = แกนหางในไฟล์ V.2 แบ่ง 16 ข้อเท่ากัน (ผู้ใช้ 29 พ.ย. "จัดท่าอนิเมชั่นให้เข้า")
@@ -27928,6 +27952,11 @@ function mojiTail2Rest() {
 }
 /** จุดในไฟล์ → (s ระยะตามแกน · v ระยะห่างจากแกน บวก = ขวามือตามทิศโคน→ปลาย) — เลยปลายแกน = ต่อแนวเส้นสุดท้าย */
 function mojiTail2UV(R, x, y) {
+  // จุดจากไฟล์หางชุดเดิมเท่านั้น เก็บพิกัดบนแกนต้นฉบับ ไม่เก็บตำแหน่งที่ขยับตามท่า
+  let col = R.uv.get(x);
+  if (!col) R.uv.set(x, col = new Map());
+  const cached = col.get(y);
+  if (cached) return cached;
   let best = null;
   const n = R.sp.length;
   for (let i = 0; i < n - 1; i++) {
@@ -27941,6 +27970,7 @@ function mojiTail2UV(R, x, y) {
       best = { d, s: R.acc[i] + t * l, v: ((x - px) * -dy + (y - py) * dx) / l };
     }
   }
+  col.set(y, best);
   return best;
 }
 const mojiTail2Cache = new WeakMap();
