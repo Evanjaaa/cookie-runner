@@ -109,10 +109,12 @@ export function createScene({ cv, sfx, on }) {
 
   // ═══════════════ ถุงข้าว ═══════════════
   const bagArt = () => ART[K.menu?.art] || ART['pouch-s'];
+  /** ปากถุงที่ฉีกแล้ว (หน่วยภาพถุง จากกลางถุง) — ถุงเอียงซ้าย ข้าวไหลออกที่ปลายปากด้านซ้ายซึ่งต่ำสุด · ตรงกับ pouch() ใน tools/feed-art/items.js (ปาก y = 54 จากขอบบน กว้างถึง 20+22 จากขอบข้าง) */
+  const spout = (A, k = 0) => [-A.w / 2 + 44 + k * 70, -A.h / 2 + 56];
   // ผู้ใช้ 17 ธ.ค.: "เลื่อนถุงข้าวแมวเล่นไปมาได้ เฉพาะโซนที่อาหารเม็ดลงจาน ไม่ต้องฟิกว่าอยู่แค่ริมขวา"
   //   K.cx,cy = กลางถุงตอนนี้ · K.f = นิ้ว (+ระยะจากนิ้วถึงกลางถุง) · K.home = จุดที่ปล่อยถุงไว้ล่าสุด (ไม่ดีดกลับมุมขวา)
   const tall = () => Math.max(0, SH - 1031) * 0.3;
-  const bagDims = () => { const A = bagArt(), bs = 0.82 * (A.k || 1) * (together && queue.length > 3 ? 0.9 : 1), pr = -(60 + 20 * (1 - clamp(on.frac(), 0, 1))) * Math.PI / 180, lx = -A.w * 0.2 * bs, ly = (-A.h / 2 + 8) * bs; return { A, bs, pr, mx: lx * Math.cos(pr) - ly * Math.sin(pr), my: lx * Math.sin(pr) + ly * Math.cos(pr) }; };
+  const bagDims = () => { const A = bagArt(), bs = 0.82 * (A.k || 1) * (together && queue.length > 3 ? 0.9 : 1), pr = -(60 + 20 * (1 - clamp(on.frac(), 0, 1))) * Math.PI / 180, [sx, sy] = spout(A), lx = sx * bs, ly = sy * bs; return { A, bs, pr, mx: lx * Math.cos(pr) - ly * Math.sin(pr), my: lx * Math.sin(pr) + ly * Math.cos(pr) }; };
   const bagDefault = () => ({ x: Math.min((K.px ?? A0 + (SW - A0) * 0.64) + 236, SW - 158), y: SH - 655 - tall() });
   /** โซนของปากถุงที่ข้าวลงจานพอดี (พร้อมกัน = ตั้งแต่ชามซ้ายสุดถึงขวาสุด) */
   function pourZone() {
@@ -141,7 +143,7 @@ export function createScene({ cv, sfx, on }) {
     K.want = want;
     damp(K, 'tilt', want ? 1 : 0, want ? 0.34 : 0.42, dt);
     if (want && K.rip < 1) { if (!K.rip) { sfx('rip'); burst(...bagPoint(0, -bagArt().h / 2 + 12), 9); } K.rip = Math.min(1, K.rip + dt / 0.14); }
-    const mouth = want ? bagPoint(-bagArt().w * 0.18, -bagArt().h / 2)[0] : 0, z = want && pourZone();
+    const mouth = want ? bagPoint(...spout(bagArt()))[0] : 0, z = want && pourZone();
     const flow = want && K.tilt > 0.8 && mouth > z.x0 - 46 && mouth < z.x1 + 46;
     if (flow !== K.flow) { K.flow = flow; if (flow) { on.touch(); set.forEach((q) => { q.eager = true; }); } }
     if (flow) {
@@ -167,8 +169,9 @@ export function createScene({ cv, sfx, on }) {
   const SLOT = [1, 2, 3, 4, 5].map(pileSlots);
 
   function dropKibble(a, i) {
-    const s = SLOT[a.bowl % 5][i], A = bagArt(), [x0, y0] = bagPoint(rnd(-A.w * 0.36, A.w * 0.04), -A.h / 2 + rnd(-6, 10));
-    const x1 = a.x + s.x * a.s, y1 = opening(a) + s.y * a.s, vy = rnd(-120, 30);
+    // เม็ดเกิดที่ปากถุง (วาดทับถุง) แล้วไหลพ้นขอบปากออกมาเอง ไม่ลอยออกมาจากอากาศ (ผู้ใช้ 18 ธ.ค. เหมือนน้ำฝักบัวออกจากรู)
+    const s = SLOT[a.bowl % 5][i], A = bagArt(), [sx, sy] = spout(A, Math.random() ** 2), [x0, y0] = bagPoint(sx, sy + rnd(-10, 4));
+    const x1 = a.x + s.x * a.s, y1 = opening(a) + s.y * a.s, vy = rnd(-60, 40);
     const t1 = (-vy + Math.sqrt(vy * vy + 2 * GRAV * Math.max(40, y1 - y0))) / GRAV;
     drops.push({ a, i, x0, y0, vx: (x1 - x0) / t1, vy, t: 0, t1, r: rnd(0, TAU), vr: rnd(-9, 9), to: s.r, img: s.i, k: s.k });
     // เศษกระเด็นออกนอกชามนาน ๆ เม็ด (ไม่นับปริมาณ)
@@ -454,11 +457,15 @@ export function createScene({ cv, sfx, on }) {
     for (const p of a.pops) { if (p.t < 0) continue; const s = SLOT[i][p.i], k = p.t / 0.2; kib(g, s.i, B.ox + s.x, B.oy + s.y - (1 - k * k) * 70, s.r, KB * s.k * (0.5 + k * 0.5)); }
     if (a.bed || a.got != null) dishIn(a);
     g.restore();
-    // เม็ดที่กำลังร่วง: อยู่หลังขอบหน้าชาม
-    for (const d of drops) if (d.a === a) kib(g, d.img, d.x0 + d.vx * d.t, d.y0 + d.vy * d.t + 0.5 * GRAV * d.t * d.t, lerp(d.r, d.to, d.t / d.t1) + d.vr * (1 - d.t / d.t1), KB * d.k * a.s);
+    // เม็ดที่ร่วงลงมาถึงปากชามแล้ว: อยู่หลังขอบหน้าชาม (ช่วงที่ยังอยู่เหนือชามวาดทับถุงใน drawDrops)
+    for (const d of drops) if (d.a === a && dropY(d) >= opening(a)) drawDrop(d);
     if (front) { g.save(); g.globalAlpha = al; bowlIn(a); g.drawImage(front, 0, 0, B.w, B.h); g.restore(); }
     if (page === 2 && !ending && a.q != null && (a.fed || together || a === curA())) drawLine(a);
   }
+  const dropY = (d) => d.y0 + d.vy * d.t + 0.5 * GRAV * d.t * d.t;
+  const drawDrop = (d) => kib(g, d.img, d.x0 + d.vx * d.t, dropY(d), lerp(d.r, d.to, d.t / d.t1) + d.vr * (1 - d.t / d.t1), KB * d.k * d.a.s);
+  /** เม็ดที่กำลังไหลออกจากปากถุง: ชั้นบนถุง (ผู้ใช้ 18 ธ.ค.) จนกว่าจะลงถึงปากชาม */
+  function drawDrops() { for (const d of drops) if (dropY(d) < opening(d.a) && d.a.alpha >= 0.01) drawDrop(d); }
   /** ข้าวรอง + ชิ้นปลาในชาม */
   function dishIn(a) {
     const B = ART.bowl, b = img(`bed-${a.food}`), k = a.bed || 1, w = 344, h = w * (ART.bed.h / ART.bed.w);
@@ -476,7 +483,9 @@ export function createScene({ cv, sfx, on }) {
     if (kind !== 'pour' && !(a.land && a.fed)) return;
     const on1 = a.fed ? clamp(1 - (T - a.fedAt - 0.9) / 0.4, 0, 1) : 1; if (on1 <= 0) return;
     const y = opening(a) + LINE_Y * a.s, w = (ART.bowl.rim + (together ? -8 : 8)) * a.s;
-    g.save(); g.globalAlpha = a.alpha * on1 * (a.fed ? 1 : 0.92); g.lineCap = 'round'; g.setLineDash([15 * Math.max(0.6, a.s), 13 * Math.max(0.6, a.s)]);
+    // ขีดประพอดีความยาวเส้นทุกเฟรม (ขีดเต็มทั้งสองปลาย) — เดิมปลายขวามีขีดเศษโผล่ ๆ หาย ๆ ตอนชามเลื่อนเข้าที่ (ผู้ใช้ 18 ธ.ค.)
+    const m = Math.max(0.6, a.s), n = Math.max(1, Math.round((2 * w + 13 * m) / (28 * m))), f = (2 * w) / (n * 15 * m + (n - 1) * 13 * m);
+    g.save(); g.globalAlpha = a.alpha * on1 * (a.fed ? 1 : 0.92); g.lineCap = 'round'; g.setLineDash([15 * m * f, 13 * m * f]);
     g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 9 * Math.max(0.62, a.s); g.beginPath(); g.moveTo(a.x - w, y); g.lineTo(a.x + w, y); g.stroke();
     g.strokeStyle = a.fed ? '#2FC9A6' : '#FF4D63'; g.lineWidth = 5 * Math.max(0.62, a.s); g.stroke(); g.restore();
   }
@@ -576,6 +585,7 @@ export function createScene({ cv, sfx, on }) {
     for (const a of back) drawBowl(a);
     drawBoard();
     if (page === 2 && !ending) drawBag();
+    drawDrops();
     drawBits();
     if (page === 2 && !ending) drawHint(); else api.hint = 0;
   }

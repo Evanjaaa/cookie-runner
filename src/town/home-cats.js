@@ -552,6 +552,7 @@ export function afterBath(kits, catId, i = 0) {
 // ── เล่นของเล่นจากหีบ (ผู้ใช้ 16 พ.ย. 2026 — หน้าเลือก town/toys.js) ──
 // ball    บอลกระดิ่ง: กลิ้ง/เด้ง กระดิ่งดังทุกครั้งที่กระทบพื้น · น้องวิ่งไล่แล้วเขี่ยให้กลิ้งต่อ
 // mouse   หนูของเล่น: วิ่งวุ่นเป็นพัก ๆ · น้องหมอบย่องก้นส่ายแล้วกระโจนตะครุบ (โดน = หนูร้องจี๊ดแล้ววิ่งหนี)
+// yarn    ไหมพรม (ผู้ใช้ 18 ธ.ค. 2026 · หีบของเล่นหน้าเวลาเล่น): กลิ้งช้ากว่าบอล เด้งนิดเดียว เส้นไหมคลายตามหลัง · น้องวิ่งไล่เขี่ยเหมือนบอล
 // feather ไม้ตกแมว: ขนนกห้อยปลายไม้ในมือผู้เล่น (ตามผู้เล่นไปทุกที่) · น้องตามมาแล้วกระโดดตะปบ
 // เล่นจบ (~15 วิ) = น้องที่ได้เล่นนับเป็นการดูแลแบบเล่น (cats.js care 'play' — ความผูกพัน +2) · ซื้อครั้งเดียวเล่นได้ตลอด (ไม่หักของ)
 const TOY_T = 900;
@@ -562,6 +563,7 @@ export function startToy(kits, kind, px, onEnd = null) {
   if (TOY) return -1;
   TOY = { kind, t: 0, x: clampX(px + 70), vx: 0, z: 0, vz: 0, rot: 0, wait: 30, tx: null, face: 1, fx: px, fy: GY - 60, onEnd };
   if (kind === 'ball') { TOY.vx = 4.2; TOY.vz = 3.2; }
+  if (kind === 'yarn') { TOY.vx = 3.4; TOY.vz = 1.4; TOY.trail = [TOY.x]; }
   let n = 0;
   for (const k of kits) {
     // เล่นกันเอง (ทัก/ไล่จับ/รอเพื่อน) = มาเล่นของเล่นได้ (เลิกคู่) · ทำธุระ/อยู่ที่สูง = ไม่มา
@@ -597,14 +599,19 @@ function stepToy(kits, dt, P) {
   T.t += dt;
   if (P.dir) T.face = P.dir;
   if (T.t > TOY_T) { endToy(kits); return; }
-  if (T.kind === 'ball') {
-    T.x += T.vx * dt; T.vx *= Math.pow(0.986, dt); T.rot += (T.vx * dt) / 7;
+  if (T.kind === 'ball' || T.kind === 'yarn') {
+    const yarn = T.kind === 'yarn';
+    T.x += T.vx * dt; T.vx *= Math.pow(yarn ? 0.982 : 0.986, dt); T.rot += (T.vx * dt) / 7;
     if (T.x < R[0] + 20) { T.x = R[0] + 20; T.vx = Math.abs(T.vx) * 0.8; }
     if (T.x > R[1] - 20) { T.x = R[1] - 20; T.vx = -Math.abs(T.vx) * 0.8; }
     T.vz -= 0.32 * dt; T.z += T.vz * dt;
     if (T.z < 0) {
       T.z = 0;
-      if (T.vz < -1.2) { if (SOUND) SOUND('bell', T.x); T.vz = -T.vz * 0.45; } else T.vz = 0;
+      if (T.vz < -1.2) { if (SOUND && !yarn) SOUND('bell', T.x); T.vz = -T.vz * (yarn ? 0.22 : 0.45); } else T.vz = 0;
+    }
+    if (yarn) {   // เส้นไหมที่คลายออก: จดตำแหน่งบนพื้นทุก ๆ 7 px เก็บไว้ไม่เกิน 26 จุด (ยาวราว 180 px)
+      const tr = T.trail;
+      if (Math.abs(T.x - tr[tr.length - 1]) > 7) { tr.push(T.x); if (tr.length > 26) tr.shift(); }
     }
   } else if (T.kind === 'mouse') {
     if (T.wait > 0) T.wait -= dt;
@@ -636,12 +643,12 @@ function stepToyKit(k, dt, P) {
   if (!T) { rest(k, 'sit', 120); return; }
   if (k.toyCd > 0) k.toyCd -= dt;
   k.run = false;
-  if (T.kind === 'ball') {
+  if (T.kind === 'ball' || T.kind === 'yarn') {
     if (!toyChase(k, T.x, 24, dt)) return;
     k.tp = 'bat'; face(k, T.x);
     if (k.toyCd <= 0 && T.z < 6) {   // เขี่ยบอลให้กลิ้งไปอีกทาง
       const dir = T.x >= k.x ? 1 : -1;
-      T.vx = dir * rnd(3.2, 6.4); T.vz = rnd(2.2, 4.2);
+      T.vx = dir * rnd(3.2, 6.4); T.vz = T.kind === 'yarn' ? rnd(0.8, 1.8) : rnd(2.2, 4.2);
       k.toyCd = rnd(45, 100); k.played++;
       if (Math.random() < 0.3) addHeart(k);
     }
@@ -687,7 +694,7 @@ export function drawToy(c, tick) {
   const y = GY + 30;
   c.save();
   c.fillStyle = 'rgba(74,42,90,.22)';
-  c.beginPath(); c.ellipse(T.x, y + 1, (T.kind === 'ball' ? 11 : 16) * (1 - Math.min(0.5, T.z / 40)), 3, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(T.x, y + 1, (T.kind === 'mouse' ? 16 : 11) * (1 - Math.min(0.5, T.z / 40)), 3, 0, 0, TAU); c.fill();
   if (T.kind === 'ball') {   // ใหญ่ขึ้น 1.4 เท่า (รอบแรกเล็กไปเห็นไม่ชัดข้างน้อง)
     const by = y - 10 - T.z;
     c.translate(T.x, by); c.scale(1.4, 1.4); c.rotate(T.rot);
@@ -700,6 +707,22 @@ export function drawToy(c, tick) {
     c.rotate(-T.rot);
     c.fillStyle = '#FFD45A'; c.beginPath(); c.arc(0, -7.5, 2.3, 0, TAU); c.fill();
     c.fillStyle = '#B8862E'; c.beginPath(); c.arc(0, -6.8, 0.8, 0, TAU); c.fill();
+  } else if (T.kind === 'yarn') {   // ไหมพรมชมพู: เส้นไหมคลายบนพื้น → ลูกไหมพันเส้นหมุนตามการกลิ้ง (ใหญ่ 1.5 เท่าแบบบอล)
+    const by = y - 10.5 - T.z, tr = T.trail;
+    c.strokeStyle = '#F07FAE'; c.lineWidth = 1.3; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(T.x, by + 8);
+    for (let i = tr.length - 1; i >= 0; i--) { const w = Math.sin(tr[i] * 0.21 + i) * 1.6; c.lineTo(tr[i], y - 1 + w); }
+    c.stroke();
+    c.translate(T.x, by); c.scale(1.5, 1.5);
+    const g = c.createRadialGradient(-2.4, -2.8, 1, 0, 0, 7.6);
+    g.addColorStop(0, '#FFE3EF'); g.addColorStop(0.55, '#FF9CC4'); g.addColorStop(1, '#E06A9C');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 7, 0, TAU); c.fill();
+    c.save(); c.clip(); c.rotate(T.rot);
+    c.strokeStyle = 'rgba(255,240,247,.62)'; c.lineWidth = 0.9;
+    for (let i = 0; i < 4; i++) { c.rotate(0.8); c.beginPath(); c.ellipse(0, 0, 7.4, 3.2 + i * 0.7, 0, 0, TAU); c.stroke(); }
+    c.strokeStyle = 'rgba(180,60,110,.28)';
+    for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-8, i * 2.6 + 1.5); c.quadraticCurveTo(0, i * 2.6 + 4.5, 8, i * 2.6 + 1.5); c.stroke(); }
+    c.restore();
   } else {
     const f = T.face || 1, run = T.wait <= 0 ? Math.sin(tick * 0.9) : 0;
     c.translate(T.x, y - 6); c.scale(f * 1.5, 1.5);   // ใหญ่ขึ้น 1.5 เท่า

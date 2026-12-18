@@ -69,7 +69,8 @@ import { ON_TEST_SITE } from '../test-site.js';
 import { openBath, closeBath, bathCovers, bathHolds } from './bath/index.js';   // หน้าอาบน้ำ เลือกน้อง → เลือกสบู่ → เล่นอาบน้ำ (ผู้ใช้ 17 ธ.ค. 2026)
 import { townSource as bathSource } from './bath/source.js';
 import { soapOf, pieces, usesText } from '../soaps.js';
-import { openToys, closeToys } from './toys.js';
+import { openPlay, closePlay, playCovers } from './play/index.js';   // หน้าเวลาเล่น: หีบของเล่น + มินิเกม (ผู้ใช้ 18 ธ.ค. 2026 · แทนหน้าเลือกของเล่นเดิม toys.js)
+import { townSource as playSource } from './play/source.js';
 import { initHudIcons, HUD_ICONS } from './hud-icons.js';
 import { openAlbum } from './album.js';
 import { peekToday } from './today-card.js';
@@ -236,8 +237,8 @@ let photo = null;     // จุดถ่ายรูปในสวน { p, phas
 // เบราว์เซอร์ให้เริ่มเสียงหลังผู้เล่นแตะ/กดปุ่มเท่านั้น · เพลงหรี่จน 0 = หยุดเพลงจริง (ไม่สร้างเสียงทิ้ง) · สลับแท็บ = พักเพลง
 setTownAudio(true);
 // เพลงตามโลกที่อยู่ (ผู้ใช้ 31 ต.ค.): เมือง = เพลงเมือง (MeowSong) · สวนดอกไม้ = เพลงฝัน (DreamSong ใน garden-song.js)
-let song = null, gardenSong = null, sfxKit = null;
-const musicWanted = () => getTownMix('music') > 0 && !document.hidden;
+let song = null, gardenSong = null, sfxKit = null, musicHush = false;   // musicHush = เกมดนตรีในหน้าเวลาเล่นขอพักเพลงเมือง
+const musicWanted = () => getTownMix('music') > 0 && !document.hidden && !musicHush;
 function wakeAudio() {
   unlockAudio();
   if (!song) {
@@ -428,12 +429,8 @@ function use(p) {
   else if (p.kind === 'bath') {   // อ่างอาบน้ำ ห้องเลี้ยงน้อง → หน้าอาบน้ำเต็มจอ (bath/index.js)
     openBathNow();
   }
-  else if (p.kind === 'toys') {   // หีบของเล่น ห้องเลี้ยงน้อง → เลือกของเล่น (toys.js) · เล่นจบ = น้องที่เล่นได้หัวใจ + ดูแลแบบเล่น
-    paused = true;
-    openToys({
-      kits: kitsNow(), toast, sfx, onClose: () => { paused = false; },
-      onPlay: (id) => startToy(kitsNow(), id, cat.x, (n) => toast(n > 0 ? `เล่นสนุกมาก! น้อง ${n} ตัวหายเหงาแล้ว ♥` : 'เก็บของเล่นเข้าหีบแล้ว')),
-    });
+  else if (p.kind === 'toys') {   // หีบของเล่น ห้องเลี้ยงน้อง → หน้าเวลาเล่น (play/index.js) · หยิบของเล่น = น้องทุกตัวมาเล่นในห้อง · มินิเกม = เล่นเต็มจอ
+    openPlayNow();
   }
   else if (p.kind === 'pick') pickFlower(p);
 }
@@ -2470,7 +2467,7 @@ function loop(now) {
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
   update(dt);
   if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
-  if (!feedCovers() && !bathCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
+  if (!feedCovers() && !bathCovers() && !playCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
   if (PERF) { perfEnd(); perfInfo(`ผ้าใบ ${cv.width}×${cv.height} · เพดาน ${quality('room').fps} fps · คนอื่น ${peers.size} ตัว`); perfFrameEnd(); }
   requestAnimationFrame(loop);
 }
@@ -3153,9 +3150,10 @@ window.addEventListener('cat-daystar', (e) => {
 });
 
 let toastT = 0;
-function toast(msg) {
+function toast(msg, pics = null) {
   const el = $('toast');
   el.textContent = msg;
+  if (pics) el.append(...pics);   // รูปของ + ตัวคูณ (ต่อท้ายข้อความ)
   el.classList.add('on');
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('on'), 2200);
@@ -3327,7 +3325,7 @@ function stepFade(dt) {
 }
 function closeAll() {
   if (emoteOpen()) { toggleEmotes(false); return; }
-  if (closeFeed() || closeBath() || closeToys()) return;
+  if (closeFeed() || closeBath() || closePlay()) return;
   if (!$('wardOv').classList.contains('hidden')) { $('wardOv').classList.add('hidden'); if (scene !== 'shop') paused = false; return; }
   if (!$('setOv').classList.contains('hidden')) { $('setOv').classList.add('hidden'); if (scene !== 'shop') paused = false; return; }
   if (!$('bagOv').classList.contains('hidden')) { $('bagOv').classList.add('hidden'); if (scene !== 'shop') paused = false; return; }
@@ -3756,16 +3754,29 @@ const openBathNow = () => {
     onClose: () => { paused = false; paintHud(); },
   });
 };
-const openToysNow = () => {
-  paused = true;
-  openToys({
-    kits: kitsNow(), toast, sfx, onClose: () => { paused = false; },
-    onPlay: (id) => startToy(kitsNow(), id, cat.x, (n) => toast(n > 0 ? `เล่นสนุกมาก! น้อง ${n} ตัวหายเหงาแล้ว ♥` : 'เก็บของเล่นเข้าหีบแล้ว')),
+const TOY_NAME = { feather: 'ไม้ตกแมว', ball: 'บอลกระดิ่ง', yarn: 'ไหมพรม', mouse: 'หนูของเล่น' };
+const openPlayNow = () => {
+  paused = true; keys.left = keys.right = false; joyReset();
+  openPlay({
+    src: playSource(kitsNow), toast, sfx,
+    sound: () => getTownMix('sfx') > 0,
+    setSound: (on) => { if (!on && getTownMix('sfx') > 0) { volBeforeMute.sfx = getTownMix('sfx'); setTownMix('sfx', 0); } else if (on && getTownMix('sfx') <= 0) setTownMix('sfx', volBeforeMute.sfx > 0 ? volBeforeMute.sfx : 0.8); },
+    // หยิบของเล่น: ม่านหุบกลับมาที่ห้อง → น้องที่ว่างอยู่ทุกตัววิ่งมาเล่นด้วยกัน · เล่นจบ = หายเหงา + ดูแลแบบเล่น (home-cats.js)
+    onToy: (id) => {
+      stopToy(kitsNow());
+      const n = startToy(kitsNow(), id, cat.x, (k) => toast(k > 0 ? `เล่นสนุกมาก! น้อง ${k} ตัวหายเหงาแล้ว ♥` : 'เก็บของเล่นเข้าหีบแล้ว'));
+      toast(n > 0 ? `หยิบ${TOY_NAME[id] || 'ของเล่น'}ออกมาแล้ว น้อง ${n} ตัววิ่งมาเล่น!` : `หยิบ${TOY_NAME[id] || 'ของเล่น'}ออกมาแล้ว แต่น้องยังติดธุระอยู่ ลองใหม่ทีหลังนะ`);
+    },
+    onPlayed: () => paintHud(),
+    onClose: () => { paused = false; paintHud(); },
+    // เกมดนตรี (ท่วงทำนองเจ้าเหมียว): เสียงเพลงออกช่องเอฟเฟกต์ของเมือง · ระหว่างเล่นพักเพลงพื้นหลัง
+    audio: () => { wakeAudio(); return { ctx: audioCtx(), out: sfxOut() }; },
+    bgm: (on) => { musicHush = !on; syncMusic(); },
   });
 };
 const RB_ACT = {
   food: ['ไปให้อาหาร', openFeedNow],
-  toy: ['เล่นเลย', openToysNow],
+  toy: ['เล่นเลย', openPlayNow],
   grow: ['เปิดสมุดน้อง', () => $('btnAlbum').click()],
   shampoo: ['ไปอาบน้ำน้อง', openBathNow],
 };
@@ -4078,7 +4089,8 @@ function claimParcels() {
     setTimeout(() => { d.style.transition = ''; d.style.transform = `translate(${dx}px, ${dy}px) scale(.45)`; d.style.opacity = '0'; }, 820 + n * 90);
     setTimeout(() => d.remove(), 1800 + n * 90);
   });
-  toast('รับของแล้ว! ' + ids.map((id) => (ITEM_NAME[id]?.name || id) + ' ×' + pieces(id, got[id])).join(' · ') + ' · เข้ากระเป๋าห้องแล้ว');
+  // ผู้ใช้ 18 ธ.ค. 2026: บอกของที่ได้เป็นรูป + ตัวคูณ ไม่ต้องมีชื่อ
+  toast('รับของแล้ว!', ids.map((id) => { const s = document.createElement('span'), src = iconSrc((ITEM_NAME[id] || {}).icon || id); s.className = 'toast-got'; if (src) { const im = new Image(); im.alt = ITEM_NAME[id]?.name || ''; im.src = src; s.append(im); } else s.append(ITEM_NAME[id]?.name || id); s.append('×' + pieces(id, got[id])); return s; }));
   parcelTick();
   paintHud();
 }

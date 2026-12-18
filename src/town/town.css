@@ -237,6 +237,9 @@ body.desk.in-shop .khtoggle, body.riding .khtoggle, body.photo .khtoggle { displ
   text-align: center;
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* ของที่ได้จากกล่องพัสดุ: รูป + ตัวคูณ */
+.toast-got { display: inline-flex; align-items: center; gap: 1px; margin-left: .7em; vertical-align: middle; white-space: nowrap; }
+.toast-got img { width: 2.1em; height: 2.1em; margin: -.45em 0; object-fit: contain; }
 
 /* ── หน้าต่างร้าน / กระเป๋า ── */
 .ov {
