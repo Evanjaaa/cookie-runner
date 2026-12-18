@@ -2350,7 +2350,7 @@ const ROOF_LIGHTS = roofLights();
 const TOWN_SKY = { day: 1, dusk: 0, night: 0, sunU: 0.8 }, GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
 const LIGHT_MAPS = { hall: hallLightMap(), home: homeLightMap(), nursery: nurseLightMap() };
 function sceneEnv() {
-  if (WD === ROOF) return { lights: ROOF_LIGHTS };
+  if (WD === ROOF) return { lights: ROOF_LIGHTS, roof: true };
   if (WD === TOWN) return { lights: [], env: { S: TOWN_SKY, pt: [vw * 0.8, 64] } };
   if (WD === GARDEN) return { lights: [], env: { S: GARDEN_SKY, pt: [vw * 0.72, 92] } };
   const m = WD === LOUNGE ? loungeLightMap(tick) : LIGHT_MAPS[WD.id];   // ชั้น 2: โคมตั้งพื้นเปิด/ปิดได้ — ถามใหม่ทุกครั้ง

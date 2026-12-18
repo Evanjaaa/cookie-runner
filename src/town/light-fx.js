@@ -169,11 +169,47 @@ export function lightSources(x, y, { camX, camY = 0, vw, lights = [], env = null
   return out;
 }
 
+// ดาดฟ้าเปิดโล่ง: เก็บเฉพาะค่าสีโปร่งใสที่เปลี่ยนอย่างช้า ๆ ไม่ย่อภาพเกม
+// รวมแสงฝั่งใกล้ เงาฝั่งไกล และเงาขอบจอเป็นชั้นเดียว ใช้ซ้ำจนทิศแสงหรือขนาดจอเปลี่ยน
+let roofTint, roofTintKey;
+function drawRoofTint(c, S, vw, H, lx, ly, K, mask) {
+  const key = [vw, H, lx, ly, S.day, S.night, K, mask].join();
+  if (roofTintKey !== key) {
+    roofTint ??= document.createElement('canvas');
+    const w = Math.ceil(vw / 3), h = Math.ceil(H / 3);
+    if (roofTint.width !== w || roofTint.height !== h) {
+      roofTint.width = w; roofTint.height = h;
+    }
+    const g = roofTint.getContext('2d');
+    g.setTransform(w / vw, 0, 0, h / H, 0, 0);
+    g.clearRect(0, 0, vw, H);
+    if (mask & 1) {
+      const warm = mix(S, [255, 236, 170], [255, 179, 102], [185, 202, 255]);
+      const cool = mix(S, [122, 106, 188], [131, 68, 149], [48, 38, 124]);
+      const tint = g.createRadialGradient(lx, ly, 16, lx, ly, Math.hypot(vw, H));
+      tint.addColorStop(0, 'rgba(' + warm + ',' + (.06 + .05 * S.dusk) * K + ')');
+      tint.addColorStop(.32, 'rgba(' + warm + ',0)');
+      tint.addColorStop(.46, 'rgba(' + cool + ',' + .04 * S.night * K + ')');
+      tint.addColorStop(1, 'rgba(' + cool + ',' + (.085 + .12 * S.night) * K + ')');
+      g.fillStyle = tint; g.fillRect(0, 0, vw, H);
+    }
+    if (mask & 16) {
+      const shade = mix(S, [90, 50, 70], [90, 40, 70], [20, 15, 50]);
+      const edge = g.createRadialGradient(vw / 2, H * .55, Math.min(vw, H) * .5, vw / 2, H * .55, Math.max(vw, H) * .75);
+      edge.addColorStop(0, 'rgba(' + shade + ',0)');
+      edge.addColorStop(1, 'rgba(' + shade + ',' + (.24 + .072 * S.night) * (.75 + .25 * K) + ')');
+      g.fillStyle = edge; g.fillRect(0, 0, vw, H);
+    }
+    roofTintKey = key;
+  }
+  c.drawImage(roofTint, 0, 0, vw, H);
+}
+
 /**
  * วาดชั้นแสง (พิกัดจอ หน่วยฉาก — ctx ตั้ง setTransform(k,0,0,k,0,0) มาแล้ว)
- * o: { camX, camY, vw, H, t, lights: [{x, y, r, w}] (พิกัดโลก), sun: true = มีดวงอาทิตย์/จันทร์ในฉากนี้ }
+ * o: { camX, camY, vw, H, t, roof: เปิดการย้อมสีเฉพาะดาดฟ้า, lights: [{x, y, r, w}] (พิกัดโลก), sun: true = มีดวงอาทิตย์/จันทร์ในฉากนี้ }
  */
-export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = true, env = null, extTop = 0, extBottom = 0 }) {
+export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = true, env = null, roof = false, extTop = 0, extBottom = 0 }) {
   if (!LV) return;
   // extTop/extBottom = จอที่ต่อเกินกรอบฉากบน/ล่าง (หน้าแรกบน iPad) — ทาชั้นแสงให้คลุมถึงขอบจอจริง
   const Y0 = -extTop, YH = H + extTop + extBottom;
@@ -195,7 +231,7 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
     c.fillStyle = `rgb(${tone})`; c.fillRect(0, Y0, vw, YH);
     // ปิดโคมยามค่ำ (ชั้น 2) = ห้องมืดลงอีก · ไฟโคมระย้ายังเรืองอยู่ (ชั้น 2 ด้านล่าง)
     if (env.dark > 0.01) { c.fillStyle = `rgba(150,140,210,${Math.min(0.55, env.dark * 0.5 * (0.7 + 0.3 * K)).toFixed(3)})`; c.fillRect(0, Y0, vw, YH); }
-  } else if (M & 1) {
+  } else if (!roof && (M & 1)) {
   // ── 1 แสงทิศทางเดียว: ฝั่งแหล่งแสงสว่างเท่าเดิม → อีกฝั่งค่อย ๆ มืดและอมสี (multiply) = ภาพมีมิติ ไม่แบน ──
   c.globalCompositeOperation = 'multiply';
   const far = mix(S, [236, 228, 246], [214, 176, 206], [168, 156, 220]).map((v) => Math.round(255 - (255 - v) * Math.min(2.2, K)));
@@ -275,6 +311,10 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   perfPhase('· แสง: ขอบจอมืด');
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
+  if (roof) {
+    if (M & 17) drawRoofTint(c, S, vw, H, lx, ly, K, M & 17);
+    c.restore(); perfPhaseEnd(); return;
+  }
   if (!(M & 16)) { c.restore(); perfPhaseEnd(); return; }
   const vc = mix(S, [90, 50, 70], [90, 40, 70], [20, 15, 50]);
   const va = Math.min(0.85, (0.5 + 0.15 * n) * (0.75 + 0.25 * K));
