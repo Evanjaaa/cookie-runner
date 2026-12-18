@@ -26783,8 +26783,10 @@ function mojiBack() {
 function mojiFront() {
   const base = model('front');
   const conv = (ops) => toCat2Ops(ops, LINE_K);
-  const grp = (part, id) => conv(mojiFind(mojiPart(part), id)?.ops || []);
-  const one = (part, id) => { const o = mojiFind(mojiPart(part), id); return o ? conv([o]) : []; };
+  // id = ชื่อเดียว หรือหลายชื่อ (ใช้ตัวแรกที่เจอ) — ไฟล์ V.3 เปลี่ยนชื่อชั้นบางชั้น: ลายหน้าผาก stripes_6-2 → stripes_7 · เนื้อขาซ้าย fill → fill-2 (fill กลายเป็นของหาง)
+  const find = (part, id) => [].concat(id).map((i) => mojiFind(mojiPart(part), i)).find(Boolean);
+  const grp = (part, id) => conv(find(part, id)?.ops || []);
+  const one = (part, id) => { const o = find(part, id); return o ? conv([o]) : []; };
   // ชิ้นที่มี id นี้ในชั้นรายละเอียด → แทนลูกของกลุ่ม (คงชื่อกลุ่มเดิม) หรือแทนทั้งชิ้น (whole)
   const swap = (det, id, ops, whole = false) => det.map((o) => (o.id !== id ? o : whole ? ops : { ...o, ops })).flat();
   const parts = { ...base.parts };
@@ -26819,7 +26821,7 @@ function mojiFront() {
   // หัว: โครงหน้าจากไฟล์ใหม่ (คางเรียวกว่านิด) + ลายหน้าผากสามก้อนไล่สี (คงกลุ่ม stripes_6 — hook เลื่อนลายตามหน้ายังทำงาน)
   // ขนขาวกลางหน้า (ผู้ใช้ 21 พ.ย. รอบ 4 — "โมจิตั้งใจออกแบบให้เข้ากับโครงหน้า"): ทรงจากไฟล์ใหม่ — แถบหน้าผากกว้างปลายมน
   //   บานเป็นแนวนอนออกข้างแก้ม · คงกลุ่ม 'cream' เดิม: hook ครีมหน้ายังดัดตามมุมหัน (ขอบหัวอยู่กับที่) · ขอบนุ่มจากสีไล่ในไฟล์ (ไม่ feather ซ้ำ)
-  put('head', swap(swap(base.parts.head.det, 'stripes_6', grp('head', 'stripes_6-2')), 'cream', one('head', 'cream-head')));
+  put('head', swap(swap(base.parts.head.det, 'stripes_6', grp('head', ['stripes_6-2', 'stripes_7'])), 'cream', one('head', 'cream-head')));
   const headFill = one('head', 'fill_8');
   if (headFill.length) Object.assign(parts.head, silOf(headFill));
   // หน้า: ตา · แก้มฟุ้ง · จมูกชมพู · หนวดก้อน · ปาก ω (บางกว่า กว้างกว่า สูงกว่าเดิมนิด)
@@ -26873,7 +26875,7 @@ function mojiFront() {
   // สีผิวรายชิ้นจากไฟล์ใหม่ (ผู้ใช้ 21 พ.ย. รอบ 4 — "สีเงาส้มเข้มของโมจิ"): พีชสว่างกลางชิ้น → ส้มเข้ม #F0A462 ที่ขอบ
   //   จุดสว่างของแต่ละชิ้นวางไว้ตามที่นักวาดตั้ง (แขนซ้ายสว่างที่อุ้งเท้า แขนขวาสว่างที่ไหล่ ฯลฯ) — ดู drawLayer ขั้น 2'
   //   ชิ้นที่วาดด้วยโค้ด (หาง ตัวนั่ง ก้อนหมอบ ตัววิ่ง แขนท่อ) ยังใช้สนามสีพ่นเดิม
-  for (const [id, fid] of [['leg-left', 'fill'], ['leg-right', 'fill_2'], ['torso', 'fill_3'], ['arm-left', 'fill_4'], ['arm-right', 'fill_5'], ['head', 'fill_8']]) {
+  for (const [id, fid] of [['leg-left', ['fill', 'fill-2']], ['leg-right', 'fill_2'], ['torso', 'fill_3'], ['head', 'fill_8']]) {
     const f0 = one(id, fid)[0];
     if (f0?.grad) parts[id].fill = f0;
     if (f0?.grad && /^leg-/.test(id)) {
@@ -26881,12 +26883,75 @@ function mojiFront() {
       parts[id].fill = { ...f0, grad: { ...f0.grad, at: [(b.x0 + b.x1) / 2, b.y0 + (b.y1 - b.y0) * 0.6] } };   // ท่าลอยฟ้า: ไม่เห็นวงสว่างค้างที่โคนขา
     }
   }
-  // แขนขวาจอ (ผู้ใช้ 21 พ.ย. รอบ 5): ในไฟล์ใหม่จุดสว่างของสีไล่อยู่ที่ไหล่ (radial-gradient-17 โฟกัสเยื้อง) — ไหล่สว่างตัดกับลำตัวส้มเข้ม สีดูขาด
-  //   → ใช้สีไล่ของแขนซ้ายจอกลับด้านซ้าย-ขวา (สว่างที่อุ้งเท้า เข้มที่โคนแขน ต่อกับลำตัวเนียน) · รูปทรงแขนยังเป็นของแขนขวาเอง
-  const armL = parts['arm-left'].fill, armR = parts['arm-right'].fill;
-  if (armL?.grad && armR) {
-    const mirror = new DOMMatrix().translate(600, 0).scale(-1, 1);   // กลับด้านรอบเส้นกลางตัว x = 300
-    parts['arm-right'].fill = { ...armR, grad: { ...armL.grad, m: mirror.multiply(armL.grad.m), at: [600 - armL.grad.at[0], armL.grad.at[1]] } };
+  // ── ไหล่/แขนแบบ V.3 (ผู้ใช้ 19 ธ.ค. — โมจิแก้ไหล่) ──
+  // ทรงลำตัว (ขอบบนลาดต่อเนียนเข้าแขน) + ทรงแขน = รูปทรงเนื้อ (sil) จากไฟล์ใหม่ แทนทรงของไฟล์เดิม (Figma) — เส้นรอบนอกยังมาจากตัววาด
+  //   (ลงเส้นรอบทุกชิ้นแล้วเนื้อทับ — ไม่มีเส้นรอยต่อไหล่ แบบเส้นแขนเปิดที่ไหล่ในไฟล์)
+  // ทรงแขน = เส้นตัดของกลุ่ม fill_4/fill_5 (มีโคนฝังในลำตัวแบบทรงเดิม — หมุนแขนที่ไหล่แล้วไม่เห็นช่อง)
+  // สีไล่แขน: ไฟล์ส่งมาแบบกระจายเป็นชั้น (~90 ชิ้นต่อแขน หนักเกินวาดทุกเฟรม) → สีไล่วงกลมอันเดียวที่ให้ภาพเท่ากัน
+  //   วัดจากวงกลมชั้นในของไฟล์ (32 วง: กลางเลื่อนตามรัศมี → จุดโฟกัส · สีแต่ละวง → รัศมีเต็ม) — สว่างที่อุ้งเท้า เข้มที่โคนแขน
+  //   สีชุดเดียวกับสีไล่แขนในไฟล์ (พีช .318 → ส้มอ่อน .64 → ส้มเข้มขอบ) · แขนขวาจอ = กลับด้านรอบเส้นกลางตัว x 300 (ในไฟล์สมมาตรกัน)
+  // ขอบไหล่ของลำตัว = เส้นที่นักวาดลากจริง (ผู้ใช้ 19 ธ.ค. — "เส้นตรงหัวไหล่ไม่เท่ากัน ไม่เรียบร้อย"):
+  //   ในไฟล์ ขอบบนลำตัว (fill_3) กับขอบบนแขนเหลื่อมกันไม่ถึง 1 หน่วย — ตัววาดลงเส้นรอบทีละชิ้น เส้นสองเส้นซ้อนกันเลยเห็นเป็นขั้นที่รอยต่อ
+  //   → ขอบจากคอถึงมุมไหล่ของลำตัวเดินตามเส้นไหล่ (Vector_14/15) ต่อด้วยเส้นขอบแขน (เส้นไม่มีชื่อในกลุ่มแขน) ถึงมุมไหล่ของลำตัว
+  //   ขอบแขนก็อยู่บนเส้นเดียวกันนี้ — เส้นรอบนอกจึงเป็นเส้นเดียวต่อเนื่อง หนาเท่ากันตลอด (ยกแขนแล้วไหล่ก็ยังเป็นเส้นนี้)
+  const torsoFill = one('torso', 'fill_3');
+  if (torsoFill.length) {
+    const flat = (cmds, n = 16) => {
+      const pts = [];
+      let x = 0, y = 0;
+      for (const q of cmds) {
+        if (q[0] === 'M' || q[0] === 'L') { x = q[1]; y = q[2]; pts.push([x, y]); }
+        else if (q[0] === 'C') {
+          for (let i = 1; i <= n; i++) {
+            const t = i / n, u = 1 - t;
+            pts.push([u * u * u * x + 3 * u * u * t * q[1] + 3 * u * t * t * q[3] + t * t * t * q[5], u * u * u * y + 3 * u * u * t * q[2] + 3 * u * t * t * q[4] + t * t * t * q[6]]);
+          }
+          x = q[5]; y = q[6];
+        }
+      }
+      return pts;
+    };
+    const near = (pts, p) => pts.reduce((bi, q, i) => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(pts[bi][0] - p[0], pts[bi][1] - p[1]) ? i : bi), 0);
+    const tc = torsoFill[0].cmds, endOf = (q) => [q[q.length - 2], q[q.length - 1]];
+    const outline = (arm) => mojiPart(arm).find((o) => o.kind === 'shape' && !o.id && o.stroke)?.cmds;
+    const aL = outline('arm-left'), aR = outline('arm-right'), v15 = one('torso', 'Vector_15')[0]?.cmds, v14 = one('torso', 'Vector_14')[0]?.cmds;
+    // มุมไหล่ของลำตัว = จุดซ้ายสุด/ขวาสุดของครึ่งบน (ไหล่ y < 450)
+    let iL = -1, iR = -1;
+    tc.forEach((q, i) => {
+      if (q[0] === 'Z') return;
+      const [x, y] = endOf(q);
+      if (y > 450) return;
+      if (x < 300 && (iL < 0 || x < endOf(tc[iL])[0])) iL = i;
+      if (x > 300 && (iR < 0 || x > endOf(tc[iR])[0])) iR = i;
+    });
+    let cmds = tc;
+    if (aL && aR && v14 && v15 && iL > 0 && iR > iL) {
+      const pL = flat(aL), pR = flat(aR), cL = endOf(tc[iL]), cR = endOf(tc[iR]);
+      const left = [...flat(v15).reverse(), ...pL.slice(near(pL, cL) + 1).reverse().slice(1), cL];   // คอ → ไหล่ซ้าย → มุมไหล่
+      const right = [...pR.slice(near(pR, cR) + 1), ...flat(v14)];                                   // มุมไหล่ขวา → ไหล่ → คอ
+      // ช่วงคอ (ใต้คาง): ยกขอบบนขึ้นไปซ่อนใต้หัว — ไม่งั้นเงาพ่นสีขอบใน (drawLayer 2c) ลงตามขอบคอ เห็นเป็นแถบส้มเข้มใต้คาง (ในไฟล์ไม่มี · ผู้ใช้ 19 ธ.ค.)
+      const neck = [['L', 336, 352], ['L', 264, 352]];
+      cmds = [['M', ...left[0]], ...left.slice(1).map((p) => ['L', ...p]), ...tc.slice(iL + 1, iR + 1), ...right.map((p) => ['L', ...p]), ...neck, ['Z']];
+    }
+    const path = buildPath(cmds, (x, y) => [x, y]);
+    Object.assign(parts.torso, silOf([{ path, cmds }]));
+    if (parts.torso.fill?.grad) parts.torso.fill = { ...parts.torso.fill, cmds, path };   // สีไล่ลำตัวทาเต็มทรงใหม่
+  }
+  const ARM_STOPS = [[0.318, '#FCE6D0'], [0.64, '#F8C08A'], [1, '#F0A462']];
+  for (const [id, fid, X] of [['arm-left', 'fill_4', (x) => x], ['arm-right', 'fill_5', (x) => 600 - x]]) {
+    const cmds = mojiFind(mojiPart(id), fid)?.ops?.find((o) => o.kind === 'clip')?.clipCmds?.[0];
+    if (!cmds) continue;
+    const path = buildPath(cmds, (x, y) => [x, y]);
+    Object.assign(parts[id], silOf([{ path, cmds }]));
+    const R = 57.45, c = [X(146.18), 453.66], f = [X(94.27), 480.16];
+    // จุดโฟกัสที่วัดได้อยู่เลยขอบวงนิดเดียว (1.015 R — โมจิตั้งไว้ชิดขอบ) · SVG ดึงโฟกัสเข้าในวงเอง แต่ canvas ไม่ดึง (สีไล่กลายเป็นสีขอบทั้งแขน) → ดึงเข้าที่ 0.99
+    let fx = (f[0] - c[0]) / R, fy = (f[1] - c[1]) / R;
+    const fl = Math.hypot(fx, fy);
+    if (fl > 0.99) { fx *= 0.99 / fl; fy *= 0.99 / fl; }
+    parts[id].fill = {
+      kind: 'shape', id: fid, cmds, path, fill: null, stroke: null, fillAlpha: 1,
+      grad: { m: new DOMMatrix().translate(c[0], c[1]).scale(R), f: [fx, fy], stops: ARM_STOPS, at: c },
+    };
   }
   return { parts, groups, piv: base.piv, eye, moji: true, emo: emoLib() };
 }
@@ -27007,6 +27072,10 @@ function mojiEmo(conv) {
   try { eyes0 = mojiPart('eyes', 'emo'); mouths0 = mojiPart('mouth', 'emo'); } catch (e) { return null; }
   // ชุดเพิ่ม V.3 (cat-orange-emotion-2.svg · 24 พ.ย.): ตา มึน/หัวใจ/เจ็บ/เจ้าเล่ห์ · ปาก งอน/แลบลิ้นซน/เจ็บ/เจ้าเล่ห์/ตกใจ — ไม่มีไฟล์ = ใช้ชุดหลักอย่างเดียว
   try { eyes0 = [...eyes0, ...mojiPart('eyes', 'emo2')]; mouths0 = [...mouths0, ...mojiPart('mouth', 'emo2')]; } catch (e) { /* ไม่มีชุดเพิ่ม */ }
+  // ชุดปากใหม่ V.3(2) (cat-orange-emotion-v3-2.svg · 19 ธ.ค.): ปรับสีปาก · ปากหาวทรงใหม่ (สูงขึ้นถึงจมูก + จมูกยกขึ้น) · ลิ้นใหม่
+  //   มีปาก แลบลิ้นซน/ตกใจ/หิว/หาว/เศร้า/ยิ้ม/อ้า — ชื่อซ้ำทับของเดิม (วนทีหลังชนะ) · ปากปิด/งอน/เจ็บ/เจ้าเล่ห์ยังใช้ของเดิม
+  try { mouths0 = [...mouths0, ...mojiPart('mouth', 'emo3')]; } catch (e) { /* ไม่มีชุดปากใหม่ */ }
+  let yawnNose = 0;
   const split = (ops, L = [], R = []) => {
     for (const o of ops) {
       const b = opsBox([o]);
@@ -27026,8 +27095,15 @@ function mojiEmo(conv) {
   const MOUTH_NAME = { 'tongue-out-playful': 'playful' };
   for (const g of mouths0) {
     if (!g.id || !/^mouth-/.test(g.id)) continue;
-    const ops = g.kind === 'group' ? conv(g.ops) : conv([g]);   // ปากเจ้าเล่ห์ในไฟล์เป็นเส้นเดี่ยว (ไม่ได้ห่อกลุ่ม)
+    let ops = g.kind === 'group' ? conv(g.ops) : conv([g]);   // ปากเจ้าเล่ห์ในไฟล์เป็นเส้นเดี่ยว (ไม่ได้ห่อกลุ่ม)
     const id = g.id.replace(/^mouth-/, '');
+    if (id === 'yawn') {
+      // จมูกตอนหาว (nose-2) อยู่ในกลุ่มปากหาว — ไม่วาดกับปาก (ปากถูกย่อ/เลื่อนตามแรงอ้า) · เก็บแค่ระยะที่ยกขึ้น ให้จมูกจริงเลื่อนตาม
+      const n2 = ops.find((o) => /^nose/.test(o.id || ''));
+      const n1 = n2 && mojiFind(mojiPart('nose', 'emo3'), 'nose');
+      yawnNose = n2 ? (n1 ? opsBox([n2]).y0 - opsBox(conv([n1])).y0 : 0) : 0;
+      if (n2) ops = ops.filter((o) => o !== n2);
+    }
     mouths[MOUTH_NAME[id] || id] = ops;
     if (g.id === 'mouth-hungry') mouths.bleh = ops.filter((o) => o.id !== 'drool');   // แลบลิ้นซน = ปากหิวไม่มีน้ำลาย
   }
@@ -27038,7 +27114,9 @@ function mojiEmo(conv) {
   //   ปากเส้น (งอน เจ็บ เจ้าเล่ห์ — ชุด V.3) ไม่อ้า ไม่ขยาย → วางตามตำแหน่งที่โมจิวาด
   const AS_DRAWN = new Set(['sulky', 'pain', 'mischievous']);
   for (const [id, ops] of Object.entries(mouths)) { const b = opsBox(ops); anchor[id] = [(b.x0 + b.x1) / 2, b.y0, AS_DRAWN.has(id) ? b.y0 : top0 ?? b.y0, b.y1]; }
-  return { eyes, mouths, anchor };
+  //   ปากหาวแบบใหม่ (มีจมูกยก): อ้าเต็มแล้วขอบบนขึ้นไปอยู่ตรงที่โมจิวาด (แทนยกตายตัว 12 หน่วย) — ช่องปากขึ้นไปใต้จมูกที่ยกแล้วพอดี
+  if (yawnNose && anchor.yawn && top0 != null) anchor.yawn[4] = top0 - anchor.yawn[1];
+  return { eyes, mouths, anchor, yawnNose };
 }
 // ── แอนิเมชันชุดหน้าโมจิ (ผู้ใช้ 24 พ.ย.): ดาวในตาวิ้ง · น้ำลายไหลเยิ้ม · ตาน้ำตาคลอสั่นหยึบหยับ + น้ำตาไหล ──
 // draw(o) = วาดชิ้นจริง (drawOps ของตัววาด) · T = วินาที · ph = เหลื่อมจังหวะซ้าย/ขวา ไม่ให้สองตาขยับพร้อมกันเป๊ะ
@@ -27758,8 +27836,10 @@ function drawLayer(ctx, items, pal, hooks, opt) {
     if (it.q3?.w > 0.001) {
       const a0 = ctx.globalAlpha;
       ctx.globalAlpha = a0 * it.q3.w;
-      if (it.q3.fill?.grad) drawOps(ctx, [{ ...it.q3.fill, path: it.q3.fill.path || it.all, fill: null, stroke: null }], pal, {}, {});   // รูปทรงจากไฟล์มุมเฉียง (ไม่ใช่รูปชิ้นเต็มที่มีโคนแขนฝังในตัว — ไม่งั้นเป็นแผ่นเหลี่ยมที่ไหล่)
+      if (it.q3.clip) { ctx.save(); ctx.clip(it.q3.clip); }   // ทาแค่ส่วนที่ทับชิ้นอื่น (โคนแขนในลำตัว)
+      if (it.q3.fill?.grad) drawOps(ctx, [{ ...it.q3.fill, path: it.all, fill: null, stroke: null }], pal, {}, {});   // รูปทรงจากไฟล์มุมเฉียง (ไม่ใช่รูปชิ้นเต็มที่มีโคนแขนฝังในตัว — ไม่งั้นเป็นแผ่นเหลี่ยมที่ไหล่)
       drawOps(ctx, it.q3.det, pal, hooks?.__q3 || {}, {});   // ขนในหูพริ้ว (hooks.__q3) — hook อื่นไม่ใช้กับชั้นนี้
+      if (it.q3.clip) ctx.restore();
       ctx.globalAlpha = a0;
     }
     ctx.restore();
@@ -28916,7 +28996,7 @@ export const mojiRunPiece = (frameKey, pc, data = MOJI_RUN_FIT.sweet) => mrPiece
  * MR_Z = ลำดับชิ้นในไฟล์ภาพของ แขนไกล / ขาไกล / ขาใกล้ (ต้นขากลม) / แขนใกล้ ต่อจังหวะ — ผูกกับภาพ ไม่ใช่ค่าที่จัด
  *   (ชื่อชิ้นในไฟล์ไม่ได้บอกใกล้/ไกลตายตัว และกระโดดจังหวะ 3 มีขาชื่อซ้ำ — จึงใช้ลำดับ)
  */
-const MR_Z = { r1: [0, 1, 4, 5], r2: [1, 2, 6, 4], r3: [1, 0, 5, 4], r4: [1, 2, 6, 4], j1: [0, 1, 4, 5], j2: [0, 1, 4, 5], j3: [0, 1, 4, 5], d1: [5, 1, 3, 4], d2: [0, 1, 4, 5] };
+const MR_Z = { r1: [0, 1, 4, 5], r2: [1, 2, 6, 4], r3: [1, 0, 5, 4], r4: [1, 2, 6, 4], j1: [0, 1, 4, 5], j2: [0, 1, 4, 5], j3: [0, 1, 4, 5], d1: [5, 1, 3, 4], d2: [0, 1, 4, 5], s1: [4, 1, 2, 5] };   // ยืนหันข้าง (mojiSideFitParts): 0 หาง · 1-2 ขา · 3 ตัว · 4-5 แขน · 6 อกครีม · 7 หัว
 const MR_KEY = (key) => (key === 'j4' ? 'r3' : key);
 export { MOJI_RUN_FIT };   // หน้า run-lab แก้ค่าในก้อนนี้ตรง ๆ (เห็นผลทันที) แล้วค่อยบันทึกลงไฟล์
 // ไฟล์จุดยึดเปลี่ยนตอน dev (กดบันทึกจากแล็บ / แก้ไฟล์เอง): เปลี่ยนค่าในก้อนเดิม ไม่ต้องโหลดหน้าใหม่ · หน้าแล็บรับเองผ่าน MOJI_RUN_OUTFIT.onFile
@@ -29434,7 +29514,7 @@ function mrLayerOrder(ids, saved, xs = [], bk = false) {
 /** หน้าแล็บ: ลำดับชั้นของเฟรม (order = ที่ใช้อยู่ · def = ตั้งต้น) — ล่าง → บน */
 export function mojiRunLayers(frameKey, data = MOJI_RUN_FIT.sweet) {
   const fk = MR_KEY(frameKey), n = +frameKey[1], Z = MR_Z[fk];
-  const parts = frameKey[0] === 'r' ? mojiRunPartsOf(n) : frameKey[0] === 'd' ? mojiDJumpParts(n + 1) : mojiJumpPartsOf(n);   // d1 = ภาพ 2 · d2 = ภาพ 3 ของไฟล์ตีลังกา
+  const parts = frameKey[0] === 'r' ? mojiRunPartsOf(n) : frameKey[0] === 'd' ? mojiDJumpParts(n + 1) : frameKey[0] === 's' ? mojiSideFitParts() : mojiJumpPartsOf(n);   // d1 = ภาพ 2 · d2 = ภาพ 3 ของไฟล์ตีลังกา
   const ids = parts.map((p, i) => mrPartId(Z, p.role, i)), xs = mrXList(fk), bk = MR_BACK.has(fk);
   return { order: mrLayerOrder(ids, data[fk]?.layers, xs, bk), def: mrLayerOrder(ids, null, xs, bk), xs };
 }
@@ -29590,6 +29670,160 @@ function drawMojiFloatParts(ctx, T, roles, pal, opt, off = 0) {
     } else drawOps(ctx, R && ang ? deformOps(ops, mojiPitWarp(P[role], ang, R)) : ops, pal, {}, opt);
     ctx.restore();
   }
+}
+// ══ ยืนนิ่งหันข้างของโมจิ (ผู้ใช้ 19 ธ.ค. · cat2/cat-orange-perspective-v3.svg "ในแมพเดินเล่น ตอนเดินแล้วหยุดนิ่ง") ══
+// วาดทั้งตัวจากไฟล์มุมเฉียง V.3 (เส้นขอบ สี หน้าตา ตามไฟล์ทุกชิ้น) แทนการดัดไฟล์หน้าตรง · ขยับเองด้วยจุดหมุนของไฟล์:
+//   หายใจ (ทั้งตัวยืด-หดรอบเท้า) · หัวโยกตามอกช้ากว่านิด + เอียงช้า ๆ · หูกระดิก (โคนหูนิ่ง) · หางแกว่งเป็นคลื่น (โคนนิ่ง ปลายแกว่งมาก)
+//   แขนแกว่งเบา ๆ ตามลมหายใจ (โคนแขนนิ่ง ไม่เป็นรอยที่ไหล่) · กะพริบตา (ตาบีบลงแล้วเป็นเส้นตาปิด) · สีตาประจำตัวตามที่ผู้เล่นเลือก
+// พิกัดตัว (กลาง 300 · เท้า 648) = ไฟล์ที่อ่านกลับด้านแล้ว (หันขวา) · หันซ้าย = กลับภาพ (ไฟล์ส่งมาหันซ้ายอยู่แล้ว)
+// ใช้เมื่อผู้เรียกสั่ง shape.side (ยืนนิ่งในเมือง) · น้องส้มไม่ใส่ชุด ไม่ใช่ลูกแมว ไม่ได้ถือของ (เหมือนท่าวิ่ง/ลอยของโมจิ)
+export const MOJI_SIDE = { on: true };
+// จุดหมุน (วัดจากไฟล์ · พิกัดตัวหันขวา): neck = ใต้คาง · tail = โคนหางชิดตัว (tip = ปลายหาง) · หู/ไหล่ = โคน
+// หางยาวขึ้นเท่าท่าวิ่ง (ผู้ใช้ 19 ธ.ค. · ตอนวิ่งหางพ้นตัวยาวกว่าราว 1.4 เท่า): ยืดลำหางตามแนวโคน→ปลาย k เท่า · ปลายหางกลม (tipR จากปลาย) เลื่อนตามไม่ยืด
+const MOJI_SIDE_TAIL = { k: 1.2, tipR: 32 };   // 1.3 ยาวไป (ผู้ใช้ 19 ธ.ค. "ลดความยาวนิดนึง")
+const MOJI_SIDE_PIV = { neck: [300, 392], tail: [316, 546], tip: [86, 398], 'ear-left': [238, 228], 'ear-right': [390, 238], 'arm-left': [238, 424], 'arm-right': [402, 424] };
+let mojiSideCache = null;
+const mojiSideParts = () => (mojiSideCache ||= Object.entries(mojiModel('q3').parts).map(([role, ops]) => { const c = toCat2Ops(ops, LINE_K); return { role, ops: role === 'tail' ? deformOps(c, mojiSideTailStretch) : c }; }));
+/** ยืดหาง: แกน u ตามแนวโคน→ปลาย · ช่วงลำหาง (ถึงก่อนปลายกลม) ยืด k เท่า · ปลายกลมเลื่อนตามทั้งก้อน · แนวขวางคงเดิม (หางไม่อ้วนขึ้น) */
+function mojiSideTailStretch(x, y) {
+  const [bx, by] = MOJI_SIDE_PIV.tail, [tx, ty] = MOJI_SIDE_PIV.tip, L = Math.hypot(tx - bx, ty - by), dx = (tx - bx) / L, dy = (ty - by) / L;
+  const { k, tipR } = MOJI_SIDE_TAIL, L0 = L - tipR;
+  const u = (x - bx) * dx + (y - by) * dy;
+  const add = u <= 0 ? 0 : (Math.min(u, L0)) * (k - 1);
+  return [x + dx * add, y + dy * add];
+}
+function mojiSideOn(moji, s, shape, kit, idle) {
+  return MOJI_SIDE.on && moji && !kit && (!s?.outfit || s.outfit.id === 'none') && !!shape?.side && !idle?.held && !idle?.holdDraw;
+}
+/** ตัวดัด: หมุน ang รอบ p โดยน้ำหนักไล่จาก 0 (ใกล้ p ไม่เกิน r0) → 1 (ไกลถึง r1) — โคนชิ้นนิ่ง ปลายขยับเต็ม */
+const mojiSideBend = ([px, py], ang, r0, r1) => (x, y) => {
+  const u = clamp01((Math.hypot(x - px, y - py) - r0) / (r1 - r0)), w = u * u * (3 - 2 * u), a = ang * w;
+  if (!a) return [x, y];
+  const co = Math.cos(a), si = Math.sin(a), dx = x - px, dy = y - py;
+  return [px + dx * co - dy * si, py + dx * si + dy * co];
+};
+/**
+ * ctx อยู่ในพิกัดตัวแล้ว · a = { T วินาที, dir (−1 หันซ้าย · turn ติดลบ = หันขวาบนจอ), breath, breathLag, tilt, blink 0..1, twitch, twitchSide, face (สีตา), pal }
+ */
+function drawMojiSide(ctx, a) {
+  const P = MOJI_SIDE_PIV, T = a.T;
+  const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
+  const pal = MOJI_PAL;
+  const draw = (ops) => drawOps(ctx, ops, pal, {}, opt);
+  ctx.save();
+  if (a.dir < 0) { ctx.translate(600, 0); ctx.scale(-1, 1); }
+  // หายใจ: ทั้งตัวยืด-หดรอบเท้า (เท้าติดพื้น)
+  ctx.translate(300, FEET_Y); ctx.scale(1 - a.breath * 0.006, 1 + a.breath * 0.012); ctx.translate(-300, -FEET_Y);
+  // หัว (หู + หัว + หน้า): ลอยขึ้นลงตามอกช้ากว่านิด · เอียงช้า ๆ รอบใต้คาง
+  const headXf = (c) => { c.translate(0, -a.breathLag * 2.2); rotAt(c, { x: P.neck[0], y: P.neck[1] }, a.tilt); };
+  // หาง: แกว่งช้าเป็นคลื่น (สองความถี่) · ปลายตามหลังโคน
+  const tailA = 0.07 * Math.sin(T * 1.7) + 0.025 * Math.sin(T * 3.3 + 1.1);
+  const tailB = 0.05 * Math.sin(T * 1.7 - 0.9);
+  const TL0 = Math.hypot(P.tip[0] - P.tail[0], P.tip[1] - P.tail[1]), TL = TL0 + (TL0 - MOJI_SIDE_TAIL.tipR) * (MOJI_SIDE_TAIL.k - 1);   // ความยาวหางหลังยืด
+  const tailF = (x, y) => { const [x1, y1] = mojiSideBend(P.tail, tailA, 6, TL * 0.55)(x, y); return mojiSideBend(P.tail, tailB, TL * 0.45, TL)(x1, y1); };
+  for (const { role, ops } of mojiSideParts()) {
+    ctx.save();
+    if (role === 'tail') draw(deformOps(ops, tailF));
+    else if (role === 'arm-left' || role === 'arm-right') {
+      const sg = role === 'arm-left' ? 1 : -1;   // แขนสองข้างแกว่งสวนกันเบา ๆ ตามลมหายใจ
+      draw(deformOps(ops, mojiSideBend(P[role], sg * (0.035 * a.breath + 0.012 * Math.sin(T * 1.1)), 14, 70)));
+    } else if (role === 'ear-left' || role === 'ear-right') {
+      headXf(ctx);
+      const side = role === 'ear-left' ? 'left' : 'right', d = side === 'left' ? -1 : 1;
+      const tw = a.twitchSide === side || a.twitchSide === 'both' ? a.twitch : 0;
+      draw(tw ? deformOps(ops, mojiSideBend(P[role], d * tw * 0.9, 8, 120)) : ops);
+    } else if (role === 'head') { headXf(ctx); draw(ops); }
+    else if (role === 'face') { headXf(ctx); mojiSideFace(ctx, ops, a, draw); }
+    else draw(ops);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/** กรอบตา = เส้นตัดวงตาดำ (กลุ่ม iris… → clip ชั้นแรก) — ไฟล์มุมเฉียงวาดตาเป็นสี่เหลี่ยมใหญ่แล้วตัดด้วยรูปตา · จำต่อกลุ่ม */
+const MOJI_SIDE_EYE = new WeakMap();
+function mojiSideEyeBox(g) {
+  let b = MOJI_SIDE_EYE.get(g);
+  if (b) return b;
+  b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+  const add = (cmds) => { for (const c of cmds) for (let j = 1; j < c.length; j += 2) { b.x0 = Math.min(b.x0, c[j]); b.x1 = Math.max(b.x1, c[j]); b.y0 = Math.min(b.y0, c[j + 1]); b.y1 = Math.max(b.y1, c[j + 1]); } };
+  const firstClip = (l) => { for (const q of l) { if (q.clipCmds) return q; if (q.ops) { const r = firstClip(q.ops); if (r) return r; } } return null; };
+  const irisG = (function find(l) { for (const q of l) { if (/^iris/.test(q.id || '')) return q; if (q.ops) { const r = find(q.ops); if (r) return r; } } return null; })([g]);
+  const cl = firstClip(irisG ? [irisG] : [g]);
+  if (cl) cl.clipCmds.forEach(add);
+  else (function walk(l) { for (const q of l) { if (q.ops) walk(q.ops); else if (q.cmds) add(q.cmds); } })([g]);
+  MOJI_SIDE_EYE.set(g, b);
+  return b;
+}
+/** หน้า: สีตาประจำตัว + กะพริบตา (ตาบีบแนวตั้งรอบกลางตา → เกินครึ่งทาง = เส้นตาปิดโค้ง ∪) */
+function mojiSideFace(ctx, ops, a, draw) {
+  const list = ops.length === 1 && ops[0].kind === 'group' && ops[0].id === 'face' ? ops[0].ops : ops;
+  const b = clamp01(a.blink || 0);
+  for (const o0 of list) {
+    const eye = /^eye-(left|right)/.test(o0.id || '');
+    const o = eye && a.face ? eyeColorOp(o0, a.face) : o0;
+    if (!eye || b < 0.02) { draw([o]); continue; }
+    const bx = mojiSideEyeBox(o0), cx = (bx.x0 + bx.x1) / 2, cy = (bx.y0 + bx.y1) / 2, w = bx.x1 - bx.x0;
+    if (b < 0.55) {
+      const sy = 1 - 0.85 * (b / 0.55);
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, sy); ctx.translate(-cx, -cy); draw([o]); ctx.restore();
+    } else {
+      // ตาปิด: เส้นโค้งลง (∪) กว้างเท่าตา สีเส้นตัว
+      ctx.save();
+      ctx.strokeStyle = MOJI_PAL.line; ctx.lineWidth = LW * 0.85; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.42, cy + w * 0.04);
+      ctx.quadraticCurveTo(cx, cy + w * 0.3, cx + w * 0.42, cy + w * 0.04);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+// ── ท่ายืนหันข้างใส่ชุด (ผู้ใช้ 19 ธ.ค. "จัดท่าทางหันข้างปัจจุบันหน้า Fix lab ... พร้อมใส่ชุด") — เฟรม s1 ของ MOJI_RUN_FIT ──
+// ภาพเดียวกับ drawMojiSide (ไฟล์มุมเฉียง V.3 + หางยืด) จัดเป็น 8 ชิ้นแบบภาพวิ่ง: หาง · ขา 2 · ตัว · แขน 2 · อกครีม (belly · ในไฟล์วาดทับแขน) · หัว (หู + หัว + หน้า)
+//   ชุดวางในพิกัดจังหวะ (หน่วยภาพวิ่ง · y จากพื้น) เหมือนท่าวิ่ง/กระโดด · ตัวแมววาดในพิกัดตัวแบบในเมือง → ขนาด/ตำแหน่งตรงกับท่ายืนในเมืองพอดี
+//   ตอนนี้ใช้ในหน้า fit-lab เท่านั้น (ในเมืองน้องที่ใส่ชุดยังยืนท่าเดิม — รอผู้ใช้จัดชุดเสร็จก่อน)
+const MOJI_SIDE_FIT_ROLES = [['tail', ['tail']], ['leg-left', ['leg-left']], ['leg-right', ['leg-right']], ['body', ['torso']], ['arm-left', ['arm-left']], ['arm-right', ['arm-right']], ['belly', ['belly']], ['head', ['ear-left', 'ear-right', 'head', 'face']]];
+let mojiSideFitCache = null;
+const mojiSideFitParts = () => (mojiSideFitCache ||= (() => {
+  const by = {};
+  for (const { role, ops } of mojiSideParts()) by[role] = ops;
+  return MOJI_SIDE_FIT_ROLES.map(([role, ids]) => ({ role, ops: ids.flatMap((id) => by[id] || []) }));
+})());
+/** พิกัดตัว (กลาง 300 · เท้า FEET_Y) → พิกัดจังหวะ (ตัวแปลงเดียวกับที่ drawMojiRun ใช้วางภาพวิ่งเทียบตัวในเมือง) */
+const mojiSideToRun = (c) => { c.scale(1 / MOJI_RUN_K, 1 / MOJI_RUN_K); c.translate(-MOJI_RUN_AT, -FEET_Y); };
+/**
+ * วาดท่ายืนหันข้าง + ชุด (เฟรม s1) — x, feetY, scale แบบ drawMojiRun · a = { t, tick, of, still, probe, hide, dir (−1 = หันซ้าย), face }
+ * still = ภาพนิ่งตามไฟล์ (หน้าแล็บจัดชุด) · ไม่ still = หายใจ (ทั้งตัวยืด-หดรอบเท้า) + หัวโยก/เอียงช้า ๆ (ชิ้นบนหัวตามไปด้วย)
+ */
+export function drawMojiSideFit(ctx, x, feetY, scale, a = {}) {
+  const parts = mojiSideFitParts(), t = a.t || 0, still = !!a.still;
+  ctx.save();
+  ctx.translate(x, feetY);
+  if (a.dir < 0) ctx.scale(-1, 1);
+  const K = scale * UNIT * MOJI_RUN_K;
+  ctx.scale(K, K);
+  ctx.translate((MOJI_RUN_AT - 300) / MOJI_RUN_K, 0);
+  const win = mrWin(ctx);
+  const br = still ? 0 : Math.sin(t * 2.2), lag = still ? 0 : Math.sin(t * 2.2 - 0.5), tilt = still ? 0 : 0.02 * Math.sin(t * 0.9);
+  if (br) ctx.scale(1 - br * 0.006, 1 + br * 0.012);   // หายใจรอบเท้า (y 0 = พื้น)
+  const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
+  const nk = [(MOJI_SIDE_PIV.neck[0] - MOJI_RUN_AT) / MOJI_RUN_K, (MOJI_SIDE_PIV.neck[1] - FEET_Y) / MOJI_RUN_K];
+  const OF = a.of && mrOutfitOn(a.of) ? mrOutfit('s1', a) : null;
+  const xf = (pi) => {
+    if (still || parts[pi].role !== 'head') return;
+    ctx.translate(0, (-lag * 2.2) / MOJI_RUN_K);
+    ctx.translate(nk[0], nk[1]); ctx.rotate(tilt); ctx.translate(-nk[0], -nk[1]);
+  };
+  const part = (pi, c) => {
+    c.save(); mojiSideToRun(c);
+    const { role, ops } = parts[pi];
+    if (role === 'head' && a.face) for (const o of ops) { if (o.id === 'face') mojiSideFace(c, [o], { face: a.face }, (l) => drawOps(c, l, MOJI_PAL, {}, opt)); else drawOps(c, [o], MOJI_PAL, {}, opt); }
+    else drawOps(c, ops, MOJI_PAL, {}, opt);
+    c.restore();
+  };
+  const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
+  mrDrawLayers(ctx, L, OF, a, xf, part, win, null);   // ยังไม่มีแบบภาพพร้อมวาด (body = null) — วาดสดเสมอ
+  ctx.restore();
 }
 // ══ ท่ากระโดดชั้นแรกของโมจิ (ผู้ใช้ 29 พ.ย. · cat2/cat-orange-jump.svg) ══
 // สี่จังหวะจากไฟล์: 1 ย่อตัวเตรียมถีบ (และย่อรับน้ำหนักตอนลงพื้น) · 2 ถีบพุ่งขึ้น ขาหลังเหยียด · 3 ลอยบนยอด ตัวยืดยาว · 4 ขาลง ยื่นเท้าหน้ารอแตะพื้น
@@ -30635,6 +30869,12 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   const sc = scale * UNIT * (1 + puff * 0.06);
   ctx.scale(sc * (1 + pop + v('sx')), sc * (1 - pop * 0.6 + v('sy')));
   ctx.translate(-300, -FEET_Y);
+  // ยืนนิ่งหันข้างของโมจิ (shape.side · เมือง): ทั้งตัวจากไฟล์มุมเฉียง V.3 — ดู drawMojiSide
+  if (turn && mojiSideOn(moji, s, shape, kit, idle)) {
+    drawMojiSide(ctx, { T, dir: turn < 0 ? 1 : -1, breath, breathLag, tilt, blink, twitch, twitchSide, face: s?.face || null });
+    ctx.restore();
+    return;
+  }
   if (roll) rotAt(ctx, { x: 300, y: 470 }, roll * 1.25);   // นอนตะแคง (ลอยฟ้า)
   // ท่าลอยฟ้าของโมจิ (ภาพจากไฟล์ · หน้าทดลองก่อน): พอเท้าพ้นพื้น (โพสเกิน 0.12) ตัวจากไฟล์ + หัวของตัววาด (วาดในกิ่ง floatMode ด้านล่าง)
   //   roll ของท่าเดิม = เอียงโพส 0.36 + ไกวตามลม — ภาพในไฟล์เอียงอยู่แล้ว จึงหมุนกลับส่วนโพสออก เหลือแค่ไกว
@@ -30982,7 +31222,13 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       const det = all.filter((o) => !/^(fill|line|out-ear-line)/.test(o.id || ''));
       return { fill: fill ? deformOps([fill], inv)[0] : null, det: deformOps(det, inv) };
     };
-    for (const id of ['leg-left', 'leg-right', 'torso', 'arm-left', 'arm-right']) out[swapLR(id)] = body(id, bodyInv);
+    for (const id of ['leg-left', 'leg-right', 'torso']) out[swapLR(id)] = body(id, bodyInv);
+    // อุ้งเท้าหลัง: ใช้อุ้งเท้าครีมของไฟล์หน้าตรง (ดัดไปกับเท้าจริง) — อุ้งเท้าของไฟล์มุมเฉียงวางตามเท้าในไฟล์ ไม่ตรงเท้าของตัววาด
+    //   (V.3 เป็นก้อนขาวขอบแข็งโผล่เหนือนิ้วเท้า · ไฟล์เดิมขอบบนตัดตรง — ผู้ใช้ 19 ธ.ค. "เท้ายังมีจุดที่สียังไม่สมส่วน")
+    for (const id of ['leg-left', 'leg-right']) {
+      const paw = (P[id]?.det || []).filter((o) => /^cream-paw/.test(o.id || ''));
+      if (paw.length && out[id]) out[id].det = [...out[id].det.filter((o) => !/^cream-paw/.test(o.id || '')), ...paw];
+    }
     // พุงอยู่ในเนื้อลำตัว — ต่อท้ายรายละเอียดลำตัว
     out.torso.det = [...out.torso.det, ...deformOps(mir(conv(mojiPart('belly', 'q3'))), bodyInv)];
     for (const id of ['ear-left', 'ear-right']) {
@@ -31393,6 +31639,30 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   const whiskerDraw = (c, draw, op) => (art.whisker && op?.ops ? drawOps(c, op.ops, { ...pal, line: art.whisker }, {}, opt) : draw());
   // เส้นปาก (ปากอ้า หาว ปากบึ้ง ปากหลับ) — สไตล์โมจิใช้ความหนาเท่าปาก ω ในไฟล์ใหม่ (บางกว่า) ปากหุบ/อ้าจึงเส้นเท่ากัน
   const mouthLW = M.moji ? 2.835 : 4.2 * LINE_K;
+  // ปากชุดอารมณ์ของโมจิที่ใช้เฟรมนี้ (mk) + แรงอ้าหาว (wide 0–1) — คิดครั้งเดียว ใช้ทั้งปากและจมูก (จมูกยกตามปากหาว · ไฟล์ปาก V.3(2) 19 ธ.ค.)
+  let mouthMemo;
+  const mouthPick = () => {
+    if (mouthMemo) return mouthMemo;
+    const EM = emoOn ? EMO.mouths : {};
+    const lockMk = !lockMouth ? null
+      : loafMode ? 'closed' : lick > 0.12 ? (EM.playful ? 'playful' : null) : yawn > 0.3 ? 'yawn'
+        : mood === 'hurt' && EM.pain ? 'pain' : mood === 'dizzy' && EM.shocked ? 'shocked' : lockMouth;
+    const mk = !emoOn ? null : faceMouth || lockMk || (loafMode ? 'closed'
+      : bleh > 0.12 ? (EM.playful ? 'playful' : 'bleh')
+      : lick > 0.12 ? (EM.playful ? 'playful' : null)   // เลียอุ้งเท้า: ลิ้นของโมจิ (V.3) — ไม่มีไฟล์ = ลิ้นของตัววาดเดิม
+      : yawn > 0.3 ? 'yawn'
+      : mood === 'hungry' ? 'hungry'
+      : mood === 'mischievous' && EM.mischievous ? 'mischievous'
+      : mood === 'sulky' && EM.sulky ? 'sulky'
+      : mood === 'shocked' && chirp < 0.6 && EM.shocked ? 'shocked'
+      : mood === 'dizzy' && chirp < 0.6 && EM.shocked ? 'shocked'   // มึน = ปากตกใจ (ผู้ใช้ 24 พ.ย.)
+      : mood === 'hurt' && chirp < 0.6 && EM.pain ? 'pain'
+      : chirp < 0.15 && !happy && !starry ? (mood === 'sad' || mood === 'sleepy' ? 'sad' : 'closed')
+      : happy || starry ? 'happy' : chirp < 0.6 ? 'open' : 'yawn');
+    const fullMouth = !!(faceMouth || (lockMouth && mk === lockMouth));   // ปากที่ผู้เล่นเลือก (ล็อก) = ขนาดเต็มตามไฟล์
+    const wide = mk === 'yawn' && EMO?.mouths?.yawn ? (fullMouth ? 1 : yawn > 0.3 ? clamp01((yawn - 0.3) / 0.7) : clamp01((chirp - 0.6) / 0.4)) : 0;   // อ้าเต็ม (mouth 1) = ยกเต็มเท่าหาว
+    return (mouthMemo = { mk, fullMouth, wide });
+  };
   const hooks = {
     'ear-dark_6': earSwap(earDark, '_6', false), 'ear-dark_7': earSwap(earDark, '_7', false),
     'ear-pale_6': earSwap(earPale, '_6', false), 'ear-pale_7': earSwap(earPale, '_7', false),
@@ -31561,29 +31831,12 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     'whiskers-right': (c, draw, op) => { c.save(); rotAt(c, { x: 450, y: 265 }, -Math.sin(T * 3.1 + 1) * 0.03); whiskerDraw(c, draw, op); c.restore(); },
     mouth: (c, draw) => {
       // ปากชุดอารมณ์ของโมจิ — ลิ้นเลีย (lick) ยังเป็นของตัววาดเดิม
-      const EM = emoOn ? EMO.mouths : {};
-      const lockMk = !lockMouth ? null
-        : loafMode ? 'closed' : lick > 0.12 ? (EM.playful ? 'playful' : null) : yawn > 0.3 ? 'yawn'
-          : mood === 'hurt' && EM.pain ? 'pain' : mood === 'dizzy' && EM.shocked ? 'shocked' : lockMouth;
-      const mk = !emoOn ? null : faceMouth || lockMk || (loafMode ? 'closed'
-        : bleh > 0.12 ? (EM.playful ? 'playful' : 'bleh')
-        : lick > 0.12 ? (EM.playful ? 'playful' : null)   // เลียอุ้งเท้า: ลิ้นของโมจิ (V.3) — ไม่มีไฟล์ = ลิ้นของตัววาดเดิม
-        : yawn > 0.3 ? 'yawn'
-        : mood === 'hungry' ? 'hungry'
-        : mood === 'mischievous' && EM.mischievous ? 'mischievous'
-        : mood === 'sulky' && EM.sulky ? 'sulky'
-        : mood === 'shocked' && chirp < 0.6 && EM.shocked ? 'shocked'
-        : mood === 'dizzy' && chirp < 0.6 && EM.shocked ? 'shocked'   // มึน = ปากตกใจ (ผู้ใช้ 24 พ.ย.)
-        : mood === 'hurt' && chirp < 0.6 && EM.pain ? 'pain'
-        : chirp < 0.15 && !happy && !starry ? (mood === 'sad' || mood === 'sleepy' ? 'sad' : 'closed')
-        : happy || starry ? 'happy' : chirp < 0.6 ? 'open' : 'yawn');
+      const { mk, fullMouth, wide } = mouthPick();
       const mo = mk && EMO.mouths[mk];
       if (mo) {
-        const [ax, ay, top0, bot] = EMO.anchor[mk];
-        // ปากอ้ากว้าง (หาว ตะโกน ทุกท่า · ผู้ใช้ 24 พ.ย. ภาพแบบ): ยกขึ้นจากระดับปากปกติ 12 หน่วยตามแรงอ้า — ปากแบบอื่นตรึงที่ระดับปากปกติ
-        const fullMouth = !!(faceMouth || (lockMouth && mk === lockMouth));   // ปากที่ผู้เล่นเลือก (ล็อก) = ขนาดเต็มตามไฟล์
-        const wide = mk === 'yawn' ? (fullMouth ? 1 : yawn > 0.3 ? clamp01((yawn - 0.3) / 0.7) : clamp01((chirp - 0.6) / 0.4)) : 0;   // อ้าเต็ม (mouth 1) = ยกเต็มเท่าหาว
-        const top = top0 - 12 * wide;
+        const [ax, ay, top0, bot, lift = 12] = EMO.anchor[mk];
+        // ปากอ้ากว้าง (หาว ตะโกน ทุกท่า · ผู้ใช้ 24 พ.ย. ภาพแบบ): ยกขึ้นจากระดับปากปกติตามแรงอ้า (ปากหาวไฟล์ V.3(2) = ยกจนถึงตำแหน่งที่วาด) — ปากแบบอื่นตรึงที่ระดับปากปกติ
+        const top = top0 - lift * wide;
         // ขนาดตามแรงอ้า: หาว/ตะโกนค่อย ๆ อ้ากว้าง · ปากอ้าเล็กพูด/ร้องเหมียว · ปากปิดหายใจกว้าง-แคบเบา ๆ
         let sx = 1, sy = 1;
         // มุมเฉียง (ผู้ใช้ 24 พ.ย.): ปากหน้าตรงบีบแคบตามมุมหัน — ปากกว้าง (ยิ้มเจ้าเล่ห์ ยิ้มกว้าง) ไม่ล้นแก้มฝั่งไกล
@@ -31804,7 +32057,8 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     hooks.__q3 = { 'ear-detail_1': furQ3, 'ear-detail_2': furQ3 };   // ชั้นมุมเฉียง (drawLayer วาดด้วยชุด hook นี้)
   }
   hooks.nose = (c, draw, op) => {
-    const up = yawn > 0.3 && !emoOn ? -17 * clamp01((yawn - 0.3) / 0.7) : 0;
+    // หาว: จมูกยกขึ้นตามแรงอ้า · ชุดหน้าโมจิ: ปากหาวไฟล์ V.3(2) อ้าขึ้นไปถึงที่จมูกเดิม → ยกตามระยะที่โมจิวาดไว้ (EMO.yawnNose = จมูกตอนหาว nose-2) · ไฟล์เดิมไม่มี = ไม่ยก
+    const up = !emoOn ? (yawn > 0.3 ? -17 * clamp01((yawn - 0.3) / 0.7) : 0) : EMO?.yawnNose ? EMO.yawnNose * mouthPick().wide : 0;
     c.save();
     if (up) c.translate(0, up);
     // art.nose = [กว้าง, สูง] จมูกโตกว่าแบบกลาง (ขาวมณี ตามแบบ: สามเหลี่ยมมนกว้างกว่าสูง) — ขยายรอบขอบบนจมูก ไม่ล้นลงปาก
@@ -33201,6 +33455,9 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
   let torso = bent('torso', torsoPt);
   const armL = bent('arm-left', armPt('left', armAngles('left')));
   const armR = bent('arm-right', armPt('right', armAngles('right')));
+  // มุมเฉียง: แขนไม่มีชั้นไฟล์มุมเฉียงของตัวเอง (ดู q3Src) → โคนแขนส่วนที่ทับลำตัวทาสีพื้นลำตัวจากไฟล์มุมเฉียงด้วย
+  //   ไม่งั้นสีแขน (ไฟล์หน้าตรง) กับสีลำตัว (ไฟล์มุมเฉียง) ตัดกันเป็นรอยตรงใต้รักแร้ (ผู้ใช้ 19 ธ.ค.)
+  if (torso.q3?.fill) for (const a of [armL, armR]) a.q3 = { w: torso.q3.w, fill: torso.q3.fill, det: [], clip: torso.all };
   // ถือหัวใจ/กอด: แขนเป็นแถบโค้ง (ท่อนบนกลืนกับตัว ท่อนล่างพับมาหน้าอก) แทนแขนจากไฟล์
   // ครึ่งแรกของการยกใช้แขนจากไฟล์ (พับเข้าหาอกอยู่แล้ว) แล้วสลับเป็นแขนพับตอนกำลังยกเร็ว ๆ
   const holdK = back ? 0 : clamp01(knead);
@@ -33701,7 +33958,8 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     OUT.skirt(ctx, { ...outK, back, hold: clamp01(skF / 0.08), pt: RB ? runSkirtPt : skirtPt, bodies: parts, run: RB ? { body: torso.all, cuffs: RB.cuffsAt, ankles: RB.anklesAt, span: (y) => runBodySpan(RB.out, y) } : null });
   }
   // เงาหัวตกบนอก (พ่นสีใต้คาง ตามชีท)
-  if (!back && airbrushOn()) castShade(ctx, [{ sil: M.headShaped.sil, xf: head }], limbs, OUT?.shirt ? OUT.chinShade || 'rgba(70,45,35,.16)' : shadeRgba(pal, 0.85), 26, 18, !OUT?.shirt && pal.patchOver === 'top' ? 'multiply' : 'source-over');   // ใส่เสื้อ: เงากลาง ไม่ใช่ส้มขนทับเสื้อ · ลายวัว: คูณสี (ปื้นดำไม่เป็นหมอกขาว)
+  // สไตล์โมจิตัวเปล่า: ไม่พ่น — ไฟล์นักวาดไม่มีเงานี้ (เห็นเป็นแถบส้มเข้มใต้คาง-ไหล่ ผู้ใช้ 19 ธ.ค. "สีตัวบางจุดยังไม่เหมือน") · ใส่เสื้อยังพ่นเงากลางตามเดิม
+  if (!back && airbrushOn() && !(M.moji && !OUT?.shirt)) castShade(ctx, [{ sil: M.headShaped.sil, xf: head }], limbs, OUT?.shirt ? OUT.chinShade || 'rgba(70,45,35,.16)' : shadeRgba(pal, 0.85), 26, 18, !OUT?.shirt && pal.patchOver === 'top' ? 'multiply' : 'source-over');   // ใส่เสื้อ: เงากลาง ไม่ใช่ส้มขนทับเสื้อ · ลายวัว: คูณสี (ปื้นดำไม่เป็นหมอกขาว)
   // ── ชั้นหัว: หู + หัว (เส้นคางคั่นกับตัวตามแบบ) แล้วหน้า/หนวด ──
   drawHeadLayers();
   ctx.save();

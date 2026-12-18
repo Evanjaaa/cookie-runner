@@ -1786,7 +1786,7 @@ function peerBody(c, q, skin, P, x, y, D) {
       const ly = emoteLift(pose) * SC;
       head -= ly;
       drawCat2(c, x, y - ly, SC, skin, T, { k: pose.k, shape: { ...pose.shape, noHang: 9 } });
-    } else drawCat2(c, x, y, SC, skin, T, { k: 1, shape: { turn: RUN_TURN * 0.6 * q.face, noHang: 1, armFar: 1 } });
+    } else drawCat2(c, x, y, SC, skin, T, { k: 1, shape: { turn: RUN_TURN * 0.6 * q.face, noHang: 1, armFar: 1, side: 1 } });   // side = ยืนหันข้างจากไฟล์มุมเฉียง V.3 (น้องส้มโมจิไม่ใส่ชุด · drawMojiSide)
   }
   c.restore();
   return head;
@@ -2118,7 +2118,7 @@ function drawCatBody(c) {
     else {
       // armFar: หันเฉียงตอนยืนนิ่ง แขนฝั่งไกลไม่หดจนดูเหมือนข้อมือพับ (ผู้ใช้ 8 พ.ย.) · เต็นท์ชั้น 2 = หมอบหลับในเต็นท์
       const shape = lying(cat.sit) ? { loaf: 1, shut: 1, noHang: 1 }
-        : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, ...stance?.lift };   // stance = ยืนคร่อมขั้นบันได
+        : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, side: stance ? 0 : 1, ...stance?.lift };   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · น้องส้มโมจิไม่ใส่ชุด · ยืนคร่อมบันไดใช้ตัววาดเดิม)   // stance = ยืนคร่อมขั้นบันได
       // นั่งม้านั่ง = บนเบาะ · มุดกล่อง = นั่งจมลงในกล่อง (ผนังหน้ากล่องวาดทับทีหลัง)
       const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22));   // sitDy = เบาะ/เต็นท์ในปราสาท
       drawCat2(c, x, y, SC, skin, tick, { k: 1, shape, ...heldOpt() });

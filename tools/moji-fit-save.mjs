@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const FIT_FILE = resolve(import.meta.dirname, '../src/render/moji-run-fit.js');
-export const FIT_FRAMES = ['r1', 'r2', 'r3', 'r4', 'j1', 'j2', 'j3', 'd1', 'd2'];
+export const FIT_FRAMES = ['r1', 'r2', 'r3', 'r4', 'j1', 'j2', 'j3', 'd1', 'd2', 's1'];   // s1 = ยืนหันข้าง (19 ธ.ค.)
 // ชิ้น → ช่องตัวเลข (ลำดับนี้ = ลำดับที่เขียนลงไฟล์) · p = จุดยึดแขนเสื้อ 3 จุด
 // sx = กว้าง (ติดลบ = กลับด้าน) · k = บิดเฉียง (ไม่มี = 0) — เพิ่มทุกชิ้น 10 ธ.ค. (กรอบจับมุม/ขอบในหน้าแล็บ)
 export const FIT_FIELDS = {
@@ -26,7 +26,7 @@ export const FIT_FIELDS = {
 };
 const OUTFITS = ['sweet'];
 // ลำดับชั้นต่อเฟรม (ไม่ใส่ = ลำดับตั้งต้น · cat2.js mrLayerOrder): ส่วนตัวแมว 7 ชิ้น + ชิ้นชุด
-export const FIT_LAYER_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm', 'tail', 'body', 'head',
+export const FIT_LAYER_IDS = ['farArm', 'farLeg', 'nearLeg', 'nearArm', 'tail', 'body', 'head', 'belly',   // belly = อกครีมของท่ายืนหันข้าง (s1)
   'aura', 'earTailS', 'earTail', 'earBow', 'hat', 'wand', 'sleeveF', 'sleeveB', 'cuffF', 'cuffN', 'skirtLining', 'skirt', 'bodice', 'bodiceFront', 'tailBow', 'neck', 'bow', 'sparkle',
   'bkLining', 'bkSkirt', 'bkBodice', 'bkCollar', 'bkBow'];   // ชิ้นด้านหลัง (ตีลังกา d1)
 // ชั้นที่แยกเอง (x1, x2, … · moji-edit-save.mjs $x) อยู่ในลำดับชั้นได้ด้วย
@@ -109,6 +109,7 @@ const HEAD = `// จุดยึดชุดบนท่าวิ่ง/กร�
 // พิกัดจังหวะ: x จากกลางหัว (บวก = ไปทางหน้า/ขวาจอ) · y จากพื้น (ลบ = สูงขึ้น) · หน่วยภาพวิ่งของโมจิ · r = หมุน (เรเดียน ตามเข็มนาฬิกา)
 //   r1–r4 = วิ่ง 4 จังหวะ · j1–j3 = กระโดดชั้นแรก (j4 ขาลง = ภาพเดียวกับ r3 จึงใช้ค่า r3)
 //   d1 = ตีลังกา ม้วนตัวหันหลัง (ชิ้นด้านหลัง: bow = โบว์หลังเอว · collar = ปกหลัง) · d2 = ตีลังกา คลายตัว — x y ของ d1/d2 นับจากกลางภาพ (จุดที่หมุน)
+//   s1 = ยืนนิ่งหันข้างในเมือง (ไฟล์มุมเฉียง V.3 · 19 ธ.ค.) — x y นับแบบเดียวกับท่าวิ่ง (ตัวแมวตรงกับท่ายืนในเมือง)
 //   hat = กลางก้นถ้วยหมวก · ear = ปมโบว์หู (s ย่อ · sx บีบแนวนอน)
 //   body = กลางอกเสื้อ (r เอียง) · bow = ปมโบว์อก (+ ชายโบว์ + จี้ · แยกจากเสื้อ) · collar = ขนปุยคอเสื้อ (แยกจากเสื้อ) · skirt = กระโปรง: x y เลื่อนจากกลางเอวเสื้อ (r เอียง · s ย่อ · sx บีบแนวนอน)
 //   armF = แขนเสื้อแขนที่ยื่นไปหน้า · armB = แขนเสื้อแขนถือคทา — p = จุดยึด 3 จุด [ไหล่, ตามแขน, ขวางแขนฝั่งบน]

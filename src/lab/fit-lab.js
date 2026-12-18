@@ -6,7 +6,7 @@
 // หน้าตาแบบโปรแกรมแต่งภาพ: แถบบน (ย้อน/ทำซ้ำ/ก่อนแก้/บันทึก) · เครื่องมือซ้าย · จอกลาง + แถวเฟรม · ขวา = แผงปรับของชั้นที่เลือก + เลเยอร์
 //   เลือกชั้นที่เดียว (แผงเลเยอร์ หรือแตะจุดสีบนจอ) ใช้ได้กับทุกเครื่องมือ
 // ห้ามมีสูตรวางชิ้นของตัวเอง: จอใหญ่ / แถวเฟรม / กล่องตอนวิ่งจริง วาดด้วย drawMojiRun / drawMojiJump ตัวเดียวกับเกม
-import { drawMojiRun, drawMojiJump, drawMojiDJump, mojiRunFrame, MOJI_RUN_OUTFIT, MOJI_RUN_FIT, S2_PHYS, mojiRunPiece, mojiRunLayers, mojiRunFromBody, MOJI_RUN_EDIT, mojiRunEditSpace, mojiRunEditShared, s2ImgCount, s2Preload } from '../render/cat2.js';
+import { drawMojiRun, drawMojiJump, drawMojiDJump, drawMojiSideFit, mojiRunFrame, MOJI_RUN_OUTFIT, MOJI_RUN_FIT, S2_PHYS, mojiRunPiece, mojiRunLayers, mojiRunFromBody, MOJI_RUN_EDIT, mojiRunEditSpace, mojiRunEditShared, s2ImgCount, s2Preload } from '../render/cat2.js';
 import { warpFn, warpPoint, LAYER_EDIT } from '../render/layer-edit.js';
 import { RUN4, run4At } from '../render/cat2-run.js';
 
@@ -52,9 +52,12 @@ const FIT_FRAMES = [
   { id: 'j1', name: 'กระโดด 1', sub: 'ย่อตัว' }, { id: 'j2', name: 'กระโดด 2', sub: 'ถีบพุ่ง' }, { id: 'j3', name: 'กระโดด 3', sub: 'ลอยยืดตัว' },
   // กระโดดชั้นสอง (ตีลังกา · ผู้ใช้ 15 ธ.ค. "ใช้แบบหันหลัง") — d1 ภาพเดียวหมุนทั้งรอบ ใส่ชิ้นด้านหลังของชุด · d2 คลายตัวท้ายรอบ
   { id: 'd1', name: 'ตีลังกา 1', sub: 'ม้วนตัว หันหลัง' }, { id: 'd2', name: 'ตีลังกา 2', sub: 'คลายตัว' },
+  // ยืนนิ่งหันข้างในเมือง (ผู้ใช้ 19 ธ.ค. · ไฟล์มุมเฉียง V.3 ตัวเดียวกับ drawMojiSide) — ภาพคนละแบบกับวิ่ง/กระโดด → แก้ทีละเฟรมเสมอ
+  { id: 's1', name: 'ยืนหันข้าง', sub: 'ยืนนิ่งในเมือง' },
 ];
 /** เฟรมที่ขอบเขต "ทุกเฟรม" ใช้: ภาพตั้งตรง (วิ่ง + กระโดด) · ตีลังกาเอียงคนละมุม/คนละชิ้น → แก้ทีละเฟรมเสมอ */
-const FIT_UP = FIT_FRAMES.filter((F) => F.id[0] !== 'd');
+const FIT_UP = FIT_FRAMES.filter((F) => F.id[0] === 'r' || F.id[0] === 'j');
+const fitOwn = (f) => f[0] === 'd' || f[0] === 's';   // เฟรมที่แก้ทีละเฟรมเสมอ (ตีลังกา · ยืนหันข้าง)
 const FIT_BACK = new Set(['d1']);   // เฟรมหันหลัง = ใช้ชั้นด้านหลัง (bk…)
 // ชั้นด้านหน้า ↔ ชั้นด้านหลังของชิ้นเดียวกัน (สลับเฟรมแล้วชั้นที่เลือกตามไป)
 const LY_BK = { skirt: 'bkSkirt', skirtLining: 'bkLining', bodice: 'bkBodice', bodiceFront: 'bkBodice', neck: 'bkCollar', bow: 'bkBow' };
@@ -95,7 +98,7 @@ const pcName = (id) => (FIT_BACK.has(st.fitFrame) && { bow: 'โบว์หล�
 const FIT_SPLIT = ['bow', 'collar'];
 function fitMigrate(d) {
   if (!d || typeof d !== 'object') return d;
-  for (const f of ['d1', 'd2']) if (!d[f] && MOJI_RUN_FIT.sweet[f]) d[f] = clone(MOJI_RUN_FIT.sweet[f]);   // ก่อนมีเฟรมตีลังกา (15 ธ.ค.)
+  for (const f of ['d1', 'd2', 's1']) if (!d[f] && MOJI_RUN_FIT.sweet[f]) d[f] = clone(MOJI_RUN_FIT.sweet[f]);   // ก่อนมีเฟรมตีลังกา (15 ธ.ค.) / ยืนหันข้าง (19 ธ.ค.)
   for (const F of FIT_FRAMES) for (const pc of FIT_SPLIT) if (d[F.id]?.body && !d[F.id][pc]) d[F.id][pc] = mojiRunFromBody(d[F.id], pc);
   return d;
 }
@@ -155,7 +158,7 @@ function fitSame(f, pc) {
 }
 function fitTargets() {
   const f = st.fitFrame, pc = st.fitPiece;
-  if (st.fitScope === 'one' || f[0] === 'd') return [[f, pc]];
+  if (st.fitScope === 'one' || fitOwn(f)) return [[f, pc]];
   if (st.fitScope === 'all') return FIT_UP.map((F) => [F.id, pc]);
   return fitSame(f, pc);
 }
@@ -322,8 +325,8 @@ function fitDraftLoad() {
     if (!d || !fitOk(d.data) || fitDirtyCount(d.data) === 0) return;
     // งานร่างก่อนแยกชิ้นจากเสื้อ: ไฟล์ต่างแค่เพิ่ม collar / bow → ยังนับเป็นงานต่อเนื่อง (fitOk เติมชิ้นให้ตรงที่เดิมแล้ว)
     // (+ ก่อนมีเฟรมตีลังกา d1/d2 — ไฟล์ต่างแค่เพิ่มสองเฟรมนี้)
-    const strip = (keys, flip) => { const x = clone(FIT_SAVED); if (flip) { delete x.d1; delete x.d2; } for (const F of FIT_FRAMES) for (const k of keys) delete x[F.id]?.[k]; return djb(JSON.stringify(x)); };
-    if ([false, true].flatMap((q) => [strip([], q), strip(['collar'], q), strip(['collar', 'bow'], q)]).includes(d.base)) { MOJI_RUN_FIT.sweet = d.data; fitMsg('กู้งานที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
+    const strip = (keys, flip, side) => { const x = clone(FIT_SAVED); if (flip) { delete x.d1; delete x.d2; } if (side) delete x.s1; for (const F of FIT_FRAMES) for (const k of keys) delete x[F.id]?.[k]; return djb(JSON.stringify(x)); };
+    if ([false, true].flatMap((q) => [false, true].flatMap((v) => [strip([], q, v), strip(['collar'], q, v), strip(['collar', 'bow'], q, v)])).includes(d.base)) { MOJI_RUN_FIT.sweet = d.data; fitMsg('กู้งานที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
     else {
       // ไฟล์เกมถูกแก้หลังงานร่างนี้ (เช่น Claude แก้ตามภาพร่าง) → เชื่อไฟล์ · งานร่างเก็บสำรอง
       localStorage.setItem(FIT_BAK, JSON.stringify(d.data));
@@ -481,6 +484,7 @@ function fitDraw(c, f, cx, gy, px, tick, probe, hide) {
   const sc = px / 64, n = +f[1], a = { t: tick / 60, tick, of: SWEET_OF, still: true, probe, hide: hide || fitHideSet };
   if (f[0] === 'r') drawMojiRun(c, cx, gy, sc, n, { k: 0, ...a });
   else if (f[0] === 'd') drawMojiDJump(c, cx - px * 0.1, gy - px * (n === 2 ? 0.2 : 0.17), sc, n === 2 ? Math.PI * 2 : 0, { k: 0, ...a });   // ลอยอยู่ → ยกให้ปลายเท้า/กระโปรงไม่จมใต้เส้นพื้น
+  else if (f[0] === 's') drawMojiSideFit(c, cx, gy, sc, a);
   else drawMojiJump(c, cx, gy, sc, n, { vy: 0, k: 0.5, ...a });
 }
 /** กล่อง "ตอนวิ่งจริง": วนวิ่ง 4 จังหวะ (เลือกเฟรมวิ่งอยู่) หรือท่ากระโดด (เลือกเฟรมกระโดดอยู่) แบบมีท่าทางเหมือนเกม */
@@ -492,6 +496,7 @@ function fitLive(c, cx, gy, px, t) {
     drawMojiRun(c, cx, gy - R.bob * sc, sc, mf, { t: t / 60, k: mix, of: SWEET_OF, tick: t, hide: fitHideSet });
     return;
   }
+  if (st.fitFrame[0] === 's') { drawMojiSideFit(c, cx, gy, sc, { t: t / 60, tick: t, of: SWEET_OF, hide: fitHideSet }); return; }   // ยืนหายใจ หัวโยก
   if (st.fitFrame[0] === 'd') {
     // ลอย → ตีลังกาทั้งรอบ (มุมหมุนสูตรเดียวกับ cat2-run: เร็วแล้วค่อยชะลอ) → ขาลง · ช้ากว่าในเกมนิดให้ดูทัน
     const T = [0.3, 0.75, 0.45], q = (t / 60) % (T[0] + T[1] + T[2]), a = { t: t / 60, tick: t, of: SWEET_OF, hide: fitHideSet };
@@ -702,7 +707,7 @@ function renderFit() {
     }
   } finally { MOJI_RUN_FIT.sweet = keep; MOJI_RUN_EDIT.sweet = keepE; MOJI_RUN_OUTFIT.on = true; }
   ctx.font = `600 ${Math.round(11 * dpr)}px Mitr, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#8A5A3A';
-  if (st.live) ctx.fillText(st.fitFrame[0] === 'r' ? '▶ ตอนวิ่งจริง' : st.fitFrame[0] === 'd' ? '▶ ตอนตีลังกาจริง' : '▶ ตอนกระโดดจริง', bx + 9 * dpr, by + 7 * dpr);
+  if (st.live) ctx.fillText(st.fitFrame[0] === 'r' ? '▶ ตอนวิ่งจริง' : st.fitFrame[0] === 'd' ? '▶ ตอนตีลังกาจริง' : st.fitFrame[0] === 's' ? '▶ ตอนยืนจริง' : '▶ ตอนกระโดดจริง', bx + 9 * dpr, by + 7 * dpr);
   if (fitPeek) {
     ctx.font = `600 ${Math.round(14 * dpr)}px Mitr, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#B0306A';
     ctx.fillText('👀 ก่อนแก้ (ค่าที่บันทึกล่าสุด)', w * 0.62, 56 * dpr);
@@ -862,13 +867,13 @@ function fitSync() {
 }
 // ── เลเยอร์: ลำดับวาดของเฟรม (cat2.js mojiRunLayers · ล่าง → บน) · แผงโชว์บนสุด = หน้าสุด ──
 const LY_NAME = {
-  head: 'หัว', body: 'ตัว', tail: 'หาง', farArm: 'แขนหน้า', nearArm: 'แขนถือคทา', farLeg: 'ขาไกล', nearLeg: 'ขาใกล้',
+  head: 'หัว', body: 'ตัว', belly: 'อกครีม', tail: 'หาง', farArm: 'แขนหน้า', nearArm: 'แขนถือคทา', farLeg: 'ขาไกล', nearLeg: 'ขาใกล้',
   bkLining: 'กระโปรงชั้นม่วง (ด้านหลัง)', bkSkirt: 'กระโปรง (ด้านหลัง)', bkBodice: 'เสื้อกั๊ก (ด้านหลัง)', bkCollar: 'ปกคอเสื้อ (ด้านหลัง)', bkBow: 'โบว์หลังเอว',
   aura: 'ออร่าหลังตัว', earTailS: 'ริบบิ้นโบว์หู เส้นสั้น', earTail: 'ริบบิ้นโบว์หู เส้นยาว', earBow: 'โบว์หู', hat: 'หมวกคัพเค้ก', wand: 'คทา',
   sleeveF: 'แขนเสื้อ แขนหน้า', sleeveB: 'แขนเสื้อ แขนถือคทา', cuffF: 'ปลอกเท้า ขาไกล', cuffN: 'ปลอกเท้า ขาใกล้',
   skirtLining: 'กระโปรงชั้นม่วง', skirt: 'กระโปรง', bodice: 'เสื้อกั๊ก', bodiceFront: 'แผงกลางเสื้อ', tailBow: 'สร้อยหาง', neck: 'ขนปุยคอเสื้อ', bow: 'โบว์อก · จี้', sparkle: 'ประกายหน้าสุด',
 };
-const LY_CAT = new Set(['head', 'body', 'tail', 'farArm', 'nearArm', 'farLeg', 'nearLeg']);   // ส่วนตัวแมว
+const LY_CAT = new Set(['head', 'body', 'belly', 'tail', 'farArm', 'nearArm', 'farLeg', 'nearLeg']);   // ส่วนตัวแมว
 const LY_PIECE = { bkLining: 'skirt', bkSkirt: 'skirt', bkBodice: 'body', bkCollar: 'collar', bkBow: 'bow', skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
 // ── ชั้นที่แยกเอง (ผู้ใช้ 13 ธ.ค. — คลิกขวาส่วนที่เลือก → แยก/คัดลอกเป็นเลเยอร์ใหม่ · ตั้งชื่อเอง) ──
 // ข้อมูลอยู่ในไฟล์การแก้ (MOJI_RUN_EDIT.sweet.$x = { x1: { src, name } } + ขั้น cut/tag ที่มี x ในชั้นต้นทาง) — cat2.js mrOpsRaw วาดในเกมด้วย
@@ -922,7 +927,7 @@ function lyNormGroups(f) {
 /** เฟรมที่จะเปลี่ยนลำดับชั้นด้วย (ใช้ชื่อชั้นแบบใกล้/ไกล จึงย้ายข้ามเฟรมได้ แม้ลำดับในไฟล์ภาพต่างกัน) */
 function fitLyTargets() {
   const f = st.fitFrame;
-  if (st.fitLyScope === 'one' || f[0] === 'd') return [f];
+  if (st.fitLyScope === 'one' || fitOwn(f)) return [f];
   if (st.fitLyScope === 'all') return FIT_UP.map((F) => F.id);
   return f[0] === 'r' ? [f, { r1: 'r3', r3: 'r1', r2: 'r4', r4: 'r2' }[f]] : [f];
 }
