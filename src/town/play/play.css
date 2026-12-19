@@ -437,6 +437,12 @@
 .pl-sheet.res .pl-rew:is([data-n="4"], [data-n="5"]) b { padding-inline: .7em; font-size: max(11px, calc(var(--u) * 28)); }
 .pl-sheet.res .pl-rew:is([data-n="4"], [data-n="5"]) span { padding-inline: .6em; font-size: max(10px, calc(var(--u) * 24)); }
 .pl-sheet.res .pl-rew:is([data-n="3"], [data-n="4"], [data-n="5"]) li::before { left: 50%; transform: translateX(-50%); bottom: 34%; }
+/* จอเตี้ย (มือถือแนวนอน · ผู้ใช้ 20 ธ.ค.): น้อง 4–5 ตัวต้องอยู่แถวเดียว → ป้ายสถานะแตกเป็นสองบรรทัด ("ได้เล่นแล้ว" / "+EXP") ไม่งั้นตกแถวสองแล้วปุ่มหลุดจอ */
+@media (max-height: 520px) {
+  .pl-sheet.res .pl-rew:is([data-n="4"], [data-n="5"]) span { display: flex; flex-direction: column; align-items: center; line-height: 1.45; padding-block: .12em; border-radius: .9em; }
+  .pl-sheet.res .pl-rew:is([data-n="4"], [data-n="5"]) span > i + i { margin-top: -.1em; }
+}
+.rs-title.nopaw .pa { display: none; }   /* ชื่อยาวจนทับอุ้งเท้าบนริบบิ้น = ไม่ใส่อุ้งเท้า (index.js fitRes) */
 /* ปุ่มสองปุ่มมีไอคอน */
 .pl-sheet.res .pl-row { margin-top: max(10px, calc(var(--u) * 28)); gap: max(12px, calc(var(--u) * 40)); }
 .pl-sheet.res .pl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .35em; min-width: max(150px, calc(var(--u) * 420)); font-size: max(15px, calc(var(--u) * 44)); }

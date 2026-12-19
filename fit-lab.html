@@ -191,6 +191,13 @@
     .lyrow.ingrp::before { content: ""; position: absolute; left: -11px; top: -5px; bottom: 50%; width: 8px; border-left: 2px solid rgba(255,214,120,.45); border-bottom: 2px solid rgba(255,214,120,.45); border-bottom-left-radius: 6px; pointer-events: none; }
     .lysub { display: block; color: var(--dim); font-size: 11.5px; line-height: 1.5; font-weight: 400; }
     .lyrow.lygrp .lysub { display: inline; margin-left: 6px; }
+    .lyopv { margin-left: 6px; color: var(--dim); font-size: 11.5px; font-weight: 400; }
+    .lyop { margin: 4px 0 10px; }
+    .lyop > label { display: block; color: var(--dim); font-size: 13px; margin-bottom: 4px; }
+    .lyoprow { display: flex; gap: 10px; align-items: center; }
+    .lyoprow input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .lyoprow .fitnum { width: 64px; text-align: center; }
+    .lyop .note { margin: 4px 0 0; }
     .btn.sm.on { background: var(--accent2); color: #10241F; border-color: transparent; font-weight: 600; }
     /* เมนูคลิกขวา */
     .ctxmenu { position: fixed; z-index: 50; min-width: 230px; max-width: min(92vw, 340px); max-height: calc(100dvh - 12px); overflow-y: auto; background: rgba(36,21,54,.97); border: 1px solid rgba(255,244,220,.16); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(8px); }
@@ -397,6 +404,13 @@
           <button class="btn sm" id="fitReset" title="คืนชิ้นนี้ (เฟรมตามที่เลือกข้างล่าง) เป็นค่าที่บันทึกล่าสุด">↺ คืนค่า</button>
           <button class="fold" id="propFold" aria-label="พับ/กางแผงปรับชั้น">▾</button>
         </header>
+
+        <!-- ความโปร่งแสงของชั้นที่เลือก (ผู้ใช้ 20 ธ.ค.) — ใช้ได้ทุกเครื่องมือ · เฟรมตาม "ย้ายชั้นกับ" ในแผงเลเยอร์ · บันทึกลงเกมด้วย -->
+        <div class="lyop">
+          <label for="lyOp">ความโปร่งแสง</label>
+          <div class="lyoprow"><input type="range" id="lyOp" min="0" max="100" step="1"><input class="fitnum" id="lyOpN" type="number" min="0" max="100" step="1" aria-label="ความโปร่งแสง (%)"></div>
+          <p class="note" id="lyOpNote"></p>
+        </div>
 
         <div class="when-move">
           <p class="note nopiece-note" id="nopieceNote">ชั้นนี้เป็น<b>ส่วนตัวแมว/เอฟเฟกต์</b> — ตำแหน่งมาจากภาพวิ่ง จึงย้ายไม่ได้ · แก้เฉพาะจุดได้ด้วย <b>➰ เลือก</b> 🖌 🧽 · หรือแตะจุดสีบนจอเพื่อเลือกชิ้นชุด</p>

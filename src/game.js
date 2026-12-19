@@ -89,7 +89,7 @@ const IDLE_ACTS = [
   { pose: 'yawn', hold: 180, voice: 'yawn' },            // หาว 3 วินาที
   // นั่ง — ค้าง 7 วินาที (นานกว่าท่าอื่น ผู้ใช้ขอ) · ยืน↔นั่งค่อย ๆ ลง 0.8 วิ (ช่วงเปลี่ยนตัวทั้งตัว 26 เฟรมดูรีบไป)
   { pose: 'sit', hold: 420, ease: 48, voice: 'mew' },
-  { pose: 'groom', hold: IDLE_HOLD, voice: 'purr' },     // นั่งเลียอุ้งเท้า
+  { pose: 'groom', hold: 480, voice: 'purr' },           // นั่งเลียอุ้งเท้า — ยาวกว่าท่าอื่น (8 วิ): แลบลิ้น เลีย เก็บลิ้นกลางท่า เลียต่อ เก็บลิ้นแล้วนิ่งก่อนเปลี่ยนท่า ไม่ให้รีบ (ผู้ใช้ 20 ธ.ค.)
   { pose: 'loaf', hold: IDLE_HOLD, voice: 'snooze' },    // หมอบเป็นก้อนขนมปัง
 ];
 
@@ -3070,7 +3070,7 @@ export class Game {
     const k = poseWeight(this.idleT, act.hold, act.ease ?? IDLE_EASE);
     // สกิน S: ท่าว่างไหลออกจากท่าแอ็คแล้วกลับเข้าท่าแอ็ค (ไม่ผ่านท่ายืนเฉย) · idleK = น้ำหนักท่าว่างไว้คุมปาก/เสียง
     if (rest) return { act, k: 1, shape: mixShape(rest, poseShape(act.pose), k), idleK: k };
-    return { act, k };
+    return { act, k, poseT: this.idleT };   // poseT = เฟรมตั้งแต่เริ่มท่า (ฝั่งวาดใช้จัดจังหวะในท่า เช่น เลียอุ้งเท้า)
   }
 
   /**
@@ -3241,7 +3241,7 @@ export class Game {
 
   get idlePose() {
     const a = this.activePose;
-    return a ? { pose: a.act.pose, k: a.k, shape: a.shape } : null;
+    return a ? { pose: a.act.pose, k: a.k, shape: a.shape, poseT: a.poseT, hold: a.poseT != null ? a.act.hold : undefined, ease: a.act.ease ?? IDLE_EASE } : null;
   }
 
   // ── เสียงพูดของน้อง ─────────────────────────────

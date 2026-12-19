@@ -108,7 +108,7 @@ void main() {
   gl_Position = vec4(dot(Dx, x), dot(Dy, x), 0.0, 1.0);
 }`;
 const FS = `#version 300 es
-precision highp float; in vec2 t; uniform sampler2D im; uniform float bias, sharp; out vec4 o;
+precision highp float; in vec2 t; uniform sampler2D im; uniform float bias, sharp, op; out vec4 o;
 vec4 T(vec2 p) { vec2 b = step(vec2(0.0), p) * step(p, vec2(1.0)); return texture(im, p, bias) * b.x * b.y; }
 void main() {                            // 4 จุดต่อพิกเซล (= วาดละเอียด 2 เท่าแล้วย่อ) เหมือน layer-mesh.js
   vec2 a = dFdx(t) * 0.25, b = dFdy(t) * 0.25;
@@ -116,7 +116,7 @@ void main() {                            // 4 จุดต่อพิกเซ�
   // คืนความคมที่หายตอนย่อภาพ: ส่วนต่างจากภาพเบลอกว่า (mip ถัดไป · อ่านเพิ่มจุดเดียว) — เส้นขอบ/ลายชัดเท่าวาดสด
   vec2 e = step(vec2(0.0), t) * step(t, vec2(1.0));
   c += sharp * (c - texture(im, t, 1.2) * e.x * e.y);
-  o = vec4(clamp(c.rgb, 0.0, clamp(c.a, 0.0, 1.0)), clamp(c.a, 0.0, 1.0));
+  o = vec4(clamp(c.rgb, 0.0, clamp(c.a, 0.0, 1.0)), clamp(c.a, 0.0, 1.0)) * op;   // op = ความโปร่งแสงของเลเยอร์ (fit-lab · ผู้ใช้ 20 ธ.ค.)
 }`;
 // ดาววิ้งในชุด: จุดมุมคิดมาแล้ว (พิกัดจอการ์ดจอ) + ความทึบ
 const VS2 = `#version 300 es
@@ -139,7 +139,7 @@ function init() {
       for (const n of names) U[n] = gl.getUniformLocation(P, n);
       return U;
     };
-    const U = prog(VS, FS, ['Dx', 'Dy', 'Ax', 'Ay', 'R', 'mode', 'sk', 'skY', 'rY', 'rope', 'bias', 'sharp']), S = prog(VS2, FS2, []);
+    const U = prog(VS, FS, ['Dx', 'Dy', 'Ax', 'Ay', 'R', 'mode', 'sk', 'skY', 'rY', 'rope', 'bias', 'sharp', 'op']), S = prog(VS2, FS2, []);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.clearColor(0, 0, 0, 0);
@@ -208,7 +208,7 @@ let sparkV = new Float32Array(20 * 6 * 64);
 /**
  * วาดรายการตามลำดับลง ctx · list = [
  *   { E: ตัวแปลง พิกัดชิ้น (หลังแก้) → พิกเซลผ้าใบ, mesh, im: ภาพ, r: [x, y, กว้าง, สูง] ของภาพในพิกัดชิ้น, A: ขยับแข็งก่อนรอยแก้,
- *     d: { skirt: [dx, dy, fl, yเอว, yชาย] } | { rope: Float32Array, y: [y0, y1] }, sp: [[ภาพดาว, x, y, ขนาด, ทึบ]] }
+ *     d: { skirt: [dx, dy, fl, yเอว, yชาย] } | { rope: Float32Array, y: [y0, y1] }, sp: [[ภาพดาว, x, y, ขนาด, ทึบ]], op: ความทึบของเลเยอร์ 0..1 }
  *   | { draw(ctx) } = ของที่วาดบนผ้าใบตรง ๆ (แสงเรือง/ผงคทา) — คั่นรอบแปะ ]
  * คืน false = การ์ดจอใช้ไม่ได้ (ยังไม่ได้วาดอะไรเลย)
  */
@@ -251,7 +251,7 @@ export function drawOutfitGl(ctx, list, bias = -1, sharp = 0.35) {   // sharp = 
         if (prog !== U) { gl.useProgram(U.P); prog = U; }
         gl.bindTexture(gl.TEXTURE_2D, texOf(it.im));
         gl.bindVertexArray(it.vao.va);
-        gl.uniform1f(U.bias, bias); gl.uniform1f(U.sharp, it.sharp ?? sharp);
+        gl.uniform1f(U.bias, bias); gl.uniform1f(U.sharp, it.sharp ?? sharp); gl.uniform1f(U.op, it.op ?? 1);
         gl.uniform3f(U.Dx, E.a * dx, E.c * dx, (E.e - x0) * dx - 1); gl.uniform3f(U.Dy, E.b * dy, E.d * dy, (E.f - y0) * dy + 1);
         gl.uniform3f(U.Ax, A[0], A[2], A[4]); gl.uniform3f(U.Ay, A[1], A[3], A[5]);
         gl.uniform4f(U.R, r[0], r[1], r[2], r[3]);
@@ -272,7 +272,7 @@ export function drawOutfitGl(ctx, list, bias = -1, sharp = 0.35) {   // sharp = 
           const px = (E.a * X + E.c * Y + E.e - x0) * dx - 1, py = (E.b * X + E.d * Y + E.f - y0) * dy + 1;
           // แกนดาว = รอยแก้ตรงนั้น × ตัวแปลงชิ้น
           const hx = size / 2, ax = (E.a * P[2] + E.c * P[3]) * hx * dx, ay = (E.b * P[2] + E.d * P[3]) * hx * dy, bx = (E.a * P[4] + E.c * P[5]) * hx * dx, by = (E.b * P[4] + E.d * P[5]) * hx * dy;
-          for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { sparkV.set([px + ax * i + bx * j, py + ay * i + by * j, (i + 1) / 2, (j + 1) / 2, al], n * 5); n++; }
+          for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { sparkV.set([px + ax * i + bx * j, py + ay * i + by * j, (i + 1) / 2, (j + 1) / 2, al * (it.op ?? 1)], n * 5); n++; }
           if (runs.length && runs[runs.length - 1][0] === im) runs[runs.length - 1][2] += 6; else runs.push([im, n - 6, 6]);
         }
         if (!n) continue;

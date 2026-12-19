@@ -166,6 +166,26 @@ function size() {
     const b = G.roomBox(), im = $('.pl-room'); im.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
   }
   if (page === 'hub') paintCards();
+  if (sheetOpen() && phase === 'result') fitRes();
+}
+/**
+ * หน้าสรุปผลบนจอเตี้ย (มือถือแนวนอน · ผู้ใช้ 20 ธ.ค. 2026): กรอบ + มงกุฎต้องอยู่ในจอครบ ปุ่มล่างต้องกดได้
+ * วัดกรอบรวมมงกุฎ/หูแมว → ไม่พอดีจอ = ย่อทั้งกรอบเท่า ๆ กัน (zoom) และจัดระยะบนให้มงกุฎไม่ชนขอบ · จอใหญ่ที่พอดีอยู่แล้วไม่เปลี่ยน
+ * ริบบิ้นชื่อ: ชื่อยาวจนทับอุ้งเท้าชมพูสองข้าง = ซ่อนอุ้งเท้า (ผู้ใช้ 20 ธ.ค.: "น้อง ๆ ได้ของครบเลย!" โดนบัง)
+ */
+function fitRes() {
+  const s = $('.pl-sheet'); if (!s.classList.contains('res')) return;
+  s.style.zoom = ''; s.style.marginTop = '';
+  const t = s.querySelector('.rs-title'), h3 = t?.querySelector('h3'), pl = t?.querySelector('.pa.l'), pr = t?.querySelector('.pa.r');
+  if (h3 && pl && pr) { t.classList.remove('nopaw'); const a = h3.getBoundingClientRect(), L = pl.getBoundingClientRect(), R = pr.getBoundingClientRect(); if (a.left < L.right + 2 || a.right > R.left - 2) t.classList.add('nopaw'); }
+  // วัดขนาดจริงไม่นับท่าเด้งตอนเปิด (scale) · มงกุฎ/หูเป็น SVG ไม่มี offsetTop → ใช้ระยะจากขอบบนกรอบหารด้วยสเกลของท่าเด้ง
+  const mh = $('.pl-modal').clientHeight, sh = s.offsetHeight, mt = parseFloat(getComputedStyle(s).marginTop) || 0;
+  const b = s.getBoundingClientRect(), sc = b.height / sh || 1;
+  const over = Math.max(0, ...[...s.querySelectorAll('.rs-crown, .rs-ears, .rs-title')].map((e) => (b.top - e.getBoundingClientRect().top) / sc));
+  const pad = 6, k = Math.min(1, (mh - pad * 2) / (sh + over)), top = (mh - mt - sh) / 2 + mt - over;
+  if (k >= 1 && top >= pad && top + over + sh <= mh - pad) return;
+  s.style.marginTop = `${over}px`;   // ระยะบน = ส่วนที่ยื่นเหนือกรอบ → กล่องรวม (มงกุฎ..ขอบล่าง) อยู่กลางจอพอดี
+  if (k < 1) s.style.zoom = String(Math.floor(k * 1000) / 1000);
 }
 
 // ═══════════════ หน้าแรก: หีบของเล่น + มินิเกม ═══════════════
@@ -340,7 +360,7 @@ function soundSheet() {
 
 // ═══════════════ แผ่นข้อความ (พัก / สรุป / คะแนน / วิธีเล่น) ═══════════════
 function sheet(html, buttons, soft = false, cls = '') {
-  const s = $('.pl-sheet'); s.className = `pl-sheet ${cls}`; s.innerHTML = html + `<div class="pl-row${buttons.length === 3 ? ' n3' : ''}">${buttons.map(([t, k], i) => `<button type="button" class="pl-btn ${k}${t === 'ตกลง' ? ' okbtn' : ''}" data-i="${i}">${t}</button>`).join('')}</div>`;
+  const s = $('.pl-sheet'); s.className = `pl-sheet ${cls}`; s.style.zoom = s.style.marginTop = ''; s.innerHTML = html + `<div class="pl-row${buttons.length === 3 ? ' n3' : ''}">${buttons.map(([t, k], i) => `<button type="button" class="pl-btn ${k}${t === 'ตกลง' ? ' okbtn' : ''}" data-i="${i}">${t}</button>`).join('')}</div>`;
   s.dataset.soft = soft ? '1' : '';
   s.querySelectorAll('.pl-row button').forEach((b) => b.addEventListener('click', () => { sfx('click'); buttons[+b.dataset.i][2](); }));
   $('.pl-modal').classList.add('on');
@@ -411,6 +431,7 @@ function results(r) {
     <div class="rs-top"><div class="rs-score"><div class="rs-num${r.score.toLocaleString('th-TH').length >= 6 ? ' long' : ''}"><i class="glow"></i>${[[-8, 14, 1], [96, 4, 0.8], [100, 70, 1], [-4, 74, 0.7], [88, 40, 0.55]].map(([x, y, s]) => `<i class="rsp" style="left:${x}%;top:${y}%;--s:${s}">${RS.SPARK}</i>`).join('')}<p class="pl-big">${r.score.toLocaleString('th-TH')}</p>${isNew && r.score > 0 ? '<em class="pl-new">สถิติใหม่!</em>' : ''}<span class="rs-pill"><i>${RS.PAWBG}</i>คะแนน<i>${RS.PAWBG}</i></span>${r.big ? `<p class="pl-grade rs-gr g${esc(r.big)}"><b>${esc(r.big)}</b><small>${esc(r.sub || '')}</small></p>` : ''}</div></div>
     <ul class="rs-stats">${stats}</ul></div><ul class="pl-rew" data-n="${rew.length}">${rows}</ul>`,
   [[`${RS.BTN_PAW}เล่นอีกครั้ง`, 'mint', () => startGame(playIds)], [`${RS.BTN_HOME}กลับหน้าเกม`, 'ghost', () => { closeSheet(); setPage('lobby'); }]], false, 'res');
+  fitRes();
   sfx(isNew && r.score > 0 ? 'fillDone' : 'kitHappy');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   for (const cv of $('.pl-sheet').querySelectorAll('canvas[data-look]')) { cv.width = cv.height = Math.round(96 * dpr); const g = cv.getContext('2d'); g.scale(dpr * 0.205, dpr * 0.205); drawChibi(g, 234, 450, 1, { view: 'sit', look: cv.dataset.look, t: 40, act: 'idle', fx: { open: 0, mouth: 0.7 } }); }

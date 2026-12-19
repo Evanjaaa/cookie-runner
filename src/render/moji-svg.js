@@ -37,6 +37,14 @@ import MOJI_DJUMP_SVG from './cat2/cat-orange-double-jump.svg?raw';
 // ด้านหน้า V.2 ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-front V.2.svg) — ใช้เฉพาะกลุ่ม tail (หางใหม่ทุกท่า) · ชิ้นอื่นเหมือนไฟล์ด้านหน้าเดิม
 //   ไฟล์กว้างขึ้นทางซ้าย 36.859 (หางยื่นออกซ้าย) ชิ้นอื่นพิกัดตรงกับไฟล์เดิมหลังเลื่อนเท่านี้ (วัดจากจุดแรกของ torso/head/arm/leg)
 import MOJI_FRONT2_SVG from './cat2/cat-orange-front-v2.svg?raw';
+// ท่านั่งใหม่ของโมจิ (ผู้ใช้ 19 ธ.ค. · public/cat-orange-sitting(2).svg [ลายบนแขน + อุ้งเท้าหน้าละมุน · กระดาษ 550 × 704] · public/cat-orange-happy-swaying.svg) — ไฟล์มีสองรุ่นซ้อนกัน อ่านเฉพาะรุ่น FINAL
+//   sit = นั่งเฉย ๆ (นั่ง/พักในเมือง หน้าแรก) · sway = นั่งกอดอุ้งเท้าไขว้ (ท่านั่งโยกเยก) · หัวในไฟล์ = หัวแบบด้านหน้า (ตัววาดวางหัวของตัวเองทับ)
+import MOJI_SIT_SVG from './cat2/cat-orange-sitting.svg?raw';
+import MOJI_SWAY_SVG from './cat2/cat-orange-happy-swaying.svg?raw';
+// ท่าเลียอุ้งเท้าของโมจิ (ผู้ใช้ 19 ธ.ค. · public/cat-orange-paw-licking.svg) — นั่งแบบไฟล์ท่านั่ง ยกอุ้งเท้าซ้ายจอขึ้นที่คาง หัวเอียง (ตาหลับ ลิ้นแลบ)
+import MOJI_LICK_SVG from './cat2/cat-orange-paw-licking.svg?raw';
+// ท่าโบกมือ (คุณโมจิ · ผู้ใช้ 19 ธ.ค.): ยืนกางขา ยกแขนขวา (ฝั่งขวาจอ) โบก — สำเนาจาก public/cat-orange-wave.svg
+import MOJI_WAVE_SVG from './cat2/cat-orange-wave.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -57,6 +65,12 @@ const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root
 // ท่าวิ่ง: พิกัดแต่ละจังหวะ = (0,0) ที่กลางหัว (แนวนอน) บนพื้น (แนวตั้ง) — กลางหัววัดจากภาพ (หัวไม่ส่ายไปมาระหว่างจังหวะ)
 // ท่าลอยฟ้า: เลื่อนให้กลางตัวอยู่ x 300 และปลายเท้าล่างสุดแตะพื้น (y 648) แบบไฟล์เดิม — ตัววาดยกขึ้นตาม lift ของท่าเอง
 FILES.float = { text: MOJI_FLOAT_SVG, ox: 27, oy: -14, root: 'cat-orange-float' };
+// ท่านั่ง: เลื่อนให้กลางตัวอยู่ x 300 · ก้นแตะพื้น y 648 (วัดจากภาพ) · keepAll = ชิ้นที่ไม่มีชื่อ (ลาย/ขาในไฟล์นั่ง) เก็บไว้ด้วย ชื่อ _n + ลำดับ
+FILES.sit = { text: MOJI_SIT_SVG, ox: -20.443, oy: -39.027, root: 'V.FAINAL-cat-orange-sitting', keepAll: true };
+FILES.sway = { text: MOJI_SWAY_SVG, ox: 25, oy: 36, root: 'V.2_FAINAL-cat-orange-happy-swaying', keepAll: true };
+// ท่าเลีย: ตัวทรงเดียวกับไฟล์ท่านั่ง เลื่อน (−11.6, +3.3) ให้ทับไฟล์ท่านั่งพอดี (วัดจากลายเท้า _n4 · ลำตัว)
+FILES.lick = { text: MOJI_LICK_SVG, ox: -11.6, oy: 3.3, root: 'V.FAINAL-cat-orange-sitting', keepAll: true };
+FILES.wave = { text: MOJI_WAVE_SVG, ox: 24.15, oy: -22.4, root: 'V.2_FAINAL-cat-orange-wave', keepAll: true };
 FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
 // ตีลังกา: (0,0) = กลางกรอบภาพของจังหวะนั้น (วัดจากภาพ) — โค้ดหมุนรอบจุดนี้ · 1 กลับหัว (ม้วน) · 2 ม้วนกลม (หัวขึ้น) · 3 คลายตัวกางแขนขา
@@ -203,7 +217,7 @@ function docOf(text) {
   if (doc.querySelector('parsererror')) throw new Error('อ่าน SVG ลายเส้นโมจิไม่ได้');
   return (docAt = { text, doc, css: parseCss([...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n')) });
 }
-function buildModel(text, rootId = 'cat-front') {
+function buildModel(text, rootId = 'cat-front', keepAll = false) {
   const { doc, css } = docOf(text);
   const own = (el) => {
     const cls = new Set((el.getAttribute('class') || '').split(/\s+/).filter(Boolean));
@@ -333,8 +347,10 @@ function buildModel(text, rootId = 'cat-front') {
   // ชิ้นที่ไฟล์ส่งมาไม่มีชื่อ: เดาจากชิ้นก่อนหน้า (ฉบับแก้แก้ม 21 พ.ย. — พุงหลุดชื่อ 'belly' เหลือแต่ path เปล่าต่อจากแขนขวา)
   const UNNAMED_AFTER = { 'arm-right': 'belly' };
   let prev = '';
+  let nth = 0;
   for (const c of root.children) {
-    const id = c.id || (UNNAMED_AFTER[prev] && !parts[UNNAMED_AFTER[prev]] ? UNNAMED_AFTER[prev] : '');
+    nth++;
+    const id = c.id || (UNNAMED_AFTER[prev] && !parts[UNNAMED_AFTER[prev]] ? UNNAMED_AFTER[prev] : keepAll ? '_n' + nth : '');
     if (c.id) prev = c.id;
     if (!id || id === 'pivots') continue;
     parts[id] = compile({ children: [c] }, {});
@@ -381,7 +397,7 @@ export function mojiModel(which = 'front') {
   if (!MODELS[which]) {
     const f = FILES[which];
     OX = f.ox; OY = f.oy; FX = f.flip || 0;
-    MODELS[which] = buildModel(f.text, f.root);
+    MODELS[which] = buildModel(f.text, f.root, !!f.keepAll);
   }
   return MODELS[which];
 }
@@ -395,6 +411,12 @@ export function mojiPart(id, which = 'front') {
 // cat2 วาดสีไล่โดยแปลงวงกลมหน่วย (0,0 r1) ด้วยเมทริกซ์ m · สีบนชิ้นผ่านตาราง ROLE (ตัวพิมพ์ใหญ่)
 // lineK = ตัวคูณเส้นของ cat2 (LINE_K) — หารไว้ก่อน เส้นในไฟล์โมจิเป็นความหนาสุดท้ายอยู่แล้ว
 export function toCat2Ops(ops, lineK = 1) {
+  // สีไล่แนวตรง (ไฟล์ท่านั่ง 19 ธ.ค.: เส้นแขนจางด้านบน → เข้มด้านล่าง) → จุดต้น/ปลายในพิกัดตัว
+  const lin = (g) => {
+    if (!g || typeof g !== 'object' || !g.linear) return null;
+    const a = g.m.transformPoint(new DOMPoint(g.x1, g.y1)), b = g.m.transformPoint(new DOMPoint(g.x2, g.y2));
+    return { p: [a.x, a.y, b.x, b.y], stops: g.stops };
+  };
   const conv = (o) => {
     if (o.kind === 'group') return { kind: 'group', id: o.id, ops: o.ops.map(conv) };
     if (o.kind === 'clip') return { kind: 'clip', clip: o.clip, clipCmds: o.clipCmds, ops: o.ops.map(conv) };
@@ -408,6 +430,7 @@ export function toCat2Ops(ops, lineK = 1) {
         stops: g.stops,
         at: g.at,   // จุดกลางสีไล่ (พิกัดตัว) — ตัวดัดจุดใช้หาว่าสีไล่ต้องเลื่อน/หมุนตามเท่าไหร่
       } : null,
+      lgrad: lin(o.fill),
       fillAlpha: o.alpha ?? 1,
       stroke: typeof o.stroke === 'string' ? o.stroke.toUpperCase() : null,
       // เส้นลงสีไล่วงกลม (ชุดหน้า V.3: ตามึนก้นหอย / ตาเจ็บ >< — กลางส้ม ขอบน้ำตาลเข้ม) · รูปแบบเดียวกับ grad
@@ -416,6 +439,7 @@ export function toCat2Ops(ops, lineK = 1) {
         f: [(o.stroke.fx - o.stroke.cx) / (o.stroke.r || 1), (o.stroke.fy - o.stroke.cy) / (o.stroke.r || 1)],
         stops: o.stroke.stops,
       } : null,
+      lsgrad: lin(o.stroke),
       width: (o.width || 1) / lineK,
       cap: o.cap, join: o.join,
     };

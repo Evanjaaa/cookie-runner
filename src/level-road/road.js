@@ -255,7 +255,7 @@ export function createLevelRoad(host, opts) {
         drawCat2Run(g, CX, CY, CAT, skin, tick, { ...cat.r, parts: null, ribbon: null });
       } else {
         if (cat.r) { cat.r = null; cat.A = createRunAnim(); }
-        drawCat2(g, CX, CY, CAT, skin, tick, { k: 1, shape: { turn: RUN_TURN * 0.6, noHang: 1, armFar: 1 } });
+        drawCat2(g, CX, CY, CAT, skin, tick, { k: 1, shape: { turn: RUN_TURN * 0.6, noHang: 1, armFar: 1, side: 1 } });   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 แบบในเมือง (น้องส้มโมจิไม่ใส่ชุด)
       }
     } finally { MOJI_RUN_SIZE.k = size; }
   }

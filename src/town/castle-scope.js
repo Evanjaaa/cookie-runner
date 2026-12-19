@@ -399,10 +399,14 @@ function drawSkyWorld(c, t, v, st, moon) {
         c.beginPath(); c.moveTo(x - 12, y - fl); c.quadraticCurveTo(x - 6, y - 4, x, y); c.quadraticCurveTo(x + 6, y - 4, x + 12, y - fl); c.stroke();
       }
     }
-    // บอลลูน
-    for (const [i, b] of BALLOONS.entries()) {
-      const y = b.y + Math.sin(t * 0.02 + i * 2) * 14;
-      if (vis(b.x, y, 120)) balloon(c, b.x, y, b.kind);
+    // บอลลูน: ทึบเต็ม 100% ไม่จางตามแสงเหมือนชั้นกลางวัน (ผู้ใช้ 20 ธ.ค. 2026) · โผล่ช่วงเดียวกับป้ายชื่อใน found() (dayA > 0.3)
+    if (dayA > 0.3) {
+      c.save(); c.globalAlpha = 1;
+      for (const [i, b] of BALLOONS.entries()) {
+        const y = b.y + Math.sin(t * 0.02 + i * 2) * 14;
+        if (vis(b.x, y, 120)) balloon(c, b.x, y, b.kind);
+      }
+      c.restore();
     }
     // ว่าวปลาคาร์ป
     if (vis(KITE.x, KITE.y, 160)) kite(c, KITE.x, KITE.y, t);
@@ -422,14 +426,15 @@ function drawSkyWorld(c, t, v, st, moon) {
   }
   drawScopeVista(c, v, t, S, WATERFALL.x, WATERFALL.y);
   // โคมเหนือขอบฟ้าในเลนส์ เว้นท้องฟ้าส่วนบนไว้ให้ดาวและดวงจันทร์
-  if (nightA > .02 && v.y1 > 550) {
+  // โคมทึบเต็ม 100% ไม่จางตามความมืด (ผู้ใช้ 20 ธ.ค. 2026) · จางเฉพาะตอนลอยขึ้นจากขอบฟ้า/พ้นยอด · โผล่ช่วงเดียวกับป้ายของกลางคืนใน found() (nightA > 0.3)
+  if (nightA > .3 && v.y1 > 550) {
     c.save();
     for (let i = 0; i < 6; i++) {
       const u = lanternPhase(t, i);
       const x = 155 + 422 * i + 28 * Math.sin(.008 * t + i);
       const y = SH - 74 - u * 480;
       if (!vis(x, y, 90)) continue;
-      c.globalAlpha = nightA * Math.min(1, u * 6, (1 - u) * 5);
+      c.globalAlpha = Math.min(1, u * 6, (1 - u) * 5);
       skyLantern(c, x, y, .94, i % 3 === 0);
     }
     c.restore();

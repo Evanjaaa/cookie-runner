@@ -198,22 +198,24 @@ function drawRoofMoon(c, x, y, phase) {
 function drawFlights(c, camX, vw, t, dayA, nightA) {
   c.save();
   const wind = camX * .45;
-  if (dayA > .02) {
+  // บอลลูนทึบเต็ม 100% ตลอดช่วงที่บิน (ผู้ใช้ 20 ธ.ค. 2026: ตอนเย็นจางเป็นภาพซ้อนทับดวงจันทร์) · ฟ้ามืดเกือบหมด (dayA ≤ .3 ≈ 18.45 น.) = ไม่บิน
+  if (dayA > .3) {
     for (let i = 0; i < 3; i++) {
       const u = (t / 3600 + .35 + i / 3) % 1;
       const x = wind + 535 + i * 555 + u * 128 + 12 * Math.sin(.006 * t + i);
       if (x < camX - 32 || x > camX + vw + 32) continue;
       const y = RAIL_B + 42 - 410 * u + 3 * Math.sin(.009 * t + i);
-      c.globalAlpha = dayA * Math.min(1, (1 - u) * 9);
+      c.globalAlpha = Math.min(1, (1 - u) * 9);   // จางเฉพาะตอนลอยพ้นยอดฟ้า
       balloon(c, x, y, i === 1 ? 'heart' : 'cat', .36);
     }
   }
-  if (nightA > .02) {
+  // โคมลอยทึบเต็ม 100% เหมือนบอลลูน (ผู้ใช้ 20 ธ.ค.) · ฟ้ายังสว่างเกือบหมด (nightA ≤ .3) = ยังไม่ปล่อยโคม
+  if (nightA > .3) {
     for (let i = 0; i < 9; i++) {
       const u = lanternPhase(t, i);
       const x = wind + 42 + i * 222 + 50 * u + 13 * Math.sin(.008 * t + i);
       if (x < camX - 30 || x > camX + vw + 30) continue;
-      c.globalAlpha = nightA * Math.min(1, (1 - u) * 6);
+      c.globalAlpha = Math.min(1, (1 - u) * 6);
       skyLantern(c, x, RAIL_B + 32 - 380 * u, .23 + hash(i * 7) * .09, i % 3 === 0);
     }
   }
