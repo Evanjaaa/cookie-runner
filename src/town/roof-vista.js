@@ -123,6 +123,7 @@ const FALLS = [
 ];
 const BASIN = 210;
 const FALL_SCALE = .68;
+const VISTA_MIST = .12;
 const BASIN_Y = 192;
 
 // ให้ภาพผาและเส้นน้ำเคลื่อนไหวใช้ระยะเดียวกัน แม้ขณะเลื่อนกล้อง
@@ -250,12 +251,18 @@ function landscape(c, S) {
   }
   c.fillStyle = lg(c, 0, 239, 0, 298, [[0, '#FFFFFF00'], [1, p.ridge]]);
   c.fillRect(0, 239, WIDTH, 80);
+
+  // ผสมสีหมอกเฉพาะส่วนที่มีวิวตอนสร้างแคช ให้ท้องฟ้าและของบนระเบียงคงสีเดิม
+  c.globalCompositeOperation = 'source-atop';
+  c.globalAlpha = VISTA_MIST;
+  c.fillStyle = p.mist;
+  c.fillRect(0, TOP, WIDTH, HEIGHT);
 }
 
 // ใช้ตำแหน่งร่วมกับม่านน้ำในภาพนิ่ง รวมเส้นน้ำและระลอกในสองเส้นทาง
 function current(c, x, t) {
   c.save(); placeFalls(c, x);
-  c.globalAlpha = .76;
+  c.globalAlpha = .76 * (1 - VISTA_MIST);
   c.lineCap = 'round'; c.lineWidth = .88; c.strokeStyle = '#F6FFFFB0';
   c.beginPath();
   for (let i = 0; i < FALLS.length; i++) {
