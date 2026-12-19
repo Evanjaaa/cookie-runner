@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────
 import { H, GY, flat } from './layout.js';
 import { rose, spray, rooftopPlant } from './roof-garden.js';
+import { drawRoofStars, drawMeteorTail } from './roof-stars.js';
 import { drawVista } from './roof-vista.js';
 import { lightFxLevel } from './light-fx.js';
 import { cached, lg, heart, star } from './world.js';
@@ -146,13 +147,6 @@ function crescent(c, x, y, R, dx, dy, r, fill) {
   c.beginPath(); c.rect(x - R - 1, y - R - 1, 2 * R + 2, 2 * R + 2); c.arc(x + dx, y + dy, r, 0, TAU); c.fill('evenodd');
   c.restore();
 }
-const CAT_STARS = [[-36, 18], [-42, -22], [-20, -6], [0, -10], [20, -6], [42, -22], [36, 18], [0, 34]];
-/** ฟ้า + ของลอยบนฟ้า + เนินไกล — วาดในพิกัดโลกแต่เลื่อนช้า (par) ให้ดูลึก */
-// ตำแหน่ง ขนาด และความถี่ของดาวไม่ขึ้นกับเวลา
-const SKY_STARS = Array.from({ length: 52 }, (_, i) => ({
-  x: hash(i * 3.7) * 900, y: 8 + hash(i * 5.3) * 220,
-  speed: .03 + hash(i) * .05, radius: .8 + hash(i * 1.9) * 1.2,
-}));
 // แสงสะท้อนจากโลกช่วยให้ฝั่งเงายังเห็นขอบกลม คงข้างขึ้นข้างแรมตามวันที่จริง
 // ใช้ภาพเดียวตลอดฉาก วาดทับเมื่อเฟสเคลื่อนไปประมาณหนึ่งชั่วโมง
 let moonCanvas, moonStep;
@@ -229,29 +223,7 @@ function drawSky(c, camX, vw, t) {
       c.closePath(); c.fill();
       c.restore();
     }
-    // ดาว: แผ่นลาย 900 หน่วยซ้ำ เลื่อน 8% ของกล้อง
-    const par = camX * 0.92, tile = 900;
-    for (let k = Math.floor((x0 - par) / tile); k <= Math.floor((x0 + w - par) / tile); k++) {
-      for (let i = 0; i < SKY_STARS.length; i++) {
-        const dot = SKY_STARS[i], sx = par + k * tile + dot.x, sy = dot.y;
-        if (sx < x0 || sx > x0 + w) continue;
-        const tw = 0.55 + 0.45 * Math.sin(t * dot.speed + i);
-        c.globalAlpha = tw * nightA;
-        if (i % 9 === 0) { c.fillStyle = i % 2 ? SGOLD : '#FFFFFF'; star(c, sx, sy, 3.2 + tw * 1.4, -Math.PI / 2); c.fill(); }
-        else { c.fillStyle = i % 4 ? '#FFFFFF' : '#FFD6EA'; c.beginPath(); c.arc(sx, sy, dot.radius, 0, TAU); c.fill(); }
-      }
-      // กลุ่มดาวแมว (หนึ่งกลุ่มต่อแผ่น) เส้นทองจาง กะพริบเป็นจังหวะ
-      const kx = par + k * tile + 520, ky = 70;
-      if (kx > x0 - 60 && kx < x0 + w + 60) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 0.025 + k);
-        c.globalAlpha = nightA * (0.3 + 0.35 * pulse);
-        c.strokeStyle = SGOLD; c.lineWidth = 1; c.setLineDash([3, 4]);
-        c.beginPath(); CAT_STARS.forEach(([dx, dy], j) => (j ? c.lineTo(kx + dx, ky + dy) : c.moveTo(kx + dx, ky + dy))); c.closePath(); c.stroke(); c.setLineDash([]);
-        c.globalAlpha = nightA * (0.6 + 0.4 * pulse);
-        for (const [dx, dy] of CAT_STARS) { c.fillStyle = '#FFFFFF'; star(c, kx + dx, ky + dy, 2.6 + pulse, 0); c.fill(); }
-      }
-    }
-    c.globalAlpha = 1;
+    drawRoofStars(c, camX, vw, t, nightA);
     // ดวงจันทร์ข้างขึ้นข้างแรมจริง (เกือบไม่เลื่อน)
     c.globalAlpha = S.night + S.dusk * .74;
     drawRoofMoon(c, camX + vw * .78, 78, S.moon);
@@ -326,10 +298,9 @@ function drawSky(c, camX, vw, t) {
     const u = shower ? ph : ph / 0.14;
     const sx = camX + vw * (0.15 + hash(seed) * 0.7) + u * 160, sy = 20 + hash(seed * 1.3) * 90 + u * 70;
     const gold = S.day > 0.5;
-    const tail = c.createLinearGradient(sx, sy, sx - 70, sy - 32);
-    tail.addColorStop(0, gold ? `rgba(255,214,110,${1 - u})` : `rgba(255,255,255,${1 - u})`); tail.addColorStop(1, 'rgba(255,255,255,0)');
-    c.strokeStyle = tail; c.lineWidth = 2.2; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - 70, sy - 32); c.stroke();
+    c.globalAlpha = 1 - u;
+    drawMeteorTail(c, sx, sy, gold);
+    c.globalAlpha = 1;
     c.fillStyle = gold ? `rgba(255,214,110,${1 - u})` : `rgba(255,246,214,${1 - u})`; star(c, sx, sy, gold ? 5 : 4, t * 0.1); c.fill();
   }
   drawVista(c, camX, vw, t, S);
