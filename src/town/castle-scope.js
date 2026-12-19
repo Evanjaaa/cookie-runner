@@ -9,7 +9,7 @@
 // วาดลงผ้าใบเดิมของเมือง (พิกัดจอ หน่วยโลก) — ฉากปราสาทไม่วาดตอนส่องกล้อง (เบา)
 // ─────────────────────────────────────────────────────────────
 import { balloon, skyLantern, lanternPhase } from './roof-flight.js';
-import { puff } from './roof-vista.js';
+import { puff, drawScopeVista } from './roof-vista.js';
 import { cached, lg, star } from './world.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 import { rr, goldV } from './castle-hall.js';
@@ -43,6 +43,7 @@ const GALAXY = { x: 1700, y: 760, name: 'กาแล็กซีขนมสา
 // กลางวัน
 const BALLOONS = [{ x: 620, y: 520, kind: 'cat', name: 'บอลลูนหน้าแมว' }, { x: 1720, y: 640, kind: 'heart', name: 'บอลลูนหัวใจ' }];
 const CLOUDS = [[300, 300, 1.2], [900, 380, 1.5, 'cat'], [1300, 220, 1], [1620, 420, 1.1], [2100, 300, 1.3], [1950, 720, 1.4, 'fish'], [500, 900, 1.1], [1250, 860, 1.2], [2400, 620, 1]];
+const WATERFALL = { x: BALLOONS[0].x, y: SH - 112 };
 const KITE = { x: 300, y: 640, name: 'ว่าวปลาคาร์ป' };
 
 export function openScope() {
@@ -205,6 +206,7 @@ function found(st) {
     L.push([900, 380, 90, 'ก้อนเมฆยิ้มหวาน'], [1950, 720, 90, 'ก้อนเมฆรูปปลา'], [KITE.x, KITE.y, 80, KITE.name], [1300, 790, 160, 'รุ้งกินน้ำ']);
     if (nightA <= 0.3) L.push([MOON.x, MOON.y, MOON.r, 'ดวงจันทร์ตอนกลางวัน']);
   }
+  L.push([WATERFALL.x, WATERFALL.y - 34, 74, 'น้ำตกต้นน้ำ']);
   let best = null, bd = 1e9;
   for (const [x, y, r, n] of L) { const d = Math.hypot(x - st.x, y - st.y); if (d < r + 40 / st.z && d < bd) { bd = d; best = n; } }
   return best;
@@ -363,7 +365,7 @@ function drawSkyWorld(c, t, v, st) {
       c.fillStyle = S.dusk > S.day ? '#FFC98A' : '#FFF6D6'; c.beginPath(); c.arc(sunX, sunY, 46, 0, TAU); c.fill();
     }
     // รุ้งโค้งเต็มวง (ผู้ใช้ 8 พ.ย. "รุ้งมีเส้นตัด ปลายดูขาด"): แถบเดียวไล่สีด้วย radial gradient = สีต่อกันเนียนไม่มีรอยต่อ ขอบนอก/ในฟุ้งจาง
-    //   โค้งครึ่งวงเต็ม ปลายทั้งสองจมลงหลังเนินขอบฟ้า (เนินไกลสูงสุดที่ SH-45) ไม่เห็นปลายด้วน
+    //   โค้งครึ่งวงเต็ม ปลายทั้งสองจมลงหลังเนินขอบฟ้า (แนวป่าและภูเขาในเลนส์) ไม่เห็นปลายด้วน
     if (S.day > 0.4 && vis(1300, 1000, 470)) {
       const RX = 1300, RY = SH - 10, R0 = 330, R1 = 450;
       const g = c.createRadialGradient(RX, RY, R0, RX, RY, R1);
@@ -411,6 +413,7 @@ function drawSkyWorld(c, t, v, st) {
     c.globalAlpha = dayA;
     c.restore();
   }
+  drawScopeVista(c, v, t, S, WATERFALL.x, WATERFALL.y);
   // โคมเหนือขอบฟ้าในเลนส์ เว้นท้องฟ้าส่วนบนไว้ให้ดาวและดวงจันทร์
   if (nightA > .02 && v.y1 > 550) {
     c.save();
@@ -423,25 +426,6 @@ function drawSkyWorld(c, t, v, st) {
       skyLantern(c, x, y, .94, i % 3 === 0);
     }
     c.restore();
-  }
-  // ขอบฟ้า: เนินไกล + ยอดหอคอยเมืองแมว (กลางคืนเปิดไฟ)
-  if (v.y1 > SH - 140) {
-    c.fillStyle = mix3(S, '#B7C8F0', '#B48AB8', '#3A2E74');
-    c.beginPath(); c.moveTo(v.x0 - 20, SH + 20);
-    for (let x = Math.floor(v.x0 / 40) * 40 - 40; x <= v.x1 + 40; x += 40) c.lineTo(x, SH - 80 - Math.sin(x / 210) * 26 - Math.sin(x / 73) * 9);
-    c.lineTo(v.x1 + 20, SH + 20); c.fill();
-    for (let i = 0; i < 14; i++) {
-      const x = 90 + i * 185 + hash(i) * 40;
-      if (x < v.x0 - 40 || x > v.x1 + 40) continue;
-      const h = 40 + hash(i * 3.1) * 50, base = SH - 70 - Math.sin(x / 210) * 26;
-      c.fillStyle = mix3(S, '#D9CCF4', '#C49BC6', '#4A3C8C'); c.fillRect(x - 9, base - h, 18, h + 30);
-      c.fillStyle = mix3(S, '#B49AEB', '#9A6FB8', '#33286A'); c.beginPath(); c.moveTo(x - 13, base - h + 2); c.lineTo(x, base - h - 26); c.lineTo(x + 13, base - h + 2); c.fill();
-      if (S.night + S.dusk * 0.5 > 0.3) { c.fillStyle = `rgba(255,224,138,${(0.5 + 0.5 * Math.sin(t * 0.04 + i)) * (S.night + S.dusk * 0.5)})`; c.fillRect(x - 3, base - h + 12, 6, 8); }
-    }
-    c.fillStyle = mix3(S, '#A9D8B0', '#A97FA8', '#2C2560');
-    c.beginPath(); c.moveTo(v.x0 - 20, SH + 20);
-    for (let x = Math.floor(v.x0 / 40) * 40 - 40; x <= v.x1 + 40; x += 40) c.lineTo(x, SH - 36 - Math.sin(x / 130 + 2) * 14);
-    c.lineTo(v.x1 + 20, SH + 20); c.fill();
   }
 }
 function glow(c, x, y, r, rgb, a) {

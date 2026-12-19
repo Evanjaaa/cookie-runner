@@ -321,13 +321,45 @@ export function puff(c, S, x, y, w, h, row = 0) {
   return true;
 }
 
-export function drawVista(c, camX, vw, t, S) {
+function vistaImage(S) {
   if (lastKey !== S.key) {
     // แคชขนาด 2 เท่า เฉพาะแถบวิวกับเมฆ ไม่มีบัฟเฟอร์เต็มจอ
     vista ??= surface(WIDTH, HEIGHT, 2);
     vista.save(); vista.clearRect(0, 0, WIDTH, HEIGHT); landscape(vista, S); vista.restore();
     lastKey = S.key;
   }
+  return vista.canvas;
+}
+
+function driftMist(c, left, right, shift, t, S) {
+  // หมอกบาง ๆ ลอยผ่านไหล่เขา
+  c.globalAlpha = .34 * S.day + .31 * S.dusk + .22 * S.night;
+  for (let i = 0; i < 10; i++) {
+    const w = 215 + i % 3 * 48, x = ((i * 350 + t * .061) % 3500) - 255 - shift;
+    if (x < left - w || x > right) continue;
+    puff(c, S, x, 135 + i % 4 * 8, w, w * .31, i % 2);
+  }
+}
+
+// ขยายภูมิประเทศเดิมให้คลุมขอบเลนส์ทั้งสองด้าน รวมระยะเผื่อตอนเลื่อนสุด
+export function drawScopeVista(c, view, t, S, fallsX, basinY) {
+  const scale = 2;
+  const top = basinY - (BASIN_Y - TOP) * scale;
+  if (view.y1 <= top) return;
+  const left = fallsX - FALL_X * scale;
+  const x0 = (view.x0 - left) / scale, x1 = (view.x1 - left) / scale;
+  c.save();
+  c.translate(left, top);
+  c.scale(scale, scale);
+  c.translate(0, -TOP);
+  c.drawImage(vistaImage(S), 0, TOP, WIDTH, HEIGHT);
+  if (x0 < FALL_X + 108 * FALL_SCALE && x1 > FALL_X - 108 * FALL_SCALE) current(c, FALL_X, t);
+  driftMist(c, x0, x1, 0, t, S);
+  c.restore();
+}
+
+export function drawVista(c, camX, vw, t, S) {
+  const image = vistaImage(S);
   c.save(); c.translate(camX, 0);
   c.globalAlpha = .64 * S.day + .42 * S.dusk + .27 * S.night;
   for (let i = 0; i < 11; i++) {
@@ -337,16 +369,10 @@ export function drawVista(c, camX, vw, t, S) {
   }
   c.globalAlpha = 1;
   for (let x = -(camX * .32 % WIDTH); x < vw; x += WIDTH) {
-    c.drawImage(vista.canvas, x, TOP, WIDTH, HEIGHT);
+    c.drawImage(image, x, TOP, WIDTH, HEIGHT);
     const center = x + FALL_X, extent = 108 * FALL_SCALE;
     if (center > -extent && center < vw + extent) current(c, center, t);
   }
-  // หมอกบาง ๆ ลอยผ่านไหล่เขา
-  c.globalAlpha = .34 * S.day + .31 * S.dusk + .22 * S.night;
-  for (let i = 0; i < 10; i++) {
-    const w = 215 + i % 3 * 48, x = ((i * 350 + t * .061) % 3500) - 255 - camX * .48;
-    if (x < -w || x > vw) continue;
-    puff(c, S, x, 135 + i % 4 * 8, w, w * .31, i % 2);
-  }
+  driftMist(c, 0, vw, camX * .48, t, S);
   c.restore();
 }
