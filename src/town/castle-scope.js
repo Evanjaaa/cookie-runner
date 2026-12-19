@@ -23,7 +23,11 @@ export const SW = 2600, SH = 1200;
 const ZMIN = 1, ZMAX = 2.4;
 
 // ── ของในฟ้า (พิกัดฟ้า) ──────────────────────────────────────────
-const MOON = { x: 1480, y: 300, r: 112 };
+// ใช้จังหวะขึ้นเดียวกับบนดาดฟ้า ในพิกัดท้องฟ้าขยายของเลนส์
+function scopeMoon(S) {
+  const { east, low } = S.moonPos;
+  return { x: 1480 - 900 * east, y: 300 + 694 * low, r: 112 };
+}
 const PLANETS = [
   { id: 'ring', x: 640, y: 330, r: 44, name: 'ดาวเสาร์สีชมพู' },
   { id: 'mint', x: 2120, y: 520, r: 58, name: 'ดาวเคราะห์มิ้นต์ลายทาง' },
@@ -49,7 +53,8 @@ const KITE = { x: 300, y: 640, name: 'ว่าวปลาคาร์ป' };
 export function openScope() {
   const S = sky(), day = S.day + S.dusk * 0.5 > 0.5;
   // จัดวัตถุหลักกลางเลนส์ ไม่ให้ยอดหรือฐานขาด
-  const [x, y] = day ? [620, 520] : [1460, 310];
+  const moon = scopeMoon(S);
+  const [x, y] = day ? [620, 520] : [moon.x - 20, moon.y + 10];
   return { k: 0, dir: 1, x, y, z: 1, vx: 0, vy: 0, drag: null, shots: [], next: 120 };
 }
 /** เดินทีละเฟรม: เปิด/ปิดเลนส์ · แรงเหวี่ยง · ปุ่มลูกศร — คืน false = ปิดเสร็จแล้ว */
@@ -111,7 +116,8 @@ export function drawScope(c, vw, H, t, st) {
   c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip();
   c.translate(cx, cy); c.scale(st.z, st.z); c.translate(-st.x, -st.y);
   const view = { x0: st.x - R / st.z, x1: st.x + R / st.z, y0: st.y - R / st.z, y1: st.y + R / st.z };
-  drawSkyWorld(c, t, view, st);
+  const moon = scopeMoon(sky());
+  drawSkyWorld(c, t, view, st, moon);
   c.restore();
   // ขอบเลนส์: เงาด้านใน · แสงสะท้อนกระจก · เส้นเล็งจาง
   c.save();
@@ -136,7 +142,7 @@ export function drawScope(c, vw, H, t, st) {
   c.beginPath(); c.arc(cx, cy, r + 20, a, a + .35); c.stroke(); c.restore();
   // ป้ายชื่อของที่ส่องเจอ (ใกล้กลางเลนส์)
   if (open > 0.95) {
-    const f = found(st);
+    const f = found(st, moon);
     if (f) {
       c.save();
       c.font = '700 13px Mali, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -192,11 +198,11 @@ function drawLensFrame(c, cx, cy, r) {
   c.restore();
 }
 /** ของเด่นที่อยู่ใกล้กลางเลนส์ที่สุด (ชื่อ) — ตามช่วงเวลา */
-function found(st) {
+function found(st, moon) {
   const S = sky(), nightA = S.night + S.dusk * 0.45, dayA = S.day + S.dusk * 0.7;
   const L = [];
   if (nightA > 0.3) {
-    L.push([MOON.x, MOON.y, MOON.r, 'ดวงจันทร์ · ' + moonName(S.moon)]);
+    L.push([moon.x, moon.y, moon.r, 'ดวงจันทร์ · ' + moonName(S.moon)]);
     for (const p of PLANETS) L.push([p.x, p.y, p.r + 30, p.name]);
     for (const k of CONST) L.push([k.x, k.y, 90, k.name]);
     L.push([COMET.x, COMET.y, 80, COMET.name], [GALAXY.x, GALAXY.y, 80, GALAXY.name]);
@@ -204,7 +210,7 @@ function found(st) {
   if (dayA > 0.3) {
     for (const b of BALLOONS) L.push([b.x, b.y, 70, b.name]);
     L.push([900, 380, 90, 'ก้อนเมฆยิ้มหวาน'], [1950, 720, 90, 'ก้อนเมฆรูปปลา'], [KITE.x, KITE.y, 80, KITE.name], [1300, 790, 160, 'รุ้งกินน้ำ']);
-    if (nightA <= 0.3) L.push([MOON.x, MOON.y, MOON.r, 'ดวงจันทร์ตอนกลางวัน']);
+    if (nightA <= 0.3 && S.h < 16.8) L.push([moon.x, moon.y, moon.r, 'ดวงจันทร์ตอนกลางวัน']);
   }
   L.push([WATERFALL.x, WATERFALL.y - 34, 74, 'น้ำตกต้นน้ำ']);
   let best = null, bd = 1e9;
@@ -218,7 +224,7 @@ function moonName(p) {
 }
 
 // ── ฟ้าในกล้อง (พิกัดฟ้า) ────────────────────────────────────────
-function drawSkyWorld(c, t, v, st) {
+function drawSkyWorld(c, t, v, st, moon) {
   const S = sky();
   const nightA = clamp01(S.night + S.dusk * 0.45), dayA = clamp01(S.day + S.dusk * 0.7);
   const vis = (x, y, r) => x + r > v.x0 && x - r < v.x1 && y + r > v.y0 && y - r < v.y1;
@@ -230,10 +236,10 @@ function drawSkyWorld(c, t, v, st) {
   // ── กลางคืน ──
   if (nightA > 0.02) {
     c.save(); c.globalAlpha = nightA;
-    if (vis(MOON.x, MOON.y, 300)) {
+    if (vis(moon.x, moon.y, 300)) {
       c.save(); c.globalAlpha *= .57;
-      puff(c, S, MOON.x - 238, MOON.y + 35, 245, 103);
-      puff(c, S, MOON.x + 52, MOON.y - 144, 203, 77, 1);
+      puff(c, S, moon.x - 238, moon.y + 35, 245, 103);
+      puff(c, S, moon.x + 52, moon.y - 144, 203, 77, 1);
       c.restore();
     }
     // แสงธรรมชาติจากฝุ่นดาวหลังกลุ่มดาวและดาวเคราะห์
@@ -267,6 +273,7 @@ function drawSkyWorld(c, t, v, st) {
           const h = gx * 73.1 + gy * 19.7 + j * 5.3;
           const x = (gx + hash(h)) * C, y = (gy + hash(h + 1.7)) * C, m = hash(h + 3.3);
           if (y > SH - 110) continue;
+          if (S.moonPos.east > 0 && (x - moon.x) ** 2 + (y - moon.y) ** 2 < (moon.r + 5) ** 2) continue;
           const tw = 0.6 + 0.4 * Math.sin(t * (0.02 + m * 0.05) + h);
           c.globalAlpha = nightA * tw;
           if (m > .94) {
@@ -322,15 +329,15 @@ function drawSkyWorld(c, t, v, st) {
     // ดาวเคราะห์
     for (const p of PLANETS) if (vis(p.x, p.y, p.r * 2.2)) drawPlanet(c, p, t);
     // ดวงจันทร์ใหญ่ (ข้างขึ้นข้างแรมจริง) + แสงฟุ้ง
-    if (vis(MOON.x, MOON.y, MOON.r * 2)) {
-      const g = c.createRadialGradient(MOON.x, MOON.y, MOON.r * 0.8, MOON.x, MOON.y, MOON.r * 1.9);
+    if (vis(moon.x, moon.y, moon.r * 2)) {
+      const g = c.createRadialGradient(moon.x, moon.y, moon.r * 0.8, moon.x, moon.y, moon.r * 1.9);
       g.addColorStop(0, 'rgba(255,240,200,.35)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(MOON.x, MOON.y, MOON.r * 1.9, 0, TAU); c.fill();
-      const moon = c.createRadialGradient(MOON.x - 25, MOON.y - 46, 2, MOON.x, MOON.y, MOON.r);
-      moon.addColorStop(0, '#FFFEFA'); moon.addColorStop(.67, '#FFF2BE'); moon.addColorStop(.94, '#FAC899'); moon.addColorStop(1, '#FFF5D6');
-      drawMoonPhase(c, MOON.x, MOON.y, MOON.r, S.moon, moon, true, .15);
+      c.fillStyle = g; c.beginPath(); c.arc(moon.x, moon.y, moon.r * 1.9, 0, TAU); c.fill();
+      const light = c.createRadialGradient(moon.x - 25, moon.y - 46, 2, moon.x, moon.y, moon.r);
+      light.addColorStop(0, '#FFFEFA'); light.addColorStop(.67, '#FFF2BE'); light.addColorStop(.94, '#FAC899'); light.addColorStop(1, '#FFF5D6');
+      drawMoonPhase(c, moon.x, moon.y, moon.r, S.moon, light, true, .15);
       c.save(); c.globalAlpha *= .91;
-      puff(c, S, MOON.x - 97, MOON.y + 49, 224, 90, 1); c.restore();
+      puff(c, S, moon.x - 97, moon.y + 49, 224, 90, 1); c.restore();
     }
     // ดาวตก (สุ่มในมุมที่ส่องอยู่)
     st.next -= 1;
@@ -355,7 +362,7 @@ function drawSkyWorld(c, t, v, st) {
       if (vis(x + w / 2, y, w * .72)) puff(c, S, x + 12 * Math.sin(t * .004 + x), y, w, w * .4, x % 2);
     }
     // ดวงจันทร์ตอนกลางวัน (จาง)
-    if (nightA < 0.5 && vis(MOON.x, MOON.y, MOON.r)) { c.globalAlpha = dayA * 0.45; drawMoonPhase(c, MOON.x, MOON.y, MOON.r * 0.7, S.moon, '#FFFFFF', true, 0.08); c.globalAlpha = dayA; }
+    if (S.h < 16.8 && nightA < 0.5 && vis(moon.x, moon.y, moon.r)) { c.globalAlpha = dayA * 0.45 * ease((16.8 - S.h) / .8); drawMoonPhase(c, moon.x, moon.y, moon.r * 0.7, S.moon, '#FFFFFF', true, 0.08); c.globalAlpha = dayA; }
     // ดวงอาทิตย์ (เย็น = ตกต่ำใกล้ขอบฟ้า ส้มโต)
     const sunX = S.dusk > S.day ? (S.am ? 500 : 2100) : 2300, sunY = S.dusk > S.day ? SH - 170 : 150;
     if (vis(sunX, sunY, 260)) {

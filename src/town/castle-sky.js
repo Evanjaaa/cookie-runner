@@ -41,7 +41,12 @@ function computeSky() {
   const e = Math.sin(((h - 6.1) / 12) * Math.PI);   // ความสูงดวงอาทิตย์ −1..1 · ขึ้น ~6:06 ตก ~18:06
   const day = smooth(0.02, 0.34, e), night = smooth(0, -0.26, e);
   const dusk = Math.max(0, 1 - day - night);
+  // จันทร์ขึ้นทางซ้ายตรงข้ามแดดเย็น ก่อนกลับสู่ตำแหน่งกลางคืนเดิม
+  // คำนวณพร้อมเวลา ไม่ผูกกับเฟรมหรือเพิ่มตำแหน่งลงในคีย์แคชสีฟ้า
+  const east = h < 16.8 ? 0 : 1 - smooth(17.6, 21, h);
+  const low = h < 16.8 ? 0 : 1 - smooth(17.35, 20.1, h);
   return {
+    moonPos: { x: .78 - .56 * east, y: 78 + 68 * low, east, low },
     h, day, dusk, night, am: h < 12, moon: moonPhase(),
     sunU: clamp01((h - 6.1) / 12),
     key: `${Math.round(day * 8)}.${Math.round(night * 8)}`,

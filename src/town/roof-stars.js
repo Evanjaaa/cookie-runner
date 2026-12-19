@@ -146,13 +146,13 @@ export function drawMeteorTail(c, x, y, day) {
 }
 
 let art;
-export function drawRoofStars(c, camX, vw, t, a) {
+export function drawRoofStars(c, camX, vw, t, a, moonX, moonY) {
   art ??= {
     dust: dust(), gems: [gem('255,207,117'), gem('140,225,255'), gem('255,157,221')],
     cat: constellation(CAT, '255,225,164'), fish: constellation(FISH, '164,237,255'), comet: comet(),
   };
   c.save(); c.translate(camX, 0);
-  const moon = .78 * vw, k = Math.min(1, vw / 760);
+  const k = Math.min(1, vw / 760);
   const cat = vw * .265 - camX * .026, fish = vw * .64 - camX * .014;
   for (let x = -(camX * .08 % TILE); x < vw; x += TILE) {
     c.globalAlpha = a; c.drawImage(art.dust, x, 0, TILE, 174);
@@ -160,7 +160,7 @@ export function drawRoofStars(c, camX, vw, t, a) {
       const s = STARS[i], sx = x + s.x;
       if (sx < -15 || sx > vw + 15) continue;
       // เว้นขอบดวงจันทร์และเส้นกลุ่มดาวไว้ แม้ขณะเดินเลื่อนฉาก
-      const space = Math.min(Math.hypot(sx - moon, s.y - 78) - 42,
+      const space = Math.min(Math.hypot(sx - moonX, s.y - moonY) - 42,
         Math.hypot(sx - cat, s.y - 77) - 41 * k, Math.hypot(sx - fish, s.y - 96) - 32 * k);
       if (space < 0) continue;
       const tw = .5 + .5 * Math.sin(t * s.speed + s.phase);
@@ -169,8 +169,11 @@ export function drawRoofStars(c, camX, vw, t, a) {
       c.drawImage(art.gems[(i + Math.floor(i / 3)) % 3], sx - r, s.y - r, 2 * r, 2 * r);
     }
   }
-  drawGroup(c, art.cat, CAT, cat, 77, k, t, a, art.gems[0]);
-  drawGroup(c, art.fish, FISH, fish, 96, .92 * k, t + 62, a, art.gems[1]);
+  // ให้กลุ่มดาวค่อย ๆ จางเมื่อดวงจันทร์เคลื่อนผ่าน
+  const catLight = Math.min(1, Math.max(0, (Math.hypot(cat - moonX, 77 - moonY) - 42 * k) / 32));
+  const fishLight = Math.min(1, Math.max(0, (Math.hypot(fish - moonX, 96 - moonY) - 42 * k) / 32));
+  drawGroup(c, art.cat, CAT, cat, 77, k, t, a * catLight, art.gems[0]);
+  drawGroup(c, art.fish, FISH, fish, 96, .92 * k, t + 62, a * fishLight, art.gems[1]);
   const u = (t + 44) % 1080 / 560;
   if (u < 1) {
     const x = vw * (.35 + .19 * u), y = 59 + 52 * u;

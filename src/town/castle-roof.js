@@ -250,10 +250,11 @@ function drawSky(c, camX, vw, t) {
       c.closePath(); c.fill();
       c.restore();
     }
-    drawRoofStars(c, camX, vw, t, nightA);
-    // ดวงจันทร์ข้างขึ้นข้างแรมจริง (เกือบไม่เลื่อน)
+    const mx = vw * S.moonPos.x, my = S.moonPos.y;
+    drawRoofStars(c, camX, vw, t, nightA, mx, my);
+    // จันทร์ขึ้นหลังสันเขา คงข้างขึ้นข้างแรมตามวันจริง
     c.globalAlpha = S.night + S.dusk * .74;
-    drawRoofMoon(c, camX + vw * .78, 78, S.moon);
+    drawRoofMoon(c, camX + mx, my, S.moon);
     c.globalAlpha = 1;
   }
   // ── กลางวัน / เย็น ──
@@ -362,7 +363,7 @@ function drawFloor(c, camX, vw) {
     c.globalAlpha = level * .28;
   }
   if (S.day + S.dusk > 0) pool(c, camX + vw * (.08 + .84 * S.sunU), 363, 215, 49, '255,240,174', .56 * S.day + .85 * S.dusk);
-  if (S.night > 0) pool(c, camX + vw * .78, 364, 168, 47, '227,247,255', .94 * S.night);
+  if (S.night > 0) pool(c, camX + vw * S.moonPos.x, 364, 168, 47, '227,247,255', .94 * S.night);
   c.restore();
 }
 

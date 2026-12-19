@@ -124,10 +124,16 @@ const mix = (S, d, k, n) => d.map((v, i) => Math.round(v * S.day + k[i] * S.dusk
  *   env.wins = ในร่ม: หน้าต่าง [{x,y,w}] พิกัดโลก — ไม่มีดวงอาทิตย์บนจอ · แสงหลักมาจากหน้าต่างที่ใกล้สุด · กลางคืนห้องมืดลง โคมเด่น
  */
 const skyOf = (env) => env?.S || sky();
-/** จุดแหล่งแสงบนจอ: ดวงอาทิตย์ตามเวลา · กลางคืน = ดวงจันทร์มุมขวาบน */
-function skyPoint(S, vw, camY, env) {
+/** จุดแหล่งแสงบนจอ: ดวงอาทิตย์ตามเวลา · กลางคืน = ตำแหน่งดวงจันทร์ */
+function skyPoint(S, vw, camY, env, blend = false) {
   if (env?.pt) return env.pt;
-  return S.night > 0.5 ? [vw * 0.78, 70 + camY] : [vw * (0.08 + 0.84 * S.sunU), 60 + (1 - Math.sin(S.sunU * Math.PI)) * 150 + camY];
+  // ทิศแสงบนตัวละครและสีพื้นค่อย ๆ เปลี่ยน แต่ลำแสงต้องออกจากดวงจริง
+  const m = env ? null : S.moonPos;
+  const w = blend && m?.east ? S.night : (S.night > .5 ? 1 : 0);
+  if (w === 1) return m ? [vw * m.x, m.y - 8 + camY] : [vw * .78, 70 + camY];
+  const x = vw * (.08 + .84 * S.sunU), y = 60 + (1 - Math.sin(S.sunU * Math.PI)) * 150 + camY;
+  if (!w) return [x, y];
+  return [x + (vw * m.x - x) * w, y + (m.y - 8 + camY - y) * w];
 }
 
 /**
@@ -150,7 +156,7 @@ export function lightSources(x, y, { camX, camY = 0, vw, lights = [], env = null
     }
     if (best) out.push({ ...best, col, shade, a: Math.min(1, bw * (0.7 * day + 0.95 * d + 0.35 * n)) });
   } else {
-    const [lx, ly] = skyPoint(S, vw, camY, env);
+    const [lx, ly] = skyPoint(S, vw, camY, env, true);
     const sx = x - camX, sy = y + camY;
     const ux = lx - sx, uy = ly - sy;
     const l = Math.hypot(ux, uy) || 1;
@@ -221,8 +227,10 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   c.save();
 
   // ── 1 โทนสีทั้งฉาก: ย้อมแบบคูณ (multiply) = สีอิ่มขึ้น ไม่ซีดเป็นหมอก · บนอุ่นกว่า ล่างมีน้ำหนัก ──
-  // จุดแหล่งแสงบนจอ (ดวงอาทิตย์ตามเวลา · กลางคืน = ดวงจันทร์มุมขวาบน)
-  const [lx, ly] = skyPoint(S, vw, camY, env);
+  // จุดแหล่งแสงบนจอ (ดวงอาทิตย์ตามเวลา · กลางคืน = ตำแหน่งดวงจันทร์)
+  const changing = roof && !env && S.moonPos.east > 0 && n > 0 && n < 1;
+  const source = skyPoint(S, vw, camY, env);
+  const [lx, ly] = source;
   perfPhase('· แสง: ย้อมทั้งจอ (คูณ)');
   if ((M & 1) && indoor) {
     // ── ในร่ม: ไม่มีทิศแดดบนจอ — ทั้งห้องย้อมตามเวลา (กลางวันแทบไม่เปลี่ยน · เย็นอุ่นขึ้น · กลางคืนมืดลงอมม่วง โคมเด่นขึ้น) ──
@@ -262,16 +270,17 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   perfPhase('· แสง: ดวงอาทิตย์+ลำแสง');
   c.globalCompositeOperation = 'screen';
   if (sun && (M & 2)) {
-    const u = S.sunU, sunVis = day + d;
+    const sunVis = day + d;
+    const fade = changing ? Math.min(1, Math.abs(n - .5) * 4) : 1;
     const col = n > 0.5 ? '190,200,255' : d > day ? '255,190,130' : '255,236,190';
-    const a = Math.min(1, (n > 0.5 ? 0.18 : 0.45 * sunVis) * (0.6 + 0.4 * K)), gs = 190 * (0.8 + 0.25 * K);
+    const a = fade * Math.min(1, (n > 0.5 ? 0.18 : 0.45 * sunVis) * (0.6 + 0.4 * K)), gs = 190 * (0.8 + 0.25 * K);
     c.globalAlpha = a; c.drawImage(glowSprite(col), lx - gs, ly - gs, gs * 2, gs * 2);
     c.globalAlpha = a * 0.5; c.drawImage(glowSprite('255,255,240'), lx - 60, ly - 60, 120, 120);
     // ลำแสง: ลิ่มยาวส่องลงเฉียงจากแหล่งแสง ส่ายช้า ๆ คนละจังหวะ
     for (let i = 0; i < 6; i++) {
       const ang = Math.PI * 0.5 + (lx < vw / 2 ? -0.55 : 0.55) + (i - 2.5) * 0.16 + Math.sin(t * 0.004 + i * 1.7) * 0.04;
       const len = H * 1.6, wid = (0.012 + 0.014 * hash(i + 3)) * (0.7 + 0.4 * K);   // ลำแสงเรียว (กว้างไป = ฉากจางเป็นหมอก)
-      const ra = (n > 0.5 ? 0.025 * (K - 1) : 0.07 * sunVis * K) * (0.6 + 0.4 * Math.sin(t * 0.006 + i * 2.1));
+      const ra = fade * (n > 0.5 ? 0.025 * (K - 1) : 0.07 * sunVis * K) * (0.6 + 0.4 * Math.sin(t * 0.006 + i * 2.1));
       const gr = c.createLinearGradient(lx, ly, lx + Math.cos(ang) * len, ly + Math.sin(ang) * len);
       gr.addColorStop(0, `rgba(${col},${ra})`); gr.addColorStop(0.55, `rgba(${col},${ra * 0.5})`); gr.addColorStop(1, `rgba(${col},0)`);
       c.globalAlpha = 1; c.fillStyle = gr;
@@ -312,7 +321,10 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   if (roof) {
-    if (M & 17) drawRoofTint(c, S, vw, H, lx, ly, K, M & 17);
+    if (M & 17) {
+      const [tx, ty] = changing ? skyPoint(S, vw, camY, env, true) : source;
+      drawRoofTint(c, S, vw, H, tx, ty, K, M & 17);
+    }
     c.restore(); perfPhaseEnd(); return;
   }
   if (!(M & 16)) { c.restore(); perfPhaseEnd(); return; }
