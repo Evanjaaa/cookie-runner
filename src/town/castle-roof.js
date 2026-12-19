@@ -194,11 +194,6 @@ function drawRoofMoon(c, x, y, phase) {
     }
     g.strokeStyle = '#FFF9E6C9'; g.lineWidth = 1.1;
     g.beginPath(); g.arc(0, 0, 29.7, 0, TAU); g.stroke();
-    for (const [px, py, r] of [[-28, -18, 5.6], [-34, -12, 2.3], [31, 15, 3.7]]) {
-      g.fillStyle = '#FFFCE0'; g.beginPath(); g.moveTo(px, py - r);
-      g.quadraticCurveTo(px, py, px + r * .7, py); g.quadraticCurveTo(px, py, px, py + r);
-      g.quadraticCurveTo(px, py, px - r * .7, py); g.quadraticCurveTo(px, py, px, py - r); g.fill();
-    }
     moonStep = step;
   }
   c.drawImage(moonCanvas, x - 96, y - 96, 192, 192);
