@@ -13,6 +13,7 @@
 import { H, GY, flat } from './layout.js';
 import { rose, spray, rooftopPlant } from './roof-garden.js';
 import { drawRoofStars, drawMeteorTail } from './roof-stars.js';
+import { balloon, skyLantern, lanternPhase } from './roof-flight.js';
 import { drawVista } from './roof-vista.js';
 import { lightFxLevel } from './light-fx.js';
 import { cached, lg, heart, star } from './world.js';
@@ -66,7 +67,7 @@ export const STAR_LINES = [
 
 // ── ฟ้าตามเวลาจริง (ผู้ใช้ 8 พ.ย. "ปรับท้องฟ้าให้สวยงามมีลูกเล่นยิ่งขึ้น") ─────────────────
 //   สีฟ้าผสม กลางวัน/เย็น/กลางคืน ตามเวลาไทย (castle-sky.js) · ดวงอาทิตย์เดินข้ามฟ้าตามชั่วโมงจริง · ดวงจันทร์ข้างขึ้นข้างแรมจริง
-//   กลางคืน: แสงเหนือพลิ้ว · โคมลอยขึ้นจากเนินไกล · กลุ่มดาวแมวกะพริบ · ดาวตก · ไฟบ้าน
+//   กลางคืน: แสงเหนือพลิ้ว · โคมลอยขึ้นจากใต้ปราสาท · กลุ่มดาวแมวกะพริบ · ดาวตก · ไฟบ้าน
 //   กลางวัน/เย็น: เมฆปุย · ฝูงนก · บอลลูนหน้าแมวลอยผ่าน · รุ้งจาง ๆ
 let wishT = -1e9;          // เวลาขอพรล่าสุด (เฟรม) → ฝนดาวตก
 /** ขอพร: ฝนดาวตกช่วงสั้น ๆ (main.js เรียกตอนกดที่พระจันทร์) */
@@ -193,6 +194,32 @@ function drawRoofMoon(c, x, y, phase) {
   c.drawImage(moonCanvas, x - 96, y - 96, 192, 192);
 }
 
+// จากใต้ปราสาทขึ้นมาหน้าป่า เลื่อนตามกล้องมากกว่าทิวเขา (.32) แต่น้อยกว่าราว (1)
+function drawFlights(c, camX, vw, t, dayA, nightA) {
+  c.save();
+  const wind = camX * .45;
+  if (dayA > .02) {
+    for (let i = 0; i < 3; i++) {
+      const u = (t / 3600 + .35 + i / 3) % 1;
+      const x = wind + 535 + i * 555 + u * 128 + 12 * Math.sin(.006 * t + i);
+      if (x < camX - 32 || x > camX + vw + 32) continue;
+      const y = RAIL_B + 42 - 410 * u + 3 * Math.sin(.009 * t + i);
+      c.globalAlpha = dayA * Math.min(1, (1 - u) * 9);
+      balloon(c, x, y, i === 1 ? 'heart' : 'cat', .36);
+    }
+  }
+  if (nightA > .02) {
+    for (let i = 0; i < 9; i++) {
+      const u = lanternPhase(t, i);
+      const x = wind + 42 + i * 222 + 50 * u + 13 * Math.sin(.008 * t + i);
+      if (x < camX - 30 || x > camX + vw + 30) continue;
+      c.globalAlpha = nightA * Math.min(1, (1 - u) * 6);
+      skyLantern(c, x, RAIL_B + 32 - 380 * u, .23 + hash(i * 7) * .09, i % 3 === 0);
+    }
+  }
+  c.restore();
+}
+
 function drawSky(c, camX, vw, t) {
   const S = sky(), x0 = camX - 10, w = vw + 20;
   const nightA = S.night + S.dusk * 0.4, dayA = S.day + S.dusk * 0.75;
@@ -227,21 +254,6 @@ function drawSky(c, camX, vw, t) {
     // ดวงจันทร์ข้างขึ้นข้างแรมจริง (เกือบไม่เลื่อน)
     c.globalAlpha = S.night + S.dusk * .74;
     drawRoofMoon(c, camX + vw * .78, 78, S.moon);
-    // โคมลอย: ลอยขึ้นจากเนินไกลช้า ๆ ส่ายเบา ๆ (เลื่อน 20%)
-    const lp = camX * 0.8;
-    for (let i = 0; i < 9; i++) {
-      const per = 2600 + hash(i) * 1400, u = ((t + hash(i * 3) * per) % per) / per;
-      const lx = lp + ((i * 377) % (RW + 600)) - 200 + Math.sin(t * 0.01 + i) * 14 + u * 60, ly = RAIL_B - 30 - u * 300;
-      if (lx < x0 - 20 || lx > x0 + w + 20) continue;
-      const s = 0.6 + hash(i * 7) * 0.5, a = nightA * Math.min(1, u * 6, (1 - u) * 3);
-      c.globalAlpha = a;
-      const lg2 = c.createRadialGradient(lx, ly, 1, lx, ly, 16 * s);
-      lg2.addColorStop(0, 'rgba(255,214,140,.7)'); lg2.addColorStop(1, 'rgba(255,214,140,0)');
-      c.fillStyle = lg2; c.beginPath(); c.arc(lx, ly, 16 * s, 0, TAU); c.fill();
-      c.fillStyle = i % 3 ? '#FFD38A' : '#FFB6CF';
-      c.beginPath(); c.moveTo(lx - 5 * s, ly - 7 * s); c.lineTo(lx + 5 * s, ly - 7 * s); c.lineTo(lx + 4 * s, ly + 6 * s); c.lineTo(lx - 4 * s, ly + 6 * s); c.closePath(); c.fill();
-      c.fillStyle = '#FFF6D8'; c.fillRect(lx - 2.4 * s, ly + 3 * s, 4.8 * s, 2.4 * s);
-    }
     c.globalAlpha = 1;
   }
   // ── กลางวัน / เย็น ──
@@ -265,18 +277,6 @@ function drawSky(c, camX, vw, t) {
         c.globalAlpha = (S.day - 0.5) * 0.5; c.lineWidth = 8;
         ['#FF9EB8', '#FFC98A', '#FFF09A', '#A8E6A8', '#9ED2FF', '#C5A4E8'].forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.arc(rx, RAIL_B + 40, 260 - i * 8, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); });
       }
-    }
-    // บอลลูนหน้าแมวลอยผ่านไกล ๆ (เลื่อน 15%)
-    const bp = camX * 0.85, bx = bp + ((t * 0.12) % (RW + 800)) - 400, by = 120 + Math.sin(t * 0.015) * 10;
-    if (bx > x0 - 40 && bx < x0 + w + 40) {
-      c.globalAlpha = dayA;
-      for (const d of [-1, 1]) { c.fillStyle = '#F7A8CB'; c.beginPath(); c.moveTo(bx + d * 15, by - 8); c.lineTo(bx + d * 13, by - 25); c.lineTo(bx + d * 4, by - 17); c.fill(); }
-      c.fillStyle = '#FBC1DA'; c.beginPath(); c.ellipse(bx, by - 2, 17, 16, 0, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(bx - 3, by - 18, 6, 32);
-      c.strokeStyle = '#6E4F86'; c.lineWidth = 1.2; c.lineCap = 'round';
-      for (const d of [-1, 1]) { c.beginPath(); c.arc(bx + d * 6, by - 3, 2.4, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
-      c.strokeStyle = 'rgba(140,100,60,.8)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx - 8, by + 12); c.lineTo(bx - 4, by + 22); c.moveTo(bx + 8, by + 12); c.lineTo(bx + 4, by + 22); c.stroke();
-      c.fillStyle = '#C99B6A'; c.fillRect(bx - 5, by + 22, 10, 7);
     }
     // ฝูงนกบินข้ามฟ้า
     for (let f = 0; f < 2; f++) {
@@ -304,6 +304,7 @@ function drawSky(c, camX, vw, t) {
     c.fillStyle = gold ? `rgba(255,214,110,${1 - u})` : `rgba(255,246,214,${1 - u})`; star(c, sx, sy, gold ? 5 : 4, t * 0.1); c.fill();
   }
   drawVista(c, camX, vw, t, S);
+  drawFlights(c, camX, vw, t, S.day + .92 * S.dusk, S.night + .78 * S.dusk);
   // แดดลอดสันเขา อยู่หลังราวกับสิ่งของ และจางหายเมื่ออาทิตย์ลับขอบฟ้า
   if (S.dusk > .01 && lightFxLevel()) {
     const sx = camX + vw * (.08 + .84 * S.sunU), sy = 60 + (1 - Math.sin(S.sunU * Math.PI)) * 150;
