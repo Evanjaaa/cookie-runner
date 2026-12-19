@@ -526,12 +526,13 @@ function cloud(c, x, y, s, shape, S) {
   const body = new Path2D();
   for (const [dx, dy, r] of puffs) { const [px, py] = P(dx, dy); body.moveTo(px + r * s, py); body.arc(px, py, r * s, 0, TAU); }
   if (shape === 'fish') {
-    for (const d of [-1, 1]) {
-      body.moveTo(...P(78, 6));
-      body.quadraticCurveTo(...P(100, d * 14 + 6), ...P(120, d * 30 + 6));
-      body.quadraticCurveTo(...P(126, d * 10 + 6), ...P(110, 6));
-      body.closePath();
-    }
+    // วาดหางทั้งสองแฉกเป็นเส้นปิดทิศเดียวกับลำตัว ให้สีและผิวเมฆเต็มส่วนที่ซ้อนกัน
+    body.moveTo(...P(78, 6));
+    body.quadraticCurveTo(...P(100, -8), ...P(120, -24));
+    body.quadraticCurveTo(...P(126, -4), ...P(110, 6));
+    body.quadraticCurveTo(...P(126, 16), ...P(120, 36));
+    body.quadraticCurveTo(...P(100, 20), ...P(78, 6));
+    body.closePath();
     body.moveTo(...P(-6, -44)); body.quadraticCurveTo(...P(14, -66), ...P(34, -40)); body.closePath();
   }
   const dusk = S.dusk > S.day;
