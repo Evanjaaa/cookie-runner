@@ -153,6 +153,57 @@ const SKY_STARS = Array.from({ length: 52 }, (_, i) => ({
   x: hash(i * 3.7) * 900, y: 8 + hash(i * 5.3) * 220,
   speed: .03 + hash(i) * .05, radius: .8 + hash(i * 1.9) * 1.2,
 }));
+// แสงสะท้อนจากโลกช่วยให้ฝั่งเงายังเห็นขอบกลม คงข้างขึ้นข้างแรมตามวันที่จริง
+// ใช้ภาพเดียวตลอดฉาก วาดทับเมื่อเฟสเคลื่อนไปประมาณหนึ่งชั่วโมง
+let moonCanvas, moonStep;
+function drawRoofMoon(c, x, y, phase) {
+  const step = Math.floor(phase * 720);
+  if (step !== moonStep) {
+    if (!moonCanvas) {
+      moonCanvas = document.createElement('canvas');
+      moonCanvas.width = moonCanvas.height = 384;
+    }
+    const g = moonCanvas.getContext('2d');
+    g.setTransform(2, 0, 0, 2, 192, 192);
+    g.clearRect(-96, -96, 192, 192);
+    const halo = g.createRadialGradient(0, 0, 24, 0, 0, 96);
+    halo.addColorStop(0, '#FFF3CDA6'); halo.addColorStop(.22, '#FFE4AB52');
+    halo.addColorStop(.52, '#FFDDCC1F'); halo.addColorStop(1, '#FFDCEC00');
+    g.fillStyle = halo; g.fillRect(-96, -96, 192, 192);
+
+    const body = g.createRadialGradient(-6, -10, 1, 0, 0, 30);
+    body.addColorStop(0, '#E3D5FC'); body.addColorStop(.8, '#C1ACE4'); body.addColorStop(1, '#EED4F6');
+    g.fillStyle = body; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill();
+    const lit = g.createRadialGradient(6, -10, 3, 0, 0, 30);
+    lit.addColorStop(0, '#FFFEF4'); lit.addColorStop(.7, '#FFF5C9');
+    lit.addColorStop(.94, '#FFDDA3'); lit.addColorStop(1, '#FFFBE9');
+    // ทำให้รอยต่อสว่างและมืดนวลขึ้น โดยไม่เปลี่ยนวิธีวาดในกล้องดูดาว
+    const age = Math.min(phase, 1 - phase);
+    for (let j = -4; j <= 4; j++) {
+      const p = Math.min(.5, Math.max(0, age + j * .005));
+      g.globalAlpha = 1 / (j + 5);
+      drawMoonPhase(g, 0, 0, 30, phase > .5 ? 1 - p : p, lit, false, 0);
+    }
+    g.globalAlpha = 1;
+    for (const [px, py, r] of [[-12,-12,6],[-7,-15,4],[14,9,6],[8,13,3],[17,-7,2.6],[-9,16,3.5]]) {
+      const dust = g.createRadialGradient(px, py, 0, px, py, r);
+      dust.addColorStop(0, '#FFE5CB14'); dust.addColorStop(.58, '#DFA17A29'); dust.addColorStop(1, '#DB92B100');
+      g.fillStyle = dust; g.fillRect(px - r, py - r, r * 2, r * 2);
+      g.strokeStyle = '#FFFEF061'; g.lineWidth = .72;
+      g.beginPath(); g.arc(px, py, r * .78, .45, 2.2); g.stroke();
+    }
+    g.strokeStyle = '#FFF9E6C9'; g.lineWidth = 1.1;
+    g.beginPath(); g.arc(0, 0, 29.7, 0, TAU); g.stroke();
+    for (const [px, py, r] of [[-28, -18, 5.6], [-34, -12, 2.3], [31, 15, 3.7]]) {
+      g.fillStyle = '#FFFCE0'; g.beginPath(); g.moveTo(px, py - r);
+      g.quadraticCurveTo(px, py, px + r * .7, py); g.quadraticCurveTo(px, py, px, py + r);
+      g.quadraticCurveTo(px, py, px - r * .7, py); g.quadraticCurveTo(px, py, px, py - r); g.fill();
+    }
+    moonStep = step;
+  }
+  c.drawImage(moonCanvas, x - 96, y - 96, 192, 192);
+}
+
 function drawSky(c, camX, vw, t) {
   const S = sky(), x0 = camX - 10, w = vw + 20;
   const nightA = S.night + S.dusk * 0.4, dayA = S.day + S.dusk * 0.75;
@@ -205,12 +256,8 @@ function drawSky(c, camX, vw, t) {
     }
     c.globalAlpha = 1;
     // ดวงจันทร์ข้างขึ้นข้างแรมจริง (เกือบไม่เลื่อน)
-    const mx = camX + vw * 0.78, my = 78;
-    c.globalAlpha = nightA;
-    const g = c.createRadialGradient(mx, my, 10, mx, my, 110);
-    g.addColorStop(0, 'rgba(255,240,200,.45)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(mx, my, 110, 0, TAU); c.fill();
-    drawMoonPhase(c, mx, my, 30, S.moon, '#FFF4D2', true);
+    c.globalAlpha = S.night + S.dusk * .74;
+    drawRoofMoon(c, camX + vw * .78, 78, S.moon);
     // โคมลอย: ลอยขึ้นจากเนินไกลช้า ๆ ส่ายเบา ๆ (เลื่อน 20%)
     const lp = camX * 0.8;
     for (let i = 0; i < 9; i++) {

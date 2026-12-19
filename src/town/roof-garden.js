@@ -75,6 +75,49 @@ function vase(c, violet) {
   else { c.fillStyle = '#F687AE'; heart(c, 0, -21, 5.8); c.fill(); }
 }
 
+// กุหลาบกระถางม่วง แยกกิ่งยอด กิ่งข้าง และช่อห้อยให้ทรงพุ่มไม่สมมาตร
+function roseBush(c) {
+  c.save(); c.lineCap = 'round';
+  for (const [x, y, bend, w] of [[8,-116,-7,4],[-26,-95,-20,2.4],[25,-87,18,2.5],[14,-66,17,2]]) {
+    c.strokeStyle = '#80635E'; c.lineWidth = w;
+    c.beginPath(); c.moveTo(-2, -39); c.quadraticCurveTo(bend, -72, x, y); c.stroke();
+  }
+  // มวลใบกลมซ้อนเป็นหย่อม ทิ้งช่องระหว่างช่อให้เห็นกิ่ง
+  for (const [x, y, w, h] of [[5,-108,18,15],[-14,-96,16,14],[16,-92,17,13],[-4,-84,21,15],[16,-76,12,11],[-19,-80,11,9]]) {
+    const g = c.createRadialGradient(x - 4, y - 7, 1, x, y, w);
+    g.addColorStop(0, '#9AD59E'); g.addColorStop(.62, '#58AC91'); g.addColorStop(1, '#377E71');
+    oval(c, x, y, w, h, -.25, g);
+  }
+  for (const [x, y, a, r] of [
+    [4,-113,-1.1,15], [2,-110,-2.5,13], [14,-104,-.48,16], [-17,-95,-2.3,13],
+    [-19,-91,2.8,16], [21,-90,-.6,13], [22,-89,.9,15], [-3,-89,-1.9,13],
+    [-13,-82,2,16], [-14,-80,2.55,18], [7,-80,1.04,14], [17,-76,.75,15],
+    [14,-76,1.42,14], [0,-60,-2.9,15], [0,-55,-.48,12],
+  ]) {
+    oval(c, x + Math.cos(a) * r / 2, y + Math.sin(a) * r / 2, r * .54, r * .29, a,
+      lg(c, x, y + 4, x, y - 7, [[0, '#439782'], [.68, '#8DD9AE'], [1, '#CCF0AB']]));
+  }
+  // ปลายยอดกับดอกตูมเล็กที่เอนตามกิ่ง
+  for (const [x, y, a] of [[-15,-113,-.33], [20,-110,.55], [28,-82,.48]]) {
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.strokeStyle = '#5A9878'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(-2, 12); c.quadraticCurveTo(1, 6, 0, 0); c.stroke();
+    oval(c, 0, 0, 3.4, 5, .1, lg(c, 0, -5, 0, 5, [[0, '#FFF3D7'], [.6, '#FF92B0'], [1, '#DA598A']]));
+    oval(c, 2, 3, 1.6, 3.6, .68, '#97D793'); c.restore();
+  }
+  rose(c, 6, -114, 9, 1);
+  rose(c, -7, -105, 7, 2);
+  rose(c, -21, -92, 8.5, 0);
+  rose(c, 19, -92, 11.5, 0);
+  rose(c, 7, -83, 7.5, 2);
+  rose(c, -9, -79, 9, 1);
+  rose(c, 20, -71, 5.5, 0);
+  for (const [x,y,r] of [[-18,-107,3.5],[-23,-103,2.6],[14,-106,3],[-3,-90,4],[2,-94,3],[-22,-75,3],[27,-82,2.8]]) {
+    starFlower(c, x, y, r, '#FFF5DA');
+  }
+  c.restore();
+}
+
 export function rooftopPlant(c, bouquet) {
   if (bouquet) {
     for (let j = -3; j <= 3; j++) {
@@ -87,17 +130,7 @@ export function rooftopPlant(c, bouquet) {
     for (let i = 0; i < 16; i++) leaf(c, i - 8, -43, 28 + 5 * Math.sin(i), -3.45 + i * .25, i % 2);
     for (const [x, y, r, k] of [[-17,-76,10,1],[4,-85,12,0],[20,-69,10,2],[-2,-64,12,3],[-23,-55,9,0],[14,-50,10,1]]) rose(c, x, y, r, k);
   } else {
-    c.strokeStyle = '#AD726A'; c.lineWidth = 6;
-    c.beginPath(); c.moveTo(0, -38); c.quadraticCurveTo(6, -56, -4, -81); c.stroke();
-    const g = c.createRadialGradient(-10, -101, 0, 0, -90, 34);
-    g.addColorStop(0, '#CDF49A'); g.addColorStop(.56, '#6BBD8F'); g.addColorStop(1, '#287C80');
-    oval(c, 0, -90, 31, 32, 0, g);
-    for (let i = 0; i < 66; i++) {
-      const a = i * 2.4, d = 25 * Math.sqrt(i / 66);
-      leaf(c, d * Math.cos(a), -90 + d * Math.sin(a), 10 + i % 4, a + .6, Math.sin(a) < -.2);
-    }
-    for (const [x,y,r,k] of [[-15,-108,9,2],[7,-112,9,0],[21,-94,10,1],[-4,-91,11,0],[-23,-85,8,1],[8,-73,9,2]]) rose(c,x,y,r,k);
-    for (let i = 0; i < 13; i++) starFlower(c, Math.sin(i * 2.4) * 24, -90 + Math.cos(i * 2.4) * 24, 3.7, '#FFFBDA');
+    roseBush(c);
   }
   vase(c, !bouquet);
   spray(c, -3, -43, .78);

@@ -147,7 +147,7 @@ export function drawVista(c, camX, vw, t, S) {
     lastKey = S.key;
   }
   c.save(); c.translate(camX, 0);
-  c.globalAlpha = .93 - .4 * S.night;
+  c.globalAlpha = .64 * S.day + .42 * S.dusk + .27 * S.night;
   for (let i = 0; i < 11; i++) {
     const w = 158 + (i % 3) * 62, x = (i * 328 + t * .043) % 3608 - 342 - camX * .22;
     if (x < -w || x > vw) continue;
@@ -167,7 +167,7 @@ export function drawVista(c, camX, vw, t, S) {
     }
   }
   // เมฆชั้นล่างเคลื่อนผ่านเชิงเขา เว้นส่วนยอดปราสาทให้มองเห็น
-  c.globalAlpha = .78 - .31 * S.night;
+  c.globalAlpha = .54 * S.day + .39 * S.dusk + .24 * S.night;
   for (let i = 0; i < 10; i++) {
     const w = 215 + i % 3 * 48, x = ((i * 350 + t * .061) % 3500) - 255 - camX * .48;
     if (x < -w || x > vw) continue;
