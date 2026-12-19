@@ -122,6 +122,15 @@ const FALLS = [
   [45, 166, 13, -6], [60, 164, 7, -5], [83, 158, 19, -15], [99, 154, 4, -11],
 ];
 const BASIN = 210;
+const FALL_SCALE = .68;
+const BASIN_Y = 192;
+
+// ให้ภาพผาและเส้นน้ำเคลื่อนไหวใช้ระยะเดียวกัน แม้ขณะเลื่อนกล้อง
+function placeFalls(c, x) {
+  c.translate(x, BASIN_Y);
+  c.scale(FALL_SCALE, FALL_SCALE);
+  c.translate(0, -BASIN);
+}
 
 function cascade(c, p, x, y, w, dx) {
   c.save(); c.translate(x, y);
@@ -149,7 +158,7 @@ function cascade(c, p, x, y, w, dx) {
 }
 
 function headwaters(c, p) {
-  c.save(); c.translate(FALL_X, 0);
+  c.save(); placeFalls(c, FALL_X);
   const rock = lg(c, 0, 153, 0, 215, [[0, p.moss], [.43, p.shadow], [.78, p.forest], [1, p.shallow]]);
   shape(c, rock, 'M-164 215 C-130 193 -162 143 -119 151 Q-4 189 120 149 C150 139 137 185 163 214Z');
   // ซอกหินและเถาวัลย์ใต้ขอบผา
@@ -164,14 +173,14 @@ function headwaters(c, p) {
   for (let x = -130; x <= 130; x += 7) crown(c, p, x, 169 - x * x * .00125, 5 + Math.cos(x * 4) * 2);
   haze(c, -18, 160, 108, 12, p.mist, .67);
   // แอ่งเขียวใสรับน้ำจากทุกสาย ก่อนลดระดับเป็นแม่น้ำโค้งลงไปทางเมือง
-  const river = new Path2D('M-136 212 Q0 207 128 211 Q103 232 30 234 C-18 235 -94 233 -57 240 C27 253 -34 267 -80 277 Q-112 284 -48 318 H-148 C-186 276 -122 266 -74 260 C-20 253 -133 250 -113 234 Q-142 233 -136 212Z');
+  const river = new Path2D('M-136 212 Q0 207 128 211 Q103 232 30 234 C-18 235 -94 233 -57 240 C27 253 -34 267 -80 277 C-151 295 38 292 -26 338 Q-50 355 -15 402 H-232 C-278 360 -47 332 -119 309 C-235 273 -122 266 -74 260 C-20 253 -133 250 -113 234 Q-142 233 -136 212Z');
   c.save(); c.clip(river);
-  c.fillStyle = lg(c, 0, 208, 0, 272, [[0, p.shallow], [.2, p.water], [.43, p.shallow], [.65, p.water], [1, p.shallow]]);
-  c.fillRect(-190, 206, 342, 114);
+  c.fillStyle = lg(c, 0, 208, 0, 345, [[0, p.shallow], [.1, p.water], [.21, p.shallow], [.38, p.water], [.54, p.shallow], [.85, p.water], [1, p.shallow]]);
+  c.fillRect(-250, 206, 400, 198);
   c.strokeStyle = p.foam; c.lineWidth = 2; c.globalAlpha = .74; c.stroke(river);
   c.globalAlpha = .38;
   for (let i = 0; i < 85; i++) {
-    const y = 211 + (i * 13.7) % 48;
+    const y = 211 + (i * 13.7) % 98;
     oval(c, -24 + Math.sin(i * 37) * 114, y, 1.8 + i % 7, .38, p.foam);
   }
   for (const [x,,w,dx] of FALLS) haze(c, x + dx, 211, w * 1.4, 21, p.foam, .94);
@@ -218,13 +227,19 @@ function landscape(c, S) {
   c.beginPath(); c.moveTo(0, 318);
   for (let x = 0; x <= WIDTH; x += 4) {
     const u = TAU * x / WIDTH;
-    c.lineTo(x, 218 + 12 * Math.cos(8 * u) + 6 * Math.sin(14 * u));
+    // ยกทุ่งตรงปากหุบเขาให้ต่อกับแอ่งน้ำแม้ต้นน้ำอยู่ไกลขึ้น
+    const hill = 218 + 12 * Math.cos(8 * u) + 6 * Math.sin(14 * u);
+    const valley = Math.exp(-(((x - FALL_X) / 155) ** 4));
+    c.lineTo(x, hill + (BASIN_Y - hill) * valley);
   }
   c.lineTo(WIDTH, 318); c.fill();
   headwaters(c, p);
+  // หมอกแทรกระหว่างต้นน้ำกับป่าริมแม่น้ำ ให้สีระยะไกลนุ่มกว่าแนวหน้า
+  haze(c, FALL_X, BASIN_Y - 11, 172, 51, p.mist, .35);
+  haze(c, FALL_X + 22, BASIN_Y + 6, 147, 10, p.mist, .3);
   // ป่าคลุมสันเขาด้านหน้า
   const ridge = lg(c, 0, 186, 0, 265, [[0, p.moss], [.38, p.forest], [1, p.ridge]]);
-  for (const [x,y,w] of [[157,202,144],[292,216,125],[700,207,83],[815,194,106],[945,222,122],
+  for (const [x,y,w] of [[157,202,144],[292,216,125],[393,208,83],[656,209,117],[815,194,106],[945,222,122],
     [1112,203,111],[1262,221,135],[1426,202,133]]) {
     oval(c, x, y + 76, w, 76, ridge);
     for (let j = -6; j <= 6; j++) {
@@ -239,7 +254,8 @@ function landscape(c, S) {
 
 // ใช้ตำแหน่งร่วมกับม่านน้ำในภาพนิ่ง รวมเส้นน้ำและระลอกในสองเส้นทาง
 function current(c, x, t) {
-  c.save(); c.translate(x, 0);
+  c.save(); placeFalls(c, x);
+  c.globalAlpha = .76;
   c.lineCap = 'round'; c.lineWidth = .88; c.strokeStyle = '#F6FFFFB0';
   c.beginPath();
   for (let i = 0; i < FALLS.length; i++) {
@@ -313,9 +329,10 @@ export function drawVista(c, camX, vw, t, S) {
     puff(c, S, x, CLOUD_Y[i % 6], w, w * .41, i % 2);
   }
   c.globalAlpha = 1;
-  for (let x = -(camX * .36 % WIDTH); x < vw; x += WIDTH) {
+  for (let x = -(camX * .32 % WIDTH); x < vw; x += WIDTH) {
     c.drawImage(vista.canvas, x, TOP, WIDTH, HEIGHT);
-    if (x + FALL_X > -108 && x + FALL_X < vw + 108) current(c, x + FALL_X, t);
+    const center = x + FALL_X, extent = 108 * FALL_SCALE;
+    if (center > -extent && center < vw + extent) current(c, center, t);
   }
   // หมอกบาง ๆ ลอยผ่านไหล่เขา
   c.globalAlpha = .34 * S.day + .31 * S.dusk + .22 * S.night;
