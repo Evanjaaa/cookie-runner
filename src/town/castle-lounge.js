@@ -13,9 +13,11 @@ import { H, GY, flat } from './layout.js';
 import { cached, lg, heart, star } from './world.js';
 import {
   TAU, hash, LAV, SPUR, PINK, LPINK, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
-  rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawPlantArt, drawStairs, drawStairsFront, shaded, drawFloorSegs,
+  rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
   chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
+import { rooftopPlant } from './roof-garden.js';
+import { windowVista } from './roof-vista.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 
 // ── ผัง ───────────────────────────────────────────────────────
@@ -30,7 +32,21 @@ const X = {
 // เบาะนั่งพื้นสามใบรอบโต๊ะน้ำชา [x, ลาย 0 หัวใจชมพู · 1 ดาวม่วง · 2 อุ้งเท้าพีช]
 const CUSHIONS = [[1240, 0], [1312, 1], [1586, 2]];
 const SOFA_W = 330, SOFA_SEATS = [-120, -40, 40, 120];
-const PLANTS = [[822, 1], [2424, 0], [2780, 1]];
+// Reading nook, tea tent and pastry cart each have their own rose palette.
+const PLANTS = [
+  [822, 1, [
+    ['#FFBED6','#F25594','#B02466'], ['#FFF3CC','#FFB08C','#DF6175'],
+    ['#FFFFFF','#FFE4EC','#CF88B1'], ['#FFE1E5','#FF90A3','#C43869'],
+  ]],
+  [2424, 0, [
+    ['#F2D5FF','#B18AF4','#7050B8'], ['#CEDFFF','#82B5FF','#5462B9'],
+    ['#FFFFFF','#EBE9FF','#AA8BCE'], ['#FFE2FF','#D98AD8','#995CAE'],
+  ]],
+  [2780, 1, [
+    ['#FFF4BD','#FFBC52','#DE7751'], ['#FFE5C1','#FF986C','#D45061'],
+    ['#FFFFFF','#FFEFCC','#E6A170'], ['#FFFACB','#FFDB72','#E69845'],
+  ]],
+];
 const CHANDELIERS = [800, 1600, 2400];   // โคมระย้าคริสตัลหรู (castle-hall chandelier) ห้อยตรงแนวเสา — ไม่ทับหน้าต่าง/กรอบรูป/ของสูง
 const RUG = { x0: 1192, x1: 2030 };
 const BOOKS = { w: 220, h: 238 }, SNACK = { w: 170, h: 150 }, TENT = { w: 194, h: 152 }, CONDO = { w: 190, h: 232 };
@@ -215,27 +231,12 @@ function valley(c, left, right, top, bottom, seed) {
     c.beginPath(); c.arc(x, y, i % 5 ? .6 : 1.2, 0, TAU); c.fill();
   }
   c.globalAlpha = 1;
-  for (let j = 0; j < 3; j++) {
-    const y = 108 + j * 18;
-    c.fillStyle = [tone('#99BCD5','#C682A1','#6762AB'), tone('#70AFAF','#A27494','#494888'), tone('#428D80','#655979','#2D3069')][j];
-    c.beginPath(); c.moveTo(0, 180);
-    for (let x = 0; x <= 202; x += 2) {
-      const h = 18 * Math.sin(x * .034 + seed * 10 + j) + 4 * Math.sin(x * .12 + j);
-      c.lineTo(x, y + h + Math.sin(x * 1.7) * 1.1);
-    }
-    c.lineTo(202, 180); c.fill();
-    pool(c, 98, y + 14, 146, 16, '#FFECFD', .46 - S.night * .21);
-  }
-  const fx = seed === .5 ? 44 : 123;
-  c.fillStyle = tone('#509D89','#766087','#35376B');
-  c.beginPath(); c.moveTo(fx - 70, 180); c.quadraticCurveTo(fx - 30, 99, fx, 126);
-  c.bezierCurveTo(fx + 40, 123, fx + 26, 156, fx + 88, 180); c.fill();
-  c.fillStyle = lg(c, 0, 125, 0, 175, [[0, '#FFFDF7'], [1, '#A1DAED55']]);
-  for (const [x,w] of [[-13,4],[-7,10],[4,2],[9,5]]) {
-    c.beginPath(); c.moveTo(fx+x,126); c.lineTo(fx+x+w,126);
-    c.lineTo(fx+x+w+4,173); c.lineTo(fx+x-3,173); c.fill();
-  }
-  pool(c, fx, 169, 56, 12, '#FFF5FD', .72);
+  // Keep the landscape aspect ratio even in the narrow reading window.
+  const w = right - left, h = bottom - top;
+  c.scale(200 / w, 180 / h);
+  c.translate(0, h * .49);
+  windowVista(c, S, w, h * .55, w * (seed === .5 ? .34 : .69));
+
 }
 
 function pool(c, x, y, w, h, color, alpha) {
@@ -1203,7 +1204,11 @@ export function drawLoungeWorld(c, camX, vw, t) {
     c.globalAlpha = 1;
     sparkleHint(c, X.table, GY - 70, 86, t);
   }
-  for (const [x, kd] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); shaded(c, 'hall:plant3:' + kd, -40, -130, 80, 132, (g) => drawPlantArt(g, kd)); c.restore(); }
+  for (const [x, bouquet, colors] of PLANTS) if (vis(x - 42, x + 42)) {
+    c.save(); c.translate(x, GY);
+    shaded(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors));
+    c.restore();
+  }
   if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v3', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
   for (const id of ['lTent', 'lTent2']) if (vis(TENTS[id].x - 120, TENTS[id].x + 120)) drawTent(c, id);
   if (vis(X.snack - 120, X.snack + 130)) {

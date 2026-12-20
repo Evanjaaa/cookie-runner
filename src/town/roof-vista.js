@@ -331,6 +331,12 @@ function vistaImage(S) {
   return vista.canvas;
 }
 
+// Crop the same painted valley for a stationary window, without a second landscape cache.
+export function windowVista(c, S, width, height, focus) {
+  const scale = Math.max(height / HEIGHT, width / WIDTH);
+  c.drawImage(vistaImage(S), focus - FALL_X * scale, 0, WIDTH * scale, HEIGHT * scale);
+}
+
 function driftMist(c, left, right, shift, t, S) {
   // หมอกบาง ๆ ลอยผ่านไหล่เขา
   c.globalAlpha = .34 * S.day + .31 * S.dusk + .22 * S.night;

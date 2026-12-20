@@ -21,8 +21,8 @@ function leaf(c, x, y, length, angle, light) {
   c.beginPath(); c.moveTo(1, 0); c.lineTo(13, -1); c.stroke(); c.restore();
 }
 
-export function rose(c, x, y, r, kind) {
-  const [light, mid, dark] = petals[kind];
+export function rose(c, x, y, r, kind, colors = petals) {
+  const [light, mid, dark] = colors[kind];
   c.save(); c.translate(x, y); c.scale(r / 10, r / 10);
   oval(c, 0, 1, 9, 9, 0, dark);
   c.rotate(x * .23);
@@ -50,11 +50,11 @@ function starFlower(c, x, y, r, tone) {
   oval(c, 0, 0, r * .24, r * .24, 0, '#FFBD51'); c.restore();
 }
 
-export function spray(c, x, y, size, direction = 1) {
+export function spray(c, x, y, size, direction = 1, colors = petals) {
   c.save(); c.translate(x, y); c.scale(direction * size, size);
   for (let i = 0; i < 9; i++) leaf(c, 0, 0, 16 + i % 3 * 3, -3.2 + i * .46, i % 2);
-  rose(c, -9, -3, 7, 1); rose(c, 6, -6, 9, 0);
-  rose(c, 1, 2, 6, 2); starFlower(c, -6, -11, 4, '#FFFBDA');
+  rose(c, -9, -3, 7, 1, colors); rose(c, 6, -6, 9, 0, colors);
+  rose(c, 1, 2, 6, 2, colors); starFlower(c, -6, -11, 4, '#FFFBDA');
   starFlower(c, 13, 1, 4.4, '#EBD6FF'); c.restore();
 }
 
@@ -76,7 +76,7 @@ function vase(c, violet) {
 }
 
 // กุหลาบกระถางม่วง แยกกิ่งยอด กิ่งข้าง และช่อห้อยให้ทรงพุ่มไม่สมมาตร
-function roseBush(c) {
+function roseBush(c, colors) {
   c.save(); c.lineCap = 'round';
   for (const [x, y, bend, w] of [[8,-116,-7,4],[-26,-95,-20,2.4],[25,-87,18,2.5],[14,-66,17,2]]) {
     c.strokeStyle = '#80635E'; c.lineWidth = w;
@@ -105,20 +105,20 @@ function roseBush(c) {
     oval(c, 0, 0, 3.4, 5, .1, lg(c, 0, -5, 0, 5, [[0, '#FFF3D7'], [.6, '#FF92B0'], [1, '#DA598A']]));
     oval(c, 2, 3, 1.6, 3.6, .68, '#97D793'); c.restore();
   }
-  rose(c, 6, -114, 9, 1);
-  rose(c, -7, -105, 7, 2);
-  rose(c, -21, -92, 8.5, 0);
-  rose(c, 19, -92, 11.5, 0);
-  rose(c, 7, -83, 7.5, 2);
-  rose(c, -9, -79, 9, 1);
-  rose(c, 20, -71, 5.5, 0);
+  rose(c, 6, -114, 9, 1, colors);
+  rose(c, -7, -105, 7, 2, colors);
+  rose(c, -21, -92, 8.5, 0, colors);
+  rose(c, 19, -92, 11.5, 0, colors);
+  rose(c, 7, -83, 7.5, 2, colors);
+  rose(c, -9, -79, 9, 1, colors);
+  rose(c, 20, -71, 5.5, 0, colors);
   for (const [x,y,r] of [[-18,-107,3.5],[-23,-103,2.6],[14,-106,3],[-3,-90,4],[2,-94,3],[-22,-75,3],[27,-82,2.8]]) {
     starFlower(c, x, y, r, '#FFF5DA');
   }
   c.restore();
 }
 
-export function rooftopPlant(c, bouquet) {
+export function rooftopPlant(c, bouquet, colors = petals) {
   if (bouquet) {
     for (let j = -3; j <= 3; j++) {
       const x = j * 9, y = -101 + 4 * Math.abs(j) + Math.sin(j * 7) * 10;
@@ -128,11 +128,11 @@ export function rooftopPlant(c, bouquet) {
       for (let i = 0; i < 3; i++) starFlower(c, x + (i % 2 ? 3 : -2), y + i * 6, 3.2 + i, j % 2 ? '#D4B2FF' : '#FFFBDA');
     }
     for (let i = 0; i < 16; i++) leaf(c, i - 8, -43, 28 + 5 * Math.sin(i), -3.45 + i * .25, i % 2);
-    for (const [x, y, r, k] of [[-17,-76,10,1],[4,-85,12,0],[20,-69,10,2],[-2,-64,12,3],[-23,-55,9,0],[14,-50,10,1]]) rose(c, x, y, r, k);
+    for (const [x, y, r, k] of [[-17,-76,10,1],[4,-85,12,0],[20,-69,10,2],[-2,-64,12,3],[-23,-55,9,0],[14,-50,10,1]]) rose(c, x, y, r, k, colors);
   } else {
-    roseBush(c);
+    roseBush(c, colors);
   }
   vase(c, !bouquet);
-  spray(c, -3, -43, .78);
+  spray(c, -3, -43, .78, 1, colors);
   for (let i = 0; i < 5; i++) leaf(c, 17 + Math.sin(i) * 2, -43 + i * 4, 10 - i, i % 2 ? 2 : .85, i % 2);
 }
