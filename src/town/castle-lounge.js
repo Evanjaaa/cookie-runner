@@ -18,7 +18,7 @@ import {
 } from './castle-hall.js';
 import { teaService } from './lounge-tea.js';
 import { pastrySprite } from './lounge-pastries.js';
-import { rooftopPlant } from './roof-garden.js';
+import { rose, rooftopPlant } from './roof-garden.js';
 import { windowVista } from './roof-vista.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 
@@ -562,61 +562,123 @@ function drawTeaArt(c) {
  *   เบาะแยกที่นั่งพองกุ๊นขอบ · ที่วางแขนม้วนจีบดอกกุหลาบทอง · ระบายพู่ใต้เบาะ · ขาทองโค้ง · หมอนตุ๊กตาหน้าแมว/หัวใจ (เบาะ GY-26 · พนัก GY-64)
  */
 function drawSofaArt(c) {
-  const x = X.sofa, w = SOFA_W, x0 = x - w / 2;
-  c.fillStyle = 'rgba(80,40,110,.2)'; c.beginPath(); c.ellipse(x, GY - 1, w * 0.54, 7, 0, 0, TAU); c.fill();
-  for (const lx of [x0 + 20, x - 2, x0 + w - 20]) {
-    c.fillStyle = goldV(c, GY - 16, GY);
-    c.beginPath(); c.moveTo(lx - 5, GY - 15); c.quadraticCurveTo(lx - 8, GY - 7, lx - 2, GY - 2); c.lineTo(lx + 3, GY - 2); c.quadraticCurveTo(lx, GY - 7, lx + 5, GY - 15); c.closePath(); c.fill();
-    c.beginPath(); c.arc(lx, GY - 2, 2.8, 0, TAU); c.fill();
+  c.save();
+  c.translate(X.sofa, GY);
+  c.lineCap = c.lineJoin = 'round';
+  const velvet = (top, bottom, colors) => lg(c, 0, top, 0, bottom,
+    colors.map((v, i) => [i / (colors.length - 1), v]));
+  const gilt = goldV(c, -96, -78);
+  function trim(path, color, width) {
+    c.strokeStyle = color; c.lineWidth = width; c.stroke(path);
   }
-  // พนักทรงอูฐ + หูแมว
-  const back = () => {
-    c.beginPath(); c.moveTo(x0 + 10, GY - 26); c.lineTo(x0 + 10, GY - 60); c.quadraticCurveTo(x0 + 16, GY - 86, x - 70, GY - 84);
-    c.quadraticCurveTo(x, GY - 98, x + 70, GY - 84); c.quadraticCurveTo(x0 + w - 16, GY - 86, x0 + w - 10, GY - 60); c.lineTo(x0 + w - 10, GY - 26); c.closePath();
-  };
+  function bead(x, y, r, color) {
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = color; c.fill();
+    c.beginPath(); c.arc(x - r * .26, y - r * .32, r * .36, 0, TAU);
+    c.fillStyle = '#FFF9EBCF'; c.fill();
+  }
+  pool(c, 0, -1, 177, 7, '#642356', .39);
+  for (const x of [-145, 0, 145]) {
+    c.save(); c.translate(x, 0);
+    if (x < 0) c.scale(-1, 1);
+    c.fillStyle = goldV(c, -11, -1);
+    c.fill(new Path2D('M-6 -12 H6 Q1 -8 3 -4 Q6 0 0 0 Q-6 -1 -6 -12'));
+    bead(1, -2.5, 2.5, '#E7B367'); c.restore();
+  }
+
+  // Padded ears and the curved, piped silhouette.
   for (const d of [-1, 1]) {
-    c.fillStyle = lg(c, 0, GY - 112, 0, GY - 82, [[0, '#E987B6'], [1, '#C9558F']]);
-    c.beginPath(); c.moveTo(x + d * 90, GY - 84); c.quadraticCurveTo(x + d * 100, GY - 104, x + d * 108, GY - 112); c.quadraticCurveTo(x + d * 116, GY - 98, x + d * 124, GY - 82); c.closePath(); c.fill();
-    c.fillStyle = '#FFC9DF'; c.beginPath(); c.moveTo(x + d * 100, GY - 86); c.quadraticCurveTo(x + d * 104, GY - 98, x + d * 108, GY - 103); c.quadraticCurveTo(x + d * 112, GY - 95, x + d * 116, GY - 85); c.closePath(); c.fill();
+    c.save(); c.scale(d, 1);
+    const ear = new Path2D('M88 -81 Q104 -114 109 -111 Q115 -109 126 -79Z');
+    c.fillStyle = velvet(-111, -81, ['#F49EC4','#DF73AA','#BA4781']);
+    c.fill(ear); trim(ear, '#E6B272', 1.2);
+    c.fillStyle = velvet(-104, -83, ['#E693AE','#FFCEE0']);
+    c.fill(new Path2D('M98 -84 Q106 -103 109 -103 Q112 -100 118 -83Z'));
+    trim(new Path2D('M94 -85 Q104 -105 108 -108'), '#FFD1E3', .9);
+    c.restore();
   }
-  c.fillStyle = lg(c, 0, GY - 98, 0, GY - 24, [[0, '#F29BC3'], [0.55, '#DE6AA0'], [1, '#C4508A']]); back(); c.fill();
-  c.save(); back(); c.clip();
-  c.strokeStyle = 'rgba(130,25,85,.28)'; c.lineWidth = 1;
-  for (let k = -16; k < 18; k++) { const bx = x0 + k * 26; c.beginPath(); c.moveTo(bx, GY - 26); c.lineTo(bx + 70, GY - 100); c.moveTo(bx + 70, GY - 26); c.lineTo(bx, GY - 100); c.stroke(); }
-  for (let k = -16; k < 18; k++) for (const yy of [GY - 39, GY - 64, GY - 89]) { c.fillStyle = 'rgba(255,226,240,.9)'; c.beginPath(); c.arc(x0 + k * 26 + (yy === GY - 64 ? 13 : 0) + 22, yy, 1.6, 0, TAU); c.fill(); }
-  c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x0, GY - 98, w, 10);
+  const crest = new Path2D('M-157 -54 C-156 -87 -109 -82 -73 -85 Q0 -98 73 -85 C109 -82 156 -87 157 -54');
+  const back = new Path2D(crest);
+  back.lineTo(157, -16); back.lineTo(-157, -16); back.closePath();
+  c.fillStyle = velvet(-94, -25, ['#F29BC3','#E57EAE','#DE6AA0','#C4508A','#A23E76']);
+  c.fill(back);
+  c.save(); c.clip(back);
+  // The buttons, seams and sheen share one staggered diamond grid.
+  const seams = new Path2D();
+  for (let x = -234; x <= 234; x += 26) {
+    for (const d of [-1, 1]) {
+      seams.moveTo(x - d * 39, -106); seams.lineTo(x + d * 39, -28);
+    }
+  }
+  trim(seams, '#8C245622', 2.4); trim(seams, '#962B6255', .75);
+  c.save(); c.translate(0, .85); trim(seams, '#FFDBEA55', .7); c.restore();
+  for (let row = -2; row <= 2; row++) {
+    const y = -67 + row * 13;
+    for (let x = -156 + (row & 1) * 13; x <= 156; x += 26) {
+      pool(c, x + 13, y - 3, 11, 8, '#FFDAEB', .25);
+      pool(c, x, y, 6, 6, '#852459', .45);
+      if (!(row & 1)) {
+        bead(x, y + .5, 1.95, '#B44C80');
+        bead(x, y, 1.55, '#F8CAE0');
+      }
+    }
+  }
+  pool(c, 0, -31, 170, 10, '#79204F', .44);
+  c.translate(0, 3); trim(crest, '#FFE0E974', 1.1);
   c.restore();
-  c.strokeStyle = GOLD; c.lineWidth = 2.4;
-  c.beginPath(); c.moveTo(x0 + 10, GY - 60); c.quadraticCurveTo(x0 + 16, GY - 86, x - 70, GY - 84); c.quadraticCurveTo(x, GY - 98, x + 70, GY - 84); c.quadraticCurveTo(x0 + w - 16, GY - 86, x0 + w - 10, GY - 60); c.stroke();
-  crownIcon(c, x, GY - 92, 0.55);
-  // หมอนตุ๊กตา: แมวส้ม · หัวใจม่วง · แมวขาว · หัวใจทอง
-  for (const [j, d] of SOFA_SEATS.entries()) {
-    const px = x + d, py = GY - 46;
-    if (j % 2 === 0) plushCat(c, px, py, 14, j ? ['#FFFFFF', '#EFE4F6'] : ['#FFE1C2', '#F5C18F'], j ? '#B9A6E8' : '#FF9CC0');
-    else plushHeart(c, px, py + 1, 14, j === 1 ? ['#DCC6F7', '#B897E6'] : ['#FFEFB0', '#F2CC6A']);
+  trim(crest, '#BA764D', 3); trim(crest, gilt, 2.4);
+  c.save(); c.translate(0, -.7); trim(crest, '#FFF0BE', .65); c.restore();
+  for (const d of [-1, 1]) {
+    c.save(); c.scale(d, 1);
+    trim(new Path2D('M5 -93 Q17 -99 26 -94 T42 -93 Q50 -96 48 -92 Q46 -89 44 -92'), '#F4CF86', 1.2);
+    bead(26, -94, 1.75, '#FFE3B2'); c.restore();
   }
-  // ระบายพู่ใต้เบาะ
-  c.fillStyle = lg(c, 0, GY - 16, 0, GY - 6, [[0, '#D45E98'], [1, '#B4467E']]); c.fillRect(x0 + 10, GY - 16, w - 20, 7);
-  c.strokeStyle = GOLD; c.lineWidth = 1;
-  for (let k = 0; k <= 44; k++) { const fx = x0 + 12 + k * (w - 24) / 44; c.beginPath(); c.moveTo(fx, GY - 9); c.lineTo(fx, GY - 5); c.stroke(); }
-  c.fillStyle = GOLD; c.fillRect(x0 + 10, GY - 16, w - 20, 1.4);
-  // เบาะแยกที่นั่งพองกุ๊นขอบ
-  for (const d of SOFA_SEATS) {
-    const sx = x + d;
-    c.fillStyle = lg(c, 0, GY - 33, 0, GY - 14, [[0, '#F9B0CF'], [0.5, '#E57AAC'], [1, '#C85891']]);
-    c.beginPath(); c.roundRect(sx - 39, GY - 33, 78, 19, 9); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(sx - 36, GY - 31, 72, 15, 7); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.roundRect(sx - 28, GY - 31, 44, 3, 1.5); c.fill();
+  crownIcon(c, 0, -92, .74);
+  bead(0, -96, 2.5, '#F589AE');
+  bead(0, -105, 1.6, '#FFE2AB');
+
+  // Pleated apron and four individual satin-edged seats.
+  c.fillStyle = velvet(-18, -8, ['#993867','#C7558F','#A03770']);
+  c.fillRect(-156, -18, 312, 9);
+  c.fillStyle = goldV(c, -11, -8); c.fillRect(-154, -11, 308, 2.4);
+  for (let x = -140; x <= 140; x += 14) {
+    trim(new Path2D('M'+x+' -9 q7 5 14 0'), '#EDBA82', .7);
+    bead(x + 7, -6.1, 1.15, '#F3CE9A');
   }
-  // ที่วางแขนม้วนจีบ + ดอกกุหลาบทอง
-  for (const [d, ax] of [[-1, x0 + 8], [1, x0 + w - 8]]) {
-    c.fillStyle = lg(c, 0, GY - 58, 0, GY - 12, [[0, '#EC8DBA'], [1, '#BC4C85']]); c.beginPath(); c.roundRect(ax - 13, GY - 54, 26, 42, 12); c.fill();
-    c.fillStyle = lg(c, ax - 14, 0, ax + 14, 0, [[0, '#F5A3C8'], [1, '#CF5E97']]); c.beginPath(); c.ellipse(ax, GY - 50, 14, 11, 0, 0, TAU); c.fill();
-    c.strokeStyle = 'rgba(130,25,85,.4)'; c.lineWidth = 1;
-    for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; c.beginPath(); c.moveTo(ax + d * 2, GY - 50); c.lineTo(ax + d * 2 + Math.cos(a) * 9, GY - 50 + Math.sin(a) * 7); c.stroke(); }
-    c.fillStyle = goldV(c, GY - 56, GY - 44); c.beginPath(); c.arc(ax + d * 2, GY - 50, 4.6, 0, TAU); c.fill();
-    c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(ax + d * 2, GY - 50, 1.8, 0, TAU); c.fill();
+  for (const [i, x] of SOFA_SEATS.entries()) {
+    c.save(); c.translate(x, 0);
+    const pad = new Path2D('M-39 -23 Q-39 -33 -29 -34 Q0 -36 29 -34 Q39 -33 39 -23 Q39 -14 30 -14 Q0 -12 -30 -14 Q-39 -14 -39 -23Z');
+    c.fillStyle = velvet(-35,-13,['#F9B0CF','#ED8ABA','#E57AAC','#CF5D97','#B84280']);
+    c.fill(pad); trim(pad, '#AC477E', .85);
+    c.save(); c.translate(0,-24); c.scale(.94,.8); c.translate(0,24);
+    trim(pad,'#FFCEDF',1.25); c.restore();
+    pool(c,-6,-30,27,3,'#FFF0EE',.38);
+    pool(c,0,-33,20,4,'#852456',.56);
+    c.translate(0,-47); c.rotate(i % 2 ? .085 : -.055);
+    if (i % 2 === 0) plushCat(c,0,0,14,i ? ['#FFFFFF','#E7D6F4'] : ['#FFE1C2','#F5B681'],i ? '#B9A6E8' : '#FF9CC0');
+    else plushHeart(c,0,1,15,i === 1 ? ['#DCC6F7','#AD82D7'] : ['#FFEFB0','#E7B95F']);
+    c.restore();
   }
+
+  for (const d of [-1, 1]) {
+    c.save(); c.translate(d * 157, 0);
+    const roll = new Path2D();
+    roll.roundRect(-13,-54,26,42,11);
+    c.fillStyle = velvet(-57,-12,['#F5A3C8','#D86CA1','#BA4783','#A93F76']);
+    c.fill(roll); trim(roll,'#B44E83',1);
+    trim(new Path2D('M-10 -43 V-22 Q-10 -16 -4 -15 M10 -43 V-22 Q10 -16 4 -15'), '#F49EC48C', .9);
+    pool(c,0,-42,13,11,'#771849',.55);
+    c.translate(0,-50);
+    c.fillStyle = velvet(-13,13,['#FFB9CF','#DD70A8','#BD4885']);
+    c.beginPath(); c.ellipse(0,0,14,12,0,0,TAU); c.fill();
+    c.strokeStyle='#F3C98A'; c.lineWidth=1.2; c.stroke();
+    for(let i=0;i<10;i++) {
+      c.rotate(TAU/10);
+      trim(new Path2D('M0 -6 Q-1 -8 0 -10'), '#A93E705C', .85);
+    }
+    rose(c,0,0,7.6,1);
+    c.restore();
+  }
+  c.restore();
 }
 /**
  * หมอนตุ๊กตาหน้าแมว (ผู้ใช้ 8 พ.ย. "หน้าแมวบนโซฟาดูแปลก ปรับให้สวยขึ้น"):
@@ -1154,7 +1216,7 @@ export function drawLoungeWorld(c, camX, vw, t) {
     shaded(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors));
     c.restore();
   }
-  if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v3', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
+  if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v4', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
   for (const id of ['lTent', 'lTent2']) if (vis(TENTS[id].x - 120, TENTS[id].x + 120)) drawTent(c, id);
   if (vis(X.snack - 120, X.snack + 130)) {
     shaded(c, 'lounge:snack:v3', X.snack - SNACK.w / 2 - 16, GY - SNACK.h - 52, SNACK.w + 44, SNACK.h + 54, drawSnackArt);
