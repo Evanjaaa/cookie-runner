@@ -8,7 +8,7 @@ function paint(c, id) {
     colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
     return g;
   };
-  function path(d, fill, stroke = ink, w = 3) {
+  function path(d, fill, stroke = null, w = 3) {
     const p = new Path2D(d);
     if (fill) { c.fillStyle = fill; c.fill(p); }
     if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.stroke(p); }
@@ -20,8 +20,8 @@ function paint(c, id) {
   }
   function berry(x, y, k) {
     c.save(); c.translate(x,y); c.scale(k,k);
-    path('M-13 -3 C-13 -18 14 -18 13 -3 Q11 9 0 15 Q-11 11 -13 -3Z',glaze(-10,12,'#FF98A3','#F46990','#CA5085'), '#BA6081',2);
-    path('M0 -9 Q-13 -17 -12 -8 L-5 -8 L-7 -3 L0 -7 L6 -3 L5 -9 L13 -8 Q8 -16 0 -9','#74BB69','#488C60',1.4);
+    path('M-13 -3 C-13 -18 14 -18 13 -3 Q11 9 0 15 Q-11 11 -13 -3Z',glaze(-10,12,'#FF98A3','#F46990','#CA5085'));
+    path('M0 -9 Q-13 -17 -12 -8 L-5 -8 L-7 -3 L0 -7 L6 -3 L5 -9 L13 -8 Q8 -16 0 -9','#74BB69');
     for (const [u,v] of [[-7,1],[0,-1],[7,1],[-2,7],[3,6]]) dot(u,v,1,1.6,'#FFE594');
     dot(-7,-4,3,2,'#FFFFFFCB',null,-.6); c.restore();
   }
@@ -37,7 +37,7 @@ function paint(c, id) {
     path('M29 0 Q49 -24 60 -22 Q54 0 60 22 Q46 23 29 0Z',pastry);
     path('M42 -2 L54 -11 M42 2 L54 11',null,'#BA7A5B',2);
     if (waffle) path('M-21 -21 Q-4 -46 21 -23 L18 24 Q4 40 -14 24Z',pastry);
-    dot(-7,0,49,waffle ? 31 : 28,waffle ? pastry : glaze(-28,30,'#FFF6CA','#FFCE78','#DBA066'),ink);
+    dot(-7,0,49,waffle ? 31 : 28,waffle ? pastry : glaze(-28,30,'#FFF6CA','#FFCE78','#DBA066'));
     if (waffle) {
       path('M-13 -27 Q2 0 -13 27 M-4 -12 Q22 -6 1 6Z',null,'#BA7856',3);
       for (const x of [9,21,32]) for (const y of [-12,2,16]) {
@@ -45,7 +45,7 @@ function paint(c, id) {
         path('M'+x+' '+(y-6)+' q10 6 0 12',null,'#BC7F5D',2.5);
       }
     } else {
-      path('M-8 -20 Q28 -16 31 0 Q22 19 -8 20 Q5 1 -8 -20Z','#FFF6E4','#F19B62',2);
+      path('M-8 -20 Q28 -16 31 0 Q22 19 -8 20 Q5 1 -8 -20Z','#FFF6E4');
       path('M12 10 C-10 -4 9 -14 12 -5 C20 -16 31 -2 12 10','#F97490',null);
       for (let i=0;i<20;i++) dot(-7+43*Math.cos(i*.314),22*Math.sin(i*.314),1.4,1.4,'#B86838');
     }
@@ -71,13 +71,13 @@ function paint(c, id) {
     path('M-32 -20 Q-20 -30 -7 -28',null,'white',4);
     berry(22,-31,.77);
   } else if (id === 'donut') {
-    dot(0,3,48,41,pastry,ink);
+    dot(0,3,48,41,pastry);
     path('M-44 -7 L-41 -48 Q-38 -55 -18 -34 Q0 -41 18 -34 Q38 -55 41 -48 L44 -7 Q52 16 36 16 Q27 32 12 23 Q0 37 -14 23 Q-34 32 -36 17 Q-51 11 -44 -7Z',pink);
     for(const d of [-1,1]) {
       c.save(); c.scale(d,1); path('M25 -31 L36 -42 L37 -24Z','#FF708F',null);
       path('M32 -4 l10 -3 M32 1 l9 3',null,ink,2); c.restore();
     }
-    smile(-10); dot(0,11,11,9,'#C06144',ink);
+    smile(-10); dot(0,11,11,9,'#C88868');
     c.globalCompositeOperation='destination-out'; dot(0,13,9,6,'black'); c.globalCompositeOperation='source-over';
     for (const [x,y,col] of [[-21,-23,milk],[12,-27,'#93ECFF'],[28,12,milk],[-27,10,'#FFE59E'],[-5,-28,'#FFEB88']]) dot(x,y,5,2,col,null,x);
   } else if (id === 'pudding') {

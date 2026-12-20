@@ -2,7 +2,7 @@
 import { lg, heart } from './world.js';
 import { rose } from './roof-garden.js';
 
-const ivory = '#FFF9EC', gilt = '#CD995E', blush = '#E689B1', plum = '#A96F91';
+const ivory = '#FFF9EC', gilt = '#E9C688', blush = '#E689B1';
 const ramp = (c, x, y, w, h, ...colors) =>
   lg(c, x, y, x+w, y+h, colors.map((v,i) => [i/(colors.length-1),v]));
 const gold = (c,x,w) => ramp(c,x,0,w,0,'#BD875B','#FFF0B9','#E6B667','#C88E5D');
@@ -34,9 +34,9 @@ export function drawTeacup(ctx) {
     const c=cup.getContext('2d');
     c.scale(2,2); c.translate(70,45); c.lineCap=c.lineJoin='round';
     const handle='M55 -13 C95 -42 94 19 49 16';
-    line(c,handle,null,plum,13); line(c,handle,null,'#FFE3A0',8); line(c,handle,null,ivory,3);
-    oval(c,0,31,31,7,gold(c,-31,62),plum,2);
-    line(c,'M-63 -29 Q-58 34 0 32 Q58 34 63 -29Z',china(c,-63,126),plum,3);
+    line(c,handle,null,'#FFE3A0',8); line(c,handle,null,ivory,3);
+    oval(c,0,31,31,7,gold(c,-31,62));
+    line(c,'M-63 -29 Q-58 34 0 32 Q58 34 63 -29Z',china(c,-63,126));
     line(c,'M-62 -22 Q0 -6 62 -22 L56 -3 Q0 16 -56 -3Z',ramp(c,-60,0,120,0,'#DA7CAD','#FFBDD0','#E685AE'),gilt,2);
     oval(c,0,-30,64,10,ivory,gilt,3);
     oval(c,0,-29,56,6.6,ramp(c,0,-36,0,14,'#BF784D','#F5C389','#D89964'));
@@ -51,12 +51,12 @@ export function drawTeacup(ctx) {
 function teapot(c) {
   c.save(); c.translate(-51,-17);
   const loop='M-13 -10 C-38 -25 -38 10 -14 8';
-  line(c,loop,null,plum,5.4); line(c,loop,null,blush,4); line(c,loop,null,'#FFC7D9',1.2);
+  line(c,loop,null,blush,4); line(c,loop,null,'#FFC7D9',1.2);
   line(c,'M12 -3 C22 -2 21 -14 27 -15 L32 -13 C25 -9 28 5 14 7Z',
-    ramp(c,0,-14,0,21,'#FFD2DE','#E680AD','#BC659C'),plum,.7);
+    ramp(c,0,-14,0,21,'#FFD2DE','#E680AD','#BC659C'));
   oval(c,29.5,-14.5,3.7,1.4,'#B76F94','#F5D08F',1,-.24);
   oval(c,0,14,13,2.8,gold(c,-13,26));
-  oval(c,0,-1,20,15.6,ramp(c,-18,-10,31,24,'#FFD4DC','#F5A5C4','#E57FAB','#BF6C9F'),plum,.7);
+  oval(c,0,-1,20,15.6,ramp(c,-18,-10,31,24,'#FFD4DC','#F5A5C4','#E57FAB','#BF6C9F'));
   line(c,'M-19 -4 Q0 1 19 -4 L18 1 Q0 6 -18 1Z','#FBE1E6',gilt,.8);
   for(const d of [-1,1]) for(let i=0;i<3;i++) oval(c,d*(9+i*3.4),1-i*.45,.8,.8,ivory);
   oval(c,0,1,6,6,ivory,gilt,.85); jewel(c,0,1,4.4);
@@ -109,7 +109,7 @@ export function teaService(c,x,top) {
   for(const d of [-1,1]){
     c.save(); c.scale(d,1);
     const leg='M60 12 C56 24 78 33 72 43 Q69 47 66 42';
-    line(c,leg,null,'#B87D65',5); line(c,leg,null,'#F2CB83',3); line(c,leg,null,ivory,.8);
+    line(c,leg,null,'#EAC486',4.5); line(c,leg,null,ivory,.8);
     oval(c,69,43,3,2,gold(c,66,6)); c.restore();
   }
   box(c,-91,-2,182,10,4,ramp(c,0,-2,0,10,'#FFF3CC','#ECC57F','#BC8856','#FFE3A1'));

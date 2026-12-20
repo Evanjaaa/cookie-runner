@@ -565,7 +565,7 @@ function drawSofaArt(c) {
       seams.moveTo(x - d * 39, -106); seams.lineTo(x + d * 39, -28);
     }
   }
-  trim(seams, '#8C245622', 2.4); trim(seams, '#962B6255', .75);
+  trim(seams, '#962B622E', 1.45);
   c.save(); c.translate(0, .85); trim(seams, '#FFDBEA55', .7); c.restore();
   for (let row = -2; row <= 2; row++) {
     const y = -67 + row * 13;
@@ -581,7 +581,7 @@ function drawSofaArt(c) {
   pool(c, 0, -31, 170, 10, '#79204F', .44);
   c.translate(0, 3); trim(crest, '#FFE0E974', 1.1);
   c.restore();
-  trim(crest, '#BA764D', 3); trim(crest, gilt, 2.4);
+  trim(crest, gilt, 2.4);
   c.save(); c.translate(0, -.7); trim(crest, '#FFF0BE', .65); c.restore();
   for (const d of [-1, 1]) {
     c.save(); c.scale(d, 1);
@@ -604,7 +604,7 @@ function drawSofaArt(c) {
     c.save(); c.translate(x, 0);
     const pad = new Path2D('M-39 -23 Q-39 -33 -29 -34 Q0 -36 29 -34 Q39 -33 39 -23 Q39 -14 30 -14 Q0 -12 -30 -14 Q-39 -14 -39 -23Z');
     c.fillStyle = velvet(-35,-13,['#F9B0CF','#ED8ABA','#E57AAC','#CF5D97','#B84280']);
-    c.fill(pad); trim(pad, '#AC477E', .85);
+    c.fill(pad);
     c.save(); c.translate(0,-24); c.scale(.94,.8); c.translate(0,24);
     trim(pad,'#FFCEDF',1.25); c.restore();
     pool(c,-6,-30,27,3,'#FFF0EE',.38);
@@ -620,7 +620,7 @@ function drawSofaArt(c) {
     const roll = new Path2D();
     roll.roundRect(-13,-54,26,42,11);
     c.fillStyle = velvet(-57,-12,['#F5A3C8','#D86CA1','#BA4783','#A93F76']);
-    c.fill(roll); trim(roll,'#B44E83',1);
+    c.fill(roll);
     trim(new Path2D('M-10 -43 V-22 Q-10 -16 -4 -15 M10 -43 V-22 Q10 -16 4 -15'), '#F49EC48C', .9);
     pool(c,0,-42,13,11,'#771849',.55);
     c.translate(0,-50);
@@ -629,7 +629,7 @@ function drawSofaArt(c) {
     c.strokeStyle='#F3C98A'; c.lineWidth=1.2; c.stroke();
     for(let i=0;i<10;i++) {
       c.rotate(TAU/10);
-      trim(new Path2D('M0 -6 Q-1 -8 0 -10'), '#A93E705C', .85);
+      trim(new Path2D('M0 -6 Q-1 -8 0 -10'), '#A93E702A', .85);
     }
     rose(c,0,0,7.6,1);
     c.restore();
@@ -870,7 +870,7 @@ function drawSnackArt(c) {
   c.fillStyle='#DF88AC'; heart(c,-66,134,5); c.fill();
   pearl(87,104,10,gold(94,20));
   c.lineCap='round'; c.beginPath(); c.moveTo(87,104); c.lineTo(101,90);
-  c.strokeStyle='#BB905B'; c.lineWidth=5; c.stroke();
+  c.strokeStyle='#DAB77C'; c.lineWidth=5; c.stroke();
   c.strokeStyle='#FFE6A4'; c.lineWidth=2; c.stroke();
   pearl(101,90,6,glaze(84,12,'#FFB1D3','#D975A7'));
   c.restore();
