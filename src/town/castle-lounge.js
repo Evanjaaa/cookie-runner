@@ -13,10 +13,10 @@ import { H, GY, flat } from './layout.js';
 import { cached, lg, heart, star } from './world.js';
 import {
   TAU, hash, SPUR, LPINK, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
-  rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
+  rr, archPath, goldV, crownIcon, pawIcon, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
   chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
-import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim } from './lounge-decor.js';
+import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim, salonClock, princessFrame, library, tentInterior, tentCurtains } from './lounge-decor.js';
 import { teaService } from './lounge-tea.js';
 import { pastrySprite } from './lounge-pastries.js';
 import { rose, rooftopPlant } from './roof-garden.js';
@@ -249,7 +249,11 @@ function pool(c, x, y, w, h, color, alpha) {
 }
 
 function drawSalonBay(c, kind, i) {
-  drawBay(c, kind, i, valley);
+  // Use the plain wall behind the lounge's own artwork.
+  const custom = kind === 'paint' || kind === 'clock';
+  drawBay(c, custom ? 'door' : kind, i, valley);
+  if (kind === 'paint') princessFrame(c, BAY / 2);
+  if (kind === 'clock') salonClock(c, BAY / 2, 120);
   // Velvet folds and pearl drops on the two curtain ties.
   if (kind === 'grand') for (const d of [-1, 1]) {
     c.save(); c.translate(BAY / 2, 0); c.scale(d, 1);
@@ -298,9 +302,13 @@ function clockHands(c) {
   const m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
   // ลูกตุ้ม
   const sw = Math.sin(((d.getSeconds() % 2) * 1000 + ms) / 2000 * TAU) * 0.3, L = 46, px = cx + Math.sin(sw) * L, py = cy + 44 + Math.cos(sw) * L;
-  c.strokeStyle = GOLD_D; c.lineWidth = 2.4; c.lineCap = 'round';
+  c.strokeStyle = '#E9BC73'; c.lineWidth = 2.4; c.lineCap = 'round';
   c.beginPath(); c.moveTo(cx, cy + 42); c.lineTo(px, py - 7); c.stroke();
   c.fillStyle = goldV(c, cy + 39, cy + 46); c.beginPath(); c.arc(cx, cy + 43, 3.6, 0, TAU); c.fill();
+  c.fillStyle = '#FFF3C8';
+  for (const u of [.26, .67]) {
+    c.beginPath(); c.arc(cx + (px-cx)*u, cy+42+(py-7-cy-42)*u, 1.9, 0, TAU); c.fill();
+  }
   c.fillStyle = goldV(c, py - 9, py + 9); heart(c, px, py, 9.5); c.fill();
   c.fillStyle = '#FF8FB3'; heart(c, px, py, 6.5); c.fill();
   c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(px - 2.5, py - 2.5, 1.5, 0, TAU); c.fill();
@@ -405,69 +413,7 @@ function drawDownArt(c) {
  *   ตุ๊กตาแมว กรอบรูป ลูกแก้ว · บันไดเลื่อนพิงขวา
  */
 function drawBooksArt(c) {
-  const { w, h } = BOOKS, x0 = X.books - w / 2, top = GY - h, cx = X.books;
-  c.fillStyle = 'rgba(80,40,110,.18)'; c.beginPath(); c.ellipse(cx, GY - 2, w * 0.58, 7, 0, 0, TAU); c.fill();
-  const shell = () => { c.beginPath(); c.moveTo(x0, GY - 4); c.lineTo(x0, top + 30); c.quadraticCurveTo(cx, top - 20, x0 + w, top + 30); c.lineTo(x0 + w, GY - 4); c.closePath(); };
-  c.fillStyle = lg(c, x0, 0, x0 + w, 0, [[0, '#EFE0D2'], [0.5, '#FFF8F2'], [1, '#E8D6C6']]); shell(); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 3; shell(); c.stroke();
-  // หน้าบันม้วนทอง + มงกุฎ
-  c.strokeStyle = GOLD; c.lineWidth = 2.4;
-  for (const d of [-1, 1]) { c.beginPath(); c.moveTo(cx, top + 4); c.bezierCurveTo(cx + d * 30, top - 2, cx + d * 46, top + 16, cx + d * 36, top + 22); c.stroke(); c.beginPath(); c.arc(cx + d * 34, top + 18, 3.4, 0, TAU); c.stroke(); }
-  crownIcon(c, cx, top + 4, 0.85);
-  // เสาข้าง
-  for (const px of [x0 + 7, x0 + w - 7]) {
-    c.fillStyle = lg(c, px - 6, 0, px + 6, 0, [[0, '#E6D3C2'], [0.5, '#FFFFFF'], [1, '#E0CCBA']]); c.fillRect(px - 6, top + 34, 12, GY - 18 - top - 34);
-    c.strokeStyle = 'rgba(201,155,62,.4)'; c.lineWidth = 1; for (const dx of [-2.5, 2.5]) { c.beginPath(); c.moveTo(px + dx, top + 40); c.lineTo(px + dx, GY - 24); c.stroke(); }
-    c.fillStyle = GOLD; c.fillRect(px - 7, top + 33, 14, 3);
-  }
-  // ฐานลอน
-  c.fillStyle = lg(c, 0, GY - 18, 0, GY - 2, [[0, '#F2E4D6'], [1, '#DCC7B4']]); c.beginPath(); c.roundRect(x0 - 4, GY - 18, w + 8, 15, 4); c.fill();
-  c.fillStyle = GOLD; c.fillRect(x0 - 4, GY - 18, w + 8, 2);
-  for (let k = 0; k < 9; k++) { c.fillStyle = 'rgba(201,155,62,.35)'; c.beginPath(); c.arc(x0 + 10 + k * (w - 20) / 8, GY - 8, 3, 0, TAU); c.fill(); }
-  // ช่องวาง 4 ชั้น (ผนังม่วงลายอุ้งเท้า + ไฟใต้ชั้น)
-  const ix0 = x0 + 15, iw = w - 30, rows = [top + 36, top + 86, top + 136, top + 184], rh = 44;
-  const cols = ['#F5A9D0', '#C5A4E8', '#A9D6FF', '#FFE08A', '#9ED7B0', '#F7B6D2', '#B996E0', '#FFC8A8'];
-  for (const [r, ry] of rows.entries()) {
-    c.fillStyle = lg(c, 0, ry, 0, ry + rh, [[0, '#D8C6EE'], [1, '#E6DAF4']]); c.fillRect(ix0, ry, iw, rh);
-    for (let k = 0; k < 5; k++) pawIcon(c, ix0 + 18 + k * 40, ry + 16 + (k % 2) * 14, 0.6, 'rgba(255,255,255,.2)');
-    const lgw = c.createRadialGradient(ix0 + iw / 2, ry + 2, 2, ix0 + iw / 2, ry + 2, iw * 0.55);
-    lgw.addColorStop(0, 'rgba(255,240,200,.45)'); lgw.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = lgw; c.fillRect(ix0, ry, iw, rh);
-    let bx = ix0 + 4;
-    const deco = [[0.5, 'stack'], [0.78, 'globe']][r % 2], deco2 = [[0.3, 'cat'], [0.62, 'plant'], [0.3, 'frame'], [0.7, 'ball']][r];
-    while (bx < ix0 + iw - 8) {
-      const u = (bx - ix0) / iw;
-      const put = Math.abs(u - deco[0]) < 0.05 ? deco[1] : Math.abs(u - deco2[0]) < 0.05 ? deco2[1] : null;
-      if (put) {
-        const fx = bx + 13, fy = ry + rh;
-        if (put === 'stack') { for (let k = 0; k < 4; k++) rr(c, fx - 12 + (k % 2) * 2, fy - 6 - k * 6, 24 - k * 2, 6, 2, cols[(k * 3 + r) % 8]); }
-        else if (put === 'globe') { c.fillStyle = GOLD_D; c.fillRect(fx - 1, fy - 10, 2, 10); rr(c, fx - 7, fy - 3, 14, 3, 1.5, GOLD); c.fillStyle = '#9ED2FF'; c.beginPath(); c.arc(fx, fy - 20, 10, 0, TAU); c.fill(); c.fillStyle = '#9ED7B0'; c.beginPath(); c.ellipse(fx - 3, fy - 22, 4, 3, 0.4, 0, TAU); c.ellipse(fx + 4, fy - 16, 3, 2, 0, 0, TAU); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1.4; c.beginPath(); c.arc(fx, fy - 20, 12, Math.PI * 0.7, Math.PI * 2.3); c.stroke(); }
-        else if (put === 'cat') catFace(c, fx, fy - 13, 10, '#FFFFFF', 1);
-        else if (put === 'plant') { c.fillStyle = '#86CB8E'; for (const [dx, dy] of [[-5, -18], [0, -22], [5, -17]]) { c.beginPath(); c.ellipse(fx + dx, fy + dy, 4, 7, dx * 0.08, 0, TAU); c.fill(); } rr(c, fx - 8, fy - 12, 16, 12, 3, '#F7A8CB'); }
-        else if (put === 'frame') { rr(c, fx - 11, fy - 28, 22, 26, 3, GOLD); rr(c, fx - 8, fy - 25, 16, 20, 2, '#FFE6F1'); c.fillStyle = '#FF8FB3'; heart(c, fx, fy - 15, 5); c.fill(); }
-        else { rr(c, fx - 6, fy - 4, 12, 4, 2, GOLD); const bg = c.createRadialGradient(fx - 3, fy - 15, 1, fx, fy - 12, 9); bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(0.6, '#E6D8FF'); bg.addColorStop(1, '#B596EE'); c.fillStyle = bg; c.beginPath(); c.arc(fx, fy - 12, 8, 0, TAU); c.fill(); }
-        bx += 28; continue;
-      }
-      const bw = 8 + hash(bx * 0.7 + r) * 7, bh = rh - 5 - hash(bx + r * 3) * 13, lean = hash(bx * 1.3) > 0.9;
-      c.save();
-      if (lean) { c.translate(bx, ry + rh); c.rotate(-0.16); c.translate(-bx, -(ry + rh)); }
-      const col = cols[(bx * 13 + r * 7 | 0) % cols.length];
-      c.fillStyle = lg(c, bx, 0, bx + bw, 0, [[0, col], [0.6, col], [1, 'rgba(90,60,120,.25)']]);
-      c.beginPath(); c.roundRect(bx, ry + rh - bh, bw, bh, 1.5); c.fill();
-      c.fillStyle = 'rgba(235,198,111,.9)'; c.fillRect(bx + 1, ry + rh - bh + 4, bw - 2, 1.4); c.fillRect(bx + 1, ry + rh - 6, bw - 2, 1.4);
-      if (bw > 11) { c.fillStyle = 'rgba(255,255,255,.75)'; if (hash(bx) > 0.5) heart(c, bx + bw / 2, ry + rh - bh / 2, 2.2); else star(c, bx + bw / 2, ry + rh - bh / 2, 2.4, -Math.PI / 2); c.fill(); }
-      c.restore();
-      bx += bw + 1.4;
-    }
-    c.fillStyle = goldV(c, ry + rh, ry + rh + 4); c.fillRect(ix0 - 4, ry + rh, iw + 8, 4);
-  }
-  // บันไดเลื่อนพิงขวา
-  c.save(); c.translate(x0 + w - 18, GY - 4); c.rotate(-0.14);
-  c.strokeStyle = '#C49474'; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(-8, 0); c.lineTo(-8, -150); c.moveTo(8, 0); c.lineTo(8, -150); c.stroke();
-  c.lineWidth = 2; for (let y = -14; y > -150; y -= 20) { c.beginPath(); c.moveTo(-8, y); c.lineTo(8, y); c.stroke(); }
-  c.fillStyle = GOLD; c.beginPath(); c.arc(-8, -150, 3, 0, TAU); c.arc(8, -150, 3, 0, TAU); c.fill();
-  c.restore();
+  library(c, X.books, GY);
 }
 /**
  * 2. มุมอ่านหนังสือ (ผู้ใช้ 8 พ.ย. "เก้าอี้วาดให้สวยขึ้น"): เก้าอี้ปีกพนักสูงม่วงดึงกระดุมข้าวหลามตัด ขอบทอง
@@ -683,111 +629,24 @@ function plushHeart(c, x, y, r, [col, colD]) {
  */
 const TENT_OPEN = 66;   // ครึ่งความกว้างปากเต็นท์ที่พื้น
 const TENTS = {
-  lTent: { x: X.tent, stripe: ['#FBD9EA', '#CDB4F3'], sheen: '#FFFFFF', inner: ['#9E78D6', '#7553BC'], val: ['#F7A8CB', '#E07AAE'], pillow: '#D5C2F7', blanket: ['#FFC4DA', '#F29CC0'], bow: '#F27FAE', rug: '#F6E7FF' },
-  lTent2: { x: X.tent2, stripe: ['#FFF6EA', '#A6E3CC'], sheen: '#FFFFFF', inner: ['#7CC6B2', '#4F9C8A'], val: ['#FFE08A', '#E9B94E'], pillow: '#FFE7A8', blanket: ['#FFD9B8', '#F7B48A'], bow: '#F58CB8', rug: '#EAFBF3' },
+  lTent: { x: X.tent, stripe: ['#FBD9EA', '#CDB4F3'], inner: ['#9E78D6', '#7553BC'], val: ['#F7A8CB', '#E07AAE'], pillow: '#D5C2F7', blanket: ['#FFC4DA', '#F29CC0'], bow: '#F27FAE', rug: '#F6E7FF' },
+  lTent2: { x: X.tent2, stripe: ['#FFF6EA', '#A6E3CC'], inner: ['#7CC6B2', '#4F9C8A'], val: ['#FFE08A', '#E9B94E'], pillow: '#FFE7A8', blanket: ['#FFD9B8', '#F7B48A'], bow: '#F58CB8', rug: '#EAFBF3' },
 };
 function drawTentBack(c, T) {
-  const x = T.x, hw = TENT.w / 2, top = GY - TENT.h;
-  // พรมขนฟูกลมหน้าเต็นท์
-  c.fillStyle = 'rgba(80,40,110,.16)'; c.beginPath(); c.ellipse(x, GY + 2, hw + 14, 8, 0, 0, TAU); c.fill();
-  c.fillStyle = T.rug; c.beginPath(); c.ellipse(x, GY, hw + 6, 6.5, 0, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.9)';
-  for (let k = 0; k < 22; k++) { const a = (k / 22) * TAU; c.beginPath(); c.arc(x + Math.cos(a) * (hw + 6), GY + Math.sin(a) * 6.5, 2, 0, TAU); c.fill(); }
-  const inner = () => { c.beginPath(); c.moveTo(x, top + 12); c.lineTo(x + hw - 8, GY - 2); c.lineTo(x - hw + 8, GY - 2); c.closePath(); };
-  c.fillStyle = lg(c, 0, top, 0, GY, [[0, T.inner[0]], [1, T.inner[1]]]); inner(); c.fill();
-  const g = c.createRadialGradient(x, GY - 52, 4, x, GY - 52, 80);
-  g.addColorStop(0, 'rgba(255,226,180,.6)'); g.addColorStop(1, 'rgba(255,226,180,0)');
-  c.fillStyle = g; inner(); c.fill();
-  // โคมดาวแขวนในเต็นท์
-  c.strokeStyle = 'rgba(247,222,156,.85)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, top + 20); c.lineTo(x, GY - 86); c.stroke();
-  c.fillStyle = '#FFE48A'; star(c, x, GY - 80, 6, -Math.PI / 2); c.fill();
-  // ฟูกนุ่ม + หมอนลูกไม้ + ตุ๊กตากระต่าย + ผ้าห่ม
-  c.fillStyle = lg(c, 0, GY - 18, 0, GY - 2, [[0, '#FFF6EC'], [1, '#F3D9C6']]);
-  c.beginPath(); c.roundRect(x - 64, GY - 18, 128, 16, 8); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.roundRect(x - 56, GY - 17, 112, 3, 1.5); c.fill();
-  c.fillStyle = T.pillow; c.beginPath(); c.roundRect(x - 56, GY - 31, 36, 16, 8); c.fill();
-  c.fillStyle = '#FFFFFF';
-  for (let k = 0; k < 7; k++) { c.beginPath(); c.arc(x - 54 + k * 5.4, GY - 31, 2.2, Math.PI, 0); c.fill(); c.beginPath(); c.arc(x - 54 + k * 5.4, GY - 15, 2.2, 0, Math.PI); c.fill(); }
-  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(x - 42, GY - 26, 8, 2.4, 0, 0, TAU); c.fill();
-  // กระต่ายตุ๊กตา
-  const rx = x + 34, ry = GY - 24;
-  c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(rx - 3, ry - 16, 2.6, 7, -0.15, 0, TAU); c.ellipse(rx + 3, ry - 16, 2.6, 7, 0.15, 0, TAU); c.fill();
-  c.fillStyle = '#FFC4DA'; c.beginPath(); c.ellipse(rx - 3, ry - 16, 1.2, 4.6, -0.15, 0, TAU); c.ellipse(rx + 3, ry - 16, 1.2, 4.6, 0.15, 0, TAU); c.fill();
-  c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(rx, ry - 7, 6, 0, TAU); c.ellipse(rx, ry + 2, 7, 6, 0, 0, TAU); c.fill();
-  c.fillStyle = '#5E4378'; c.beginPath(); c.arc(rx - 2.2, ry - 7.5, 0.9, 0, TAU); c.arc(rx + 2.2, ry - 7.5, 0.9, 0, TAU); c.fill();
-  c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(rx, ry - 5.5, 0.9, 0, TAU); c.fill();
-  c.fillStyle = lg(c, 0, GY - 20, 0, GY - 6, [[0, T.blanket[0]], [1, T.blanket[1]]]);
-  c.beginPath(); c.roundRect(x - 6, GY - 19, 58, 14, 5); c.fill();
-  for (const dx of [6, 22, 38]) { c.fillStyle = 'rgba(255,255,255,.85)'; heart(c, x + dx, GY - 12, 2.8); c.fill(); }
+  c.save(); c.translate(T.x, GY);
+  tentInterior(c, T, T === TENTS.lTent2);
+  c.restore();
 }
 function drawTentFront(c, T) {
-  const x = T.x, hw = TENT.w / 2, top = GY - TENT.h;
-  const flap = (d) => { c.beginPath(); c.moveTo(x, top); c.lineTo(x + d * hw, GY - 2); c.lineTo(x + d * TENT_OPEN, GY - 2); c.quadraticCurveTo(x + d * 40, GY - 80, x, top + 16); c.closePath(); };
-  for (const d of [-1, 1]) {
-    c.save(); flap(d); c.clip();
-    for (let k = -6; k < 12; k++) {
-      const x1 = x + k * 17 * d, x2 = x + (k + 1) * 17 * d;
-      c.fillStyle = k % 2 ? T.stripe[0] : T.stripe[1];
-      c.beginPath(); c.moveTo(x1, top - 10); c.lineTo(x2, top - 10); c.lineTo(x2 + d * 66, GY); c.lineTo(x1 + d * 66, GY); c.fill();
-    }
-    // เงาวาวซาติน (แถบสว่างเฉียง) + เงาพับใกล้ปาก
-    c.fillStyle = 'rgba(255,255,255,.28)';
-    c.beginPath(); c.moveTo(x + d * 8, top + 4); c.lineTo(x + d * 18, top + 4); c.lineTo(x + d * 70, GY); c.lineTo(x + d * 52, GY); c.closePath(); c.fill();
-    c.fillStyle = lg(c, x + d * 22, 0, x + d * 70, 0, [[0, 'rgba(90,60,130,.3)'], [1, 'rgba(90,60,130,0)']]);
-    c.fillRect(x - hw, top, 2 * hw, TENT.h);
-    c.fillStyle = lg(c, 0, top, 0, GY, [[0, 'rgba(255,255,255,0)'], [1, 'rgba(90,60,130,.18)']]); c.fillRect(x - hw, top, 2 * hw, TENT.h);
-    c.restore();
-    // ขอบลูกไม้ขาวตามปากเต็นท์
-    c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.6;
-    c.beginPath(); c.moveTo(x + d * TENT_OPEN, GY - 2); c.quadraticCurveTo(x + d * 40, GY - 80, x, top + 16); c.stroke();
-    c.fillStyle = '#FFFFFF';
-    for (let k = 1; k < 12; k++) { const u = k / 12, px = (1 - u) * (1 - u) * (x + d * TENT_OPEN) + 2 * u * (1 - u) * (x + d * 40) + u * u * x, py = (1 - u) * (1 - u) * (GY - 2) + 2 * u * (1 - u) * (GY - 80) + u * u * (top + 16); c.beginPath(); c.arc(px - d * 2, py, 2.2, 0, TAU); c.fill(); }
-    // โบว์ซาตินรวบผ้า + พู่ห้อย
-    const bx = x + d * 47, by = GY - 60;
-    c.fillStyle = T.bow;
-    c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx - 9, by - 9, bx - 10, by + 1); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + 9, by - 9, bx + 10, by + 1); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(bx - 1, by + 1); c.lineTo(bx - 5, by + 12); c.lineTo(bx - 2, by + 11); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(bx + 1, by + 1); c.lineTo(bx + 5, by + 12); c.lineTo(bx + 2, by + 11); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(bx - 5, by - 3, 2.4, 1.2, -0.6, 0, TAU); c.fill();
-    c.fillStyle = goldV(c, by - 2, by + 3); c.beginPath(); c.arc(bx, by, 2.4, 0, TAU); c.fill();
-  }
-  // ระบายลอนรอบเต็นท์ช่วงบน + ลูกปัดทอง + พู่สองข้าง
-  const vy = top + 44, vhw = hw * (44 / TENT.h) + 6;
-  c.fillStyle = lg(c, 0, vy - 6, 0, vy + 12, [[0, T.val[0]], [1, T.val[1]]]);
-  c.beginPath(); c.moveTo(x - vhw, vy - 4); c.quadraticCurveTo(x, vy + 2, x + vhw, vy - 4); c.lineTo(x + vhw, vy + 2);
-  const nS = 6;
-  for (let k = 0; k < nS; k++) { const a = x + vhw - (k * 2 * vhw) / nS, b = a - (2 * vhw) / nS; c.quadraticCurveTo((a + b) / 2, vy + 16, b, vy + 2 + Math.sin(((k + 1) / nS) * Math.PI) * 4); }
-  c.closePath(); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - vhw, vy - 4); c.quadraticCurveTo(x, vy + 2, x + vhw, vy - 4); c.stroke();
-  for (let k = 0; k <= nS; k++) { const px = x - vhw + (k * 2 * vhw) / nS; c.fillStyle = GOLD; c.beginPath(); c.arc(px, vy + 3 + Math.sin((k / nS) * Math.PI) * 4, 1.8, 0, TAU); c.fill(); }
-  for (const d of [-1, 1]) tasselT(c, x + d * vhw, vy, 0.7);
-  // ยอดมงกุฎทอง + ธงจิ๋ว
-  c.fillStyle = lg(c, 0, top - 16, 0, top + 2, [[0, '#FFE58A'], [1, '#E3A11F']]);
-  c.beginPath(); c.moveTo(x - 9, top + 2); c.lineTo(x - 10, top - 9); c.lineTo(x - 4.5, top - 5); c.lineTo(x, top - 13); c.lineTo(x + 4.5, top - 5); c.lineTo(x + 10, top - 9); c.lineTo(x + 9, top + 2); c.closePath(); c.fill();
-  c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(x, top - 3, 1.8, 0, TAU); c.fill();
-  c.strokeStyle = GOLD_D; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, top - 13); c.lineTo(x, top - 30); c.stroke();
-  c.fillStyle = T.bow; c.beginPath(); c.moveTo(x, top - 30); c.lineTo(x + 13, top - 26); c.lineTo(x, top - 22); c.closePath(); c.fill();
-  // ไฟประดับพาดปากเต็นท์ (หลอดกลมนวล)
-  c.strokeStyle = 'rgba(201,155,62,.75)'; c.lineWidth = 0.9;
-  c.beginPath(); c.moveTo(x - 40, GY - 92); c.quadraticCurveTo(x, GY - 70, x + 40, GY - 92); c.stroke();
-  for (let k = 0; k < 7; k++) {
-    const u = (k + 0.5) / 7, fx = x - 40 + u * 80, fy = GY - 92 + Math.sin(u * Math.PI) * 11 + 3;
-    c.fillStyle = 'rgba(255,236,170,.45)'; c.beginPath(); c.arc(fx, fy, 4.4, 0, TAU); c.fill();
-    c.fillStyle = k % 2 ? '#FFF2B8' : '#FFD6EA'; c.beginPath(); c.arc(fx, fy, 2, 0, TAU); c.fill();
-  }
-}
-/** พู่ทองเล็ก (ห้อยจาก x,y) */
-function tasselT(c, x, y, s) {
-  c.fillStyle = goldV(c, y, y + 8 * s); c.beginPath(); c.arc(x, y + 3 * s, 3.4 * s, 0, TAU); c.fill();
-  c.fillStyle = goldV(c, y + 5 * s, y + 22 * s);
-  c.beginPath(); c.moveTo(x - 3 * s, y + 6 * s); c.lineTo(x + 3 * s, y + 6 * s); c.lineTo(x + 5 * s, y + 21 * s); c.quadraticCurveTo(x, y + 24 * s, x - 5 * s, y + 21 * s); c.closePath(); c.fill();
+  c.save(); c.translate(T.x, GY);
+  tentCurtains(c, T, T === TENTS.lTent2, TENT.w / 2, TENT_OPEN);
+  c.restore();
 }
 const tentBox = (T) => [T.x - TENT.w / 2 - 16, GY - TENT.h - 36, TENT.w + 32, TENT.h + 46];
 function drawTent(c, id) {
   const T = TENTS[id], [bx, by, bw, bh] = tentBox(T);
-  shaded(c, 'lounge:tentB2:' + id, bx, by, bw, bh, (g) => drawTentBack(g, T));
-  shaded(c, 'lounge:tentF2:' + id, bx, by, bw, bh, (g) => drawTentFront(g, T));
+  shaded(c, 'lounge:tentB3:' + id, bx, by, bw, bh, (g) => drawTentBack(g, T));
+  shaded(c, 'lounge:tentF3:' + id, bx, by, bw, bh, (g) => drawTentFront(g, T));
 }
 /** ผ้าหน้าเต็นท์ทับตัวน้อง (main.js เรียกหลังวาดน้อง) · tentId = เต็นท์ที่น้องนอนอยู่ (null = ไม่ได้อยู่ในเต็นท์) */
 export function drawLoungeFront(c, camX, vw, t, tentId) {
@@ -795,7 +654,7 @@ export function drawLoungeFront(c, camX, vw, t, tentId) {
   const T = TENTS[tentId];
   if (!T) return;
   const [bx, by, bw, bh] = tentBox(T);
-  shaded(c, 'lounge:tentF2:' + tentId, bx, by, bw, bh, (g) => drawTentFront(g, T));
+  shaded(c, 'lounge:tentF3:' + tentId, bx, by, bw, bh, (g) => drawTentFront(g, T));
 }
 /**
  * 7. ตู้ขนมสุ่ม (ผู้ใช้ 8 พ.ย. "ให้เด่นขึ้น ให้รู้ว่ากดเล่นได้"): ตู้กระจกหัวโค้งหูแมว ป้ายไฟหลอดกลมรอบป้าย (หลอดกะพริบวาดสด)
@@ -1145,7 +1004,7 @@ export function drawLoungeWorld(c, camX, vw, t) {
     }
     label(c, X.down, GY - 186, 'ลงชั้น 1', 'rgba(255,255,255,.94)', SPUR, 11);
   }
-  if (vis(X.books - 130, X.books + 130)) overWood(c, 'lounge:books:v2', X.books - 126, GY - BOOKS.h - 26, 252, BOOKS.h + 28, drawBooksArt);
+  if (vis(X.books - 130, X.books + 130)) overWood(c, 'lounge:books:v3', X.books - 126, GY - BOOKS.h - 26, 252, BOOKS.h + 28, drawBooksArt);
   if (vis(X.chair - 130, X.lamp + 100)) {
     overWood(c, 'lounge:read:v2', X.chair - 130, GY - 162, X.lamp - X.chair + 170, 164, drawReadArt);
     drawLamp(c, t);
