@@ -859,7 +859,7 @@ function drawSnackArt(c) {
   const box = (x,y,w,h,r,ink) => {
     c.fillStyle = ink; c.beginPath(); c.roundRect(x,y,w,h,r); c.fill();
   };
-  const gold = (y,h) => glaze(y,h,'#FFF3B8','#F2BF62','#B46735','#FFDD86');
+  const gold = (y,h) => glaze(y,h,'#FFF1CA','#EDCD8D','#C29560','#F6DEA3');
   const pearl = (x,y,r,ink) => {
     c.fillStyle=ink; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill();
     c.fillStyle='#FFFFFFCC'; c.beginPath(); c.arc(x-r*.29,y-r*.34,r*.31,0,TAU); c.fill();
@@ -869,22 +869,22 @@ function drawSnackArt(c) {
     c.save(); c.scale(d,1);
     c.fillStyle=gold(-46,35);
     c.fill(new Path2D('M28 -20 Q47 -60 51 -41 L60 -10Z'));
-    c.fillStyle='#FF9DC2'; c.fill(new Path2D('M36 -20 L47 -39 L54 -13Z'));
+    c.fillStyle='#F6B4D7'; c.fill(new Path2D('M36 -20 L47 -39 L54 -13Z'));
     c.restore();
   }
-  box(-85,5,170,140,12,glaze(5,140,'#F4A3BC','#FFEACA','#FEA2BA','#D26094'));
-  box(-81,12,162,129,10,glaze(12,129,'#FFECDB','#FFF9EA','#FFCDD1'));
+  box(-85,5,170,140,12,glaze(5,140,'#E9B7D7','#F9E7E2','#EBC0D9','#BD8CBE'));
+  box(-81,12,162,129,10,glaze(12,129,'#F9E9E5','#FFF6F4','#EAD2E9'));
   box(-78,24,156,102,6,gold(24,102));
-  box(-75,26,150,97,4,glaze(26,97,'#894469','#F8A790','#FFDCAC','#D67688','#FFE1B5'));
+  box(-75,26,150,97,4,glaze(26,97,'#AD84B1','#E2BDD1','#FBE5D7','#CF9FB9','#F8DDCF'));
   for (let i=-4;i<=4;i++) box(i*16-4,29,8,90,2,'#FFFAE922');
   // Twin lit shelves with individual porcelain stands.
   for (const [y,items] of [[74,['donut','cupcake','pudding','onigiri']],[118,['fish','macaron','taiyaki']]]) {
-    box(-73,y-38,146,38,4,glaze(y-38,38,'#FFEAA6A0','#FFECDB66','#F8969500'));
+    box(-73,y-38,146,38,4,glaze(y-38,38,'#FFF0D2A0','#F9E9E566','#F8969500'));
     box(-76,y,152,6,2,gold(y,6));
     box(-74,y,148,1.6,1,'#FFFBEA');
     items.forEach((id,i) => {
       const x=(i-(items.length-1)/2)*(items.length===4 ? 36 : 47);
-      box(x-16,y-4,32,4,2,'#CB7B67');
+      box(x-16,y-4,32,4,2,'#C495A8');
       box(x-16,y-5,32,3,1.5,'#FFF6ED');
       const scale=id==='macaron' ? .316 : .278;
       c.drawImage(pastrySprite(id),x-64*scale,y-4-(64+(id==='fish'?28:id==='taiyaki'?31:id==='macaron'?34:43))*scale,128*scale,128*scale);
@@ -903,7 +903,7 @@ function drawSnackArt(c) {
   for (let i=-4;i<=4;i++) {
     const x=i*20-10;
     box(x,6,20,27,[0,0,10,10],gold(22,11));
-    box(x,6,20,25,[0,0,10,10],i%2 ? glaze(6,25,'#FFFBF7','#FFEBD0','#FFCDAB') : glaze(6,25,'#FFB4CE','#FC6D9E','#CF3877'));
+    box(x,6,20,25,[0,0,10,10],i%2 ? glaze(6,25,'#FFFBF7','#FFF1E8','#F1D6DC') : glaze(6,25,'#FFD1E1','#ED94BC','#CD71A5'));
     box(x+2,9,2,12,1,'#FFFFFF66');
     pearl(x+10,30,2.1,'#FFE7AD');
     if (!(i%2)) { c.fillStyle='#FFF1D6'; heart(c,x+10,20,3); c.fill(); }
@@ -911,20 +911,20 @@ function drawSnackArt(c) {
   box(-94,-4,188,12,6,gold(-4,12));
   box(-88,-2,176,2,1,'#FFFFD6');
   box(-56,-34,112,35,16,gold(-34,35));
-  box(-53,-31,106,29,14,glaze(-31,29,'#FFB9C8','#F24F8D','#AC3366'));
+  box(-53,-31,106,29,14,glaze(-31,29,'#FFC4DA','#E484B2','#B65E99'));
   box(-42,-29,84,2,1,'#FFF2CE99');
   for(const d of [-1,1]) {
     c.fillStyle='#FFF4B7'; star(c,37*d,-16,5); c.fill();
   }
-  box(-26,125,52,16,7,gold(125,16)); box(-24,127,48,12,6,glaze(127,12,'#502952','#9C599D'));
+  box(-26,125,52,16,7,gold(125,16)); box(-24,127,48,12,6,glaze(127,12,'#745497','#AF81CA'));
   box(-19,135,38,2,1,'#FFCADD99');
-  pawIcon(c,66,133,.76,'#D16583');
-  c.fillStyle='#E26C92'; heart(c,-66,134,5); c.fill();
+  pawIcon(c,66,133,.76,'#C685A4');
+  c.fillStyle='#DF88AC'; heart(c,-66,134,5); c.fill();
   pearl(87,104,10,gold(94,20));
   c.lineCap='round'; c.beginPath(); c.moveTo(87,104); c.lineTo(101,90);
-  c.strokeStyle='#B76840'; c.lineWidth=5; c.stroke();
+  c.strokeStyle='#BB905B'; c.lineWidth=5; c.stroke();
   c.strokeStyle='#FFE6A4'; c.lineWidth=2; c.stroke();
-  pearl(101,90,6,glaze(84,12,'#FFB1D3','#E12B73'));
+  pearl(101,90,6,glaze(84,12,'#FFB1D3','#D975A7'));
   c.restore();
 }
 /** ส่วนสดของตู้ขนม: หลอดไฟรอบป้ายกะพริบไล่กัน · ชื่อตู้ · ขนมลอยบอกว่ากดสุ่มได้ · ประกาย */

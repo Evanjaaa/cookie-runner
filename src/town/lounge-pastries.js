@@ -1,6 +1,6 @@
 // Shared by the pastry case, the flying treat and the cat's paws.
 // Paint each recipe once at 2x. The caller clips bites in local coordinates.
-const ink = '#783A43', milk = '#FFF9E6';
+const ink = '#99627A', milk = '#FFF9E6';
 function paint(c, id) {
   c.lineJoin = c.lineCap = 'round';
   const glaze = (y, end, ...colors) => {
@@ -20,7 +20,7 @@ function paint(c, id) {
   }
   function berry(x, y, k) {
     c.save(); c.translate(x,y); c.scale(k,k);
-    path('M-13 -3 C-13 -18 14 -18 13 -3 Q11 9 0 15 Q-11 11 -13 -3Z',glaze(-10,12,'#FF98A3','#FF345C','#BA194F'), '#A63249',2);
+    path('M-13 -3 C-13 -18 14 -18 13 -3 Q11 9 0 15 Q-11 11 -13 -3Z',glaze(-10,12,'#FF98A3','#F46990','#CA5085'), '#BA6081',2);
     path('M0 -9 Q-13 -17 -12 -8 L-5 -8 L-7 -3 L0 -7 L6 -3 L5 -9 L13 -8 Q8 -16 0 -9','#74BB69','#488C60',1.4);
     for (const [u,v] of [[-7,1],[0,-1],[7,1],[-2,7],[3,6]]) dot(u,v,1,1.6,'#FFE594');
     dot(-7,-4,3,2,'#FFFFFFCB',null,-.6); c.restore();
@@ -30,19 +30,19 @@ function paint(c, id) {
     path('M-23 0 Q-17 -9 -11 0 M11 0 Q17 -9 23 0 M-6 4 Q-4 10 0 5 Q4 10 6 4',null,ink,3);
     dot(-26,5,6,3,'#FF879B'); dot(26,5,6,3,'#FF879B'); c.restore();
   }
-  const pastry = glaze(-34,36,'#FFF1B6','#FFC45D','#E68032','#B24D2E');
-  const pink = glaze(-40,23,'#FFE6EF','#FF9FC2','#F8598B');
+  const pastry = glaze(-34,36,'#FFF1B6','#F7CE8D','#E29C64','#BD7559');
+  const pink = glaze(-40,23,'#FFE6EF','#F7B6D2','#E87EAB');
   if (id === 'fish' || id === 'taiyaki') {
     const waffle = id === 'taiyaki';
     path('M29 0 Q49 -24 60 -22 Q54 0 60 22 Q46 23 29 0Z',pastry);
-    path('M42 -2 L54 -11 M42 2 L54 11',null,'#B75C32',2);
+    path('M42 -2 L54 -11 M42 2 L54 11',null,'#BA7A5B',2);
     if (waffle) path('M-21 -21 Q-4 -46 21 -23 L18 24 Q4 40 -14 24Z',pastry);
-    dot(-7,0,49,waffle ? 31 : 28,waffle ? pastry : glaze(-28,30,'#FFF6CA','#FFCE78','#DC843B'),ink);
+    dot(-7,0,49,waffle ? 31 : 28,waffle ? pastry : glaze(-28,30,'#FFF6CA','#FFCE78','#DBA066'),ink);
     if (waffle) {
-      path('M-13 -27 Q2 0 -13 27 M-4 -12 Q22 -6 1 6Z',null,'#B15A2E',3);
+      path('M-13 -27 Q2 0 -13 27 M-4 -12 Q22 -6 1 6Z',null,'#BA7856',3);
       for (const x of [9,21,32]) for (const y of [-12,2,16]) {
         if (x===32 && y===16) continue;
-        path('M'+x+' '+(y-6)+' q10 6 0 12',null,'#BD662C',2.5);
+        path('M'+x+' '+(y-6)+' q10 6 0 12',null,'#BC7F5D',2.5);
       }
     } else {
       path('M-8 -20 Q28 -16 31 0 Q22 19 -8 20 Q5 1 -8 -20Z','#FFF6E4','#F19B62',2);
@@ -53,7 +53,7 @@ function paint(c, id) {
     path('M-50 2 Q-46 9 -41 3',null,ink,2.5);
     path('M-36 -15 Q-25 -22 -17 -21',null,'#FFF3C8',3);
   } else if (id === 'cupcake') {
-    path('M-40 -1 L-30 38 Q0 46 30 38 L40 -1Z',glaze(0,40,'#FFDA91','#C27349','#95433F'));
+    path('M-40 -1 L-30 38 Q0 46 30 38 L40 -1Z',glaze(0,40,'#FFDA91','#C27349','#AD6862'));
     for (let i=-3;i<=3;i++) path('M'+i*10+' 7 l'+(-i*2)+' 29',null,'#FFDB97',4);
     path('M-42 -3 Q-45 -13 -30 -18 Q-37 -29 -15 -33 Q-8 -46 17 -35 Q39 -32 31 -19 Q52 -10 40 3 Q31 14 18 6 Q10 17 -5 9 Q-19 15 -27 6 Q-43 11 -42 -3Z',pink);
     path('M-35 -5 C-22 -18 12 -4 29 -19 M-25 -23 Q1 -20 16 -32',null,'#FFF6EB',5);
@@ -61,10 +61,10 @@ function paint(c, id) {
     for (const [x,y] of [[-28,0],[2,1],[28,-6],[-15,-16],[21,-24]]) dot(x,y,2.7,2.7,'#FFF5AE');
   } else if (id === 'macaron') {
     path('M-43 -9 Q-57 0 -43 11 H43 Q55 0 43 -9Z',milk);
-    path('M-43 0 Q-17 6 0 0 T43 0',null,'#E72C67',4);
+    path('M-43 0 Q-17 6 0 0 T43 0',null,'#D66794',4);
     for (const d of [-1,1]) {
       c.save(); c.scale(1,d);
-      path('M-46 9 C-46 45 46 45 46 9Z',glaze(8,34,'#E94580','#FF90B8','#FFDCE5'));
+      path('M-46 9 C-46 45 46 45 46 9Z',glaze(8,34,'#D976A3','#FF90B8','#FFDCE5'));
       for(let x=-40;x<=40;x+=8) dot(x,11,4.5,3.3,'#FFADBF');
       c.restore();
     }
@@ -81,8 +81,8 @@ function paint(c, id) {
     c.globalCompositeOperation='destination-out'; dot(0,13,9,6,'black'); c.globalCompositeOperation='source-over';
     for (const [x,y,col] of [[-21,-23,milk],[12,-27,'#93ECFF'],[28,12,milk],[-27,10,'#FFE59E'],[-5,-28,'#FFEB88']]) dot(x,y,5,2,col,null,x);
   } else if (id === 'pudding') {
-    path('M-32 -25 Q0 -34 32 -25 L46 30 Q46 45 0 45 Q-46 45 -46 30Z',glaze(-20,44,'#E88934','#FFE982','#FFF3AC','#ECA13C'));
-    path('M-32 -26 Q0 -41 32 -26 L35 -10 Q29 -14 26 -6 Q20 3 16 -11 Q10 -18 6 -12 Q-2 -5 -9 -14 Q-17 -19 -23 -6 Q-30 0 -35 -11Z',glaze(-30,-8,'#FFA350','#A43A20','#F08134'));
+    path('M-32 -25 Q0 -34 32 -25 L46 30 Q46 45 0 45 Q-46 45 -46 30Z',glaze(-20,44,'#E99E68','#FFE9AA','#FFF3AC','#EDB670'));
+    path('M-32 -26 Q0 -41 32 -26 L35 -10 Q29 -14 26 -6 Q20 3 16 -11 Q10 -18 6 -12 Q-2 -5 -9 -14 Q-17 -19 -23 -6 Q-30 0 -35 -11Z',glaze(-30,-8,'#FFA350','#AD6154','#EAA16A'));
     dot(0,-30,22,7,milk); berry(2,-42,.82);
     path('M-29 -1 L-34 23',null,'#FFFFDD',5); smile(11);
   } else if (id === 'onigiri') {
@@ -93,7 +93,7 @@ function paint(c, id) {
       c.restore();
     }
     smile(-9);
-    path('M-17 14 Q0 11 17 14 L19 42 H-19Z',glaze(13,42,'#557475','#273341'));
+    path('M-17 14 Q0 11 17 14 L19 42 H-19Z',glaze(13,42,'#797A96','#534966'));
     dot(0,32,6,4,milk); for(const x of [-6,0,6]) dot(x,25+Math.abs(x)*.35,2,2.5,milk);
   }
 }
