@@ -1436,13 +1436,13 @@ let stairsCat = null;   // id พื้นบันไดที่น้อง�
 /** main.js: น้องอยู่บนบันไดไหน (id พื้น เช่น 'hall:stairs') — null = ไม่ได้อยู่บนบันได */
 export function setStairsCat(id) { stairsCat = id && /stairs/.test(id) ? id : null; }
 const railBox = (x0) => { const landY = GY - 8 - ST.steps * ST.sh; return [x0 - 30, landY - 80, ST.steps * ST.sw + 70, GY + 12 - (landY - 80)]; };
-function railLayer(c, x0, key) { const [bx, by, bw, bh] = railBox(x0); shaded(c, key + ':rail', bx, by, bw, bh, (g) => drawStairsRail(g, x0)); }
+function railLayer(c, x0, key, rail = drawStairsRail) { const [bx, by, bw, bh] = railBox(x0); shaded(c, key + ':rail', bx, by, bw, bh, (g) => rail(g, x0, ST)); }
 /** ราวบันไดชั้นหน้า: วาดหลังตัวน้อง เฉพาะตอนน้องอยู่บนบันไดนี้ (key = id พื้นบันได) */
-export function drawStairsFront(c, x0 = ST.x0, key = 'hall:stairs') { if (stairsCat === key) railLayer(c, x0, key); }
-export function drawStairs(c, t, x0 = ST.x0, xEnd = HW, key = 'hall:stairs', floor = 'ชั้น 2', soon = false) {
+export function drawStairsFront(c, x0 = ST.x0, key = 'hall:stairs', rail) { if (stairsCat === key) railLayer(c, x0, key, rail); }
+export function drawStairs(c, t, x0 = ST.x0, xEnd = HW, key = 'hall:stairs', floor = 'ชั้น 2', soon = false, art = drawStairsArt, rail = drawStairsRail) {
   const landY = GY - 8 - ST.steps * ST.sh, top = landY - 160;
-  shaded(c, key + ':v3', x0 - 30, top, xEnd - x0 + 30, GY + 4 - top, (g) => drawStairsArt(g, x0, xEnd));
-  if (stairsCat !== key) railLayer(c, x0, key);   // น้องอยู่บนบันได = ราววาดทับตัวน้องทีหลัง (drawStairsFront)
+  shaded(c, key + ':v3', x0 - 30, top, xEnd - x0 + 30, GY + 4 - top, (g) => art(g, x0, xEnd, ST));
+  if (stairsCat !== key) railLayer(c, x0, key, rail);   // น้องอยู่บนบันได = ราววาดทับตัวน้องทีหลัง (drawStairsFront)
   const mx = (x0 + ST.steps * ST.sw + 14 + xEnd - 22) / 2, dTop = landY - 122;
   label(c, mx, dTop + 64, floor, 'rgba(255,255,255,.94)', SPUR, 11);
   if (soon) label(c, mx, dTop + 92 + Math.sin(t * 0.05) * 1.5, 'กำลังสร้าง', '#FFE7A0', '#8A5A00', 10);

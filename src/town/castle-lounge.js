@@ -12,11 +12,12 @@
 import { H, GY, flat } from './layout.js';
 import { cached, lg, heart, star } from './world.js';
 import {
-  TAU, hash, SPUR, LPINK, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
+  TAU, hash, SPUR, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
   rr, archPath, goldV, crownIcon, pawIcon, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
   chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
-import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim, salonClock, princessFrame, library, tentInterior, tentCurtains } from './lounge-decor.js';
+import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim, salonClock, princessFrame, library, tentInterior, tentCurtains,
+  bookTable, catTower, towerCushion, towerToy, upperStaircase, upperRail } from './lounge-decor.js';
 import { teaService } from './lounge-tea.js';
 import { pastrySprite } from './lounge-pastries.js';
 import { rose, rooftopPlant } from './roof-garden.js';
@@ -422,16 +423,7 @@ function drawBooksArt(c) {
 function drawReadArt(c) {
   const x = X.chair, x0 = x - 54, w = 108;
   // โต๊ะข้าง
-  const sx = x - 94;
-  c.fillStyle = goldV(c, GY - 44, GY); c.beginPath(); c.moveTo(sx - 2, GY - 40); c.quadraticCurveTo(sx - 6, GY - 14, sx - 10, GY - 2); c.lineTo(sx - 6, GY - 2); c.quadraticCurveTo(sx - 1, GY - 14, sx + 2, GY - 40); c.closePath(); c.fill();
-  c.beginPath(); c.moveTo(sx + 2, GY - 40); c.quadraticCurveTo(sx + 6, GY - 14, sx + 10, GY - 2); c.lineTo(sx + 6, GY - 2); c.quadraticCurveTo(sx + 1, GY - 14, sx - 2, GY - 40); c.closePath(); c.fill();
-  c.fillStyle = goldV(c, GY - 48, GY - 40); c.beginPath(); c.ellipse(sx, GY - 44, 24, 4.5, 0, 0, TAU); c.fill();
-  c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(sx - 24, GY - 45); c.lineTo(sx + 24, GY - 45);
-  for (let k = 0; k < 6; k++) { const a = sx + 24 - k * 8, b = a - 8; c.quadraticCurveTo((a + b) / 2, GY - 33, b, GY - 37); }
-  c.closePath(); c.fill();
-  for (const [i, col] of ['#C5A4E8', '#F5A9D0', '#A9D6FF'].entries()) rr(c, sx - 18 + i * 2, GY - 54 - i * 7, 28 - i * 4, 7, 2, col);
-  c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(sx + 8, GY - 75); c.lineTo(sx + 18, GY - 75); c.quadraticCurveTo(sx + 17, GY - 68, sx + 13, GY - 68); c.quadraticCurveTo(sx + 9, GY - 68, sx + 8, GY - 75); c.fill();
-  c.fillStyle = '#F58CB8'; c.fillRect(sx + 8, GY - 73, 10, 1.4);
+  bookTable(c, x - 85, GY);
   // เก้าอี้
   c.fillStyle = 'rgba(80,40,110,.18)'; c.beginPath(); c.ellipse(x, GY - 2, 62, 6, 0, 0, TAU); c.fill();
   for (const lx of [x0 + 14, x0 + w - 14]) {
@@ -650,7 +642,7 @@ function drawTent(c, id) {
 }
 /** ผ้าหน้าเต็นท์ทับตัวน้อง (main.js เรียกหลังวาดน้อง) · tentId = เต็นท์ที่น้องนอนอยู่ (null = ไม่ได้อยู่ในเต็นท์) */
 export function drawLoungeFront(c, camX, vw, t, tentId) {
-  drawStairsFront(c, X.stairs, 'lounge:stairs');   // น้องเดินบนบันได = อยู่หลังราว
+  drawStairsFront(c, X.stairs, 'lounge:stairs', upperRail);   // น้องเดินบนบันได = อยู่หลังราว
   const T = TENTS[tentId];
   if (!T) return;
   const [bx, by, bw, bh] = tentBox(T);
@@ -761,38 +753,7 @@ function drawSnackLive(c, t) {
  *   เสากลางลับเล็บสูงถึงยอด → ชั้นกระโดดม่วงสลับซ้ายขวา (ตรงกับผิวที่ยืนได้ PERCH) · ของเล่นแขวนไม่ห้อยทับบ้าน
  */
 function drawCondoArt(c) {
-  const x = X.condo;
-  c.fillStyle = 'rgba(80,40,110,.16)'; c.beginPath(); c.ellipse(x, GY - 1, CONDO.w * 0.52, 7, 0, 0, TAU); c.fill();
-  rr(c, x - CONDO.w / 2 + 4, GY - 12, CONDO.w - 8, 12, 6, '#F7D9E8');
-  c.fillStyle = GOLD; c.fillRect(x - CONDO.w / 2 + 8, GY - 12, CONDO.w - 16, 1.6);
-  c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.roundRect(x - CONDO.w / 2 + 12, GY - 11, CONDO.w - 24, 2.5, 1.2); c.fill();
-  // เสาลับเล็บ (เชือกเบจพัน) — ยอดเสาซ่อนใต้ชั้นที่รองรับ
-  const post = (px, top) => {
-    c.fillStyle = lg(c, px - 7, 0, px + 7, 0, [[0, '#D9C09B'], [0.5, '#F1E0C4'], [1, '#D3B891']]); c.fillRect(px - 7, top, 14, GY - 10 - top);
-    c.strokeStyle = 'rgba(160,120,80,.45)'; c.lineWidth = 1.2;
-    for (let y = GY - 12; y > top + 2; y -= 5) { c.beginPath(); c.moveTo(px - 7, y); c.lineTo(px + 7, y - 2); c.stroke(); }
-  };
-  const [cush, rightP, leftP, topP] = PERCH;
-  post(x - 6, GY - topP[1] + 4);
-  post(cush[0], GY - cush[1] + 6);
-  // บ้านแมวชั้นล่าง (หลังคาหูแมวม่วง)
-  const hx = HOUSE_X, hb = GY - 12;
-  c.fillStyle = lg(c, hx - 30, 0, hx + 30, 0, [[0, '#F4C6DB'], [0.5, LPINK], [1, '#F0BCD3']]);
-  c.beginPath(); c.roundRect(hx - 30, hb - 44, 60, 44, [8, 8, 2, 2]); c.fill();
-  c.fillStyle = '#8E66CF'; c.beginPath(); archPath(c, hx - 13, hx + 13, hb - 32, hb); c.fill();
-  c.fillStyle = 'rgba(255,214,236,.35)'; c.beginPath(); c.ellipse(hx, hb - 4, 10, 3, 0, 0, TAU); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); archPath(c, hx - 13, hx + 13, hb - 32, hb); c.stroke();
-  c.fillStyle = SPUR;
-  c.beginPath(); c.moveTo(hx - 37, hb - 40); c.lineTo(hx, hb - 70); c.lineTo(hx + 37, hb - 40); c.closePath(); c.fill();
-  c.beginPath(); c.moveTo(hx - 28, hb - 48); c.lineTo(hx - 23, hb - 74); c.lineTo(hx - 10, hb - 60); c.fill();
-  c.beginPath(); c.moveTo(hx + 28, hb - 48); c.lineTo(hx + 23, hb - 74); c.lineTo(hx + 10, hb - 60); c.fill();
-  c.fillStyle = '#FFC4DA';
-  c.beginPath(); c.moveTo(hx - 24, hb - 52); c.lineTo(hx - 22, hb - 67); c.lineTo(hx - 14, hb - 59); c.fill();
-  c.beginPath(); c.moveTo(hx + 24, hb - 52); c.lineTo(hx + 22, hb - 67); c.lineTo(hx + 14, hb - 59); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(hx - 4, hb - 66); c.lineTo(hx - 30, hb - 42); c.lineTo(hx - 20, hb - 42); c.closePath(); c.fill();
-  rr(c, hx - 38, hb - 42, 76, 5, 2.5, GOLD);
-  c.fillStyle = CREAM; c.beginPath(); c.arc(hx, hb - 53, 5, 0, TAU); c.fill();
-  c.fillStyle = '#FF8FB3'; heart(c, hx, hb - 52.5, 3); c.fill();
+  catTower(c, X.condo, GY, HOUSE_X, PERCH);
 }
 
 // ── ของเล่นแขวนคอนโดแมว แกว่งได้ (ผู้ใช้ 8 พ.ย.) ─────────────────────
@@ -809,6 +770,18 @@ const TOYS = (() => {
   ];
 })();
 let toyT = null;
+// Cache at a fixed resolution so the spring scale and toy rotation never invalidate art.
+const towerParts = new Map();
+function towerPart(key, x, y, w, h, paint) {
+  if (!towerParts.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w * 2; canvas.height = h * 2;
+    const g = canvas.getContext('2d');
+    g.scale(2, 2); g.translate(-x, -y); paint(g);
+    towerParts.set(key, canvas);
+  }
+  return towerParts.get(key);
+}
 function drawCondoToys(c, t) {
   const dt = toyT == null ? 1 : Math.max(0, Math.min(3, t - toyT));
   toyT = t;
@@ -824,16 +797,8 @@ function drawCondoToys(c, t) {
     T.a = Math.max(-1.1, Math.min(1.1, T.a));
     c.save(); c.translate(T.x, T.y); c.rotate(-T.a);
     c.strokeStyle = 'rgba(160,120,80,.75)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, T.len); c.stroke();
-    if (T.kind === 'pom') {
-      c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(0, T.len + 5, 6.4, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.arc(-2, T.len + 3, 2, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(255,200,225,.9)'; c.lineWidth = 1;
-      for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; c.beginPath(); c.moveTo(Math.cos(a) * 5, T.len + 5 + Math.sin(a) * 5); c.lineTo(Math.cos(a) * 7.6, T.len + 5 + Math.sin(a) * 7.6); c.stroke(); }
-    } else {
-      c.fillStyle = '#A9D6FF'; c.beginPath(); c.ellipse(0, T.len + 6, 7, 4, 0, 0, TAU); c.fill();
-      c.beginPath(); c.moveTo(6, T.len + 6); c.lineTo(11, T.len + 2); c.lineTo(11, T.len + 10); c.fill();
-      c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(-3.5, T.len + 5, 1.2, 0, TAU); c.fill();
-    }
+    const toy = towerPart(T.kind, -9, -4, 22, 18, g => towerToy(g, T.kind));
+    c.drawImage(toy, -9, T.len - 4, 22, 18);
     c.restore();
   }
 }
@@ -868,22 +833,8 @@ function drawPerches(c, t) {
     const y = GY - h + dy, ww = hw * (1 + 0.06 * k), th = 11 * (1 - 0.3 * k);
     const [lt, dk] = PERCH_COL[i];
     c.fillStyle = 'rgba(80,40,110,.14)'; c.beginPath(); c.ellipse(px, GY - h + 11, ww, 4, 0, 0, TAU); c.fill();
-    if (i === 0) {
-      // เบาะกลมฟูนั่งบนหัวเสาเตี้ย
-      c.fillStyle = lg(c, 0, y - 6, 0, y + 10, [[0, lt], [1, dk]]);
-      c.beginPath(); c.ellipse(px, y + 3, ww, 8 * (1 - 0.25 * k), 0, 0, TAU); c.fill();
-      c.fillStyle = lg(c, 0, y - 3, 0, y + 4, [[0, '#FFF0F6'], [1, '#FFC4DA']]);
-      c.beginPath(); c.ellipse(px, y + 1, ww - 6, 4.5 * (1 - 0.3 * k), 0, 0, TAU); c.fill();
-      pawIcon(c, px, y + 6.5, 0.55, 'rgba(255,255,255,.8)');
-      continue;
-    }
-    c.fillStyle = lg(c, 0, y - 2, 0, y + th, [[0, lt], [1, dk]]);
-    c.beginPath(); c.roundRect(px - ww, y - 1, ww * 2, th, th / 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.roundRect(px - ww + 6, y, ww * 2 - 12, 2, 1); c.fill();
-    c.fillStyle = GOLD; c.fillRect(px - ww + 4, y + th - 3, ww * 2 - 8, 1.6);
-    // ลายพรมเม็ดจุด
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    for (let k2 = -2; k2 <= 2; k2++) { c.beginPath(); c.arc(px + k2 * ww * 0.36, y + th * 0.5, 1.3, 0, TAU); c.fill(); }
+    const pad = towerPart(i, -hw, -6, hw * 2, 19, g => towerCushion(g, i, hw, lt, dk));
+    c.drawImage(pad, px - ww, y - 6 * th / 11, ww * 2, 19 * th / 11);
   }
   const topP = PERCH[3];
   crownIcon(c, topP[0], GY - topP[1] - 4 + perchSoft[3].dy, 0.6);
@@ -1042,5 +993,5 @@ export function drawLoungeWorld(c, camX, vw, t) {
     drawPerches(c, t);
     drawCondoToys(c, t);
   }
-  if (vis(X.stairs - 30, LW)) drawStairs(c, t, X.stairs, LW, 'lounge:stairs', 'ชั้น 3');
+  if (vis(X.stairs - 30, LW)) drawStairs(c, t, X.stairs, LW, 'lounge:stairs', 'ชั้น 3', false, upperStaircase, upperRail);
 }
