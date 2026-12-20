@@ -489,10 +489,10 @@ function tassel(c, x, y, s) {
   c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(x - 1.2 * s, y + 2 * s, 1.1 * s, 0, TAU); c.fill();
 }
 /** หน้าต่างโค้ง · open = ไม่มีลูกฟักแนวตั้งกลาง (หน้าต่างใหญ่หลังน้ำพุ — ไม่ให้เส้นผ่าหัวแมวบนยอด) */
-export function archWindow(c, cx, W, seed, open = false) {
+export function archWindow(c, cx, W, seed, open = false, view = windowView) {
   const x0 = cx - W.w / 2, x1 = cx + W.w / 2;
   c.save(); c.beginPath(); archPath(c, x0, x1, W.top, W.bot); c.clip();
-  windowView(c, x0, x1, W.top, W.bot, seed);
+  view(c, x0, x1, W.top, W.bot, seed);
   c.restore();
   // ลูกฟัก (ครีม + ทอง)
   c.strokeStyle = CREAM; c.lineWidth = 5;
@@ -510,7 +510,7 @@ export function archWindow(c, cx, W, seed, open = false) {
   rr(c, x0 - 14, W.bot - 2, W.w + 28, 10, 3, CREAM);
   c.fillStyle = GOLD; c.fillRect(x0 - 14, W.bot + 7, W.w + 28, 2.5);
 }
-export function drawBay(c, kind, i) {
+export function drawBay(c, kind, i, view = windowView) {
   // ผนังหินลาเวนเดอร์ + ลายก้อนหิน
   c.fillStyle = lg(c, 0, 0, 0, WALL_B, [[0, '#D7BFF2'], [0.55, '#E2CFF6'], [1, '#E9DBF9']]);
   c.fillRect(0, 0, BAY, WALL_B);
@@ -561,10 +561,10 @@ export function drawBay(c, kind, i) {
   c.fillStyle = 'rgba(110,70,160,.2)'; c.fillRect(0, WALL_B - 5, BAY, 5);
 
   const cx = BAY / 2;
-  if (kind === 'win') archWindow(c, cx, WIN, i * 0.37);
+  if (kind === 'win') archWindow(c, cx, WIN, i * 0.37, false, view);
   else if (kind === 'grand') {
     // หน้าต่างใหญ่ (หลังน้ำพุชั้น 1 / หลังโซฟาชั้น 2) + ผ้าม่านหรูชมพู
-    archWindow(c, cx, GRAND, 0.5, true);
+    archWindow(c, cx, GRAND, 0.5, true, view);
     drapes(c, cx, GRAND);
   } else if (kind === 'banner') {
     const bw = 76, by = CEIL + 14, bh = 136, bx = cx - bw / 2;   // สั้นพอไม่ชนหูตู้จดหมายข้างล่าง

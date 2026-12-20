@@ -14,9 +14,9 @@ import { cached, lg, heart, star } from './world.js';
 import {
   TAU, hash, LAV, SPUR, PINK, LPINK, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
   rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawPlantArt, drawStairs, drawStairsFront, shaded, drawFloorSegs,
-  chandelier, bayKey, drawWindowTwinkles, shaftColors, sparkleHint, stairsSurface, stairsDoor,
+  chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
-import { sky } from './castle-sky.js';
+import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 
 // ── ผัง ───────────────────────────────────────────────────────
 export const LW = 3400;                    // สั้นกว่าชั้น 1 (3,600)
@@ -177,12 +177,102 @@ function floorRange(c, x0, x1) {
       else pawIcon(c, x, ry + rh / 2 - 1, 1.2, 'rgba(255,255,255,.65)');
     }
   }
+  // Only the wood and rug receive the cool bounce from the walls.
+  c.fillStyle = lg(c, 0, WALL_B, 0, H, [[0,'#64305659'],[.52,'#99386813'],[1,'#78408034']]);
+  c.fillRect(x0, WALL_B, x1 - x0, H - WALL_B);
+  for (const x of CHANDELIERS) if (x + 69 > x0 && x - 69 < x1) pool(c, x, 355, 69, 40, '#FFF4AE', .38);
+  for (const [x, w] of CONTACTS) {
+    if (x + w < x0 || x - w > x1) continue;
+    const h = Math.min(18, 6 + w * .08);
+    pool(c, x, GY + 4, w, h, '#612764', .35);
+    pool(c, x, GY + 1, w * .83, h * .48, '#512344', .43);
+  }
 }
+// Painted once inside each arched bay, behind the glass and curtains.
+function valley(c, left, right, top, bottom, seed) {
+  const S = sky(), tone = (d, k, n) => mix3(S, d, k, n);
+  c.translate(left, top);
+  c.scale((right - left) / 200, (bottom - top) / 180);
+  c.fillStyle = lg(c, 0, 0, 0, 156, [
+    [0, tone('#69B6F8', '#744CA9', '#201754')],
+    [.53, tone('#B4DEFF', '#F37596', '#463C9D')],
+    [.88, tone('#FFEAF1', '#FFCE86', '#9F84D7')],
+    [1, tone('#FFF5EC', '#FFE3BF', '#B6ADDB')],
+  ]);
+  c.fillRect(0, 0, 200, 180);
+  const px = seed === .5 ? 138 : 62;
+  c.globalAlpha = 1 - S.night;
+  pool(c, px, 106, 72, 72, '#FFF4BA', .9);
+  c.fillStyle = '#FFFADE'; c.beginPath(); c.arc(px, 106, 12, 0, TAU); c.fill();
+  c.globalAlpha = S.night;
+  pool(c, 69, 53, 40, 40, '#FFEBFF', .54);
+  c.save(); c.translate(69, 53); c.scale((bottom - top) * 200 / ((right - left) * 180), 1);
+  drawMoonPhase(c, 0, 0, 13, S.moon, '#FFF3CF', true); c.restore();
+  c.fillStyle = '#FFFDE8';
+  for (let i = 1; i < 46; i++) {
+    const x = (i * 137) % 200, y = (i * i * 7) % 106;
+    if (Math.hypot(x - 69, y - 53) < 20) continue;
+    c.beginPath(); c.arc(x, y, i % 5 ? .6 : 1.2, 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+  for (let j = 0; j < 3; j++) {
+    const y = 108 + j * 18;
+    c.fillStyle = [tone('#99BCD5','#C682A1','#6762AB'), tone('#70AFAF','#A27494','#494888'), tone('#428D80','#655979','#2D3069')][j];
+    c.beginPath(); c.moveTo(0, 180);
+    for (let x = 0; x <= 202; x += 2) {
+      const h = 18 * Math.sin(x * .034 + seed * 10 + j) + 4 * Math.sin(x * .12 + j);
+      c.lineTo(x, y + h + Math.sin(x * 1.7) * 1.1);
+    }
+    c.lineTo(202, 180); c.fill();
+    pool(c, 98, y + 14, 146, 16, '#FFECFD', .46 - S.night * .21);
+  }
+  const fx = seed === .5 ? 44 : 123;
+  c.fillStyle = tone('#509D89','#766087','#35376B');
+  c.beginPath(); c.moveTo(fx - 70, 180); c.quadraticCurveTo(fx - 30, 99, fx, 126);
+  c.bezierCurveTo(fx + 40, 123, fx + 26, 156, fx + 88, 180); c.fill();
+  c.fillStyle = lg(c, 0, 125, 0, 175, [[0, '#FFFDF7'], [1, '#A1DAED55']]);
+  for (const [x,w] of [[-13,4],[-7,10],[4,2],[9,5]]) {
+    c.beginPath(); c.moveTo(fx+x,126); c.lineTo(fx+x+w,126);
+    c.lineTo(fx+x+w+4,173); c.lineTo(fx+x-3,173); c.fill();
+  }
+  pool(c, fx, 169, 56, 12, '#FFF5FD', .72);
+}
+
+function pool(c, x, y, w, h, color, alpha) {
+  c.save(); c.translate(x, y); c.scale(w, h); c.globalAlpha *= alpha;
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, color); g.addColorStop(.45, color + '88'); g.addColorStop(1, color + '00');
+  c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+}
+
+function drawSalonBay(c, kind, i) {
+  drawBay(c, kind, i, valley);
+  // Velvet folds and pearl drops on the two curtain ties.
+  if (kind === 'grand') for (const d of [-1, 1]) {
+    c.save(); c.translate(BAY / 2, 0); c.scale(d, 1);
+    for (let k = 0; k < 5; k++) {
+      c.strokeStyle = k % 2 ? '#A3447955' : '#FFF6DC88'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(116 + k * 8, 81); c.quadraticCurveTo(126 + k * 6, 137, 123 + k * 3, 190); c.stroke();
+    }
+    c.strokeStyle = GOLD; c.lineWidth = 1.2; c.beginPath(); c.moveTo(130, 193);
+    c.quadraticCurveTo(117, 210, 114, 196); c.stroke();
+    for (let k = 0; k < 4; k++) {
+      c.fillStyle = k === 3 ? '#FFEDF7' : '#FFEFBC';
+      c.beginPath(); c.arc(114, 197 + k * 4, k === 3 ? 3 : 1.6, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+  // Shallow wall relief under the cornice and against the columns.
+  c.fillStyle = lg(c, 0, 39, 0, 109, [[0,'#69256738'],[1,'#69256700']]);
+  c.fillRect(0, 39, BAY, 70);
+  for (const x of [0, BAY]) pool(c, x, 166, 74, 220, '#623475', .23);
+}
+
 function drawWalls(c, camX, vw) {
   const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY));
   for (let i = i0; i <= i1; i++) {
     c.save(); c.translate(i * BAY, 0);
-    cached(c, 'lounge:bay:' + BAYS[i] + ':' + (i % 2) + bayKey(BAYS[i]), 0, 0, BAY, WALL_B, (g) => drawBay(g, BAYS[i], i));
+    cached(c, 'lounge:bay:' + BAYS[i] + ':' + (i % 2) + bayKey(BAYS[i]), 0, 0, BAY, WALL_B, (g) => drawSalonBay(g, BAYS[i], i));
     c.restore();
   }
   for (let i = i0; i <= i1 + 1; i++) {
@@ -978,6 +1068,78 @@ function drawPerches(c, t) {
 
 // ── ส่วนที่ main.js เรียก ───────────────────────────────────────
 /** เพดาน พื้น ผนัง เสา โคมระย้ารูปแมว นาฬิกา (พิกัดโลก) */
+const CONTACTS = [
+  [X.down, 132], [X.books, 147], [X.chair, 82], [X.lamp, 30],
+  [X.table, 105], [X.sofa, 196], [X.tent, 114], [X.tent2, 114],
+  [X.snack, 120], [X.condo, 119], ...PLANTS.map(([x]) => [x, 39]),
+  ...CUSHIONS.map(([x]) => [x, 51]),
+];
+const PANES = [[bayC(2), WIN], [bayC(4), GRAND]];
+
+const paneLights = new Map();
+function paintPaneLight(c, x, pane, S, shift) {
+  c.fillStyle = mix3(S, '#FFFBE1', '#FFB854', '#B7BBFF');
+  const color = c.fillStyle; // Canvas normalizes opaque RGB to #rrggbb.
+  const w = pane.w / 2 - 7, top = pane.top + 66;
+  pool(c, x, top + 34, w * 2, 152, color, .34);
+  c.save(); c.translate(x, top);
+  c.transform(1, 0, shift / (GY - top), 1, 0, 0);
+  const h = H - top;
+  c.fillStyle = lg(c, 0, 0, 0, h, [[0,color+'00'],[.3,color+'48'],[.7,color+'24'],[1,color+'00']]);
+  c.fillRect(-w, 0, w * 2, h);
+  c.fillStyle = lg(c, 0, 0, 0, h, [[0,'#FFF9ED00'],[.45,'#FFF9ED42'],[1,'#FFF9ED00']]);
+  c.fillRect(-w * .85, 0, w * .26, h);
+  c.fillRect(-w * .54, 0, w * .06, h);
+  c.restore();
+  pool(c, x + shift, 365, w * 1.9, 52, color, .53);
+  c.save(); c.translate(x + shift, 355); c.transform(1, 0, shift / 110, 1, 0, 0);
+  c.fillStyle = lg(c, 0, -23, 0, 50, [[0,'#FFFCEC00'],[.5,'#FFFCEC60'],[1,'#FFFCEC00']]);
+  for (const dx of [-w, 3]) for (const dy of [-22, 15]) c.fillRect(dx, dy, w - 3, 33);
+  c.restore();
+}
+
+function drawRoomLight(c, camX, vw, t) {
+  const S = sky(), end = camX + vw;
+  c.save();
+  for (const [x, pane] of PANES) {
+    if (x < camX - 270 || x > end + 270) continue;
+    const shift = 105 * (1 - 2 * S.sunU) * (1 - S.night) - 54 * S.night;
+    // One replaceable bitmap per window. A half-pixel move is enough to refresh it.
+    let light = paneLights.get(pane);
+    if (!light) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 540; canvas.height = 336;
+      light = { canvas, g: canvas.getContext('2d') };
+      paneLights.set(pane, light);
+    }
+    if (light.key !== S.key || Math.abs(light.shift - shift) >= .5) {
+      const g = light.g;
+      g.setTransform(1, 0, 0, 1, 270 - x, -84);
+      g.clearRect(x - 270, 84, 540, 336);
+      paintPaneLight(g, x, pane, S, shift);
+      light.key = S.key; light.shift = shift;
+    }
+    c.drawImage(light.canvas, x - 270, 84);
+  }
+  for (const x of CHANDELIERS) {
+    if (x < camX - 160 || x > end + 160) continue;
+    c.globalAlpha = .55 + .28 * S.night;
+    cached(c, 'lounge:crystalGlow', x - 155, 0, 310, 184, g => {
+      pool(g, x, 96, 155, 104, '#FFBB64', .64);
+      pool(g, x, 95, 86, 81, '#FFF9CC', .9);
+    });
+  }
+  c.globalAlpha = 1;
+  if (X.lamp > camX - 160 && X.lamp < end + 160) {
+    const level = lampLevel(t);
+    if (level > 0) {
+      c.globalAlpha = level;
+      cached(c, 'lounge:lampFloor', X.lamp - 146, GY - 38, 292, 76, g => pool(g, X.lamp, GY, 146, 38, '#FFCE65', .74));
+    }
+  }
+  c.restore();
+}
+
 export function drawLoungeBack(c, camX, vw, t) {
   c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400);
   drawFloor(c, camX, vw);
@@ -985,15 +1147,7 @@ export function drawLoungeBack(c, camX, vw, t) {
   if (Math.abs(bayC(3) - (camX + vw / 2)) < vw / 2 + 60) clockHands(c);
   drawWindowTwinkles(c, camX, vw, t, BAYS, (i, kind) => (kind === 'grand' ? 0.5 : i * 0.37));
   // แสงจากหน้าต่างใหญ่หลังโซฟา (แดด · แสงเย็น · แสงจันทร์ ตามเวลาจริง)
-  const gx = X.sofa;
-  if (gx > camX - 300 && gx < camX + vw + 300) {
-    c.save(); c.globalAlpha = 0.8 + 0.2 * Math.sin(t * 0.012);
-    const [s0, , s2] = shaftColors();
-    c.fillStyle = lg(c, 0, GRAND.top + 60, 0, H, [[0, s0], [1, s2]]);
-    c.beginPath(); c.moveTo(gx - GRAND.w / 2 + 8, GRAND.top + 70); c.lineTo(gx + GRAND.w / 2 - 8, GRAND.top + 70);
-    c.lineTo(gx + GRAND.w / 2 - 110, H); c.lineTo(gx - GRAND.w / 2 - 170, H); c.closePath(); c.fill();
-    c.restore();
-  }
+  drawRoomLight(c, camX, vw, t);
   const glow = 1 + 0.5 * sky().night + 0.25 * sky().dusk;
   for (const [i, x] of CHANDELIERS.entries()) if (x > camX - 120 && x < camX + vw + 120) chandelier(c, x, t, i, 1, glow);
 }
