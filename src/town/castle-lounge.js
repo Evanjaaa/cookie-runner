@@ -16,6 +16,7 @@ import {
   rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
   chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
+import { teaService } from './lounge-tea.js';
 import { pastrySprite } from './lounge-pastries.js';
 import { rooftopPlant } from './roof-garden.js';
 import { windowVista } from './roof-vista.js';
@@ -554,78 +555,7 @@ function drawCushionArt(c, x, kind) {
  */
 const TEA_W = 88;   // ครึ่งความกว้างโต๊ะ
 function drawTeaArt(c) {
-  const x = X.table, top = GY - 46;
-  c.fillStyle = 'rgba(80,40,110,.2)'; c.beginPath(); c.ellipse(x, GY - 1, TEA_W + 10, 7, 0, 0, TAU); c.fill();
-  // ขาทองโค้ง
-  c.fillStyle = goldV(c, top, GY);
-  for (const d of [-1, 1]) {
-    const lx = x + d * (TEA_W - 26);
-    c.beginPath(); c.moveTo(lx - 3, top + 10); c.bezierCurveTo(lx - 3 + d * 2, GY - 22, lx + d * 12, GY - 12, lx + d * 8, GY - 2); c.lineTo(lx + d * 13, GY - 2);
-    c.bezierCurveTo(lx + d * 16, GY - 14, lx + 4 + d * 4, GY - 22, lx + 4, top + 10); c.closePath(); c.fill();
-    c.beginPath(); c.arc(lx + d * 10.5, GY - 3, 3.4, 0, TAU); c.fill();
-  }
-  // ท็อปโต๊ะครีมขอบทอง + ผ้าปูลูกไม้ขาวชายหยัก
-  c.fillStyle = goldV(c, top - 2, top + 6); c.beginPath(); c.roundRect(x - TEA_W - 3, top - 2, 2 * TEA_W + 6, 8, 4); c.fill();
-  c.fillStyle = lg(c, 0, top, 0, top + 22, [[0, '#FFFFFF'], [1, '#FBE8F1']]);
-  c.beginPath(); c.moveTo(x - TEA_W, top + 2); c.lineTo(x + TEA_W, top + 2); c.lineTo(x + TEA_W, top + 14);
-  const sc = 11;
-  for (let i = 0; i < sc; i++) { const a = x + TEA_W - (i * 2 * TEA_W) / sc, b = a - (2 * TEA_W) / sc; c.quadraticCurveTo((a + b) / 2, top + 26, b, top + 14); }
-  c.closePath(); c.fill();
-  c.fillStyle = 'rgba(245,169,208,.55)';
-  for (let i = 0; i < sc; i++) { const mx = x + TEA_W - ((i + 0.5) * 2 * TEA_W) / sc; c.beginPath(); c.arc(mx, top + 18, 2, 0, TAU); c.fill(); }
-  c.fillStyle = PINK; c.fillRect(x - TEA_W, top + 7, 2 * TEA_W, 2.5);
-  for (let k = -3; k <= 3; k++) { c.fillStyle = '#FF9CC0'; heart(c, x + k * 24, top + 11, 2.4); c.fill(); }
-  // ชั้นวางขนมสามชั้น (ขวา)
-  const kx = x + 52;
-  c.fillStyle = GOLD; c.fillRect(kx - 1.2, top - 52, 2.4, 52);
-  c.beginPath(); c.arc(kx, top - 55, 3, 0, TAU); c.fill();
-  for (const [y, hw] of [[top - 2, 22], [top - 20, 17], [top - 37, 12]]) {
-    c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(kx, y - 1, hw, 2.6, 0, 0, TAU); c.fill();
-    c.fillStyle = GOLD; c.beginPath(); c.ellipse(kx, y + 0.8, hw, 1.4, 0, 0, Math.PI); c.fill();
-    const items = hw > 20 ? [[-13, 'mac', '#F5A9D0'], [-4, 'berry'], [6, 'mac', '#FFE08A'], [15, 'mac', '#C5A4E8']]
-      : hw > 15 ? [[-9, 'mac', '#A8E6CF'], [1, 'cake'], [10, 'mac', '#F5A9D0']] : [[-5, 'berry'], [5, 'mac', '#FFFFFF']];
-    for (const [dx, k, col] of items) {
-      const ix = kx + dx, iy = y - 4;
-      if (k === 'mac') { c.fillStyle = col; c.beginPath(); c.ellipse(ix, iy - 2, 4.6, 2.4, 0, 0, TAU); c.ellipse(ix, iy + 1.6, 4.6, 2.2, 0, 0, TAU); c.fill(); c.fillStyle = '#FFF6EC'; c.fillRect(ix - 4, iy - 0.5, 8, 1.2); }
-      else if (k === 'berry') { c.fillStyle = '#FF5E8E'; c.beginPath(); c.moveTo(ix, iy + 4); c.quadraticCurveTo(ix - 5, iy - 2, ix, iy - 4); c.quadraticCurveTo(ix + 5, iy - 2, ix, iy + 4); c.fill(); c.fillStyle = '#7CC67E'; c.fillRect(ix - 2, iy - 5, 4, 1.6); }
-      else { c.fillStyle = '#FFF0F6'; c.fillRect(ix - 5, iy - 4, 10, 7); c.fillStyle = '#F58CB8'; c.fillRect(ix - 5, iy - 4, 10, 2); c.fillStyle = '#FF5E8E'; c.beginPath(); c.arc(ix, iy - 6, 1.8, 0, TAU); c.fill(); }
-    }
-  }
-  // ถ้วยชาบนจานรองสองใบ (กลาง)
-  for (const cx of [x - 2, x + 22]) {
-    c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(cx, top - 1, 10, 2.6, 0, 0, TAU); c.fill();
-    c.fillStyle = GOLD; c.beginPath(); c.ellipse(cx, top - 0.2, 10, 1.4, 0, 0, Math.PI); c.fill();
-    c.fillStyle = lg(c, cx - 7, 0, cx + 7, 0, [[0, '#F3E7F7'], [0.4, '#FFFFFF'], [1, '#EBDDF3']]);
-    c.beginPath(); c.moveTo(cx - 7, top - 12); c.lineTo(cx + 7, top - 12); c.quadraticCurveTo(cx + 6.5, top - 2, cx, top - 2); c.quadraticCurveTo(cx - 6.5, top - 2, cx - 7, top - 12); c.fill();
-    c.fillStyle = '#F58CB8'; c.fillRect(cx - 7, top - 9, 14, 2);
-    c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.8; c.beginPath(); c.arc(cx + 8, top - 8, 3, -1.3, 1.3); c.stroke();
-    c.fillStyle = '#E2AE84'; c.beginPath(); c.ellipse(cx, top - 12, 6.4, 1.5, 0, 0, TAU); c.fill();
-    c.strokeStyle = GOLD; c.lineWidth = 0.9; c.beginPath(); c.ellipse(cx, top - 12, 7, 1.8, 0, 0, TAU); c.stroke();
-  }
-  // กาน้ำชาพอร์ซเลนชมพูขอบทอง (ซ้าย)
-  const tx = x - 46, ty = top - 17;
-  c.strokeStyle = '#F07FB0'; c.lineWidth = 4.5; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(tx + 15, ty + 2); c.quadraticCurveTo(tx + 26, ty - 2, tx + 29, ty - 13); c.stroke();
-  c.strokeStyle = GOLD; c.lineWidth = 1.4; c.beginPath(); c.moveTo(tx + 26, ty - 11); c.lineTo(tx + 31, ty - 14); c.stroke();
-  c.strokeStyle = '#F07FB0'; c.lineWidth = 4;
-  c.beginPath(); c.arc(tx - 17, ty, 8, Math.PI * 0.45, Math.PI * 1.55); c.stroke();
-  c.fillStyle = lg(c, tx - 18, ty - 16, tx + 18, ty + 16, [[0, '#FFE1EE'], [0.45, '#FBA9CC'], [1, '#E2729F']]);
-  c.beginPath(); c.ellipse(tx, ty, 18, 15.5, 0, 0, TAU); c.fill();
-  c.fillStyle = goldV(c, ty + 12, ty + 17); c.beginPath(); c.ellipse(tx, ty + 14, 12, 3, 0, 0, TAU); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 1.6; c.beginPath(); c.ellipse(tx, ty - 1, 17, 4, 0, 0.1, Math.PI - 0.1); c.stroke();
-  c.fillStyle = '#FFFFFF'; heart(c, tx, ty + 4, 5.5); c.fill();
-  c.fillStyle = '#FF8FB3'; heart(c, tx, ty + 4, 3.6); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(tx - 7, ty - 7, 5, 3, -0.6, 0, TAU); c.fill();
-  // ฝากาครีม + จุกทอง
-  c.fillStyle = '#FFF4F0'; c.beginPath(); c.ellipse(tx, ty - 14, 10, 4, 0, Math.PI, TAU); c.fill();
-  c.fillStyle = GOLD; c.fillRect(tx - 10, ty - 14.5, 20, 1.8);
-  c.fillStyle = goldV(c, ty - 24, ty - 16); c.beginPath(); c.arc(tx, ty - 20, 3.6, 0, TAU); c.fill();
-  // แจกันกุหลาบเล็ก (ระหว่างกาน้ำกับถ้วย)
-  const vx = x - 22;
-  c.fillStyle = 'rgba(220,240,255,.8)'; c.beginPath(); c.moveTo(vx - 4, top - 2); c.quadraticCurveTo(vx - 6, top - 9, vx - 2, top - 13); c.lineTo(vx + 2, top - 13); c.quadraticCurveTo(vx + 6, top - 9, vx + 4, top - 2); c.fill();
-  c.strokeStyle = '#7FBF86'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(vx, top - 12); c.lineTo(vx - 1, top - 22); c.moveTo(vx, top - 12); c.lineTo(vx + 4, top - 19); c.stroke();
-  c.fillStyle = '#FF7EAB'; c.beginPath(); c.arc(vx - 1, top - 24, 3.6, 0, TAU); c.fill();
-  c.fillStyle = '#FFC4DA'; c.beginPath(); c.arc(vx + 4.5, top - 20, 2.6, 0, TAU); c.fill();
+  teaService(c, X.table, GY - 46);
 }
 /**
  * 5. โซฟาใหญ่ชมพู 4 ที่นั่ง (ผู้ใช้ 8 พ.ย. วาดให้สวยขึ้น): พนักทรงอูฐโค้งขอบทอง บุกำมะหยี่ดึงกระดุมข้าวหลามตัด หูแมวบนพนัก
@@ -1208,10 +1138,10 @@ export function drawLoungeWorld(c, camX, vw, t) {
     const gg = c.createRadialGradient(X.table, GY - 40, 10, X.table, GY - 40, 120);
     gg.addColorStop(0, `rgba(255,236,200,${(0.28 + 0.08 * Math.sin(t * 0.04)).toFixed(3)})`); gg.addColorStop(1, 'rgba(255,236,200,0)');
     c.fillStyle = gg; c.beginPath(); c.arc(X.table, GY - 40, 120, 0, TAU); c.fill();
-    shaded(c, 'lounge:tea', X.table - TEA_W - 14, GY - 112, 2 * TEA_W + 28, 114, drawTeaArt);
+    shaded(c, 'lounge:tea:v2', X.table - TEA_W - 14, GY - 112, 2 * TEA_W + 28, 114, drawTeaArt);
     // ไอน้ำจากปากกากับถ้วยชา (เกลียวบาง ๆ ลอยขึ้น)
     c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.7; c.lineCap = 'round';
-    for (const [k, sx, sy0] of [[0, X.table - 17, GY - 77], [1, X.table - 2, GY - 60], [2, X.table + 22, GY - 60]]) {
+    for (const [k, sx, sy0] of [[0, X.table - 21, GY - 78], [1, X.table - 2, GY - 57], [2, X.table + 22, GY - 57]]) {
       const u = (t * 0.011 + k * 0.33) % 1, sy = sy0 - u * 24;
       c.globalAlpha = Math.sin(u * Math.PI) * 0.85;
       c.beginPath(); c.moveTo(sx, sy + 9); c.quadraticCurveTo(sx + 6 * Math.sin(t * 0.05 + k), sy + 4, sx, sy); c.stroke();

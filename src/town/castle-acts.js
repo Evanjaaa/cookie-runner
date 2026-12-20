@@ -6,6 +6,7 @@
 //   ตัวน้องวาดด้วย drawCat2 ท่าประคองสองมือ (shape knead/clasp) + shape.sip ยกของขึ้นหาปาก · ของในมือวาดผ่าน idle.holdDraw (พิกัดไฟล์ออกแบบ)
 //   เดิน/กระโดด = ตัดท่าทันที (main.js)
 // ─────────────────────────────────────────────────────────────
+import { drawTeacup } from './lounge-tea.js';
 import { serve } from './lounge-pastries.js';
 import { heart, star } from './world.js';
 
@@ -14,37 +15,11 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (u) => { u = clamp01(u); return u * u * (3 - 2 * u); };
 const ramp = (t, a, b) => ease((t - a) / (b - a));
 const bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
-const LINE = '#5A3420';   // เส้นเดียวกับตัวน้อง (ของที่น้องถือมีเส้นแบบตัวน้อง)
-const LW = 4.4;
 
 // ── ของในมือ (พิกัดไฟล์ออกแบบ · กลางของ = 0,0 · กว้าง ~110) ─────────────
-function ol(c, w = LW) { c.strokeStyle = LINE; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
 /** ถ้วยชาพอร์ซเลนขาว แถบชมพู ขอบทอง หูถ้วยขวา ชานมในถ้วย ไอร้อนลอย */
 function teacup(c, t) {
-  // หูถ้วย
-  c.lineCap = 'round';
-  c.strokeStyle = LINE; c.lineWidth = 15; c.beginPath(); c.ellipse(64, -2, 15, 13, 0, -1.3, 1.3); c.stroke();
-  c.strokeStyle = '#FFFFFF'; c.lineWidth = 7; c.beginPath(); c.ellipse(64, -2, 15, 13, 0, -1.25, 1.25); c.stroke();
-  const body = new Path2D();
-  body.moveTo(-64, -30); body.bezierCurveTo(-64, 6, -44, 32, 0, 32); body.bezierCurveTo(44, 32, 64, 6, 64, -30); body.closePath();
-  const g = c.createLinearGradient(-64, 0, 64, 0);
-  g.addColorStop(0, '#EFE3F7'); g.addColorStop(0.35, '#FFFFFF'); g.addColorStop(1, '#E6D8F2');
-  c.fillStyle = g; c.fill(body);
-  c.save(); c.clip(body);
-  c.fillStyle = '#F7A8CB'; c.fillRect(-70, -8, 140, 14);
-  c.fillStyle = '#EBC66F'; c.fillRect(-70, -10, 140, 2.5); c.fillRect(-70, 6, 140, 2.5);
-  c.fillStyle = '#FFFFFF'; heart(c, 0, -1, 6); c.fill();
-  for (const dx of [-36, 36]) { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(dx, -1, 2.2, 0, TAU); c.fill(); }
-  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-36, 16, 7, 12, 0.3, 0, TAU); c.fill();
-  c.restore();
-  c.beginPath(); c.moveTo(-64, -30); c.bezierCurveTo(-64, 6, -44, 32, 0, 32); c.bezierCurveTo(44, 32, 64, 6, 64, -30); ol(c);
-  // ขอบปาก + ชานม
-  c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(0, -30, 64, 10, 0, 0, TAU); c.fill(); ol(c);
-  const tg = c.createLinearGradient(0, -36, 0, -24);
-  tg.addColorStop(0, '#F2C9A0'); tg.addColorStop(1, '#DCA172');
-  c.fillStyle = tg; c.beginPath(); c.ellipse(0, -29, 55, 6.5, 0, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-16, -30.5, 14, 2, 0, 0, TAU); c.fill();
-  c.strokeStyle = '#EBC66F'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, -30, 61, 8.5, 0, Math.PI * 0.05, Math.PI * 0.95); c.stroke();
+  drawTeacup(c);
   // ไอร้อนลอยเป็นเกลียว
   c.lineCap = 'round';
   for (let i = 0; i < 3; i++) {
