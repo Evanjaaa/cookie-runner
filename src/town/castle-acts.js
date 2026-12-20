@@ -6,6 +6,7 @@
 //   ตัวน้องวาดด้วย drawCat2 ท่าประคองสองมือ (shape knead/clasp) + shape.sip ยกของขึ้นหาปาก · ของในมือวาดผ่าน idle.holdDraw (พิกัดไฟล์ออกแบบ)
 //   เดิน/กระโดด = ตัดท่าทันที (main.js)
 // ─────────────────────────────────────────────────────────────
+import { serve } from './lounge-pastries.js';
 import { heart, star } from './world.js';
 
 const TAU = Math.PI * 2;
@@ -56,101 +57,34 @@ function teacup(c, t) {
 }
 
 /** ขนม 7 แบบในตู้ (สุ่มได้) — วาดกลาง 0,0 */
+// Keep this order stable: multiplayer sends the index.
 export const SNACKS = [
-  { id: 'fish', name: 'คุกกี้ปลาทูอบเนย', draw(c) {
-    const b = new Path2D(); b.ellipse(-8, 0, 50, 30, 0, 0, TAU);
-    const tl = new Path2D(); tl.moveTo(34, 0); tl.lineTo(62, -24); tl.quadraticCurveTo(54, 0, 62, 24); tl.closePath();
-    for (const p of [tl, b]) { c.fillStyle = lgx(c, -40, 40, '#F7D29A', '#D9944E'); c.fill(p); c.strokeStyle = LINE; c.lineWidth = LW; c.lineJoin = 'round'; c.stroke(p); }
-    c.strokeStyle = '#FF9CC0'; c.lineWidth = 5; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-28, -10); for (let i = 1; i <= 6; i++) c.lineTo(-28 + i * 8, i % 2 ? 6 : -10); c.stroke();
-    c.fillStyle = LINE; c.beginPath(); c.arc(-40, -6, 4.5, 0, TAU); c.fill();
-    c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(-41.5, -7.5, 1.6, 0, TAU); c.fill();
-  } },
-  { id: 'cupcake', name: 'คัพเค้กสตรอว์เบอร์รี', draw(c) {
-    const w = new Path2D(); w.moveTo(-40, 0); w.lineTo(40, 0); w.lineTo(30, 40); w.lineTo(-30, 40); w.closePath();
-    c.fillStyle = '#FFC4DA'; c.fill(w);
-    c.save(); c.clip(w); c.fillStyle = '#F58AB6'; for (let x = -40; x < 44; x += 14) c.fillRect(x, 0, 6, 40); c.restore();
-    c.strokeStyle = LINE; c.lineWidth = LW; c.lineJoin = 'round'; c.stroke(w);
-    const f = new Path2D();
-    f.moveTo(-46, 2); f.bezierCurveTo(-60, -14, -40, -30, -24, -24); f.bezierCurveTo(-24, -48, 20, -50, 22, -26);
-    f.bezierCurveTo(42, -30, 58, -12, 46, 2); f.closePath();
-    c.fillStyle = lgx(c, 0, 0, '#F4E6FF', '#C9AEEF', true); c.fill(f); c.stroke(f);
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.beginPath(); c.moveTo(-30, -12); c.quadraticCurveTo(0, -4, 30, -12); c.stroke();
-    c.fillStyle = '#FF5E8E'; c.beginPath(); c.moveTo(0, -60); c.bezierCurveTo(14, -60, 14, -42, 0, -36); c.bezierCurveTo(-14, -42, -14, -60, 0, -60); c.fill(); ol(c, 3.4);
-    c.fillStyle = '#7CC67E'; c.beginPath(); c.ellipse(0, -60, 7, 3, 0, 0, TAU); c.fill();
-    for (const [x, y, col] of [[-26, -14, '#FFE48A'], [16, -16, '#A9D6FF'], [32, -8, '#FFFFFF'], [-8, -22, '#FF8FB3']]) { c.fillStyle = col; c.beginPath(); c.roundRect(x - 3, y - 1.5, 6, 3, 1.5); c.fill(); }
-  } },
-  { id: 'macaron', name: 'มาการงสตรอว์เบอร์รี', draw(c) {
-    for (const [y, h] of [[-14, 18], [16, 18]]) {
-      c.fillStyle = lgx(c, 0, 0, '#FFD3E6', '#F48CB8', true);
-      c.beginPath(); c.ellipse(0, y, 52, h, 0, 0, TAU); c.fill(); ol(c);
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-18, y - 7, 14, 4, -0.15, 0, TAU); c.fill();
-    }
-    c.fillStyle = '#FFF4E6'; c.beginPath(); c.roundRect(-46, -2, 92, 9, 4.5); c.fill(); ol(c, 3);
-    c.fillStyle = '#FF6F9F'; heart(c, 0, 18, 6); c.fill();
-  } },
-  { id: 'donut', name: 'โดนัทหน้าแมว', draw(c) {
-    for (const d of [-1, 1]) { c.fillStyle = '#F7A8CB'; c.beginPath(); c.moveTo(d * 44, -18); c.lineTo(d * 40, -50); c.lineTo(d * 16, -38); c.closePath(); c.fill(); ol(c); }
-    c.fillStyle = '#E9B57E'; c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.fill(); ol(c);
-    c.fillStyle = '#F9B6D4';
-    c.beginPath(); c.moveTo(-46, 6); c.bezierCurveTo(-52, -40, 52, -40, 46, 6); c.bezierCurveTo(40, 18, 30, 8, 22, 18); c.bezierCurveTo(10, 30, -10, 22, -20, 18); c.bezierCurveTo(-32, 10, -40, 20, -46, 6); c.fill();
-    c.fillStyle = '#FFF4F0'; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill(); ol(c, 3);
-    for (const [x, y, col, a] of [[-30, -16, '#FFE48A', 0.5], [26, -22, '#A9D6FF', -0.4], [-10, -34, '#FFFFFF', 0.2], [34, -2, '#C5A4E8', 1], [-36, 2, '#FFFFFF', -1]]) {
-      c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.roundRect(-4, -1.6, 8, 3.2, 1.6); c.fill(); c.restore();
-    }
-    c.strokeStyle = LINE; c.lineWidth = 3; c.lineCap = 'round';
-    for (const d of [-1, 1]) { c.beginPath(); c.arc(d * 22, -14, 4.5, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
-  } },
-  { id: 'taiyaki', name: 'ไทยากิไส้ครีม', draw(c) {
-    const b = new Path2D();
-    b.moveTo(-54, 0); b.bezierCurveTo(-50, -30, 6, -34, 30, -12); b.lineTo(56, -30); b.quadraticCurveTo(48, 0, 56, 30); b.lineTo(30, 12); b.bezierCurveTo(6, 34, -50, 30, -54, 0); b.closePath();
-    c.fillStyle = lgx(c, 0, 0, '#F2B66E', '#C77A34', true); c.fill(b); c.strokeStyle = LINE; c.lineWidth = LW; c.lineJoin = 'round'; c.stroke(b);
-    c.save(); c.clip(b);
-    c.strokeStyle = 'rgba(140,70,20,.35)'; c.lineWidth = 2.4;
-    for (let i = 0; i < 4; i++) for (let j = -1; j <= 1; j++) { c.beginPath(); c.arc(-14 + i * 12, j * 12, 6, -1.2, 1.2); c.stroke(); }
-    c.restore();
-    c.fillStyle = LINE; c.beginPath(); c.arc(-36, -6, 4.5, 0, TAU); c.fill();
-    c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(-37.5, -7.5, 1.6, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(255,143,179,.6)'; c.beginPath(); c.ellipse(-30, 8, 6, 3.4, 0, 0, TAU); c.fill();
-  } },
-  { id: 'pudding', name: 'พุดดิ้งคาราเมล', draw(c, t) {
-    const j = Math.sin(t * 0.3) * 1.6;   // พุดดิ้งดุ๊กดิ๊ก
-    const b = new Path2D(); b.moveTo(-30 - j, -28); b.lineTo(30 + j, -28); b.quadraticCurveTo(44, 30, 46, 34); b.lineTo(-46, 34); b.quadraticCurveTo(-44, 30, -30 - j, -28); b.closePath();
-    c.fillStyle = lgx(c, 0, 0, '#FFF0A8', '#F5C85A', true); c.fill(b); c.strokeStyle = LINE; c.lineWidth = LW; c.lineJoin = 'round'; c.stroke(b);
-    c.fillStyle = '#B5652A';
-    c.beginPath(); c.moveTo(-31 - j, -28); c.lineTo(31 + j, -28); c.lineTo(34, -12); c.quadraticCurveTo(26, -4, 22, -14); c.quadraticCurveTo(10, 0, 4, -12); c.quadraticCurveTo(-8, -2, -14, -14); c.quadraticCurveTo(-24, -6, -34, -12); c.closePath(); c.fill(); ol(c, 3);
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-14, -24, 9, 2.4, 0, 0, TAU); c.fill();
-    c.fillStyle = '#FF5E8E'; c.beginPath(); c.arc(4, -38, 9, 0, TAU); c.fill(); ol(c, 3);
-    c.strokeStyle = '#5E9E5A'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(4, -46); c.quadraticCurveTo(10, -56, 16, -58); c.stroke();
-    c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(1, -41, 2.4, 0, TAU); c.fill();
-  } },
-  { id: 'onigiri', name: 'ข้าวปั้นหน้าแมว', draw(c) {
-    for (const d of [-1, 1]) { c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(d * 40, -18); c.lineTo(d * 34, -54); c.lineTo(d * 10, -38); c.closePath(); c.fill(); ol(c); }
-    const b = new Path2D(); b.moveTo(0, -46); b.bezierCurveTo(30, -46, 58, 20, 46, 34); b.bezierCurveTo(30, 44, -30, 44, -46, 34); b.bezierCurveTo(-58, 20, -30, -46, 0, -46); b.closePath();
-    c.fillStyle = '#FFFFFF'; c.fill(b); c.strokeStyle = LINE; c.lineWidth = LW; c.stroke(b);
-    c.save(); c.clip(b); c.fillStyle = '#3E4A52'; c.fillRect(-26, 14, 52, 40); c.restore();
-    c.strokeStyle = LINE; c.lineWidth = 3; c.lineCap = 'round';
-    for (const d of [-1, 1]) { c.beginPath(); c.arc(d * 16, -8, 5, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
-    c.fillStyle = 'rgba(255,143,179,.6)'; c.beginPath(); c.ellipse(-26, 2, 6, 3.4, 0, 0, TAU); c.ellipse(26, 2, 6, 3.4, 0, 0, TAU); c.fill();
-    c.fillStyle = '#FF8FB3'; c.beginPath(); c.moveTo(-3, -1); c.lineTo(3, -1); c.lineTo(0, 3); c.closePath(); c.fill();
-  } },
-];
-function lgx(c, a, b, c0, c1, vert = false) {
-  const g = vert ? c.createLinearGradient(0, -50, 0, 50) : c.createLinearGradient(a - 50, 0, b + 50, 0);
-  g.addColorStop(0, c0); g.addColorStop(1, c1); return g;
-}
+  { id: 'fish', name: 'คุกกี้ปลาทูอบเนย' },
+  { id: 'cupcake', name: 'คัพเค้กสตรอว์เบอร์รี' },
+  { id: 'macaron', name: 'มาการงสตรอว์เบอร์รี' },
+  { id: 'donut', name: 'โดนัทหน้าแมว' },
+  { id: 'taiyaki', name: 'ไทยากิไส้ครีม' },
+  { id: 'pudding', name: 'พุดดิ้งคาราเมล' },
+  { id: 'onigiri', name: 'ข้าวปั้นหน้าแมว' },
+].map(({ id, name }) => ({ id, name, draw: (c, t) => serve(c, id, t) }));
 let lastSnack = null;
 export function randomSnack() {
   const pool = SNACKS.filter((s) => s !== lastSnack);
   return (lastSnack = pool[Math.floor(Math.random() * pool.length)]);
 }
 // รอยกัดบนขอบบนขนม (คำที่ 1, 2 · คำที่ 3 = หมด)
-const BITE = [[30, -30, 20], [-4, -40, 19]];
+// Clip each bite separately so overlapping bites cannot restore a sliver of icing.
+const BITE = [[34, -32, 26], [-4, -36, 26]];
 function drawSnack(c, sn, bites, t) {
   c.save();
-  if (bites > 0) {
-    const p = new Path2D(); p.rect(-300, -300, 600, 600);
-    for (let i = 0; i < Math.min(bites, BITE.length); i++) { const [bx, by, br] = BITE[i]; p.moveTo(bx + br, by); p.arc(bx, by, br, 0, TAU); }
+  for (let i = 0; i < Math.min(bites, BITE.length); i++) {
+    const [x, y, r] = BITE[i];
+    const p = new Path2D();
+    p.rect(-80, -80, 160, 160);
+    p.moveTo(x + r, -78);
+    p.arc(x, y, r, 0, Math.PI);
+    p.lineTo(x - r, -78);
+    p.closePath();
     c.clip(p, 'evenodd');
   }
   sn.draw(c, t);

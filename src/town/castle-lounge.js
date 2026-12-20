@@ -16,6 +16,7 @@ import {
   rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
   chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
+import { pastrySprite } from './lounge-pastries.js';
 import { rooftopPlant } from './roof-garden.js';
 import { windowVista } from './roof-vista.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
@@ -853,62 +854,78 @@ export function drawLoungeFront(c, camX, vw, t, tentId) {
  *   กันสาดลอนชมพู-ครีมขอบทองพู่ห้อย · ชั้นกระจกไฟอุ่นสามชั้น (คัพเค้ก มาการง ปลาคุกกี้ โดนัท) · ด้ามหมุนสุ่มสีทองข้างตู้ + ปุ่มหัวใจ
  */
 function drawSnackArt(c) {
-  const x = X.snack, { w, h } = SNACK, x0 = x - w / 2, top = GY - h;
-  c.fillStyle = 'rgba(80,40,110,.2)'; c.beginPath(); c.ellipse(x, GY - 1, w * 0.58, 7, 0, 0, TAU); c.fill();
-  // ตัวตู้ + หูแมวบนหัวตู้
-  for (const d of [-1, 1]) {
-    c.fillStyle = '#F7A8CB'; c.beginPath(); c.moveTo(x + d * 30, top - 18); c.lineTo(x + d * 46, top - 46); c.lineTo(x + d * 58, top - 14); c.closePath(); c.fill();
-    c.fillStyle = '#FFE3EF'; c.beginPath(); c.moveTo(x + d * 38, top - 18); c.lineTo(x + d * 46, top - 36); c.lineTo(x + d * 52, top - 16); c.closePath(); c.fill();
+  c.save(); c.translate(X.snack, GY - SNACK.h);
+  const glaze = (y, h, ...inks) => lg(c, 0,y,0,y+h, inks.map((ink,i) => [i/(inks.length-1),ink]));
+  const box = (x,y,w,h,r,ink) => {
+    c.fillStyle = ink; c.beginPath(); c.roundRect(x,y,w,h,r); c.fill();
+  };
+  const gold = (y,h) => glaze(y,h,'#FFF3B8','#F2BF62','#B46735','#FFDD86');
+  const pearl = (x,y,r,ink) => {
+    c.fillStyle=ink; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill();
+    c.fillStyle='#FFFFFFCC'; c.beginPath(); c.arc(x-r*.29,y-r*.34,r*.31,0,TAU); c.fill();
+  };
+  for (const d of [-1,1]) {
+    box(66*d-9,138,18,12,5,gold(138,12));
+    c.save(); c.scale(d,1);
+    c.fillStyle=gold(-46,35);
+    c.fill(new Path2D('M28 -20 Q47 -60 51 -41 L60 -10Z'));
+    c.fillStyle='#FF9DC2'; c.fill(new Path2D('M36 -20 L47 -39 L54 -13Z'));
+    c.restore();
   }
-  c.fillStyle = lg(c, x0, 0, x0 + w, 0, [[0, '#F3E4D6'], [0.5, '#FFF8F2'], [1, '#EBD8C6']]);
-  c.beginPath(); c.roundRect(x0, top + 12, w, h - 14, [6, 6, 12, 12]); c.fill();
-  c.fillStyle = goldV(c, top - 4, top + 14); c.beginPath(); c.roundRect(x0 - 10, top - 4, w + 20, 16, 7); c.fill();
-  // ป้ายไฟ (พื้นชมพู) — ตัวหนังสือ/หลอดไฟวาดสด
-  c.fillStyle = lg(c, 0, top - 30, 0, top - 4, [[0, '#FFB3D2'], [1, '#F27FAE']]); c.beginPath(); c.roundRect(x - 50, top - 30, 100, 28, 12); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.roundRect(x - 50, top - 30, 100, 28, 12); c.stroke();
-  // กันสาดลอนสลับสี + พู่
-  for (let k = 0; k < 8; k++) {
-    const sw = (w + 16) / 8, sx = x0 - 8 + k * sw;
-    c.fillStyle = k % 2 ? '#FFF4F0' : '#F58CB8';
-    c.beginPath(); c.moveTo(sx, top + 12); c.lineTo(sx + sw, top + 12); c.lineTo(sx + sw, top + 24); c.arc(sx + sw / 2, top + 24, sw / 2, 0, Math.PI); c.closePath(); c.fill();
-    c.fillStyle = GOLD; c.beginPath(); c.arc(sx + sw / 2, top + 24 + sw / 2 + 2, 2, 0, TAU); c.fill();
+  box(-85,5,170,140,12,glaze(5,140,'#F4A3BC','#FFEACA','#FEA2BA','#D26094'));
+  box(-81,12,162,129,10,glaze(12,129,'#FFECDB','#FFF9EA','#FFCDD1'));
+  box(-78,24,156,102,6,gold(24,102));
+  box(-75,26,150,97,4,glaze(26,97,'#894469','#F8A790','#FFDCAC','#D67688','#FFE1B5'));
+  for (let i=-4;i<=4;i++) box(i*16-4,29,8,90,2,'#FFFAE922');
+  // Twin lit shelves with individual porcelain stands.
+  for (const [y,items] of [[74,['donut','cupcake','pudding','onigiri']],[118,['fish','macaron','taiyaki']]]) {
+    box(-73,y-38,146,38,4,glaze(y-38,38,'#FFEAA6A0','#FFECDB66','#F8969500'));
+    box(-76,y,152,6,2,gold(y,6));
+    box(-74,y,148,1.6,1,'#FFFBEA');
+    items.forEach((id,i) => {
+      const x=(i-(items.length-1)/2)*(items.length===4 ? 36 : 47);
+      box(x-16,y-4,32,4,2,'#CB7B67');
+      box(x-16,y-5,32,3,1.5,'#FFF6ED');
+      const scale=id==='macaron' ? .316 : .278;
+      c.drawImage(pastrySprite(id),x-64*scale,y-4-(64+(id==='fish'?28:id==='taiyaki'?31:id==='macaron'?34:43))*scale,128*scale,128*scale);
+    });
   }
-  // ชั้นกระจกไฟอุ่น
-  const gx = x0 + 12, gw = w - 24;
-  for (const [r, gy] of [[0, top + 44], [1, top + 86]]) {
-    c.fillStyle = lg(c, 0, gy, 0, gy + 36, [[0, 'rgba(255,240,215,.95)'], [1, 'rgba(255,224,236,.9)']]); c.fillRect(gx, gy, gw, 36);
-    const lgw = c.createRadialGradient(x, gy + 2, 2, x, gy + 2, gw * 0.6);
-    lgw.addColorStop(0, 'rgba(255,236,180,.6)'); lgw.addColorStop(1, 'rgba(255,236,180,0)');
-    c.fillStyle = lgw; c.fillRect(gx, gy, gw, 36);
-    c.fillStyle = goldV(c, gy + 36, gy + 40); c.fillRect(gx - 2, gy + 36, gw + 4, 4);
-    if (r === 0) {
-      for (const [k, col] of ['#F5A9D0', '#C5A4E8', '#FFE08A', '#A8E6CF'].entries()) {
-        const cx = gx + 18 + k * 34;
-        c.fillStyle = '#E7B98F'; c.beginPath(); c.moveTo(cx - 9, gy + 22); c.lineTo(cx + 9, gy + 22); c.lineTo(cx + 7, gy + 35); c.lineTo(cx - 7, gy + 35); c.fill();
-        c.fillStyle = 'rgba(160,100,60,.3)'; for (let s = -6; s <= 6; s += 4) c.fillRect(cx + s, gy + 23, 1, 11);
-        c.fillStyle = col; c.beginPath(); c.arc(cx - 4, gy + 20, 6, 0, TAU); c.arc(cx + 4, gy + 20, 6, 0, TAU); c.arc(cx, gy + 14, 6, 0, TAU); c.fill();
-        c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(cx - 2, gy + 13, 2, 0, TAU); c.fill();
-        c.fillStyle = '#FF5E8E'; c.beginPath(); c.arc(cx, gy + 8, 2.4, 0, TAU); c.fill();
-      }
-    } else {
-      // มาการงเรียง · คุกกี้ปลา · โดนัท
-      for (let k = 0; k < 4; k++) { const mx = gx + 12 + k * 10, col = ['#F5A9D0', '#C5A4E8', '#FFE08A', '#A8E6CF'][k]; c.fillStyle = col; c.beginPath(); c.ellipse(mx, gy + 28, 5, 2.6, 0, 0, TAU); c.ellipse(mx, gy + 32, 5, 2.4, 0, 0, TAU); c.fill(); c.fillStyle = '#FFF6EC'; c.fillRect(mx - 4.4, gy + 29.5, 8.8, 1.2); }
-      for (let k = 0; k < 2; k++) { const fx = gx + 64 + k * 4, fy = gy + 22 + k * 8; c.fillStyle = '#F2C38E'; c.beginPath(); c.ellipse(fx, fy, 9, 5, 0, 0, TAU); c.fill(); c.beginPath(); c.moveTo(fx + 8, fy); c.lineTo(fx + 13, fy - 4); c.lineTo(fx + 13, fy + 4); c.fill(); c.fillStyle = '#FF9CC0'; c.fillRect(fx - 4, fy - 1, 7, 1.6); }
-      const dx = gx + gw - 24, dy = gy + 26;
-      c.fillStyle = '#E9B57E'; c.beginPath(); c.arc(dx, dy, 10, 0, TAU); c.fill();
-      c.fillStyle = '#F9B6D4'; c.beginPath(); c.arc(dx, dy - 1, 9, Math.PI * 1.05, Math.PI * 1.95); c.lineTo(dx + 8, dy + 2); c.quadraticCurveTo(dx, dy + 6, dx - 8, dy + 2); c.closePath(); c.fill();
-      c.fillStyle = '#FFF4E6'; c.beginPath(); c.arc(dx, dy, 3.4, 0, TAU); c.fill();
-    }
-    c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(gx + 8, gy + 36); c.lineTo(gx + 24, gy); c.lineTo(gx + 32, gy); c.lineTo(gx + 16, gy + 36); c.fill();
+  c.fillStyle='#FFFFFF26';
+  c.fill(new Path2D('M-60 119 L-26 32 H-16 L-50 119Z M-46 119 L-12 32 H-9 L-43 119Z M32 119 L66 32 H72 L38 119Z'));
+  for (const d of [-1,1]) {
+    const x=d*79;
+    box(x-3,27,6,98,3,gold(27,98)); box(x-2,31,1.5,90,1,'#FFF4CA');
+    for(const y of [37,76,119]) pearl(x,y,3.6,'#FFF2C8');
+    for(let i=0;i<5;i++) pearl(d*(29+i*7),134,1.5,'#FFFAEB');
   }
-  // ช่องรับขนม + ด้ามหมุนสุ่มสีทองข้างตู้ + ปุ่มหัวใจ
-  c.fillStyle = '#8E66CF'; c.beginPath(); c.roundRect(x - 26, GY - 24, 52, 14, 6); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x - 22, GY - 22, 44, 2);
-  pawIcon(c, x + 44, GY - 18, 0.9, 'rgba(201,155,62,.75)');
-  c.fillStyle = goldV(c, top + 96, top + 116); c.beginPath(); c.arc(x0 + w + 4, top + 104, 9, 0, TAU); c.fill();
-  c.strokeStyle = GOLD_D; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0 + w + 4, top + 104); c.lineTo(x0 + w + 16, top + 92); c.stroke();
-  c.fillStyle = '#FF7EAB'; c.beginPath(); c.arc(x0 + w + 17, top + 90, 4.6, 0, TAU); c.fill();
-  c.fillStyle = '#FF8FB3'; heart(c, x - 44, GY - 18, 6); c.fill();
+  // Satin scallops, gilded valance and enamel sign.
+  box(-94,-3,188,16,7,gold(-3,16));
+  for (let i=-4;i<=4;i++) {
+    const x=i*20-10;
+    box(x,6,20,27,[0,0,10,10],gold(22,11));
+    box(x,6,20,25,[0,0,10,10],i%2 ? glaze(6,25,'#FFFBF7','#FFEBD0','#FFCDAB') : glaze(6,25,'#FFB4CE','#FC6D9E','#CF3877'));
+    box(x+2,9,2,12,1,'#FFFFFF66');
+    pearl(x+10,30,2.1,'#FFE7AD');
+    if (!(i%2)) { c.fillStyle='#FFF1D6'; heart(c,x+10,20,3); c.fill(); }
+  }
+  box(-94,-4,188,12,6,gold(-4,12));
+  box(-88,-2,176,2,1,'#FFFFD6');
+  box(-56,-34,112,35,16,gold(-34,35));
+  box(-53,-31,106,29,14,glaze(-31,29,'#FFB9C8','#F24F8D','#AC3366'));
+  box(-42,-29,84,2,1,'#FFF2CE99');
+  for(const d of [-1,1]) {
+    c.fillStyle='#FFF4B7'; star(c,37*d,-16,5); c.fill();
+  }
+  box(-26,125,52,16,7,gold(125,16)); box(-24,127,48,12,6,glaze(127,12,'#502952','#9C599D'));
+  box(-19,135,38,2,1,'#FFCADD99');
+  pawIcon(c,66,133,.76,'#D16583');
+  c.fillStyle='#E26C92'; heart(c,-66,134,5); c.fill();
+  pearl(87,104,10,gold(94,20));
+  c.lineCap='round'; c.beginPath(); c.moveTo(87,104); c.lineTo(101,90);
+  c.strokeStyle='#B76840'; c.lineWidth=5; c.stroke();
+  c.strokeStyle='#FFE6A4'; c.lineWidth=2; c.stroke();
+  pearl(101,90,6,glaze(84,12,'#FFB1D3','#E12B73'));
+  c.restore();
 }
 /** ส่วนสดของตู้ขนม: หลอดไฟรอบป้ายกะพริบไล่กัน · ชื่อตู้ · ขนมลอยบอกว่ากดสุ่มได้ · ประกาย */
 function drawSnackLive(c, t) {
@@ -928,9 +945,7 @@ function drawSnackLive(c, t) {
   const by = top - 62 + Math.sin(t * 0.06) * 4;
   c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.arc(x - 30, by, 13, 0, TAU); c.fill();
   c.beginPath(); c.moveTo(x - 33, by + 11); c.lineTo(x - 26, by + 18); c.lineTo(x - 25, by + 10); c.fill();
-  c.fillStyle = '#E7B98F'; c.beginPath(); c.moveTo(x - 36, by + 1); c.lineTo(x - 24, by + 1); c.lineTo(x - 26, by + 8); c.lineTo(x - 34, by + 8); c.fill();
-  c.fillStyle = '#F5A9D0'; c.beginPath(); c.arc(x - 33, by, 4, 0, TAU); c.arc(x - 27, by, 4, 0, TAU); c.arc(x - 30, by - 4, 4, 0, TAU); c.fill();
-  c.fillStyle = '#FF5E8E'; c.beginPath(); c.arc(x - 30, by - 8, 1.8, 0, TAU); c.fill();
+  c.drawImage(pastrySprite('cupcake'), x - 42, by - 11, 24, 24);
   sparkleHint(c, x, GY - 80, 74, t);
 }
 /**
@@ -1212,7 +1227,7 @@ export function drawLoungeWorld(c, camX, vw, t) {
   if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v3', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
   for (const id of ['lTent', 'lTent2']) if (vis(TENTS[id].x - 120, TENTS[id].x + 120)) drawTent(c, id);
   if (vis(X.snack - 120, X.snack + 130)) {
-    shaded(c, 'lounge:snack:v2', X.snack - SNACK.w / 2 - 16, GY - SNACK.h - 52, SNACK.w + 44, SNACK.h + 54, drawSnackArt);
+    shaded(c, 'lounge:snack:v3', X.snack - SNACK.w / 2 - 16, GY - SNACK.h - 52, SNACK.w + 44, SNACK.h + 54, drawSnackArt);
     drawSnackLive(c, t);
   }
   if (vis(X.condo - 110, X.condo + 110)) {
