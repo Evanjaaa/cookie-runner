@@ -12,10 +12,11 @@
 import { H, GY, flat } from './layout.js';
 import { cached, lg, heart, star } from './world.js';
 import {
-  TAU, hash, LAV, SPUR, PINK, LPINK, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
+  TAU, hash, SPUR, LPINK, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
   rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
   chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
+import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim } from './lounge-decor.js';
 import { teaService } from './lounge-tea.js';
 import { pastrySprite } from './lounge-pastries.js';
 import { rose, rooftopPlant } from './roof-garden.js';
@@ -129,21 +130,10 @@ function drawLamp(c, t) {
   // โป๊ะเด้งดึ๋งตอนกด (ยืด-หด จางลง)
   const bo = u < 40 ? Math.sin(u * 0.55) * Math.exp(-u / 11) : 0;
   c.save();
-  c.translate(lx, by); c.scale(1 - bo * 0.06, 1 + bo * 0.14); c.translate(-lx, -by);
-  const lit = (a, b) => (L > 0.5 ? a : b);
-  c.fillStyle = lg(c, 0, GY - 156, 0, by, [[0, lit('#FFE3EF', '#EBC0D5')], [1, lit('#FFB9D7', '#D795B6')]]);
-  c.beginPath(); c.moveTo(lx - 14, GY - 156); c.lineTo(lx + 14, GY - 156); c.quadraticCurveTo(lx + 26, GY - 136, lx + 24, by); c.lineTo(lx - 24, by); c.quadraticCurveTo(lx - 26, GY - 136, lx - 14, GY - 156); c.fill();
-  if (L > 0.01) {
-    // ไฟเรืองทะลุผ้าโป๊ะ (สว่างกลาง ๆ ล่าง)
-    const sg = c.createRadialGradient(lx, by - 6, 1, lx, by - 6, 22);
-    sg.addColorStop(0, `rgba(255,250,220,${0.85 * L})`); sg.addColorStop(1, 'rgba(255,250,220,0)');
-    c.fillStyle = sg; c.beginPath(); c.moveTo(lx - 14, GY - 156); c.lineTo(lx + 14, GY - 156); c.quadraticCurveTo(lx + 26, GY - 136, lx + 24, by); c.lineTo(lx - 24, by); c.quadraticCurveTo(lx - 26, GY - 136, lx - 14, GY - 156); c.fill();
-  }
-  c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(lx - 9, GY - 153); c.quadraticCurveTo(lx - 18, GY - 138, lx - 17, by - 3); c.lineTo(lx - 12, by - 3); c.quadraticCurveTo(lx - 12, GY - 140, lx - 6, GY - 153); c.closePath(); c.fill();
-  c.fillStyle = GOLD; c.fillRect(lx - 24, by - 2, 48, 2.5); c.fillRect(lx - 14, GY - 157, 28, 2);
-  for (let k = -2; k <= 2; k++) { c.fillStyle = L > 0.5 ? '#FFF4D8' : CREAM; c.beginPath(); c.arc(lx + k * 10, by + 3, 2.2, 0, TAU); c.fill(); }
-  // ไส้หลอด (เห็นใต้โป๊ะ)
-  c.fillStyle = L > 0.5 ? '#FFF6D0' : '#E8DCCB'; c.beginPath(); c.ellipse(lx, by + 2, 5, 3, 0, 0, Math.PI); c.fill();
+  c.translate(lx, by);
+  c.scale(1 - bo * 0.06, 1 + bo * 0.14);
+  const on = L > .5;
+  lampshade(c, on);
   c.restore();
   // ประกายตอนกด
   if (u < 30) {
@@ -158,6 +148,27 @@ function drawLamp(c, t) {
 
 // ── พื้นไม้ครีมอุ่น + พรมใหญ่ลายอุ้งเท้า (หน้าตรง แถวสูงเท่ากัน) ─────────
 const ROW = 26, PLANK = 132;
+// Reflection is part of the prop bitmap, with no additional per-frame pass.
+// Use only on bare wood. The rug is matte.
+function overWood(c, key, x, y, w, h, draw) {
+  const base = y + h - 2, depth = Math.min(42, Math.ceil(h * .29));
+  shaded(c, key + ':wood', x, y, w, h + depth, g => {
+    draw(g);
+    g.save();
+    const k = g.getTransform().a;
+    g.translate(0, base);
+    g.scale(1, -1);
+    g.globalAlpha = .21;
+    g.drawImage(g.canvas, 0, 0, w*k, (h-2)*k, x, -depth, w, depth);
+    g.restore();
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = lg(g, 0, base, 0, base+depth, [[0,'#0000'],[.5,'#000A'],[1,'#000F']]);
+    g.fillRect(x,base,w,depth+2);
+    g.restore();
+  });
+}
+
 function drawFloor(c, camX, vw) {
   drawFloorSegs(c, camX, vw, 'lounge:floor', LW, floorRange);
 }
@@ -182,19 +193,8 @@ function floorRange(c, x0, x1) {
       c.beginPath(); c.moveTo(gx + 8, y + ROW * 0.62); c.quadraticCurveTo(gx + 22, y + ROW * 0.52, gx + 30, y + ROW * 0.64); c.stroke();
     }
   }
-  // พรมใหญ่ใต้โซนน้ำชา–โซฟา (ชมพู ขอบม่วง ลายอุ้งเท้า หัวใจ)
-  if (RUG.x1 > x0 && RUG.x0 < x1) {
-    const ry = GY - 8, rh = 58;
-    c.fillStyle = 'rgba(120,60,110,.12)'; c.beginPath(); c.roundRect(RUG.x0 + 4, ry + 5, RUG.x1 - RUG.x0, rh, 24); c.fill();
-    c.fillStyle = LAV; c.beginPath(); c.roundRect(RUG.x0, ry, RUG.x1 - RUG.x0, rh, 24); c.fill();
-    c.fillStyle = lg(c, 0, ry, 0, ry + rh, [[0, '#FBC6DE'], [1, PINK]]); c.beginPath(); c.roundRect(RUG.x0 + 8, ry + 6, RUG.x1 - RUG.x0 - 16, rh - 12, 18); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.setLineDash([6, 6]);
-    c.beginPath(); c.roundRect(RUG.x0 + 16, ry + 13, RUG.x1 - RUG.x0 - 32, rh - 26, 12); c.stroke(); c.setLineDash([]);
-    for (let x = RUG.x0 + 60; x < RUG.x1 - 40; x += 80) {
-      if (((x - RUG.x0) / 80 | 0) % 2) { c.fillStyle = 'rgba(255,255,255,.65)'; heart(c, x, ry + rh / 2, 6); c.fill(); }
-      else pawIcon(c, x, ry + rh / 2 - 1, 1.2, 'rgba(255,255,255,.65)');
-    }
-  }
+  polishedWood(c, x0, x1, WALL_B);
+  if (RUG.x1 + 6 > x0 && RUG.x0 < x1) carpet(c, RUG.x0, RUG.x1, GY - 8);
   // Only the wood and rug receive the cool bounce from the walls.
   c.fillStyle = lg(c, 0, WALL_B, 0, H, [[0,'#64305659'],[.52,'#99386813'],[1,'#78408034']]);
   c.fillRect(x0, WALL_B, x1 - x0, H - WALL_B);
@@ -265,6 +265,7 @@ function drawSalonBay(c, kind, i) {
     }
     c.restore();
   }
+  salonTrim(c, kind);
   // Shallow wall relief under the cornice and against the columns.
   c.fillStyle = lg(c, 0, 39, 0, 109, [[0,'#69256738'],[1,'#69256700']]);
   c.fillRect(0, 39, BAY, 70);
@@ -491,34 +492,10 @@ function drawReadArt(c) {
     c.fillStyle = goldV(c, GY - 14, GY);
     c.beginPath(); c.moveTo(lx - 4, GY - 13); c.quadraticCurveTo(lx - 7, GY - 6, lx - 2, GY - 2); c.lineTo(lx + 3, GY - 2); c.quadraticCurveTo(lx, GY - 6, lx + 4, GY - 13); c.closePath(); c.fill();
   }
-  const back = () => { c.beginPath(); c.moveTo(x0 + 8, GY - 26); c.lineTo(x0 + 4, GY - 74); c.quadraticCurveTo(x0 + 2, GY - 100, x, GY - 102); c.quadraticCurveTo(x0 + w - 2, GY - 100, x0 + w - 4, GY - 74); c.lineTo(x0 + w - 8, GY - 26); c.closePath(); };
-  c.fillStyle = lg(c, 0, GY - 102, 0, GY - 24, [[0, '#C7A9F0'], [1, '#9A74DA']]); back(); c.fill();
-  c.save(); back(); c.clip();
-  c.strokeStyle = 'rgba(80,40,140,.18)'; c.lineWidth = 1;
-  for (let k = -6; k < 8; k++) { const bx = x0 + k * 18; c.beginPath(); c.moveTo(bx, GY - 26); c.lineTo(bx + 60, GY - 106); c.moveTo(bx + 60, GY - 26); c.lineTo(bx, GY - 106); c.stroke(); }
-  for (let k = -6; k < 8; k++) for (const yy of [GY - 44, GY - 68, GY - 92]) { c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(x0 + k * 18 + (yy === GY - 68 ? 9 : 0) + 6, yy, 1.5, 0, TAU); c.fill(); }
-  c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.ellipse(x - 16, GY - 84, 12, 24, 0.3, 0, TAU); c.fill();
-  c.restore();
-  c.strokeStyle = GOLD; c.lineWidth = 2.2;
-  c.beginPath(); c.moveTo(x0 + 4, GY - 74); c.quadraticCurveTo(x0 + 2, GY - 100, x, GY - 102); c.quadraticCurveTo(x0 + w - 2, GY - 100, x0 + w - 4, GY - 74); c.stroke();
-  crownIcon(c, x, GY - 101, 0.5);
-  c.fillStyle = lg(c, 0, GY - 58, 0, GY - 34, [[0, '#FFD3E6'], [1, '#F58CB8']]); heart(c, x, GY - 46, 12); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - 4, GY - 52, 3, 1.8, -0.6, 0, TAU); c.fill();
-  c.fillStyle = lg(c, 0, GY - 31, 0, GY - 12, [[0, '#FFE3EF'], [0.5, '#FBB8D5'], [1, '#EE8FBD']]);
-  c.beginPath(); c.roundRect(x0 + 8, GY - 30, w - 16, 18, 8); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x0 + 11, GY - 28, w - 22, 14, 6); c.stroke();
-  for (const [d, ax] of [[-1, x0 + 5], [1, x0 + w - 5]]) {
-    c.fillStyle = lg(c, 0, GY - 50, 0, GY - 12, [[0, '#C9AEEF'], [1, '#8E66CF']]); c.beginPath(); c.roundRect(ax - 9, GY - 46, 18, 34, 9); c.fill();
-    c.fillStyle = lg(c, ax - 11, 0, ax + 11, 0, [[0, '#D9C4F7'], [1, '#A985E2']]); c.beginPath(); c.ellipse(ax, GY - 44, 11, 8, 0, 0, TAU); c.fill();
-    c.fillStyle = goldV(c, GY - 50, GY - 38); c.beginPath(); c.arc(ax + d * 2, GY - 44, 4.4, 0, TAU); c.fill();
-    c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(ax + d * 2, GY - 44, 1.7, 0, TAU); c.fill();
-  }
-  // โคมตั้งพื้น: ฐาน + เสา (โป๊ะวาดสดใน drawLamp — เปิด/ปิด เด้งได้)
-  const lx = X.lamp;
-  rr(c, lx - 14, GY - 8, 28, 6, 3, GOLD_D);
-  c.fillStyle = goldV(c, GY - 12, GY - 4); c.beginPath(); c.ellipse(lx, GY - 9, 9, 3, 0, 0, TAU); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 3.5; c.beginPath(); c.moveTo(lx, GY - 8); c.lineTo(lx, GY - 124); c.stroke();
-  c.fillStyle = GOLD_D; c.beginPath(); c.arc(lx, GY - 70, 3.6, 0, TAU); c.fill();
+  readingChair(c, x, GY);
+  pool(c, x, GY - 34, 18, 6, '#682B72', .4);
+  plushHeart(c, x, GY - 44, 14, ['#FFD3E6', '#F58CB8']);
+  lampStand(c, X.lamp, GY);
 }
 /**
  * 3. เบาะนั่งพื้นกลมพอง (ผู้ใช้ 8 พ.ย. "ปรับให้เด่นขึ้น"): สีสด ขอบกุ๊นสว่าง พู่ทองสองมุม กระดุมกลางจีบรัศมี ลายประจำใบ
@@ -526,28 +503,7 @@ function drawReadArt(c) {
  */
 const CUSH_COL = [['#FFB3D2', '#F27FAE', '#D9628F'], ['#CDB4F6', '#A983E8', '#8A63CF'], ['#FFE6C8', '#FFC79A', '#E8A473']];
 function drawCushionArt(c, x, kind) {
-  const [lt, mid, dk] = CUSH_COL[kind], cy = GY - 9, rx = 33, ry = 13;
-  c.fillStyle = 'rgba(80,40,110,.18)'; c.beginPath(); c.ellipse(x, GY + 2, rx + 2, 5, 0, 0, TAU); c.fill();
-  // พู่ทองสองมุม
-  for (const d of [-1, 1]) {
-    c.fillStyle = goldV(c, cy, cy + 12);
-    c.beginPath(); c.moveTo(x + d * (rx - 2), cy + 1); c.lineTo(x + d * (rx + 7), cy + 9); c.lineTo(x + d * (rx + 2), cy + 11); c.closePath(); c.fill();
-  }
-  c.fillStyle = lg(c, 0, cy - ry, 0, cy + ry, [[0, lt], [0.55, mid], [1, dk]]);
-  c.beginPath(); c.ellipse(x, cy, rx, ry, 0, 0, TAU); c.fill();
-  // ขอบกุ๊น
-  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6;
-  c.beginPath(); c.ellipse(x, cy - 0.5, rx - 2, ry - 2, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
-  // จีบรัศมีเข้าหากระดุม
-  c.strokeStyle = 'rgba(120,50,100,.2)'; c.lineWidth = 1.2;
-  for (const a of [0.35, 1.2, 1.95, 2.8, 3.6, 4.4, 5.2, 5.95]) { c.beginPath(); c.moveTo(x + Math.cos(a) * 6, cy - 1 + Math.sin(a) * 2.4); c.quadraticCurveTo(x + Math.cos(a) * 14, cy - 1 + Math.sin(a) * 7, x + Math.cos(a) * (rx - 7), cy - 1 + Math.sin(a) * (ry - 4)); c.stroke(); }
-  // ลายประจำใบ
-  c.fillStyle = 'rgba(255,255,255,.85)';
-  if (kind === 0) for (const dx of [-17, 17]) { heart(c, x + dx, cy - 2, 3.6); c.fill(); }
-  else if (kind === 1) for (const dx of [-17, 17]) { c.fillStyle = '#FFE48A'; star(c, x + dx, cy - 2, 4, -Math.PI / 2); c.fill(); }
-  else for (const dx of [-17, 17]) pawIcon(c, x + dx, cy - 1, 0.55, '#F58CB8');
-  c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(x - 10, cy - 7, 11, 3, -0.12, 0, TAU); c.fill();
-  c.fillStyle = goldV(c, cy - 4, cy + 2); c.beginPath(); c.arc(x, cy - 1, 3.2, 0, TAU); c.fill();
+  roundPouf(c, x, GY, kind, CUSH_COL[kind]);
 }
 /**
  * 4. โต๊ะน้ำชา (ผู้ใช้ 8 พ.ย. "ให้เด่นขึ้น กาน้ำม่วงกลืนกำแพง") — โต๊ะกลมผ้าปูลูกไม้ขาวชายหยัก ขาทองโค้ง
@@ -1179,7 +1135,7 @@ export function loungeLightMap(t = 0) {
 export function drawLoungeWorld(c, camX, vw, t) {
   const vis = (x0, x1) => x1 > camX - 40 && x0 < camX + vw + 40;
   if (vis(X.down - 120, X.down + 120)) {
-    shaded(c, 'lounge:down:v3', X.down - 116, GY - 276, 232, 278, drawDownArt);
+    overWood(c, 'lounge:down:v3', X.down - 116, GY - 276, 232, 278, drawDownArt);
     // แสงโคมผนังสองข้างซุ้ม
     for (const d of [-1, 1]) {
       const px = X.down + d * 104, ly = GY - 230 + 70, gl = 0.4 + 0.08 * Math.sin(t * 0.06 + d);
@@ -1189,9 +1145,9 @@ export function drawLoungeWorld(c, camX, vw, t) {
     }
     label(c, X.down, GY - 186, 'ลงชั้น 1', 'rgba(255,255,255,.94)', SPUR, 11);
   }
-  if (vis(X.books - 130, X.books + 130)) shaded(c, 'lounge:books:v2', X.books - 126, GY - BOOKS.h - 26, 252, BOOKS.h + 28, drawBooksArt);
+  if (vis(X.books - 130, X.books + 130)) overWood(c, 'lounge:books:v2', X.books - 126, GY - BOOKS.h - 26, 252, BOOKS.h + 28, drawBooksArt);
   if (vis(X.chair - 130, X.lamp + 100)) {
-    shaded(c, 'lounge:read:v2', X.chair - 130, GY - 162, X.lamp - X.chair + 170, 164, drawReadArt);
+    overWood(c, 'lounge:read:v2', X.chair - 130, GY - 162, X.lamp - X.chair + 170, 164, drawReadArt);
     drawLamp(c, t);
   }
   for (const [x, kd] of CUSHIONS) if (vis(x - 46, x + 46)) shaded(c, 'lounge:cush:' + x, x - 46, GY - 26, 92, 34, (g) => drawCushionArt(g, x, kd));
@@ -1213,17 +1169,17 @@ export function drawLoungeWorld(c, camX, vw, t) {
   }
   for (const [x, bouquet, colors] of PLANTS) if (vis(x - 42, x + 42)) {
     c.save(); c.translate(x, GY);
-    shaded(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors));
+    overWood(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors));
     c.restore();
   }
   if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v4', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
   for (const id of ['lTent', 'lTent2']) if (vis(TENTS[id].x - 120, TENTS[id].x + 120)) drawTent(c, id);
   if (vis(X.snack - 120, X.snack + 130)) {
-    shaded(c, 'lounge:snack:v3', X.snack - SNACK.w / 2 - 16, GY - SNACK.h - 52, SNACK.w + 44, SNACK.h + 54, drawSnackArt);
+    overWood(c, 'lounge:snack:v3', X.snack - SNACK.w / 2 - 16, GY - SNACK.h - 52, SNACK.w + 44, SNACK.h + 54, drawSnackArt);
     drawSnackLive(c, t);
   }
   if (vis(X.condo - 110, X.condo + 110)) {
-    shaded(c, 'lounge:condo:v3', X.condo - CONDO.w / 2 - 10, GY - CONDO.h - 24, CONDO.w + 20, CONDO.h + 26, drawCondoArt);
+    overWood(c, 'lounge:condo:v3', X.condo - CONDO.w / 2 - 10, GY - CONDO.h - 24, CONDO.w + 20, CONDO.h + 26, drawCondoArt);
     drawPerches(c, t);
     drawCondoToys(c, t);
   }
