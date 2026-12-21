@@ -14,13 +14,13 @@ import { cached, lg, heart, star } from './world.js';
 import {
   TAU, hash, SPUR, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
   rr, archPath, goldV, crownIcon, pawIcon, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
-  chandelier, bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
+  bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
 } from './castle-hall.js';
 import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim, salonClock, princessFrame, library, tentInterior, tentCurtains,
-  bookTable, catTower, towerCushion, towerToy, upperStaircase, upperRail } from './lounge-decor.js';
+  bookTable, catTower, towerCushion, towerToy, upperStaircase, upperRail, salonGate, salonGlow, salonChandelier } from './lounge-decor.js';
 import { teaService } from './lounge-tea.js';
 import { pastrySprite } from './lounge-pastries.js';
-import { rose, rooftopPlant } from './roof-garden.js';
+import { rose, rooftopPlant, plantGlow } from './roof-garden.js';
 import { windowVista } from './roof-vista.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 
@@ -337,9 +337,9 @@ function drawDownArt(c) {
   // บันไดลดหลั่นลงทางซ้าย (ปูพรมชมพู)
   for (let i = 0; i < 8; i++) {
     const sx = x1 - 10 - i * 20, sy = bot - 64 + i * 10;
-    c.fillStyle = i % 2 ? '#F4D2E4' : '#F9DEEC'; c.fillRect(x0, sy, sx - x0, 12);
+    c.fillStyle = i % 2 ? '#FFEBC1' : '#FFF6DF'; c.fillRect(x0, sy, sx - x0, 12);
     c.fillStyle = '#FFFFFF'; c.fillRect(x0, sy, sx - x0, 2);
-    c.fillStyle = '#F58CB8'; c.fillRect(Math.max(x0, sx - 70), sy + 2, Math.min(44, sx - x0), 3);
+    c.fillStyle = '#BF9BE7'; c.fillRect(Math.max(x0, sx - 70), sy + 2, Math.min(44, sx - x0), 3);
   }
   c.strokeStyle = GOLD; c.lineWidth = 2.6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(x1 - 8, bot - 96); c.lineTo(x0 - 4, bot - 26); c.stroke();
@@ -347,7 +347,6 @@ function drawDownArt(c) {
   const g = c.createRadialGradient(x0 + 20, bot - 4, 4, x0 + 20, bot - 4, 120);
   g.addColorStop(0, 'rgba(255,226,170,.6)'); g.addColorStop(1, 'rgba(255,226,170,0)');
   c.fillStyle = g; c.fillRect(x0, top, 160, bot - top);
-  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(x0 + 26, bot); c.lineTo(x0 + 66, top + 30); c.lineTo(x0 + 82, top + 26); c.lineTo(x0 + 42, bot); c.fill();
   c.restore();
   // ม่านชมพูรวบข้าง (ผู้ใช้ 8 พ.ย. "ม่านดูเหมือนผ้าขาด แก้ให้สมส่วน"): ผืนเต็มจากบนซุ้มถึงพื้น รวบสายทองกลางผืนแล้วบานลงพื้น
   //   จีบผ้าตามแนวผืน แสงเงาไล่ข้าง · ระบายโค้งสามลอนขอบทองพาดบนสุด (อยู่ในกรอบซุ้มทั้งหมด ไม่ล้นออกนอกประตู)
@@ -365,10 +364,10 @@ function drawDownArt(c) {
     drape.bezierCurveTo(ex + k * 58, top + 70, ex + k * 20, tieY - 34, ex + k * 16, tieY);
     drape.bezierCurveTo(ex + k * 20, tieY + 30, ex + k * 40, bot - 34, ex + k * 36, bot);
     drape.lineTo(ex - k * 4, bot); drape.closePath();
-    c.fillStyle = lg(c, ex, 0, ex + k * 64, 0, [[0, '#E57BAE'], [0.5, '#F6A6CA'], [1, '#FBC6DD']]);
+    c.fillStyle = lg(c, ex, 0, ex + k * 64, 0, [[0, '#A17ED4'], [0.5, '#CCAFF1'], [1, '#F5E3FF']]);
     c.fill(drape);
     c.save(); c.clip(drape);
-    c.lineWidth = 2; c.strokeStyle = 'rgba(190,70,130,.3)';
+    c.lineWidth = 2; c.strokeStyle = 'rgba(118,75,167,.3)';
     for (const f of [0.28, 0.55, 0.8]) { c.beginPath(); edge(f); c.stroke(); }
     c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,.4)';
     for (const f of [0.4, 0.68, 0.93]) { c.beginPath(); edge(f); c.stroke(); }
@@ -383,7 +382,7 @@ function drawDownArt(c) {
   // ระบายโค้งสามลอนบนสุด
   const vy = top + 50, sw3 = (x1 - x0) / 3;
   const valance = () => { c.moveTo(x0 - 4, top - 4); c.lineTo(x1 + 4, top - 4); c.lineTo(x1, vy); for (let i = 0; i < 3; i++) { const a = x1 - i * sw3; c.quadraticCurveTo(a - sw3 / 2, vy + 28, a - sw3, vy); } };
-  c.fillStyle = lg(c, 0, top, 0, vy + 16, [[0, '#F6A6CA'], [1, '#DE6FA4']]); c.beginPath(); valance(); c.closePath(); c.fill();
+  c.fillStyle = lg(c, 0, top, 0, vy + 16, [[0, '#CCAFF1'], [1, '#AB83DB']]); c.beginPath(); valance(); c.closePath(); c.fill();
   c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2;
   for (let i = 0; i < 3; i++) { const m = x0 + sw3 * (i + 0.5); c.beginPath(); c.moveTo(m - 12, top + 18); c.quadraticCurveTo(m, vy + 4, m + 12, top + 18); c.stroke(); }
   c.strokeStyle = GOLD; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x1, vy); for (let i = 0; i < 3; i++) { const a = x1 - i * sw3; c.quadraticCurveTo(a - sw3 / 2, vy + 28, a - sw3, vy); } c.stroke();
@@ -400,13 +399,8 @@ function drawDownArt(c) {
     // โคมผนังกระจกครีม (แสงวาดสดใน drawLoungeWorld)
     const ly = top + 70;
     c.strokeStyle = GOLD_D; c.lineWidth = 2; c.beginPath(); c.moveTo(px, pt - 6); c.quadraticCurveTo(px + d * 2, ly + 14, px, ly + 8); c.stroke();
-    c.fillStyle = 'rgba(255,248,226,.95)'; c.beginPath(); c.moveTo(px - 6, ly - 6); c.lineTo(px + 6, ly - 6); c.lineTo(px + 4, ly + 8); c.lineTo(px - 4, ly + 8); c.closePath(); c.fill();
-    c.fillStyle = goldV(c, ly - 10, ly - 5); c.beginPath(); c.moveTo(px - 7, ly - 6); c.lineTo(px, ly - 12); c.lineTo(px + 7, ly - 6); c.closePath(); c.fill();
   }
-  c.fillStyle = CREAM; c.beginPath(); c.arc(cx, top - 10, 18, 0, TAU); c.fill();
-  c.strokeStyle = GOLD; c.lineWidth = 2.5; c.stroke();
-  pawIcon(c, cx, top - 9, 1, '#FF8FB3');
-  crownIcon(c, cx, top - 26, 0.6);
+  salonGate(c,cx,top);
 }
 /**
  * 1. ชั้นหนังสือใหญ่ (ผู้ใช้ 8 พ.ย. "วาดใหม่"): ตู้ครีมยอดโค้งหน้าบันม้วนทองมงกุฎกลาง เสาข้างลายร่อง ฐานลอน
@@ -914,6 +908,24 @@ function drawRoomLight(c, camX, vw, t) {
   c.restore();
 }
 
+const glints = [[-43,106],[24,117],[9,59],[-24,117],[43,106],[0,132]];
+function moonLamp(c,x,t,i,glow){
+  c.save(); c.translate(x,CEIL-6);
+  c.globalAlpha = (.68 + .52*(glow-1))*(.96+.04*Math.sin(t*.04+i));
+  cached(c,'lounge:moon-glow',-120,-50,240,256,salonGlow);
+  c.globalAlpha=1;
+  c.rotate(Math.sin(t*.017+i*1.3)*.016);
+  cached(c,'lounge:moon-lamp',-80,-4,160,150,salonChandelier);
+  for(const [j,[px,py]] of glints.entries()){
+    const f=Math.sin(t*.046+j*2.31+i);
+    if(f>.6){
+      c.globalAlpha=(f-.6)*2.5;
+      c.fillStyle='white'; star(c,px,py,4.7,t*.02); c.fill();
+    }
+  }
+  c.restore();
+}
+
 export function drawLoungeBack(c, camX, vw, t) {
   c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400);
   drawFloor(c, camX, vw);
@@ -923,7 +935,7 @@ export function drawLoungeBack(c, camX, vw, t) {
   // แสงจากหน้าต่างใหญ่หลังโซฟา (แดด · แสงเย็น · แสงจันทร์ ตามเวลาจริง)
   drawRoomLight(c, camX, vw, t);
   const glow = 1 + 0.5 * sky().night + 0.25 * sky().dusk;
-  for (const [i, x] of CHANDELIERS.entries()) if (x > camX - 120 && x < camX + vw + 120) chandelier(c, x, t, i, 1, glow);
+  for (const [i, x] of CHANDELIERS.entries()) if (x > camX - 120 && x < camX + vw + 120) moonLamp(c,x,t,i,glow);
 }
 /**
  * จุดแสงของชั้น 2 (พิกัดโลก) สำหรับชั้นแสง/แสงขอบ — โคมระย้า + โคมตั้งพื้น · wins = หน้าต่าง
@@ -945,7 +957,7 @@ export function loungeLightMap(t = 0) {
 export function drawLoungeWorld(c, camX, vw, t) {
   const vis = (x0, x1) => x1 > camX - 40 && x0 < camX + vw + 40;
   if (vis(X.down - 120, X.down + 120)) {
-    overWood(c, 'lounge:down:v3', X.down - 116, GY - 276, 232, 278, drawDownArt);
+    overWood(c, 'lounge:down:v4', X.down - 116, GY - 276, 232, 278, drawDownArt);
     // แสงโคมผนังสองข้างซุ้ม
     for (const d of [-1, 1]) {
       const px = X.down + d * 104, ly = GY - 230 + 70, gl = 0.4 + 0.08 * Math.sin(t * 0.06 + d);
@@ -980,6 +992,7 @@ export function drawLoungeWorld(c, camX, vw, t) {
   for (const [x, bouquet, colors] of PLANTS) if (vis(x - 42, x + 42)) {
     c.save(); c.translate(x, GY);
     overWood(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors));
+    plantGlow(c, bouquet, colors);
     c.restore();
   }
   if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v4', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
