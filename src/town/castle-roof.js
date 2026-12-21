@@ -11,7 +11,7 @@
 // ฟ้ากลางวัน/เย็น/กลางคืนตามเวลาจริง (castle-sky.js) — ใส่ ?hour=21 ท้ายลิงก์ = ดูเวลาอื่น
 // ─────────────────────────────────────────────────────────────
 import { H, GY, flat } from './layout.js';
-import { rose, spray, rooftopPlant } from './roof-garden.js';
+import { rose, spray, rooftopPlant, plantGlow } from './roof-garden.js';
 import { drawRoofStars, drawMeteorTail } from './roof-stars.js';
 import { balloon, skyLantern, lanternPhase } from './roof-flight.js';
 import { drawVista } from './roof-vista.js';
@@ -605,6 +605,69 @@ function drawLights(c, camX, vw, t) {
  * 0. ป้อมทางลงชั้น 2 (ผู้ใช้ 8 พ.ย. "แต่งเพิ่มให้สวยขึ้น"): ผนังหินก้อนมน หลังคากรวยม่วงเกล็ดลอนขอบทอง ธงชมพู
  *   หน้าต่างกลมแสงอุ่น · ประตูโค้งไม้ม่วงคิ้วทอง ห่วงเคาะอุ้งเท้า · กระบะดอกไม้ใต้หน้าต่าง · เถาวัลย์ดอกไม้เลื้อย · โคมข้างประตู
  */
+function turretRoof(c,x,y) {
+  c.save(); c.translate(x,y);
+  const cone=new Path2D('M-69 1 Q-26 -33 0 -75 Q26 -33 69 1Z');
+  c.save(); c.clip(cone);
+  for(let row=7;row>=0;row--){
+    const py=-76+row*10;
+    c.fillStyle=lg(c,0,py,0,py+14,[[0,'#6746AA'],[.64,'#AE86E7'],[1,'#E6C8FF']]);
+    for(let i=-6;i<=6;i++){
+      const px=i*14+(row%2)*7;
+      c.beginPath(); c.roundRect(px-7,py,14,15,[0,0,7,7]); c.fill();
+    }
+  }
+  c.fillStyle=lg(c,-65,0,65,0,[[0,'#58299DAB'],[.35,'#FFEAFC66'],[.65,'#6A3FA530'],[1,'#5A3494DA']]);
+  c.fillRect(-70,-76,140,80);
+  c.restore();
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M0 -74 Q26 -33 68 0',SGOLD,1.7);
+    trim(c,'M0 -74 Q13 -34 39 0','#FFE7BAAA',1.3);
+    trim(c,'M0 -34 Q16 -13 36 -30 Q45 -13 59 -7',GOLD,1);
+    for(const [px,py] of [[17,-23],[36,-30],[48,-15]]){
+      c.fillStyle='#FFF1BA'; star(c,px,py,3); c.fill();
+    }
+    c.restore();
+  }
+  c.fillStyle='#FFF1BA'; star(c,0,-34,10); c.fill();
+  jewel(c,0,-34,4,'#FFA7D2');
+  for(let j=-4;j<=4;j++){
+    const px=j*15;
+    c.fillStyle=j%2?'#FFBCDB':'#FFF3E9';
+    c.beginPath(); c.arc(px,3,7.5,0,Math.PI); c.fill();
+    jewel(c,px,8,1.7);
+  }
+  rr(c,-71,-3,142,8,4,lg(c,0,-3,0,5,[[0,'#FFF1BA'],[.5,GOLD],[1,'#CA894C']]));
+  trim(c,'M0 -76 V-98',GOLD,1.8);
+  c.fillStyle=lg(c,0,0,26,0,[[0,'#EE6FAD'],[.5,'#FFBECD'],[1,'#E462A0']]);
+  c.fill(new Path2D('M1 -97 C11 -102 15 -91 27 -96 L22 -90 L27 -85 C14 -80 11 -92 1 -85Z'));
+  c.fillStyle='#FFF1BA'; heart(c,9,-92,3.4); c.fill();
+  jewel(c,0,-99,2.5); jewel(c,0,-75,5,'#FFE09A');
+  c.restore();
+}
+
+function turretTrim(c,x,y) {
+  c.save(); c.translate(x,y);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    rr(c,49,11,7,134,3,lg(c,49,0,56,0,[[0,'#D4BBED'],[.5,'#FFF6F3'],[1,'#C6AFE4']]));
+    for(const py of [12,136]) rr(c,47,py,11,5,2,goldV(c,py,py+5));
+    trim(c,'M14 27 C31 9 46 24 36 29 Q29 32 30 25',GOLD,1.5);
+    jewel(c,30,25,2.4,'#F9BBDD');
+    spray(c,14,40,.49,1);
+    trim(c,'M24 140 V79 A24 24 0 0 0 1 55',SGOLD,1);
+    trim(c,'M4 86 H19 V133 H4Z','#E3C8FFB0',1.2);
+    trim(c,'M6 127 Q12 119 17 127',SGOLD,1.2);
+    for(let j=0;j<5;j++) jewel(c,29,84+j*12,1.5);
+    c.restore();
+  }
+  rr(c,-56,141,112,6,3,goldV(c,141,147));
+  rr(c,-38,141,76,8,3,lg(c,0,141,0,149,[[0,'white'],[1,'#C6AFE2']]));
+  rr(c,-35,145,70,1.4,.7,SGOLD);
+  c.restore();
+}
+
 function drawDownArt(c) {
   const x = X.down, x0 = x - 56, x1 = x + 56, top = GY - 150;
   // ผนังหินก้อนมน
@@ -619,20 +682,7 @@ function drawDownArt(c) {
     }
   }
   // หลังคากรวยเกล็ดลอน
-  const roof = new Path2D(); roof.moveTo(x0 - 12, top + 2); roof.lineTo(x, top - 74); roof.lineTo(x1 + 12, top + 2); roof.closePath();
-  c.fillStyle = lg(c, x0, 0, x1, 0, [[0, '#9068D4'], [0.45, '#B794E4'], [1, '#8457C8']]); c.fill(roof);
-  c.save(); c.clip(roof);
-  for (let r = 0; r < 7; r++) {
-    const y = top - 64 + r * 11, hwid = ((y - (top - 74)) / 76) * 68;
-    for (let k = -6; k <= 6; k++) { const sx = x + k * 10 + (r % 2) * 5; if (Math.abs(sx - x) > hwid + 4) continue; c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.arc(sx, y + 6, 5, 0, Math.PI); c.fill(); }
-  }
-  c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(x - 6, top - 62); c.lineTo(x0 + 4, top); c.lineTo(x0 + 18, top); c.closePath(); c.fill();
-  c.restore();
-  rr(c, x0 - 14, top - 2, x1 - x0 + 28, 8, 4, GOLD);
-  for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? '#FFF4F0' : '#F7A8CB'; c.beginPath(); c.arc(x0 - 8 + k * 16, top + 6, 6, 0, Math.PI); c.fill(); }
-  c.fillStyle = goldV(c, top - 80, top - 70); c.beginPath(); c.arc(x, top - 75, 4, 0, TAU); c.fill();
-  c.strokeStyle = GOLD_D; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, top - 78); c.lineTo(x, top - 98); c.stroke();
-  c.fillStyle = '#FF8FB3'; c.beginPath(); c.moveTo(x, top - 98); c.quadraticCurveTo(x + 10, top - 96, x + 18, top - 92); c.quadraticCurveTo(x + 10, top - 88, x, top - 86); c.closePath(); c.fill();
+  turretRoof(c,x,top);
   // หน้าต่างกลมแสงอุ่น + กระบะดอกไม้
   c.fillStyle = lg(c, 0, top + 5, 0, top + 32, [[0, '#663E9E47'], [1, '#663E9E00']]);
   c.fillRect(x0, top + 6, x1 - x0, 26);
@@ -644,7 +694,6 @@ function drawDownArt(c) {
   c.fillStyle = wg; c.beginPath(); c.arc(x, wy, 11, 0, TAU); c.fill();
   c.strokeStyle = GOLD; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - 11, wy); c.lineTo(x + 11, wy); c.moveTo(x, wy - 11); c.lineTo(x, wy + 11); c.stroke();
   rr(c, x - 20, wy + 13, 40, 7, 3, '#C9AEEF');
-  for (let k = 0; k < 6; k++) { c.fillStyle = ['#FF9EC4', '#FFFFFF', '#FFE48A'][k % 3]; c.beginPath(); c.arc(x - 16 + k * 6.4, wy + 12 - (k % 2) * 2, 3, 0, TAU); c.fill(); }
   // ประตูโค้งไม้ม่วง + คิ้วทอง + ห่วงเคาะ
   const dTop = top + 52;
   c.fillStyle = lg(c, x - 26, 0, x + 26, 0, [[0, '#6E4FB0'], [0.5, '#8E66CF'], [1, '#6A49AA']]);
@@ -668,6 +717,7 @@ function drawDownArt(c) {
   rr(c, x - 21, dTop + 25, 42, 3, 1.5, GOLD);
   c.fillStyle = '#FF9EC9'; heart(c, x, dTop + 23, 6); c.fill();
   // ขั้นบันไดหน้าประตู
+  turretTrim(c,x,top);
   rr(c, x - 34, GY - 8, 68, 6, 2, '#F6EEFD');
   // เถาวัลย์ดอกไม้เลื้อยขอบซ้าย
   c.strokeStyle = '#7FBF86'; c.lineWidth = 2;
@@ -686,11 +736,43 @@ function drawDownArt(c) {
   c.strokeStyle = GOLD_D; c.lineWidth = 1.6; c.beginPath(); c.moveTo(lx, ly - 12); c.lineTo(lx, ly - 4); c.stroke();
   c.fillStyle = 'rgba(255,240,200,.95)'; c.beginPath(); c.roundRect(lx - 5, ly - 4, 10, 12, 3); c.fill();
   c.fillStyle = goldV(c, ly - 8, ly - 3); c.beginPath(); c.moveTo(lx - 7, ly - 3); c.lineTo(lx, ly - 9); c.lineTo(lx + 7, ly - 3); c.closePath(); c.fill();
+  jewel(c,lx,ly-11,2.2);
+  trim(c,'M'+(lx-4)+' '+(ly-3)+' v10 h8 v-10',GOLD,1);
+  spray(c,x+46,GY-13,.74,1);
 }
 /**
  * 1. ซุ้มดอกไม้จุดถ่ายรูป (ผู้ใช้ 8 พ.ย. "อลังการขึ้น สวยขึ้น"): ซุ้มคู่ — โค้งนอกพวงกุหลาบซ้อนชั้น โค้งในทองลายม้วน
  *   โบว์ซาตินใหญ่ยอดซุ้มกับมงกุฎ · ม่านดอกไม้ห้อยระย้า · หัวใจคริสตัล/ดาวห้อยหลายระดับ · ไฟประดับพันซุ้ม · แจกันดอกไม้สองข้างโคน
  */
+// Small relief details baked into the existing prop canvases.
+function jewel(c,x,y,r,tint='#FFEDCC') {
+  const g=c.createRadialGradient(x-r*.32,y-r*.42,0,x,y,r);
+  g.addColorStop(0,'#FFFFFF'); g.addColorStop(.48,tint); g.addColorStop(1,'#C781A782');
+  c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill();
+}
+
+function trim(c,path,color,width=1) {
+  c.save(); c.lineCap='round'; c.strokeStyle=color; c.lineWidth=width;
+  c.stroke(new Path2D(path)); c.restore();
+}
+
+function cushion(c,x,y,w) {
+  c.save(); c.translate(x,y);
+  const r=w/2;
+  rr(c,-r,0,w,17,8,lg(c,0,0,0,17,[[0,'#FFF0F4'],[.29,'#FFC3DD'],[.8,'#EF8DB9'],[1,'#D675A6']]));
+  c.strokeStyle='#FFF5DE'; c.lineWidth=.85;
+  c.beginPath(); c.roundRect(-r+2,1.8,w-4,13.4,6); c.stroke();
+  for(const d of [-1,1]){
+    c.save(); c.scale(d,1);
+    trim(c,'M2 9 Q10 9 14 5 M2 9 Q9 10 11 13','#C6589238',1.2);
+    rr(c,4,2.5,r-10,2.2,1.1,'#FFFFFF73');
+    c.restore();
+  }
+  jewel(c,0,9,2.2,'#FFD88C');
+  c.restore();
+}
+
+
 function drawArchArt(c) {
   const x = X.arch, hw = 82, top = GY - 226;
   const pt = (u, R) => {
@@ -747,6 +829,18 @@ function drawArchArt(c) {
   c.fillStyle = goldV(c, by - 6, by + 9); c.beginPath(); c.ellipse(x, by + 1, 7, 8, 0, 0, TAU); c.fill();
   c.fillStyle = lg(c, x, by - 5, x, by + 6, [[0, '#FFFFFF'], [.38, '#F699C0'], [1, '#D84C8B']]);
   c.beginPath(); c.ellipse(x, by + 1, 5, 6, 0, 0, TAU); c.fill();
+  c.save(); c.translate(x,by);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M6 0 Q18 -7 26 -4 M7 3 Q20 9 27 4 M4 9 L11 27','#DA537854',1.6);
+    trim(c,'M7 1 Q19 -3 26 -2 M5 7 L13 28','#FFF5DF9C');
+    for(let i=0;i<7;i++){
+      const u=i/6;
+      jewel(c,9+u*31,5+14*u+4*Math.sin(u*Math.PI),1.35);
+    }
+    c.restore();
+  }
+  jewel(c,-1,-1,2,'#FFC7DC'); c.restore();
   crownIcon(c, x, by - 8, 0.95);
   // แจกันดอกไม้สองข้างโคนซุ้ม
   for (const d of [-1, 1]) {
@@ -755,6 +849,10 @@ function drawArchArt(c) {
     c.beginPath(); c.moveTo(vx - 11, GY - 30); c.quadraticCurveTo(vx - 14, GY - 12, vx - 7, GY - 4); c.lineTo(vx + 7, GY - 4); c.quadraticCurveTo(vx + 14, GY - 12, vx + 11, GY - 30); c.closePath(); c.fill();
     rr(c, vx - 13, GY - 33, 26, 5, 2.5, GOLD);
     spray(c, vx, GY - 38, 1.06, d);
+    c.save(); c.translate(vx,GY);
+    trim(c,'M-11 -26 Q0 -19 11 -26 M-9 -11 Q0 -7 9 -11','#EDBC75',1.1);
+    for(let k=-2;k<=2;k++) jewel(c,k*4,-24-k*k*.32,1.15);
+    c.restore();
     rr(c, vx - 9, GY - 8, 18, 5, 2, goldV(c, GY - 8, GY - 3));
     pawIcon(c, vx, GY - 19, .76, '#E893AC');
   }
@@ -793,14 +891,19 @@ function drawViewBench(c, x) {
   }
   for (const d of [-35, 35]) { c.fillStyle = 'rgba(200,170,230,.6)'; c.beginPath(); c.arc(x + d, GY - 46, 1.6, 0, TAU); c.fill(); }
   // หมอนตุ๊กตาหน้าแมว
+  c.save(); c.translate(x,GY);
+  for(let i=-3;i<=3;i++){
+    const px=i*21, py=-56+Math.abs(i)*2.7;
+    c.save(); c.translate(px,py);
+    trim(c,'M-10 8 L0 0 L10 8 M-10 8 L0 16 L10 8','#D294CA59',.85);
+    jewel(c,0,0,1.5); c.restore();
+  }
+  rr(c,-104,-15,208,4,2,goldV(c,-15,-11));
+  for(let k=-9;k<=9;k++) jewel(c,k*11,-12.5,1.15);
+  c.restore();
   for (const [j, d] of VB_SEATS.entries()) catFace(c, x + d, GY - 38, 11, ['#FFDDB8', '#FFFFFF', '#E3DCEF'][j], 1);
   // เบาะชมพูแยกที่นั่ง
-  for (const d of VB_SEATS) {
-    c.fillStyle = lg(c, 0, GY - 31, 0, GY - 13, [[0, '#FFE3EF'], [0.5, '#FBB8D5'], [1, '#EE8FBD']]);
-    c.beginPath(); c.roundRect(x + d - 34, GY - 30, 68, 17, 8); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.1; c.beginPath(); c.roundRect(x + d - 31, GY - 28, 62, 13, 6); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.roundRect(x + d - 24, GY - 28, 40, 3, 1.5); c.fill();
-  }
+  for (const d of VB_SEATS) cushion(c,x+d,GY-30,68);
   // ที่วางแขนม้วนทอง
   c.strokeStyle = GOLD; c.lineWidth = 3;
   for (const d of [-1, 1]) {
@@ -826,6 +929,15 @@ function drawScopeArt(c) {
   c.strokeStyle = GOLD; c.lineWidth = 2;
   for (const dx of [-30, 30]) { c.beginPath(); c.arc(x + dx + Math.sign(dx) * 3, GY - 5, 3, 0, TAU); c.stroke(); }
   c.beginPath(); c.moveTo(x - 18, GY - 38); c.lineTo(x + 18, GY - 38); c.stroke();
+  c.save(); c.translate(x,GY);
+  for(const d of [-1,1]){
+    c.save(); c.scale(d,1);
+    trim(c,'M0 -38 Q16 -40 10 -58 Q5 -65 4 -57 Q4 -53 7 -55','#EFC580',1.6);
+    trim(c,'M1 -86 L30 -5','#FFF4C49C',1);
+    jewel(c,18,-38,3,'#C7A3F6'); c.restore();
+  }
+  jewel(c,0,-38,4,'#8CCFF7');
+  c.restore();
   c.fillStyle = goldV(c, hy, hy + 16); c.beginPath(); c.arc(x, hy + 8, 8, 0, TAU); c.fill();
   c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(x, hy + 8, 2.6, 0, TAU); c.fill();
   // ลำกล้อง
@@ -849,6 +961,12 @@ function drawScopeArt(c) {
   for (const rx of [-22, 4, 28]) { c.fillRect(rx, -11, 4, 22); c.fillRect(rx - 2.6, -9, 1, 18); }
   c.fillStyle = '#583F98'; c.beginPath(); c.arc(16, 0, 6, 0, TAU); c.fill();
   c.fillStyle = SGOLD; star(c, 16, 0, 4.6, -Math.PI / 2); c.fill(); star(c, -10, 1, 3, -Math.PI / 2); c.fill();
+  rr(c,45,-13,12,26,3,lg(c,0,-13,0,13,[[0,'#AF86E6'],[.23,'#F1DCFF'],[.64,'#996DCF'],[1,'#69459E']]));
+  trim(c,'M46 -10 H56 M46 10 H56 M-35 -5 H-26','#FFF0BE');
+  trim(c,'M61 -7 Q59 -1 61 5','#FFFFFFBD',1.3);
+  c.strokeStyle='#FFDF95'; c.lineWidth=.9; c.beginPath(); c.arc(16,0,6.4,0,TAU); c.stroke();
+  for(const dx of [-20,6,30,51]) jewel(c,dx,0,2.2,dx===51?'#91F5FE':'#FFE394');
+  for(let j=0;j<5;j++) jewel(c,47+j*2,-6, .65);
   // เลนส์ตาหลังหูแมว
   c.fillStyle = goldV(c, -6, 6); c.beginPath(); c.roundRect(-50, -5, 14, 10, 3); c.fill();
   c.fillStyle = '#B794E4'; c.beginPath(); c.arc(-52, 0, 6, 0, TAU); c.fill();
@@ -892,6 +1010,16 @@ function drawMoonArt(c) {
   c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(x, GY - 52, 3.4, 0, TAU); c.fill();
   // แมวขาวขดหลับ (วาดก่อนเปล — ขอบเปลบังช่วงล่าง = นอนอยู่ในเปลจริง)
   const by = cy + 22;
+  c.save(); c.translate(x,GY);
+  rr(c,-63,-32,126,4,2,goldV(c,-32,-28));
+  rr(c,-56,-7,112,2,1,'#FFF0BC');
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M4 -35 C25 -36 29 -56 19 -57 C10 -58 12 -47 18 -51 M10 -39 Q24 -40 32 -47','#E6AF64',2);
+    trim(c,'M5 -36 Q24 -39 22 -55','#FFF4BF');
+    jewel(c,31,-47,2.5); c.restore();
+  }
+  jewel(c,0,-53,4,'#FF9DBD'); c.restore();
   c.fillStyle = lg(c, 0, by - 18, 0, by + 18, [[0, '#FFFFFF'], [1, '#EFE6F8']]);
   c.beginPath(); c.ellipse(x + 8, by, 42, 18, 0, 0, TAU); c.fill();
   c.fillStyle = 'rgba(200,180,230,.35)'; c.beginPath(); c.ellipse(x + 20, by + 8, 26, 7, 0, 0, Math.PI); c.fill();
@@ -909,6 +1037,15 @@ function drawMoonArt(c) {
   c.fillStyle = 'rgba(255,143,179,.55)'; c.beginPath(); c.ellipse(hx - 11, hy + 6, 3.6, 2.2, 0, 0, TAU); c.ellipse(hx + 11, hy + 6, 3.6, 2.2, 0, 0, TAU); c.fill();
   // อุ้งเท้าหน้าใต้คาง
   c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(hx + 6, hy + 15, 8, 4.4, 0, 0, TAU); c.ellipse(hx + 20, hy + 16, 8, 4.4, 0, 0, TAU); c.fill();
+  c.save(); c.translate(hx,hy);
+  trim(c,'M0 6 Q-1 9 -3 7 M0 6 Q1 9 3 7','#AF83A9',.8);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M13 5 L19 3 M13 7 L18 8','#BFA2CB',.8);
+    jewel(c,10,4,1,'#FFE4F4'); c.restore();
+  }
+  for(const dx of [4,7,18,21]) trim(c,'M'+dx+' 15 l-.4 2','#DDC9E7',.8);
+  c.restore();
   // มงกุฎแนบกระหม่อม (เอียงตามหัว)
   c.save(); c.translate(hx + 1, hy - 13.5); c.rotate(-0.12);
   c.fillStyle = lg(c, 0, -11, 0, 1, [[0, '#FFE58A'], [1, '#E3A11F']]);
@@ -924,6 +1061,12 @@ function drawMoonArt(c) {
   // ลายแกะบนเปลจันทร์ทองกับอัญมณีตรงกลาง
   c.strokeStyle = '#FFEAA5'; c.lineWidth = 1.4;
   c.beginPath(); c.arc(x, cy, R - 6, .23, Math.PI - .23); c.stroke();
+  c.save(); c.translate(x,cy);
+  for(let j=-12;j<=12;j++){
+    const angle=j*.095;
+    jewel(c,Math.sin(angle)*70,Math.cos(angle)*70,j%3===0?1.65:.85);
+  }
+  c.restore();
   for (const d of [-1, 1]) {
     for (const [dx, dy, size] of [[22, 56, 3], [39, 49, 5], [56, 35, 3]]) {
       c.fillStyle = '#CE8449A6'; star(c, x + d * dx, cy + dy + 1, size, -Math.PI / 2); c.fill();
@@ -956,6 +1099,19 @@ function drawBoardArt(c) {
   for (const dx of [-64, 64]) { c.beginPath(); c.moveTo(x + dx * 0.8, top + h); c.lineTo(x + dx, GY - 3); c.stroke(); }
   c.beginPath(); c.moveTo(x, top + h); c.lineTo(x, GY - 10); c.stroke();
   boardFrame(c, x0, top, w, h, ['#FFF0F7', '#F1E6FF']);
+  c.save(); c.translate(x,top);
+  c.strokeStyle='#E8B876'; c.lineWidth=1.1;
+  c.beginPath(); c.roundRect(-101,5,202,h-10,9); c.stroke();
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M46 122 C48 139 78 147 83 130 C84 122 71 122 75 131','#E7B773',2);
+    trim(c,'M52 123 Q60 136 74 136','#FFF1CB');
+    rr(c,58,h+60,12,5,2.5,goldV(c,h+59,h+64));
+    jewel(c,76,131,2.7,'#FFADCB');
+    for(let i=0;i<8;i++) jewel(c,97,24+i*10,1.25);
+    c.restore();
+  }
+  c.restore();
   for (const d of [-1, 1]) {
     spray(c, x + d * 102, top + 6, .91, d);
     spray(c, x + d * 103, top + h - 1, .75, d);
@@ -969,6 +1125,10 @@ function drawBoardArt(c) {
     c.fillRect(-15, -14, 30, 26);
     if (fur) catFace(c, 0, 2, 8, fur, i % 2);
     else { c.fillStyle = '#FFF4D2'; c.beginPath(); c.arc(-2, -2, 7, 0, TAU); c.fill(); c.fillStyle = '#2E2A6E'; c.beginPath(); c.arc(2, -4, 6, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; star(c, 8, 6, 2.5, -Math.PI / 2); c.fill(); }
+    jewel(c,-.7,-20,1,'#FFFFFF');
+    trim(c,'M-11 16 H-4 M4 16 H11','#E6C08C',.8);
+    c.fillStyle='#F6A3C3'; heart(c,0,16,2); c.fill();
+    c.fillStyle='#FFFFFF39'; c.fill(new Path2D('M-15 -14 H-5 L-15 3Z'));
     c.fillStyle = ['#FF6F9F', '#FFC94A', '#B596EE'][i % 3]; heart(c, 0, -19, 3.4); c.fill();
     c.restore();
   }
@@ -1013,16 +1173,23 @@ function drawGazeboArt(c) {
   c.beginPath(); c.moveTo(bx0, GY - 58);
   for (const d of GZ_SEATS) { const sx = x + d; c.quadraticCurveTo(sx - 28, GY - 60, sx - 24, GY - 70); c.quadraticCurveTo(sx, GY - 86, sx + 24, GY - 70); c.quadraticCurveTo(sx + 28, GY - 60, sx + 28, GY - 58); }
   c.stroke();
+  for(const d of GZ_SEATS){
+    c.save(); c.translate(x+d,GY-58);
+    trim(c,'M-23 2 Q-20 -15 0 -17 Q20 -15 23 2','#FBE2FF9C',1.3);
+    for(let j=-1;j<=1;j++){
+      c.save(); c.translate(j*13,j*j*4-11);
+      trim(c,'M-6 6 L0 0 L6 6 M-6 6 L0 12 L6 6','#8952B339');
+      jewel(c,0,0,1.5); c.restore();
+    }
+    c.restore();
+  }
   for (const [j, d] of GZ_SEATS.entries()) {
     const sx = x + d;
     if (j % 2 === 0) catFace(c, sx, GY - 47, 11, j ? '#FFFFFF' : '#FFDDB8', 1);
     else { c.fillStyle = lg(c, 0, GY - 58, 0, GY - 36, [[0, '#FFD3E6'], [1, '#F58CB8']]); heart(c, sx, GY - 47, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(sx - 4, GY - 52, 3, 1.8, -0.6, 0, TAU); c.fill(); }
   }
   c.fillStyle = lg(c, 0, GY - 32, 0, GY - 13, [[0, LPINK], [1, '#F293C0']]);
-  c.beginPath(); c.roundRect(bx0 - 2, GY - 31, bw + 4, 18, 8); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.roundRect(bx0 + 10, GY - 29, bw - 20, 4, 2); c.fill();
-  c.strokeStyle = 'rgba(200,90,140,.28)'; c.lineWidth = 1.2;
-  for (const d of [-56, 0, 56]) { c.beginPath(); c.moveTo(x + d, GY - 30); c.lineTo(x + d, GY - 15); c.stroke(); }
+  for(const d of GZ_SEATS) cushion(c,x+d,GY-31,55);
   for (const ax of [bx0 - 2, bx0 + bw + 2]) {
     c.fillStyle = lg(c, 0, GY - 52, 0, GY - 14, [[0, '#D5BFF5'], [1, '#9C7ADB']]); c.beginPath(); c.ellipse(ax, GY - 32, 11, 20, 0, 0, TAU); c.fill();
     c.strokeStyle = GOLD; c.lineWidth = 1.8; c.beginPath(); c.arc(ax, GY - 38, 4.6, 0, TAU); c.stroke();
@@ -1096,6 +1263,20 @@ function drawGazeboArt(c) {
   }
   c.strokeStyle = 'rgba(235,198,111,.85)'; c.lineWidth = 2;
   for (const f of [-0.66, -0.33, 0, 0.33, 0.66]) { c.beginPath(); c.moveTo(x + f * vw2 * 1.05, base + 2); c.quadraticCurveTo(x + f * vw2 * 0.85, base - 50, x + f * 12, base - 84); c.stroke(); }
+  c.save(); c.translate(x,base);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    for(let j=0;j<2;j++){
+      c.save(); c.translate(j*52,0);
+      trim(c,'M0 -21 Q26 -46 52 -21','#FFEDB88A',.9);
+      for(let k=1;k<8;k++) jewel(c,k*6.5,-21-50*k/8*(1-k/8),k===4?2.2:1);
+      c.restore();
+    }
+    c.restore();
+  }
+  trim(c,'M0 -18 L-7 -30 L0 -42 L7 -30 Z','#FFEAAD',1.4);
+  jewel(c,0,-30,4.6,'#F2A5D9');
+  c.restore();
   pool(c, x - 42, base - 50, 55, 29, '255,248,237', .36);
   for (let k = 0; k < 8; k++) { c.fillStyle = 'rgba(255,240,200,.8)'; star(c, x - vw2 + 20 + hash(k * 3.1) * (2 * vw2 - 40), base - 10 - hash(k * 5.3) * 50, 2.4, 0); c.fill(); }
   c.restore();
@@ -1155,14 +1336,14 @@ export function drawRoofBack(c, camX, vw, t) {
 export function drawRoofWorld(c, camX, vw, t) {
   const vis = (x0, x1) => x1 > camX - 40 && x0 < camX + vw + 40;
   drawWishFly(c, camX, vw, t);
-  if (vis(X.down - 90, X.down + 90)) { polished(c, 'roof:down:v2', X.down - 84, GY - 254, 168, 256, drawDownArt); label(c, X.down, GY - 150, 'ลงชั้น 2', 'rgba(255,255,255,.94)', SPUR, 11); }
+  if (vis(X.down - 90, X.down + 90)) { polished(c, 'roof:down:v3', X.down - 84, GY - 254, 168, 256, drawDownArt); label(c, X.down, GY - 150, 'ลงชั้น 2', 'rgba(255,255,255,.94)', SPUR, 11); }
   if (vis(X.arch - 110, X.arch + 110)) {
     polished(c, 'roof:arch:v2', X.arch - 118, GY - 260, 236, 262, drawArchArt);
     label(c, X.arch, GY - 262 + Math.sin(t * 0.05) * 1.5, 'จุดถ่ายรูป', 'rgba(255,255,255,.92)', '#E86A96', 11);
   }
   for (const x of [X.bench1, X.bench2]) if (vis(x - 130, x + 130)) polished(c, 'roof:bench2:' + x, x - VB_W / 2 - 14, GY - 74, VB_W + 28, 76, (g) => drawViewBench(g, x));
   if (vis(X.scope - 80, X.scope + 90)) { polished(c, 'roof:scope:v2', X.scope - 66, GY - 150, 150, 152, drawScopeArt); drawScopeLive(c, t); sparkleHint(c, X.scope + 10, GY - 112, 40, t); }
-  for (const [x, k] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); polished(c, 'roof:flowers:' + k, -42, -137, 84, 139, (g) => rooftopPlant(g, k)); c.restore(); }
+  for (const [x, k] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); polished(c, 'roof:flowers:' + k, -42, -137, 84, 139, (g) => rooftopPlant(g, k)); plantGlow(c, k); c.restore(); }
   if (vis(X.moon - 120, X.moon + 120)) {
     const g = c.createRadialGradient(X.moon, GY - 140, 20, X.moon, GY - 140, 150);
     g.addColorStop(0, `rgba(255,236,170,${0.32 + 0.08 * Math.sin(t * 0.03)})`); g.addColorStop(1, 'rgba(255,236,170,0)');
