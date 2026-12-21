@@ -56,7 +56,7 @@ import { homeSky } from './home-time.js';
 const HOME_SCENE = 'riverside';
 const drawHomeScene = HOME_SCENE === 'riverside' ? drawRiverside : drawKingdom;
 import { setCatEdgeScale } from './render/entities.js';
-import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin } from './render/cat2.js';
+import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin, mojiLoveFile } from './render/cat2.js';
 import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
@@ -3049,7 +3049,8 @@ export class Game {
     if (this.love) {
       // ท่ารับหัวใจเป็นไทม์ไลน์รายเฟรมเหมือนท่าตอบการแตะ — ผสมจากท่าที่ค้างอยู่ช่วงเฟรมแรก
       const L = this.love;
-      let shape = LOVE_MOVE.shape(Math.min(L.t, LOVE_MOVE.dur));
+      // heartSelf 0: หน้าแรกวาดหัวใจที่ลอยจากปุ่มเอง (drawLove) — ท่ารับหัวใจของโมจิไม่ต้องวาดหัวใจลอยซ้ำ
+      let shape = { ...LOVE_MOVE.shape(Math.min(L.t, LOVE_MOVE.dur)), heartSelf: 0 };
       if (L.from && L.t < REACT_BLEND) shape = mixShape(L.from, shape, EASE.io(L.t / REACT_BLEND));
       return { act: LOVE_ACT, k: 1, shape };
     }
@@ -3358,7 +3359,7 @@ export class Game {
     return {
       scale,
       head: { x: cx + scale, y: body - 12 * scale, r: 13 * scale },
-      chest: { x: cx, y: body + 2 * scale, s: scale },
+      chest: { x: cx, y: body + 2 * scale, s: scale, art: CAT2.home && mojiLoveFile(MOJI_STYLE.home ? mojiSkin(getSkin()) : getSkin()) },
       tail: { x: cx - 26 * scale, y: body - 12 * scale },
     };
   }
@@ -3394,7 +3395,9 @@ export class Game {
       // ดวงเล็กกับประกายกระจายออกด้านข้างระดับอก ไม่ขึ้นไปทางหน้า
       gift(chest) {
         const s = chest.s;
-        fx.push({ kind: 'big', x: chest.x + 10 * s, y: chest.y, vx: 1.5, vy: -1.55, r: 13, age: 0, life: 74 });
+        // chest.art = น้องส้มโมจิที่ใช้ท่าส่งหัวใจจากไฟล์ — ตัววาดวาดหัวใจของคุณโมจิลอยออกไปเองแล้ว ไม่วาดดวงใหญ่ซ้ำ
+        if (!chest.art)
+          fx.push({ kind: 'big', x: chest.x + 10 * s, y: chest.y, vx: 1.5, vy: -1.55, r: 13, age: 0, life: 74 });
         for (let i = 0; i < 8; i++) {
           const side = i % 2 ? 1 : -1;
           fx.push({ kind: 'heart', x: chest.x + side * 12 * s, y: chest.y + 2 * s,
@@ -3592,8 +3595,13 @@ export class Game {
     // ส่วนเส้นโค้งอ่านเป็น "ของถูกโยน" ซึ่งคือสิ่งที่กำลังเกิดขึ้นจริง
     const p = L.t / LOVE.fly;
     const ease = 1 - (1 - p) * (1 - p);          // ออกตัวเร็ว เข้าเป้าช้า
-    const x = LOVE_BTN.x + (head.x - LOVE_BTN.x) * ease;
-    const y = LOVE_BTN.y + (head.y - LOVE_BTN.y) * ease - Math.sin(p * Math.PI) * 46;
+    // น้องส้มสไตล์โมจิ (ท่ารับหัวใจจากไฟล์): อ้าแขนรอรับ → หัวใจลงอ้อมแขนที่อก (ไม่ใช่หัว) แล้วกลายเป็นหัวใจในอ้อมกอด
+    const to = CAT2.home && mojiLoveFile(MOJI_STYLE.home ? mojiSkin(getSkin()) : getSkin()) ? { x: head.x + 2 * this.catScaleHome, y: head.y + 15 * this.catScaleHome } : head;
+    // ไปอ้อมแขน: ลดระดับลงก่อน (แนวตั้งถึงเร็ว) แล้วค่อยเข้าหาตัวจากด้านขวา — ไม่ลอยผ่านหน้าน้อง
+    const arms = to !== head;
+    const ex = arms ? p * p * (3 - 2 * p) * p : ease, ey = arms ? 1 - (1 - p) ** 3 : ease;
+    const x = LOVE_BTN.x + (to.x - LOVE_BTN.x) * ex;
+    const y = LOVE_BTN.y + (to.y - LOVE_BTN.y) * ey - Math.sin(p * Math.PI) * (arms ? 18 : 46);
 
     // เต้นเป็นจังหวะหัวใจระหว่างทาง แล้วพองขึ้นอีกทีตอนใกล้ถึง
     const beat = 1 + Math.sin(L.t * 0.42) * 0.12 + p * p * 0.5;

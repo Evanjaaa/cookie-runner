@@ -25,6 +25,10 @@ import MOJI_EMO_SVG from './cat2/cat-orange-emotion.svg?raw';
 import MOJI_EMO2_SVG from './cat2/cat-orange-emotion-2.svg?raw';
 // ชุดปากใหม่ (ผู้ใช้ 19 ธ.ค. · public/cat-orange-emotion V.3(2).svg): ปรับสีปาก · ปากหาวทรงใหม่ + จมูกยกตอนหาว (nose-2 ในกลุ่มปากหาว) · ลิ้นใหม่ — ไม่มีตา
 import MOJI_EMO3_SVG from './cat2/cat-orange-emotion-v3-2.svg?raw';
+// ชุดหน้า V.6 (ผู้ใช้ 20 ธ.ค. · public/cat-orange-emotion V.6.svg): ปรับสีทุกตา/ปาก (ทรงเดิม) + ตาหัวใจเต็มดวง (eye-heart · ตาใหม่สำหรับอารมณ์ตอบสนอง)
+//   ตา: หัวใจเต็มดวง/ประกาย/ตกใจ/ปรือ/น้ำตา/ขยิบ · ปาก: แลบลิ้นซน/ตกใจ/หิว/หาว/เศร้า/ยิ้ม/อ้า/ปิด — ไม่มีตาเปิด/ตาปิด/มึน/เจ็บ/เจ้าเล่ห์ (ใช้ของเดิม)
+import MOJI_EMO6_SVG from './cat2/cat-orange-emotion-v6.svg?raw';
+import MOJI_EMO7_SVG from './cat2/cat-orange-emotion-v7.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
@@ -45,6 +49,9 @@ import MOJI_SWAY_SVG from './cat2/cat-orange-happy-swaying.svg?raw';
 import MOJI_LICK_SVG from './cat2/cat-orange-paw-licking.svg?raw';
 // ท่าโบกมือ (คุณโมจิ · ผู้ใช้ 19 ธ.ค.): ยืนกางขา ยกแขนขวา (ฝั่งขวาจอ) โบก — สำเนาจาก public/cat-orange-wave.svg
 import MOJI_WAVE_SVG from './cat2/cat-orange-wave.svg?raw';
+// ท่ารับหัวใจ (คุณโมจิ · ผู้ใช้ 20 ธ.ค. · public/cat-orange-receiving-heart.svg): สองท่าหลัก — อ้ารับ (V.2_FAINAL…heart) · กอดหัวใจ (…heart-2 หางเป็นรูปหัวใจ)
+//   + กลุ่ม Element (หัวใจลอยขอบเบลอ · หัวใจใหญ่ · แขน/หางสำรอง) · หัวใจเบลอ/แสงบนหัวใจ/อุ้งเท้าเป็นภาพ PNG ฝังในไฟล์ (<image>)
+import MOJI_HEART_SVG from './cat2/cat-orange-receiving-heart.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -59,6 +66,10 @@ const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root
   emo2: { text: MOJI_EMO2_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
   // ชุดปากใหม่ V.3(2) · 19 ธ.ค.: หัวเดียวกัน (จมูกพิกัดตรงกับชุดหน้าเดิมทุกจุด) · ปาก แลบลิ้นซน/ตกใจ/หิว/หาว/เศร้า/ยิ้ม/อ้า แทนของเดิม
   emo3: { text: MOJI_EMO3_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
+  // ชุดหน้า V.6 · 20 ธ.ค.: หัว/จมูกพิกัดตรงกับชุดหน้าเดิมทุกจุด (วัดจาก fill_8 + nose)
+  emo6: { text: MOJI_EMO6_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
+  // ชุดหน้า V.7 (ผู้ใช้ 20 ธ.ค.): แสงวงกลมขาวในตา ขอบจางใส (เดิมไล่ไปขอบน้ำตาลเข้ม) · ทรงหัว/ตำแหน่งเท่า V.6 · ใช้เฉพาะตา
+  emo7: { text: MOJI_EMO7_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
   // ท่าหมอบใหม่ของโมจิ (cat-orange-loaf · 27 พ.ย.): ขนาดเดียวกับไฟล์ด้านหน้า หัวอยู่ตำแหน่งท่ายืนพอดี (จมูก/หูในตรงกัน)
   //   ไฟล์เลื่อนจากด้านหน้า (+1002.7, +997.9) · ตัว/หางวางลงอีก LOAF_HEAD_MOJI (114.5) ให้ก้นแตะพื้น (เท้า y 648) ตามหัวที่ลดลงตอนหมอบ
   loaf: { text: MOJI_LOAF_SVG, ox: MOJI_OX - 1002.7, oy: MOJI_OY - 997.9 + 114.5, root: 'cat-orange-loaf' } };
@@ -71,6 +82,10 @@ FILES.sway = { text: MOJI_SWAY_SVG, ox: 25, oy: 36, root: 'V.2_FAINAL-cat-orange
 // ท่าเลีย: ตัวทรงเดียวกับไฟล์ท่านั่ง เลื่อน (−11.6, +3.3) ให้ทับไฟล์ท่านั่งพอดี (วัดจากลายเท้า _n4 · ลำตัว)
 FILES.lick = { text: MOJI_LICK_SVG, ox: -11.6, oy: 3.3, root: 'V.FAINAL-cat-orange-sitting', keepAll: true };
 FILES.wave = { text: MOJI_WAVE_SVG, ox: 24.15, oy: -22.4, root: 'V.2_FAINAL-cat-orange-wave', keepAll: true };
+// ท่ารับหัวใจ: เลื่อนให้กลางตัวอยู่ x 300 · เท้าแตะพื้น y 648 (วัดจากภาพ · ตัวทับไฟล์ด้านหน้า)
+FILES.heartOpen = { text: MOJI_HEART_SVG, ox: -1515.95, oy: -1031.6, root: 'V.2_FAINAL-cat-orange-receiving-heart', keepAll: true };
+FILES.heartHug = { text: MOJI_HEART_SVG, ox: -2104.55, oy: -1032.6, root: 'V.2_FAINAL-cat-orange-receiving-heart-2', keepAll: true };
+FILES.heartEl = { text: MOJI_HEART_SVG, ox: 0, oy: 0, root: 'Element', keepAll: true };
 FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
 // ตีลังกา: (0,0) = กลางกรอบภาพของจังหวะนั้น (วัดจากภาพ) — โค้ดหมุนรอบจุดนี้ · 1 กลับหัว (ม้วน) · 2 ม้วนกลม (หัวขึ้น) · 3 คลายตัวกางแขนขา
@@ -217,6 +232,13 @@ function docOf(text) {
   if (doc.querySelector('parsererror')) throw new Error('อ่าน SVG ลายเส้นโมจิไม่ได้');
   return (docAt = { text, doc, css: parseCss([...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n')) });
 }
+/** ภาพฝังในไฟล์ (data URL) → Image (ถอดรหัสครั้งเดียวต่อภาพ · ใช้ซ้ำทุกท่าที่อ้างภาพเดียวกัน) */
+const IMAGES = new Map();
+function imageOf(href) {
+  let img = IMAGES.get(href);
+  if (!img) { img = new Image(); img.decoding = 'async'; img.src = href; IMAGES.set(href, img); }
+  return img;
+}
 function buildModel(text, rootId = 'cat-front', keepAll = false) {
   const { doc, css } = docOf(text);
   const own = (el) => {
@@ -304,6 +326,20 @@ function buildModel(text, rootId = 'cat-front', keepAll = false) {
     for (const c of el.children) {
       const tag = c.tagName;
       if (tag === 'defs' || tag === 'mask' || tag === 'style' || tag === 'title' || tag === 'clipPath') continue;
+      // ภาพฝัง (ไฟล์ท่ารับหัวใจ: หัวใจเบลอฟุ้ง · แสงบนหัวใจ · เนื้ออุ้งเท้า) → ชิ้นภาพ: เมทริกซ์ (พิกัดตัว) + กว้าง/สูงในไฟล์
+      if (tag === 'image') {
+        const href = c.getAttribute('xlink:href') || c.getAttribute('href') || '';
+        const w = +c.getAttribute('width') || 0, h = +c.getAttribute('height') || 0;
+        if (!href || !w || !h) continue;
+        const m = new DOMMatrix().translate(OX, OY).multiply(FX ? new DOMMatrix([-1, 0, 0, 1, FX, 0]) : new DOMMatrix()).multiply(parseTransform(c.getAttribute('transform')))
+          .translate(+c.getAttribute('x') || 0, +c.getAttribute('y') || 0);
+        const pt = (x, y) => { const q = m.transformPoint(new DOMPoint(x, y)); return [q.x, q.y]; };
+        const img = imageOf(href);
+        const p = own(c);
+        ops.push({ kind: 'image', id: c.id || '', name: c.getAttribute('data-name') || c.id || '', img, w, h, m, alpha: p.opacity != null ? +p.opacity : 1,
+          cmds: [['M', ...pt(0, 0)], ['L', ...pt(w, 0)], ['L', ...pt(w, h)], ['L', ...pt(0, h)], ['Z']] });
+        continue;
+      }
       const p = own(c);
       const sty = { ...inh };
       for (const a of INHERIT) if (p[a] != null) sty[a] = p[a];
@@ -420,6 +456,7 @@ export function toCat2Ops(ops, lineK = 1) {
   const conv = (o) => {
     if (o.kind === 'group') return { kind: 'group', id: o.id, ops: o.ops.map(conv) };
     if (o.kind === 'clip') return { kind: 'clip', clip: o.clip, clipCmds: o.clipCmds, ops: o.ops.map(conv) };
+    if (o.kind === 'image') return { kind: 'image', id: o.id, img: o.img, w: o.w, h: o.h, m: o.m, alpha: o.alpha, cmds: o.cmds };
     const g = o.fill && typeof o.fill === 'object' && !o.fill.linear ? o.fill : null;
     return {
       kind: 'shape', id: o.id, path: o.path, cmds: o.cmds,

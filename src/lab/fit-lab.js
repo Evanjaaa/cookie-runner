@@ -99,9 +99,12 @@ const FIT = () => MOJI_RUN_FIT.sweet;
 const pcName = (id) => (FIT_BACK.has(st.fitFrame) && { bow: 'โบว์หลังเอว', collar: 'ปกคอเสื้อด้านหลัง' }[id]) || fitPc(id).name;
 /** ข้อมูลรุ่นเก่า (งานร่างในเครื่อง) ยังไม่มีชิ้นที่แยกจากเสื้อ (โบว์อก · ขนปุยคอเสื้อ) → เติมให้อยู่ตรงที่เดิมบนเสื้อพอดี */
 const FIT_SPLIT = ['bow', 'collar'];
+// เฟรมที่เพิ่มทีหลังแต่ยังไม่มีในไฟล์เกม → ตั้งต้นจากเฟรมอื่น (ผู้ใช้จัดเอง · กด 💾 แล้วจึงลงไฟล์) · p8 ยืนเฉย ๆ (20 ธ.ค.) ← โบกมือ (ยืนหน้าตรงเหมือนกัน)
+const FIT_FROM = { p8: 'p1' };
 function fitMigrate(d) {
   if (!d || typeof d !== 'object') return d;
   for (const f of ['d1', 'd2', 's1', ...FIT_POSE]) if (!d[f] && MOJI_RUN_FIT.sweet[f]) d[f] = clone(MOJI_RUN_FIT.sweet[f]);   // ก่อนมีเฟรมตีลังกา (15 ธ.ค.) / ยืนหันข้าง (19 ธ.ค.) / ท่าทาง (20 ธ.ค.)
+  for (const [f, src] of Object.entries(FIT_FROM)) if (!d[f] && d[src]) d[f] = clone(d[src]);
   for (const F of FIT_FRAMES) for (const pc of FIT_SPLIT) if (d[F.id]?.body && !d[F.id][pc]) d[F.id][pc] = mojiRunFromBody(d[F.id], pc);
   return d;
 }
@@ -329,8 +332,9 @@ function fitDraftLoad() {
     // งานร่างก่อนแยกชิ้นจากเสื้อ: ไฟล์ต่างแค่เพิ่ม collar / bow → ยังนับเป็นงานต่อเนื่อง (fitOk เติมชิ้นให้ตรงที่เดิมแล้ว)
     // (+ ก่อนมีเฟรมตีลังกา d1/d2 — ไฟล์ต่างแค่เพิ่มสองเฟรมนี้)
     // (+ ก่อนมีเฟรมท่าทาง p1–p7 · 20 ธ.ค. — งานร่างที่ทำก่อนหน้านี้ยังกู้ได้)
-    const strip = (keys, flip, side, pose) => { const x = clone(FIT_SAVED); if (flip) { delete x.d1; delete x.d2; } if (side) delete x.s1; if (pose) for (const f of FIT_POSE) delete x[f]; for (const F of FIT_FRAMES) for (const k of keys) delete x[F.id]?.[k]; return djb(JSON.stringify(x)); };
-    if ([false, true].flatMap((q) => [false, true].flatMap((v) => [false, true].flatMap((w) => [strip([], q, v, w), strip(['collar'], q, v, w), strip(['collar', 'bow'], q, v, w)]))).includes(d.base)) { MOJI_RUN_FIT.sweet = d.data; fitMsg('กู้งานที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
+    // (+ ก่อนมีเฟรมยืนเฉย ๆ p8 · 20 ธ.ค. — ไฟล์ต่างแค่เพิ่ม p8)
+    const strip = (keys, flip, side, pose, late) => { const x = clone(FIT_SAVED); if (flip) { delete x.d1; delete x.d2; } if (side) delete x.s1; if (pose) for (const f of FIT_POSE) delete x[f]; if (late) for (const f in FIT_FROM) delete x[f]; for (const F of FIT_FRAMES) for (const k of keys) delete x[F.id]?.[k]; return djb(JSON.stringify(x)); };
+    if ([false, true].flatMap((q) => [false, true].flatMap((v) => [false, true].flatMap((w) => [false, true].flatMap((n) => [strip([], q, v, w, n), strip(['collar'], q, v, w, n), strip(['collar', 'bow'], q, v, w, n)])))).includes(d.base)) { MOJI_RUN_FIT.sweet = d.data; fitMsg('กู้งานที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
     else {
       // ไฟล์เกมถูกแก้หลังงานร่างนี้ (เช่น Claude แก้ตามภาพร่าง) → เชื่อไฟล์ · งานร่างเก็บสำรอง
       localStorage.setItem(FIT_BAK, JSON.stringify(d.data));
