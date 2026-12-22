@@ -9973,10 +9973,26 @@ document.getElementById('btnBag').addEventListener('click', () => {
 });
 document.getElementById('shopBack').addEventListener('click', () => { unlockAudio(); sfx.fish(); openShop(false); });
 // ── ห้องปราสาทออนไลน์ (ผู้ใช้ 10 พ.ย. 2026) — ปุ่มใหญ่แถวล่าง → หน้าเลือกห้อง (src/castle-lobby.js · ห้องอยู่ที่ realtime/) ──
-//   ห้องสุ่ม → town.html?spot=hall · สร้างห้อง/เข้าห้องเพื่อน → town.html?spot=hall&room=1234
+//   ห้องสุ่ม → town.html · สร้างห้อง/เข้าห้องเพื่อน → town.html?room=1234 · เลือก "ปราสาท" = เติม spot=hall
 //   ออนไลน์ยังไม่เปิด (เว็บไม่ได้ตั้ง VITE_CASTLE_WS) = ห้องสุ่มกลายเป็น "เข้าปราสาท" เล่นคนเดียว ปิดการ์ดอีกสองใบ
 const roomPanel = document.getElementById('roomPanel');
 let roomNew = '';
+// ไปเจอกันที่ไหน (23 ธ.ค. 2026): เมือง / ปราสาท — ใช้กับทั้งสามการ์ด · ห้องเดียวกันทั้งสองที่ จำที่เลือกล่าสุดไว้ในเครื่อง
+const ROOM_AT = 'cookie-runner:room-at';
+let roomAt = 'town';
+try { if (localStorage.getItem(ROOM_AT) === 'hall') roomAt = 'hall'; } catch { /* โหมดส่วนตัว */ }
+function paintRoomAt() {
+  for (const b of document.querySelectorAll('#roomAt button')) b.setAttribute('aria-checked', String(b.dataset.at === roomAt));
+}
+paintRoomAt();
+document.getElementById('roomAt').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.at === roomAt) return;
+  unlockAudio(); sfx.fish();
+  roomAt = b.dataset.at;
+  try { localStorage.setItem(ROOM_AT, roomAt); } catch { /* โหมดส่วนตัว */ }
+  paintRoomAt();
+});
 function openRoom(on) {
   unlockAudio(); sfx.fish();
   if (on) startMusic();
@@ -9985,8 +10001,8 @@ function openRoom(on) {
   if (!on) return;
   setMsg(document.getElementById('roomMsg'), '');
   const off = !lobbyReady;
-  document.getElementById('roomSub').textContent = off ? 'ตอนนี้ยังเล่นออนไลน์ไม่ได้ — เข้าปราสาทแบบเล่นคนเดียวได้เลยนะ' : 'เลือกห้องที่อยากเข้าไปเล่นกับเพื่อน ๆ';
-  document.getElementById('roomRandomGo').textContent = off ? 'เข้าปราสาท' : 'เข้าเลย';
+  document.getElementById('roomSub').textContent = off ? 'ตอนนี้ยังเล่นออนไลน์ไม่ได้ เข้าไปเล่นคนเดียวก่อนได้เลยนะ' : 'ห้องเดียวกัน เจอกันได้ทั้งในเมืองและในปราสาท';
+  document.getElementById('roomRandomGo').textContent = off ? 'เข้าไปเล่น' : 'เข้าเลย';
   for (const id of ['roomMake', 'roomCodeIn']) document.getElementById(id).disabled = off;
   roomPanel.classList.toggle('offline', off);
   paintRoomLive();
@@ -10009,11 +10025,11 @@ if (lobbyReady) {
 }
 document.getElementById('btnCatStore').addEventListener('click', () => openRoom(true));
 document.getElementById('roomBack').addEventListener('click', () => openRoom(false));
-document.getElementById('roomRandomGo').addEventListener('click', (e) => goTown('hall', e.currentTarget));
+document.getElementById('roomRandomGo').addEventListener('click', (e) => goTown(roomAt, e.currentTarget));
 document.getElementById('roomMake').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   unlockAudio(); sfx.fish();
-  if (roomNew) return goTown('hall', btn, roomNew);   // สร้างแล้ว → ปุ่มนี้กลายเป็น "เข้าห้องนี้"
+  if (roomNew) return goTown(roomAt, btn, roomNew);   // สร้างแล้ว → ปุ่มนี้กลายเป็น "เข้าห้องนี้"
   btn.disabled = true;
   btn.textContent = 'กำลังสร้าง…';
   const code = await newRoomCode();
@@ -10028,7 +10044,7 @@ document.getElementById('roomMake').addEventListener('click', async (e) => {
 });
 document.getElementById('roomCopy').addEventListener('click', async () => {
   unlockAudio(); sfx.fish();
-  const text = `มาเล่นในปราสาทแมวเหมียวด้วยกันนะ! รหัสห้อง ${roomNew}`;
+  const text = `มาเล่นในเมืองแมวเหมียวด้วยกันนะ! รหัสห้อง ${roomNew}`;
   try { await navigator.clipboard.writeText(text); setMsg(document.getElementById('roomMsg'), 'คัดลอกรหัสห้องแล้ว ส่งให้เพื่อนได้เลย'); }
   catch { setMsg(document.getElementById('roomMsg'), 'รหัสห้อง ' + roomNew); }
 });
@@ -10045,7 +10061,7 @@ document.getElementById('roomJoin').addEventListener('click', async (e) => {
   const btn = e.currentTarget, code = roomIn.value;
   if (!/^\d{4}$/.test(code)) return;
   unlockAudio(); sfx.fish();
-  if (joinArmed === code) return goTown('hall', btn, code);
+  if (joinArmed === code) return goTown(roomAt, btn, code);
   btn.disabled = true;
   const r = await roomInfo(code);
   btn.disabled = false;
@@ -10057,7 +10073,7 @@ document.getElementById('roomJoin').addEventListener('click', async (e) => {
     btn.textContent = 'เข้าไปรอเพื่อน';
     return setMsg(msg, `ห้อง ${code} ยังไม่มีใครอยู่ แตะอีกครั้งเพื่อเข้าไปรอเพื่อน`);
   }
-  goTown('hall', btn, code);
+  goTown(roomAt, btn, code);
 });
 // ปุ่มบวกท้ายแถบเพชร/ทอง (ผู้ใช้ 2 พ.ย.) — กดปุ่มเมนูเดิมให้ (ทางเดียวกับที่ผู้เล่นกดเอง ไม่ต้องจำขั้นตอนเปิดซ้ำ)
 // เพชรได้จากภารกิจ → หน้ากิจกรรม · ทองแลกในร้าน → ร้านเหมียว (เปิดที่หน้าแลกทองอยู่แล้ว)

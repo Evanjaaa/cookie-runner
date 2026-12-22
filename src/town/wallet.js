@@ -19,6 +19,7 @@ import { SHOP_ITEMS, EXCHANGE, shopToday, GROW_SALE, growSale } from '../shop.js
 import { now, dayKey } from '../clock.js';
 import { priceOf } from './cafe/menu.js';
 import { potion } from './potion/potions.js';
+import { ON_TEST_SITE } from '../test-site.js';
 
 const DEMO_PREF = 'townDemo';
 
@@ -86,8 +87,26 @@ export function setHold(map) {
   view();
 }
 
+// ── เงินทดลองบนเว็บทดสอบ (ผู้ใช้ 23 ธ.ค. 2026) ──
+// เว็บทดสอบใช้ฐานข้อมูลเดียวกับเกมจริง → ล็อกอินอยู่แล้วกด "เสกเงิน" = สลับไปใช้ยอดทดลองในหน่วยความจำ ไม่ยิงคำสั่งซื้อไปเซิร์ฟเวอร์เลย
+// REAL = ของจริงที่พักไว้ · จบเมื่อกด "กลับเงินจริง" / ออกจากถนนในเมือง / เปิดหน้าใหม่ — ของที่ซื้อระหว่างทดลองหายไปด้วย
+let REAL = null;
+const live = () => W.mode === 'server' && !REAL;   // ใช้เงินจริงของบัญชีอยู่
+export const trialOn = () => !!REAL;
+/** เสกเงินได้ไหม: โหมดทดลอง (ไม่ล็อกอิน) ได้เสมอ · ล็อกอิน = เฉพาะเว็บทดสอบ/เครื่องพัฒนา */
+export const canConjure = () => W.mode !== 'server' || ON_TEST_SITE || !!import.meta.env.DEV;
+/** กลับไปใช้เงินจริง + ขอยอดล่าสุดจากเซิร์ฟเวอร์ */
+export async function endTrial() {
+  if (!REAL) return false;
+  W.gold = REAL.gold; W.gems = REAL.gems; W.grow = REAL.grow; RAW = REAL.bag; REAL = null;
+  view();
+  const { data, error } = await callRpc('town_state');
+  if (!error && !REAL) applyServer(data);
+  return true;
+}
+
 function applyServer(d) {
-  if (!d) return;
+  if (!d || REAL) return;
   W.gold = Number(d.gold) || 0;
   RAW = d.bag || {};
   view();
@@ -115,6 +134,7 @@ function loadDemo() {
   W.grow = demo.grow && typeof demo.grow === 'object' ? { day: String(demo.grow.day || ''), n: Number(demo.grow.n) || 0 } : { day: '', n: 0 };
 }
 function saveDemo() {
+  if (REAL) return;   // เงินทดลองของบัญชีจริง: อยู่ในหน่วยความจำอย่างเดียว
   savePref(DEMO_PREF, { gold: W.gold, gems: W.gems, bag: RAW, day: new Date().toDateString(), used: W.today.used, grow: W.grow });
 }
 
@@ -162,7 +182,7 @@ export async function buy(id) {
   if (!c) return { ok: false, msg: 'ไม่มีสินค้านี้' };
   const gq = growQty(c);
   if (gq) { const g = growBuyable(); if (g.left < gq) return { ok: false, msg: GROW_MSG[g.why] || GROW_MSG.done }; }
-  if (W.mode === 'server') {
+  if (live()) {
     const { data, error } = await callRpc('town_buy', { p_item: id });
     if (error) return { ok: false, msg: errText(error) };
     applyServer(data);
@@ -188,6 +208,7 @@ export const ownedQty = (gives) => Number(RAW[gives]) || 0;
  * @param pay 'gold' | 'gems' (อัญมณี = gemCost(ยอดทองรวม))
  */
 export async function order(items, pay = 'gold') {
+  if (REAL) return { ok: false, msg: 'กำลังใช้เงินทดลอง สั่งร้านออนไลน์ไม่ได้' };
   const gem = pay === 'gems';
   const ids = Object.keys(items || {}).filter((id) => items[id] > 0);
   if (!ids.length) return { ok: false, msg: 'ยังไม่มีของในตะกร้า' };
@@ -234,7 +255,7 @@ export async function order(items, pay = 'gold') {
  */
 export async function useItem(id) {
   if ((W.bag[id] || 0) <= 0) return { ok: false, msg: 'ของหมดแล้ว' };
-  if (W.mode === 'server') {
+  if (live()) {
     const { data, error } = await callRpc('town_use_item', { p_item: id });
     if (error) {
       if (error.code === 'PGRST202' || /town_use_item/.test(error.message || '')) return { ok: false, msg: 'ยังไม่ได้รัน supabase/town.sql รอบใหม่' };
@@ -255,7 +276,7 @@ export async function useItem(id) {
  */
 export async function payMeal(ids, pay = 'gold') {
   const gem = pay === 'gems';   // จ่ายอัญมณีชมพูแทนทอง (ผู้ใช้ 22 ธ.ค. · อัตราเดียวกับร้านออนไลน์ GEM_RATE)
-  if (W.mode === 'server') {
+  if (live()) {
     const { data, error } = await callRpc('town_cafe_pay', gem ? { p_items: ids, p_pay: 'gems' } : { p_items: ids });
     if (error) {
       if (error.code === 'PGRST202' || /town_cafe_pay/.test(error.message || '')) return { ok: true, note: 'ระบบจ่ายเงินของลานอาหารยังไม่เปิด มื้อนี้ทานฟรีนะ' };
@@ -283,7 +304,7 @@ export async function payMeal(ids, pay = 'gold') {
 export async function payPotion(id, pay = 'gold') {
   const p = potion(id), gem = pay === 'gems';
   if (!p) return { ok: false, msg: 'ไม่มีน้ำยานี้' };
-  if (W.mode === 'server') {
+  if (live()) {
     const { data, error } = await callRpc('town_potion_buy', { p_potion: id, p_pay: gem ? 'gems' : 'gold' });
     if (error) {
       if (error.code === 'PGRST202' || /town_potion_buy/.test(error.message || '')) return { ok: true, note: 'ระบบจ่ายเงินของลานน้ำยายังไม่เปิด ขวดนี้ดื่มฟรีนะ' };
@@ -304,9 +325,10 @@ export async function payPotion(id, pay = 'gold') {
 }
 
 /** ทดสอบ (ปุ่ม "เสกเงิน" ในแผงเทสเมือง light-fx-panel.js · ผู้ใช้ 22 ธ.ค.): เติมทอง/อัญมณีทดลอง
- *  โหมดเซิร์ฟเวอร์ใช้เงินจริงของบัญชี เติมเองไม่ได้ */
+ *  ล็อกอินอยู่ = เริ่มใช้เงินทดลอง (REAL) ไม่แตะเงินจริงของบัญชี */
 export function debugMoney(gold = 0, gems = 0) {
-  if (W.mode === 'server') return false;
+  if (!canConjure()) return false;
+  if (live()) REAL = { gold: W.gold, gems: W.gems, bag: { ...RAW }, grow: { ...W.grow } };
   W.gold = Math.min(99999999, W.gold + gold);
   W.gems = Math.min(9999999, W.gems + gems);
   saveDemo();
@@ -324,6 +346,7 @@ export function debugBag(id, n) {
 
 /** แลกค่าขนมเป็นทอง → { ok, gold, msg } */
 export async function exchange(treats) {
+  if (REAL) return { ok: false, msg: 'กำลังใช้เงินทดลอง แลกทองไม่ได้' };
   if (W.mode === 'server') {
     const { data, error } = await callRpc('town_exchange', { p_treats: Math.floor(treats) });
     if (error) return { ok: false, msg: errText(error) };

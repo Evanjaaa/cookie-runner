@@ -46,7 +46,7 @@ import { CAT_LOOK, CAT_ANIM } from '../config.js';
 import { quality, framePacer } from '../graphics.js';
 import { drawItemIcon } from '../render/items.js';
 import { SHOP_TABS, SHOP_ITEMS, EXCHANGE, growSale, growSaleText } from '../shop.js';
-import { initWallet, wallet, catalogItem, buy, exchange, growBuyable, debugMoney } from './wallet.js';
+import { initWallet, wallet, catalogItem, buy, exchange, growBuyable, debugMoney, canConjure, trialOn, endTrial } from './wallet.js';
 import { now as clockNow } from '../clock.js';
 import { drawInterior, clearInterior, keeperLook, KEEP_TOP } from './interior.js';
 import { COUNTER } from './interior-art.js';
@@ -659,6 +659,7 @@ function warp(to, x = null, msg = null) {
       else backStack.push({ wd: WD, x: cat.x });
     }
     WD = to;
+    if (to !== TOWN && trialOn()) endTrial().then(paintHud);   // เงินทดลองใช้ได้บนถนนในเมืองเท่านั้น
     document.body.dataset.w = to.id;
     if (uiOff && to !== NURSERY && to !== HOME) setUiOff(false);   // ออกจากห้องน้องเหมียว/ห้องนอน = ปุ่มบนจอกลับมาครบ
     paintBack();
@@ -2028,15 +2029,21 @@ let onlineTxt = null;
 const FLOOR_NO = { hall: 1, lounge: 2, roof: 3 };
 /** ตั้งข้อความเฉพาะตอนต่างจากเดิม — ข้อความเท่าเดิม = ไม่แตะ DOM (ไม่ต้องจัดหน้าใหม่) */
 function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
+/** แชตได้ตรงนี้ไหม: ในปราสาท + บนถนนในเมือง (23 ธ.ค. 2026) · อยู่ในร้าน/บนเรือ = ปิดชั่วคราว (ห้องนับว่าไม่อยู่บนถนน) */
+const chatHere = () => online() && (IN_CASTLE() || netWorld() === 'town');
+/** อยู่ห้องเดียวกับคนอื่น (ป้ายจำนวน + รายชื่อ) — ในเมืองนับตอนอยู่ในร้าน/บนเรือด้วย */
+const roomHere = () => online() && (IN_CASTLE() || WD === TOWN);
+let netOn = null;
 function paintOnline() {
-  const on = online() && IN_CASTLE();
-  paintMemBadge(on);
+  const on = chatHere(), inRoom = roomHere();
+  paintMemBadge(inRoom);
+  if (inRoom !== netOn) document.body.classList.toggle('net-on', netOn = inRoom);
   // เขียนลง DOM เฉพาะตอนข้อความเปลี่ยน (perf M4 · 4 ธ.ค. 2026) — เดิมเขียนทุกเฟรมแม้ข้อความเดิม
-  setText($('cfTitle'), 'แชตชั้นที่ ' + (FLOOR_NO[WD.id] || 1));
+  setText($('cfTitle'), WD === TOWN ? 'แชตในเมือง' : 'แชตชั้นที่ ' + (FLOOR_NO[WD.id] || 1));
   let here = 1;
   if (on) for (const q of peers.values()) if (q.w === WD.id) here++;
   const rc = onlineRoom();
-  const txt = on ? `${rc ? `ห้อง ${rc} · ` : ''}แมวในปราสาท ${peers.size + 1} ตัว · อยู่ชั้นนี้ ${here} ตัว` : '';
+  const txt = on ? `${rc ? `ห้อง ${rc} · ` : ''}แมวในห้อง ${peers.size + 1} ตัว · อยู่ตรงนี้ ${here} ตัว` : '';
   if (txt === onlineTxt) return;
   onlineTxt = txt;
   $('onlineTag').classList.toggle('hidden', !on);
@@ -2418,6 +2425,7 @@ function draw() {
   if (bubbleFor(p)) drawPrompt(ctx, p.kind === 'cafe' ? { ...p, door: seatX(p, cat.x) } : p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
   if (!ride && !meSat) drawMe(ctx);
   if (visible) drawPeers(ctx, visible.front.filter((q) => !atCafe(q)));
+  if (!ride) drawMyBubble(ctx);   // ฟองแชตของเรา
   drawCafeFx(ctx, camX, vw);
   drawSplashes(ctx, tick);   // น้ำกระเด็นในน้ำพุ (ทับตัวน้อง)
   drawDust(ctx, tick);        // ฝุ่นฟุ้งตอนลงจากกระโดดสองชั้น
@@ -3169,7 +3177,7 @@ window.addEventListener('keydown', (e) => {
   // พิมพ์ในช่องข้อความ (ขอพร) = ไม่ใช่ปุ่มเดิน/กระโดด · Esc = ปิดหน้าต่าง
   if (e.target?.matches?.('textarea, input')) { if (e.code === 'Escape') { closeWish(); closeChat(); } return; }
   // แชต (ออนไลน์ในปราสาท): T เปิด/ปิดแผง · Esc ปิด
-  if (e.code === 'KeyT' && online() && IN_CASTLE() && !e.repeat && (chatOpen() || !paused)) { e.preventDefault(); toggleChat(); return; }
+  if (e.code === 'KeyT' && chatHere() && !e.repeat && (chatOpen() || !paused)) { e.preventDefault(); toggleChat(); return; }
   if (e.code === 'Escape' && chatOpen()) { closeChat(); return; }
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && chatOpen() && onlineMember()) { e.preventDefault(); focusChat(); return; }
   if (scope) {
@@ -3302,8 +3310,17 @@ if (import.meta.env.DEV) window.__ride = () => { const from = PIERS.find((p) => 
 if (import.meta.env.DEV) window.__lamp = () => toggleLamp(tick);   // ทดสอบ: เปิด/ปิดโคมชั้น 2 (dev)
 if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
 if (import.meta.env.DEV) window.__catScr = () => { const r = cv.getBoundingClientRect(); return { x: r.left + (cat.x - camX) * k * r.width / cv.width, y: r.top + (cat.y + camY) * k * r.height / cv.height }; };   // ทดสอบแสงขอบ: จุดเท้าน้องบนจอ
-// แผงทดลองเวลาของเมืองและปราสาท — dev server หรือ ?fxpanel
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ money: { ok: () => scene === 'town' && WD === TOWN && wallet().mode !== 'server', add: (g, j) => { if (debugMoney(g, j)) { paintHud(); sfx('buy'); } } }, sun: () => WD === ROOF, atPlaza: () => WD === TOWN && Math.abs(placeById('gacha').door - camX - vw / 2) < vw * .32, visible: () => scene !== 'shop' && WD !== GARDEN && !!sceneEnv() }));   // สวนยังใช้ฟ้าคงที่
+// แผงเทสของเมืองและปราสาท (เวลา · เสกเงิน · แสงเงา) — เครื่องพัฒนา + เว็บทดสอบเท่านั้น · ซ่อนได้ในตั้งค่า
+if (import.meta.env.DEV || ON_TEST_SITE) import('./light-fx-panel.js').then((m) => {
+  const at = () => (IN_CASTLE() ? 'castle' : 'town');
+  $('testSec').classList.remove('hidden');
+  for (const [id, k] of [['testTownSw', 'town'], ['testCastleSw', 'castle']]) {
+    const sw = $(id);
+    sw.setAttribute('aria-checked', String(m.testBar(k)));
+    sw.addEventListener('click', () => { m.setTestBar(k, !m.testBar(k)); sw.setAttribute('aria-checked', String(m.testBar(k))); sfx('click'); });
+  }
+  m.mountLightPanel({ money: { ok: () => scene === 'town' && WD === TOWN && canConjure(), trial: trialOn, real: () => { endTrial().then(paintHud); paintHud(); }, add: (g, j) => { if (debugMoney(g, j)) { paintHud(); sfx('buy'); } } }, sun: () => WD === ROOF, atPlaza: () => WD === TOWN && Math.abs(placeById('gacha').door - camX - vw / 2) < vw * .32, visible: () => m.testBar(at()) && scene !== 'shop' && WD !== GARDEN && !!sceneEnv() });
+});   // สวนยังใช้ฟ้าคงที่
 
 // ── HUD ทอง + โหมด ─────────────────────────────────────────────
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
@@ -3312,7 +3329,7 @@ function paintHud() {
   $('goldNum').textContent = fmt(W.gold);
   $('gemNum').textContent = fmt(W.gems ?? getGems());   // เพชรชมพู — จ่ายร้านออนไลน์ได้ (wallet.js · demo = อัญมณีทดลอง)
   const m = $('modeTag');
-  const txt = W.mode === 'server' ? 'เชื่อมเซิร์ฟเวอร์ · ใช้ทองจริงของบัญชี' : 'โหมดทดลอง · ' + W.reason + ' (ทองทดลอง ไม่แตะทองจริง)';
+  const txt = trialOn() ? 'เงินทดลอง · ไม่แตะเงินจริงในบัญชี' : W.mode === 'server' ? 'เชื่อมเซิร์ฟเวอร์ · ใช้ทองจริงของบัญชี' : 'โหมดทดลอง · ' + W.reason + ' (ทองทดลอง ไม่แตะทองจริง)';
   m.classList.toggle('demo', W.mode !== 'server');
   if (m.textContent !== txt) { m.textContent = txt; flashMode(); }
 }
@@ -4290,7 +4307,7 @@ $('btnCam').addEventListener('click', () => {
   startPhoto({ id: 'free', door: cat.x });
 });
 // รายชื่อสมาชิกในปราสาท: เรา + แมวทุกตัวในห้องเดียวกัน (อยู่ชั้นไหน) · นอกปราสาท = มีแค่เรา
-const FLOOR_NAME = { hall: 'ชั้น 1', lounge: 'ชั้น 2', roof: 'ชั้น 3' };
+const FLOOR_NAME = { hall: 'ปราสาทชั้น 1', lounge: 'ปราสาทชั้น 2', roof: 'ปราสาทชั้น 3', town: 'ในเมือง', away: 'ในร้าน / บนเรือ' };
 const ROOM_MAX = 20;
 function paintMemBadge(on) {
   const b = $('memNum');
@@ -4305,8 +4322,8 @@ function memDot(skinId) {
 function paintMembers() {
   const list = $('memList');
   list.replaceChildren();
-  const on = online() && IN_CASTLE();
-  const rows = [{ name: netLook().name, skin: netLook().skin, w: WD.id, me: true, m: onlineMember() }];
+  const on = roomHere();
+  const rows = [{ name: netLook().name, skin: netLook().skin, w: netWorld(), me: true, m: onlineMember() }];
   if (on) for (const q of peers.values()) rows.push({ name: q.name, skin: q.skin, w: q.w, m: q.m });
   $('memSub').textContent = on ? `อยู่ในห้องนี้ ${rows.length}/${ROOM_MAX} ตัว${onlineRoom() ? ` · ห้อง ${onlineRoom()}` : ''}` : 'เข้าปราสาทออนไลน์แล้วจะเห็นเพื่อน ๆ ที่อยู่ห้องเดียวกันตรงนี้';
   for (const r of rows) {
@@ -4336,7 +4353,7 @@ function paintFeed() {
   const rows = [...$('chatLog').querySelectorAll('li.chat-row')].slice(-FEED_N);
   if (!rows.length) {
     const li = document.createElement('li'); li.className = 'cf-empty';
-    li.textContent = 'ยังไม่มีใครคุยในชั้นนี้ ทักทายเพื่อน ๆ ได้เลย';
+    li.textContent = 'ยังไม่มีใครคุยตรงนี้ ทักทายเพื่อน ๆ ได้เลย';
     ol.append(li);
     return;
   }
