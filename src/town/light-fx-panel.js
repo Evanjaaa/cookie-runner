@@ -1,8 +1,6 @@
 // src/town/light-fx-panel.js
 // ─────────────────────────────────────────────────────────────
-// แผงทดลองชั้นแสง บนดาดฟ้าชั้น 3 (ผู้ใช้ 16 พ.ย. 2026: "อยู่ลิงก์เดียวกัน มีปุ่มเปิดปิดเอฟเฟกต์ + แดดเย็น กลางวัน กลางคืน ไม่ต้องเปลี่ยนลิงก์")
-//   ความแรงแสงอยู่ในหน้าตั้งค่า (หัวข้อ "ภาพ") · แผงนี้ = เวลา (ตามจริง / กลางวัน / แดดเย็น / กลางคืน — castle-sky.js)
-//   โผล่เฉพาะตอนอยู่ดาดฟ้า · เฉพาะ dev server หรือเปิดด้วย ?fxpanel (ของทดลอง — ผู้เล่นจริงยังไม่เห็น)
+// แผงสลับเวลาเฉพาะ dev server หรือเปิดด้วย ?fxpanel · ระดับแสงปรับในหน้าตั้งค่าภาพ
 //   ปุ่มตามกฎหน้าย่อย: วุ้นใส ไม่มีฐานเข้ม กดแล้วสว่างลดนิดเดียว · ปุ่มที่เลือก = ชมพู
 // ─────────────────────────────────────────────────────────────
 import { setForcedHour, forcedHour } from './castle-sky.js';
@@ -13,8 +11,8 @@ const CSS = `
   background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 6px 18px -8px rgba(80,40,140,.45), inset 0 1px 1px rgba(255,255,255,.9); font-family: Mali, sans-serif; }
 @media (min-aspect-ratio: 5/4) {
-  body.scope .fxp { left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); padding: 9px; }
-  body.scope .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
+  body.scope .fxp, .fxp.at-plaza { left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); padding: 9px; }
+  body.scope .fxp-row, .fxp.at-plaza .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
 }
 .fxp.off { display: none; }
 .fxp-row { display: flex; align-items: center; gap: 4px; }
@@ -24,11 +22,12 @@ const CSS = `
   box-shadow: inset 0 1px 2px rgba(255,255,255,.9), 0 3px 8px -5px rgba(90,50,150,.5); touch-action: manipulation; }
 .fxp button:active { filter: brightness(.93); }
 .fxp button.on { background: radial-gradient(circle at 35% 25%, rgba(255,255,255,.55), rgba(255,160,200,.92) 45%, rgba(236,110,165,.97)); color: #FFFFFF; text-shadow: 0 1px 2px rgba(160,40,100,.45); }
+@media (max-width: 430px) { .fxp-row > b { display:none; } .fxp button { padding:3px 5px; font-size:10px; } }
 @media (max-height: 520px) { .fxp { top: calc(env(safe-area-inset-top, 0px) + 46px); padding: 5px 7px; } .fxp button { padding: 3px 8px; font-size: 11px; } .fxp-row > b { font-size: 11px; } }
 `;
-const TIMES = [[null, 'ตามจริง'], [11, 'กลางวัน'], [17.6, 'แดดเย็น'], [21, 'กลางคืน']];
+const TIMES = [[null, 'ตามจริง'], [6.6, 'เช้า'], [11, 'กลางวัน'], [17.6, 'แดดเย็น'], [21, 'กลางคืน']];
 
-/** hooks: { visible() → อยู่ดาดฟ้าไหม } */
+/** hooks.visible() is true only for scenes that use the shared clock. */
 export function mountLightPanel(hooks) {
   const st = document.createElement('style');
   st.textContent = CSS;
@@ -56,7 +55,7 @@ export function mountLightPanel(hooks) {
   document.body.appendChild(box);
   function paint() { b.paint(); }
   paint();
-  const sync = () => { box.classList.toggle('off', !hooks.visible()); paint(); };
+  const sync = () => { box.classList.toggle('off', !hooks.visible()); box.classList.toggle('at-plaza', !!hooks.atPlaza?.()); paint(); };
   setInterval(sync, 300);
   sync();
 }

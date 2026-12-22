@@ -322,6 +322,7 @@ const stageInfoPanel = document.getElementById('stageInfoPanel');
 const stashPanel = document.getElementById('stashPanel');
 const outfitPanel = stashPanel;
 const gachaPanel = document.getElementById('gachaPanel');
+let townGachaPreview = false;
 const rankPanel = document.getElementById('rankPanel');
 const settingsPanel = document.getElementById('settingsPanel');
 // ── พื้นหลังมุมสงบของหน้าตั้งค่า ── ตัวเฝ้าคลาสของแผงปลุกลูปตอนแผงเปิด ลูปหยุดเองเมื่อแผงปิด
@@ -1741,6 +1742,12 @@ function refreshGacha() {
  * ระหว่างฝาหีบกำลังเปิด (chestTimer) ต้องปิดไว้ทั้งคู่ — ตอนจบ doTPull เรียก refreshGacha เอง
  */
 function paintPullAfford() {
+  // The town demo's currency is separate. Preview the real panel without spending game currency.
+  if (townGachaPreview) {
+    for (const id of ['pull1','pull5','gpPull1','gpPull5']) document.getElementById(id).disabled = true;
+    setMsg(gMsg(), 'โหมดทดลอง · ดูชุดได้ เปิดเมืองปกติเพื่อสุ่ม');
+    return;
+  }
   const p1 = document.getElementById('pull1');
   const p5 = document.getElementById('pull5');
   if (gIsT() && chestTimer) {
@@ -2027,6 +2034,7 @@ function doOPull(times) {
 }
 
 function doPull(times) {
+  if (townGachaPreview) return;
   if (gIsT()) doTPull(times);
   else doOPull(times);
 }
@@ -2236,7 +2244,29 @@ function pickFirstHero(tab) {
   gTab = keep;
 }
 
-function showGacha(on, tab) {
+// From the town machine, keep the normal account/name gate and the same
+// wallet + pull handlers. Only the first opening has a return to the plaza.
+let pendingTownGacha = null;
+let townGachaReturn = '';
+function openTownGacha() {
+  if (!pendingTownGacha) return;
+  const q = new URLSearchParams({ spot:'gacha' });
+  for (const key of ['demo','hour','fx']) {
+    if (pendingTownGacha.has(key)) q.set(key, pendingTownGacha.get(key));
+  }
+  townGachaPreview = q.has('demo');
+  pendingTownGacha = null;
+  showGacha(true, 'skin');
+  townGachaReturn = './town.html?' + q;
+}
+function backFromGacha() {
+  if (townGachaReturn) location.replace(townGachaReturn);
+  else showGacha(false);
+}
+
+function showGacha(on, tab, temporary = false) {
+  if (!on && !temporary) { townGachaReturn = ''; townGachaPreview = false; }
+  for (const id of ['tokSwap','gpTok']) document.getElementById(id).disabled = townGachaPreview;
   gachaPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
   if (on) {
@@ -2719,7 +2749,7 @@ function enterLobby() {
   playIntroVideo({
     // เพลงหน้าแรกเงียบระหว่างคลิป ไม่งั้นเสียงคลิปกับเพลงตีกัน
     onOpen: () => stopMusic(),
-    onDone: () => { unlockAudio(); startMusic(); maybePopDaily(); },
+    onDone: () => { unlockAudio(); startMusic(); if (pendingTownGacha) openTownGacha(); else maybePopDaily(); },
   });
 }
 
@@ -10885,7 +10915,7 @@ document.getElementById('btnGacha').addEventListener('click', () => {
   unlockAudio(); startMusic();
   showGacha(true);
 });
-document.getElementById('gachaBack').addEventListener('click', () => showGacha(false));
+document.getElementById('gachaBack').addEventListener('click', backFromGacha);
 
 // ── สลับช่องสมบัติ/สกิน ──
 document.getElementById('tabTreasure').addEventListener('click', () => {
@@ -11829,7 +11859,7 @@ document.getElementById('settingsBack').addEventListener('click', () => showSett
 // เพิ่มหน้าใหม่ = เติมที่นี่ + เติม id ในกฎ .hud-keep ท้าย style.css
 // กดปุ่มในแถวนั้น: ปิดหน้านี้ก่อนให้ปุ่มทำงานแบบเดิมจากหน้าแรก แล้วพอปิดหน้าที่เปิดกลับหน้าแรก = เปิดหน้านี้คืนให้
 const HUD_KEEP_PAGES = [
-  { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false) },
+  { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false, null, true) },
   // ร้านเหมียวไม่ยืมแถวบนแล้ว (ผู้ใช้ 12 ธ.ค. แบบหน้าแลกทองใหม่) — มีแถบเพชร/ทองของตัวเองในหัวหน้า (#gemShop/#goldShop)
 ];
 const hudKeepPage = () => HUD_KEEP_PAGES.find((p) => !p.el().classList.contains('hidden')) || null;
@@ -12266,8 +12296,10 @@ game.draw(ctx);
 if (new URLSearchParams(location.search).get('from') === 'town') {
   const qs = new URLSearchParams(location.search);   // อ่านก่อนล้าง URL (เดิมอ่าน go หลังล้าง = ไม่เคยเจอ)
   try { history.replaceState(null, '', location.pathname); } catch { /* ไม่เป็นไร */ }
+  if (qs.get('open') === 'gacha') pendingTownGacha = qs;
   if (hasAccount() && chosenName()) {
     goHome();
+    openTownGacha();
     if (qs.get('open') === 'bless') { openTraitCollection(); blessPanel._home = true; }   // ปุ่มดาวพรติดตัวบนแถบบนของเมือง (ผู้ใช้ 5 ธ.ค. 2026)
     if (qs.get('go') === 'room') goTown('nursery', document.getElementById('btnHomeBox'));   // ลิงก์เก่า go=room → ห้องเลี้ยงแมวใหม่
     // ไม่ได้ผ่านปุ่ม "เข้าเกม" (ที่ปลดเสียง+เริ่มเพลง) — แตะครั้งแรกที่ไหนก็ได้ให้เพลงหน้าแรกเริ่ม

@@ -1,3 +1,5 @@
+import { riverEdge } from './town-grove.js';
+import { drawTownVista } from './roof-vista.js';
 // src/town/bridge.js
 // ─────────────────────────────────────────────────────────────
 // แม่น้ำกลางเมือง + สะพานไทยมีศาลา (ผู้ใช้ 31 ต.ค.: แต่งสไตล์ปราสาทแมวเหมียวได้เต็มที่)
@@ -28,10 +30,10 @@ const SRC_Y = 150;
 const depthP = (s) => 0.1 + 0.9 * s ** 2.2;
 export const RIVER_SRC_P = depthP(0);   // ชั้นน้ำตก/ภูเขาต้นน้ำเลื่อนตามกล้องเท่านี้ (main.js)
 const riverY = (s) => SRC_Y + (GY - SRC_Y) * s;
-const bend = (s) => 560 * (1 - s) ** 1.4 * Math.sin(4.6 * s + 0.6);   // คดเคี้ยว (หน่วยชั้นของตัวเอง)
+const bend = (s) => 1380 * (1 - s) ** 3 + 560 * (1 - s) ** 1.4 * Math.sin(4.6 * s + 0.6);   // คดเคี้ยว (หน่วยชั้นของตัวเอง)
 function riverPt(s, camX, vw, camY = 0) {
   const p = depthP(s), C = vw / 2;
-  return { x: C + (RX - camX - C + bend(s)) * p, y: riverY(s) + camY * p, hw: HALF * p, p };
+  return { x: C + (RX - camX - C + bend(s)) * p, y: riverY(s) + camY * p, hw: HALF * p + 9 * Math.max(0, 1 - s / .08) ** 2, p };
 }
 
 /** ช่องแม่น้ำในชั้นฉากหลังที่เลื่อน par เท่าของกล้อง → [ซ้าย, ขวา] พิกัดจอ (ให้ชั้นนั้นเว้นบ้าน/ต้นไม้) */
@@ -48,77 +50,16 @@ export function riverGap(camX, vw) {
  * ภูเขาต้นน้ำ + หน้าผาน้ำตก + แอ่งน้ำ (ไกลมาก — วาดก่อนชั้นเนิน · main.js เลื่อนชั้นนี้ RIVER_SRC_P)
  * น้ำตกไหลจากร่องหน้าผาลงแอ่งฟอง → แม่น้ำเริ่มจากแอ่ง (กว้างเท่าลำน้ำต้นทาง) ไม่ลอย
  */
-export function drawRiverSource(c, camX, vw, t) {
+export function drawRiverSource(c, camX, vw, t, S) {
   const r = riverPt(0, camX, vw);
-  const x = r.x;
-  if (x < -260 || x > vw + 260) return;
-  c.save();
-  // ภูเขาสองยอด ร่องกลางเป็นต้นน้ำ
-  c.fillStyle = lg(c, 0, 80, 0, 262, [[0, '#E4D8FA'], [1, '#CDBBF0']]);
-  c.beginPath();
-  c.moveTo(x - 230, 262);
-  c.quadraticCurveTo(x - 150, 150, x - 78, 100);
-  c.quadraticCurveTo(x - 40, 112, x - 14, SRC_Y - 40);
-  c.lineTo(x + 14, SRC_Y - 40);
-  c.quadraticCurveTo(x + 40, 108, x + 84, 88);
-  c.quadraticCurveTo(x + 160, 150, x + 240, 262);
-  c.closePath();
-  c.fill();
-  // ซีกเงา (แดดมาจากขวาบน)
-  c.fillStyle = 'rgba(120,90,180,.16)';
-  c.beginPath(); c.moveTo(x - 230, 262); c.quadraticCurveTo(x - 150, 150, x - 78, 100); c.quadraticCurveTo(x - 92, 170, x - 60, 262); c.closePath(); c.fill();
-  c.beginPath(); c.moveTo(x + 84, 88); c.quadraticCurveTo(x + 50, 160, x + 70, 262); c.lineTo(x + 14, 262); c.lineTo(x + 14, SRC_Y - 40); c.quadraticCurveTo(x + 40, 108, x + 84, 88); c.fill();
-  // หมวกหิมะชมพูอ่อน
-  c.fillStyle = 'rgba(255,246,252,.9)';
-  for (const [px, py, d] of [[x - 78, 100, -1], [x + 84, 88, 1]]) {
-    c.beginPath();
-    c.moveTo(px - 22, py + 18); c.quadraticCurveTo(px - 8, py + 2, px, py); c.quadraticCurveTo(px + 8, py + 2, px + 22, py + 18);
-    c.lineTo(px + 12, py + 14); c.lineTo(px + 4 * d, py + 22); c.lineTo(px - 8, py + 14);
-    c.closePath(); c.fill();
-  }
-  // หมอกไกลวงรีจางออก (เดิมเป็นสี่เหลี่ยม — เห็นขอบตั้งสองข้าง ดูเป็นแผ่นแปะ)
-  c.save();
-  c.translate(x, 180); c.scale(1, 0.42);
-  const hz = c.createRadialGradient(0, 0, 0, 0, 0, 250);
-  hz.addColorStop(0, 'rgba(236,230,255,.34)'); hz.addColorStop(0.7, 'rgba(236,230,255,.2)'); hz.addColorStop(1, 'rgba(236,230,255,0)');
-  c.fillStyle = hz; c.beginPath(); c.arc(0, 0, 250, 0, TAU); c.fill();
-  c.restore();
-  // ร่องเขา (ทางน้ำตก): เงาม่วงจาง ๆ กลางร่อง ขอบสองข้างไล่ใส — กลืนกับเนื้อภูเขา
-  c.fillStyle = lg(c, x - 30, 0, x + 30, 0, [[0, 'rgba(120,96,180,0)'], [0.5, 'rgba(120,96,180,.22)'], [1, 'rgba(120,96,180,0)']]);
-  c.beginPath();
-  c.moveTo(x - 30, SRC_Y + 4); c.quadraticCurveTo(x - 20, SRC_Y - 24, x - 11, SRC_Y - 44);
-  c.lineTo(x + 11, SRC_Y - 44); c.quadraticCurveTo(x + 20, SRC_Y - 24, x + 30, SRC_Y + 4); c.closePath(); c.fill();
-  // เชิงผา: แสงทุ่งหญ้าไล่จากแอ่งน้ำออกไป (วงรีจาง — ต่อกับทุ่งริมแม่น้ำ ไม่มีขอบ)
-  c.save();
-  c.translate(x, SRC_Y + 12); c.scale(1, 0.36);
-  const md = c.createRadialGradient(0, 0, 0, 0, 0, 110);
-  md.addColorStop(0, 'rgba(208,222,222,.85)'); md.addColorStop(0.55, 'rgba(210,220,230,.45)'); md.addColorStop(1, 'rgba(214,214,240,0)');
-  c.fillStyle = md; c.beginPath(); c.arc(0, 0, 110, 0, TAU); c.fill();
-  c.restore();
-  // น้ำตก: สายน้ำกว้างเท่าลำน้ำต้นทาง ไล่ขาว→ฟ้า + เส้นน้ำไหลลง
-  const ww = r.hw + 2;
-  c.fillStyle = lg(c, 0, SRC_Y - 44, 0, SRC_Y + 2, [[0, 'rgba(244,251,255,.6)'], [0.25, '#F4FBFF'], [1, '#B4DDF8']]);
-  c.beginPath(); c.moveTo(x - 7, SRC_Y - 44); c.lineTo(x + 7, SRC_Y - 44); c.quadraticCurveTo(x + ww * 0.6, SRC_Y - 20, x + ww, SRC_Y + 2); c.lineTo(x - ww, SRC_Y + 2); c.quadraticCurveTo(x - ww * 0.6, SRC_Y - 20, x - 7, SRC_Y - 44); c.closePath(); c.fill();
-  c.strokeStyle = 'rgba(150,200,240,.75)'; c.lineWidth = 1.2; c.lineCap = 'round';
-  for (let i = 0; i < 6; i++) {
-    // เส้นน้ำไหลตามสายที่บานออก (บนแคบ ล่างกว้าง)
-    const u = (i + 0.5) / 6 - 0.5, y0 = SRC_Y - 40 + ((t * 0.8 + i * 9) % 38), y1 = Math.min(SRC_Y, y0 + 8);
-    const wAt = (y) => 7 + (ww - 7) * ((y - (SRC_Y - 44)) / 46) ** 1.6;
-    c.beginPath(); c.moveTo(x + u * 1.6 * wAt(y0), y0); c.lineTo(x + u * 1.6 * wAt(y1), y1); c.stroke();
-  }
-  // แอ่งน้ำเชิงผา + ฟองขาว + ละออง
-  c.fillStyle = '#A4D4F6';
-  c.beginPath(); c.ellipse(x, SRC_Y + 3, ww + 8, 6, 0, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.85)';
-  for (let i = 0; i < 5; i++) { const fx = x - ww + (i * ww * 2) / 4; c.beginPath(); c.arc(fx, SRC_Y + 1 + Math.sin(t * 0.07 + i * 1.7) * 1.2, 3.6 + (i % 2), 0, TAU); c.fill(); }
-  c.fillStyle = 'rgba(255,255,255,.35)';
-  for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x - 10 + i * 10, SRC_Y - 6 + Math.sin(t * 0.05 + i) * 2, 8, 0, TAU); c.fill(); }
-  // หินก้อนกลมสองข้างแอ่ง
-  for (const [dx, rr] of [[-ww - 10, 5], [ww + 9, 4], [ww + 15, 2.6]]) {
-    c.fillStyle = '#B7A6DA'; c.beginPath(); c.ellipse(x + dx, SRC_Y + 4, rr * 1.3, rr, 0, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x + dx - rr * 0.3, SRC_Y + 4 - rr * 0.4, rr * 0.5, rr * 0.3, 0, 0, TAU); c.fill();
-  }
-  c.restore();
+  // Slow the distant mountains only beyond the range where the river
+  // is visible. Both ends of a long street stay within the wooded panorama.
+  const center = vw/2, dx = r.x-center;
+  const limit = Math.max(1,vw/1500)*(dx>0 ? 500 : 300);
+  const start = limit-100;
+  const x = Math.abs(dx) <= start ? r.x :
+    center+Math.sign(dx)*(start+100*Math.tanh((Math.abs(dx)-start)/100));
+  drawTownVista(c, x, r.y, vw, t, S);
 }
 
 /**
@@ -156,7 +97,7 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
   };
   if (!near) {
     // ทุ่งหญ้าสองฝั่ง: ขอบจางหลายชั้น (ไม่มีเส้นขอบแข็ง) · ไกล (ใกล้น้ำตก) อมม่วงหมอกกลืนกับภูเขา → ใกล้เมืองเขียวใส
-    const meadowCol = lg(c, 0, yTop, 0, yBot, [[0, '#D9D8EE'], [0.25, '#D2E0DA'], [0.6, '#C6E3BE'], [1, '#B9E0AC']]);
+    const meadowCol = lg(c, 0, yTop, 0, yBot, [[0, '#D9D8EE00'], [.09, '#C3E6D4'], [0.25, '#D2E0DA'], [0.6, '#C6E3BE'], [1, '#B9E0AC']]);
     for (const [k, a] of [[1.9, 0.12], [1.6, 0.2], [1.36, 0.32], [1.16, 0.5], [1, 0.9]]) {
       c.globalAlpha = base * a;
       c.fillStyle = meadowCol;
@@ -164,38 +105,41 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
       c.fill();
     }
     c.globalAlpha = base;
-    // พุ่มไม้กลม + ดอกไม้จุดริมทุ่ง (สลับฝั่ง · ใกล้ใหญ่ ไกลเล็ก)
-    for (let i = 2; i < N; i += 2) {
-      const r = pts[i], side = i % 4 ? 1 : -1, h = Math.sin(i * 12.9898) * 0.5 + 0.5;
-      if (r.p < 0.14) continue;
-      const bx = r.x + side * (meadowW(r) * (0.72 + 0.2 * h)), br = 1.6 + 6 * r.p;
-      c.fillStyle = `rgba(140,200,140,${0.45 + 0.45 * Math.min(1, r.p * 2)})`;
-      c.beginPath(); c.arc(bx - br * 0.7, r.y, br * 0.8, 0, TAU); c.arc(bx + br * 0.6, r.y + br * 0.1, br * 0.75, 0, TAU); c.arc(bx, r.y - br * 0.45, br, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(bx - br * 0.3, r.y - br * 0.75, br * 0.35, 0, TAU); c.fill();
-      if (r.p > 0.18) {
-        c.fillStyle = i % 3 ? '#FFB3CF' : '#FFF2A8';
-        const fx = r.x - side * (r.hw + (meadowW(r) - r.hw) * 0.55);
-        for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(fx + (k - 1) * 3.2 * r.p * 3, r.y + (k % 2) * 2 * r.p, 0.8 + 1.4 * r.p, 0, TAU); c.fill(); }
-      }
-    }
   }
   // ตลิ่งหญ้าเข้มริมน้ำ (กว้างกว่าน้ำนิดหนึ่ง)
-  c.fillStyle = near ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(160,214,150,0)'], [0.55, 'rgba(160,214,150,.95)'], [1, 'rgba(160,214,150,.95)']]) : 'rgba(160,212,152,.95)';
+  c.fillStyle = near ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(160,214,150,0)'], [0.55, 'rgba(160,214,150,.95)'], [1, 'rgba(160,214,150,.95)']]) : lg(c, 0, yTop, 0, yBot, [[0, '#A0D49800'], [.12, '#A0D498F2'], [1, '#A0D498F2']]);
   band((r, i) => r.hw + 1.5 + 8 * depthP(sAt(i)));
   c.fill();
   // ผิวน้ำ: ไกลอมหมอก → ใกล้ฟ้าใส
   c.fillStyle = near
     ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(150,208,246,0)'], [0.55, 'rgba(140,204,245,1)'], [1, '#7EC4F0']])
-    : lg(c, 0, yTop, 0, yBot, [[0, '#C4E2FA'], [0.4, '#A4D4F6'], [1, '#86C8F2']]);
+    : lg(c, 0, yTop, 0, yBot, [[0, '#ABE6DF'], [0.4, '#A4D4F6'], [1, '#86C8F2']]);
   c.beginPath();
   Lp.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   for (let i = N; i >= 0; i--) c.lineTo(Rp[i][0], Rp[i][1]);
   c.closePath(); c.fill();
   // เงาตลิ่งฝั่งซ้าย (แดดขวาบน)
   if (!near) {
-    c.strokeStyle = 'rgba(80,120,190,.22)';
+    c.strokeStyle = 'rgba(80,120,190,.14)';
     c.lineWidth = 2;
     c.beginPath(); Lp.forEach(([x, y], i) => (i ? c.lineTo(x + 1.5, y) : c.moveTo(x + 1.5, y))); c.stroke();
+    // Anchor each outcrop to the same perspective samples as the flowing water.
+    for (let i = 2; i < N && pts[i].p < .78; i++) {
+      const r = pts[i];
+      for (let side = -1; side <= 1; side += 2) {
+        const seed = i * 7 + side * 2;
+        if (Math.sin(seed * 1.24 + i * .31) > .74) continue;
+        const x = r.x + side * (r.hw + .2 + (seed % 5) * r.p);
+        if (x < -60 || x > vw + 60) continue;
+        const k = (.26 + .88 * r.p) * (.83 + .28 * Math.sin(seed));
+        c.globalAlpha = base * Math.min(.83, .4 + r.p);
+        c.save();
+        c.translate(x, r.y);
+        c.scale(side * k, k);
+        c.drawImage(riverEdge(seed), -9, -42, 72, 54);
+        c.restore();
+      }
+    }
   }
   // ประกายไหลลงมาหาเรา (ไกลสั้น/จาง ใกล้ยาว/ชัด)
   c.lineCap = 'round';
@@ -662,9 +606,16 @@ export function drawSalaBridgeAt(c, cx, baseY, s) {
 }
 
 /** เสาหน้าศาลา + โคมห้อย (ทับตัวน้อง — เดินลอดใต้ศาลาแล้วผ่านหลังเสา) */
-export function drawBridgeFront(c, camX, vw, t) {
+export function drawBridgeFront(c, camX, vw, t, S) {
   if (!(SALA_BOX.x + SALA_BOX.w > camX && SALA_BOX.x < camX + vw)) return;
   cached(c, 'salaF', SX - 110, EAVE, 220, DECK_Y + DEPTH - EAVE, drawSalaFront);
+  // These columns are drawn in front of the cat, after the street tint.
+  if (S.night + S.dusk > 0) {
+    c.save();
+    c.fillStyle = '#292065'; c.globalAlpha = .34*S.night + .1*S.dusk;
+    for (const dx of SALA.posts) c.fillRect(SX + dx - 5, EAVE+7, 10, DECK_Y+DEPTH-15-EAVE);
+    c.restore();
+  }
   // โคมกระดาษชมพูห้อยใต้ชายคา (แกว่งเบา ๆ) + กระดิ่งทองที่มุม
   for (const [dx, len, kind] of [[-66, 20, 0], [66, 20, 0], [-124, 10, 1], [124, 10, 1]]) {
     const ax = SX + dx, ay = EAVE + 7;

@@ -671,7 +671,7 @@ function boatSpray(c, t, row, moving) {
 }
 
 // ── เป็ด / ผีเสื้อ ────────────────────────────────────────────
-const DUCKS = [{ x: 820, r: 160, v: 0.22 }, { x: 2470, r: 220, v: 0.18 }, { x: 4300, r: 180, v: 0.24 }, { x: 5615, r: 150, v: 0.2 }, { x: 6635, r: 200, v: 0.19 }];
+const DUCKS = [1240,2650,4180,6040,8200,9780,11150,12550,14000].map((x,i) => ({x,r:145+30*(i%3),v:.18+.02*(i%4)}));
 function drawDuck(c, d, t, camX, vw) {
   const ph = (t * d.v) / d.r;
   const x = d.x + Math.sin(ph) * d.r;
@@ -695,7 +695,7 @@ function drawDuck(c, d, t, camX, vw) {
   c.beginPath(); c.arc(9, -6.8, 1.4, 0, TAU); c.fill();
   c.restore();
 }
-const FLIES = [[640, 250, '#FF9CC0'], [2000, 262, '#FFD45A'], [2540, 240, '#C8A8F5'], [3855, 236, '#9FD3FF'], [4020, 256, '#FF9CC0'], [5190, 252, '#FFD45A']];
+const FLIES = [[640,250,'#FF9CC0'],[1560,236,'#FBC45A'],[2540,240,'#C8A8F5'],[4280,260,'#FFD45A'],[4990,240,'#EB92CB'],[5960,273,'#FF9CC0'],[7855,236,'#9FD3FF'],[8420,248,'#E999FA'],[9000,256,'#FF9CC0'],[10690,252,'#FFD45A'],[12490,252,'#FFCE89']];
 function drawButterflies(c, t, camX, vw) {
   FLIES.forEach(([bx, by, col], i) => {
     const x = bx + Math.sin(t * 0.013 + i * 2) * 46 + Math.sin(t * 0.031 + i) * 12;

@@ -14,12 +14,12 @@ export const H = 420;
 export const GY = 330;            // เส้นเท้าน้อง = ขอบหลังของถนน
 export const ROAD_B = 382;        // ขอบหน้าถนน → คันหิน → แม่น้ำหน้าเมือง
 export const DEPTH = ROAD_B - GY; // ความลึกของถนน/พื้นสะพาน (หลัง → หน้า)
-export const WORLD_W = 7115;     // ท้ายเมือง = ดินแดนปราสาทแมวเหมียว (REALM ข้างล่าง · ภาพ castle.js)
+export const WORLD_W = 14715;     // ท้ายเมือง = ดินแดนปราสาทแมวเหมียว (REALM ข้างล่าง · ภาพ castle.js)
 export const START_X = 150;
 
 // ── สะพาน ─────────────────────────────────────────────────────
 // พื้นสะพานโค้งขึ้นจากถนนสองฝั่ง (ทางลาดนุ่ม smoothstep) แล้วราบตรงกลางที่ศาลาตั้ง · แม่น้ำลอดใต้ช่วง rx ± half
-export const BRIDGE = { x0: 2940, x1: 3680, ramp: 250, rise: 88, rx: 3310, half: 150 };
+export const BRIDGE = { x0: 6780, x1: 7520, ramp: 250, rise: 88, rx: 7150, half: 150 };
 export const DECK_Y = GY - BRIDGE.rise;   // ระดับพื้นศาลา (ยอดสะพาน)
 
 /** สะพานยกพื้นสูงจากถนนเท่าไรตรง x (0 = ถนนปกติ) */
@@ -50,27 +50,47 @@ export const STATUES = [{ x: BRIDGE.x0 - 30, face: 1 }, { x: BRIDGE.x1 + 30, fac
  * doorK = ประตูอยู่ที่สัดส่วนนี้ของความกว้าง (น้องยืนตรงนั้นแล้วใช้งาน) · gy = ระดับพื้นตรงประตู (ค่าเริ่มต้น GY)
  * sprite = ไฟล์ภาพแทนภาพวาด (ดูหัว world.js) · art: false = ภาพอยู่ในชิ้นอื่น (ตั่งในศาลา)
  */
+// Bakery drawing units. Separate the height of the shopfront from the
+// roof rise so both landings stay within one ordinary jump.
+export const BAKERY = {
+  baseWidth: 270, facadeScale: 1.14, ledge: 132, domeBase: 166, domeRise: 98,
+};
+
+// Walking route, ordered from the bakery to the palace. The same anchors are
+// used for boat stops, map icons, seating, collision and the scenery.
+export const DISTRICTS = [
+  {id:'pastel', x:1230, name:'หมู่บ้านพาสเทล', icon:'🏡', info:'บ้านหลังคาสีลูกกวาด มีม้านั่งกลางสวน'},
+  {id:'mill', x:2520, name:'ทุ่งกังหัน', icon:'🌾', info:'ชมกังหันลมและทุ่งดอกไม้ข้างโรงช่าง'},
+  {id:'quay', x:6100, name:'ลานริมน้ำ', icon:'🪷', info:'พักในศาลาริมสระบัวก่อนข้ามสะพาน'},
+  {id:'roses', x:8540, name:'สวนกุหลาบ', icon:'🌹', info:'เรือนกระจกกลางสวนกุหลาบและซุ้มดอกไม้'},
+  {id:'gacha', x:10400, name:'ลานกาช่าเสื้อผ้า', icon:'🎀', info:'เปิดตู้สุ่มชุดน้องแมว หรือนั่งพักข้างตู้'},
+  {id:'grove', x:12510, name:'ป่าหิ่งห้อย', icon:'✨', info:'เดินชมแสงหิ่งห้อยใต้ต้นไม้ก่อนถึงประตูปราสาท'},
+];
 export const PLACES = [
+  ...DISTRICTS.flatMap(({id,x,name}) => id === 'gacha' ? [
+    {id, name, kind:'gacha', x:x-94, w:188, h:246, promptDy:158},
+    ...[-1,1].map(d => ({id:'lounge'+d, name:'ม้านั่งข้างตู้', kind:'bench', art:false, x:x+218*d-46, w:92, h:50})),
+  ] : [{id, name, kind:'bench', x:x-46, w:92, h:50}]),
   // ── ฝั่งร้านค้า ──
-  { id: 'food', kind: 'shop', tab: 'food', name: 'ร้านแลกของกิน', x: 300, w: 270, h: 255, doorK: 0.79, sprite: null },
-  { id: 'care', kind: 'shop', tab: 'care', name: 'ร้านขายยา', x: 720, w: 235, h: 290, doorK: 0.76, sprite: null },
-  { id: 'home', kind: 'shop', tab: 'home', name: 'ร้านอัปเกรดอุปกรณ์', x: 1105, w: 260, h: 270, doorK: 0.78, sprite: null },
+  { id: 'food', kind: 'shop', tab: 'food', name: 'ร้านแลกของกิน', x: 270, w: 330, h: 301, doorK: 0.79, promptDy: 140, sprite: null },
+  { id: 'care', kind: 'shop', tab: 'care', name: 'ร้านขายยา', x: 1910, w: 235, h: 290, doorK: 0.76, sprite: null },
+  { id: 'home', kind: 'shop', tab: 'home', name: 'ร้านอัปเกรดอุปกรณ์', x: 2910, w: 260, h: 270, doorK: 0.78, sprite: null },
   // ท่าเรือ (ผู้ใช้ 31 ต.ค. อัปเกรด — ศาลาท่าเรือ + พื้นท่ากว้าง · ภาพ play.js drawPier ขยาย PIER_S) กว้าง 240
   //   เว้นระยะจากร้าน/ม้านั่งข้าง ๆ ราว 50 · เสาโคมท่าเรือแทนตะเกียงถนน
-  { id: 'pierA', kind: 'pier', name: 'ท่าเรือฝั่งร้านค้า', to: 'pierB', x: 1420, w: 240, h: 70, doorK: 0.5 },
+  { id: 'pierA', kind: 'pier', name: 'ท่าเรือฝั่งร้านค้า', to: 'pierB', x: 3440, w: 240, h: 70, doorK: 0.5 },
   // ลานน้ำพุมาก่อนม้านั่ง = วาดก่อน (ต้นไม้ดอกในลานอยู่หลังม้านั่ง) · อ่างกว้าง 2 × FNT.W (ผู้ใช้ 31 ต.ค. ขอให้กว้างขึ้น)
-  { id: 'fountain', kind: 'deco', name: 'ลานกลางเมือง', x: 1790, w: 310, h: 150 },
-  { id: 'bench1', kind: 'bench', name: 'ม้านั่ง', x: 1706, w: 72, h: 46 },
-  { id: 'bench2', kind: 'bench', name: 'ม้านั่ง', x: 2112, w: 72, h: 46 },
-  { id: 'swing', kind: 'swing', name: 'ชิงช้า', x: 2450, w: 100, h: 156, doorK: 0.5 },
-  { id: 'box', kind: 'box', name: 'กล่องกระดาษ', x: 2770, w: 70, h: 50, doorK: 0.5 },
+  { id: 'fountain', kind: 'deco', name: 'ลานกลางเมือง', x: 4015, w: 310, h: 150 },
+  { id: 'bench1', kind: 'bench', name: 'ม้านั่ง', x: 3931, w: 72, h: 46 },
+  { id: 'bench2', kind: 'bench', name: 'ม้านั่ง', x: 4337, w: 72, h: 46 },
+  { id: 'swing', kind: 'swing', name: 'ชิงช้า', x: 4940, w: 100, h: 156, doorK: 0.5 },
+  { id: 'box', kind: 'box', name: 'กล่องกระดาษ', x: 5400, w: 70, h: 50, doorK: 0.5 },
   // ── บนสะพาน ──
   { id: 'bench3', kind: 'bench', name: 'ตั่งในศาลา', x: SX - 36, w: 72, h: 46, gy: DECK_Y, art: false },
   // ── ฝั่งปราสาท ──
-  { id: 'toy', kind: 'shop', tab: 'toy', name: 'ร้านของเล่น', x: 4120, w: 270, h: 280, doorK: 0.77, sprite: null },
-  { id: 'exchange', kind: 'shop', tab: 'exchange', name: 'ร้านแลกของรางวัล', x: 4540, w: 265, h: 270, doorK: 0.78, sprite: null },
-  { id: 'pierB', kind: 'pier', name: 'ท่าเรือฝั่งปราสาท', to: 'pierA', x: 4870, w: 240, h: 70, doorK: 0.5 },
-  { id: 'castle', kind: 'castle', name: 'ปราสาทแมวเหมียว', x: 6055, w: 760, h: 330, doorK: 0.5, sprite: null },
+  { id: 'toy', kind: 'shop', tab: 'toy', name: 'ร้านของเล่น', x: 9490, w: 270, h: 280, doorK: 0.77, sprite: null },
+  { id: 'exchange', kind: 'shop', tab: 'exchange', name: 'ร้านแลกของรางวัล', x: 11100, w: 265, h: 270, doorK: 0.78, sprite: null },
+  { id: 'pierB', kind: 'pier', name: 'ท่าเรือฝั่งปราสาท', to: 'pierA', x: 11650, w: 240, h: 70, doorK: 0.5 },
+  { id: 'castle', kind: 'castle', name: 'ปราสาทแมวเหมียว', x: 13655, w: 760, h: 330, doorK: 0.5, sprite: null },
 ];
 for (const p of PLACES) p.door = p.x + p.w * (p.doorK ?? 0.5);
 export const placeById = (id) => PLACES.find((p) => p.id === id);
@@ -78,20 +98,29 @@ export const placeById = (id) => PLACES.find((p) => p.id === id);
 export const FNT = { W: 150, rim: 46, mid: 114, midR: 64, top: 160, topR: 32 };
 
 /** ตะเกียงริมถนน [x, มีธงห้อย] — เว้นหน้าประตูร้าน */
-export const LAMPS = [[240, 1], [645, 0], [1030, 1], [2252, 1], [2865, 0], [3760, 1], [4465, 0]];
-/** ของตกแต่งตามทาง [ชนิด, x] — ชนิดเดิม (world.js drawProp) + ชนิดใหม่ (play.js drawDeco) */
+export const LAMPS = [
+  [240,1],[645,0],[1050,0],[1410,0],[1810,1],[2215,0],[2770,1],[3270,0],
+  [3800,1],[4530,1],[4800,0],[5550,1],[5870,0],[6330,0],[6690,0],
+  [7610,1],[8020,0],[8350,0],[8730,0],[9270,1],[9880,0],[10260,0],[10540,0],
+  [10920,1],[11470,0],[11990,1],[12400,0],[12620,0],[12920,0],
+];
 export const PROPS = [
-  ['crate', 690], ['bush', 1068], ['sign', 2214], ['bush', 2410], ['cart', 2715],
-  ['mailbox', 4052], ['pot', 4512], ['cart', 5200], ['bush', 6985], ['endarch', 7055],
+  ['crate',690],['cart',1720],['pot',2260],['bush',2820],['barrel',3220],
+  ['bush',3360],['mailbox',3720],['sign',4485],['bush',4890],['cart',5325],
+  ['pot',5620],['bush',6490],['sign',6620],['mailbox',7690],['pot',7970],
+  ['cart',8970],['crate',9370],['bush',9830],['pot',10010],['pot',10790],
+  ['bush',11010],['crate',11530],['cart',12100],['bush',12860],
+  ['bush',14585],['endarch',14655],
 ];
 
 // ── ของเล่น ───────────────────────────────────────────────────
-export const TOWER = { x: 2320 };                    // คอนโดแมว (ปีนขึ้นชั้น ๆ ได้)
-export const BLOCKS = { x: 3980 };                   // กองตัวต่อ ABC
-export const ARCH = { x: 3800, w: 110 };             // ซุ้มดอกไม้ (ยืนบนโค้งได้) · เป็นประตูวาปไปสวนดอกไม้ (garden.js)
+export const TOWER = { x: 4650 };                    // คอนโดแมว (ปีนขึ้นชั้น ๆ ได้)
+export const BLOCKS = { x: 9120 };                   // กองตัวต่อ ABC
+export const ARCH = { x: 7800, w: 110 };             // ซุ้มดอกไม้ (ยืนบนโค้งได้) · เป็นประตูวาปไปสวนดอกไม้ (garden.js)
 // ── จุดแวะของเรือ (ผู้ใช้ 31 ต.ค.) — แม่น้ำหน้าเมืองยาวตลอดแนว เรือแวะหน้าที่เหล่านี้ได้ (เรียงตาม x · เว้นช่วงสะพาน)
 // x = จุดที่น้องกระโดดขึ้นฝั่ง (หน้าประตู) · pier = ท่าเรือ (เรือจอดข้างท่าตาม mooredX ใน play.js)
 const BOAT_STOP_DEFS = [
+  ...DISTRICTS.map(({id,name,icon}) => [id,name,icon]),
   ['food', 'ร้านแลกของกิน', '🍞'], ['care', 'ร้านขายยา', '🧪'], ['home', 'ร้านอัปเกรดอุปกรณ์', '🔨'],
   ['pierA', 'ท่าเรือฝั่งร้านค้า', '⚓'], ['fountain', 'ลานน้ำพุ', '⛲'], ['swing', 'สนามเด็กเล่น', '🎠'],
   ['gardenGate', 'ซุ้มสวนดอกไม้', '🌸'], ['toy', 'ร้านของเล่น', '🧸'], ['exchange', 'ร้านแลกของรางวัล', '🏆'],
@@ -110,19 +139,19 @@ for (const [id, name, icon] of BOAT_STOP_DEFS) {
 BOAT_STOPS.push({ id: 'sala', name: 'ศาลากลางสะพาน', icon: '🌉', x: SX, pier: null,
   sides: { L: { dock: SX - BRIDGE.half - 54, land: SX - 140 }, R: { dock: SX + BRIDGE.half + 54, land: SX + 140 } } });
 BOAT_STOPS.sort((a, b) => a.x - b.x);
-export const TRAMPS = [{ id: 'trampA', x: 2630 }, { id: 'trampB', x: 5275 }];   // แทรมโพลีนหัวแมว เด้งสูง
+export const TRAMPS = [{ id: 'trampA', x: 5190 }, { id: 'trampB', x: 12800 }];   // แทรมโพลีนหัวแมว เด้งสูง
 // ── ดินแดนปราสาทแมวเหมียว (ผู้ใช้ 31 ต.ค.: ปราสาทคือคีย์หลักของเกม — แยกเป็นเขตชัด ๆ มีรั้ว เว้นระยะจากร้าน) ──
 // gate = กลางซุ้มประตูเขต (เสาหินคู่ห่างกลาง ±120) · ถนนตั้งแต่ซุ้มไปจนสุดเมืองปูกระเบื้องหลวง
 // fence = ช่วงรั้ว [x0, x1] (เว้นซุ้มประตู · ปลายรั้วสอดหลังหอมุมปราสาท) · lanterns = โคมหลวงหน้ารั้ว
 // garden = ของในสวนหลวงหลังรั้ว [ชนิด, x] · ภาพทั้งหมดใน castle.js
 const CAS = PLACES.find((p) => p.id === 'castle');
 export const REALM = {
-  gate: 5515,
-  fence: [[5319, 5373], [5657, CAS.x + 14], [CAS.x + CAS.w - 14, WORLD_W + 10]],
-  lanterns: [5775, 5975, 6895],
+  gate: 13115,
+  fence: [[12950,12973], [13257,CAS.x+14], [CAS.x+CAS.w-14,WORLD_W+10]],
+  lanterns: [13375,13575,14495],
   garden: [
-    ['cone', 5345], ['sakura', 5695], ['topcat', 5735], ['cone', 5825], ['sakura', 5895], ['topcat', 5985],
-    ['cone', 6845], ['sakura', 6935], ['topcat', 7015], ['sakura', 7095],
+    ['cone',12960], ['sakura',13295], ['topcat',13335], ['cone',13425], ['sakura',13495], ['topcat',13585],
+    ['cone',14445], ['sakura',14535], ['topcat',14615], ['sakura',14695],
   ],
 };
 export const TRAMP_V = 17.5;                        // แรงเด้ง (ต่อเฟรม) — สูง ~245 เกินกระโดดสองชั้น (แรงโน้มถ่วงคือ JUMP.gravity)
@@ -131,7 +160,7 @@ export const TRAMP_V = 17.5;                        // แรงเด้ง (�
 // ลอยนุ่มกว่าเกมวิ่ง เห็นตัวน้องลอยชัด · ชั้นแรก ~140 (ขึ้นกันสาดร้าน/ตะเกียงได้ทีเดียว) · สองชั้น ~220 (กำแพงปราสาท ยอดคอนโด สันหลังคาศาลา)
 // ความสูงจริงต่อเฟรม ≈ v² / (2 × gravity) − v/2 (ชั้นแรก ~146 · กันสาดสูงสุด 132 ต้องเหลือเผื่อ)
 export const JUMP = { gravity: 0.62, v1: -13.8, v2: -10 };
-export const YARN = { x: 3900, r: 13, min: 3760, max: 4105 };   // ลูกไหมพรม (เดินชนแล้วกลิ้ง)
+export const YARN = { x: 8980, r: 13, min: 8880, max: 9380 };   // ลูกไหมพรม (เดินชนแล้วกลิ้ง)
 
 // แมวเจ้าของร้านไม่นั่งข้างร้านในเมืองแล้ว (ผู้ใช้ 31 ต.ค.) — อยู่ในร้านอย่างเดียว (keeper ใน interior.js)
 
@@ -165,7 +194,11 @@ function shopSurfaces(p) {
   const { x, w, id } = p, cx = x + w / 2;
   if (id === 'food') {
     // กันสาด → โดมขนมปัง (ส่วนที่ไม่ชันเกิน)
-    return [flat('food:awn', x - 4, x + w + 4, GY - 132), arcTop('food:dome', cx, GY - 146, w / 2 + 6, 98, -0.8, 0.8, 14)];
+    const scale = w / BAKERY.baseWidth;
+    return [
+      flat('food:awn', x - 4 * scale, x + w + 4 * scale, GY - BAKERY.ledge),
+      arcTop('food:dome', cx, GY - BAKERY.domeBase, w / 2 + 6 * scale, BAKERY.domeRise, -0.8, 0.8, 14),
+    ];
   }
   if (id === 'care') {
     // หม้อปรุงยา → ปีกหมวกแม่มดสองข้าง (กรวยหมวกชันเกิน ยืนไม่ได้)
@@ -231,6 +264,29 @@ function buildSurfaces() {
       S.push({ id: p.id + ':roof', pts: [[d - 90, GY - 128], [d, GY - 178], [d + 90, GY - 128]] }, flat(p.id + ':lamp', d + side * 105 - 11, d + side * 105 + 11, GY - 155));
     } else if (p.kind === 'box') S.push(flat('box:top', p.x + 4, p.x + p.w - 4, GY - 44));
     else if (p.kind === 'swing') S.push(flat('swing:beam', p.x - 4, p.x + p.w + 4, GY - 156));
+  }
+  // Roof lines follow the silhouettes drawn in town-districts.js.
+  for (const {id,x} of DISTRICTS) {
+    if (id==='pastel') {
+      for (const d of [-1,1]) {
+        const cx=x+d*277;
+        S.push({id:'cottage:'+d,pts:[[cx-103,GY-134],[cx,GY-217],[cx+103,GY-134]]});
+      }
+    } else if (id==='mill') {
+      S.push(flat('mill:balcony',x-171,x-39,GY-100));
+      S.push(flat('mill:eaves',x-165,x-45,GY-174));
+      S.push({id:'mill:roof',pts:[[x-162,GY-169],[x-149,GY-201],[x-125,GY-227],
+        [x-105,GY-239],[x-85,GY-227],[x-61,GY-201],[x-48,GY-169]]});
+    } else if (id==='quay') {
+      S.push(arcTop('quay:dome',x,GY-140,157,77,-.96,.96,18));
+    } else if (id==='roses') {
+      S.push(arcTop('roses:dome',x,GY-129,136,113,-.98,.98,20));
+    } else if (id==='gacha') {
+      S.push(arcTop('gacha:top',x,GY-218,64,24,-.83,.83));
+      for (const d of [-1,1]) {
+        S.push(arcTop('lounge:arch:'+d,x+218*d,GY-89,61,61,-.94,.94));
+      }
+    }
   }
   for (const [x] of LAMPS) S.push(flat('lamp:' + x, x - 9, x + 9, GY - 134));
   for (const [k, x] of PROPS) {
