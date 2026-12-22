@@ -213,9 +213,9 @@ function drawRoofTint(c, S, vw, H, lx, ly, K, mask) {
 
 /**
  * วาดชั้นแสง (พิกัดจอ หน่วยฉาก — ctx ตั้ง setTransform(k,0,0,k,0,0) มาแล้ว)
- * o: { camX, camY, vw, H, t, roof: เปิดการย้อมสีเฉพาะดาดฟ้า, lights: [{x, y, r, w}] (พิกัดโลก), sun: true = มีดวงอาทิตย์/จันทร์ในฉากนี้ }
+ * o: { camX, camY, vw, H, t, roof: เปิดการย้อมสีเฉพาะดาดฟ้า, air: { rays, grade } ใช้แทนลำแสง/โทนสีแบบเดิม, lights: [{x, y, r, w}] (พิกัดโลก), sun: true = มีดวงอาทิตย์/จันทร์ในฉากนี้ }
  */
-export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = true, env = null, roof = false, extTop = 0, extBottom = 0 }) {
+export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = true, env = null, roof = false, air = null, extTop = 0, extBottom = 0 }) {
   if (!LV) return;
   // extTop/extBottom = จอที่ต่อเกินกรอบฉากบน/ล่าง (หน้าแรกบน iPad) — ทาชั้นแสงให้คลุมถึงขอบจอจริง
   const Y0 = -extTop, YH = H + extTop + extBottom;
@@ -269,7 +269,8 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   // ── 3 ดวงอาทิตย์/จันทร์: แสงฟุ้งใหญ่ + ลำแสงเฉียง ──
   perfPhase('· แสง: ดวงอาทิตย์+ลำแสง');
   c.globalCompositeOperation = 'screen';
-  if (sun && (M & 2)) {
+  if (air && (M & 2)) air.rays(c, { camX, camY, vw, H, t });   // บรรยากาศแบบ shader ของฉาก (roof-air.js): ลำแสงโดนบังจริง แทนลำแสงสามเหลี่ยม
+  else if (sun && (M & 2)) {
     const sunVis = day + d;
     const fade = changing ? Math.min(1, Math.abs(n - .5) * 4) : 1;
     const col = n > 0.5 ? '190,200,255' : d > day ? '255,190,130' : '255,236,190';
@@ -321,7 +322,8 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   if (roof) {
-    if (M & 17) {
+    if (air && (M & 17)) air.grade(c, { camX, camY, vw, H, t });
+    else if (M & 17) {
       const [tx, ty] = changing ? skyPoint(S, vw, camY, env, true) : source;
       drawRoofTint(c, S, vw, H, tx, ty, K, M & 17);
     }

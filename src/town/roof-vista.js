@@ -6,6 +6,9 @@ const WIDTH = 1600, TOP = 110, HEIGHT = 208, FALL_X = 538;
 const TAU = Math.PI * 2;
 const CLOUD_Y = [142, 82, 134, 48, 118, 78];
 let vista, lastKey, clouds, cloudTint, cloudKey;
+/** วิวแบบ shader (แสงเงาใหม่บนดาดฟ้า): แยกระยะด้วยไอแดด ค่ำ = เงาม่วงขอบทอง · หน้าต่างชั้น 1–2 ใช้สีเดิมเสมอ */
+let real = false;
+export function setVistaReal(v) { real = !!v; }
 
 function surface(w, h, scale) {
   const cv = document.createElement('canvas');
@@ -22,8 +25,25 @@ function oval(c, x, y, w, h, color) {
 }
 
 // สันเขาไกลรับสีฟ้ามากกว่าหน้าผาและใบไม้ด้านหน้า
-function palette(S) {
+function palette(S, deep = false) {
+  // แดดคล้อยแล้วสีค่ำมาก่อน (เหมือนท้องฟ้า) — ไม่ให้เขียวผสมม่วงกลายเป็นเทา
+  if (deep && S.dusk) S = { day: S.day ** 2, dusk: 1 - S.day ** 2 - S.night, night: S.night };
   const blend = (day, dusk, night) => mix3(S, day, dusk, night);
+  if (deep) return {
+    mist: blend('#E9F6FF', '#FFBF9A', '#8E90E4'),
+    far: blend('#93C6F2', '#DE8AA2', '#4C56A8'),
+    ridge: blend('#4F9DC4', '#A5629F', '#36428F'),
+    forest: blend('#25857F', '#654690', '#22306E'),
+    shadow: blend('#1B5870', '#482A70', '#171F52'),
+    moss: blend('#3FA478', '#7B6590', '#2A4E8A'),
+    leaf: blend('#97E07C', '#E8A07E', '#4E7DB6'),
+    sun: blend('#F1F99A', '#FFD38C', '#93BAF4'),
+    stone: blend('#6C98AA', '#8C5C8A', '#3B4784'),
+    water: blend('#38B2E2', '#E99A9A', '#3C6ECB'),
+    shallow: blend('#9DEAF6', '#FFC79E', '#7CC6F2'),
+    foam: blend('#FFFFFF', '#FFF2DC', '#DFF7FF'),
+    bloom: blend('#FFB3DB', '#FF9DB8', '#AB8EEA'),
+  };
   return {
     mist: blend('#F9FDFF', '#FFE3CD', '#BCAEF6'),
     far: blend('#86B9E2', '#C783A2', '#575CA0'),
@@ -215,8 +235,7 @@ function headwaters(c, p) {
   c.restore();
 }
 
-function landscape(c, S) {
-  const p = palette(S);
+function landscape(c, S, deep, p = palette(S, deep)) {
   c.translate(0, -TOP);
   mountains(c, p);
   for (const hill of [[172,148,250,86],[317,162,189,70],[432,128,196,87],[655,116,194,108],
@@ -302,39 +321,98 @@ export function puff(c, S, x, y, w, h, row = 0) {
     c.drawImage(clouds, 0, row * 340, 800, 340, x, y, w, h);
     return true;
   }
-  if (cloudKey !== S.key) {
+  const ck = S.key + (real ? 'R' : '');
+  if (cloudKey !== ck) {
     const g = cloudTint ??= surface(480, 408, 1);
     g.clearRect(0, 0, 480, 408);
     g.drawImage(clouds, 0, 0, 480, 408);
     g.save(); g.globalCompositeOperation = 'source-atop';
-    g.globalAlpha = S.dusk * .65 + S.night * .64;
+    g.globalAlpha = S.dusk * (real ? .82 : .65) + S.night * .64;
     for (const y0 of [0, 204]) {
       g.fillStyle = lg(g, 0, y0 + 28, 0, y0 + 195, [
-        [0, mix3(S, '#FFFFFF', '#FFF4C2', '#E1B6FF')],
-        [.52, mix3(S, '#F2EEFF', '#FFB298', '#9071CF')],
-        [1, mix3(S, '#BFD3FF', '#A465B5', '#3B338E')]]);
+        // แดดต่ำส่องจากใต้เมฆ: ท้องเมฆส้มทอง ยอดเมฆม่วงกุหลาบ
+        [0, mix3(S, '#FFFFFF', real ? '#C98AC6' : '#FFF4C2', '#E1B6FF')],
+        [.52, mix3(S, '#F2EEFF', real ? '#FF9FA0' : '#FFB298', '#9071CF')],
+        [1, mix3(S, '#BFD3FF', real ? '#FFC67E' : '#A465B5', '#3B338E')]]);
       g.fillRect(0, y0, 480, 204);
     }
-    g.restore(); cloudKey = S.key;
+    g.restore(); cloudKey = ck;
   }
   c.drawImage(cloudTint.canvas, 0, row * 204, 480, 204, x, y, w, h);
   return true;
 }
 
-function vistaImage(S) {
-  if (lastKey !== S.key) {
+function vistaImage(S, deep = real) {
+  const key = S.key + (deep ? 'R' : '');
+  if (lastKey !== key) {
     // แคชขนาด 2 เท่า เฉพาะแถบวิวกับเมฆ ไม่มีบัฟเฟอร์เต็มจอ
     vista ??= surface(WIDTH, HEIGHT, 2);
-    vista.save(); vista.clearRect(0, 0, WIDTH, HEIGHT); landscape(vista, S); vista.restore();
-    lastKey = S.key;
+    vista.save(); vista.clearRect(0, 0, WIDTH, HEIGHT); landscape(vista, S, deep); vista.restore();
+    lastKey = key; mask = null;
   }
   return vista.canvas;
+}
+
+// ประกายแดดบนผิวน้ำ: วาบเป็นจังหวะ ชัดสุดใต้ดวงอาทิตย์/จันทร์
+// จุดบนผิวน้ำที่มองเห็นจริง: x (จากกลางน้ำตก), y, จังหวะ × 1000 — คิดไว้แล้ว · แก้รูปแม่น้ำ/ตลิ่ง = เรียก __waterSpots() ในคอนโซลตอน dev แล้ววางทับ
+const SPOTS = [
+  -39,215,673,-43,201,693,-56,204,748,-68,208,804,-33,256,643,-45,262,698,7,203,462,-6,207,517,-30,215,627,-62,247,773,-42,219,682,-35,201,647,
+  -47,204,702,-59,208,757,-72,211,813,-37,262,651,15,203,415,3,207,471,-34,219,636,-66,252,782,-26,201,601,-39,204,656,-71,232,802,-51,207,711,
+  -63,211,766,-28,261,605,24,203,369,-25,218,590,-57,251,736,-50,227,700,-30,204,610,-62,232,756,-42,207,665,-54,211,720,-19,261,559,-49,251,689,
+  -29,222,599,-61,257,745,-41,227,654,-21,204,564,-53,232,709,-34,207,619,-66,237,764,-58,215,729,-20,222,553,-52,256,698,-33,227,608,-13,203,517,
+  -45,231,663,-25,207,573,-57,236,718,-50,215,683,-44,256,652,-24,226,562,-56,262,707,-4,203,471,-36,231,617,-16,207,526,-41,214,637,-46,201,657,
+  -58,204,712,-70,207,767,-35,256,606,-47,261,661,4,203,425,-8,206,480,-64,246,736,-45,218,646,-37,201,611,-49,204,666,-62,207,721,-74,211,776,
+  -39,261,615,13,203,379,1,206,434,-36,218,600,-41,204,620,-73,232,765,-53,207,675,-65,211,730,
+];
+if (import.meta.env.DEV) window.__waterSpots = () => waterSpots().flatMap(([x, y, p]) => [x, y, Math.round(p * 1000)]).join();
+/** วาดวิวชุดเดียวกันด้วยสีดำทั้งหมด ยกเว้นน้ำเป็นขาว แล้วสุ่มจุดจากส่วนขาว (dev เท่านั้น) */
+function waterSpots() {
+  const p = Object.fromEntries(Object.keys(palette({ day: 1, dusk: 0, night: 0 })).map((k) => [k, '#000000']));
+  p.water = p.shallow = '#FFFFFF';
+  const g = surface(WIDTH, HEIGHT, 1); landscape(g, null, false, p);
+  const x0 = FALL_X - 110, w = 220, y0 = BASIN_Y - TOP + 2, h = HEIGHT - y0, D = g.getImageData(x0, y0, w, h).data, out = [];
+  for (let i = 0; out.length < 80 && i < 4000; i++) {
+    const X = (i * .61803 % 1) * w | 0, Y = (i * .75488 % 1) ** 1.4 * h | 0;
+    if (X > 4 && X < w - 5 && [-3, 0, 3].every((d) => D[((Y * w + X + d) << 2)] > 175)) out.push([X + x0 - FALL_X, Y + y0 + TOP, i * .3819 % 1]);
+  }
+  g.canvas.width = 0;
+  return out;
+}
+function glints(c, x, t, S, lightX) {
+  c.save(); c.translate(x, 0); c.globalCompositeOperation = 'lighter';
+  c.fillStyle = mix3(S, '#FFF8DC', '#FFC46A', '#B9D8FF');
+  for (let band = 0; band < 3; band++) {   // สามระดับความสว่าง = สามเส้นทาง (ไม่เปลี่ยนค่าสีทีละจุด)
+    c.beginPath();
+    for (let i = 0; i < SPOTS.length; i += 3) {
+      const px = SPOTS[i], py = SPOTS[i + 1], ph = SPOTS[i + 2] / 1000;
+      const near = Math.exp(-(((x + px - lightX) / 230) ** 2)), w = Math.sin(t * (.035 + .03 * ph) + ph * 40) * .5 + .5;
+      const a = w ** 5 * (.42 + .58 * near); if (a < .16 || Math.min(2, a * 3.6 | 0) !== band) continue;
+      const r = .7 + 1.7 * a + (py - BASIN_Y) * .018; c.moveTo(px + r, py); c.ellipse(px, py, r, .28 + .3 * a, 0, 0, TAU);
+    }
+    c.globalAlpha = .24 + .28 * band; c.fill();
+  }
+  c.restore();
+}
+
+/** รูปทรงดำของภูเขา/ป่า บังลำแสง (roof-air.js) · คืนภาพย่อกับตำแหน่งบนจอของทุกช่วงที่เห็น */
+let mask = null;
+export function vistaOccluders(S, camX, vw, res) {
+  const image = vistaImage(S);
+  if (!mask) {
+    mask = surface(WIDTH * res, HEIGHT * res, 1);
+    mask.imageSmoothingQuality = 'high';
+    mask.drawImage(image, 0, 0, mask.canvas.width, mask.canvas.height);
+    mask.globalCompositeOperation = 'source-in'; mask.fillRect(0, 0, mask.canvas.width, mask.canvas.height);
+  }
+  const out = [];
+  for (let x = -(camX * .32 % WIDTH); x < vw; x += WIDTH) out.push({ img: mask.canvas, x, y: TOP, w: WIDTH, h: HEIGHT });
+  return out;
 }
 
 // Crop the same painted valley for a stationary window, without a second landscape cache.
 export function windowVista(c, S, width, height, focus) {
   const scale = Math.max(height / HEIGHT, width / WIDTH);
-  c.drawImage(vistaImage(S), focus - FALL_X * scale, 0, WIDTH * scale, HEIGHT * scale);
+  c.drawImage(vistaImage(S, false), focus - FALL_X * scale, 0, WIDTH * scale, HEIGHT * scale);
 }
 
 function driftMist(c, left, right, shift, t, S) {
@@ -364,10 +442,10 @@ export function drawScopeVista(c, view, t, S, fallsX, basinY) {
   c.restore();
 }
 
-export function drawVista(c, camX, vw, t, S) {
+export function drawVista(c, camX, vw, t, S, lightX = null) {
   const image = vistaImage(S);
   c.save(); c.translate(camX, 0);
-  c.globalAlpha = .64 * S.day + .42 * S.dusk + .27 * S.night;
+  c.globalAlpha = real ? .8 * S.day + .74 * S.dusk + .34 * S.night : .64 * S.day + .42 * S.dusk + .27 * S.night;
   for (let i = 0; i < 11; i++) {
     const w = 158 + (i % 3) * 62, x = (i * 328 + t * .043) % 3608 - 342 - camX * .22;
     if (x < -w || x > vw) continue;
@@ -378,6 +456,7 @@ export function drawVista(c, camX, vw, t, S) {
     c.drawImage(image, x, TOP, WIDTH, HEIGHT);
     const center = x + FALL_X, extent = 108 * FALL_SCALE;
     if (center > -extent && center < vw + extent) current(c, center, t);
+    if (lightX != null && center > -120 && center < vw + 170) glints(c, center, t, S, lightX);
   }
   driftMist(c, 0, vw, camX * .48, t, S);
   c.restore();

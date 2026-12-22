@@ -14,10 +14,13 @@ import { H, GY, flat } from './layout.js';
 import { rose, spray, rooftopPlant, plantGlow } from './roof-garden.js';
 import { drawRoofStars, drawMeteorTail } from './roof-stars.js';
 import { balloon, skyLantern, lanternPhase } from './roof-flight.js';
-import { drawVista } from './roof-vista.js';
+import { drawVista, setVistaReal, vistaOccluders } from './roof-vista.js';
+import { skyLights, drawAurora, drawSunDisc, drawHaze, drawGlare, drawRays, drawGrade } from './roof-air.js';
 import { lightFxLevel } from './light-fx.js';
 import { cached, lg, heart, star } from './world.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
+import { ShadowStrip, FLOOR, floorLight, drawBackShadows, sunLightOn, propLight, RAY_RES } from './sun-light.js';
+import { drawLitProp } from './prop-light.js';
 import {
   TAU, hash, LAV, SPUR, PINK, LPINK, CREAM, GOLD, SGOLD, GOLD_D,
   rr, archPath, goldV, crownIcon, pawIcon, catFace, label, shaded, drawFloorSegs, boardFrame, boardBanner, boardLive, sparkleHint,
@@ -223,7 +226,8 @@ function drawFlights(c, camX, vw, t, dayA, nightA) {
 }
 
 function drawSky(c, camX, vw, t) {
-  const S = sky(), x0 = camX - 10, w = vw + 20;
+  const S = sky(), x0 = camX - 10, w = vw + 20, real = sunLightOn();
+  setVistaReal(real);
   const nightA = S.night + S.dusk * 0.4, dayA = S.day + S.dusk * 0.75;
   // ไล่ครามไปหาไออุ่นที่เส้นขอบฟ้า ฟ้ารุ่งเช้าจะออกชมพูมากกว่าตอนเย็น
   // ให้สีเย็นชัดตั้งแต่แดดคล้อย โดยไม่เร่งเวลาของดวงอาทิตย์และดวงดาว
@@ -238,7 +242,8 @@ function drawSky(c, camX, vw, t) {
   if (nightA > 0.02) {
     // แสงเหนือ: ริบบิ้นมิ้นต์/ชมพู/ม่วงพลิ้วช้า ๆ (เลื่อน 5%)
     const ap = camX * 0.95;
-    for (const [i, col, base, A] of [[0, '81,231,227', 43, 24], [1, '236,126,255', 68, 20], [2, '170,150,255', 28, 12]]) {
+    if (real) drawAurora(c, camX, vw, t, S.night);
+    else for (const [i, col, base, A] of [[0, '81,231,227', 43, 24], [1, '236,126,255', 68, 20], [2, '170,150,255', 28, 12]]) {
       c.save();
       c.globalAlpha = nightA * (0.55 + 0.25 * Math.sin(t * 0.008 + i * 2));
       const g = c.createLinearGradient(0, base - 70, 0, base + 30);
@@ -264,15 +269,18 @@ function drawSky(c, camX, vw, t) {
     // ดวงอาทิตย์เดินข้ามฟ้าตามเวลาจริง (เช้าซ้าย → เที่ยงสูง → เย็นขวาต่ำ)
     const u = S.sunU, sx = camX + vw * (0.08 + 0.84 * u), sy = 60 + (1 - Math.sin(u * Math.PI)) * 150;
     const warm = S.dusk / Math.max(0.01, S.dusk + S.day);
-    c.globalAlpha = dayA;
-    const g = c.createRadialGradient(sx, sy, 6, sx, sy, 150);
-    g.addColorStop(0, warm > 0.5 ? 'rgba(255,214,150,.85)' : 'rgba(255,252,226,.9)'); g.addColorStop(0.3, 'rgba(255,236,200,.35)'); g.addColorStop(1, 'rgba(255,236,200,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 150, 0, TAU); c.fill();
-    c.save(); c.translate(sx, sy); c.rotate(t * 0.002);
-    c.fillStyle = `rgba(255,246,214,${(0.25 + 0.1 * Math.sin(t * 0.02)).toFixed(3)})`;
-    for (let k = 0; k < 10; k++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(-5, 30); c.lineTo(0, 62); c.lineTo(5, 30); c.fill(); }
-    c.restore();
-    c.fillStyle = warm > 0.5 ? '#FFCB8C' : '#FFF6D6'; c.beginPath(); c.arc(sx, sy, 24, 0, TAU); c.fill();
+    if (real) drawSunDisc(c, camX, vw, S);
+    else {
+      c.globalAlpha = dayA;
+      const g = c.createRadialGradient(sx, sy, 6, sx, sy, 150);
+      g.addColorStop(0, warm > 0.5 ? 'rgba(255,214,150,.85)' : 'rgba(255,252,226,.9)'); g.addColorStop(0.3, 'rgba(255,236,200,.35)'); g.addColorStop(1, 'rgba(255,236,200,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 150, 0, TAU); c.fill();
+      c.save(); c.translate(sx, sy); c.rotate(t * 0.002);
+      c.fillStyle = `rgba(255,246,214,${(0.25 + 0.1 * Math.sin(t * 0.02)).toFixed(3)})`;
+      for (let k = 0; k < 10; k++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(-5, 30); c.lineTo(0, 62); c.lineTo(5, 30); c.fill(); }
+      c.restore();
+      c.fillStyle = warm > 0.5 ? '#FFCB8C' : '#FFF6D6'; c.beginPath(); c.arc(sx, sy, 24, 0, TAU); c.fill();
+    }
     // รุ้งจาง ๆ (กลางวันเต็มที่)
     if (S.day > 0.5) {
       const rx = camX * 0.8 + 900;
@@ -306,10 +314,11 @@ function drawSky(c, camX, vw, t) {
     c.globalAlpha = 1;
     c.fillStyle = gold ? `rgba(255,214,110,${1 - u})` : `rgba(255,246,214,${1 - u})`; star(c, sx, sy, gold ? 5 : 4, t * 0.1); c.fill();
   }
-  drawVista(c, camX, vw, t, S);
+  drawVista(c, camX, vw, t, S, real ? skyLights(S, vw).main.x : null);
   drawFlights(c, camX, vw, t, S.day + .92 * S.dusk, S.night + .78 * S.dusk);
   // แดดลอดสันเขา อยู่หลังราวกับสิ่งของ และจางหายเมื่ออาทิตย์ลับขอบฟ้า
-  if (S.dusk > .01 && lightFxLevel()) {
+  if (real) drawHaze(c, camX, vw, S, RAIL_B);
+  else if (S.dusk > .01 && lightFxLevel()) {
     const sx = camX + vw * (.08 + .84 * S.sunU), sy = 60 + (1 - Math.sin(S.sunU * Math.PI)) * 150;
     c.save(); c.globalAlpha = Math.sqrt(S.dusk) * (1 - S.night) * (.7 + .1 * lightFxLevel());
     c.drawImage(horizonLight(), sx - 140, sy - 90);
@@ -344,7 +353,44 @@ function horizonLight() {
   return horizon;
 }
 
+// ── พื้นแบบ shader: ลายหิน + ฟ้าสะท้อน + เงาเสาราวจาง ๆ × เงานุ่ม + แดดที่ตก อบรวมเป็นภาพเดียวช่วงละ 400 ──
+const FSEG = 400, floorCv = [];
+function drawFloorLit(c, camX, vw) {
+  const F = floorLight(ROOF_STRIPS, RAIL_B, H, litNow), k = c.getTransform().a, sig = F.sig + '|' + k.toFixed(3), S = sky();
+  let budget = litNow ? 99 : 1;   // แสงเปลี่ยน = ทำใหม่เฟรมละช่วง
+  for (let i = Math.max(0, Math.floor((camX - 20) / FSEG)), n = Math.min(Math.ceil(RW / FSEG) - 1, Math.floor((camX + vw + 20) / FSEG)); i <= n; i++) {
+    let e = floorCv[i];
+    if (!e || (e.sig !== sig && budget-- > 0)) e = floorCv[i] = { cv: bakeFloor(e?.cv, F, i * FSEG, i * FSEG + FSEG + 4, k), sig };
+    c.drawImage(e.cv, i * FSEG, RAIL_B, FSEG + 4, H - RAIL_B + 2);
+  }
+  if (S.dusk > .01) {   // แดดเย็นกวาดข้ามพื้น: ฝั่งดวงอาทิตย์ทอง ฝั่งไกลอมม่วง
+    const a = camX - 1, b = camX + vw + 1;
+    c.save(); c.globalAlpha = (.24 + .1 * lightFxLevel()) * S.dusk * FLOOR.sun;
+    c.fillStyle = lg(c, S.am ? a : b, 0, S.am ? b : a, 0, [[0, '#FFB654B8'], [.3, '#FF9C8450'], [.62, '#A84C8058'], [1, '#54307CB0']]);
+    c.fillRect(a, RAIL_B, b - a, H - RAIL_B + 2); c.restore();
+  }
+  drawGlare(c, camX, vw, S, RAIL_B + 3, H - RAIL_B - 2, FLOOR.sun);
+}
+function bakeFloor(cv, F, a, b, k) {
+  const h = H - RAIL_B + 2, w = b - a, S = F.S;
+  cv ||= document.createElement('canvas');
+  cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+  const g = cv.getContext('2d');
+  g.setTransform(k, 0, 0, k, -a * k, -RAIL_B * k);
+  floorRange(g, a, b, false);
+  // หินขัดมองเฉียง ๆ ใกล้ราวเห็นขอบฟ้าสะท้อน ใกล้ตัวเห็นเนื้อหิน
+  const m = (d, u, n) => mix3(S, d, u, n).replace('rgb(', 'rgba(').replace(')', ','), col = m('#D9ECFF', '#FF9F7E', '#7C7BE0');
+  g.fillStyle = lg(g, 0, RAIL_B + 5, 0, RAIL_B + 82, [[0, col + FLOOR.sheen + ')'], [.35, col + FLOOR.sheen * .6 + ')'], [1, col + '0)']]);
+  g.fillRect(a, RAIL_B + 5, w, 77);
+  railShade(g, a, b);   // ไม่มีราวสะท้อนกลับหัว เหลือเงาเสาจาง ๆ แบบเดิม (ผู้ใช้ 22 ธ.ค.)
+  if (S.night > .02) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(136,126,214,${(.5 * S.night).toFixed(3)})`; g.fillRect(a, RAIL_B, w, h); }
+  g.globalCompositeOperation = 'multiply'; g.drawImage(F.mul, a, 0, w, F.h, a, RAIL_B, w, F.h);
+  g.globalCompositeOperation = 'overlay'; g.drawImage(F.lit, a, 0, w, F.h, a, RAIL_B, w, F.h);
+  return cv;
+}
+
 function drawFloor(c, camX, vw) {
+  if (sunLightOn()) { drawFloorLit(c, camX, vw); return; }
   drawFloorSegs(c, camX, vw, 'roof:marble', RW, floorRange);
   const level = lightFxLevel();
   if (!level) return;
@@ -369,8 +415,16 @@ function drawFloor(c, camX, vw) {
   c.restore();
 }
 
+/** เงาจาง ๆ ที่ทอดจากเสาราว */
+function railShade(c, x0, x1) {
+  for (let x = Math.floor(x0 / 80) * 80; x <= x1 + 80; x += 80) {
+    c.fillStyle = lg(c, 0, 319, 0, 354, [[0, '#75549F42'], [1, '#75549F00']]);
+    c.beginPath(); c.moveTo(x - 6, 319); c.lineTo(x + 6, 319);
+    c.lineTo(x - 9, 354); c.lineTo(x - 28, 354); c.fill();
+  }
+}
 /** หินขัดลาเวนเดอร์ · ลายต่อเนื่องข้ามช่วงแคช ขอบฝังทองลายดาว */
-function floorRange(c, x0, x1) {
+function floorRange(c, x0, x1, shade = true) {
   const w = x1 - x0;
   c.fillStyle = lg(c, 0, RAIL_B, 0, H, [[0, '#AA91D0'], [.34, '#D5C3EF'], [.82, '#EDDEF7'], [1, '#D6BDE9']]);
   c.fillRect(x0, RAIL_B, w, H - RAIL_B + 2);
@@ -386,11 +440,7 @@ function floorRange(c, x0, x1) {
     }
   }
   // เงาที่ทอดจากราว และแสงโคมเหนือเสา
-  for (let x = Math.floor(x0 / 80) * 80; x <= x1 + 80; x += 80) {
-    c.fillStyle = lg(c, 0, 319, 0, 354, [[0, '#75549F42'], [1, '#75549F00']]);
-    c.beginPath(); c.moveTo(x - 6, 319); c.lineTo(x + 6, 319);
-    c.lineTo(x - 9, 354); c.lineTo(x - 28, 354); c.fill();
-  }
+  if (shade) railShade(c, x0, x1);
   for (const x of POLES) {
     if (x + 52 < x0 || x - 52 > x1) continue;
     pool(c, x, 333, 52, 18, '255,230,158', .48);
@@ -428,33 +478,36 @@ function captureProp(key, g, w, h) {
 
 function lightProp(c, key, x, y, w, h) {
   const level = lightFxLevel(), S = sky();
-  const amount = S.dusk + .68 * S.night;
+  const real = sunLightOn();   // แสงเงาสมจริง: กลางวันก็มีด้านรับแสง/ด้านเงา (เดิมมีแค่เย็นกับกลางคืน)
+  const amount = S.dusk + .68 * S.night + (real ? .8 * S.day : 0);
   if (!level || amount < .01) return;
   const entry = propLights.get(key);
   const left = S.am && S.night < .5;
-  const tone = S.key + (left ? 'L' : 'R');
+  const tone = S.key + (left ? 'L' : 'R') + (real ? 'S' : '');
   if (entry.tone !== tone) {
     const g = entry.light, mask = entry.mask.canvas;
     const dir = left ? -1 : 1;
     g.save(); g.clearRect(0, 0, w, h);
     // เลื่อนเงารูปทรงเข้าด้านใน ให้แสงจับเฉพาะกลีบและขอบที่หันรับแสง
-    const dxLight = -dir * (1.35 - S.night), dyLight = .65 + S.night;
+    const high = real ? S.day : 0;   // แดดเที่ยงมาจากด้านบน → ขอบบนของกลีบ/บัว/หลังคารับแสง
+    const dxLight = -dir * (1.35 - S.night - .9 * high), dyLight = .65 + S.night + .75 * high;
     g.drawImage(mask, dxLight * 2.5, dyLight * 2.5);
     g.globalAlpha = .65; g.drawImage(mask, dxLight, dyLight);
     g.globalCompositeOperation = 'source-out';
     g.fillStyle = mix3(S, '#FFFBCB', '#FFF49C', '#C6E9FF');
     g.globalAlpha = .74; g.fillRect(0, 0, w, h);
     // ราวยาวต่อกัน ใช้การไล่สีบนลงล่างเพื่อให้รอยต่อกลืนกัน
-    const dx = key === 'roof:railPanel' ? 0 : dir * w * .38;
-    const tint = g.createLinearGradient(w / 2 - dx, h * .8, w / 2 + dx, h * .2);
-    const color = (sun, moon, alpha) => {
-      const rgb = sun.map((v, i) => Math.round(v + (moon[i] - v) * S.night));
-      return 'rgba(' + rgb + ',' + alpha + ')';
+    const dx = key === 'roof:railPanel' ? 0 : dir * w * .38 * (1 - .75 * high);
+    const tint = g.createLinearGradient(w / 2 - dx, h * (.8 + .16 * high), w / 2 + dx, h * (.2 - .12 * high));
+    const color = (sun, moon, alpha, noon = null, noonA = 0) => {
+      const w = noon ? high : 0;
+      const rgb = sun.map((v, i) => Math.round((v + (moon[i] - v) * S.night) * (1 - w) + (noon ? noon[i] * w : 0)));
+      return 'rgba(' + rgb + ',' + (alpha + (noonA - alpha) * w) + ')';
     };
-    tint.addColorStop(0, color([79, 31, 83], [37, 27, 118], .43));
-    tint.addColorStop(.44, color([169, 62, 68], [68, 57, 158], .28));
-    tint.addColorStop(.72, color([255, 157, 53], [105, 107, 210], .28));
-    tint.addColorStop(1, color([255, 221, 106], [181, 220, 255], .52));
+    tint.addColorStop(0, color([79, 31, 83], [37, 27, 118], .43, [98, 70, 168], .36));
+    tint.addColorStop(.44, color([169, 62, 68], [68, 57, 158], .28, [150, 120, 205], .12));
+    tint.addColorStop(.72, color([255, 157, 53], [105, 107, 210], .28, [255, 246, 214], .08));
+    tint.addColorStop(1, color([255, 221, 106], [181, 220, 255], .52, [255, 247, 208], .34));
     g.globalCompositeOperation = 'destination-over';
     g.globalAlpha = 1; g.fillStyle = tint; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'destination-in';
@@ -468,6 +521,42 @@ function lightProp(c, key, x, y, w, h) {
 /** เก็บภาพสะท้อนและเงาไว้ในภาพแคชของชิ้นนั้น วาดจริงเฉพาะเมื่อสร้างแคช
  *  ฐานอยู่ก่อนขอบล่างเดิม 2 หน่วย รวมถึงกระถางที่เลื่อนจุดกำเนิดมาที่พื้น */
 function polished(c, key, x, y, w, h, draw) {
+  if (sunLightOn()) {   // แสงเงาตกบนตัวของ (prop-light.js) — ยังอบไม่เสร็จ = วาดแบบเดิมไปก่อน
+    const extra = Math.min(62, Math.ceil(h * .36)), id = key.replace(/^roof:|:v\d+$/g, '').replace(/\d*:\d+$/, '');
+    if (drawLitProp(c, { key, x, y, w, h, extra, art: draw, base: (g) => polishedBase(g, key, x, y, w, h, draw), depth: DEPTH[id], now: litNow }, propLight())) return;
+  }
+  polishedBase(c, key, x, y, w, h, draw);
+  lightProp(c, key, x, y, w, h);
+}
+/** อบให้เสร็จทันทีตอนม่านปิดจอ (main.js ROOF.warm) */
+let litNow = false;
+export function warmRoofLight(fn) { litNow = true; try { fn(); } finally { litNow = false; } }
+/**
+ * ผังความลึกของแต่ละชิ้น (พิกัดในกรอบของชิ้น หน่วยฉาก · z = ยื่นออกมาหน้าผนังกี่หน่วย · ตัวหลังทับตัวหน้า)
+ * r = สี่เหลี่ยม x0 y0 x1 y1 · e = วงรี cx cy rx ry · p = หลายเหลี่ยม
+ */
+const DEPTH = {
+  down: [['r', 27, 114, 40, 250, 6], ['r', 130, 114, 143, 250, 6], ['r', 53, 164, 115, 250, 6], ['e', 84, 172, 31, 24, 6], ['r', 60, 172, 108, 250, -5], ['e', 84, 174, 24, 20, -5], ['r', 60, 180, 108, 184, 1],
+    ['r', 14, 108, 155, 116, 17], ['p', [84, 26, 158, 103, 10, 103], 20], ['r', 11, 101, 156, 110, 25], ['e', 84, 131, 15, 14, 7], ['e', 84, 143, 27, 9, 11], ['e', 84, 152, 8, 8, 13],
+    ['e', 31, 108, 6, 6, 27], ['e', 32, 130, 12, 10, 14], ['e', 35, 154, 6, 6, 12], ['e', 39, 175, 12, 10, 14], ['e', 38, 200, 7, 6, 12], ['e', 38, 220, 13, 11, 14], ['e', 31, 245, 7, 6, 14], ['e', 130, 162, 8, 14, 13], ['r', 46, 245, 122, 255, 12], ['e', 131, 238, 16, 13, 17]],
+  arch: [['r', 0, 0, 236, 262, 9], ['e', 118, 96, 64, 46, -4], ['r', 45, 100, 52, 262, 5], ['r', 183, 100, 190, 262, 5], ['e', 118, 38, 38, 13, 20], ['p', [108, 40, 128, 40, 136, 76, 100, 76], 16], ['e', 118, 22, 17, 11, 22], ['r', 14, 230, 48, 259, 10], ['r', 192, 230, 222, 259, 10], ['e', 26, 217, 26, 16, 19], ['e', 207, 217, 27, 16, 19]],
+  bench: [['r', 0, 0, 248, 14, 5], ['p', [30, 14, 70, 7, 124, 4, 178, 7, 220, 14, 220, 20, 178, 13, 124, 10, 70, 13, 30, 20], 6], ['r', 20, 14, 230, 44, 0], ['e', 53, 36, 12, 11, 5], ['e', 123, 36, 12, 11, 5], ['e', 193, 36, 12, 11, 5], ['r', 19, 43, 88, 60, 12], ['r', 89, 43, 158, 60, 12], ['r', 159, 43, 228, 60, 12], ['r', 18, 59, 228, 64, 7], ['r', 12, 26, 24, 60, 13], ['r', 224, 26, 238, 60, 13], ['e', 17, 28, 17, 13, 16], ['e', 230, 28, 17, 13, 16]],
+  scope: [['r', 0, 0, 150, 152, 0], ['p', [6, 74, 28, 72, 108, 8, 126, 30, 40, 82, 18, 92], 17], ['e', 24, 122, 14, 6, 9], ['r', 40, 108, 92, 115, 5]],
+  flowers: [['r', 0, 0, 84, 101, 14], ['r', 14, 98, 70, 104, 7], ['r', 16, 104, 68, 131, 0], ['e', 42, 116, 9, 10, 3], ['r', 26, 131, 58, 139, 5]],
+  moon: [['r', 0, 0, 208, 180, 10], ['e', 112, 118, 62, 19, 17], ['e', 74, 114, 20, 18, 20], ['e', 180, 128, 18, 32, 16], ['e', 104, 157, 13, 13, 14], ['r', 90, 180, 122, 217, 0], ['e', 82, 206, 12, 14, 4], ['e', 126, 206, 12, 14, 4], ['r', 38, 215, 170, 225, 13], ['r', 40, 225, 168, 246, 5], ['r', 42, 229, 166, 233, 8], ['r', 44, 243, 164, 247, 9]],
+  board: [['r', 0, 0, 284, 228, -6], ['r', 30, 40, 250, 160, 7], ['r', 39, 48, 241, 150, 0], ['p', [54, 32, 76, 24, 142, 20, 208, 24, 226, 32, 226, 56, 206, 54, 142, 48, 76, 54, 54, 56], 17], ['e', 36, 42, 19, 16, 15], ['e', 248, 42, 19, 16, 15], ['e', 36, 156, 17, 12, 14], ['e', 248, 156, 17, 12, 14]],
+  gazebo: [['r', 0, 0, 344, 314, -15], ['r', 108, 150, 118, 240, -9], ['r', 226, 150, 236, 240, -9], ['r', 60, 232, 284, 284, -5], ['e', 88, 264, 13, 12, 0], ['e', 144, 265, 11, 11, 0], ['e', 200, 264, 13, 12, 0], ['e', 256, 265, 11, 11, 0], ['r', 62, 281, 282, 299, 5],
+    ['p', [60, 150, 108, 150, 76, 236, 70, 290, 58, 290], 5], ['p', [284, 150, 236, 150, 268, 236, 274, 290, 286, 290], 5], ['r', 44, 148, 63, 290, 11], ['r', 281, 148, 300, 290, 11], ['r', 38, 290, 306, 301, 9], ['r', 24, 300, 320, 314, 15], ['e', 72, 236, 15, 11, 13], ['e', 272, 236, 15, 11, 13],
+    ['r', 18, 132, 326, 155, 21], ['p', [172, 36, 250, 62, 330, 104, 334, 124, 10, 124, 14, 104, 94, 62], 24], ['r', 12, 121, 332, 137, 28], ['e', 53, 131, 24, 18, 34], ['e', 291, 131, 24, 18, 34]],
+};
+const RAIL_DEPTH = (() => {   // ราว 1 ช่วง 80 หน่วย (กรอบเริ่ม −10, สูงจากยอดหัวเสา 20)
+  const D = [['r', 0, 0, 500, 100, 0]], t = 20;
+  for (let x = -80; x < 500; x += 80) { const p = x + 10 + 80; D.push(['e', p + 40, t + 31, 10, 10, 5]); }
+  D.push(['r', 0, t, 500, t + 11, 9], ['r', 0, t + 48, 500, t + 60, 7]);
+  for (let x = -80; x < 500; x += 80) { const p = x + 10 + 80; D.push(['r', p - 8, 0, p + 8, 100, 11]); }
+  return D;
+})();
+function polishedBase(c, key, x, y, w, h, draw) {
   const base = y + h - 2, depth = Math.min(62, Math.ceil(h * .36));
   shaded(c, key + ':polished', x, y, w, h + depth, (g) => {
     draw(g);
@@ -490,7 +579,6 @@ function polished(c, key, x, y, w, h, draw) {
     pool(g, x + w / 2, base, w * .43, 4, '81,48,138', .42);
     g.restore();
   });
-  lightProp(c, key, x, y, w, h);
 }
 
 /** ราวระเบียงหนึ่งช่วง 80 หน่วย (แคช): เสาครีมหัวทอง + แผงลายอุ้งเท้า */
@@ -532,11 +620,14 @@ function railPanel(g) {
   captureProp('roof:railPanel', g, 332, RAIL_B - RAIL_T + 22);
 }
 function drawRail(c, camX, vw) {
-  const start = Math.max(0, Math.floor((camX - 2) / 320) * 320);
+  const start = Math.max(0, Math.floor((camX - 2) / 320) * 320), L = sunLightOn() ? propLight() : null;
   for (let x = start; x < camX + vw + 10 && x < RW; x += 320) {
     c.save(); c.translate(x, 0);
-    cached(c, 'roof:railPanel', -10, RAIL_T - 20, 332, RAIL_B - RAIL_T + 22, railPanel);
-    lightProp(c, 'roof:railPanel', -10, RAIL_T - 20, 332, RAIL_B - RAIL_T + 22);
+    const h = RAIL_B - RAIL_T + 22, base = (g) => cached(g, 'roof:railPanel', -10, RAIL_T - 20, 332, h, railPanel);
+    // wrap = คิดแสงเผื่อช่วงข้างเคียงสองฝั่ง → รอยต่อระหว่างแผ่นไม่เห็น
+    const lit = L && drawLitProp(c, { key: 'roof:railPanel', x: -10, y: RAIL_T - 20, w: 332, h, base, wrap: 80, depth: RAIL_DEPTH, now: litNow,
+      art: (g) => { for (let j = -2; j < 7; j++) { g.save(); g.translate(j * 80, 0); drawRailPiece(g); g.restore(); } } }, L);
+    if (!lit) { base(c); lightProp(c, 'roof:railPanel', -10, RAIL_T - 20, 332, h); }
     c.restore();
   }
 }
@@ -1325,12 +1416,42 @@ export function roofLights() {
 }
 
 // ── ส่วนที่ main.js เรียก ───────────────────────────────────────
+/** รูปทรงของทั้งดาดฟ้าสำหรับเงาทอด: ราว + เสาโคม + สายไฟ (ฐานที่ขอบราว) · ของตั้งพื้น (ฐานที่เส้นเท้า) */
+export const ROOF_STRIPS = [
+  new ShadowStrip(RW, RAIL_B, 204, (g) => {
+    for (let x = 0; x < RW; x += 80) { g.save(); g.translate(x, 0); drawRailPiece(g); g.restore(); }
+    POLES.forEach((px, i) => {
+      g.save(); g.translate(px, 0); lampPost(g); g.restore();
+      const nx = POLES[i + 1]; if (nx == null) return;
+      g.save(); g.translate(px, 0); garland(g, nx - px, Math.round((nx - px) / 50)); g.restore();
+    });
+  }, false),
+  new ShadowStrip(RW, GY, 300, (g) => {
+    const at = (fn) => { g.save(); fn(); g.restore(); };
+    at(() => drawDownArt(g)); at(() => drawArchArt(g));
+    for (const x of [X.bench1, X.bench2]) at(() => drawViewBench(g, x));
+    at(() => drawScopeArt(g));
+    for (const [x, k] of PLANTS) at(() => { g.translate(x, GY); rooftopPlant(g, k); });
+    at(() => drawMoonArt(g)); at(() => drawBoardArt(g)); at(() => drawGazeboArt(g));
+  }),
+];
+/** บรรยากาศแบบ shader ทับทั้งภาพ (light-fx.js เรียก · พิกัดจอ) */
+export const ROOF_AIR = {
+  rays(c, o) {
+    const S = sky(), occluders = vistaOccluders(S, o.camX, o.vw, RAY_RES);
+    for (const v of occluders) v.y += o.camY;
+    for (const s of ROOF_STRIPS) if (s.mask) occluders.push({ img: s.mask, x: -o.camX, y: s.base - s.tall + o.camY, w: s.w, h: s.tall });
+    drawRays(c, { ...o, S, occluders });
+  },
+  grade(c, o) { drawGrade(c, { ...o, S: sky() }); },
+};
 /** ฟ้า เนินไกล พื้น ราวระเบียง โคม (พิกัดโลก) */
 export function drawRoofBack(c, camX, vw, t) {
   drawSky(c, camX, vw, t);
   drawFloor(c, camX, vw);
   drawRail(c, camX, vw);
   drawLights(c, camX, vw, t);
+  if (sunLightOn()) drawBackShadows(c, ROOF_STRIPS, camX, vw);   // เงาของหน้าราวตกบนราว/เสาโคม
 }
 /** ของบนดาดฟ้า (หลังตัวน้องทั้งหมด) */
 export function drawRoofWorld(c, camX, vw, t) {
