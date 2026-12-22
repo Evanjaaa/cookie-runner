@@ -26,7 +26,7 @@ import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoa
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
-import { drawCat2 as drawCat2Raw, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiGiveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import { drawCat2 as drawCat2Raw, primeCatLight, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiGiveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
 import '../cat-face.js';   // อ่านหน้า/สีที่ผู้เล่นแต่งไว้ (setPlayerFaces) — เมืองเป็นคนละหน้าเว็บกับหน้าแรก ไม่โหลดเอง = น้องในเมืองได้หน้าปกติเสมอ (22 ธ.ค.)
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
@@ -51,8 +51,9 @@ import { HW, H_PLACES, H_SURFACES, H_SPAWN, H_STAIRS_X, H_FOUNT_X, setStairsCat,
 import { LW, L_PLACES, L_SURFACES, L_SPAWN, L_STAIRS_X, SNACK_POP, lampOn, toggleLamp, setLamp, setLoungeCat, condoBounce, drawLoungeBack, drawLoungeWorld, drawLoungeFront, loungeLightMap } from './castle-lounge.js';
 import { SNACKS, startAct, stepAct, actPose, randomSnack, drawSnackFlight, burst, stepActFx, drawActFx } from './castle-acts.js';
 import { openScope, scopeStep, scopeDrag, scopeZoom, drawScope, lensOf } from './castle-scope.js';
-import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights } from './castle-roof.js';
+import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights, ROOF_STRIPS, ROOF_AIR, warmRoofLight } from './castle-roof.js';
 import { drawLightFx as drawLightFxRaw, toggleLightFx, lightFxOn, lightFxLevel, setLightFxLevel, FX_SKIP } from './light-fx.js';
+import { drawSunCat, sunLightOn } from './sun-light.js';
 import { drawWithRim as drawWithRimRaw, RIM_GL, RIM_FIT, RIM_REUSE, RIM_SPRITE, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
 import { emoteList, emoteId, emotePeak, emoteHolds, startEmote, stopEmote, stepEmote, emotePose, emoteLift, emoteAnchors, drawEmoteFx, emoteAge, emoteShapeAt } from './emotes.js';
 import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp } from './online.js';
@@ -232,7 +233,18 @@ function warmFloor(back, world, W) {
 }
 HALL.warm = () => warmFloor(drawHallBack, drawHallWorld, HW);
 LOUNGE.warm = () => warmFloor(drawLoungeBack, drawLoungeWorld, LW);
-ROOF.warm = () => warmFloor(drawRoofBack, drawRoofWorld, RW);
+ROOF.warm = () => { const t0 = performance.now(); warmRoofLight(() => warmFloor(drawRoofBack, drawRoofWorld, RW)); primeLight(); if (import.meta.env.DEV) window.__warmMs = Math.round(performance.now() - t0); };
+/** แผ่นแสงเงาของน้องทุกท่า (cat-light.js): คิดล่วงหน้าทีละท่าตอนเครื่องว่าง — เริ่มวิ่ง/กระโดดแล้วไม่สะดุด */
+let lightJob = null;
+function primeLight() {
+  if (!sunLightOn()) return;
+  lightJob = primeCatLight(k * SC * MOJI_RUN_SIZE.k);
+  const job = lightJob, step = (d) => {
+    const end = performance.now() + Math.max(4, Math.min(12, d?.timeRemaining ? d.timeRemaining() - 3 : 5));   // ใช้เวลาว่างของเฟรม ไม่เกิน 12 มิลลิวินาที
+    do if (job !== lightJob || job.next().done) return; while (performance.now() < end);
+    (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(step, { timeout: 400 }); };
+  setTimeout(step, 300);
+}
 HOME.warm = () => warmFloor(drawHomeBack, drawHomeWorld, HOME_W);
 NURSERY.warm = () => warmFloor(drawNurseBack, drawNurseWorld, NURSE_W);
 let WD = TOWN;
@@ -1617,9 +1629,10 @@ function peerTimeOffset(id) {
   return 97 + ((h >>> 0) % 5000);
 }
 function setLook(q, l) { q.name = l.name || 'เหมียว'; q.skin = l.skin || 'orange'; q.outfit = l.outfit || 'none'; q.m = l.m ? 1 : 0; q.u = l.u || ''; }
+/** น้องของเพื่อน: น้องส้มเป็นสไตล์โมจิเหมือนตัวเรา (ผู้ใช้ 22 ธ.ค. 2026) — ไม่ผ่าน mojiSkin() เพราะตัวนั้นใส่หน้าที่ "เรา" แต่งไว้ให้ด้วย */
 function peerSkin(q) {
   const key = q.skin + '|' + q.outfit;
-  if (q.skinKey !== key) { q.skinKey = key; q.skinObj = { ...skinById(q.skin), outfit: outfitById(q.outfit) }; }
+  if (q.skinKey !== key) { q.skinKey = key; q.skinObj = { ...skinById(q.skin), outfit: outfitById(q.outfit), ...(MOJI_STYLE.town && { moji: true }) }; preloadMojiOutfit(q.skinObj); }
   return q.skinObj;
 }
 function applyPeer(q, s, first = false) {
@@ -1831,6 +1844,7 @@ function peerBody(c, q, skin, P, x, y, D) {
 }
 function drawPeer(c, q) {
   const skin = peerSkin(q), P = q.P, W = WORLD_OF[q.w], x = q.x + q.ox, y = q.y + q.oy, D = q.dir < 0 ? -1 : 1;
+  primeMojiOutfit(skin, c, SC * MOJI_RUN_SIZE.k);   // เพื่อนใส่ชุดที่มีท่าโมจิ: เตรียมภาพชุดทีละนิดแบบเดียวกับตัวเรา
   if (q.aura && !drawAura(c, x, y, q.aura)) q.aura = 0;   // เพิ่งเข้าปราสาท/ขึ้นลงชั้น (ชั้นหลัง)
   const landing = q.air ? floorIn(W, x, y, 0.5) : null;
   const floor = landing ? landing.y : y;
@@ -1848,7 +1862,7 @@ function drawPeer(c, q) {
   let head;
   if (lit) {
     const box = { x0: x - 95 * SC, x1: x + 95 * SC, y0: y - 140 * SC, y1: y + 16 * SC };
-    drawWithRim(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)) }, { camX, camY, vw, H, ...lit });
+    (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { tall: 60 * SC, x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)) }, { camX, camY, vw, H, ...lit });
   } else head = peerBody(c, q, skin, P, x, y, D);
   if (q.aura) drawAura(c, x, y, q.aura, true);   // ออร่าชั้นหน้า: วงแสง + ดาวลอยรอบตัว
   if (q.act?.kind === 'snack' && q.w === 'lounge') drawSnackFlight(c, q.act, SNACK_POP, { x, y: y - 236 * U }, U * 1.3, tick);
@@ -2219,7 +2233,8 @@ function drawCatRim(c) {
     && !(cat.A.parts?.length || cat.A.ribbon?.length);
   const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
   noFloorShadow = true;
-  try { drawWithRim(c, box, drawCat, { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf, fit }, { camX, camY, vw, H, ...sceneEnv() }); }
+  const at = { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf, fit, tall: 60 * SC }, scene = { camX, camY, vw, H, ...sceneEnv() };
+  try { (scene.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, drawCat, at, scene); }
   finally { noFloorShadow = false; }
 }
 
@@ -2353,7 +2368,7 @@ const ROOF_LIGHTS = roofLights();
 const TOWN_SKY = { day: 1, dusk: 0, night: 0, sunU: 0.8 }, GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
 const LIGHT_MAPS = { hall: hallLightMap(), home: homeLightMap(), nursery: nurseLightMap() };
 function sceneEnv() {
-  if (WD === ROOF) return { lights: ROOF_LIGHTS, roof: true };
+  if (WD === ROOF) return { lights: ROOF_LIGHTS, roof: true, sun: true, air: sunLightOn() ? ROOF_AIR : null, strips: ROOF_STRIPS, mirror: 0.26, gy: GY };
   if (WD === TOWN) return { lights: [], env: { S: TOWN_SKY, pt: [vw * 0.8, 64] } };
   if (WD === GARDEN) return { lights: [], env: { S: GARDEN_SKY, pt: [vw * 0.72, 92] } };
   const m = WD === LOUNGE ? loungeLightMap(tick) : LIGHT_MAPS[WD.id];   // ชั้น 2: โคมตั้งพื้นเปิด/ปิดได้ — ถามใหม่ทุกครั้ง
@@ -3162,7 +3177,7 @@ if (import.meta.env.DEV) window.__lamp = () => toggleLamp(tick);   // ทดส�
 if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
 if (import.meta.env.DEV) window.__catScr = () => { const r = cv.getBoundingClientRect(); return { x: r.left + (cat.x - camX) * k * r.width / cv.width, y: r.top + (cat.y + camY) * k * r.height / cv.height }; };   // ทดสอบแสงขอบ: จุดเท้าน้องบนจอ
 // แผงทดลองแสง (ความแรง + เวลา) บนดาดฟ้า — dev server หรือ ?fxpanel
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ visible: () => scene !== 'shop' && WD !== TOWN && WD !== GARDEN && !!sceneEnv() }));   // เมือง/สวน: ฟ้าคงที่ ปุ่มเวลาไม่มีผล
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ sun: () => WD === ROOF, visible: () => scene !== 'shop' && WD !== TOWN && WD !== GARDEN && !!sceneEnv() }));   // เมือง/สวน: ฟ้าคงที่ ปุ่มเวลาไม่มีผล
 
 // ── HUD ทอง + โหมด ─────────────────────────────────────────────
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');

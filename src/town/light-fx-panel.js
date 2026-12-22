@@ -6,6 +6,7 @@
 //   ปุ่มตามกฎหน้าย่อย: วุ้นใส ไม่มีฐานเข้ม กดแล้วสว่างลดนิดเดียว · ปุ่มที่เลือก = ชมพู
 // ─────────────────────────────────────────────────────────────
 import { setForcedHour, forcedHour } from './castle-sky.js';
+import { SUN_LIGHT, setSunLight } from './sun-light.js';
 
 const CSS = `
 .fxp { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); transform: translateX(-50%); z-index: 6;
@@ -52,9 +53,11 @@ export function mountLightPanel(hooks) {
   };
   // ระดับแสงย้ายไปหน้าตั้งค่าแล้ว (ผู้ใช้ 16 พ.ย.) — แผงนี้เหลือแค่สลับเวลาไว้เทส
   const b = row('เวลา', TIMES, forcedHour, setForcedHour);
-  box.append(b.r);
+  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js) — มีผลเฉพาะดาดฟ้าชั้น 3
+  const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => SUN_LIGHT.on, setSunLight);
+  box.append(b.r, s.r);
   document.body.appendChild(box);
-  function paint() { b.paint(); }
+  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; }
   paint();
   const sync = () => { box.classList.toggle('off', !hooks.visible()); paint(); };
   setInterval(sync, 300);
