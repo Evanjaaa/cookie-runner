@@ -1,26 +1,29 @@
 // Outdoor light for the town. Coordinates for the sky are in screen space,
 // the lamps, their pools on the paving and the shopfronts are in world space.
-import { H, GY, ROAD_B, LAMPS, REALM, SALA, DECK_Y, FNT, BAKERY, PLACES, placeById } from './layout.js';
+import { H, CARE, GY, ROAD_B, LAMPS, REALM, SALA, DECK_Y, FNT, PLACES, placeById } from './layout.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 import { drawRoofStars } from './roof-stars.js';
 import { drawDistrictLights } from './town-districts.js';
 import { drawCastleWindowsAt } from './castle.js';
+import { restaurantDoor, drawRestaurantNight } from './town-restaurant.js';
+import { careDoor, drawCareNight } from './town-care.js';
 
-const bakery = placeById('food'), castle = placeById('castle');
+const bakery = placeById('food'), castle = placeById('castle'), care = placeById('care');
+const careAt = (x,y) => [care.door+(x-CARE.ox)*CARE.k, GY+(y-CARE.oy)*CARE.k];   // พิกัดในภาพร้านดูแลเหมียว → โลก
 const fountain = placeById('fountain').door;
 const shopLights = [
-  { x:placeById('care').x+93, y:GY-77, color:'154,146,255', radius:64 },
   { x:placeById('home').x+52, y:GY-34, color:'255,133,60', radius:48 },
   { x:placeById('toy').x+94, y:GY-59, color:'255,177,211', radius:84 },
   { x:placeById('exchange').x+91, y:GY-45, color:'255,221,132', radius:78 },
 ];
 const lamps = [
-  ...LAMPS.map(([x]) => ({x,y:GY-115,r:78,w:.96})),
+  ...LAMPS.map(([x,k]) => ({x,y:GY-(k==='cafe'?121:115),r:78,w:.96})),
   ...REALM.lanterns.map(x => ({x,y:GY-142,r:95,w:1})),
   ...[-66,66].map(dx => ({x:SALA.cx+dx,y:SALA.eave+36,r:68,w:.82,floor:DECK_Y})),
-  ...[10,BAKERY.baseWidth-10].map(dx => ({
-    x:bakery.x+dx*bakery.w/BAKERY.baseWidth, y:GY-90*BAKERY.facadeScale,r:49,w:.6,
-  })),
+  // โคมหน้าร้านอาหารเหมียว (town-restaurant.js): ข้างประตู + หัวมุมสองฝั่ง
+  ...[[-61,98],[61,98],[-281,104],[282,104]].map(([dx,y]) => ({x:bakery.door+dx, y:GY-y, r:46, w:.62})),
+  // โคมม่วงข้างประตูร้านดูแลเหมียว
+  ...[626,974].map(a => { const [x,y]=careAt(a,588); return {x, y, r:46, w:.62}; }),
 ];
 for (const p of PLACES) {
   if (p.kind !== 'pier') continue;
@@ -112,27 +115,37 @@ export function streetSheen(c,camX,L,level) {
 
 // Keep a single gradient for the current sky, including when lighting FX are off.
 // Grade scenery before drawing the player, interaction labels and chat.
-let veil;
-export function townDusk(c,camX,camY,vw,L,t,level) {
+const veils = new WeakMap();   // ผ้าใบ → ม่านแสงล่าสุด (ฉากหลัก + ผืนแยกของโต๊ะอาหาร)
+/** ม่านแสงเย็น/กลางคืนอย่างเดียว (ไม่มีดวงไฟ) — c อยู่ในพิกัดโลก · คืน false = กลางวัน ไม่ต้องทา */
+export function townVeil(c,camX,camY,vw,L) {
   const S = L.env.S, n = S.night, d = S.dusk;
-  if(n+d<.001) return;
+  if(n+d<.001) return false;
+  if(!c) return true;
+  let veil = veils.get(c);
   c.save();
   c.translate(camX,-camY);
   const y = Math.round(camY * .1);
-  if (veil?.S !== S || veil.y !== y || veil.c !== c) {
+  if (veil?.S !== S || veil.y !== y) {
     const fill = c.createLinearGradient(0,y,0,H+y);
     const tone = mix3(S,'#F6C1C1',S.am?'#BD79AC':'#B24967','#171653');
     // Transparent at the stars, denser over the valley and cooler on the street.
     for (const [stop,daybreak,dark] of [[0,.025,.02],[.19,.08,.18],[.4,.19,.52],[.65,.21,.45],[.79,.17,.36],[.9,.14,.31],[1,.19,.45]]) {
       fill.addColorStop(stop,tone.replace('rgb(','rgba(').replace(')',','+(daybreak*d+dark*n)+')'));
     }
-    veil = {S,y,c,fill};
+    veils.set(c, veil = {S,y,fill});
   }
   c.fillStyle = veil.fill; c.fillRect(0,0,vw,H);
   c.restore();
+  return true;
+}
+export function townDusk(c,camX,camY,vw,L,t,level) {
+  if(!townVeil(c,camX,camY,vw,L)) return;
+  const S = L.env.S, n = S.night, d = S.dusk;
 
   const a = n+.55*d;
   drawDistrictLights(c,camX,vw,t,a,level,glow);
+  if(bakery.x < camX+vw+45 && bakery.x+bakery.w > camX-45) drawRestaurantNight(c,bakery,n+.35*d);
+  if(care.x < camX+vw+45 && care.x+care.w > camX-45) drawCareNight(c,care,n+.35*d);
   c.save();
   if(castle.x < camX+vw+45 && castle.x+castle.w>camX-45)
     drawCastleWindowsAt(c,castle.door,GY,1,t,a);
@@ -171,15 +184,31 @@ export function townDusk(c,camX,camY,vw,L,t,level) {
   if (castle.door+180>camX && castle.door-180<camX+vw) {
     glow(c,castle.door,GY+8,124,27,amber,.59*spill);
   }
+  if (care.x<camX+vw && care.x+care.w>camX) {
+    // ร้านดูแลเหมียว: หม้อยาเรืองเขียว · ตู้โชว์สบู่ · หน้าต่างจั่ว · ประตู
+    const open=careDoor(), at=(x,y,w,h,col,al) => glow(c,...careAt(x,y),w,h,col,al), mint='134,255,204', lilac='206,166,255';
+    at(357,618,58,42,mint,.62*a*strength); at(357,560,40,40,lilac,.4*a*strength); at(357,892,72,18,mint,.5*spill);
+    for(const x of [1140,1287,1434]) { at(x,610,34,40,amber,.55*a*strength); at(x,572,9,4,pearl,.8*a); }
+    at(1287,892,112,20,amber,.55*spill); at(1287,690,96,46,lilac,.3*spill);
+    at(1367,320,34,36,amber,.6*a*strength);
+    at(800,660,44,44,amber,(.42+.3*open)*a*strength); at(800,892,52+34*open,18,amber,(.4+.45*open)*spill);
+  }
   if (bakery.x<camX+vw && bakery.x+bakery.w>camX) {
-    // Amber light inside the pastry case, hitting the floor below the glass.
-    const sx=bakery.w/BAKERY.baseWidth, sy=BAKERY.facadeScale, cx=bakery.x+96*sx;
-    glow(c,cx,GY+8,109,21,amber,.58*spill);
-    glow(c,cx,GY-42*sy,102,61,amber,.24*spill);
-    for(const dx of [-49,-16,16,49]){
-      glow(c,cx+dx*sx,GY-82*sy,29,41,amber,.59*a*strength);
-      glow(c,cx+dx*sx,GY-88*sy,8,4,pearl,.89*a);
+    // ร้านอาหารเหมียว: ไฟในตู้โชว์สองฝั่งส่องลงพื้น · หน้าต่างชั้นบน · กระจกประตู (ประตูเปิด = แสงในร้านทอดออกมา)
+    const mx=bakery.door, open=restaurantDoor();
+    for(const [dx,w] of [[-177,146],[153,98]]){
+      glow(c,mx+dx,GY+8,w*.72,20,amber,.56*spill);
+      glow(c,mx+dx,GY-74,w*.62,52,amber,.34*spill);
+      for(const k of [-.33,0,.33]){
+        glow(c,mx+dx+w*k,GY-100,25,34,amber,.6*a*strength);
+        glow(c,mx+dx+w*k,GY-112,8,4,pearl,.85*a);
+      }
     }
+    for(const dx of [-130,130]) glow(c,mx+dx,GY-197,24,27,amber,.62*a*strength);
+    glow(c,mx-219,GY-172,14,16,amber,.55*a*strength);
+    glow(c,mx+241,GY-72,17,22,amber,.55*a*strength);
+    glow(c,mx,GY-82,44,42,amber,(.42+.3*open)*a*strength);
+    glow(c,mx,GY+9,52+34*open,18,amber,(.4+.45*open)*spill);
   }
   c.restore();
 }

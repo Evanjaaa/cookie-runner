@@ -51,7 +51,7 @@ export const MOJI_STYLE = { game: false, home: true, ui: true, face: true, town:
 const MOJI_SKINS = new WeakMap();
 // ── หน้าประจำตัวที่ผู้เล่นแต่งเอง (ผู้ใช้ 24 พ.ย. · หน้าคลังน้อง → แต่งหน้า · src/cat-face.js เก็บ/ตั้งค่า) ──
 // { [id แมว]: { eye, mouth, eyeColor, cheekColor, noseColor } } — ติดไปกับสกินผ่าน mojiSkin ทุกที่ที่เปิดสไตล์โมจิ
-//   (หน้าแรก การ์ด คลัง หน้ารายละเอียดน้อง) · ตอนนี้มีแค่น้องส้มตัวหลัก (ชุดหน้าของตัวอื่นรอโมจิวาด)
+//   (หน้าแรก การ์ด คลัง หน้ารายละเอียดน้อง) · ตอนนี้มีน้องส้มตัวหลัก + น้องไข่มุกที่โตแล้ว (ชุดหน้าของตัวอื่นรอโมจิวาด)
 let PLAYER_FACES = {}, FACE_REV = 0;
 export function setPlayerFaces(map) { PLAYER_FACES = map || {}; FACE_REV++; }
 /**
@@ -59,8 +59,10 @@ export function setPlayerFaces(map) { PLAYER_FACES = map || {}; FACE_REV++; }
  * kind 'eye' | 'mouth' · id = ชื่อในคลังชุดหน้า · eyeColor = สีตาประจำตัว · ขนาดคงที่ต่อประเภท (ตาทุกแบบขนาดเท่ากัน ปากเท่ากัน)
  * คืน false = ไม่มีชิ้นนั้น
  */
-export function drawFacePart(c, W, H, kind, id, face = {}) {
-  const E = emoLib();
+export function drawFacePart(c, W, H, kind, id, face = {}, skin = null) {
+  const coat = coatOf(skin);
+  if (coat && COAT !== coat) return withCoat(coat, () => drawFacePart(c, W, H, kind, id, face, skin));
+  const E = COAT ? model('front-moji:' + COAT.key).emo : emoLib();
   const src = kind === 'eye' ? (E?.eyes[id] ? [...E.eyes[id].left, ...E.eyes[id].right] : []) : E?.mouths[id] || [];
   if (!src.length) return false;
   const ops = kind === 'eye' ? src.map((o) => eyeColorOp(o, face)) : face.mouthColor ? src.map((o) => mouthLineOp(o, face.mouthColor)) : src;
@@ -27316,7 +27318,7 @@ function shineShift(c, shine, pupil, edges, lx, ly, yaw, fit = null) {
 }
 /** ตาในไฟล์แมวขาว (Eye-Left / Eye-Right) → ชิ้นที่ตัววาดตารู้จัก: iris · pupil · reflection · shine (กลอกตามสายตา) · ที่เหลืออยู่กับที่ (ขนตาบน/ล่าง เปลือกตา ขอบตา) */
 function maneeEye(ops) {
-  const NAME = [[/^Iris/, 'iris'], [/^Pupil/, 'pupil'], [/^eye-details/, 'reflection'], [/^shine/, 'shine'], [/^Upper-Eyelashes/, 'eyelash'], [/^Lower-Eyelashes/, 'eyelash-lower'], [/^Eyelid-Line/, 'eyelid-line'], [/^Eyelid/, 'lid'], [/^Eye-Outline/, 'upper-eye-line']];
+  const NAME = [[/^Iris/, 'iris'], [/^Pupil/, 'pupil'], [/^eye-details/, 'reflection'], [/^shine/, 'shine'], [/^star/, 'star-highlight'], [/^tears/, 'tears'], [/^reflection/, 'reflection'], [/^Upper-Eyelashes/, 'eyelash'], [/^Lower-Eyelashes/, 'eyelash-lower'], [/^Eyelid-Line/, 'eyelid-line'], [/^Eyelid/, 'lid'], [/^Eye-Outline/, 'upper-eye-line']];
   const out = [];
   const walk = (l) => { for (const o of l) { const m = NAME.find(([re]) => re.test(o.id || '')); if (m) out.push({ ...o, id: m[1] }); else if (o.ops) walk(o.ops); else out.push(o); } };
   walk(ops);
@@ -27389,11 +27391,28 @@ function maneeIris(ops, which) {
   };
   return ops.map((o) => inIris(o, false));
 }
-/** ชุดตาอารมณ์ด้านหน้าของน้องส้ม → ตาสองสี (ซ้ายจอฟ้า · ขวาจอทอง) */
+/**
+ * ชุดหน้าตรงของแมวขาว (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · cat-khaomanee-emotion.svg): ตา 11 แบบ × ปาก 11 แบบ วาดเป็นของน้องเอง (ตาฟ้า/ทอง ขนตาของแมวขาว)
+ *   ตาหัวใจในไฟล์มีแบบเดียว (เต็มดวง) → ใช้ทั้ง 'heart' (เมนูแต่งหน้า) และ 'heartFull' (อารมณ์รัก)
+ *   ตาครึ่งดวง: ตามไฟล์ (มีจุดขาว) = ไม่ง่วง · ตัดจุดขาว = ง่วง — แบบเดียวกับน้องส้ม V.8
+ *   อ่านไฟล์ไม่ได้/แบบไหนไม่มี = ใช้ทรงของน้องส้ม ลงสีวงตาฟ้า/ทอง
+ */
 function maneeEmo(E) {
   if (!E) return E;
   const eyes = {};
-  for (const [id, g] of Object.entries(E.eyes)) eyes[id] = { left: maneeIris(g.left || [], () => 'blue'), right: maneeIris(g.right || [], () => 'gold') };
+  for (const [id, g] of Object.entries(E.eyes)) if (id !== 'halfOld') eyes[id] = { left: maneeIris(g.left || [], () => 'blue'), right: maneeIris(g.right || [], () => 'gold') };
+  try {
+    const conv = (ops) => rawOps(toCat2Ops(ops, LINE_K)), own = {};
+    for (const g of mojiPart('eyes', 'maneeEmo')) {
+      const id = (g.id || '').replace(/-\d+$/, '').replace(/^eye-/, '');
+      if (!g.ops || !id) continue;
+      const s = emoSides(conv(g.ops)), whole = /^(heart|dizzy|pain|mischievous)$/.test(id);   // ตาที่ไม่มีวงตา/ขนตาแบบตาเปิด — ใช้ตามไฟล์
+      own[id === 'eyelid-half-closed' ? 'halfAwake' : id] = whole ? s : { left: maneeEye(s.left), right: maneeEye(s.right) };
+    }
+    if (own.halfAwake) own.half = { left: noShine(own.halfAwake.left), right: noShine(own.halfAwake.right) };
+    if (own.heart) own.heartFull = own.heart;
+    return { ...E, ...emoMouths(mojiPart('mouth', 'maneeEmo'), conv, 'maneeEmo'), eyes: { ...eyes, ...own } };
+  } catch (e) { console.warn('อ่านชุดหน้าแมวขาวไม่ได้ → ใช้ทรงของน้องส้ม', e); }
   return { ...E, eyes };
 }
 /**
@@ -27550,46 +27569,56 @@ function mojiEmo(conv) {
     eyes0 = [...eyes0, ...mojiPart('eyes', 'emo6').map((g) => (g.id === 'eye-heart' ? { ...g, id: 'eye-heartFull' } : g))];
     mouths0 = [...mouths0, ...mojiPart('mouth', 'emo6')];
   } catch (e) { /* ไม่มีชุด V.6 */ }
+  // ปากเบ้ V.9 (ผู้ใช้ 23 ธ.ค.): เส้นขอบปากน้ำตาลเข้ม → ชมพูหม่น (ทรงเดิม)
+  try { mouths0 = [...mouths0, ...mojiPart('mouth', 'emo9')]; } catch (e) { /* ไม่มีชุด V.9 */ }
   // ชุดหน้า V.7 (ผู้ใช้ 20 ธ.ค.): แสงวงกลมขาวในตาขอบจางใส (เดิมไล่สีไปขอบน้ำตาลเข้ม) — ตาเปิด/หลับ/ตกใจ/ปรือ/ร้องไห้/ขยิบ ทับของเดิม (ตาหัวใจ/ดาวคง V.6)
   try { eyes0 = [...eyes0, ...mojiPart('eyes', 'emo7')]; } catch (e) { /* ไม่มีชุด V.7 */ }
   // ตาครึ่งดวง V.8 (ผู้ใช้ 22 ธ.ค. "ใช้ดวงตานี้แทน … เพิ่มอันใหม่ชื่อตาครึ่งดวงไม่ง่วง ที่ข้างในตามีจุดขาว … อันเก่าเก็บไว้ก่อน ซ่อนไปก่อน"):
-  //   half = ง่วง (ไม่มีจุดขาว) · halfAwake = ไม่ง่วง (มีจุดขาวตามไฟล์) · halfOld = ตา V.7 เดิม (ไม่อยู่ในเมนู · น้องไข่มุกยังใช้)
+  //   half = ง่วง (ไม่มีจุดขาว) · halfAwake = ไม่ง่วง (มีจุดขาวตามไฟล์) · halfOld = ตา V.7 เดิม (ไม่อยู่ในเมนู)
   try {
     const old = eyes0.filter((g) => g.id === 'eyelid-half-closed').pop(), lid = mojiPart('eyes', 'emo8').find((g) => g.id === 'eyelid-half-closed');
-    const noShine = (ops) => ops.filter((o) => !/^shine/.test(o.id || '')).map((o) => (o.ops ? { ...o, ops: noShine(o.ops) } : o));
     if (lid) eyes0 = [...eyes0, ...(old ? [{ ...old, id: 'eye-halfOld' }] : []), { ...lid, ops: noShine(lid.ops) }, { ...lid, id: 'eye-halfAwake' }];
   } catch (e) { /* ไม่มีชุด V.8 */ }
-  let yawnNose = 0;
-  const split = (ops, L = [], R = []) => {
-    for (const o of ops) {
-      const b = opsBox([o]);
-      if (b.x1 < 300) L.push(o);
-      else if (b.x0 > 300) R.push(o);
-      else if (o.ops) split(o.ops, L, R);
-    }
-    return { left: L, right: R };
-  };
-  const eyes = {}, mouths = {};
+  const eyes = {};
   for (const g of eyes0) {
     if (g.kind !== 'group' || !g.id) continue;
     const id = g.id === 'eyelid-half-closed' ? 'half' : g.id.replace(/^eye-/, '');
     const fixIris = (ops) => { let n = 0; return ops.map((o) => (o.ops ? { ...o, ops: fixIris(o.ops) } : /^iris/.test(o.id || '') && n++ ? { ...o, id: 'pupil-' + o.id } : o)); };
-    eyes[id] = split(fixIris(conv(g.ops)));   // วงที่สองชื่อ iris ในกลุ่มเดียวกัน = ตาดำ (ตาตกใจข้างขวา) — สีตาดำ/กลอกตาถูกข้าง
+    eyes[id] = emoSides(fixIris(conv(g.ops)));   // วงที่สองชื่อ iris ในกลุ่มเดียวกัน = ตาดำ (ตาตกใจข้างขวา) — สีตาดำ/กลอกตาถูกข้าง
   }
+  return { eyes, ...emoMouths(mouths0, conv, 'emo3') };
+}
+/** ตัดจุดขาวในตาออก (ตาครึ่งดวงแบบง่วง) */
+const noShine = (ops) => ops.filter((o) => !/^shine/.test(o.id || '')).map((o) => (o.ops ? { ...o, ops: noShine(o.ops) } : o));
+/** แยกตาซ้าย/ขวาจอจากตำแหน่ง (เส้นกลางหน้า x 300) */
+function emoSides(ops, L = [], R = []) {
+  for (const o of ops) {
+    const b = opsBox([o]);
+    if (b.x1 < 300) L.push(o);
+    else if (b.x0 > 300) R.push(o);
+    else if (o.ops) emoSides(o.ops, L, R);
+  }
+  return { left: L, right: R };
+}
+/** กลุ่มปากในไฟล์ชุดหน้า → { mouths, anchor, yawnNose } · noseFile = ไฟล์ที่ใช้วัดจมูกปกติ (เทียบกับจมูกยกตอนหาว) */
+function emoMouths(mouths0, conv, noseFile) {
+  let yawnNose = 0;
+  const mouths = {};
   const MOUTH_NAME = { 'tongue-out-playful': 'playful' };
   for (const g of mouths0) {
     if (!g.id || !/^mouth-/.test(g.id)) continue;
     let ops = g.kind === 'group' ? conv(g.ops) : conv([g]);   // ปากเจ้าเล่ห์ในไฟล์เป็นเส้นเดี่ยว (ไม่ได้ห่อกลุ่ม)
-    const id = g.id.replace(/^mouth-/, '');
+    const id = g.id.replace(/^mouth-/, '').replace(/-\d+$/, '');   // ชื่อซ้ำในไฟล์มีเลขต่อท้าย (mouth-closed-3)
+    ops = ops.flatMap((o) => (o.ops && /^mouth-closed(-\d+)?$/.test(o.id || '') ? o.ops : [o]));   // ไฟล์แมวขาวห่อเส้นปาก + เขี้ยวไว้อีกชั้น → แกะออก (ท่าเลียหาเส้นปากที่ชั้นบนสุด)
     if (id === 'yawn') {
       // จมูกตอนหาว (nose-2) อยู่ในกลุ่มปากหาว — ไม่วาดกับปาก (ปากถูกย่อ/เลื่อนตามแรงอ้า) · เก็บแค่ระยะที่ยกขึ้น ให้จมูกจริงเลื่อนตาม
       const n2 = ops.find((o) => /^nose/.test(o.id || ''));
-      const n1 = n2 && mojiFind(mojiPart('nose', 'emo3'), 'nose');
+      const n1 = n2 && mojiFind(mojiPart('nose', noseFile), 'nose');
       yawnNose = n2 ? (n1 ? opsBox([n2]).y0 - opsBox(conv([n1])).y0 : 0) : 0;
       if (n2) ops = ops.filter((o) => o !== n2);
     }
     mouths[MOUTH_NAME[id] || id] = ops;
-    if (g.id === 'mouth-hungry') mouths.bleh = ops.filter((o) => o.id !== 'drool');   // แลบลิ้นซน = ปากหิวไม่มีน้ำลาย
+    if (id === 'hungry') mouths.bleh = ops.filter((o) => o.id !== 'drool');   // แลบลิ้นซน = ปากหิวไม่มีน้ำลาย
   }
   // จุดยึด = กลางขอบบนของปากแต่ละแบบ · ทุกแบบเลื่อนให้ขอบบนอยู่ระดับเดียวกับปากปกติ (ผู้ใช้ 24 พ.ย.: "ยึดตำแหน่งตอนปากปกติ")
   //   ในไฟล์ปากหาววาดสูงกว่าปากปกติ 18.6 หน่วย (ขอบบนชนจมูก) · ปากยิ้ม/หิวสูงกว่า 2.5 — อ้าปากแล้วปากต้องไม่ขยับขึ้น ขยายลงล่างอย่างเดียว
@@ -27600,13 +27629,14 @@ function mojiEmo(conv) {
   for (const [id, ops] of Object.entries(mouths)) { const b = opsBox(ops); anchor[id] = [(b.x0 + b.x1) / 2, b.y0, AS_DRAWN.has(id) ? b.y0 : top0 ?? b.y0, b.y1]; }
   //   ปากหาวแบบใหม่ (มีจมูกยก): อ้าเต็มแล้วขอบบนขึ้นไปอยู่ตรงที่โมจิวาด (แทนยกตายตัว 12 หน่วย) — ช่องปากขึ้นไปใต้จมูกที่ยกแล้วพอดี
   if (yawnNose && anchor.yawn && top0 != null) anchor.yawn[4] = top0 - anchor.yawn[1];
-  return { eyes, mouths, anchor, yawnNose };
+  return { mouths, anchor, yawnNose };
 }
 // ══ ชุดหน้าหันข้าง (ผู้ใช้ 22 ธ.ค. · cat-orange-emotion-perspective V.2 ของโมจิ) ══
 // หน้า + สีที่ผู้เล่นเลือก (skin.face) บนหัวหันข้างทุกภาพ: วิ่ง · กระโดด · ตีลังกา (จังหวะคลายตัว) · ยืนหันข้างในเมือง (ทั้งใส่ชุดและไม่ใส่)
 // หัวในไฟล์นี้ = หัวเดียวกับในไฟล์วิ่ง/กระโดด/มุมเฉียง (เส้นเนื้อหัวจุดต่อจุด) → หาตัวแปลงจากเส้นเนื้อหัวเอง ไม่ต้องจูนตำแหน่งทีละภาพ
 // หัวที่ประกอบแล้วจำไว้ต่อ (หัว × หน้า × ตาหลับ) — ผู้เรียกที่แปลงเป็นภาพใช้ sig ต่อท้ายชื่อภาพ จึงวาดเส้นครั้งเดียวต่อหน้าที่เลือก ไม่ใช่ทุกเฟรม
 let EMOQ;
+const HALF_Q = { wait: true };   // ภาพเปลือกตาครึ่งดวง V.3 ยังไม่พร้อม
 function emoQ() {
   if (EMOQ !== undefined) return EMOQ;
   try {
@@ -27617,7 +27647,7 @@ function emoQ() {
     const EYE = { 'eyelid-half-closed': 'half', 'eye-heart_V.1': 'heart', 'eye-heart_V.2': 'heartFull' }, MOUTH = { 'mouth-tongue-out-playful': 'playful' };
     for (const g of mojiPart('eyes', 'emoQ')) if (g.kind === 'group' && g.id) eyes[EYE[g.id] || g.id.replace(/^eye-/, '')] = named(fixIris(conv(g.ops)));
     if (eyes.crying) eyes.crying = sideTears(eyes.crying);
-    if (eyes.half && eyes.open) eyes.halfAwake = sideAwake(eyes.half, eyes.open);
+    if (eyes.half && eyes.open) eyes.halfAwake = sideAwake(eyes.half, eyes.open);   // สำรอง — ปกติแทนด้วยไฟล์ V.3 ข้างล่าง
     let nose = null;   // ปากหาวมีจมูกยกขึ้นของตัวเอง → แทนจมูกปกติ
     for (const g of mojiPart('mouth', 'emoQ')) {
       if (!/^mouth-/.test(g.id || '')) continue;
@@ -27626,6 +27656,20 @@ function emoQ() {
       if (id === 'yawn') { nose = ops.filter((o) => /^nose/.test(o.id || '')); ops = ops.filter((o) => !/^nose/.test(o.id || '')); }
       mouths[id] = ops;
     }
+    // V.3 (ผู้ใช้ 23 ธ.ค.): ปากเบ้ขอบชมพูหม่น · ตาครึ่งดวงแบบใหม่ — ตามไฟล์ (มีจุดขาว) = ไม่ง่วง · ตัดจุดขาว = ง่วง (แบบเดียวกับหน้าตรง V.8)
+    try {
+      const sad = mojiPart('mouth-2', 'emoQ3').find((g) => /^mouth-sad/.test(g.id || '')), lid = mojiPart('eyes-2', 'emoQ3').find((g) => /^eyelid-half-closed/.test(g.id || ''));
+      if (sad) mouths.sad = conv(sad.ops);
+      if (lid) {
+        const awake = lidRim(named(fixIris(conv(lid.ops))), conv(mojiPart('head-2', 'emoQ3'))), imgs = [];
+        (function walk(l) { for (const o of l) { if (o.kind === 'image') imgs.push(o.img); else if (o.ops) walk(o.ops); } })(awake);
+        // แผ่นเปลือกตาในไฟล์เป็นภาพ → สลับมาใช้เมื่อถอดรหัสเสร็จ (ระหว่างนั้นใช้ V.2 · ชื่อภาพที่แปลงไว้มี ~ ต่อท้าย จึงแปลงใหม่เอง)
+        Promise.all(imgs.map((i) => i.decode())).then(() => {
+          eyes.halfAwake = awake; eyes.half = noShine(awake);
+          delete MANEE_Q[0]; delete MANEE_Q[1];
+        }).catch(() => { /* ภาพเสีย = ใช้ V.2 ต่อ */ }).finally(() => { HALF_Q.wait = false; });
+      } else HALF_Q.wait = false;
+    } catch (e) { HALF_Q.wait = false; /* ไม่มีไฟล์ V.3 */ }
     EMOQ = { eyes, mouths, yawnNose: nose, skull: skullPts(conv(mojiPart('head', 'emoQ'))) };
     // เส้นเนื้อหัวในไฟล์นี้ลากกลับด้านกับไฟล์ท่า (หน้าหันทางเดียวกัน กรอบหัวเท่ากัน) → พลิกจุดรอบกลางกรอบ จุดที่ i จึงเป็นจุดเดียวกัน
     if (EMOQ.skull) { const xs = EMOQ.skull.map((p) => p[0]), w = Math.min(...xs) + Math.max(...xs); EMOQ.skull = EMOQ.skull.map(([x, y]) => [w - x, y]); }
@@ -27633,7 +27677,25 @@ function emoQ() {
   } catch (e) { console.warn('อ่านชุดหน้าหันข้างไม่ได้ → ใช้หน้าในไฟล์ท่า', e); EMOQ = null; }
   return EMOQ;
 }
-/** ตาครึ่งดวงไม่ง่วง หันข้าง (ยังไม่มีในไฟล์): ตาปรือหันข้าง + จุดขาวของตาเปิดหันข้าง เลื่อนลงมาระดับเดียวกับไฟล์หน้าตรง V.8 */
+/** แผ่นเปลือกตาข้างไกลยื่นเลยขอบหน้าไปทับเส้นขอบหัว (ในไฟล์เส้นขาดตรงนั้น) → เติมเส้นขอบตามแผ่น เฉพาะส่วนที่อยู่นอกหัว ให้ต่อกับเส้นขอบหัว */
+function lidRim(ops, head) {
+  const skull = (l) => { for (const o of l) { const r = o.ops ? skull(o.ops) : o.cmds && !o.stroke && skullPts([o]) ? o : null; if (r) return r; } return null; };
+  const line = (l) => { for (const o of l) { const r = o.ops ? line(o.ops) : o.stroke ? o : null; if (r) return r; } return null; };
+  const s = skull(head), ln = line(head);
+  if (!s || !ln) return ops;
+  // นอกหัว = กรอบใหญ่ลากสวนทางกับเส้นหัว (nonzero หักล้างกันพอดีในหัว)
+  const p = skullPts([s]), area = p.reduce((a, [x, y], i) => { const q = p[(i + 1) % p.length]; return a + x * q[1] - q[0] * y; }, 0), b = opsBox([s]), m = 400;
+  const out = new Path2D(), R = [[b.x0 - m, b.y0 - m], [b.x1 + m, b.y0 - m], [b.x1 + m, b.y1 + m], [b.x0 - m, b.y1 + m]];
+  if (area > 0) R.reverse();
+  R.forEach(([x, y], i) => (i ? out.lineTo(x, y) : out.moveTo(x, y))); out.closePath(); out.addPath(s.path);
+  const clipOf = (o) => (o.kind === 'clip' ? o : (o.ops || []).map(clipOf).find(Boolean));
+  const put = (l) => l.flatMap((o) => {
+    const c = /^eyelid-base/.test(o.id || '') && clipOf(o);
+    return c ? [o, { kind: 'clip', id: 'lid-rim', cp: 'h', clip: out, clipCmds: [], ops: [{ ...ln, width: ln.width * 1.5, id: 'lid-rim', cp: 'h', path: c.clip, cmds: c.clipCmds.flat() }] }] : [o.ops ? { ...o, ops: put(o.ops) } : o];
+  });
+  return put(ops);
+}
+/** สำรองเมื่อไม่มีไฟล์ V.3 — ตาครึ่งดวงไม่ง่วง หันข้าง: ตาปรือหันข้าง + จุดขาวของตาเปิดหันข้าง เลื่อนลงมาระดับเดียวกับไฟล์หน้าตรง V.8 */
 function sideAwake(half, open) {
   const find = (l, re, r = []) => { for (const o of l) { if (re.test(o.id || '')) r.push(o); else if (o.ops) find(o.ops, re, r); } return r; };
   const eyeOf = (l, side) => find(l, side === 'l' ? /^eye-left/ : /^eye-right/)[0];
@@ -27677,7 +27739,7 @@ function fitSimilar(A, B) {
 }
 const SIDE_NO_BLINK = new Set(['closed', 'pain', 'dizzy']);   // ตาที่เป็นเส้น — ไม่กะพริบ
 /** ชื่อย่อของหน้าหันข้าง (ต่อท้ายชื่อภาพที่แปลงไว้) · bq = ระดับกะพริบ 0..1 */
-const sideFaceSig = (face, bq = 0) => 'q' + bq + '|' + (face ? ['eye', 'mouth', 'eyeColor', 'irisColor', 'pupilColor', 'lashColor', 'cheekColor', 'noseColor', 'mouthColor'].map((k) => face[k] || '').join() : '');
+const sideFaceSig = (face, bq = 0) => 'q' + bq + (HALF_Q.wait && /^half/.test(face?.eye || '') ? '~' : '') + '|' + (face ? ['eye', 'mouth', 'eyeColor', 'irisColor', 'pupilColor', 'lashColor', 'cheekColor', 'noseColor', 'mouthColor'].map((k) => face[k] || '').join() : '');
 const SIDE_HEADS = new WeakMap(), SIDE_FIT = new WeakMap();
 /**
  * หัวหันข้าง (ชิ้นจากไฟล์ท่า: หัว + กลุ่ม face) ที่ใส่หน้าที่ผู้เล่นเลือกแล้ว — คืนรายการชิ้นใหม่ (จำไว้ ชุดเดิมคืนตัวเดิม)
@@ -30645,7 +30707,7 @@ function mojiWaveArmBend(ang) {
 const MOJI_SIT_OK = new Set(['wave', 'waveT', 'paw', 'lick', 'sit', 'turn', 'noHang', 'tilt', 'mood', 'mouth', 'ear', 'shut', 'chirp', 'wag', 'sx', 'sy', 'crouch', 'lean', 'faceEye', 'faceMouth',
   'tailLow', 'tailLow2', 'tailDrag', 'symArms', 'scratch', 'dx', 'pupilX', 'pupilY', 'k']);
 /** น้องแมวขาว: ช่องหน้า/สายตาที่ท่านิสัย (home-manee.js) ใช้เพิ่ม — หัววาดด้วยตัววาดเองอยู่แล้ว ใช้ร่วมกับตัวจากไฟล์ได้ */
-const COAT_FACE_OK = new Set(['gaze', 'gazeY', 'noBlink', 'blush', 'winkCute', 'headTurn', 'armStill', 'loafAwake', 'pawDown', 'headUp', 'sitCalm']);
+const COAT_FACE_OK = new Set(['gaze', 'gazeY', 'noBlink', 'blush', 'winkCute', 'headTurn', 'armStill', 'loafAwake', 'pawDown', 'headUp', 'sitCalm', 'standIdle']);
 /** ท่าใส่ชุดที่จัดแล้ว (drawMojiDressed): ช่องหน้าที่ค้างมาจากท่าแอ็คของสกิน (ขยิบตา มองซ้ายขวา ดาวในตา) ใช้ร่วมกับตัวจากไฟล์ได้ */
 const DRESS_FACE_OK = new Set([...COAT_FACE_OK, 'eyeStars', 'wink', 'standFit']);
 const mojiSitCache = {};
@@ -32983,7 +33045,8 @@ function drawCat2In(ctx, x, feetY, scale, s, t = 0, idle = null) {
   // ผู้ใช้ 24 พ.ย. รอบ 2: "ยืนนิ่งใช้หน้าที่เลือก ตอนขยับใช้หน้าตามแอนิเมชันของท่า จะได้ไม่แข็ง"
   //   ระหว่างเล่นท่า (น้ำหนักท่า k > 0.35 — จุดเดียวกับที่อารมณ์ของท่าเริ่มใช้) → ไม่ล็อก หน้าเป็นของท่านั้น · สีตา/แก้ม/จมูกยังใช้ตลอด
   //   หมุนมุมมองอย่างเดียว (shape = { turn } — ปุ่มมุมมองของหน้าทดสอบ / ยืนหันเฉียง) ไม่นับว่าเล่นท่า หน้าที่เลือกยังล็อกอยู่
-  const posing = k > 0.35 && !!shape && Object.keys(shape).some((key) => key !== 'turn' && shape[key] != null);
+  //   ท่ายืนของน้องไข่มุก (home-manee.js maneeStand) ส่ง shape มาตลอดแม้ยืนเฉย → standIdle บอกว่ายังไม่ได้เล่นท่า
+  const posing = k > 0.35 && !!shape && !(shape.standIdle > 0.5) && Object.keys(shape).some((key) => key !== 'turn' && shape[key] != null);
   const lockEye = emoOn && !faceEye && !posing && FACE?.eye && EMO.eyes[FACE.eye] ? FACE.eye : null;
   const lockMouth = emoOn && !faceMouth && !posing && FACE?.mouth && EMO.mouths[FACE.mouth] ? FACE.mouth : null;
   // ผู้ใช้ 24 พ.ย. รอบ 3: ระหว่างเล่นท่า จังหวะที่ท่าใช้ "ตากลมปกติ" → ใส่ตาที่ผู้เล่นเลือกแทน (หน้าพิเศษของท่า เช่น หลับยิ้ม ตาดาว ขยิบ คงเดิม)
@@ -34369,7 +34432,7 @@ function drawCat2In(ctx, x, feetY, scale, s, t = 0, idle = null) {
       const ek = ek0 === 'open' && poseEye && Math.max(blink, v('shut')) <= 0.75 ? poseEye : ek0;
       if (CAT_LIGHT.L) { const shut = ek ? /^(closed|pain|dizzy|half|halfAwake|halfOld)$/.test(ek) : Math.max(blink, v('shut')) > 0.75 || loafMode || yawn > 0.3 || happy; if (shut) litShut |= side === 'left' ? 1 : 2; else catEye(c, e.x, e.y, e.rx || 48, e.ry || 52); }   // แสงเงา: ตาเปิด = เว้นไว้
       // ตาเปิด: โมเดลโมจิใช้ตาเปิดของไฟล์ตัวเต็ม (ตาดำโต กลอกตา) · แมวสีอื่นใช้ตาเปิดของไฟล์ชุดหน้า
-      const eops = ek && (ek !== 'open' || !M.moji) ? EMO.eyes[COAT && ek === 'half' && EMO.eyes.halfOld ? 'halfOld' : ek]?.[side] : null;   // น้องไข่มุก: ตาง่วงแบบเดิม (V.8 = ตาของน้องส้ม)
+      const eops = ek && (ek !== 'open' || !M.moji) ? EMO.eyes[ek]?.[side] : null;
       if (eops?.length) {
         // กะพริบระหว่างตาแบบอื่น (ตาดาว ตาตกใจ ตาน้ำตา ตาปรือ): บีบตาลงแบบตาเปิด แล้วสลับเป็นตาปิดของไฟล์เมื่อเกินครึ่ง
         const sq = ek === 'closed' || ek === 'pain' || ek === 'dizzy' ? 0 : Math.max(blink, v('shut'));

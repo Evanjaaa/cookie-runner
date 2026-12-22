@@ -1,6 +1,7 @@
 // src/town/light-fx-panel.js
 // ─────────────────────────────────────────────────────────────
-// แผงสลับเวลาเฉพาะ dev server หรือเปิดด้วย ?fxpanel · ระดับแสงปรับในหน้าตั้งค่าภาพ
+// แผงเทสเฉพาะ dev server หรือเปิดด้วย ?fxpanel · ระดับแสงปรับในหน้าตั้งค่าภาพ
+//   สลับเวลา + "เสกเงิน" เติมทอง/อัญมณีทดลอง (ผู้ใช้ 22 ธ.ค.) — ล็อกอินใช้เงินจริงของบัญชี = แถวนี้ไม่โชว์
 //   ปุ่มตามกฎหน้าย่อย: วุ้นใส ไม่มีฐานเข้ม กดแล้วสว่างลดนิดเดียว · ปุ่มที่เลือก = ชมพู
 // ─────────────────────────────────────────────────────────────
 import { setForcedHour, forcedHour } from './castle-sky.js';
@@ -16,16 +17,20 @@ const CSS = `
   body.scope .fxp-row, .fxp.at-plaza .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
 }
 .fxp.off { display: none; }
+body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: 72px; }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
 .fxp-row { display: flex; align-items: center; gap: 4px; }
 .fxp-row > b { min-width: 3.4em; color: #6B4FA0; font-size: 12px; font-weight: 700; }
 .fxp button { border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 4px 10px; cursor: pointer;
   background: linear-gradient(180deg, rgba(240,232,255,.95), rgba(214,196,244,.9)); color: #5E3A8F; font: 700 12px Mali, sans-serif;
   box-shadow: inset 0 1px 2px rgba(255,255,255,.9), 0 3px 8px -5px rgba(90,50,150,.5); touch-action: manipulation; }
+.fxp button.gold { background: linear-gradient(180deg, #FFF1BC, #FFCF5E); color: #7A4A00; }
+.fxp button.gem1 { background: linear-gradient(180deg, #FFE6F3, #FFB9DC); color: #A81F66; }
 .fxp button:active { filter: brightness(.93); }
 .fxp button.on { background: radial-gradient(circle at 35% 25%, rgba(255,255,255,.55), rgba(255,160,200,.92) 45%, rgba(236,110,165,.97)); color: #FFFFFF; text-shadow: 0 1px 2px rgba(160,40,100,.45); }
 @media (max-width: 430px) { .fxp-row > b { display:none; } .fxp button { padding:3px 5px; font-size:10px; } }
 @media (max-height: 520px) { .fxp { top: calc(env(safe-area-inset-top, 0px) + 46px); padding: 5px 7px; } .fxp button { padding: 3px 8px; font-size: 11px; } .fxp-row > b { font-size: 11px; } }
 `;
+const CASH = [[1000, 0, '+1,000 ทอง'], [10000, 0, '+10,000 ทอง'], [0, 100, '+100 อัญมณี'], [0, 1000, '+1,000 อัญมณี']];
 const TIMES = [[null, 'ตามจริง'], [6.6, 'เช้า'], [11, 'กลางวัน'], [17.6, 'แดดเย็น'], [21, 'กลางคืน']];
 
 /** hooks.visible() is true only for scenes that use the shared clock. */
@@ -54,9 +59,12 @@ export function mountLightPanel(hooks) {
   const b = row('เวลา', TIMES, forcedHour, setForcedHour);
   // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js) — มีผลเฉพาะดาดฟ้าชั้น 3
   const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => SUN_LIGHT.on, setSunLight);
-  box.append(b.r, s.r);
+  // เสกเงินทดลอง (hooks.money = { ok(), add(ทอง, อัญมณี) })
+  const cash = row('เสกเงิน', CASH.map((v) => [v, v[2]]), () => null, ([g, j]) => hooks.money?.add(g, j));
+  cash.r.querySelectorAll('button').forEach((x, i) => x.classList.add(CASH[i][0] ? 'gold' : 'gem1'));
+  box.append(b.r, s.r, cash.r);
   document.body.appendChild(box);
-  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; }
+  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; const m = !!hooks.money?.ok(); cash.r.style.display = m ? '' : 'none'; document.body.classList.toggle('fxp-two', m && !box.matches('.off, .at-plaza')); }
   paint();
   const sync = () => { box.classList.toggle('off', !hooks.visible()); box.classList.toggle('at-plaza', !!hooks.atPlaza?.()); paint(); };
   setInterval(sync, 300);

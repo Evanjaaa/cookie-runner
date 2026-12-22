@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────
 import { drawDistrictIcon } from './town-districts.js';
 import { BOAT_STOPS, DISTRICTS } from './layout.js';
+import { drawShopAt } from './world.js';
 
 const TAU = Math.PI * 2;
 export const MAP_H = 250;
@@ -163,25 +164,8 @@ function archGate(c, x, col, text) {
 // ── สถานที่จิ๋ว (ฐานกลาง x, y) — หน้าตาตามของจริงในเมือง ──
 const LANDMARK = {
   ...Object.fromEntries(DISTRICTS.map(z => [z.id, (c,x,y) => drawDistrictIcon(c,z.id,x,y)])),
-  food(c, x, y) {   // ร้านขนมปัง: ผนังครีม โดมขนมปัง กันสาดชมพู
-    shadow(c, x, y, 34);
-    rr(c, x - 28, y - 38, 56, 38, 4, '#FFF3E3');
-    c.fillStyle = '#D99A5B'; c.beginPath(); c.ellipse(x, y - 38, 32, 22, 0, Math.PI, TAU); c.fill();
-    c.fillStyle = '#F2C38A'; c.beginPath(); c.ellipse(x, y - 40, 26, 15, 0, Math.PI, TAU); c.fill();
-    c.strokeStyle = '#C47E3E'; c.lineWidth = 2; for (const d of [-10, 0, 10]) { c.beginPath(); c.moveTo(x + d - 4, y - 50); c.lineTo(x + d + 4, y - 44); c.stroke(); }
-    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#FF8FB3'; c.beginPath(); c.moveTo(x - 30 + i * 10, y - 30); c.lineTo(x - 20 + i * 10, y - 30); c.lineTo(x - 25 + i * 10, y - 23); c.closePath(); c.fill(); }
-    door(c, x + 12, y, 12, 18, '#C46A8E'); win(c, x - 12, y - 12);
-  },
-  care(c, x, y) {   // ร้านยา: ผนังม่วง หลังคาหมวกแม่มด หม้อยาเขียว
-    shadow(c, x, y, 32);
-    rr(c, x - 24, y - 36, 48, 36, 4, '#E6D8FA');
-    c.fillStyle = '#7A5BB0'; c.beginPath(); c.ellipse(x + 2, y - 36, 34, 7, 0, 0, TAU); c.fill();
-    c.beginPath(); c.moveTo(x - 18, y - 38); c.quadraticCurveTo(x - 2, y - 58, x + 14, y - 74); c.quadraticCurveTo(x + 8, y - 54, x + 22, y - 38); c.closePath(); c.fill();
-    c.fillStyle = '#FFD45A'; c.fillRect(x - 16, y - 44, 36, 4);
-    c.fillStyle = '#4C9E62'; c.beginPath(); c.arc(x - 26, y - 6, 9, 0, TAU); c.fill();
-    c.fillStyle = '#8CF0A8'; for (const [dx, dy] of [[-2, -14], [3, -19], [-5, -22]]) { c.beginPath(); c.arc(x - 26 + dx, y + dy, 2.2, 0, TAU); c.fill(); }
-    door(c, x + 8, y, 12, 18, '#6E4CB8'); win(c, x - 8, y - 14);
-  },
+  food(c, x, y) { drawShopAt(c, 'food', x, y, 0.235); },   // ร้านอาหารเหมียว: ภาพย่อของร้านจริง (town-restaurant.js)
+  care(c, x, y) { drawShopAt(c, 'care', x, y, 0.235); },   // ร้านดูแลเหมียว: ภาพย่อของร้านจริง (town-care.js)
   home(c, x, y) {   // ร้านอัปเกรด: บ้านไม้ หลังคาจั่วน้ำตาล ปล่องไฟ ป้ายเฟือง
     shadow(c, x, y, 34);
     rr(c, x - 28, y - 34, 56, 34, 3, '#C88752');

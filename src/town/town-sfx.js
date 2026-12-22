@@ -12,6 +12,7 @@
 //   waterSplash น้องกระโดดลงน้ำในอ่างน้ำพุ "จ๋อม!" + หยดน้ำกระเซ็น · waterStep เดินลุยน้ำ "แจ๋บ" เบา ๆ
 //   step      ก้าวเท้าตอนเดิน/วิ่งบนพื้น "ตึ๊บ" นุ่ม ๆ (สลับซ้ายขวา)
 //   pick      เก็บดอกไม้ "ปิ๊ง~" ระฆังแก้วไต่ขึ้น (ดอกสีรุ้งหายาก = ยาวขึ้น วิบวับกว่า)
+//   bot* dish wipe  หุ่นยนต์แมวเสิร์ฟอาหารในลานอาหาร (ร้อง กลิ้งล้อ วาง/เก็บจาน เช็ดโต๊ะ)
 //   fountain  เสียงน้ำพุต่อเนื่อง (เรียกทุกเฟรมด้วยความดัง 0..1 ตามระยะ) + หยดน้ำ "ติ๋ง" สุ่ม ๆ
 // ─────────────────────────────────────────────────────────────
 import { GameSfx } from './meow-audio.js';
@@ -492,5 +493,96 @@ export class TownSfx extends GameSfx {
     this._tone(150, t, 0.16, 'triangle', 0.28, 95);
     [[392, 0.16], [370, 0.32], [349, 0.48]].forEach(([f, d]) => this._tone(f, t + d, 0.13, 'triangle', 0.2, f * 0.96));
     this._tone(330, t + 0.64, 0.5, 'triangle', 0.22, 247);
+  }
+  // ── ลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026 — town/potion/) ──
+  /** เปิดหน้าหม้อ: น้ำเดือดปุด ๆ + ระฆังแก้วสองเม็ด */
+  potionOpen() {
+    const t = this._now();
+    [0, 0.09, 0.2].forEach((d, i) => this._tone(this._vary(230 + i * 70), t + d, 0.09, 'sine', 0.2, 480 + i * 110));
+    [86, 93].forEach((m, i) => this._bell(this._midi(m), t + 0.12 + i * 0.1, 0.45, 0.09));
+  }
+  /** ดื่มน้ำยา: อึก อึก แล้วเสียงตามฤทธิ์ */
+  potionDrink(kind = '') {
+    const t = this._now();
+    [0, 0.15].forEach((d, i) => this._tone(this._vary(300 - i * 20), t + d, 0.1, 'sine', 0.3, 190));
+    const u = t + 0.34;
+    if (kind === 'zoom') { this._noiseHit(u, 0.3, 'bandpass', 2400, 0.08); [79, 83, 86, 91, 95].forEach((m, i) => this._bell(this._midi(m), u + i * 0.05, 0.3, 0.12)); }
+    else if (kind === 'giant') { this._tone(130, u, 0.4, 'triangle', 0.34, 330); this._tone(82, u + 0.34, 0.24, 'sine', 0.4, 58); this._bell(this._midi(79), u + 0.4, 0.5, 0.1); }
+    else if (kind === 'tiny') { this._tone(620, u, 0.3, 'sine', 0.26, 1700); [98, 103].forEach((m, i) => this._bell(this._midi(m), u + 0.26 + i * 0.08, 0.3, 0.1)); }
+    else for (let i = 0; i < 6; i++) this._tone(this._vary(620 + i * 90), u + i * 0.075, 0.06, 'sine', 0.2, 1250 + i * 120);
+  }
+  /** หมดฤทธิ์: ระฆังไล่ลงเบา ๆ */
+  potionEnd() {
+    const t = this._now();
+    [88, 84, 79].forEach((m, i) => this._bell(this._midi(m), t + i * 0.11, 0.45, 0.1));
+  }
+  // ── ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 — town/cafe/) ──
+  /** หุ่นยนต์ออกจากร้าน: กระดิ่งประตู "ติ๊ง-ต่อง" */
+  botDoor() {
+    const t = this._now();
+    [88, 84].forEach((m, i) => this._bell(this._midi(m), t + i * 0.16, 0.5, 0.13));
+  }
+  /** ล้อหุ่นยนต์กลิ้ง "ครืด ๆ" เบา ๆ · v = ความเร็ว 0..1 */
+  botRoll(v = 1) {
+    const t = this._now(), f = this._vary(150 + v * 70, 0.06);
+    this._noiseHit(t, 0.16, 'lowpass', 380 + v * 260, 0.07 + v * 0.06);
+    this._tone(f, t, 0.15, 'triangle', 0.035 + v * 0.03, f * 1.12);
+  }
+  /** หุ่นยนต์แมวร้อง "เมี้ยว-บี๊บ" — เสียงเหมียวสั่นแบบหุ่น ตามด้วยบี๊บสองเม็ด · hi = สูงต่ำ */
+  botMeow(hi = 1) {
+    const t = this._now(), k = this._vary(hi, 0.06), dur = 0.4;
+    const o = this.ctx.createOscillator(), lfo = this.ctx.createOscillator(), lg = this.ctx.createGain(), bp = this.ctx.createBiquadFilter();
+    o.type = 'square';
+    o.frequency.setValueAtTime(620 * k, t);
+    o.frequency.exponentialRampToValueAtTime(1040 * k, t + 0.12);
+    o.frequency.exponentialRampToValueAtTime(700 * k, t + dur);
+    lfo.type = 'square'; lfo.frequency.value = 26; lg.gain.value = 34 * k;   // สั่นเป็นขั้นแบบหุ่นยนต์
+    lfo.connect(lg).connect(o.frequency);
+    bp.type = 'bandpass'; bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(900, t);
+    bp.frequency.exponentialRampToValueAtTime(2700, t + 0.14);
+    bp.frequency.exponentialRampToValueAtTime(1200, t + dur);
+    o.connect(bp).connect(this._env(t, 0.03, dur, 0.15));
+    [o, lfo].forEach((n) => { n.start(t); n.stop(t + dur + 0.03); });
+    [1320, 1760].forEach((f, i) => this._tone(f * k, t + dur + 0.04 + i * 0.09, 0.07, 'sine', 0.13));
+  }
+  /** หุ่นยนต์ดีใจ/ลาก่อน "ปิ๊บ ปี้ เมี้ยว~" ไต่ขึ้น */
+  botHappy() {
+    const t = this._now();
+    [880, 1109, 1319].forEach((f, i) => this._tone(f, t + i * 0.085, 0.075, 'triangle', 0.15, f * 1.05));
+    this._tone(980, t + 0.3, 0.26, 'triangle', 0.13, 1560);
+    this._bell(this._midi(96), t + 0.5, 0.35, 0.08);
+  }
+  /** เปิดแท็บเล็ตสั่งอาหาร "ฟึบ~ ติ๊ง" */
+  tabletOn() {
+    const t = this._now();
+    this._noiseHit(t, 0.12, 'highpass', 2600, 0.05);
+    [81, 88].forEach((m, i) => this._bell(this._midi(m), t + 0.05 + i * 0.09, 0.4, 0.11));
+  }
+  /** วางจานลงโต๊ะไม้ "ก๊อก กริ๊ง" */
+  dish() {
+    const t = this._now();
+    this._tone(this._vary(240, 0.05), t, 0.07, 'sine', 0.2, 150);
+    this._bell(this._midi(97), t + 0.012, 0.22, 0.09);
+    this._bell(this._midi(101), t + 0.05, 0.18, 0.05);
+  }
+  /** หยิบจานขึ้น "กริ๊ก" */
+  dishUp() {
+    const t = this._now();
+    this._bell(this._midi(103), t, 0.14, 0.08);
+    this._bell(this._midi(98), t + 0.045, 0.16, 0.06);
+  }
+  /** ขวดสเปรย์ "ฟื้ด" — ไกคลิกเบา ๆ แล้วละอองพุ่ง (n = ทีที่เท่าไร เสียงสูงขึ้นนิด) */
+  spray(n = 0) {
+    const t = this._now();
+    this._tone(1900 + n * 160, t, 0.025, 'sine', 0.05, 1200);
+    this._noiseHit(t + 0.015, 0.2, 'bandpass', this._vary(5600 + n * 500, 0.06), 0.2);
+    this._noiseHit(t + 0.03, 0.26, 'highpass', 7600, 0.07);
+  }
+  /** ผ้าถูโต๊ะ "ฟืด-เอี๊ยด" เบา ๆ */
+  wipe() {
+    const t = this._now(), f = this._vary(1150, 0.12);
+    this._noiseHit(t, 0.17, 'bandpass', this._vary(2300, 0.2), 0.1);
+    this._tone(f, t + 0.05, 0.09, 'sine', 0.035, f * 1.35);
   }
 }

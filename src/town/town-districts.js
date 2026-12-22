@@ -5,6 +5,9 @@ import { cached } from './world.js';
 import { tree, meadow } from './town-grove.js';
 import { spray } from './roof-garden.js';
 import { createGumball, drawGumballFrame, GUMBALL } from '../render/gumball.js';
+import { drawPatio, drawCafeIcon, BULBS, PATIO_R } from './cafe/table-art.js';
+import { TABLES } from './cafe/rules.js';
+import { drawBrewStill, drawBrewLive, drawBrewLights, drawBrewIcon } from './potion/art.js';
 
 const gold = '#E6AD63', cream = '#FFF3D8', lilac = '#9873C2';
 function grad(c,y,h,...colors) {
@@ -52,45 +55,6 @@ function windowPane(c,x,y,w,h,color) {
   bar(c,-w/2,4,w,h-4,[w/2,w/2,2,2],grad(c,4,h,color,'#FFF6C2','#F8AA7B'));
   bar(c,-1.3,4,2.6,h,1,cream); bar(c,-w/2,h*.52,w,3,1,cream);
   bar(c,-w/2-6,h,w+12,5,2,gold); c.restore();
-}
-
-function cottage(c,mint) {
-  const roof=mint?'#76BFBD':'#E68EA9', trim=mint?'#579DAD':'#BA6589';
-  shade(c,0,1,113);
-  bar(c,-89,-139,178,139,9,grad(c,-139,139,'#DFAD9B',mint?'#FFF7D8':'#FFF3EA',mint?'#FFDFB8':'#FFD4E1'));
-  bar(c,-92,-12,184,12,5,trim);
-  bar(c,49,-204,23,56,5,'#F2C398'); bar(c,46,-207,29,9,3,cream);
-  shape(c,'M-104 -134 L0 -217 L104 -134 Z',grad(c,-217,83,roof,trim));
-  c.save();
-  c.clip(new Path2D('M-104 -134 L0 -217 L104 -134 Z'));
-  for(let j=0;j<6;j++) for(let i=-7;i<=7;i++) {
-    const x=i*17+8*(j%2), y=-141-13*j;
-    dot(c,x,y,8.6,'#FFF9DA69',7); dot(c,x,y-2,8.6,roof,7);
-  }
-  c.restore();
-  pair(c,()=>{
-    shape(c,'M0 -218 L104 -134',null,cream,7);
-    shape(c,'M0 -218 L104 -134',null,gold,2);
-    windowPane(c,56,-102,29,46,mint?'#AADAFF':'#B5A4F0');
-    bar(c,35,-53,42,13,5,roof); spray(c,55,-56,.78);
-  });
-  bar(c,-104,-137,208,7,3,cream);
-  jewel(c,0,-166,19); dot(c,0,-166,15,cream); dot(c,0,-166,11,'#9EC7E8');
-  bar(c,-1,-177,2,22,1,cream); bar(c,-11,-167,22,2,1,cream);
-  bar(c,-28,-94,56,94,[28,28,0,0],cream);
-  bar(c,-23,-89,46,89,[23,23,0,0],grad(c,-89,89,roof,trim));
-  dot(c,0,-66,13,cream); dot(c,0,-66,10,'#FFE097');
-  jewel(c,14,-33,3.5);
-  bar(c,-34,-6,68,7,3,'#F4D0B9');
-}
-
-function village(c) {
-  pickets(c,-190,380,-2);
-  pair(c,d=>{
-    meadow(c,111,1,123,41*d);
-    c.translate(277,0); cottage(c,d>0);
-    meadow(c,71,1,84,4*d); meadow(c,-63,1,62,7*d);
-  });
 }
 
 function mill(c) {
@@ -364,10 +328,18 @@ export function drawDistrictLights(c,camX,vw,t,a,level,glow) {
         }
       }
     } else if(id==='pastel') {
-      for(const center of [-277,277]) {
-        glow(c,center,-166,20,20,pearl,.84*spill);
-        for(const dx of [-56,56]) glow(c,center+dx,-76,33,47,amber,.91*spill);
+      // ลานอาหาร: ไฟราวลูกกลม + แสงอุ่นใต้ร่มแต่ละโต๊ะ
+      BULBS.forEach(([dx,y],i) => {
+        const blink=a*(.84+.16*Math.sin(t*.05+i*1.9));
+        glow(c,dx,y+7,7,8,i%3?pearl:pink,blink);
+        if(level) glow(c,dx,y+7,24,24,i%3?amber:pink,.62*blink*(.4+.2*level));
+      });
+      for(const dx of TABLES.map((q)=>q.x-TABLES[1].x)) {
+        glow(c,dx,-86,126,70,amber,.8*spill);
+        if(level) glow(c,dx,8,142,20,amber,.85*spill);
       }
+    } else if(id==='brew') {
+      c.translate(-x,-GY); drawBrewLights(c,camX,vw,t,a,level,glow);
     } else if(id==='mill') {
       glow(c,-105,-57,59,104,amber,.65*spill);
     } else {
@@ -382,7 +354,8 @@ export function drawDistrictLights(c,camX,vw,t,a,level,glow) {
 }
 
 const art = {
-  pastel:{draw:village,r:407,h:231},
+  pastel:{draw:drawPatio,r:PATIO_R,h:240},
+  brew:{r:480},   // ลานน้ำยาวิเศษ: หม้อแคชทีละใบเอง (potion/art.js)
   mill:{draw:field,r:273,h:253},
   quay:{draw:lakeside,r:416,h:248},
   roses:{draw:conservatory,r:366,h:274},
@@ -394,6 +367,7 @@ export function drawDistricts(c,camX,vw,t) {
   for(const {id,x} of DISTRICTS) {
     const {draw,r,h}=art[id];
     if (x+r<camX || x-r>camX+vw) continue;
+    if(id==='brew') { drawBrewStill(c,camX,vw); drawBrewLive(c,camX,vw,t); continue; }
     c.save(); c.translate(x,GY);
     cached(c,'district:'+id,-r,-h,r*2,h+15,cc=>{
       cc.lineJoin='round'; cc.lineCap='round'; draw(cc);
@@ -409,7 +383,8 @@ export function drawDistrictIcon(c,id,x,y) {
   c.save(); c.translate(x,y); c.scale(.29,.29);
   c.lineCap='round'; c.lineJoin='round';
   switch(id) {
-    case 'pastel': cottage(c,false); break;
+    case 'pastel': drawCafeIcon(c); break;
+    case 'brew': drawBrewIcon(c); break;
     case 'quay': dome(c,false); break;
     case 'roses': dome(c,true); break;
     case 'mill': mill(c); sails(c,.6); break;

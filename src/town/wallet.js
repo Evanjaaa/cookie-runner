@@ -17,6 +17,8 @@ import { getGold } from '../gacha.js';
 import { getGems, addGems } from '../vault.js';
 import { SHOP_ITEMS, EXCHANGE, shopToday, GROW_SALE, growSale } from '../shop.js';
 import { now, dayKey } from '../clock.js';
+import { priceOf } from './cafe/menu.js';
+import { potion } from './potion/potions.js';
 
 const DEMO_PREF = 'townDemo';
 
@@ -142,6 +144,7 @@ export async function initWallet() {
   }
   W.mode = 'server';
   W.reason = '';
+  W.uid = user.id;
   applyServer(data);
   return W;
 }
@@ -244,6 +247,70 @@ export async function useItem(id) {
   view();
   saveDemo();
   return { ok: true };
+}
+
+/**
+ * จ่ายค่าอาหารลานอาหารเหมียว (town/cafe/) → { ok, msg, note } · ids = รหัสเมนูทั้งบิล (ของเรา + ของเพื่อน)
+ * server = town_cafe_pay คิดราคาเอง (supabase/town-cafe.sql) · ยังไม่ได้รัน SQL = ไม่หักทอง บอกตรง ๆ ว่ามื้อนี้ฟรี · demo = ทองทดลอง
+ */
+export async function payMeal(ids, pay = 'gold') {
+  const gem = pay === 'gems';   // จ่ายอัญมณีชมพูแทนทอง (ผู้ใช้ 22 ธ.ค. · อัตราเดียวกับร้านออนไลน์ GEM_RATE)
+  if (W.mode === 'server') {
+    const { data, error } = await callRpc('town_cafe_pay', gem ? { p_items: ids, p_pay: 'gems' } : { p_items: ids });
+    if (error) {
+      if (error.code === 'PGRST202' || /town_cafe_pay/.test(error.message || '')) return { ok: true, note: 'ระบบจ่ายเงินของลานอาหารยังไม่เปิด มื้อนี้ทานฟรีนะ' };
+      return { ok: false, msg: errText(error) };
+    }
+    applyServer(data);
+    return { ok: true };
+  }
+  const total = priceOf(ids);
+  if (gem) {
+    if (W.gems < gemCost(total)) return { ok: false, msg: 'อัญมณีไม่พอ' };
+    W.gems -= gemCost(total);
+  } else {
+    if (W.gold < total) return { ok: false, msg: 'ทองไม่พอ' };
+    W.gold -= total;
+  }
+  saveDemo();
+  return { ok: true };
+}
+
+/**
+ * ซื้อน้ำยาหนึ่งขวดที่ลานน้ำยาวิเศษ (town/potion/) → { ok, msg, note } · pay = 'gold' | 'gems' (อัตรา GEM_RATE เดียวกับร้านอื่น · ผู้ใช้ 23 ธ.ค.)
+ * server = town_potion_buy คิดราคาเอง (supabase/town-potion.sql) · ยังไม่ได้รัน SQL = ไม่หักทอง บอกตรง ๆ ว่าขวดนี้ฟรี · demo = ทองทดลอง
+ */
+export async function payPotion(id, pay = 'gold') {
+  const p = potion(id), gem = pay === 'gems';
+  if (!p) return { ok: false, msg: 'ไม่มีน้ำยานี้' };
+  if (W.mode === 'server') {
+    const { data, error } = await callRpc('town_potion_buy', { p_potion: id, p_pay: gem ? 'gems' : 'gold' });
+    if (error) {
+      if (error.code === 'PGRST202' || /town_potion_buy/.test(error.message || '')) return { ok: true, note: 'ระบบจ่ายเงินของลานน้ำยายังไม่เปิด ขวดนี้ดื่มฟรีนะ' };
+      return { ok: false, msg: errText(error) };
+    }
+    applyServer(data);
+    return { ok: true };
+  }
+  if (gem) {
+    if (W.gems < gemCost(p.price)) return { ok: false, msg: 'อัญมณีไม่พอ' };
+    W.gems -= gemCost(p.price);
+  } else {
+    if (W.gold < p.price) return { ok: false, msg: 'ทองไม่พอ' };
+    W.gold -= p.price;
+  }
+  saveDemo();
+  return { ok: true };
+}
+
+/** ทดสอบ (ปุ่ม "เสกเงิน" ในแผงเทสเมือง light-fx-panel.js · ผู้ใช้ 22 ธ.ค.): เติมทอง/อัญมณีทดลอง
+ *  โหมดเซิร์ฟเวอร์ใช้เงินจริงของบัญชี เติมเองไม่ได้ */
+export function debugMoney(gold = 0, gems = 0) {
+  if (W.mode === 'server') return false;
+  W.gold = Math.min(99999999, W.gold + gold);
+  W.gems = Math.min(9999999, W.gems + gems);
+  saveDemo();
+  return true;
 }
 
 /** ทดสอบ (แผงทดสอบห้องเลี้ยง): เติมของในกระเป๋า — เฉพาะโหมดทดลอง (โหมดเซิร์ฟเวอร์ = ของจริง ไม่ให้เสก) · คืน false = ทำไม่ได้ */

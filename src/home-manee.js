@@ -61,7 +61,7 @@ export function maneeStand(t) {
   const at = (u, d) => A[d] + (B[d] - A[d]) * u;
   const s = t / 60, tw = 40 + rnd(n + 0.5) * 90;
   return {
-    armStill: 1,
+    armStill: 1, standIdle: 1,   // standIdle = ยืนเฉย ไม่ได้เล่นท่า → หน้าที่ผู้เล่นแต่งไว้ (ตา+ปาก) ใช้เต็ม
     tilt: 0.04 * S(s * 0.62 + 0.9) + at(h, 0) * 0.07,
     headTurn: -at(h, 0) * 0.32,
     gaze: at(e, 0) * 0.5, gazeY: at(e, 1) * 0.5, pupilX: at(e, 0) * 0.16, pupilY: at(e, 1) * 0.12,

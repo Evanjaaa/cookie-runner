@@ -7260,16 +7260,16 @@ function paintCatDetail() {
   document.getElementById('odMore').hidden = !x.cat;
   paintCatTrait(locked ? null : x);
   paintCatV2(locked ? null : x);
-  // แต่งหน้า: เฉพาะแมวที่มีชุดหน้าของนักวาดแล้ว (ตอนนี้น้องส้มตัวหลัก) และเป็นของเราแล้ว
+  // แต่งหน้า: เฉพาะแมวที่มีชุดหน้าของนักวาดแล้ว (น้องส้มตัวหลัก · น้องไข่มุก) และเป็นของเราแล้ว
   // หน้าแบบใหม่ (.od-v2) โชว์ปุ่มเสมอ (ผู้ใช้ 1 ธ.ค.) — น้องที่ยังไม่มีชุดหน้า กดแล้วบอกว่ารออัปเดต (ดู odFace ข้างล่าง)
-  document.getElementById('odFace').hidden = locked || x.kind === 'raising' || (!canEditFace(x.id) && !odPanel.classList.contains('od-v2'));
+  document.getElementById('odFace').hidden = locked || x.kind === 'raising' || (!canEditFace(x.id, x.skin) && !odPanel.classList.contains('od-v2'));
   setMsg(document.getElementById('odMsg'), '');
 }
 
 document.getElementById('odFace').addEventListener('click', () => {
   const x = odCat ? catEntryById(odCat) : null;
   if (!x) return;
-  if (!canEditFace(x.id)) {   // หน้าแบบใหม่: ปุ่มมีแล้วแต่หน้าแต่งหน้าของน้องตัวนี้ยังไม่มา
+  if (!canEditFace(x.id, x.skin)) {   // หน้าแบบใหม่: ปุ่มมีแล้วแต่หน้าแต่งหน้าของน้องตัวนี้ยังไม่มา
     unlockAudio();
     sfx.fish();
     setMsg(document.getElementById('odMsg'), 'แต่งหน้าน้องตัวนี้ รออัปเดตเร็ว ๆ นี้นะ');
