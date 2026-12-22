@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ห้องทดลองหน้าให้อาหารน้องแมว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- ลองหน้าให้อาหารแบบใหม่ (ผู้ใช้ 17 ธ.ค. 2026) — ใช้ตัวเดียวกับเกม (src/town/feed/) · น้องและอาหารเป็นของจำลองในหน้านี้
+       ไม่แตะเซฟของผู้เล่น · ไม่คุยกับเซิร์ฟเวอร์ -->
+  <link rel="stylesheet" href="/src/town/town.css">
+  <style>
+    html, body { background: linear-gradient(180deg, #E9D3F7, #FFDFEC); }
+    body { font: 500 13px/1.6 Mali, sans-serif; color: #3A2468; text-wrap: balance; }
+    #home { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 20px 260px 20px 20px; }
+    #home h1 { margin: 0; font-size: 22px; line-height: 1.6; color: #7A1F9A; }
+    #home p { margin: 0; max-width: 460px; }
+    #bar { position: fixed; right: 10px; top: 10px; z-index: 70; width: 236px; max-height: calc(100% - 20px); overflow: auto; padding: 8px 12px 12px; border-radius: 16px; background: rgba(255,250,255,.94); box-shadow: 0 8px 24px rgba(40,10,70,.3); box-sizing: border-box; }
+    #bar.hide { display: none; }
+    #bar b { display: block; margin: 8px 0 3px; color: #8E2A92; font-size: 12px; }
+    #bar .r { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    #bar button, #tog, #home button { font: 700 12px/1.8 Mali, sans-serif; color: #3A2468; border: 0; border-radius: 10px; background: #F3E2FB; padding: 2px 9px; cursor: pointer; }
+    #bar button.on { background: #FFB3D6; }
+    #home button { font-size: 17px; padding: 8px 26px; border-radius: 999px; background: linear-gradient(180deg, #C6F8E4, #8FE0D0); }
+    #bar button:active, #tog:active, #home button:active { filter: brightness(.93); }
+    #tog { position: fixed; right: 10px; bottom: 10px; z-index: 71; background: #FFF8FF; box-shadow: 0 3px 10px rgba(60,20,100,.3); opacity: .85; }
+  </style>
+</head>
+<body>
+  <div id="home"><h1>ห้องทดลองหน้าให้อาหาร</h1><p id="log">กดเปิดหน้าแล้วลองเล่นได้เลย ทุกอย่างเป็นของจำลอง</p><button type="button" id="open">เปิดหน้าให้อาหาร</button></div>
+  <div class="fdp hidden" id="feedOv" role="dialog" aria-modal="true" aria-label="ให้อาหารน้องแมว"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div id="bar">
+    <b>เวลาในห้อง</b><div class="r" id="tm"></div>
+    <b>ระดับแสงเงา</b><div class="r" id="lv"></div>
+    <b>จำนวนน้อง</b><div class="r" id="n"></div>
+    <b>ติดคูลดาวน์ (แตะสลับ)</b><div class="r" id="cd"></div>
+    <b>อาหารในกระเป๋า</b>
+    <div class="r"><button data-s="full">ครบทุกอย่าง</button><button data-s="few">ใกล้หมด</button><button data-s="none">ไม่มีเลย</button></div>
+    <div class="r" style="margin-top:5px"><button data-a="kibble">+1 ถ้วย</button><button data-a="kibblem">+30 ถ้วย</button><button data-a="fish">+ปลาทู</button><button data-a="salmon">+แซลมอน</button></div>
+    <b>ทำใหม่</b><div class="r"><button id="again">เริ่มหน้าใหม่ น้องหิวหมด</button></div>
+  </div>
+  <button type="button" id="tog">ซ่อนแผง</button>
+  <script type="module" src="/src/town/feed/lab.js"></script>
+</body>
+</html>

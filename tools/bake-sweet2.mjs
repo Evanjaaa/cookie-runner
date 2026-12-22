@@ -31,14 +31,15 @@ const PARTS = {
   bodice: { layer: 'layer-05-bodice' },
   // เสื้อแยก 2 ชั้น (ผู้ใช้ 13 ธ.ค. ใน fit-lab "แยกเลเยอร์ ตรงกลาง และเสื้อกั๊ก") — ชุดบนท่าวิ่งโมจิใช้คู่นี้แทน bodice (ท่าอื่นยังใช้ bodice)
   //   เสื้อกั๊ก = ชั้นเสื้อทั้งชั้นเว้นแผงกลาง (ตัวเสื้อชมพูใต้แผงยังอยู่ครบ ย้ายแผงแล้วไม่เป็นรู) · แผงกลาง = ระบายขาวสองข้าง + พื้นครีม เชือกไขว้ ตาไก่
-  bodiceVest: { layer: 'layer-05-bodice', hide: ['outfit-vest-front-frill', 'outfit-vest-cream-front'] },
+  //   hearts = เติมลายหัวใจขาวช่วงกลางที่ไฟล์ชุดเว้นไว้ (เดิมอยู่ใต้แผงกลาง · ท่าวิ่งแผงเลื่อนไปข้าง ๆ แล้วเห็นชมพูเปล่า · ผู้ใช้ 15 ธ.ค.)
+  bodiceVest: { layer: 'layer-05-bodice', hide: ['outfit-vest-front-frill', 'outfit-vest-cream-front'], hearts: 1 },
   bodiceFront: { only: ['outfit-vest-front-frill', 'outfit-vest-cream-front'] },
   // กระโปรงแยกชั้น (ผู้ใช้ 10 ธ.ค. ฟิสิกส์ผ้าแยกชั้น): ระบายชมพู (ล่างสุด) → ระบายขาว → ตัวกระโปรงฟ้า → ขอบเอว
   skirtPink: { only: 'outfit-pink-skirt-ruffle' },
   skirtWhite: { only: 'outfit-white-skirt-ruffle', widen: 1 },   // ช่วงบนขยายเต็มรูปผ้าโปร่ง ถึงปลายขอบเอว (ผู้ใช้ 10 ธ.ค. — เดิมแคบกว่า มุมบนผ้าใสเห็นพื้นมืด)
   skirtSatin: { only: 'outfit-skirt-satin-base-shape' },   // ฐานซาตินฟ้าทึบตามไฟล์ (ตอนนี้ปิดไว้ — ผู้ใช้ชอบกระโปรงใส · เปิดคืนได้ที่ S2_TULLE_SATIN)
   skirtBody: { only: 'outfit-skirt-pleats-and-lace', glitter: 1, strokeW: { 'outfit-skirt-outline': 1 } },   // เส้นขอบดำบางมาก (ผู้ใช้ 10 ธ.ค.: เอาออกแล้วแปลก → ใส่คืนแต่บางมาก · เดิม 3.1)   // ผ้าโปร่ง + กากเพชร (ผู้ใช้ 10 ธ.ค. "ชั้นที่เด่นสวยที่สุด")
-  skirtWaist: { only: 'outfit-fitted-waistband' },
+  skirtWaist: { only: 'outfit-fitted-waistband', fillGap: 1 },   // fillGap = เติมกากเพชรช่องรูปหัวใจกลางผ้าพาดเอว (ไฟล์ชุดเว้นไว้ใต้จี้ทอง · ท่าวิ่งจี้ไม่บัง เห็นช่องแหว่ง · ผู้ใช้ 15 ธ.ค.)
   shoeL: { layer: 'layer-07-shoe-left' },
   shoeR: { layer: 'layer-08-shoe-right' },
   collar: { layer: 'layer-10-collar' },
@@ -140,8 +141,48 @@ window.splitEls = (doc) => {
   const tails = ['outfit-ear-bow-tail-long', 'outfit-ear-bow-tail-short'].map((id) => doc.getElementById(id));
   return { pendant: pend, tails };
 };
+// ลายหัวใจบนเสื้อกั๊กต่อเนื่องทั้งตัว: แถวสลับฟันปลาตามระยะเดิมในไฟล์ (ห่าง 28.9 · แถวละ 22) — เติมเฉพาะช่องที่ไฟล์เว้น
+window.fillHearts = (doc) => {
+  const g = doc.getElementById('outfit-vest-hearts'), h0 = doc.getElementById('outfit-vest-heart-01');   // หัวใจแม่แบบ ปลายล่าง (263, 424.93)
+  if (!g || !h0) throw new Error('หาลายหัวใจบนเสื้อกั๊กไม่เจอ');
+  const A = [320.8, 350, 379.2], B = [335.25, 364.75];
+  for (const [y, xs] of [[424.93, A], [446.93, B], [468.93, A], [490.93, [306.35, ...B, 393.65]]]) for (const x of xs) {
+    const e = h0.cloneNode(true);
+    e.removeAttribute('id'); e.setAttribute('transform', 'translate(' + (x - 263) + ' ' + (y - 424.93) + ')');
+    g.appendChild(e);
+  }
+};
+// กากเพชรผ้าพาดเอวเต็มผืน: ยกเม็ดจากช่วงข้าง ๆ (31 หน่วย) มาวางในช่องกลาง เลื่อนขึ้นลงตามโค้งของผ้า · วางเฉพาะที่ว่างจริง
+window.fillWaist = (doc) => {
+  const g = doc.getElementById('outfit-waistband-glitter');
+  if (!g) throw new Error('หากากเพชรผ้าพาดเอวไม่เจอ');
+  // กลางผ้าตามโค้งในไฟล์ (เฉลี่ยขอบบน/ล่าง): 350 → ต่ำสุด · ไปข้างละ 86 สูงขึ้น
+  const bez = (p, t) => { const u = 1 - t; return u * u * u * p[0] + 3 * u * u * t * p[1] + 3 * u * t * t * p[2] + t * t * t * p[3]; };
+  const edge = (X, Y) => (x) => { let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (bez(X, m) < x) a = m; else b = m; } return bez(Y, a); };
+  const top = edge([264, 292, 322, 350], [489, 493, 500, 500]), bot = edge([268, 294, 320, 350], [501, 510, 517, 517]);
+  const mid = (x) => { const q = 350 - Math.abs(x - 350); return (top(q) + bot(q)) / 2; };
+  const re = /M(-?[0-9.]+) (-?[0-9.]+)a([0-9.]+) ([0-9.]+)/g, P = [...g.querySelectorAll('path')].map((e) => ({ e, d: [...e.getAttribute('d').matchAll(re)].map((m) => ({ x: +m[1] + +m[3], y: +m[2], rx: +m[3], ry: +m[4] })) }));
+  const all = P.flatMap((p) => p.d), add = [];
+  for (const p of P) {
+    let s = '';
+    for (const q of p.d) for (const sh of [31, -31]) {
+      const x = q.x + sh, y = q.y + mid(x) - mid(q.x);
+      if (x < 331 || x > 369 || (sh > 0) !== (x < 350)) continue;
+      let n = 0;
+      for (const o of all) if (Math.hypot(o.x - x, o.y - y) < 1.5) n++;
+      if (n) continue;   // มีเม็ดเดิมอยู่แล้ว
+      s += 'M' + (x - q.rx).toFixed(2) + ' ' + y.toFixed(2) + 'a' + q.rx + ' ' + q.ry + ' 0 1 0 ' + 2 * q.rx + ' 0a' + q.rx + ' ' + q.ry + ' 0 1 0 ' + -2 * q.rx + ' 0';
+      add.push(1);
+    }
+    p.s = s;
+  }
+  for (const p of P) if (p.s) { const e = p.e.cloneNode(false); e.setAttribute('d', p.s); p.e.after(e); }
+  window.__gap = add.length;
+};
 window.mkSvg = (spec, W, H) => {
   const doc = new DOMParser().parseFromString(spec.back ? window.SRCB : window.SRC, 'image/svg+xml');
+  if (spec.hearts) fillHearts(doc);
+  if (spec.fillGap) fillWaist(doc);
   const svg = doc.documentElement;
   svg.setAttribute('width', W); svg.setAttribute('height', H);
   const sp = spec.back ? { pendant: [], tails: [] } : splitEls(doc);

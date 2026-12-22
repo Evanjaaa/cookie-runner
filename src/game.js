@@ -56,8 +56,8 @@ import { homeSky } from './home-time.js';
 const HOME_SCENE = 'riverside';
 const drawHomeScene = HOME_SCENE === 'riverside' ? drawRiverside : drawKingdom;
 import { setCatEdgeScale } from './render/entities.js';
-import { CAT2, drawCat2, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin } from './render/cat2.js';
-import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
+import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin, mojiLoveFile } from './render/cat2.js';
+import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
 import { fillCoverExt, fillFullView, coverExt } from './render/cover-ext.js';
@@ -89,7 +89,7 @@ const IDLE_ACTS = [
   { pose: 'yawn', hold: 180, voice: 'yawn' },            // หาว 3 วินาที
   // นั่ง — ค้าง 7 วินาที (นานกว่าท่าอื่น ผู้ใช้ขอ) · ยืน↔นั่งค่อย ๆ ลง 0.8 วิ (ช่วงเปลี่ยนตัวทั้งตัว 26 เฟรมดูรีบไป)
   { pose: 'sit', hold: 420, ease: 48, voice: 'mew' },
-  { pose: 'groom', hold: IDLE_HOLD, voice: 'purr' },     // นั่งเลียอุ้งเท้า
+  { pose: 'groom', hold: 480, voice: 'purr' },           // นั่งเลียอุ้งเท้า — ยาวกว่าท่าอื่น (8 วิ): แลบลิ้น เลีย เก็บลิ้นกลางท่า เลียต่อ เก็บลิ้นแล้วนิ่งก่อนเปลี่ยนท่า ไม่ให้รีบ (ผู้ใช้ 20 ธ.ค.)
   { pose: 'loaf', hold: IDLE_HOLD, voice: 'snooze' },    // หมอบเป็นก้อนขนมปัง
 ];
 
@@ -566,6 +566,7 @@ export class Game {
   }
 
   reset() {
+    this.cancelGameOver();
     // อ่านด่านใหม่ทุกครั้งที่รีเซ็ต ผู้เล่นอาจเพิ่งเลือกด่านอื่นจากหน้าแรก
     // ด่านที่เลือกจากหน้าแรก = "ฉากเริ่มต้น" ของตานี้ ไม่ใช่ฉากเดียวทั้งตา
     // ครบเวลาแล้วจะไล่ไปฉากถัดไปเอง (ดู updateScene)
@@ -1076,7 +1077,12 @@ export class Game {
     this.applySkyMods();
 
     let justLanded = false, justSlid = false, fellOut = false;
-    for (this.stepAcc += gdt; this.stepAcc >= 1; this.stepAcc -= 1) {
+    this.stepAcc += gdt;
+    // 45/90 Hz สะสมเศษ 1/3 แล้วอาจขาดไปเพียง 1e-16 จนก้าวเต็มเลื่อนไปเฟรมหน้า
+    // ปัดเฉพาะจุดที่เกือบครบก้าว เก็บเศษเวลาจริงไว้ตามเดิม
+    const nextStep = Math.ceil(this.stepAcc);
+    if (nextStep - this.stepAcc < 1e-12) this.stepAcc = nextStep;
+    for (; this.stepAcc >= 1; this.stepAcc -= 1) {
       this.camera += this.speed;
       this.distance += this.speed;
       const r = this.player.update(1, this);
@@ -2040,6 +2046,7 @@ export class Game {
     // ── เลิกชาร์จเองตามเวลาแล้ว (เกมเพลย์ใหม่ 25 ต.ค. 2026) ── เกจพุงอิ่มเต็มจากการกิน (pickTreats) แล้วผู้เล่นกดใช้เอง (useSkill)
 
     // เม็ดที่โปรยแล้ว: ร่วงลงมาก่อน พอเข้าระยะก็พุ่งเข้าตัวเอง
+    if (!this.rain.length) return;
     const pullRange = this.skillDef.tune.pull || SKILL.pullRange;
     const rainCfg = {
       range: pullRange,
@@ -2048,6 +2055,7 @@ export class Game {
       turn: SKILL.turn,
       ease: SKILL.ease,
     };
+    let kept = 0;
     for (const d of this.rain) {
       if (d.got) continue;
       const dx = cx - d.x;
@@ -2074,13 +2082,11 @@ export class Game {
         this.treat += Math.round((SCORING.pointsPerRain + this.foodBonus) * this.skillTreatMult * this.comboMult * this.skillComboX);
         this.particles.burst(d.x, d.y, 9, 'kibble');
         sfx.kibble();
+      } else if (d.y < VIEW.H + 60 && d.x > this.camera - 120) {
+        this.rain[kept++] = d;
       }
     }
-
-    // ทิ้งเม็ดที่เก็บแล้วหรือหลุดจอ ไม่งั้น array โตไม่หยุด
-    this.rain = this.rain.filter(
-      (d) => !d.got && d.y < VIEW.H + 60 && d.x > this.camera - 120
-    );
+    this.rain.length = kept;
   }
 
   /**
@@ -2648,7 +2654,16 @@ export class Game {
     // หน่วงเท่ากันทั้งสองทาง เพราะ 750ms คือเวลาที่แอนิเมชันตกใช้จริง
     // ถ้าถามเร็วกว่านั้น กล่องจะเด้งทับภาพน้องที่ยังร่วงไม่พ้นจอ
     // เกมเพลย์ใหม่ (25 ต.ค. 2026): หัวใจหมด = จบรอบ ไม่มีจ่ายทองดึงขึ้นจากหลุมแล้ว (ผู้ใช้เลือก)
-    setTimeout(() => this.onGameOver(), 750);
+    this.gameOverTimer = setTimeout(() => {
+      this.gameOverTimer = null;
+      this.onGameOver();
+    }, 750);
+  }
+
+  cancelGameOver() {
+    if (this.gameOverTimer == null) return;
+    clearTimeout(this.gameOverTimer);
+    this.gameOverTimer = null;
   }
 
   /**
@@ -2707,6 +2722,7 @@ export class Game {
    */
   revive() {
     if (this.state !== STATE.DEAD) return false;
+    this.cancelGameOver();
 
     // นับก่อนทำอย่างอื่น ครั้งถัดไปจะได้แพงขึ้นทันทีแม้ผู้เล่นตกซ้ำในวินาทีเดียวกัน
     this.revives++;
@@ -3033,7 +3049,8 @@ export class Game {
     if (this.love) {
       // ท่ารับหัวใจเป็นไทม์ไลน์รายเฟรมเหมือนท่าตอบการแตะ — ผสมจากท่าที่ค้างอยู่ช่วงเฟรมแรก
       const L = this.love;
-      let shape = LOVE_MOVE.shape(Math.min(L.t, LOVE_MOVE.dur));
+      // heartSelf 0: หน้าแรกวาดหัวใจที่ลอยจากปุ่มเอง (drawLove) — ท่ารับหัวใจของโมจิไม่ต้องวาดหัวใจลอยซ้ำ
+      let shape = { ...LOVE_MOVE.shape(Math.min(L.t, LOVE_MOVE.dur)), heartSelf: 0 };
       if (L.from && L.t < REACT_BLEND) shape = mixShape(L.from, shape, EASE.io(L.t / REACT_BLEND));
       return { act: LOVE_ACT, k: 1, shape };
     }
@@ -3054,7 +3071,7 @@ export class Game {
     const k = poseWeight(this.idleT, act.hold, act.ease ?? IDLE_EASE);
     // สกิน S: ท่าว่างไหลออกจากท่าแอ็คแล้วกลับเข้าท่าแอ็ค (ไม่ผ่านท่ายืนเฉย) · idleK = น้ำหนักท่าว่างไว้คุมปาก/เสียง
     if (rest) return { act, k: 1, shape: mixShape(rest, poseShape(act.pose), k), idleK: k };
-    return { act, k };
+    return { act, k, poseT: this.idleT };   // poseT = เฟรมตั้งแต่เริ่มท่า (ฝั่งวาดใช้จัดจังหวะในท่า เช่น เลียอุ้งเท้า)
   }
 
   /**
@@ -3225,7 +3242,7 @@ export class Game {
 
   get idlePose() {
     const a = this.activePose;
-    return a ? { pose: a.act.pose, k: a.k, shape: a.shape } : null;
+    return a ? { pose: a.act.pose, k: a.k, shape: a.shape, poseT: a.poseT, hold: a.poseT != null ? a.act.hold : undefined, ease: a.act.ease ?? IDLE_EASE } : null;
   }
 
   // ── เสียงพูดของน้อง ─────────────────────────────
@@ -3342,7 +3359,7 @@ export class Game {
     return {
       scale,
       head: { x: cx + scale, y: body - 12 * scale, r: 13 * scale },
-      chest: { x: cx, y: body + 2 * scale, s: scale },
+      chest: { x: cx, y: body + 2 * scale, s: scale, art: CAT2.home && mojiLoveFile(MOJI_STYLE.home ? mojiSkin(getSkin()) : getSkin()) },
       tail: { x: cx - 26 * scale, y: body - 12 * scale },
     };
   }
@@ -3378,7 +3395,9 @@ export class Game {
       // ดวงเล็กกับประกายกระจายออกด้านข้างระดับอก ไม่ขึ้นไปทางหน้า
       gift(chest) {
         const s = chest.s;
-        fx.push({ kind: 'big', x: chest.x + 10 * s, y: chest.y, vx: 1.5, vy: -1.55, r: 13, age: 0, life: 74 });
+        // chest.art = น้องส้มโมจิที่ใช้ท่าส่งหัวใจจากไฟล์ — ตัววาดวาดหัวใจของคุณโมจิลอยออกไปเองแล้ว ไม่วาดดวงใหญ่ซ้ำ
+        if (!chest.art)
+          fx.push({ kind: 'big', x: chest.x + 10 * s, y: chest.y, vx: 1.5, vy: -1.55, r: 13, age: 0, life: 74 });
         for (let i = 0; i < 8; i++) {
           const side = i % 2 ? 1 : -1;
           fx.push({ kind: 'heart', x: chest.x + side * 12 * s, y: chest.y + 2 * s,
@@ -3395,15 +3414,18 @@ export class Game {
 
   stepHomeFx(dt) {
     if (!this.homeFx.length) return;
+    let kept = 0;
     for (const p of this.homeFx) {
       p.age += dt;
+      if (p.age >= p.life) continue;
+      this.homeFx[kept++] = p;
       if (p.age < 0) continue;     // ดวงที่หน่วงเวลาไว้ยังไม่ออก
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += (p.g || 0) * dt;
       p.vx *= 0.985;
     }
-    this.homeFx = this.homeFx.filter((p) => p.age < p.life);
+    this.homeFx.length = kept;
   }
 
   /** วาดของประกอบ — เรียกหลังวาดตัวน้อง ของจึงอยู่หน้าตัวเสมอ */
@@ -3527,14 +3549,17 @@ export class Game {
       });
     }
 
+    let kept = 0;
     for (const h of L.hearts) {
       h.age += dt;
+      if (h.age >= h.life) continue;
+      L.hearts[kept++] = h;
       h.x += h.vx * dt;
       h.y += h.vy * dt;
       h.vy += 0.028 * dt;    // ลอยขึ้นแล้วช้าลง ไม่ใช่พุ่งขึ้นเป็นเส้นตรงตลอด
       h.vx *= 0.985;
     }
-    L.hearts = L.hearts.filter((h) => h.age < h.life);
+    L.hearts.length = kept;
 
     if (L.t >= LOVE_TOTAL) {
       this.love = null;
@@ -3570,8 +3595,13 @@ export class Game {
     // ส่วนเส้นโค้งอ่านเป็น "ของถูกโยน" ซึ่งคือสิ่งที่กำลังเกิดขึ้นจริง
     const p = L.t / LOVE.fly;
     const ease = 1 - (1 - p) * (1 - p);          // ออกตัวเร็ว เข้าเป้าช้า
-    const x = LOVE_BTN.x + (head.x - LOVE_BTN.x) * ease;
-    const y = LOVE_BTN.y + (head.y - LOVE_BTN.y) * ease - Math.sin(p * Math.PI) * 46;
+    // น้องส้มสไตล์โมจิ (ท่ารับหัวใจจากไฟล์): อ้าแขนรอรับ → หัวใจลงอ้อมแขนที่อก (ไม่ใช่หัว) แล้วกลายเป็นหัวใจในอ้อมกอด
+    const to = CAT2.home && mojiLoveFile(MOJI_STYLE.home ? mojiSkin(getSkin()) : getSkin()) ? { x: head.x + 2 * this.catScaleHome, y: head.y + 15 * this.catScaleHome } : head;
+    // ไปอ้อมแขน: ลดระดับลงก่อน (แนวตั้งถึงเร็ว) แล้วค่อยเข้าหาตัวจากด้านขวา — ไม่ลอยผ่านหน้าน้อง
+    const arms = to !== head;
+    const ex = arms ? p * p * (3 - 2 * p) * p : ease, ey = arms ? 1 - (1 - p) ** 3 : ease;
+    const x = LOVE_BTN.x + (to.x - LOVE_BTN.x) * ex;
+    const y = LOVE_BTN.y + (to.y - LOVE_BTN.y) * ey - Math.sin(p * Math.PI) * (arms ? 18 : 46);
 
     // เต้นเป็นจังหวะหัวใจระหว่างทาง แล้วพองขึ้นอีกทีตอนใกล้ถึง
     const beat = 1 + Math.sin(L.t * 0.42) * 0.12 + p * p * 0.5;
@@ -3731,19 +3761,15 @@ export class Game {
     // ท่าตอบการแตะที่ลอย/เด้ง (นอนลอย ส่งหัวใจ) ยกเท้าขึ้นด้วยทางเดียวกัน เงาจึงหดตามเอง
     const hop = this.homeAnchorsLift();
 
-    ctx.save();
     // เงาหดลงตอนตัวลอย = สัญญาณเดียวที่บอกความสูงได้ในมุมมองหน้าตรง
     // ถ้าเงาคงเดิม การกระโดดจะอ่านเป็น "ตัวยืดขึ้น" แทนที่จะเป็น "ตัวลอยขึ้น"
     const hopK = 1 - Math.min(0.42, hop / 40);
     // ชั้นแสงเปิด + เงาทอดแบบใหม่เปิด = ไม่วาดวงรีเดิม (ห้ามมีสองเงาซ้อน — เหมือนในเมือง)
     const homeLit = HOME_SCENE === 'riverside' && lightFxOn();
-    ctx.globalAlpha = homeLit && castOn() ? 0 : 0.3 * hopK;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(x, GROUND_Y + 5, (44 - Math.sin(t * 0.045) * 2.5) * shadowK * hopK,
-                8.5 * shadowK * hopK, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (!(homeLit && castOn())) {
+      drawContactShadow(ctx, x, GROUND_Y + 5, (44 - Math.sin(t * 0.045) * 2.5) * shadowK * hopK,
+                        8.5 * shadowK * hopK, 0.3 * hopK);
+    }
 
     // กราฟิกระดับสูง: วาดตัวน้องลงชั้นแยกก่อนแล้วแปะ — ชั้นนี้ใช้เป็นแม่แบบรับแสงตะเกียงตอนท้าย
     // (source-over ผ่านชั้นแยกให้ภาพเท่าวาดตรงทุกพิกเซล)
@@ -3809,6 +3835,7 @@ export class Game {
    * target = ผ้าใบที่ตัวน้องลง (จอ หรือชั้นแสงตะเกียง) — ขนาด/transform เดียวกับจอ
    */
   drawHomeCat(target, x, feet, scale, skin, t, pose) {
+    primeMojiOutfit(skin, target, CAT_LOOK * RUN_K);   // ชุดที่มีท่าวิ่งใหม่: เตรียมภาพตั้งแต่หน้าแรก เริ่มวิ่งจะได้ไม่สะดุด
     if (catStride() < 2) {
       this.homeCatCache = null;
       drawCat2(target, x, feet, scale, skin, t, pose);

@@ -3,7 +3,8 @@
 //   node tools/perf/run.mjs <สถานการณ์> [--mode dev|build] [--device phone|ipad|desktop]
 //        [--cpu 4] [--secs 20] [--level high|mid|save] [--reps 1] [--gpu] [--trace] [--tag ชื่อ]
 //
-// สถานการณ์: home · idle · run · panels · town · load · hidden
+// วัดแยกช่วง: node tools/perf/run.mjs baseline --mode build --outDir tools/perf/out/batch0-build --secs 8 --reps 3
+// สถานการณ์: baseline · home · idle · run · panels · town · load · hidden
 // ผลดิบ → tools/perf/out/<tag>-<สถานการณ์>-<device>-<level>.json (ไม่เข้า git)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,7 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
 const name = argv[0];
 const O = {
+  outDir: opt('outDir', 'dist'),
   mode: opt('mode', 'dev'), device: opt('device', 'phone'), cpu: Number(opt('cpu', 1)), secs: Number(opt('secs', 20)),
   level: opt('level', 'high'), reps: Number(opt('reps', 1)), gpu: !!opt('gpu', false), trace: !!opt('trace', false),
   tag: opt('tag', 'base'), port: Number(opt('port', 5199)), cport: Number(opt('cport', 9333)), seed: Number(opt('seed', 12345)),
@@ -94,6 +96,7 @@ async function one(rep, srv) {
     const ctx = {
       cdp, O, srv, dev, net, logs, sleep,
       measure: async (label, secs, during) => {
+        const logStart = logs.length;
         const m0 = pick(await metrics(cdp));
         await cdp.evaluate('__perf.start()');
         if (O.census) await cdp.evaluate('__census.start(true)');
@@ -112,7 +115,8 @@ async function one(rep, srv) {
           nodes: m1.nodes, listeners: m1.listeners, heapMB: m1.heapMB,
         };
         const threads = tr ? await tr : null;
-        return { label, cpu, page: p, threads, census: cen };
+        const exceptions = logs.slice(logStart).filter(l => l.level === 'exception').length;
+        return { label, cpu, page: p, threads, census: cen, exceptions };
       },
       heap: () => heapAfterGC(cdp),
     };
@@ -141,7 +145,7 @@ function summarizeNet(net) {
   return { requests: net.length, kb: Math.round(net.reduce((s, r) => s + (r.bytes || 0), 0) / 1024), dup: dup.slice(0, 20), bad: bad.slice(0, 20) };
 }
 
-const srv = O.url ? { url: O.url, close: async () => {} } : await startServer({ mode: O.mode, port: O.port });
+const srv = O.url ? { url: O.url, close: async () => {} } : await startServer({ mode: O.mode, port: O.port, outDir: O.outDir });
 if (SWAPS.length) await loadOld(srv);
 const all = [];
 try {
@@ -166,7 +170,12 @@ function printWindow(m) {
   const p = m.page, c = m.cpu;
   const f = (x) => (typeof x === 'number' ? (Math.round(x * 10) / 10) : x);
   console.log(`[${m.label}] ${f(p.secs)}s fps=${f(p.fps)} draws=${f(p.drawFps)}/s · rAF cb/frame=${f(p.cbPerFrame)} · cb ms p50/p95/p99/max=${f(p.cbMs.p50)}/${f(p.cbMs.p95)}/${f(p.cbMs.p99)}/${f(p.cbMs.max)} · gap p95/p99/max=${f(p.gap.p95)}/${f(p.gap.p99)}/${f(p.gap.max)} >34ms=${p.gap.over34}`);
-  console.log(`   draw ms p50/p95/p99=${f(p.drawMs.p50)}/${f(p.drawMs.p95)}/${f(p.drawMs.p99)} (${f(p.drawMs.perSec)} ms/s) · update p50=${f(p.updMs.p50)} (${f(p.updMs.perSec)} ms/s) · main task=${f(c.taskMsPerSec)} ms/s script=${f(c.scriptMsPerSec)} style=${f(c.styleMsPerSec)} layout=${f(c.layoutMsPerSec)} (${f(c.layoutsPerSec)}/s)`);
+  if (m.exceptions) console.warn('   พบข้อผิดพลาดระหว่างทดสอบ', m.exceptions);
+  if (!p.draws) console.warn('   ไม่พบการวาดบน Canvas หลัก ห้ามตีความเป็น 0 FPS ของเกม');
+  else if (p.draws < 21) console.warn('   ช่วงห่างระหว่างเฟรมน้อยกว่า 20 ค่า ยังประเมิน P95 ได้ไม่ดี');
+  if (m.label === 'run' && m.view?.panels.length) console.warn('   พบหน้าต่างตอนจบช่วงวิ่ง', m.view.panels);
+  console.log('   จุดนับเฟรม', p.drawSource, 'จำนวนเฟรมวาด', p.draws, 'ช่วงห่าง P95/max (ms)', p.draws > 1 ? [p.drawGap.p95, p.drawGap.max] : 'ไม่มีข้อมูล');
+  console.log(`   ${p.gameTiming ? `draw ms p50/p95/p99=${f(p.drawMs.p50)}/${f(p.drawMs.p95)}/${f(p.drawMs.p99)} (${f(p.drawMs.perSec)} ms/s) · update p50=${f(p.updMs.p50)} (${f(p.updMs.perSec)} ms/s)` : 'ไม่มีเวลาภายใน game.update/draw'} · main task=${f(c.taskMsPerSec)} ms/s script=${f(c.scriptMsPerSec)} style=${f(c.styleMsPerSec)} layout=${f(c.layoutMsPerSec)} (${f(c.layoutsPerSec)}/s)`);
   console.log(`   timers ${f(p.timerFiredPerSec)}/s (${f(p.timerMsPerSec)} ms/s) · intervals=${p.intervalsAlive.length} · LoAF ${p.loaf.n} (${f(p.loaf.perMin)}/min) · canvas n=${p.canvas.n} ${f(p.canvas.mb)}MB made=${f(p.canvas.madePerSec)}/s resize=${f(p.canvas.resizesPerSec)}/s · heap=${f(c.heapMB)}MB nodes=${c.nodes} listeners=${c.listeners} · audio=${p.audio.join(',')} media=${p.media.join(',')}`);
   console.log('   loops:', p.loops.slice(0, 6).map((l) => `${l.k} ${l.perSec}/s ${l.ms}ms/s`).join(' | '));
   if (m.census) { const c = m.census; console.log('   CENSUS main', c.mainCanvas, 'fullscreens/frame', JSON.stringify(c.fullScreensPerFrame)); console.log('    main/f:', JSON.stringify(c.perFrameMain).slice(0, 900)); console.log('    off/f:', JSON.stringify(c.perFrameOff).slice(0, 700)); console.log('    big:', c.bigDraws.slice(0, 14).join(' ;; ')); console.log('    filters:', c.filters.join(' | ')); console.log('    readbacks:', c.readbacks.join(' | ')); }

@@ -11,11 +11,19 @@
 // ฟ้ากลางวัน/เย็น/กลางคืนตามเวลาจริง (castle-sky.js) — ใส่ ?hour=21 ท้ายลิงก์ = ดูเวลาอื่น
 // ─────────────────────────────────────────────────────────────
 import { H, GY, flat } from './layout.js';
+import { rose, spray, rooftopPlant, plantGlow } from './roof-garden.js';
+import { drawRoofStars, drawMeteorTail } from './roof-stars.js';
+import { balloon, skyLantern, lanternPhase } from './roof-flight.js';
+import { drawVista, setVistaReal, vistaOccluders } from './roof-vista.js';
+import { skyLights, drawAurora, drawSunDisc, drawHaze, drawGlare, drawRays, drawGrade } from './roof-air.js';
+import { lightFxLevel } from './light-fx.js';
 import { cached, lg, heart, star } from './world.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
+import { ShadowStrip, FLOOR, floorLight, drawBackShadows, sunLightOn, propLight, RAY_RES } from './sun-light.js';
+import { drawLitProp } from './prop-light.js';
 import {
   TAU, hash, LAV, SPUR, PINK, LPINK, CREAM, GOLD, SGOLD, GOLD_D,
-  rr, archPath, goldV, crownIcon, pawIcon, catFace, label, drawPlantArt, shaded, drawFloorSegs, boardFrame, boardBanner, boardLive, sparkleHint,
+  rr, archPath, goldV, crownIcon, pawIcon, catFace, label, shaded, drawFloorSegs, boardFrame, boardBanner, boardLive, sparkleHint,
 } from './castle-hall.js';
 
 // ── ผัง ───────────────────────────────────────────────────────
@@ -62,7 +70,7 @@ export const STAR_LINES = [
 
 // ── ฟ้าตามเวลาจริง (ผู้ใช้ 8 พ.ย. "ปรับท้องฟ้าให้สวยงามมีลูกเล่นยิ่งขึ้น") ─────────────────
 //   สีฟ้าผสม กลางวัน/เย็น/กลางคืน ตามเวลาไทย (castle-sky.js) · ดวงอาทิตย์เดินข้ามฟ้าตามชั่วโมงจริง · ดวงจันทร์ข้างขึ้นข้างแรมจริง
-//   กลางคืน: แสงเหนือพลิ้ว · โคมลอยขึ้นจากเนินไกล · กลุ่มดาวแมวกะพริบ · ดาวตก · ไฟบ้าน
+//   กลางคืน: แสงเหนือพลิ้ว · โคมลอยขึ้นจากใต้ปราสาท · กลุ่มดาวแมวกะพริบ · ดาวตก · ไฟบ้าน
 //   กลางวัน/เย็น: เมฆปุย · ฝูงนก · บอลลูนหน้าแมวลอยผ่าน · รุ้งจาง ๆ
 let wishT = -1e9;          // เวลาขอพรล่าสุด (เฟรม) → ฝนดาวตก
 /** ขอพร: ฝนดาวตกช่วงสั้น ๆ (main.js เรียกตอนกดที่พระจันทร์) */
@@ -143,20 +151,99 @@ function crescent(c, x, y, R, dx, dy, r, fill) {
   c.beginPath(); c.rect(x - R - 1, y - R - 1, 2 * R + 2, 2 * R + 2); c.arc(x + dx, y + dy, r, 0, TAU); c.fill('evenodd');
   c.restore();
 }
-const CAT_STARS = [[-36, 18], [-42, -22], [-20, -6], [0, -10], [20, -6], [42, -22], [36, 18], [0, 34]];
-/** ฟ้า + ของลอยบนฟ้า + เนินไกล — วาดในพิกัดโลกแต่เลื่อนช้า (par) ให้ดูลึก */
+// แสงสะท้อนจากโลกช่วยให้ฝั่งเงายังเห็นขอบกลม คงข้างขึ้นข้างแรมตามวันที่จริง
+// ใช้ภาพเดียวตลอดฉาก วาดทับเมื่อเฟสเคลื่อนไปประมาณหนึ่งชั่วโมง
+let moonCanvas, moonStep;
+function drawRoofMoon(c, x, y, phase) {
+  const step = Math.floor(phase * 720);
+  if (step !== moonStep) {
+    if (!moonCanvas) {
+      moonCanvas = document.createElement('canvas');
+      moonCanvas.width = moonCanvas.height = 384;
+    }
+    const g = moonCanvas.getContext('2d');
+    g.setTransform(2, 0, 0, 2, 192, 192);
+    g.clearRect(-96, -96, 192, 192);
+    const halo = g.createRadialGradient(0, 0, 24, 0, 0, 96);
+    halo.addColorStop(0, '#FFF3CDA6'); halo.addColorStop(.22, '#FFE4AB52');
+    halo.addColorStop(.52, '#FFDDCC1F'); halo.addColorStop(1, '#FFDCEC00');
+    g.fillStyle = halo; g.fillRect(-96, -96, 192, 192);
+
+    const body = g.createRadialGradient(-6, -10, 1, 0, 0, 30);
+    body.addColorStop(0, '#E3D5FC'); body.addColorStop(.8, '#C1ACE4'); body.addColorStop(1, '#EED4F6');
+    g.fillStyle = body; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill();
+    const lit = g.createRadialGradient(6, -10, 3, 0, 0, 30);
+    lit.addColorStop(0, '#FFFEF4'); lit.addColorStop(.7, '#FFF5C9');
+    lit.addColorStop(.94, '#FFDDA3'); lit.addColorStop(1, '#FFFBE9');
+    // ทำให้รอยต่อสว่างและมืดนวลขึ้น โดยไม่เปลี่ยนวิธีวาดในกล้องดูดาว
+    const age = Math.min(phase, 1 - phase);
+    for (let j = -4; j <= 4; j++) {
+      const p = Math.min(.5, Math.max(0, age + j * .005));
+      g.globalAlpha = 1 / (j + 5);
+      drawMoonPhase(g, 0, 0, 30, phase > .5 ? 1 - p : p, lit, false, 0);
+    }
+    g.globalAlpha = 1;
+    for (const [px, py, r] of [[-12,-12,6],[-7,-15,4],[14,9,6],[8,13,3],[17,-7,2.6],[-9,16,3.5]]) {
+      const dust = g.createRadialGradient(px, py, 0, px, py, r);
+      dust.addColorStop(0, '#FFE5CB14'); dust.addColorStop(.58, '#DFA17A29'); dust.addColorStop(1, '#DB92B100');
+      g.fillStyle = dust; g.fillRect(px - r, py - r, r * 2, r * 2);
+      g.strokeStyle = '#FFFEF061'; g.lineWidth = .72;
+      g.beginPath(); g.arc(px, py, r * .78, .45, 2.2); g.stroke();
+    }
+    g.strokeStyle = '#FFF9E6C9'; g.lineWidth = 1.1;
+    g.beginPath(); g.arc(0, 0, 29.7, 0, TAU); g.stroke();
+    moonStep = step;
+  }
+  c.drawImage(moonCanvas, x - 96, y - 96, 192, 192);
+}
+
+// จากใต้ปราสาทขึ้นมาหน้าป่า เลื่อนตามกล้องมากกว่าทิวเขา (.32) แต่น้อยกว่าราว (1)
+function drawFlights(c, camX, vw, t, dayA, nightA) {
+  c.save();
+  const wind = camX * .45;
+  // บอลลูนทึบเต็ม 100% ตลอดช่วงที่บิน (ผู้ใช้ 20 ธ.ค. 2026: ตอนเย็นจางเป็นภาพซ้อนทับดวงจันทร์) · ฟ้ามืดเกือบหมด (dayA ≤ .3 ≈ 18.45 น.) = ไม่บิน
+  if (dayA > .3) {
+    for (let i = 0; i < 3; i++) {
+      const u = (t / 3600 + .35 + i / 3) % 1;
+      const x = wind + 535 + i * 555 + u * 128 + 12 * Math.sin(.006 * t + i);
+      if (x < camX - 32 || x > camX + vw + 32) continue;
+      const y = RAIL_B + 42 - 410 * u + 3 * Math.sin(.009 * t + i);
+      c.globalAlpha = Math.min(1, (1 - u) * 9);   // จางเฉพาะตอนลอยพ้นยอดฟ้า
+      balloon(c, x, y, i === 1 ? 'heart' : 'cat', .36);
+    }
+  }
+  // โคมลอยทึบเต็ม 100% เหมือนบอลลูน (ผู้ใช้ 20 ธ.ค.) · ฟ้ายังสว่างเกือบหมด (nightA ≤ .3) = ยังไม่ปล่อยโคม
+  if (nightA > .3) {
+    for (let i = 0; i < 9; i++) {
+      const u = lanternPhase(t, i);
+      const x = wind + 42 + i * 222 + 50 * u + 13 * Math.sin(.008 * t + i);
+      if (x < camX - 30 || x > camX + vw + 30) continue;
+      c.globalAlpha = Math.min(1, (1 - u) * 6);
+      skyLantern(c, x, RAIL_B + 32 - 380 * u, .23 + hash(i * 7) * .09, i % 3 === 0);
+    }
+  }
+  c.restore();
+}
+
 function drawSky(c, camX, vw, t) {
-  const S = sky(), x0 = camX - 10, w = vw + 20;
+  const S = sky(), x0 = camX - 10, w = vw + 20, real = sunLightOn();
+  setVistaReal(real);
   const nightA = S.night + S.dusk * 0.4, dayA = S.day + S.dusk * 0.75;
+  // ไล่ครามไปหาไออุ่นที่เส้นขอบฟ้า ฟ้ารุ่งเช้าจะออกชมพูมากกว่าตอนเย็น
+  // ให้สีเย็นชัดตั้งแต่แดดคล้อย โดยไม่เร่งเวลาของดวงอาทิตย์และดวงดาว
+  const tint = S.am || !S.dusk ? S : { day: S.day ** 2, dusk: 1 - S.day ** 2 - S.night, night: S.night };
   c.fillStyle = lg(c, 0, -400, 0, RAIL_B, [
-    [0, mix3(S, '#5FAAEE', '#5A4CA6', '#2E2A6E')], [0.45, mix3(S, '#6FB6F0', '#6E58B0', '#2E2A6E')],
-    [0.75, mix3(S, '#9ED2FF', '#D483B4', '#5446A6')], [0.93, mix3(S, '#CFEAFF', '#FFA39E', '#9C82D9')], [1, mix3(S, '#FFF2F8', '#FFD49A', '#F2B6D8')]]);
+    [0, mix3(tint, '#4778CD', '#443B96', '#100F38')], [.54, mix3(tint, '#67ADF7', S.am ? '#665ABC' : '#63479D', '#171C55')],
+    [.68, mix3(tint, '#9CD6FF', S.am ? '#DA92DC' : '#D15099', '#353792')],
+    [.8, mix3(tint, '#D0EBFF', S.am ? '#FFB5CD' : '#FF8966', '#6754B3')],
+    [.9, mix3(tint, '#FFF3FB', S.am ? '#FFD193' : '#FFBD66', '#B889DD')], [1, mix3(tint, '#FFF4E6', '#FFE5BA', '#FEC5DB')]]);
   c.fillRect(x0, -400, w, RAIL_B + 400);
   // ── กลางคืน ──
   if (nightA > 0.02) {
     // แสงเหนือ: ริบบิ้นมิ้นต์/ชมพู/ม่วงพลิ้วช้า ๆ (เลื่อน 5%)
     const ap = camX * 0.95;
-    for (const [i, col, base, A] of [[0, '120,240,200', 40, 18], [1, '255,150,220', 66, 14], [2, '170,150,255', 28, 12]]) {
+    if (real) drawAurora(c, camX, vw, t, S.night);
+    else for (const [i, col, base, A] of [[0, '81,231,227', 43, 24], [1, '236,126,255', 68, 20], [2, '170,150,255', 28, 12]]) {
       c.save();
       c.globalAlpha = nightA * (0.55 + 0.25 * Math.sin(t * 0.008 + i * 2));
       const g = c.createLinearGradient(0, base - 70, 0, base + 30);
@@ -170,51 +257,11 @@ function drawSky(c, camX, vw, t) {
       c.closePath(); c.fill();
       c.restore();
     }
-    // ดาว: แผ่นลาย 900 หน่วยซ้ำ เลื่อน 8% ของกล้อง
-    const par = camX * 0.92, tile = 900;
-    for (let k = Math.floor((camX - par) / tile) - 1; k <= Math.ceil((camX + vw - par) / tile); k++) {
-      for (let i = 0; i < 52; i++) {
-        const sx = par + k * tile + hash(i * 3.7) * tile, sy = 8 + hash(i * 5.3) * 220;
-        if (sx < x0 || sx > x0 + w) continue;
-        const tw = 0.55 + 0.45 * Math.sin(t * (0.03 + hash(i) * 0.05) + i);
-        c.globalAlpha = tw * nightA;
-        if (i % 9 === 0) { c.fillStyle = i % 2 ? SGOLD : '#FFFFFF'; star(c, sx, sy, 3.2 + tw * 1.4, -Math.PI / 2); c.fill(); }
-        else { c.fillStyle = i % 4 ? '#FFFFFF' : '#FFD6EA'; c.beginPath(); c.arc(sx, sy, 0.8 + hash(i * 1.9) * 1.2, 0, TAU); c.fill(); }
-      }
-      // กลุ่มดาวแมว (หนึ่งกลุ่มต่อแผ่น) เส้นทองจาง กะพริบเป็นจังหวะ
-      const kx = par + k * tile + 520, ky = 70;
-      if (kx > x0 - 60 && kx < x0 + w + 60) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 0.025 + k);
-        c.globalAlpha = nightA * (0.3 + 0.35 * pulse);
-        c.strokeStyle = SGOLD; c.lineWidth = 1; c.setLineDash([3, 4]);
-        c.beginPath(); CAT_STARS.forEach(([dx, dy], j) => (j ? c.lineTo(kx + dx, ky + dy) : c.moveTo(kx + dx, ky + dy))); c.closePath(); c.stroke(); c.setLineDash([]);
-        c.globalAlpha = nightA * (0.6 + 0.4 * pulse);
-        for (const [dx, dy] of CAT_STARS) { c.fillStyle = '#FFFFFF'; star(c, kx + dx, ky + dy, 2.6 + pulse, 0); c.fill(); }
-      }
-    }
-    c.globalAlpha = 1;
-    // ดวงจันทร์ข้างขึ้นข้างแรมจริง (เกือบไม่เลื่อน)
-    const mx = camX + vw * 0.78, my = 78;
-    c.globalAlpha = nightA;
-    const g = c.createRadialGradient(mx, my, 10, mx, my, 110);
-    g.addColorStop(0, 'rgba(255,240,200,.45)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(mx, my, 110, 0, TAU); c.fill();
-    drawMoonPhase(c, mx, my, 30, S.moon, '#FFF4D2', true);
-    // โคมลอย: ลอยขึ้นจากเนินไกลช้า ๆ ส่ายเบา ๆ (เลื่อน 20%)
-    const lp = camX * 0.8;
-    for (let i = 0; i < 9; i++) {
-      const per = 2600 + hash(i) * 1400, u = ((t + hash(i * 3) * per) % per) / per;
-      const lx = lp + ((i * 377) % (RW + 600)) - 200 + Math.sin(t * 0.01 + i) * 14 + u * 60, ly = RAIL_B - 30 - u * 300;
-      if (lx < x0 - 20 || lx > x0 + w + 20) continue;
-      const s = 0.6 + hash(i * 7) * 0.5, a = nightA * Math.min(1, u * 6, (1 - u) * 3);
-      c.globalAlpha = a;
-      const lg2 = c.createRadialGradient(lx, ly, 1, lx, ly, 16 * s);
-      lg2.addColorStop(0, 'rgba(255,214,140,.7)'); lg2.addColorStop(1, 'rgba(255,214,140,0)');
-      c.fillStyle = lg2; c.beginPath(); c.arc(lx, ly, 16 * s, 0, TAU); c.fill();
-      c.fillStyle = i % 3 ? '#FFD38A' : '#FFB6CF';
-      c.beginPath(); c.moveTo(lx - 5 * s, ly - 7 * s); c.lineTo(lx + 5 * s, ly - 7 * s); c.lineTo(lx + 4 * s, ly + 6 * s); c.lineTo(lx - 4 * s, ly + 6 * s); c.closePath(); c.fill();
-      c.fillStyle = '#FFF6D8'; c.fillRect(lx - 2.4 * s, ly + 3 * s, 4.8 * s, 2.4 * s);
-    }
+    const mx = vw * S.moonPos.x, my = S.moonPos.y;
+    drawRoofStars(c, camX, vw, t, nightA, mx, my);
+    // จันทร์ขึ้นหลังสันเขา คงข้างขึ้นข้างแรมตามวันจริง
+    c.globalAlpha = S.night + S.dusk * .74;
+    drawRoofMoon(c, camX + mx, my, S.moon);
     c.globalAlpha = 1;
   }
   // ── กลางวัน / เย็น ──
@@ -222,15 +269,18 @@ function drawSky(c, camX, vw, t) {
     // ดวงอาทิตย์เดินข้ามฟ้าตามเวลาจริง (เช้าซ้าย → เที่ยงสูง → เย็นขวาต่ำ)
     const u = S.sunU, sx = camX + vw * (0.08 + 0.84 * u), sy = 60 + (1 - Math.sin(u * Math.PI)) * 150;
     const warm = S.dusk / Math.max(0.01, S.dusk + S.day);
-    c.globalAlpha = dayA;
-    const g = c.createRadialGradient(sx, sy, 6, sx, sy, 150);
-    g.addColorStop(0, warm > 0.5 ? 'rgba(255,214,150,.85)' : 'rgba(255,252,226,.9)'); g.addColorStop(0.3, 'rgba(255,236,200,.35)'); g.addColorStop(1, 'rgba(255,236,200,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 150, 0, TAU); c.fill();
-    c.save(); c.translate(sx, sy); c.rotate(t * 0.002);
-    c.fillStyle = `rgba(255,246,214,${(0.25 + 0.1 * Math.sin(t * 0.02)).toFixed(3)})`;
-    for (let k = 0; k < 10; k++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(-5, 30); c.lineTo(0, 62); c.lineTo(5, 30); c.fill(); }
-    c.restore();
-    c.fillStyle = warm > 0.5 ? '#FFCB8C' : '#FFF6D6'; c.beginPath(); c.arc(sx, sy, 24, 0, TAU); c.fill();
+    if (real) drawSunDisc(c, camX, vw, S);
+    else {
+      c.globalAlpha = dayA;
+      const g = c.createRadialGradient(sx, sy, 6, sx, sy, 150);
+      g.addColorStop(0, warm > 0.5 ? 'rgba(255,214,150,.85)' : 'rgba(255,252,226,.9)'); g.addColorStop(0.3, 'rgba(255,236,200,.35)'); g.addColorStop(1, 'rgba(255,236,200,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 150, 0, TAU); c.fill();
+      c.save(); c.translate(sx, sy); c.rotate(t * 0.002);
+      c.fillStyle = `rgba(255,246,214,${(0.25 + 0.1 * Math.sin(t * 0.02)).toFixed(3)})`;
+      for (let k = 0; k < 10; k++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(-5, 30); c.lineTo(0, 62); c.lineTo(5, 30); c.fill(); }
+      c.restore();
+      c.fillStyle = warm > 0.5 ? '#FFCB8C' : '#FFF6D6'; c.beginPath(); c.arc(sx, sy, 24, 0, TAU); c.fill();
+    }
     // รุ้งจาง ๆ (กลางวันเต็มที่)
     if (S.day > 0.5) {
       const rx = camX * 0.8 + 900;
@@ -238,18 +288,6 @@ function drawSky(c, camX, vw, t) {
         c.globalAlpha = (S.day - 0.5) * 0.5; c.lineWidth = 8;
         ['#FF9EB8', '#FFC98A', '#FFF09A', '#A8E6A8', '#9ED2FF', '#C5A4E8'].forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.arc(rx, RAIL_B + 40, 260 - i * 8, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); });
       }
-    }
-    // บอลลูนหน้าแมวลอยผ่านไกล ๆ (เลื่อน 15%)
-    const bp = camX * 0.85, bx = bp + ((t * 0.12) % (RW + 800)) - 400, by = 120 + Math.sin(t * 0.015) * 10;
-    if (bx > x0 - 40 && bx < x0 + w + 40) {
-      c.globalAlpha = dayA;
-      for (const d of [-1, 1]) { c.fillStyle = '#F7A8CB'; c.beginPath(); c.moveTo(bx + d * 15, by - 8); c.lineTo(bx + d * 13, by - 25); c.lineTo(bx + d * 4, by - 17); c.fill(); }
-      c.fillStyle = '#FBC1DA'; c.beginPath(); c.ellipse(bx, by - 2, 17, 16, 0, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(bx - 3, by - 18, 6, 32);
-      c.strokeStyle = '#6E4F86'; c.lineWidth = 1.2; c.lineCap = 'round';
-      for (const d of [-1, 1]) { c.beginPath(); c.arc(bx + d * 6, by - 3, 2.4, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
-      c.strokeStyle = 'rgba(140,100,60,.8)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx - 8, by + 12); c.lineTo(bx - 4, by + 22); c.moveTo(bx + 8, by + 12); c.lineTo(bx + 4, by + 22); c.stroke();
-      c.fillStyle = '#C99B6A'; c.fillRect(bx - 5, by + 22, 10, 7);
     }
     // ฝูงนกบินข้ามฟ้า
     for (let f = 0; f < 2; f++) {
@@ -271,126 +309,385 @@ function drawSky(c, camX, vw, t) {
     const u = shower ? ph : ph / 0.14;
     const sx = camX + vw * (0.15 + hash(seed) * 0.7) + u * 160, sy = 20 + hash(seed * 1.3) * 90 + u * 70;
     const gold = S.day > 0.5;
-    const tail = c.createLinearGradient(sx, sy, sx - 70, sy - 32);
-    tail.addColorStop(0, gold ? `rgba(255,214,110,${1 - u})` : `rgba(255,255,255,${1 - u})`); tail.addColorStop(1, 'rgba(255,255,255,0)');
-    c.strokeStyle = tail; c.lineWidth = 2.2; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - 70, sy - 32); c.stroke();
+    c.globalAlpha = 1 - u;
+    drawMeteorTail(c, sx, sy, gold);
+    c.globalAlpha = 1;
     c.fillStyle = gold ? `rgba(255,214,110,${1 - u})` : `rgba(255,246,214,${1 - u})`; star(c, sx, sy, gold ? 5 : 4, t * 0.1); c.fill();
   }
-  // เมฆนุ่ม ๆ ลอยช้า (เลื่อน 25% ของกล้อง) — สีตามเวลา
-  const cp = camX * 0.75, cloudCol = S.night > 0.6 ? '226,214,255' : S.dusk > S.day ? '255,206,214' : '255,255,255';
-  const cloudA = 0.42 * S.night + 0.75 * S.dusk + 0.88 * S.day;
-  for (let i = 0; i < 9; i++) {
-    const cx = cp + ((i * 430 + t * 0.06 * (1 + (i % 3) * 0.3)) % (RW + 900)) - 300, cy = 150 + (i % 4) * 26;
-    if (cx < x0 - 160 || cx > x0 + w + 160) continue;
-    c.fillStyle = `rgba(${i % 2 && S.night > 0.6 ? '255,214,236' : cloudCol},${cloudA.toFixed(3)})`;
-    c.beginPath(); c.arc(cx, cy, 26, 0, TAU); c.arc(cx + 30, cy + 6, 20, 0, TAU); c.arc(cx - 28, cy + 8, 18, 0, TAU); c.arc(cx + 8, cy + 12, 22, 0, TAU); c.fill();
+  drawVista(c, camX, vw, t, S, real ? skyLights(S, vw).main.x : null);
+  drawFlights(c, camX, vw, t, S.day + .92 * S.dusk, S.night + .78 * S.dusk);
+  // แดดลอดสันเขา อยู่หลังราวกับสิ่งของ และจางหายเมื่ออาทิตย์ลับขอบฟ้า
+  if (real) drawHaze(c, camX, vw, S, RAIL_B);
+  else if (S.dusk > .01 && lightFxLevel()) {
+    const sx = camX + vw * (.08 + .84 * S.sunU), sy = 60 + (1 - Math.sin(S.sunU * Math.PI)) * 150;
+    c.save(); c.globalAlpha = Math.sqrt(S.dusk) * (1 - S.night) * (.7 + .1 * lightFxLevel());
+    c.drawImage(horizonLight(), sx - 140, sy - 90);
+    c.restore();
   }
-  // เนินไกล + ไฟบ้านระยิบ (เลื่อน 30%)
-  const hp = camX * 0.7;
-  c.fillStyle = mix3(S, '#B7C2EE', '#9A78B8', '#6E5BB4');
-  c.beginPath(); c.moveTo(x0, RAIL_B);
-  for (let x = x0; x <= x0 + w + 40; x += 40) c.lineTo(x, RAIL_B - 40 - Math.sin((x - hp) / 160) * 14 - Math.sin((x - hp) / 61) * 5);
-  c.lineTo(x0 + w + 40, RAIL_B); c.fill();
-  c.fillStyle = mix3(S, '#B5DDB6', '#B98AB8', '#8A74C9');
-  c.beginPath(); c.moveTo(x0, RAIL_B);
-  for (let x = x0; x <= x0 + w + 40; x += 40) c.lineTo(x, RAIL_B - 20 - Math.sin((x - hp) / 110 + 2) * 9);
-  c.lineTo(x0 + w + 40, RAIL_B); c.fill();
-  const lightA = S.night + S.dusk * 0.6;
-  if (lightA > 0.05) {
-    for (let i = 0; i < 40; i++) {
-      const lx = hp + i * 97 + hash(i) * 40;
-      if (lx < x0 || lx > x0 + w) continue;
-      const ly = RAIL_B - 10 - hash(i * 2.1) * 22;
-      c.globalAlpha = (0.6 + 0.4 * Math.sin(t * 0.04 + i)) * lightA;
-      c.fillStyle = i % 3 ? '#FFE3A0' : '#FFC2DD';
-      c.beginPath(); c.arc(lx, ly, 1.6, 0, TAU); c.fill();
-    }
-  }
-  c.globalAlpha = 1;
 }
 
 // ── พื้นดาดฟ้า + ราวระเบียง ──────────────────────────────────────
-const TILE = 60, ROW = 26;
-function drawFloor(c, camX, vw) {
-  drawFloorSegs(c, camX, vw, 'roof:floor', RW, floorRange);
+// วงแสงไล่ขอบนุ่มทั้งแสงบนพื้นและเงาสัมผัส
+function pool(c, x, y, rx, ry, rgb, strength) {
+  c.save(); c.translate(x, y); c.scale(rx, ry);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, 'rgba(' + rgb + ',' + strength + ')');
+  g.addColorStop(1, 'rgba(' + rgb + ',0)');
+  c.fillStyle = g; c.fillRect(-1, -1, 2, 2);
+  c.restore();
 }
-/** หินปูพื้นดาดฟ้าลาเวนเดอร์ ขอบนูน ลายดาวทอง + แสงจันทร์ */
-function floorRange(c, x0, x1) {
-  c.fillStyle = '#D9C8EE'; c.fillRect(x0, RAIL_B, x1 - x0, H - RAIL_B + 2);
-  c.fillStyle = CREAM; c.fillRect(x0, RAIL_B, x1 - x0, 6);
-  c.fillStyle = GOLD; c.fillRect(x0, RAIL_B + 6, x1 - x0, 2);
-  for (let r = 0, y = RAIL_B + 8; y < H; r++, y += ROW) {
-    const off = (r % 2) * TILE / 2;
-    for (let x = Math.floor((x0 - off) / TILE) * TILE + off; x < x1; x += TILE) {
-      const n = Math.round((x - off) / TILE);
-      c.fillStyle = lg(c, 0, y, 0, y + ROW, (n + r) % 2 ? [[0, '#ECE1F8'], [1, '#E2D3F3']] : [[0, '#F7F1FD'], [1, '#EDE3F8']]);
-      c.beginPath(); c.roundRect(x + 1.2, y + 1.2, TILE - 2.4, ROW - 2.4, 5); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.roundRect(x + 6, y + 2.6, TILE - 12, 1.6, 0.8); c.fill();
-      c.fillStyle = 'rgba(120,90,180,.14)'; c.beginPath(); c.roundRect(x + 6, y + ROW - 3.8, TILE - 12, 1.4, 0.7); c.fill();
-      if ((n * 3 + r) % 5 === 0) { c.fillStyle = 'rgba(235,198,111,.55)'; star(c, x + TILE / 2, y + ROW / 2, 4.2, -Math.PI / 2); c.fill(); }
+
+// วาดแสงฟุ้งครั้งเดียวในกรอบเล็ก แล้วเลื่อนตามตำแหน่งดวงอาทิตย์
+let horizon;
+function horizonLight() {
+  if (!horizon) {
+    horizon = document.createElement('canvas');
+    horizon.width = 280; horizon.height = 180;
+    const g = horizon.getContext('2d');
+    pool(g, 140, 90, 140, 90, '255,166,52', .55);
+    pool(g, 140, 90, 58, 47, '255,221,91', .94);
+    pool(g, 140, 90, 61, 3, '255,252,181', .56);
+    pool(g, 140, 90, 22, 22, '255,252,194', 1);
+    pool(g, 140, 90, 8, 8, '255,255,255', 1);
+  }
+  return horizon;
+}
+
+// ── พื้นแบบ shader: ลายหิน + ฟ้าสะท้อน + เงาเสาราวจาง ๆ × เงานุ่ม + แดดที่ตก อบรวมเป็นภาพเดียวช่วงละ 400 ──
+const FSEG = 400, floorCv = [];
+function drawFloorLit(c, camX, vw) {
+  const F = floorLight(ROOF_STRIPS, RAIL_B, H, litNow), k = c.getTransform().a, sig = F.sig + '|' + k.toFixed(3), S = sky();
+  let budget = litNow ? 99 : 1;   // แสงเปลี่ยน = ทำใหม่เฟรมละช่วง
+  for (let i = Math.max(0, Math.floor((camX - 20) / FSEG)), n = Math.min(Math.ceil(RW / FSEG) - 1, Math.floor((camX + vw + 20) / FSEG)); i <= n; i++) {
+    let e = floorCv[i];
+    if (!e || (e.sig !== sig && budget-- > 0)) e = floorCv[i] = { cv: bakeFloor(e?.cv, F, i * FSEG, i * FSEG + FSEG + 4, k), sig };
+    c.drawImage(e.cv, i * FSEG, RAIL_B, FSEG + 4, H - RAIL_B + 2);
+  }
+  if (S.dusk > .01) {   // แดดเย็นกวาดข้ามพื้น: ฝั่งดวงอาทิตย์ทอง ฝั่งไกลอมม่วง
+    const a = camX - 1, b = camX + vw + 1;
+    c.save(); c.globalAlpha = (.24 + .1 * lightFxLevel()) * S.dusk * FLOOR.sun;
+    c.fillStyle = lg(c, S.am ? a : b, 0, S.am ? b : a, 0, [[0, '#FFB654B8'], [.3, '#FF9C8450'], [.62, '#A84C8058'], [1, '#54307CB0']]);
+    c.fillRect(a, RAIL_B, b - a, H - RAIL_B + 2); c.restore();
+  }
+  drawGlare(c, camX, vw, S, RAIL_B + 3, H - RAIL_B - 2, FLOOR.sun);
+}
+function bakeFloor(cv, F, a, b, k) {
+  const h = H - RAIL_B + 2, w = b - a, S = F.S;
+  cv ||= document.createElement('canvas');
+  cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+  const g = cv.getContext('2d');
+  g.setTransform(k, 0, 0, k, -a * k, -RAIL_B * k);
+  floorRange(g, a, b, false);
+  // หินขัดมองเฉียง ๆ ใกล้ราวเห็นขอบฟ้าสะท้อน ใกล้ตัวเห็นเนื้อหิน
+  const m = (d, u, n) => mix3(S, d, u, n).replace('rgb(', 'rgba(').replace(')', ','), col = m('#D9ECFF', '#FF9F7E', '#7C7BE0');
+  g.fillStyle = lg(g, 0, RAIL_B + 5, 0, RAIL_B + 82, [[0, col + FLOOR.sheen + ')'], [.35, col + FLOOR.sheen * .6 + ')'], [1, col + '0)']]);
+  g.fillRect(a, RAIL_B + 5, w, 77);
+  railShade(g, a, b);   // ไม่มีราวสะท้อนกลับหัว เหลือเงาเสาจาง ๆ แบบเดิม (ผู้ใช้ 22 ธ.ค.)
+  if (S.night > .02) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(136,126,214,${(.5 * S.night).toFixed(3)})`; g.fillRect(a, RAIL_B, w, h); }
+  g.globalCompositeOperation = 'multiply'; g.drawImage(F.mul, a, 0, w, F.h, a, RAIL_B, w, F.h);
+  g.globalCompositeOperation = 'overlay'; g.drawImage(F.lit, a, 0, w, F.h, a, RAIL_B, w, F.h);
+  return cv;
+}
+
+function drawFloor(c, camX, vw) {
+  if (sunLightOn()) { drawFloorLit(c, camX, vw); return; }
+  drawFloorSegs(c, camX, vw, 'roof:marble', RW, floorRange);
+  const level = lightFxLevel();
+  if (!level) return;
+  // ตำแหน่งแสงสะท้อนตามดวงอาทิตย์และดวงจันทร์ ใช้น้ำหนักต่อเนื่องในช่วงเปลี่ยนเวลา
+  const S = sky();
+  c.save(); c.globalAlpha = level * .28;
+  if (S.night) {
+    c.fillStyle = 'rgba(85,70,165,' + .46 * S.night + ')';
+    c.fillRect(camX - 1, RAIL_B, vw + 2, H - RAIL_B + 2);
+  }
+  if (S.dusk > .01) {
+    // พื้นหินรับสีจากขอบฟ้า ฝั่งไกลแดดยังสะท้อนม่วงของท้องฟ้าด้านบน
+    const a = camX - 1, b = camX + vw + 1;
+    c.fillStyle = lg(c, S.am ? a : b, 0, S.am ? b : a, 0,
+      [[0, '#FFB344CB'], [.26, '#FF998575'], [.62, '#AD487B60'], [1, '#583276A6']]);
+    c.globalAlpha = (.32 + .16 * level) * S.dusk;
+    c.fillRect(a, RAIL_B, b - a, H - RAIL_B + 2);
+    c.globalAlpha = level * .28;
+  }
+  if (S.day + S.dusk > 0) pool(c, camX + vw * (.08 + .84 * S.sunU), 363, 215, 49, '255,240,174', .56 * S.day + .85 * S.dusk);
+  if (S.night > 0) pool(c, camX + vw * S.moonPos.x, 364, 168, 47, '227,247,255', .94 * S.night);
+  c.restore();
+}
+
+/** เงาจาง ๆ ที่ทอดจากเสาราว */
+function railShade(c, x0, x1) {
+  for (let x = Math.floor(x0 / 80) * 80; x <= x1 + 80; x += 80) {
+    c.fillStyle = lg(c, 0, 319, 0, 354, [[0, '#75549F42'], [1, '#75549F00']]);
+    c.beginPath(); c.moveTo(x - 6, 319); c.lineTo(x + 6, 319);
+    c.lineTo(x - 9, 354); c.lineTo(x - 28, 354); c.fill();
+  }
+}
+/** หินขัดลาเวนเดอร์ · ลายต่อเนื่องข้ามช่วงแคช ขอบฝังทองลายดาว */
+function floorRange(c, x0, x1, shade = true) {
+  const w = x1 - x0;
+  c.fillStyle = lg(c, 0, RAIL_B, 0, H, [[0, '#AA91D0'], [.34, '#D5C3EF'], [.82, '#EDDEF7'], [1, '#D6BDE9']]);
+  c.fillRect(x0, RAIL_B, w, H - RAIL_B + 2);
+  c.fillStyle = goldV(c, RAIL_B, RAIL_B + 5); c.fillRect(x0, RAIL_B, w, 5);
+  const rows = [319, 337, 365, 401, 439];
+  for (let j = 1; j < rows.length; j++) {
+    const top = rows[j - 1], bot = rows[j], step = 74 + 11 * j;
+    for (let i = Math.floor(x0 / step) - 1; i * step < x1 + step; i++) {
+      const x = i * step - (j % 2) * step / 2;
+      c.fillStyle = lg(c, x, top, x + step * .85, bot, [[0, '#FFFFFF68'], [.38, '#FFFFFF22'], [.46, '#FFFFFF48'], [1, '#FFFFFF18']]);
+      c.beginPath(); c.roundRect(x + .6, top, step - 1.2, bot - top - 1.2, 2); c.fill();
+      c.fillStyle = '#FFFFFF84'; c.fillRect(x + 2, top, step - 4, 1);
     }
   }
-  // แสงจันทร์สะท้อนพื้น
-  c.fillStyle = lg(c, 0, RAIL_B, 0, H, [[0, 'rgba(180,160,255,.18)'], [1, 'rgba(180,160,255,0)']]);
-  c.fillRect(x0, RAIL_B + 8, x1 - x0, H - RAIL_B);
+  // เงาที่ทอดจากราว และแสงโคมเหนือเสา
+  if (shade) railShade(c, x0, x1);
+  for (const x of POLES) {
+    if (x + 52 < x0 || x - 52 > x1) continue;
+    pool(c, x, 333, 52, 18, '255,230,158', .48);
+    pool(c, x, 348, 10, 32, '255,243,197', .76);
+  }
+  c.fillStyle = lg(c, 0, 389, 0, 404, [[0, '#B490D14A'], [.4, '#CDBCE555'], [1, '#FFFFFF4D']]);
+  c.fillRect(x0, 389, w, 15);
+  c.fillStyle = '#DFB46DB8'; c.fillRect(x0, 389, w, 1); c.fillRect(x0, 402, w, 1);
+  for (let x = Math.floor(x0 / 80) * 80; x <= x1 + 14; x += 80) {
+    c.fillStyle = '#FFFBEB'; star(c, x, 396, 8.5, -Math.PI / 2); c.fill();
+    c.fillStyle = '#E9BA78'; star(c, x, 396, 5.8, -Math.PI / 2); c.fill();
+    for (const d of [-12, 12]) { c.beginPath(); c.arc(x + d, 396, 1.5, 0, TAU); c.fill(); }
+  }
 }
+
+// เก็บรูปทรงที่ความละเอียดฉาก 1 เท่า เฉพาะของนิ่งที่มีอยู่บนดาดฟ้า
+// ใช้ช่องเดิมเมื่อเปลี่ยนขนาดจอ ไม่สะสมภาพตามชั่วโมงหรือระดับแสง
+const propLights = new Map();
+function captureProp(key, g, w, h) {
+  let entry = propLights.get(key);
+  if (!entry) {
+    const layer = () => {
+      const cv = document.createElement('canvas');
+      cv.width = Math.ceil(w); cv.height = Math.ceil(h);
+      return cv.getContext('2d');
+    };
+    entry = { mask: layer(), light: layer(), tone: null };
+    propLights.set(key, entry);
+  }
+  const k = g.getTransform().a;
+  entry.mask.clearRect(0, 0, w, h);
+  entry.mask.drawImage(g.canvas, 0, 0, w * k, h * k, 0, 0, w, h);
+  entry.tone = null;
+}
+
+function lightProp(c, key, x, y, w, h) {
+  const level = lightFxLevel(), S = sky();
+  const real = sunLightOn();   // แสงเงาสมจริง: กลางวันก็มีด้านรับแสง/ด้านเงา (เดิมมีแค่เย็นกับกลางคืน)
+  const amount = S.dusk + .68 * S.night + (real ? .8 * S.day : 0);
+  if (!level || amount < .01) return;
+  const entry = propLights.get(key);
+  const left = S.am && S.night < .5;
+  const tone = S.key + (left ? 'L' : 'R') + (real ? 'S' : '');
+  if (entry.tone !== tone) {
+    const g = entry.light, mask = entry.mask.canvas;
+    const dir = left ? -1 : 1;
+    g.save(); g.clearRect(0, 0, w, h);
+    // เลื่อนเงารูปทรงเข้าด้านใน ให้แสงจับเฉพาะกลีบและขอบที่หันรับแสง
+    const high = real ? S.day : 0;   // แดดเที่ยงมาจากด้านบน → ขอบบนของกลีบ/บัว/หลังคารับแสง
+    const dxLight = -dir * (1.35 - S.night - .9 * high), dyLight = .65 + S.night + .75 * high;
+    g.drawImage(mask, dxLight * 2.5, dyLight * 2.5);
+    g.globalAlpha = .65; g.drawImage(mask, dxLight, dyLight);
+    g.globalCompositeOperation = 'source-out';
+    g.fillStyle = mix3(S, '#FFFBCB', '#FFF49C', '#C6E9FF');
+    g.globalAlpha = .74; g.fillRect(0, 0, w, h);
+    // ราวยาวต่อกัน ใช้การไล่สีบนลงล่างเพื่อให้รอยต่อกลืนกัน
+    const dx = key === 'roof:railPanel' ? 0 : dir * w * .38 * (1 - .75 * high);
+    const tint = g.createLinearGradient(w / 2 - dx, h * (.8 + .16 * high), w / 2 + dx, h * (.2 - .12 * high));
+    const color = (sun, moon, alpha, noon = null, noonA = 0) => {
+      const w = noon ? high : 0;
+      const rgb = sun.map((v, i) => Math.round((v + (moon[i] - v) * S.night) * (1 - w) + (noon ? noon[i] * w : 0)));
+      return 'rgba(' + rgb + ',' + (alpha + (noonA - alpha) * w) + ')';
+    };
+    tint.addColorStop(0, color([79, 31, 83], [37, 27, 118], .43, [98, 70, 168], .36));
+    tint.addColorStop(.44, color([169, 62, 68], [68, 57, 158], .28, [150, 120, 205], .12));
+    tint.addColorStop(.72, color([255, 157, 53], [105, 107, 210], .28, [255, 246, 214], .08));
+    tint.addColorStop(1, color([255, 221, 106], [181, 220, 255], .52, [255, 247, 208], .34));
+    g.globalCompositeOperation = 'destination-over';
+    g.globalAlpha = 1; g.fillStyle = tint; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(mask, 0, 0);
+    g.restore(); entry.tone = tone;
+  }
+  c.save(); c.globalAlpha = amount * (.55 + .15 * level);
+  c.drawImage(entry.light.canvas, x, y, w, h); c.restore();
+}
+
+/** เก็บภาพสะท้อนและเงาไว้ในภาพแคชของชิ้นนั้น วาดจริงเฉพาะเมื่อสร้างแคช
+ *  ฐานอยู่ก่อนขอบล่างเดิม 2 หน่วย รวมถึงกระถางที่เลื่อนจุดกำเนิดมาที่พื้น */
+function polished(c, key, x, y, w, h, draw) {
+  if (sunLightOn()) {   // แสงเงาตกบนตัวของ (prop-light.js) — ยังอบไม่เสร็จ = วาดแบบเดิมไปก่อน
+    const extra = Math.min(62, Math.ceil(h * .36)), id = key.replace(/^roof:|:v\d+$/g, '').replace(/\d*:\d+$/, '');
+    if (drawLitProp(c, { key, x, y, w, h, extra, art: draw, base: (g) => polishedBase(g, key, x, y, w, h, draw), depth: DEPTH[id], now: litNow }, propLight())) return;
+  }
+  polishedBase(c, key, x, y, w, h, draw);
+  lightProp(c, key, x, y, w, h);
+}
+/** อบให้เสร็จทันทีตอนม่านปิดจอ (main.js ROOF.warm) */
+let litNow = false;
+export function warmRoofLight(fn) { litNow = true; try { fn(); } finally { litNow = false; } }
+/**
+ * ผังความลึกของแต่ละชิ้น (พิกัดในกรอบของชิ้น หน่วยฉาก · z = ยื่นออกมาหน้าผนังกี่หน่วย · ตัวหลังทับตัวหน้า)
+ * r = สี่เหลี่ยม x0 y0 x1 y1 · e = วงรี cx cy rx ry · p = หลายเหลี่ยม
+ */
+const DEPTH = {
+  down: [['r', 27, 114, 40, 250, 6], ['r', 130, 114, 143, 250, 6], ['r', 53, 164, 115, 250, 6], ['e', 84, 172, 31, 24, 6], ['r', 60, 172, 108, 250, -5], ['e', 84, 174, 24, 20, -5], ['r', 60, 180, 108, 184, 1],
+    ['r', 14, 108, 155, 116, 17], ['p', [84, 26, 158, 103, 10, 103], 20], ['r', 11, 101, 156, 110, 25], ['e', 84, 131, 15, 14, 7], ['e', 84, 143, 27, 9, 11], ['e', 84, 152, 8, 8, 13],
+    ['e', 31, 108, 6, 6, 27], ['e', 32, 130, 12, 10, 14], ['e', 35, 154, 6, 6, 12], ['e', 39, 175, 12, 10, 14], ['e', 38, 200, 7, 6, 12], ['e', 38, 220, 13, 11, 14], ['e', 31, 245, 7, 6, 14], ['e', 130, 162, 8, 14, 13], ['r', 46, 245, 122, 255, 12], ['e', 131, 238, 16, 13, 17]],
+  arch: [['r', 0, 0, 236, 262, 9], ['e', 118, 96, 64, 46, -4], ['r', 45, 100, 52, 262, 5], ['r', 183, 100, 190, 262, 5], ['e', 118, 38, 38, 13, 20], ['p', [108, 40, 128, 40, 136, 76, 100, 76], 16], ['e', 118, 22, 17, 11, 22], ['r', 14, 230, 48, 259, 10], ['r', 192, 230, 222, 259, 10], ['e', 26, 217, 26, 16, 19], ['e', 207, 217, 27, 16, 19]],
+  bench: [['r', 0, 0, 248, 14, 5], ['p', [30, 14, 70, 7, 124, 4, 178, 7, 220, 14, 220, 20, 178, 13, 124, 10, 70, 13, 30, 20], 6], ['r', 20, 14, 230, 44, 0], ['e', 53, 36, 12, 11, 5], ['e', 123, 36, 12, 11, 5], ['e', 193, 36, 12, 11, 5], ['r', 19, 43, 88, 60, 12], ['r', 89, 43, 158, 60, 12], ['r', 159, 43, 228, 60, 12], ['r', 18, 59, 228, 64, 7], ['r', 12, 26, 24, 60, 13], ['r', 224, 26, 238, 60, 13], ['e', 17, 28, 17, 13, 16], ['e', 230, 28, 17, 13, 16]],
+  scope: [['r', 0, 0, 150, 152, 0], ['p', [6, 74, 28, 72, 108, 8, 126, 30, 40, 82, 18, 92], 17], ['e', 24, 122, 14, 6, 9], ['r', 40, 108, 92, 115, 5]],
+  flowers: [['r', 0, 0, 84, 101, 14], ['r', 14, 98, 70, 104, 7], ['r', 16, 104, 68, 131, 0], ['e', 42, 116, 9, 10, 3], ['r', 26, 131, 58, 139, 5]],
+  moon: [['r', 0, 0, 208, 180, 10], ['e', 112, 118, 62, 19, 17], ['e', 74, 114, 20, 18, 20], ['e', 180, 128, 18, 32, 16], ['e', 104, 157, 13, 13, 14], ['r', 90, 180, 122, 217, 0], ['e', 82, 206, 12, 14, 4], ['e', 126, 206, 12, 14, 4], ['r', 38, 215, 170, 225, 13], ['r', 40, 225, 168, 246, 5], ['r', 42, 229, 166, 233, 8], ['r', 44, 243, 164, 247, 9]],
+  board: [['r', 0, 0, 284, 228, -6], ['r', 30, 40, 250, 160, 7], ['r', 39, 48, 241, 150, 0], ['p', [54, 32, 76, 24, 142, 20, 208, 24, 226, 32, 226, 56, 206, 54, 142, 48, 76, 54, 54, 56], 17], ['e', 36, 42, 19, 16, 15], ['e', 248, 42, 19, 16, 15], ['e', 36, 156, 17, 12, 14], ['e', 248, 156, 17, 12, 14]],
+  gazebo: [['r', 0, 0, 344, 314, -15], ['r', 108, 150, 118, 240, -9], ['r', 226, 150, 236, 240, -9], ['r', 60, 232, 284, 284, -5], ['e', 88, 264, 13, 12, 0], ['e', 144, 265, 11, 11, 0], ['e', 200, 264, 13, 12, 0], ['e', 256, 265, 11, 11, 0], ['r', 62, 281, 282, 299, 5],
+    ['p', [60, 150, 108, 150, 76, 236, 70, 290, 58, 290], 5], ['p', [284, 150, 236, 150, 268, 236, 274, 290, 286, 290], 5], ['r', 44, 148, 63, 290, 11], ['r', 281, 148, 300, 290, 11], ['r', 38, 290, 306, 301, 9], ['r', 24, 300, 320, 314, 15], ['e', 72, 236, 15, 11, 13], ['e', 272, 236, 15, 11, 13],
+    ['r', 18, 132, 326, 155, 21], ['p', [172, 36, 250, 62, 330, 104, 334, 124, 10, 124, 14, 104, 94, 62], 24], ['r', 12, 121, 332, 137, 28], ['e', 53, 131, 24, 18, 34], ['e', 291, 131, 24, 18, 34]],
+};
+const RAIL_DEPTH = (() => {   // ราว 1 ช่วง 80 หน่วย (กรอบเริ่ม −10, สูงจากยอดหัวเสา 20)
+  const D = [['r', 0, 0, 500, 100, 0]], t = 20;
+  for (let x = -80; x < 500; x += 80) { const p = x + 10 + 80; D.push(['e', p + 40, t + 31, 10, 10, 5]); }
+  D.push(['r', 0, t, 500, t + 11, 9], ['r', 0, t + 48, 500, t + 60, 7]);
+  for (let x = -80; x < 500; x += 80) { const p = x + 10 + 80; D.push(['r', p - 8, 0, p + 8, 100, 11]); }
+  return D;
+})();
+function polishedBase(c, key, x, y, w, h, draw) {
+  const base = y + h - 2, depth = Math.min(62, Math.ceil(h * .36));
+  shaded(c, key + ':polished', x, y, w, h + depth, (g) => {
+    draw(g);
+    captureProp(key, g, w, h);
+    g.save();
+    const k = g.getTransform().a;
+    g.translate(0, base); g.scale(1, -1);
+    g.globalAlpha = .34;
+    g.drawImage(g.canvas, 0, 0, w * k, (h - 2) * k, x, -depth, w, depth);
+    g.restore();
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = lg(g, 0, base, 0, base + depth, [[0, '#0000'], [.52, '#000B'], [1, '#000F']]);
+    g.fillRect(x, base, w, depth + 2); g.restore();
+    g.save(); g.globalCompositeOperation = 'destination-over';
+    if (draw === drawArchArt) {
+      for (const d of [-1, 1]) pool(g, X.arch + d * 84, base, 32, 7, '78,51,136', .54);
+      g.restore(); return;
+    }
+    pool(g, x + w / 2, base, w * .5, 10, '78,51,136', .3);
+    pool(g, x + w / 2, base, w * .43, 4, '81,48,138', .42);
+    g.restore();
+  });
+}
+
 /** ราวระเบียงหนึ่งช่วง 80 หน่วย (แคช): เสาครีมหัวทอง + แผงลายอุ้งเท้า */
 function drawRailPiece(c) {
   c.fillStyle = 'rgba(40,20,90,.18)'; c.fillRect(0, RAIL_B - 4, 80, 4);
-  // ลูกกรงโค้ง
-  for (let k = 0; k < 4; k++) {
-    const bx = 12 + k * 18;
-    c.fillStyle = lg(c, bx - 4, 0, bx + 4, 0, [[0, '#EADBD0'], [0.5, '#FFFFFF'], [1, '#E3D3C8']]);
-    c.beginPath(); c.moveTo(bx - 3, RAIL_T + 10); c.quadraticCurveTo(bx - 7, (RAIL_T + RAIL_B) / 2, bx - 3, RAIL_B - 6); c.lineTo(bx + 3, RAIL_B - 6); c.quadraticCurveTo(bx + 7, (RAIL_T + RAIL_B) / 2, bx + 3, RAIL_T + 10); c.fill();
+  // ลูกกรงหินอ่อน หัวเสาทอง และจี้อุ้งเท้าเคลือบมุก
+  const mid = (RAIL_T + RAIL_B) / 2 + 2;
+  for (const x of [13, 29, 51, 67]) {
+    c.fillStyle = lg(c, x - 5, 0, x + 5, 0, [[0, '#C2ACD7'], [.5, '#FFFBF2'], [.8, '#F5E6E6'], [1, '#CEB6CD']]);
+    c.beginPath(); c.moveTo(x - 5, mid - 21);
+    c.bezierCurveTo(x + 3, mid - 1, x - 10, mid - 1, x - 4, mid + 20);
+    c.lineTo(x + 4, mid + 20); c.bezierCurveTo(x + 10, mid - 1, x - 3, mid - 1, x + 5, mid - 21); c.fill();
+    rr(c, x - 4, mid - 15, 8, 3, 1.5, GOLD);
+    rr(c, x - 6, mid + 16, 12, 4, 2, CREAM);
   }
-  pawIcon(c, 40, (RAIL_T + RAIL_B) / 2 + 2, 0.9, 'rgba(245,169,208,.9)');
-  rr(c, 0, RAIL_B - 8, 80, 8, 2, CREAM);
-  rr(c, -2, RAIL_T, 84, 10, 4, CREAM);
+  for (const [dy, tone] of [[-1, GOLD], [1, SGOLD]]) {
+    c.strokeStyle = tone; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(5, mid - 20 * dy); c.quadraticCurveTo(40, mid + 12 * dy, 75, mid - 20 * dy); c.stroke();
+  }
+  c.fillStyle = goldV(c, mid - 9, mid + 9); c.beginPath(); c.arc(40, mid, 9, 0, TAU); c.fill();
+  c.fillStyle = CREAM; c.beginPath(); c.arc(40, mid, 7.5, 0, TAU); c.fill();
+  pawIcon(c, 40, mid, .76, '#EE91BA');
+  rr(c, 0, RAIL_B - 8, 80, 8, 2, lg(c, 0, RAIL_B - 8, 0, RAIL_B, [[0, '#FFFCF2'], [1, '#DFCAE2']]));
+  rr(c, -2, RAIL_T, 84, 10, 4, lg(c, 0, RAIL_T, 0, RAIL_T + 9, [[0, '#FFF9DF'], [.36, '#FFFFFF'], [1, '#DBBED8']]));
   c.fillStyle = GOLD; c.fillRect(-2, RAIL_T + 8, 84, 2);
   // เสาหลัก (ต้นช่วง)
   c.fillStyle = lg(c, -6, 0, 6, 0, [[0, '#EADBD0'], [0.5, '#FFFFFF'], [1, '#E3D3C8']]);
   c.fillRect(-6, RAIL_T - 4, 12, RAIL_B - RAIL_T + 4);
   c.fillStyle = goldV(c, RAIL_T - 12, RAIL_T); c.beginPath(); c.roundRect(-8, RAIL_T - 10, 16, 8, 3); c.fill();
-  c.fillStyle = GOLD; c.beginPath(); c.arc(0, RAIL_T - 14, 4, 0, TAU); c.fill();
+  rr(c, -8, RAIL_B - 8, 16, 8, 2, goldV(c, RAIL_B - 8, RAIL_B));
+  c.fillStyle = goldV(c, RAIL_T - 19, RAIL_T - 9); c.beginPath(); c.arc(0, RAIL_T - 14, 5, 0, TAU); c.fill();
+  c.fillStyle = '#FFFDEB'; c.beginPath(); c.arc(-1.4, RAIL_T - 16, 1.6, 0, TAU); c.fill();
+}
+// วาดราวสี่ช่วงในภาพเดียว ขอบซ้อนเท่ากับราวเดิม
+function railPanel(g) {
+  for (let j = 0; j < 4; j++) {
+    g.save(); g.translate(j * 80, 0); drawRailPiece(g); g.restore();
+  }
+  captureProp('roof:railPanel', g, 332, RAIL_B - RAIL_T + 22);
 }
 function drawRail(c, camX, vw) {
-  const i0 = Math.max(0, Math.floor((camX - 80) / 80)), i1 = Math.min(Math.ceil(RW / 80), Math.ceil((camX + vw + 80) / 80));
-  for (let i = i0; i <= i1; i++) {
-    c.save(); c.translate(i * 80, 0);
-    cached(c, 'roof:rail', -10, RAIL_T - 20, 92, RAIL_B - RAIL_T + 22, drawRailPiece);
+  const start = Math.max(0, Math.floor((camX - 2) / 320) * 320), L = sunLightOn() ? propLight() : null;
+  for (let x = start; x < camX + vw + 10 && x < RW; x += 320) {
+    c.save(); c.translate(x, 0);
+    const h = RAIL_B - RAIL_T + 22, base = (g) => cached(g, 'roof:railPanel', -10, RAIL_T - 20, 332, h, railPanel);
+    // wrap = คิดแสงเผื่อช่วงข้างเคียงสองฝั่ง → รอยต่อระหว่างแผ่นไม่เห็น
+    const lit = L && drawLitProp(c, { key: 'roof:railPanel', x: -10, y: RAIL_T - 20, w: 332, h, base, wrap: 80, depth: RAIL_DEPTH, now: litNow,
+      art: (g) => { for (let j = -2; j < 7; j++) { g.save(); g.translate(j * 80, 0); drawRailPiece(g); g.restore(); } } }, L);
+    if (!lit) { base(c); lightProp(c, 'roof:railPanel', -10, RAIL_T - 20, 332, h); }
     c.restore();
   }
 }
-/** โคมแขวนบนสายระหว่างเสา + โคมดาวบนยอดเสา */
+const LAMP_TOP = RAIL_T - 120;
+function lampPost(c) {
+  const y = LAMP_TOP, foot = RAIL_B - 16;
+  c.fillStyle = lg(c, -3, 0, 3, 0, [[0, '#B57858'], [.42, '#FFF0AB'], [1, '#D09C5C']]);
+  c.fillRect(-3, y, 6, RAIL_B - y);
+  rr(c, -6, foot, 12, 13, 3, goldV(c, foot, foot + 13));
+  rr(c, -9, foot + 9, 18, 7, 3, goldV(c, foot + 9, RAIL_B));
+  for (const j of [y + 8, foot - 4]) rr(c, -5, j, 10, 4, 2, goldV(c, j, j + 4));
+  c.strokeStyle = SGOLD; c.lineWidth = 2;
+  for (const d of [-1, 1]) {
+    c.beginPath(); c.moveTo(0, y + 24); c.quadraticCurveTo(d * 21, y + 10, d * 12, y + 7);
+    c.quadraticCurveTo(d * 8, y + 6, d * 9, y + 12); c.stroke();
+  }
+  pool(c, 0, y - 8, 34, 34, '255,215,142', .6);
+  c.fillStyle = goldV(c, y - 23, y + 4); star(c, 0, y - 8, 14, -Math.PI / 2); c.fill();
+  c.fillStyle = '#FFFDE3'; star(c, 0, y - 8, 9.5, -Math.PI / 2); c.fill();
+}
+
+const lampY = (u) => LAMP_TOP + 4 + 136 * u * (1 - u) + 7;
+function garland(c, width, count) {
+  c.strokeStyle = 'rgba(247,222,156,.88)'; c.lineWidth = 1.3;
+  c.beginPath(); c.moveTo(0, LAMP_TOP + 4); c.quadraticCurveTo(width / 2, LAMP_TOP + 72, width, LAMP_TOP + 4); c.stroke();
+  for (let j = 1; j < count; j++) {
+    const x = width * j / count, y = lampY(j / count);
+    c.fillStyle = GOLD; c.fillRect(x - .65, y - 7, 1.3, 6);
+    rr(c, x - 2.8, y - 5, 5.6, 3, 1.5, SGOLD);
+    pool(c, x, y, 14, 14, j % 2 ? '255,224,134' : '255,166,208', .65);
+    c.fillStyle = j % 2 ? '#FFD585' : '#FFACCC';
+    c.beginPath(); c.ellipse(x, y, 4.5, 5.3, 0, 0, TAU); c.fill();
+    c.fillStyle = '#FFFDF4'; c.beginPath(); c.arc(x - 1.6, y - 1.7, 1.4, 0, TAU); c.fill();
+  }
+}
+
+// วาดสดเฉพาะไส้ไฟที่กะพริบ แยกเสาและสายเพื่อใช้ภาพซ้ำ
 function drawLights(c, camX, vw, t) {
-  const top = RAIL_T - 120;
-  for (const [i, px] of POLES.entries()) {
-    if (px < camX - 420 || px > camX + vw + 420) continue;
-    // เสาโคม
-    c.fillStyle = goldV(c, top, RAIL_B); c.fillRect(px - 3, top, 6, RAIL_B - top);
-    rr(c, px - 8, RAIL_B - 10, 16, 10, 3, GOLD_D);
-    // โคมดาวบนยอด (เรืองแสง)
-    const gl = 0.75 + 0.25 * Math.sin(t * 0.05 + i);
-    const g = c.createRadialGradient(px, top - 8, 2, px, top - 8, 34);
-    g.addColorStop(0, `rgba(255,236,170,${0.55 * gl})`); g.addColorStop(1, 'rgba(255,236,170,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(px, top - 8, 34, 0, TAU); c.fill();
-    c.fillStyle = '#FFE48A'; star(c, px, top - 8, 9, -Math.PI / 2); c.fill();
-    c.fillStyle = '#FFFFFF'; star(c, px, top - 8, 4, -Math.PI / 2); c.fill();
-    // สายไฟห้อยไปเสาถัดไป + โคมกลมเล็ก
-    const nx = POLES[i + 1];
-    if (nx == null) continue;
-    const sag = 34, mid = (px + nx) / 2;
-    c.strokeStyle = 'rgba(247,222,156,.8)'; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(px, top + 4); c.quadraticCurveTo(mid, top + 4 + sag * 2, nx, top + 4); c.stroke();
-    const n = Math.round((nx - px) / 50);
-    for (let k = 1; k < n; k++) {
-      const u = k / n, lx = px + (nx - px) * u, ly = top + 4 + 4 * sag * u * (1 - u) + 7;
-      const tw = 0.7 + 0.3 * Math.sin(t * 0.06 + k + i);
-      c.fillStyle = `rgba(255,${k % 2 ? 214 : 190},${k % 2 ? 150 : 220},${tw})`;
-      c.beginPath(); c.arc(lx, ly, 4, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(lx - 1, ly - 1, 1.3, 0, TAU); c.fill();
+  c.fillStyle = '#FFFEED';
+  for (let i = 0; i < POLES.length; i++) {
+    const px = POLES[i], nx = POLES[i + 1];
+    if (px > camX + vw + 36) break;
+    if (px >= camX - 36) {
+      c.save(); c.translate(px, 0);
+      cached(c, 'roof:post', -36, LAMP_TOP - 44, 72, RAIL_B - LAMP_TOP + 44, lampPost);
+      c.globalAlpha = .64 + .34 * Math.sin(t * .05 + i);
+      star(c, 0, LAMP_TOP - 8, 12, -Math.PI / 2); c.fill();
+      c.restore();
     }
+    if (!nx || nx < camX) continue;
+    const width = nx - px, count = Math.round(width / 50);
+    c.save(); c.translate(px, 0);
+    cached(c, 'roof:garland:' + width, 0, LAMP_TOP, width, 62, (g) => garland(g, width, count));
+    for (let j = 1; j < count; j++) {
+      const u = j / count, x = width * u;
+      if (x + px < camX - 5 || x + px > camX + vw + 5) continue;
+      c.globalAlpha = .57 + .4 * Math.sin(t * .06 + j + i);
+      c.beginPath(); c.arc(x, lampY(u), 3.6, 0, TAU); c.fill();
+    }
+    c.restore();
   }
 }
 
@@ -399,9 +696,71 @@ function drawLights(c, camX, vw, t) {
  * 0. ป้อมทางลงชั้น 2 (ผู้ใช้ 8 พ.ย. "แต่งเพิ่มให้สวยขึ้น"): ผนังหินก้อนมน หลังคากรวยม่วงเกล็ดลอนขอบทอง ธงชมพู
  *   หน้าต่างกลมแสงอุ่น · ประตูโค้งไม้ม่วงคิ้วทอง ห่วงเคาะอุ้งเท้า · กระบะดอกไม้ใต้หน้าต่าง · เถาวัลย์ดอกไม้เลื้อย · โคมข้างประตู
  */
+function turretRoof(c,x,y) {
+  c.save(); c.translate(x,y);
+  const cone=new Path2D('M-69 1 Q-26 -33 0 -75 Q26 -33 69 1Z');
+  c.save(); c.clip(cone);
+  for(let row=7;row>=0;row--){
+    const py=-76+row*10;
+    c.fillStyle=lg(c,0,py,0,py+14,[[0,'#6746AA'],[.64,'#AE86E7'],[1,'#E6C8FF']]);
+    for(let i=-6;i<=6;i++){
+      const px=i*14+(row%2)*7;
+      c.beginPath(); c.roundRect(px-7,py,14,15,[0,0,7,7]); c.fill();
+    }
+  }
+  c.fillStyle=lg(c,-65,0,65,0,[[0,'#58299DAB'],[.35,'#FFEAFC66'],[.65,'#6A3FA530'],[1,'#5A3494DA']]);
+  c.fillRect(-70,-76,140,80);
+  c.restore();
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M0 -74 Q26 -33 68 0',SGOLD,1.7);
+    trim(c,'M0 -74 Q13 -34 39 0','#FFE7BAAA',1.3);
+    trim(c,'M0 -34 Q16 -13 36 -30 Q45 -13 59 -7',GOLD,1);
+    for(const [px,py] of [[17,-23],[36,-30],[48,-15]]){
+      c.fillStyle='#FFF1BA'; star(c,px,py,3); c.fill();
+    }
+    c.restore();
+  }
+  c.fillStyle='#FFF1BA'; star(c,0,-34,10); c.fill();
+  jewel(c,0,-34,4,'#FFA7D2');
+  for(let j=-4;j<=4;j++){
+    const px=j*15;
+    c.fillStyle=j%2?'#FFBCDB':'#FFF3E9';
+    c.beginPath(); c.arc(px,3,7.5,0,Math.PI); c.fill();
+    jewel(c,px,8,1.7);
+  }
+  rr(c,-71,-3,142,8,4,lg(c,0,-3,0,5,[[0,'#FFF1BA'],[.5,GOLD],[1,'#CA894C']]));
+  trim(c,'M0 -76 V-98',GOLD,1.8);
+  c.fillStyle=lg(c,0,0,26,0,[[0,'#EE6FAD'],[.5,'#FFBECD'],[1,'#E462A0']]);
+  c.fill(new Path2D('M1 -97 C11 -102 15 -91 27 -96 L22 -90 L27 -85 C14 -80 11 -92 1 -85Z'));
+  c.fillStyle='#FFF1BA'; heart(c,9,-92,3.4); c.fill();
+  jewel(c,0,-99,2.5); jewel(c,0,-75,5,'#FFE09A');
+  c.restore();
+}
+
+function turretTrim(c,x,y) {
+  c.save(); c.translate(x,y);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    rr(c,49,11,7,134,3,lg(c,49,0,56,0,[[0,'#D4BBED'],[.5,'#FFF6F3'],[1,'#C6AFE4']]));
+    for(const py of [12,136]) rr(c,47,py,11,5,2,goldV(c,py,py+5));
+    trim(c,'M14 27 C31 9 46 24 36 29 Q29 32 30 25',GOLD,1.5);
+    jewel(c,30,25,2.4,'#F9BBDD');
+    spray(c,14,40,.49,1);
+    trim(c,'M24 140 V79 A24 24 0 0 0 1 55',SGOLD,1);
+    trim(c,'M4 86 H19 V133 H4Z','#E3C8FFB0',1.2);
+    trim(c,'M6 127 Q12 119 17 127',SGOLD,1.2);
+    for(let j=0;j<5;j++) jewel(c,29,84+j*12,1.5);
+    c.restore();
+  }
+  rr(c,-56,141,112,6,3,goldV(c,141,147));
+  rr(c,-38,141,76,8,3,lg(c,0,141,0,149,[[0,'white'],[1,'#C6AFE2']]));
+  rr(c,-35,145,70,1.4,.7,SGOLD);
+  c.restore();
+}
+
 function drawDownArt(c) {
   const x = X.down, x0 = x - 56, x1 = x + 56, top = GY - 150;
-  c.fillStyle = 'rgba(40,20,90,.22)'; c.beginPath(); c.ellipse(x, GY - 1, 70, 6, 0, 0, TAU); c.fill();
   // ผนังหินก้อนมน
   c.fillStyle = lg(c, x0, 0, x1, 0, [[0, '#DCCAF0'], [0.5, '#F6EEFD'], [1, '#D5C1EC']]); c.fillRect(x0, top, x1 - x0, GY - 4 - top);
   for (let r = 0, y = top + 6; y < GY - 8; r++, y += 16) {
@@ -414,29 +773,18 @@ function drawDownArt(c) {
     }
   }
   // หลังคากรวยเกล็ดลอน
-  const roof = new Path2D(); roof.moveTo(x0 - 12, top + 2); roof.lineTo(x, top - 74); roof.lineTo(x1 + 12, top + 2); roof.closePath();
-  c.fillStyle = lg(c, x0, 0, x1, 0, [[0, '#9068D4'], [0.45, '#B794E4'], [1, '#8457C8']]); c.fill(roof);
-  c.save(); c.clip(roof);
-  for (let r = 0; r < 7; r++) {
-    const y = top - 64 + r * 11, hwid = ((y - (top - 74)) / 76) * 68;
-    for (let k = -6; k <= 6; k++) { const sx = x + k * 10 + (r % 2) * 5; if (Math.abs(sx - x) > hwid + 4) continue; c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.arc(sx, y + 6, 5, 0, Math.PI); c.fill(); }
-  }
-  c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(x - 6, top - 62); c.lineTo(x0 + 4, top); c.lineTo(x0 + 18, top); c.closePath(); c.fill();
-  c.restore();
-  rr(c, x0 - 14, top - 2, x1 - x0 + 28, 8, 4, GOLD);
-  for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? '#FFF4F0' : '#F7A8CB'; c.beginPath(); c.arc(x0 - 8 + k * 16, top + 6, 6, 0, Math.PI); c.fill(); }
-  c.fillStyle = goldV(c, top - 80, top - 70); c.beginPath(); c.arc(x, top - 75, 4, 0, TAU); c.fill();
-  c.strokeStyle = GOLD_D; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, top - 78); c.lineTo(x, top - 98); c.stroke();
-  c.fillStyle = '#FF8FB3'; c.beginPath(); c.moveTo(x, top - 98); c.quadraticCurveTo(x + 10, top - 96, x + 18, top - 92); c.quadraticCurveTo(x + 10, top - 88, x, top - 86); c.closePath(); c.fill();
+  turretRoof(c,x,top);
   // หน้าต่างกลมแสงอุ่น + กระบะดอกไม้
+  c.fillStyle = lg(c, 0, top + 5, 0, top + 32, [[0, '#663E9E47'], [1, '#663E9E00']]);
+  c.fillRect(x0, top + 6, x1 - x0, 26);
   const wy = top + 28;
+  pool(c, x, wy, 40, 38, '255,204,119', .8);
   c.fillStyle = goldV(c, wy - 15, wy + 15); c.beginPath(); c.arc(x, wy, 14, 0, TAU); c.fill();
   const wg = c.createRadialGradient(x - 3, wy - 3, 1, x, wy, 11);
   wg.addColorStop(0, '#FFF6D6'); wg.addColorStop(1, '#FFD27A');
   c.fillStyle = wg; c.beginPath(); c.arc(x, wy, 11, 0, TAU); c.fill();
   c.strokeStyle = GOLD; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - 11, wy); c.lineTo(x + 11, wy); c.moveTo(x, wy - 11); c.lineTo(x, wy + 11); c.stroke();
   rr(c, x - 20, wy + 13, 40, 7, 3, '#C9AEEF');
-  for (let k = 0; k < 6; k++) { c.fillStyle = ['#FF9EC4', '#FFFFFF', '#FFE48A'][k % 3]; c.beginPath(); c.arc(x - 16 + k * 6.4, wy + 12 - (k % 2) * 2, 3, 0, TAU); c.fill(); }
   // ประตูโค้งไม้ม่วง + คิ้วทอง + ห่วงเคาะ
   const dTop = top + 52;
   c.fillStyle = lg(c, x - 26, 0, x + 26, 0, [[0, '#6E4FB0'], [0.5, '#8E66CF'], [1, '#6A49AA']]);
@@ -448,7 +796,19 @@ function drawDownArt(c) {
   c.fillStyle = '#FF8FB3'; heart(c, x, dTop - 3.5, 3.6); c.fill();
   c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.arc(x + 14, GY - 46, 5, 0, TAU); c.stroke();
   pawIcon(c, x - 12, GY - 50, 0.7, 'rgba(247,222,156,.85)');
+  // กระจกสีทรงพัดเหนือบานประตู
+  c.fillStyle = lg(c, 0, dTop + 6, 0, dTop + 25, [[0, '#FFBA8A'], [.55, '#FFE5A8'], [1, '#FFFCDE']]);
+  c.beginPath(); c.arc(x, dTop + 26, 19, Math.PI, TAU); c.fill();
+  c.strokeStyle = '#D99B58'; c.lineWidth = 1.2;
+  for (let j = 1; j < 6; j++) {
+    const a = Math.PI * j / 6;
+    c.beginPath(); c.moveTo(x, dTop + 26);
+    c.lineTo(x + 19 * Math.cos(a), dTop + 26 - 19 * Math.sin(a)); c.stroke();
+  }
+  rr(c, x - 21, dTop + 25, 42, 3, 1.5, GOLD);
+  c.fillStyle = '#FF9EC9'; heart(c, x, dTop + 23, 6); c.fill();
   // ขั้นบันไดหน้าประตู
+  turretTrim(c,x,top);
   rr(c, x - 34, GY - 8, 68, 6, 2, '#F6EEFD');
   // เถาวัลย์ดอกไม้เลื้อยขอบซ้าย
   c.strokeStyle = '#7FBF86'; c.lineWidth = 2;
@@ -456,21 +816,56 @@ function drawDownArt(c) {
   for (let k = 0; k < 7; k++) {
     const u = k / 6, px = x0 + 4 + Math.sin(u * 5) * 6 + u * 6, py = GY - 6 - u * (GY - 14 - top);
     c.fillStyle = '#8FCB95'; c.beginPath(); c.ellipse(px + 4, py, 4, 2, 0.5, 0, TAU); c.fill();
-    if (k % 2) { c.fillStyle = '#FFB6D5'; c.beginPath(); c.arc(px - 2, py - 2, 2.6, 0, TAU); c.fill(); }
+    if (k % 2) spray(c, px + 1, py - 2, .57, -1);
+    else rose(c, px - 1, py - 3, 4.6, k % 3);
   }
   // โคมข้างประตู (ขวา)
   const lx = x1 - 10, ly = GY - 92;
+  pool(c, lx, ly, 27, 28, '255,217,124', .85);
+  rr(c, lx - 6, ly + 7, 12, 3, 1.5, GOLD); c.fillStyle = SGOLD;
+  star(c, lx, ly + 13, 4, -Math.PI / 2); c.fill();
   c.strokeStyle = GOLD_D; c.lineWidth = 1.6; c.beginPath(); c.moveTo(lx, ly - 12); c.lineTo(lx, ly - 4); c.stroke();
   c.fillStyle = 'rgba(255,240,200,.95)'; c.beginPath(); c.roundRect(lx - 5, ly - 4, 10, 12, 3); c.fill();
   c.fillStyle = goldV(c, ly - 8, ly - 3); c.beginPath(); c.moveTo(lx - 7, ly - 3); c.lineTo(lx, ly - 9); c.lineTo(lx + 7, ly - 3); c.closePath(); c.fill();
+  jewel(c,lx,ly-11,2.2);
+  trim(c,'M'+(lx-4)+' '+(ly-3)+' v10 h8 v-10',GOLD,1);
+  spray(c,x+46,GY-13,.74,1);
 }
 /**
  * 1. ซุ้มดอกไม้จุดถ่ายรูป (ผู้ใช้ 8 พ.ย. "อลังการขึ้น สวยขึ้น"): ซุ้มคู่ — โค้งนอกพวงกุหลาบซ้อนชั้น โค้งในทองลายม้วน
  *   โบว์ซาตินใหญ่ยอดซุ้มกับมงกุฎ · ม่านดอกไม้ห้อยระย้า · หัวใจคริสตัล/ดาวห้อยหลายระดับ · ไฟประดับพันซุ้ม · แจกันดอกไม้สองข้างโคน
  */
+// Small relief details baked into the existing prop canvases.
+function jewel(c,x,y,r,tint='#FFEDCC') {
+  const g=c.createRadialGradient(x-r*.32,y-r*.42,0,x,y,r);
+  g.addColorStop(0,'#FFFFFF'); g.addColorStop(.48,tint); g.addColorStop(1,'#C781A782');
+  c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill();
+}
+
+function trim(c,path,color,width=1) {
+  c.save(); c.lineCap='round'; c.strokeStyle=color; c.lineWidth=width;
+  c.stroke(new Path2D(path)); c.restore();
+}
+
+function cushion(c,x,y,w) {
+  c.save(); c.translate(x,y);
+  const r=w/2;
+  rr(c,-r,0,w,17,8,lg(c,0,0,0,17,[[0,'#FFF0F4'],[.29,'#FFC3DD'],[.8,'#EF8DB9'],[1,'#D675A6']]));
+  c.strokeStyle='#FFF5DE'; c.lineWidth=.85;
+  c.beginPath(); c.roundRect(-r+2,1.8,w-4,13.4,6); c.stroke();
+  for(const d of [-1,1]){
+    c.save(); c.scale(d,1);
+    trim(c,'M2 9 Q10 9 14 5 M2 9 Q9 10 11 13','#C6589238',1.2);
+    rr(c,4,2.5,r-10,2.2,1.1,'#FFFFFF73');
+    c.restore();
+  }
+  jewel(c,0,9,2.2,'#FFD88C');
+  c.restore();
+}
+
+
 function drawArchArt(c) {
   const x = X.arch, hw = 82, top = GY - 226;
-  c.fillStyle = 'rgba(40,20,90,.22)'; c.beginPath(); c.ellipse(x, GY - 2, 112, 8, 0, 0, TAU); c.fill();
   const pt = (u, R) => {
     const L1 = GY - 4 - (top + R), arcL = Math.PI * R, tot = L1 * 2 + arcL, d = u * tot;
     if (d < L1) return [x - R, GY - 4 - d];
@@ -492,22 +887,19 @@ function drawArchArt(c) {
     }
   }
   // โค้งนอก: เถาใบ + กุหลาบซ้อนสามชั้น
-  for (let i = 0; i <= 58; i++) {
+  for (let i = 2; i <= 56; i++) {
     const [px, py] = pt(i / 58, hw), j = hash(i * 2.3);
     c.fillStyle = i % 2 ? '#7FC489' : '#A8DDA6';
     c.beginPath(); c.ellipse(px + (j - 0.5) * 16, py + (hash(i) - 0.5) * 10, 7, 3.4, j * 3, 0, TAU); c.fill();
   }
-  const rose = (px, py, r, col, dk) => {
-    c.fillStyle = col; c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
-    c.strokeStyle = dk; c.lineWidth = Math.max(0.8, r * 0.16);
-    c.beginPath(); c.arc(px, py, r * 0.62, 0.4, Math.PI * 1.7); c.stroke();
-    c.beginPath(); c.arc(px + r * 0.08, py - r * 0.05, r * 0.3, 1.2, Math.PI * 2.2); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(px - r * 0.35, py - r * 0.4, r * 0.25, 0, TAU); c.fill();
-  };
+  for (let j = 0; j < 12; j++) {
+    const [px, py] = pt(.04 + j * .084, hw);
+    spray(c, px, py, .78, j < 6 ? -1 : 1);
+  }
   for (let i = 0; i <= 30; i++) {
     const [px, py] = pt(0.03 + (i / 30) * 0.94, hw), k = i % 4;
     const r = 6.5 + hash(i * 3.1) * 3.5;
-    rose(px + (hash(i) - 0.5) * 6, py, r, ['#FF9EC4', '#FFFFFF', '#FFC9A8', '#F7B6D2'][k], ['rgba(200,70,130,.5)', 'rgba(200,170,210,.6)', 'rgba(220,130,90,.5)', 'rgba(200,90,140,.5)'][k]);
+    rose(c, px + (hash(i) - .5) * 8, py, r, k);
     if (i % 3 === 0) { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(px + 7, py - 5, 1.8, 0, TAU); c.fill(); }
   }
   // หัวใจคริสตัล + ดาวห้อยหลายระดับ
@@ -519,13 +911,27 @@ function drawArchArt(c) {
   }
   // โบว์ซาตินใหญ่ + มงกุฎบนยอด
   const by = top + 4;
-  c.fillStyle = '#F27FAE';
+  c.fillStyle = lg(c, 0, by - 12, 0, by + 20, [[0, '#FFCCDC'], [.28, '#FF93BD'], [.52, '#DF5392'], [1, '#FF91B7']]);
   for (const d of [-1, 1]) {
     c.beginPath(); c.moveTo(x, by); c.bezierCurveTo(x + d * 12, by - 16, x + d * 34, by - 14, x + d * 30, by + 2); c.bezierCurveTo(x + d * 28, by + 12, x + d * 12, by + 8, x, by); c.fill();
     c.beginPath(); c.moveTo(x + d * 2, by + 3); c.quadraticCurveTo(x + d * 10, by + 20, x + d * 16, by + 34); c.lineTo(x + d * 10, by + 32); c.lineTo(x + d * 8, by + 38); c.quadraticCurveTo(x + d * 4, by + 20, x - d * 1, by + 5); c.closePath(); c.fill();
   }
   c.fillStyle = 'rgba(255,255,255,.45)'; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(x + d * 16, by - 6, 6, 2.4, d * -0.5, 0, TAU); c.fill(); }
-  c.fillStyle = '#E0659C'; c.beginPath(); c.ellipse(x, by + 1, 6, 7, 0, 0, TAU); c.fill();
+  c.fillStyle = goldV(c, by - 6, by + 9); c.beginPath(); c.ellipse(x, by + 1, 7, 8, 0, 0, TAU); c.fill();
+  c.fillStyle = lg(c, x, by - 5, x, by + 6, [[0, '#FFFFFF'], [.38, '#F699C0'], [1, '#D84C8B']]);
+  c.beginPath(); c.ellipse(x, by + 1, 5, 6, 0, 0, TAU); c.fill();
+  c.save(); c.translate(x,by);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M6 0 Q18 -7 26 -4 M7 3 Q20 9 27 4 M4 9 L11 27','#DA537854',1.6);
+    trim(c,'M7 1 Q19 -3 26 -2 M5 7 L13 28','#FFF5DF9C');
+    for(let i=0;i<7;i++){
+      const u=i/6;
+      jewel(c,9+u*31,5+14*u+4*Math.sin(u*Math.PI),1.35);
+    }
+    c.restore();
+  }
+  jewel(c,-1,-1,2,'#FFC7DC'); c.restore();
   crownIcon(c, x, by - 8, 0.95);
   // แจกันดอกไม้สองข้างโคนซุ้ม
   for (const d of [-1, 1]) {
@@ -533,7 +939,13 @@ function drawArchArt(c) {
     c.fillStyle = lg(c, vx - 12, 0, vx + 12, 0, [[0, '#EADDD3'], [0.5, '#FFFFFF'], [1, '#E3D3C8']]);
     c.beginPath(); c.moveTo(vx - 11, GY - 30); c.quadraticCurveTo(vx - 14, GY - 12, vx - 7, GY - 4); c.lineTo(vx + 7, GY - 4); c.quadraticCurveTo(vx + 14, GY - 12, vx + 11, GY - 30); c.closePath(); c.fill();
     rr(c, vx - 13, GY - 33, 26, 5, 2.5, GOLD);
-    for (let q = 0; q < 6; q++) rose(vx - 9 + (q % 3) * 9, GY - 38 - Math.floor(q / 3) * 8, 4.8, ['#FF9EC4', '#FFFFFF', '#FFC9A8'][q % 3], 'rgba(200,90,140,.45)');
+    spray(c, vx, GY - 38, 1.06, d);
+    c.save(); c.translate(vx,GY);
+    trim(c,'M-11 -26 Q0 -19 11 -26 M-9 -11 Q0 -7 9 -11','#EDBC75',1.1);
+    for(let k=-2;k<=2;k++) jewel(c,k*4,-24-k*k*.32,1.15);
+    c.restore();
+    rr(c, vx - 9, GY - 8, 18, 5, 2, goldV(c, GY - 8, GY - 3));
+    pawIcon(c, vx, GY - 19, .76, '#E893AC');
   }
 }
 /**
@@ -542,7 +954,6 @@ function drawArchArt(c) {
  */
 function drawViewBench(c, x) {
   const w = VB_W, x0 = x - w / 2;
-  c.fillStyle = 'rgba(40,20,90,.22)'; c.beginPath(); c.ellipse(x, GY - 1, w * 0.55, 6, 0, 0, TAU); c.fill();
   // ขาทองม้วนปลาย
   c.strokeStyle = GOLD; c.lineWidth = 3; c.lineCap = 'round';
   for (const [lx, d] of [[x0 + 14, -1], [x0 + w - 14, 1], [x - 40, -1], [x + 40, 1]]) {
@@ -562,16 +973,28 @@ function drawViewBench(c, x) {
   c.lineTo(x0 + w - 10, GY - 30); c.closePath(); c.fill();
   c.strokeStyle = '#F7A8CB'; c.lineWidth = 2;
   c.beginPath(); for (let k = 0; k <= 20; k++) { const u = k / 20, px = x0 + 10 + u * (w - 20), py = backTop(u) + 5; k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+  for (const d of [-1, 1]) {
+    spray(c, x + d * 104, GY - 41, .83, d);
+    for (const j of [1, 2]) {
+      const px = x + d * (j * 28), py = GY - (j === 1 ? 48 : 45);
+      c.fillStyle = goldV(c, py - 4, py + 4); heart(c, px, py, 3.4); c.fill();
+    }
+  }
   for (const d of [-35, 35]) { c.fillStyle = 'rgba(200,170,230,.6)'; c.beginPath(); c.arc(x + d, GY - 46, 1.6, 0, TAU); c.fill(); }
   // หมอนตุ๊กตาหน้าแมว
+  c.save(); c.translate(x,GY);
+  for(let i=-3;i<=3;i++){
+    const px=i*21, py=-56+Math.abs(i)*2.7;
+    c.save(); c.translate(px,py);
+    trim(c,'M-10 8 L0 0 L10 8 M-10 8 L0 16 L10 8','#D294CA59',.85);
+    jewel(c,0,0,1.5); c.restore();
+  }
+  rr(c,-104,-15,208,4,2,goldV(c,-15,-11));
+  for(let k=-9;k<=9;k++) jewel(c,k*11,-12.5,1.15);
+  c.restore();
   for (const [j, d] of VB_SEATS.entries()) catFace(c, x + d, GY - 38, 11, ['#FFDDB8', '#FFFFFF', '#E3DCEF'][j], 1);
   // เบาะชมพูแยกที่นั่ง
-  for (const d of VB_SEATS) {
-    c.fillStyle = lg(c, 0, GY - 31, 0, GY - 13, [[0, '#FFE3EF'], [0.5, '#FBB8D5'], [1, '#EE8FBD']]);
-    c.beginPath(); c.roundRect(x + d - 34, GY - 30, 68, 17, 8); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.1; c.beginPath(); c.roundRect(x + d - 31, GY - 28, 62, 13, 6); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.roundRect(x + d - 24, GY - 28, 40, 3, 1.5); c.fill();
-  }
+  for (const d of VB_SEATS) cushion(c,x+d,GY-30,68);
   // ที่วางแขนม้วนทอง
   c.strokeStyle = GOLD; c.lineWidth = 3;
   for (const d of [-1, 1]) {
@@ -586,7 +1009,6 @@ function drawViewBench(c, x) {
  */
 function drawScopeArt(c) {
   const x = X.scope, hy = GY - 96;
-  c.fillStyle = 'rgba(40,20,90,.22)'; c.beginPath(); c.ellipse(x, GY - 1, 46, 6, 0, 0, TAU); c.fill();
   // เก้าอี้กลมเล็ก (ซ้าย)
   const sx = x - 40;
   c.strokeStyle = GOLD; c.lineWidth = 2.4; for (const dx of [-8, 8]) { c.beginPath(); c.moveTo(sx + dx * 0.5, GY - 26); c.lineTo(sx + dx, GY - 3); c.stroke(); }
@@ -598,22 +1020,44 @@ function drawScopeArt(c) {
   c.strokeStyle = GOLD; c.lineWidth = 2;
   for (const dx of [-30, 30]) { c.beginPath(); c.arc(x + dx + Math.sign(dx) * 3, GY - 5, 3, 0, TAU); c.stroke(); }
   c.beginPath(); c.moveTo(x - 18, GY - 38); c.lineTo(x + 18, GY - 38); c.stroke();
+  c.save(); c.translate(x,GY);
+  for(const d of [-1,1]){
+    c.save(); c.scale(d,1);
+    trim(c,'M0 -38 Q16 -40 10 -58 Q5 -65 4 -57 Q4 -53 7 -55','#EFC580',1.6);
+    trim(c,'M1 -86 L30 -5','#FFF4C49C',1);
+    jewel(c,18,-38,3,'#C7A3F6'); c.restore();
+  }
+  jewel(c,0,-38,4,'#8CCFF7');
+  c.restore();
   c.fillStyle = goldV(c, hy, hy + 16); c.beginPath(); c.arc(x, hy + 8, 8, 0, TAU); c.fill();
   c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(x, hy + 8, 2.6, 0, TAU); c.fill();
   // ลำกล้อง
   c.save(); c.translate(x, hy); c.rotate(-0.55);
-  c.fillStyle = lg(c, 0, -12, 0, 12, [[0, '#C9AEEF'], [0.5, '#9C72D2'], [1, '#6E4FB0']]);
+  c.fillStyle = lg(c, 0, -12, 0, 12, [[0, '#C9AEEF'], [.22, '#E6CEFF'], [.45, '#9C72D2'], [.81, '#614BA5'], [1, '#B892EB']]);
   c.beginPath(); c.roundRect(-38, -9, 82, 18, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.roundRect(-34, -7, 74, 3, 1.5); c.fill();
+  c.strokeStyle = '#FFEBA8'; c.lineWidth = .85;
+  for (const y of [-6, 6]) {
+    c.beginPath(); c.moveTo(-36, y); c.lineTo(41, y); c.stroke();
+    for (let j = 0; j < 12; j++) c.fillRect(-33 + j * 6, y * .65, 1.35, 1.35);
+  }
   // ปากกล้องใหญ่ + เลนส์
   c.fillStyle = lg(c, 0, -15, 0, 15, [[0, '#D9C4F7'], [1, '#8457C8']]); c.beginPath(); c.roundRect(40, -14, 22, 28, 6); c.fill();
   c.fillStyle = goldV(c, -14, 14); c.fillRect(40, -14, 4, 28); c.fillRect(58, -14, 4, 28);
   const lgl = c.createRadialGradient(62, -2, 1, 62, 0, 11);
-  lgl.addColorStop(0, '#FFFFFF'); lgl.addColorStop(0.5, '#BFE6FF'); lgl.addColorStop(1, '#7FB8F0');
+  lgl.addColorStop(0, '#FFFFFF'); lgl.addColorStop(.42, '#7BFAEA'); lgl.addColorStop(.72, '#67A3F8'); lgl.addColorStop(1, '#56329F');
   c.fillStyle = lgl; c.beginPath(); c.ellipse(62, 0, 3.6, 11, 0, 0, TAU); c.fill();
   // แถบทอง + ดาว
-  c.fillStyle = GOLD; for (const rx of [-22, 4, 28]) c.fillRect(rx, -10, 3.4, 20);
+  c.fillStyle = goldV(c, -11, 11);
+  for (const rx of [-22, 4, 28]) { c.fillRect(rx, -11, 4, 22); c.fillRect(rx - 2.6, -9, 1, 18); }
+  c.fillStyle = '#583F98'; c.beginPath(); c.arc(16, 0, 6, 0, TAU); c.fill();
   c.fillStyle = SGOLD; star(c, 16, 0, 4.6, -Math.PI / 2); c.fill(); star(c, -10, 1, 3, -Math.PI / 2); c.fill();
+  rr(c,45,-13,12,26,3,lg(c,0,-13,0,13,[[0,'#AF86E6'],[.23,'#F1DCFF'],[.64,'#996DCF'],[1,'#69459E']]));
+  trim(c,'M46 -10 H56 M46 10 H56 M-35 -5 H-26','#FFF0BE');
+  trim(c,'M61 -7 Q59 -1 61 5','#FFFFFFBD',1.3);
+  c.strokeStyle='#FFDF95'; c.lineWidth=.9; c.beginPath(); c.arc(16,0,6.4,0,TAU); c.stroke();
+  for(const dx of [-20,6,30,51]) jewel(c,dx,0,2.2,dx===51?'#91F5FE':'#FFE394');
+  for(let j=0;j<5;j++) jewel(c,47+j*2,-6, .65);
   // เลนส์ตาหลังหูแมว
   c.fillStyle = goldV(c, -6, 6); c.beginPath(); c.roundRect(-50, -5, 14, 10, 3); c.fill();
   c.fillStyle = '#B794E4'; c.beginPath(); c.arc(-52, 0, 6, 0, TAU); c.fill();
@@ -646,7 +1090,6 @@ function drawScopeLive(c, t) {
 function drawMoonArt(c) {
   const x = X.moon, cy = GY - 152, R = 80;
   // แท่นหินอ่อน
-  c.fillStyle = 'rgba(40,20,90,.22)'; c.beginPath(); c.ellipse(x, GY - 1, 78, 7, 0, 0, TAU); c.fill();
   c.fillStyle = lg(c, x - 60, 0, x + 60, 0, [[0, '#E3D3F3'], [0.45, '#FFFFFF'], [1, '#DCCAF0']]);
   c.beginPath(); c.moveTo(x - 60, GY - 30); c.lineTo(x + 60, GY - 30); c.lineTo(x + 52, GY - 4); c.lineTo(x - 52, GY - 4); c.closePath(); c.fill();
   rr(c, x - 64, GY - 34, 128, 8, 4, CREAM);
@@ -658,6 +1101,16 @@ function drawMoonArt(c) {
   c.fillStyle = '#FF8FB3'; c.beginPath(); c.arc(x, GY - 52, 3.4, 0, TAU); c.fill();
   // แมวขาวขดหลับ (วาดก่อนเปล — ขอบเปลบังช่วงล่าง = นอนอยู่ในเปลจริง)
   const by = cy + 22;
+  c.save(); c.translate(x,GY);
+  rr(c,-63,-32,126,4,2,goldV(c,-32,-28));
+  rr(c,-56,-7,112,2,1,'#FFF0BC');
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M4 -35 C25 -36 29 -56 19 -57 C10 -58 12 -47 18 -51 M10 -39 Q24 -40 32 -47','#E6AF64',2);
+    trim(c,'M5 -36 Q24 -39 22 -55','#FFF4BF');
+    jewel(c,31,-47,2.5); c.restore();
+  }
+  jewel(c,0,-53,4,'#FF9DBD'); c.restore();
   c.fillStyle = lg(c, 0, by - 18, 0, by + 18, [[0, '#FFFFFF'], [1, '#EFE6F8']]);
   c.beginPath(); c.ellipse(x + 8, by, 42, 18, 0, 0, TAU); c.fill();
   c.fillStyle = 'rgba(200,180,230,.35)'; c.beginPath(); c.ellipse(x + 20, by + 8, 26, 7, 0, 0, Math.PI); c.fill();
@@ -675,6 +1128,15 @@ function drawMoonArt(c) {
   c.fillStyle = 'rgba(255,143,179,.55)'; c.beginPath(); c.ellipse(hx - 11, hy + 6, 3.6, 2.2, 0, 0, TAU); c.ellipse(hx + 11, hy + 6, 3.6, 2.2, 0, 0, TAU); c.fill();
   // อุ้งเท้าหน้าใต้คาง
   c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(hx + 6, hy + 15, 8, 4.4, 0, 0, TAU); c.ellipse(hx + 20, hy + 16, 8, 4.4, 0, 0, TAU); c.fill();
+  c.save(); c.translate(hx,hy);
+  trim(c,'M0 6 Q-1 9 -3 7 M0 6 Q1 9 3 7','#AF83A9',.8);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M13 5 L19 3 M13 7 L18 8','#BFA2CB',.8);
+    jewel(c,10,4,1,'#FFE4F4'); c.restore();
+  }
+  for(const dx of [4,7,18,21]) trim(c,'M'+dx+' 15 l-.4 2','#DDC9E7',.8);
+  c.restore();
   // มงกุฎแนบกระหม่อม (เอียงตามหัว)
   c.save(); c.translate(hx + 1, hy - 13.5); c.rotate(-0.12);
   c.fillStyle = lg(c, 0, -11, 0, 1, [[0, '#FFE58A'], [1, '#E3A11F']]);
@@ -683,13 +1145,28 @@ function drawMoonArt(c) {
   for (const px of [-10, 0, 10]) { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(px, px ? -9 : -12, 1.1, 0, TAU); c.fill(); }
   c.restore();
   // เปลพระจันทร์เสี้ยวทอง (ปลายชี้ขึ้น) — ทับช่วงล่างของแมว
-  crescent(c, x, cy, R, 0, -34, 72, lg(c, x - R, cy, x + R, cy + R, [[0, '#FFF2B8'], [0.5, '#F2CF6E'], [1, '#C99B3E']]));
+  crescent(c, x, cy, R, 0, -34, 72, lg(c, x - R, cy, x + R, cy + R, [[0, '#FFF6C1'], [.24, '#F4C460'], [.38, '#FFF1AD'], [.6, '#F9CF73'], [.82, '#DB9057'], [1, '#FFE99A']]));
   c.save(); c.beginPath(); c.arc(x, cy, R, 0, TAU); c.clip();
   c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3.5;
   c.beginPath(); c.arc(x, cy, R - 6, Math.PI * 0.62, Math.PI * 0.92); c.stroke();
-  // จุดหลุมจันทร์ทองเข้ม + ประกาย
-  c.fillStyle = 'rgba(190,140,50,.28)';
-  for (const [dx, dy, r] of [[-30, 62, 5], [10, 70, 4], [40, 56, 6], [-52, 40, 3.5]]) { c.beginPath(); c.arc(x + dx, cy + dy, r, 0, TAU); c.fill(); }
+  // ลายแกะบนเปลจันทร์ทองกับอัญมณีตรงกลาง
+  c.strokeStyle = '#FFEAA5'; c.lineWidth = 1.4;
+  c.beginPath(); c.arc(x, cy, R - 6, .23, Math.PI - .23); c.stroke();
+  c.save(); c.translate(x,cy);
+  for(let j=-12;j<=12;j++){
+    const angle=j*.095;
+    jewel(c,Math.sin(angle)*70,Math.cos(angle)*70,j%3===0?1.65:.85);
+  }
+  c.restore();
+  for (const d of [-1, 1]) {
+    for (const [dx, dy, size] of [[22, 56, 3], [39, 49, 5], [56, 35, 3]]) {
+      c.fillStyle = '#CE8449A6'; star(c, x + d * dx, cy + dy + 1, size, -Math.PI / 2); c.fill();
+      c.fillStyle = '#FFF6BD'; star(c, x + d * dx, cy + dy, size, -Math.PI / 2); c.fill();
+    }
+  }
+  c.fillStyle = '#FFF4BE'; star(c, x, cy + 57, 13, -Math.PI / 2); c.fill();
+  c.fillStyle = lg(c, x, cy + 50, x, cy + 65, [[0, '#FFE8FC'], [.5, '#FB89B1'], [1, '#C75B97']]);
+  heart(c, x, cy + 57, 6); c.fill();
   c.restore();
   // หางฟูพาดข้ามขอบเปลแล้วห้อยลงด้านนอก ปลายหางม้วนขึ้น (ผู้ใช้ 8 พ.ย. แก้หางให้ดูเป็นธรรมชาติ)
   const tail = () => { c.beginPath(); c.moveTo(x + 40, cy + 17); c.quadraticCurveTo(x + 66, cy + 2, x + 80, cy + 20); c.quadraticCurveTo(x + 91, cy + 38, x + 85, cy + 54); c.quadraticCurveTo(x + 81, cy + 63, x + 74, cy + 58); };
@@ -709,11 +1186,27 @@ function drawMoonArt(c) {
 const PB = { w: 220, top: GY - 186, h: 120 };
 function drawBoardArt(c) {
   const x = X.board, { w, top, h } = PB, x0 = x - w / 2;
-  c.fillStyle = 'rgba(40,20,90,.2)'; c.beginPath(); c.ellipse(x, GY - 1, 86, 5, 0, 0, TAU); c.fill();
   c.strokeStyle = goldV(c, top + h, GY); c.lineWidth = 5; c.lineCap = 'round';
   for (const dx of [-64, 64]) { c.beginPath(); c.moveTo(x + dx * 0.8, top + h); c.lineTo(x + dx, GY - 3); c.stroke(); }
   c.beginPath(); c.moveTo(x, top + h); c.lineTo(x, GY - 10); c.stroke();
   boardFrame(c, x0, top, w, h, ['#FFF0F7', '#F1E6FF']);
+  c.save(); c.translate(x,top);
+  c.strokeStyle='#E8B876'; c.lineWidth=1.1;
+  c.beginPath(); c.roundRect(-101,5,202,h-10,9); c.stroke();
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    trim(c,'M46 122 C48 139 78 147 83 130 C84 122 71 122 75 131','#E7B773',2);
+    trim(c,'M52 123 Q60 136 74 136','#FFF1CB');
+    rr(c,58,h+60,12,5,2.5,goldV(c,h+59,h+64));
+    jewel(c,76,131,2.7,'#FFADCB');
+    for(let i=0;i<8;i++) jewel(c,97,24+i*10,1.25);
+    c.restore();
+  }
+  c.restore();
+  for (const d of [-1, 1]) {
+    spray(c, x + d * 102, top + 6, .91, d);
+    spray(c, x + d * 103, top + h - 1, .75, d);
+  }
   const pics = [[-70, 40, -0.08, '#FFDDB8'], [-22, 36, 0.05, '#FFFFFF'], [28, 42, -0.04, '#D9D2E4'], [74, 36, 0.06, null], [-46, 84, 0.06, '#F7C9A0'], [4, 86, -0.07, '#EFE6F7'], [52, 84, 0.04, '#FFDDB8']];
   for (const [i, [dx, dy, rot, fur]] of pics.entries()) {
     c.save(); c.translate(x + dx, top + dy); c.rotate(rot);
@@ -723,6 +1216,10 @@ function drawBoardArt(c) {
     c.fillRect(-15, -14, 30, 26);
     if (fur) catFace(c, 0, 2, 8, fur, i % 2);
     else { c.fillStyle = '#FFF4D2'; c.beginPath(); c.arc(-2, -2, 7, 0, TAU); c.fill(); c.fillStyle = '#2E2A6E'; c.beginPath(); c.arc(2, -4, 6, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; star(c, 8, 6, 2.5, -Math.PI / 2); c.fill(); }
+    jewel(c,-.7,-20,1,'#FFFFFF');
+    trim(c,'M-11 16 H-4 M4 16 H11','#E6C08C',.8);
+    c.fillStyle='#F6A3C3'; heart(c,0,16,2); c.fill();
+    c.fillStyle='#FFFFFF39'; c.fill(new Path2D('M-15 -14 H-5 L-15 3Z'));
     c.fillStyle = ['#FF6F9F', '#FFC94A', '#B596EE'][i % 3]; heart(c, 0, -19, 3.4); c.fill();
     c.restore();
   }
@@ -738,7 +1235,6 @@ const GZ = { hw: 118, eave: GY - 164, base: GY - 188 };
 const GZ_SEATS = [-84, -28, 28, 84];
 function drawGazeboArt(c) {
   const x = X.gazebo, { hw, eave, base } = GZ;
-  c.fillStyle = 'rgba(40,20,90,.22)'; c.beginPath(); c.ellipse(x, GY - 1, hw + 40, 8, 0, 0, TAU); c.fill();
   // ฐานหินอ่อนสองขั้น
   c.fillStyle = lg(c, 0, GY - 12, 0, GY, [[0, '#FFFFFF'], [1, '#E9DDF6']]); c.beginPath(); c.roundRect(x - hw - 30, GY - 12, 2 * hw + 60, 12, 5); c.fill();
   c.fillStyle = GOLD; c.fillRect(x - hw - 30, GY - 12, 2 * hw + 60, 2);
@@ -768,16 +1264,23 @@ function drawGazeboArt(c) {
   c.beginPath(); c.moveTo(bx0, GY - 58);
   for (const d of GZ_SEATS) { const sx = x + d; c.quadraticCurveTo(sx - 28, GY - 60, sx - 24, GY - 70); c.quadraticCurveTo(sx, GY - 86, sx + 24, GY - 70); c.quadraticCurveTo(sx + 28, GY - 60, sx + 28, GY - 58); }
   c.stroke();
+  for(const d of GZ_SEATS){
+    c.save(); c.translate(x+d,GY-58);
+    trim(c,'M-23 2 Q-20 -15 0 -17 Q20 -15 23 2','#FBE2FF9C',1.3);
+    for(let j=-1;j<=1;j++){
+      c.save(); c.translate(j*13,j*j*4-11);
+      trim(c,'M-6 6 L0 0 L6 6 M-6 6 L0 12 L6 6','#8952B339');
+      jewel(c,0,0,1.5); c.restore();
+    }
+    c.restore();
+  }
   for (const [j, d] of GZ_SEATS.entries()) {
     const sx = x + d;
     if (j % 2 === 0) catFace(c, sx, GY - 47, 11, j ? '#FFFFFF' : '#FFDDB8', 1);
     else { c.fillStyle = lg(c, 0, GY - 58, 0, GY - 36, [[0, '#FFD3E6'], [1, '#F58CB8']]); heart(c, sx, GY - 47, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(sx - 4, GY - 52, 3, 1.8, -0.6, 0, TAU); c.fill(); }
   }
   c.fillStyle = lg(c, 0, GY - 32, 0, GY - 13, [[0, LPINK], [1, '#F293C0']]);
-  c.beginPath(); c.roundRect(bx0 - 2, GY - 31, bw + 4, 18, 8); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.roundRect(bx0 + 10, GY - 29, bw - 20, 4, 2); c.fill();
-  c.strokeStyle = 'rgba(200,90,140,.28)'; c.lineWidth = 1.2;
-  for (const d of [-56, 0, 56]) { c.beginPath(); c.moveTo(x + d, GY - 30); c.lineTo(x + d, GY - 15); c.stroke(); }
+  for(const d of GZ_SEATS) cushion(c,x+d,GY-31,55);
   for (const ax of [bx0 - 2, bx0 + bw + 2]) {
     c.fillStyle = lg(c, 0, GY - 52, 0, GY - 14, [[0, '#D5BFF5'], [1, '#9C7ADB']]); c.beginPath(); c.ellipse(ax, GY - 32, 11, 20, 0, 0, TAU); c.fill();
     c.strokeStyle = GOLD; c.lineWidth = 1.8; c.beginPath(); c.arc(ax, GY - 38, 4.6, 0, TAU); c.stroke();
@@ -833,12 +1336,46 @@ function drawGazeboArt(c) {
   dome.closePath();
   c.fillStyle = lg(c, x - vw2, 0, x + vw2, 0, [[0, '#9C7ADB'], [0.4, '#C9AEEF'], [0.6, '#BFA2EC'], [1, '#8E66CF']]); c.fill(dome);
   c.save(); c.clip(dome);
+  // แสงยามลอดผ่านแผ่นแก้วโค้งของโดม
+  const glass = lg(c, 0, base - 86, 0, base, [[0, '#FFF3D9CA'], [.45, '#F9C6ED3B'], [.86, '#57318965'], [1, '#834CAE85']]);
+  c.fillStyle = glass; c.fill(dome);
+  for (let j = -3; j < 3; j++) {
+    const edge = j * vw2 * .346;
+    c.fillStyle = lg(c, x + edge, 0, x + edge + 52, 0, [[0, '#FFFAF960'], [.27, '#FFFEF72B'], [1, '#FFFFFF00']]);
+    c.beginPath(); c.moveTo(x, base - 84);
+    c.quadraticCurveTo(x + edge * .8, base - 53, x + edge, base + 1);
+    c.lineTo(x + edge + 52, base + 1);
+    c.quadraticCurveTo(x + (edge + 52) * .8, base - 53, x, base - 84); c.fill();
+    const cx = x + edge + 26;
+    c.strokeStyle = '#FFE699DA'; c.lineWidth = 1.25;
+    c.beginPath(); c.moveTo(cx - 26, base - 20);
+    c.quadraticCurveTo(cx, base + 2, cx + 26, base - 20); c.stroke();
+    c.fillStyle = '#FFF4BF'; star(c, cx, base - 9, 4.5, -Math.PI / 2); c.fill();
+  }
   c.strokeStyle = 'rgba(235,198,111,.85)'; c.lineWidth = 2;
   for (const f of [-0.66, -0.33, 0, 0.33, 0.66]) { c.beginPath(); c.moveTo(x + f * vw2 * 1.05, base + 2); c.quadraticCurveTo(x + f * vw2 * 0.85, base - 50, x + f * 12, base - 84); c.stroke(); }
-  c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(x - 50, base - 38, 13, 34, 0.5, 0, TAU); c.fill();
+  c.save(); c.translate(x,base);
+  for(const side of [-1,1]){
+    c.save(); c.scale(side,1);
+    for(let j=0;j<2;j++){
+      c.save(); c.translate(j*52,0);
+      trim(c,'M0 -21 Q26 -46 52 -21','#FFEDB88A',.9);
+      for(let k=1;k<8;k++) jewel(c,k*6.5,-21-50*k/8*(1-k/8),k===4?2.2:1);
+      c.restore();
+    }
+    c.restore();
+  }
+  trim(c,'M0 -18 L-7 -30 L0 -42 L7 -30 Z','#FFEAAD',1.4);
+  jewel(c,0,-30,4.6,'#F2A5D9');
+  c.restore();
+  pool(c, x - 42, base - 50, 55, 29, '255,248,237', .36);
   for (let k = 0; k < 8; k++) { c.fillStyle = 'rgba(255,240,200,.8)'; star(c, x - vw2 + 20 + hash(k * 3.1) * (2 * vw2 - 40), base - 10 - hash(k * 5.3) * 50, 2.4, 0); c.fill(); }
   c.restore();
   rr(c, x - vw2 - 8, base - 2, 2 * vw2 + 16, 6, 3, GOLD);
+  for (const d of [-1, 1]) {
+    spray(c, x + d * hw, base + 9, 1.22, d);
+    spray(c, x + d * (hw - 19), eave + 91, .72, d);
+  }
   // ยอดทอง: ลูกแก้ว + พระจันทร์เสี้ยวกับดาว
   c.fillStyle = goldV(c, base - 96, base - 84); c.beginPath(); c.arc(x, base - 89, 5, 0, TAU); c.fill();
   c.fillStyle = GOLD; c.fillRect(x - 1.6, base - 104, 3.2, 14);
@@ -866,43 +1403,73 @@ function drawGazeboLive(c, t) {
  * โคมดาวบนยอดเสา · โคมกลมบนสายไฟ (ทุกดวงที่สอง) · โคมดาวห้อยกลางศาลา
  */
 export function roofLights() {
-  const top = RAIL_T - 120, out = [];
+  const out = [];
   for (const [i, px] of POLES.entries()) {
-    out.push({ x: px, y: top - 8, r: 120, w: 1 });
+    out.push({ x: px, y: LAMP_TOP - 8, r: 120, w: 1 });
     const nx = POLES[i + 1];
     if (nx == null) continue;
-    const n = Math.round((nx - px) / 50), sag = 34;
-    for (let k = 2; k < n; k += 2) { const u = k / n; out.push({ x: px + (nx - px) * u, y: top + 4 + 4 * sag * u * (1 - u) + 7, r: 60, w: 0.55 }); }
+    const n = Math.round((nx - px) / 50);
+    for (let k = 2; k < n; k += 2) { const u = k / n; out.push({ x: px + (nx - px) * u, y: lampY(u), r: 60, w: 0.55 }); }
   }
   out.push({ x: X.gazebo, y: GZ.eave + 34, r: 150, w: 1.1 });
   return out;
 }
 
 // ── ส่วนที่ main.js เรียก ───────────────────────────────────────
+/** รูปทรงของทั้งดาดฟ้าสำหรับเงาทอด: ราว + เสาโคม + สายไฟ (ฐานที่ขอบราว) · ของตั้งพื้น (ฐานที่เส้นเท้า) */
+export const ROOF_STRIPS = [
+  new ShadowStrip(RW, RAIL_B, 204, (g) => {
+    for (let x = 0; x < RW; x += 80) { g.save(); g.translate(x, 0); drawRailPiece(g); g.restore(); }
+    POLES.forEach((px, i) => {
+      g.save(); g.translate(px, 0); lampPost(g); g.restore();
+      const nx = POLES[i + 1]; if (nx == null) return;
+      g.save(); g.translate(px, 0); garland(g, nx - px, Math.round((nx - px) / 50)); g.restore();
+    });
+  }, false),
+  new ShadowStrip(RW, GY, 300, (g) => {
+    const at = (fn) => { g.save(); fn(); g.restore(); };
+    at(() => drawDownArt(g)); at(() => drawArchArt(g));
+    for (const x of [X.bench1, X.bench2]) at(() => drawViewBench(g, x));
+    at(() => drawScopeArt(g));
+    for (const [x, k] of PLANTS) at(() => { g.translate(x, GY); rooftopPlant(g, k); });
+    at(() => drawMoonArt(g)); at(() => drawBoardArt(g)); at(() => drawGazeboArt(g));
+  }),
+];
+/** บรรยากาศแบบ shader ทับทั้งภาพ (light-fx.js เรียก · พิกัดจอ) */
+export const ROOF_AIR = {
+  rays(c, o) {
+    const S = sky(), occluders = vistaOccluders(S, o.camX, o.vw, RAY_RES);
+    for (const v of occluders) v.y += o.camY;
+    for (const s of ROOF_STRIPS) if (s.mask) occluders.push({ img: s.mask, x: -o.camX, y: s.base - s.tall + o.camY, w: s.w, h: s.tall });
+    drawRays(c, { ...o, S, occluders });
+  },
+  grade(c, o) { drawGrade(c, { ...o, S: sky() }); },
+};
 /** ฟ้า เนินไกล พื้น ราวระเบียง โคม (พิกัดโลก) */
 export function drawRoofBack(c, camX, vw, t) {
   drawSky(c, camX, vw, t);
   drawFloor(c, camX, vw);
   drawRail(c, camX, vw);
   drawLights(c, camX, vw, t);
+  if (sunLightOn()) drawBackShadows(c, ROOF_STRIPS, camX, vw);   // เงาของหน้าราวตกบนราว/เสาโคม
 }
 /** ของบนดาดฟ้า (หลังตัวน้องทั้งหมด) */
 export function drawRoofWorld(c, camX, vw, t) {
   const vis = (x0, x1) => x1 > camX - 40 && x0 < camX + vw + 40;
   drawWishFly(c, camX, vw, t);
-  if (vis(X.down - 90, X.down + 90)) { shaded(c, 'roof:down:v2', X.down - 84, GY - 254, 168, 256, drawDownArt); label(c, X.down, GY - 120, 'ลงชั้น 2', 'rgba(255,255,255,.94)', SPUR, 11); }
+  if (vis(X.down - 90, X.down + 90)) { polished(c, 'roof:down:v3', X.down - 84, GY - 254, 168, 256, drawDownArt); label(c, X.down, GY - 150, 'ลงชั้น 2', 'rgba(255,255,255,.94)', SPUR, 11); }
   if (vis(X.arch - 110, X.arch + 110)) {
-    shaded(c, 'roof:arch:v2', X.arch - 118, GY - 260, 236, 262, drawArchArt);
+    polished(c, 'roof:arch:v2', X.arch - 118, GY - 260, 236, 262, drawArchArt);
     label(c, X.arch, GY - 262 + Math.sin(t * 0.05) * 1.5, 'จุดถ่ายรูป', 'rgba(255,255,255,.92)', '#E86A96', 11);
   }
-  for (const x of [X.bench1, X.bench2]) if (vis(x - 130, x + 130)) shaded(c, 'roof:bench2:' + x, x - VB_W / 2 - 14, GY - 74, VB_W + 28, 76, (g) => drawViewBench(g, x));
-  if (vis(X.scope - 80, X.scope + 90)) { shaded(c, 'roof:scope:v2', X.scope - 66, GY - 150, 150, 152, drawScopeArt); drawScopeLive(c, t); sparkleHint(c, X.scope + 10, GY - 112, 40, t); }
-  for (const [x, k] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); shaded(c, 'hall:plant3:' + k, -40, -130, 80, 132, (g) => drawPlantArt(g, k)); c.restore(); }
+  for (const x of [X.bench1, X.bench2]) if (vis(x - 130, x + 130)) polished(c, 'roof:bench2:' + x, x - VB_W / 2 - 14, GY - 74, VB_W + 28, 76, (g) => drawViewBench(g, x));
+  if (vis(X.scope - 80, X.scope + 90)) { polished(c, 'roof:scope:v2', X.scope - 66, GY - 150, 150, 152, drawScopeArt); drawScopeLive(c, t); sparkleHint(c, X.scope + 10, GY - 112, 40, t); }
+  for (const [x, k] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); polished(c, 'roof:flowers:' + k, -42, -137, 84, 139, (g) => rooftopPlant(g, k)); plantGlow(c, k); c.restore(); }
   if (vis(X.moon - 120, X.moon + 120)) {
     const g = c.createRadialGradient(X.moon, GY - 140, 20, X.moon, GY - 140, 150);
     g.addColorStop(0, `rgba(255,236,170,${0.32 + 0.08 * Math.sin(t * 0.03)})`); g.addColorStop(1, 'rgba(255,236,170,0)');
     c.fillStyle = g; c.beginPath(); c.arc(X.moon, GY - 140, 150, 0, TAU); c.fill();
-    shaded(c, 'roof:moon:v2', X.moon - 104, GY - 250, 208, 252, drawMoonArt);
+    polished(c, 'roof:moon:v2', X.moon - 104, GY - 250, 208, 252, drawMoonArt);
     sparkleHint(c, X.moon, GY - 170, 80, t);
     for (let i = 0; i < 5; i++) {
       const u = (t * 0.01 + i / 5) % 1;
@@ -913,11 +1480,11 @@ export function drawRoofWorld(c, camX, vw, t) {
     c.globalAlpha = 1;
   }
   if (vis(X.board - 150, X.board + 150)) {
-    shaded(c, 'roof:board', X.board - PB.w / 2 - 30, PB.top - 40, PB.w + 64, GY - PB.top + 42, drawBoardArt);
+    polished(c, 'roof:board', X.board - PB.w / 2 - 30, PB.top - 40, PB.w + 64, GY - PB.top + 42, drawBoardArt);
     boardLive(c, X.board - PB.w / 2, PB.top, PB.w, PB.h, t, 'ภาพถ่ายเพื่อน ๆ', PB.top - 1);
   }
   if (vis(X.gazebo - 170, X.gazebo + 170)) {
-    shaded(c, 'roof:gazebo:v2', X.gazebo - 172, GZ.base - 124, 344, GY - GZ.base + 126, drawGazeboArt);
+    polished(c, 'roof:gazebo:v2', X.gazebo - 172, GZ.base - 124, 344, GY - GZ.base + 126, drawGazeboArt);
     drawGazeboLive(c, t);
   }
 }

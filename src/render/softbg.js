@@ -213,9 +213,10 @@ export function makeSoftBg(canvas, isActive, tone = 'rose', n = 1) {
   });
 }
 
-/** ภาพนิ่งภาพเดียว (หน้าย่อยเล็ก ๆ — src/render/subbg.js) — ชั้นนิ่ง + ดาว/เมฆที่ t = 0 */
-export function paintSoftSky(ctx, w, h, tone = 'rose', n = 1) {
+/** ภาพนิ่งภาพเดียว (หน้าย่อยเล็ก ๆ — src/render/subbg.js) — ชั้นนิ่ง + ดาว/เมฆที่ t = 0 · near: false = ไม่มีเมฆมุมล่าง/ดาว (หน้ารางวัลเลเวลวาดเมฆเป็นชั้นเลื่อนเอง) */
+export function paintSoftSky(ctx, w, h, tone = 'rose', n = 1, { near = true } = {}) {
   const L = softLayout(tone, seedOf(tone, n));
+  if (!near) { L.near = []; drawSoftSky(ctx, w, h, L); return; }
   drawSoftSky(ctx, w, h, L);
   drawSoftLive(ctx, w, h, L, 0);
 }

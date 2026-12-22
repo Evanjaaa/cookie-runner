@@ -13,7 +13,7 @@
 import { BELLY } from './config.js';
 import { stageById } from './stages.js';
 import {
-  SKILLS, skillProgress, isSkillUnlocked, getEquippedSkill, setEquippedSkill, skillSeconds,
+  SKILLS, skillProgress, isSkillUnlocked, getEquippedSkill, setEquippedSkill, skillSeconds, skillUnlockText,
 } from './skills.js';
 import { isFresh, hasFresh, markSeen, onFresh, setDot } from './fresh.js';
 import { TALENTS, isUnlocked as talentUnlocked } from './talents.js';
@@ -67,7 +67,7 @@ export function setupSkillUI({ panel, talentUI, sfx, unlockAudio, markScrollable
     box.className = 'sk-quest';
     const line = document.createElement('span');
     line.className = 'sk-quest-text';
-    line.textContent = '🔒 ' + sk.unlock.text;
+    line.textContent = '🔒 ' + skillUnlockText(sk);
     const bar = document.createElement('span');
     bar.className = 'sk-bar';
     bar.setAttribute('role', 'progressbar');

@@ -191,6 +191,13 @@
     .lyrow.ingrp::before { content: ""; position: absolute; left: -11px; top: -5px; bottom: 50%; width: 8px; border-left: 2px solid rgba(255,214,120,.45); border-bottom: 2px solid rgba(255,214,120,.45); border-bottom-left-radius: 6px; pointer-events: none; }
     .lysub { display: block; color: var(--dim); font-size: 11.5px; line-height: 1.5; font-weight: 400; }
     .lyrow.lygrp .lysub { display: inline; margin-left: 6px; }
+    .lyopv { margin-left: 6px; color: var(--dim); font-size: 11.5px; font-weight: 400; }
+    .lyop { margin: 4px 0 10px; }
+    .lyop > label { display: block; color: var(--dim); font-size: 13px; margin-bottom: 4px; }
+    .lyoprow { display: flex; gap: 10px; align-items: center; }
+    .lyoprow input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .lyoprow .fitnum { width: 64px; text-align: center; }
+    .lyop .note { margin: 4px 0 0; }
     .btn.sm.on { background: var(--accent2); color: #10241F; border-color: transparent; font-weight: 600; }
     /* เมนูคลิกขวา */
     .ctxmenu { position: fixed; z-index: 50; min-width: 230px; max-width: min(92vw, 340px); max-height: calc(100dvh - 12px); overflow-y: auto; background: rgba(36,21,54,.97); border: 1px solid rgba(255,244,220,.16); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(8px); }
@@ -351,7 +358,7 @@
         <button class="pill" id="peekBtn" title="กดค้าง = ดูค่าที่บันทึกล่าสุด (ก่อนแก้)">👀 ก่อนแก้</button>
         <span class="dirty" id="dirty"></span>
         <button class="pill" id="fitBak" hidden title="งานร่างที่ยังไม่บันทึกก่อนไฟล์เกมถูกแก้">♻ กู้งานร่างเดิม</button>
-        <button class="pill" id="fitCopy" title="คัดลอกค่าจุดยึดไปวางส่งในแชต (ใช้ได้แม้ไม่มี dev server)">📋 คัดลอกค่า</button>
+        <button class="pill" id="fitCopy" title="คัดลอกค่าจุดยึด + รอยแก้แลสโซ่ที่ยังไม่บันทึก ไปวางส่งในแชต (ใช้ได้แม้ไม่มี dev server)">📋 คัดลอกค่า</button>
         <button class="save" id="fitSave" title="เขียนลงไฟล์เกม (Ctrl+S)">💾 บันทึกลงเกม</button>
       </div>
     </header>
@@ -398,6 +405,13 @@
           <button class="fold" id="propFold" aria-label="พับ/กางแผงปรับชั้น">▾</button>
         </header>
 
+        <!-- ความโปร่งแสงของชั้นที่เลือก (ผู้ใช้ 20 ธ.ค.) — ใช้ได้ทุกเครื่องมือ · เฟรมตาม "ย้ายชั้นกับ" ในแผงเลเยอร์ · บันทึกลงเกมด้วย -->
+        <div class="lyop">
+          <label for="lyOp">ความโปร่งแสง</label>
+          <div class="lyoprow"><input type="range" id="lyOp" min="0" max="100" step="1"><input class="fitnum" id="lyOpN" type="number" min="0" max="100" step="1" aria-label="ความโปร่งแสง (%)"></div>
+          <p class="note" id="lyOpNote"></p>
+        </div>
+
         <div class="when-move">
           <p class="note nopiece-note" id="nopieceNote">ชั้นนี้เป็น<b>ส่วนตัวแมว/เอฟเฟกต์</b> — ตำแหน่งมาจากภาพวิ่ง จึงย้ายไม่ได้ · แก้เฉพาะจุดได้ด้วย <b>➰ เลือก</b> 🖌 🧽 · หรือแตะจุดสีบนจอเพื่อเลือกชิ้นชุด</p>
           <div class="haspiece">
@@ -405,7 +419,7 @@
             <div class="seg" id="fitScope">
               <button data-scope="same" title="เฟรมที่วาดส่วนนั้นเป็นภาพเดียวกัน (เช่น หัววิ่งทั้ง 4 จังหวะ · ตัววิ่ง 1 กับ 3)">เฟรมที่ภาพเหมือนกัน</button>
               <button data-scope="one">เฟรมนี้เท่านั้น</button>
-              <button data-scope="all">ทุกเฟรม</button>
+              <button data-scope="all" title="วิ่ง 1–4 + กระโดด 1–3 · ตีลังกาเอียงคนละมุม จึงแก้ทีละเฟรมเสมอ">ทุกเฟรม</button>
             </div>
             <p class="note" id="fitScopeNote"></p>
             <div id="fitCtl"></div>
@@ -483,7 +497,7 @@
           <div class="seg" id="fitLyScope">
             <button data-lyscope="same" title="วิ่ง 1 กับ 3 · 2 กับ 4 (ภาพตัวเดียวกัน) · กระโดด = เฟรมเดียว">เฟรมคู่</button>
             <button data-lyscope="one">เฟรมนี้</button>
-            <button data-lyscope="all">ทุกเฟรม</button>
+            <button data-lyscope="all" title="วิ่ง 1–4 + กระโดด 1–3 · ตีลังกาจัดลำดับทีละเฟรมเสมอ">ทุกเฟรม</button>
           </div>
         </div>
         <p class="note" id="fitLyNote" hidden></p>

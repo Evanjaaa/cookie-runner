@@ -6,12 +6,17 @@
 //   ปุ่มตามกฎหน้าย่อย: วุ้นใส ไม่มีฐานเข้ม กดแล้วสว่างลดนิดเดียว · ปุ่มที่เลือก = ชมพู
 // ─────────────────────────────────────────────────────────────
 import { setForcedHour, forcedHour } from './castle-sky.js';
+import { SUN_LIGHT, setSunLight } from './sun-light.js';
 
 const CSS = `
 .fxp { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); transform: translateX(-50%); z-index: 6;
   display: flex; flex-direction: column; gap: 5px; padding: 7px 9px; border-radius: 16px;
   background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 6px 18px -8px rgba(80,40,140,.45), inset 0 1px 1px rgba(255,255,255,.9); font-family: Mali, sans-serif; }
+@media (min-aspect-ratio: 5/4) {
+  body.scope .fxp { left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); padding: 9px; }
+  body.scope .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
+}
 .fxp.off { display: none; }
 .fxp-row { display: flex; align-items: center; gap: 4px; }
 .fxp-row > b { min-width: 3.4em; color: #6B4FA0; font-size: 12px; font-weight: 700; }
@@ -48,9 +53,11 @@ export function mountLightPanel(hooks) {
   };
   // ระดับแสงย้ายไปหน้าตั้งค่าแล้ว (ผู้ใช้ 16 พ.ย.) — แผงนี้เหลือแค่สลับเวลาไว้เทส
   const b = row('เวลา', TIMES, forcedHour, setForcedHour);
-  box.append(b.r);
+  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js) — มีผลเฉพาะดาดฟ้าชั้น 3
+  const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => SUN_LIGHT.on, setSunLight);
+  box.append(b.r, s.r);
   document.body.appendChild(box);
-  function paint() { b.paint(); }
+  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; }
   paint();
   const sync = () => { box.classList.toggle('off', !hooks.visible()); paint(); };
   setInterval(sync, 300);

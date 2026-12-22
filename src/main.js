@@ -33,12 +33,13 @@ import {
 } from './outfits.js';
 import {
   getGold, addGold, pull, MULTI_PULLS, DUPE_REFUND, MACHINES, MACHINE_ODDS, TOKEN_NEED, machineById, machinePool,
-  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW, tokenRewards, rewardState, exchangeReward, rewardOwned, BG_NAME,
+  tokenCount, ticketCount, payment, exchangeState, exchangeTokens, RAINBOW, addTickets, tokenRewards, rewardState, exchangeReward, rewardOwned, BG_NAME,
 } from './gacha.js';
 import { AVATARS, avatarById, avatarRid, loadAvatar, drawAvatarImg } from './avatars.js';
-import { loadBest, loadPref, savePref } from './storage.js';
+import { loadBest, loadPref, savePref, KEYS } from './storage.js';
 import { drawItemIcon } from './render/items.js';
 import { EXCHANGE, SHOP_ITEMS, SHOP_LIVE, shopToday, addTodayTreats, treatsToGold, exchangeTreats, growSale } from './shop.js';
+import { SOAPS, pieces, usesText } from './soaps.js';
 import { initWallet, wallet, catalogItem, order, ownedQty, DELIVERY_FEE, growBuyable, gemCost, GEM_RATE } from './town/wallet.js';
 import { addParcel, orderBlock, shipping, atDoor, reloadParcels, SHIP_MS, MAX_PARCELS } from './town/delivery.js';
 import { now as clockNow } from './clock.js';
@@ -46,9 +47,12 @@ import { hasFace, saveFace, clearFace, setDraft, FACE_SIZE } from './face.js';
 import { levelFromXp, loadXp, awardRun, LEVEL_CAP } from './progress.js';
 import {
   FIRST_REWARD_LEVEL, rewardFor, isClaimed, canClaim, claim as claimLevel,
-  claimableCount as lvClaimableCount, claimAll as claimAllLevels, TALENT_AT,
+  claimableCount as lvClaimableCount, claimAll as claimAllLevels,
 } from './level-rewards.js';
+import { createLevelRoad } from './level-road/road.js';
 import { CYCLE, rewardOfDay, dayState, claimToday as claimDaily } from './daily.js';
+import { STAR_URL, STICKER_URL, STAMP_URL, BALLOONS_SVG, NUM_DEFS, numSvg, PAPER_TILE_URL, RAINBOW_URL, CLOUDS_URL } from './daily-art.js';
+import { drawChibi } from './render/chibi.js';
 import { getLang, setLang, applyLang, watchLang, onLang, t as tr } from './i18n.js';
 import { setSexText } from './utils.js';
 import {
@@ -127,8 +131,8 @@ import { rimOn, setRimOn, castOn, setCastOn } from './town/rim-light.js';
 import { homeTimeMode, setHomeTimeMode } from './home-time.js';
 import { QUEST_EVENTS, applyEventPages, questList, questState, claimQuest, claimableCount, seasonText, daysLeft, msLeft, bonusState, claimBonus } from './quests.js';
 import { canPet, markPetted, rollPetGift, petLeftMs, petLeftText } from './pet.js';
-import { setupTalentUI, RANKS as T_RANKS } from './talent-ui.js';
-import { talentById, TALENTS, isUnlocked as talentUnlocked } from './talents.js';
+import { setupTalentUI } from './talent-ui.js';
+import { TALENTS, isUnlocked as talentUnlocked } from './talents.js';
 import { SKILLS, isSkillUnlocked, getEquippedSkill } from './skills.js';
 import { registerFresh, isFresh, hasFresh, markSeen, onFresh, setDot } from './fresh.js';
 import { setupSkillUI } from './skill-ui.js';
@@ -3937,6 +3941,7 @@ function payReward(reward) {
   if (!reward) return;
   if (reward.gold) addGold(reward.gold);
   if (reward.gems) addGems(reward.gems);
+  if (reward.ticket) addTickets(RAINBOW, reward.ticket);   // ตั๋วรุ้ง (รางวัลเลเวล)
   refreshGold();
   refreshProfile();
 }
@@ -4495,10 +4500,24 @@ paintLangPick();
 // ไฟล์นี้        วาดปฏิทิน จ่ายของ และเปิดหน้าให้เองตอนเข้าล็อบบี้วันแรกของวัน
 
 const dailyPanel = document.getElementById('dailyPanel');
-// ── พื้นหลังเช้าวันใหม่ของหน้าเช็คอินรายวัน ── ตัวเฝ้าคลาสปลุกลูปและเริ่มจังหวะสว่างขึ้นตอนเปิด ลูปหยุดเองเมื่อแผงปิด
-const dailyBg = makeSoftBg(document.getElementById('dailyBg'),
-  () => !dailyPanel.classList.contains('hidden'), 'butter', 6);
-new MutationObserver(() => dailyBg.kick()).observe(dailyPanel, { attributes: true, attributeFilter: ['class'] });
+// ── หน้าเช็คอินแบบปฏิทินตั้งโต๊ะ (ผู้ใช้ 16 ธ.ค. 2026) ── ชิ้นภาพอยู่ใน src/daily-art.js
+// ข้างหลังปฏิทิน = หน้าที่กดมา (เบลอ) ไม่มีการ์ดพื้นหลัง (ผู้ใช้ 16 ธ.ค.)
+dailyPanel.querySelector('.dc-balloons').innerHTML = BALLOONS_SVG;
+dailyPanel.querySelector('.dc-cal').insertAdjacentHTML('afterbegin', NUM_DEFS);
+{
+  const paper = dailyPanel.querySelector('.dc-paper');
+  paper.style.setProperty('--dc-tile', `url("${PAPER_TILE_URL}")`);
+  paper.style.setProperty('--dc-rainbow', `url("${RAINBOW_URL}")`);
+  paper.style.setProperty('--dc-clouds', `url("${CLOUDS_URL}")`);
+}
+// เบาะหูแมวสีฟ้าใต้น้อง (ภาพจาก tools/level-art/beds.js DAILY_BED)
+const dailyBed = new Image();
+let dailyBedOk = false;
+function loadDailyBed() {
+  if (dailyBed.src) return;
+  dailyBed.onload = () => { dailyBedOk = true; paintDailyCat(); };
+  dailyBed.src = import.meta.env.BASE_URL + 'level/daily-bed.webp';
+}
 
 /** จุดแดงบนปุ่มเช็คอิน — วันนี้ยังไม่ได้รับก็ขึ้นจุด (ไม่ต้องมีตัวเลข มีได้วันละชิ้นเดียว) */
 function refreshDailyDot() {
@@ -4507,43 +4526,42 @@ function refreshDailyDot() {
   dot.classList.toggle('hidden', !dayState().ready);
 }
 
-/** ของรางวัลหนึ่งวันเขียนเป็นชิปสั้น ๆ */
+/** ของรางวัลหนึ่งวัน: ไอคอน + จำนวน (วันที่ 7 มีทั้งทองทั้งเพชร) */
 function dailyPrizeHtml(reward) {
   const bits = [];
-  if (reward.gold) bits.push('<span class="coin" aria-hidden="true"></span>' + reward.gold.toLocaleString('en-US'));
-  if (reward.gems) bits.push('<span class="gem" aria-hidden="true"></span>' + reward.gems.toLocaleString('en-US'));
+  if (reward.gold) bits.push('<span class="dc-pz"><span class="coin" aria-hidden="true"></span>' + reward.gold.toLocaleString('en-US') + '</span>');
+  if (reward.gems) bits.push('<span class="dc-pz"><span class="gem" aria-hidden="true"></span>' + reward.gems.toLocaleString('en-US') + '</span>');
   return bits.join('');
 }
 
 /**
- * ปฏิทินเจ็ดช่อง — แตะช่องของวันนี้เพื่อรับของเลย ไม่มีปุ่มรับแยก
+ * ปฏิทินเจ็ดช่อง (ดาววันที่ 1–6 + กรอบยาววันที่ 7) — แตะช่องของวันนี้เพื่อรับของเลย ไม่มีปุ่มรับแยก
  *
  * ทุกช่องเป็นปุ่มจริง ไม่ใช่เฉพาะช่องที่กดรับได้ เพราะช่องอื่นก็ต้องตอบคนที่แตะมัน
  * ให้รู้ว่า "ทำไมช่องนี้ยังกดไม่ได้" — เงียบเฉย ๆ อ่านเป็นปุ่มเสีย
- *
- * ใบที่ผ่านไปแล้วยังอยู่ครบ ไม่ได้ซ่อนทิ้ง — ปฏิทินที่เหลือแต่วันข้างหน้า
- * ไม่ได้ให้ความรู้สึกว่า "มาต่อเนื่องมาหลายวันแล้ว" ซึ่งเป็นความรู้สึกเดียว
- * ที่ทำให้คนอยากกลับมาพรุ่งนี้
+ * ใบที่ผ่านไปแล้วยังอยู่ครบ (ประทับตรารอยตีนแมว) — เห็นว่า "มาต่อเนื่องมาหลายวันแล้ว"
  */
 function buildDailyGrid() {
-  const grid = document.getElementById('dlGrid');
+  const page = document.getElementById('dlGrid');
   const st = dayState();
-  grid.innerHTML = '';
+  page.querySelectorAll('.dc-day').forEach((el) => el.remove());
 
   for (let n = 1; n <= CYCLE; n++) {
     const reward = rewardOfDay(n);
     const done = n <= st.day;
     const today = st.ready && n === st.next;
+    const big = n === CYCLE;
 
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'dl-card'
-      + (reward.big ? ' big' : '')
-      + (done ? ' done' : today ? ' today' : n > st.next ? ' soon' : '');
-    card.innerHTML = '<span class="dl-day"></span><span class="dl-prize"></span>'
-      + (today ? '<span class="dl-tap">แตะเพื่อรับ</span>' : '');
-    card.querySelector('.dl-day').textContent = today ? 'วันนี้' : 'วันที่ ' + n;
-    card.querySelector('.dl-prize').innerHTML = dailyPrizeHtml(reward);
+    card.className = `dc-day d${n}${big ? ' big' : ''}${done ? ' done' : today ? ' today' : ''}`;
+    card.setAttribute('aria-label', (today ? 'วันนี้' : 'วันที่ ' + n) + (done ? ' รับแล้ว' : ''));
+    card.innerHTML = (big ? `<img class="dc-sticker" src="${STICKER_URL}" alt="">` : `<img class="dc-star" src="${STAR_URL}" alt="">`)
+      + '<span class="dc-prize"></span>'
+      + numSvg(n)
+      + (done ? `<img class="dc-stamp" src="${STAMP_URL}" alt="">` : '')
+      + (today ? '<span class="dc-tap">แตะเพื่อรับ</span>' : '');
+    card.querySelector('.dc-prize').innerHTML = '<span class="dc-pzs">' + dailyPrizeHtml(reward) + '</span>';
     card.addEventListener('click', () => {
       unlockAudio();
       if (today) { doClaimDaily(); return; }
@@ -4554,12 +4572,10 @@ function buildDailyGrid() {
           ? 'ต้องรับของวันที่ ' + st.next + ' ก่อนนะ'
           : 'วันนี้รับไปแล้ว พรุ่งนี้มาเปิดช่องนี้ต่อได้เลย');
     });
-    grid.appendChild(card);
+    page.appendChild(card);
   }
 
-  markScrollable(grid);
   document.getElementById('dlCycle').textContent = st.cycles + 1;
-
   document.getElementById('dlLead').textContent = st.ready
     ? 'แวะมาทักน้องทุกวันนะ มีของฝากให้ทุกวันเลย'
     : 'วันนี้รับไปแล้ว พรุ่งนี้มาใหม่นะ น้องรออยู่';
@@ -4567,37 +4583,17 @@ function buildDailyGrid() {
   refreshDailyDot();
 }
 
-// ── น้องนั่งรออยู่ข้างปฏิทิน ──
-// ใช้สีขนที่ผู้เล่นใส่อยู่จริง (ไม่ใช่ตัวส้มตายตัว) หน้านี้จึงเป็นน้องของเราเอง
-// ท่านั่งกับตาประกายมาจากชุดท่าเดียวกับที่ใช้ตอนน้องนั่งรอในล็อบบี้
+// ── น้องนั่งรออยู่ข้างปฏิทิน ── (ตามแบบ: น้องส้มตัวโต + ลูกแมวไข่มุกนั่งบนเบาะหูแมวสีฟ้า)
+// น้องตัวโตใช้สีขนที่ผู้เล่นใส่อยู่จริง (ไม่ใช่ตัวส้มตายตัว) หน้านี้จึงเป็นน้องของเราเอง · ตาประกายแบบ "ดีใจสุด ๆ"
 let dlTick = 0;
 let dlRAF = 0;
 
-/**
- * เบาะกลมสีฟ้าที่น้องนั่งอยู่ — วงรีสามชั้น: ขอบล่างเข้ม หน้าเบาะ แล้วแสงบนขอบบน
- * วาดด้วยโค้ดเหมือนของทุกชิ้นในเกม ไม่ใช้ไฟล์รูป
- */
-function drawCushion(c, x, y, w) {
-  const h = w * 0.34;
-  c.save();
-  c.fillStyle = '#1668CE';
-  c.beginPath(); c.ellipse(x, y + h * 0.26, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#2E90F0';
-  c.beginPath(); c.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill();
-  c.globalAlpha = 0.34;
-  c.fillStyle = '#B4E0FF';
-  c.beginPath(); c.ellipse(x, y - h * 0.14, w * 0.41, h * 0.3, 0, 0, Math.PI * 2); c.fill();
-  c.restore();
-}
-
-/**
- * น้องนั่งบนเบาะ ตาประกาย — ท่า "ดีใจสุด ๆ" ชุดเดียวกับตอนอยู่บนฟ้าในโบนัส
- * (mood: 'starry' = ตาแป๊วมีประกาย ปากอ้ายิ้ม)
- */
 function paintDailyCat() {
-  paintMini(document.getElementById('dlCat'), 240, (c) => {
-    drawCushion(c, 120, 220, 172);
-    drawCatAuto(c, 120, 213, 3.35, getSkin(), dlTick, { pose: 'sit', k: 1, mood: 'starry' });
+  // ผ้าใบ 360×300: เบาะกลางล่าง · น้องนั่งบนเบาะ · ลูกแมวนั่งชิดพี่แมวทางขวา (ผู้ใช้ 16 ธ.ค. ขอให้ชิดกัน)
+  paintBox(document.getElementById('dlCat'), 360, 300, (c) => {
+    if (dailyBedOk) c.drawImage(dailyBed, 180 - 0.74 * 215, 218 - 0.74 * 190, 0.74 * 430, 0.74 * 320);
+    drawCatAuto(c, 158, 222, 3.3, getSkin(), dlTick, { pose: 'sit', k: 1, mood: 'starry' });
+    drawChibi(c, 226, 222, 0.25, { view: 'sit', look: 'pearl', t: dlTick, act: 'auto' });   // นั่งแนวเดียวกับพี่ (เท้าเสมอกัน) ตัวเล็กกว่าพี่
   });
 }
 
@@ -4630,6 +4626,7 @@ function showDaily(on) {
   if (on) {
     setMsg(document.getElementById('dlMsg'), '');
     refreshGold();
+    loadDailyBed();
     buildDailyGrid();
     if (!dlRAF) dlRAF = requestAnimationFrame(dailyCatLoop);
   }
@@ -4665,16 +4662,13 @@ function maybePopDaily() {
 
 // ── รางวัลเลเวล ────────────────────────────────────────────
 //
-// หน้าที่แบ่งกันสองส่วนเหมือนระบบอื่นในเกม:
+// หน้าที่แบ่งกันสามส่วนเหมือนระบบอื่นในเกม:
 //   src/level-rewards.js  ตารางของรางวัล และจำว่ากดรับเลเวลไหนไปแล้ว
-//   ไฟล์นี้                วาดหน้าจอ จ่ายของจริง และเล่นเสียง
-// ไฟล์นี้จึงไม่รู้ว่าเลเวลไหนได้อะไร และไฟล์นั้นก็ไม่รู้จักหน้าจอเลย
+//   src/level-road/       ตัวหน้า: เส้นทางที่นอนแมว น้องกระโดดขึ้นตามเลเวล กล้องตาม พื้นหลังเปลี่ยนธีมทุก 10 เลเวล
+//   ไฟล์นี้                จ่ายของจริง กล่องฉลอง และป้ายจำนวน
+// ลองอนิเมชั่นเลเวลอัพโดยไม่ต้องเล่นจริง: level-lab.html (dev)
 
 const lvPanel = document.getElementById('lvPanel');
-// ── พื้นหลังเส้นทางเติบโตของหน้ารางวัลเลเวล ── ตัวเฝ้าคลาสของแผงปลุกลูป ลูปหยุดเองเมื่อแผงปิด
-const levelBg = makeSoftBg(document.getElementById('levelBg'),
-  () => !lvPanel.classList.contains('hidden'), 'peach', 7);
-new MutationObserver(() => levelBg.kick()).observe(lvPanel, { attributes: true, attributeFilter: ['class'] });
 
 /** เลเวลตอนนี้ — อ่านสด ๆ ทุกครั้ง เพราะ XP ขึ้นได้ระหว่างเปิดหน้าอื่นค้างอยู่ */
 function curLevel() {
@@ -4689,274 +4683,107 @@ function refreshLvDot() {
   dot.classList.toggle('hidden', n === 0);
 }
 
-/** แถบสรุปบนสุด: เลเวลปัจจุบันกับความคืบหน้าไปเลเวลถัดไป */
-function paintLvNow() {
-  const st = levelFromXp(loadXp());
-  document.getElementById('lvNowBadge').textContent = st.level;
-  document.getElementById('lvNowText').textContent =
-    st.maxed ? 'เลเวล ' + st.level + ' · สูงสุดแล้ว' : 'เลเวล ' + st.level;
-  // XP ตอนนี้ ▶ XP ที่ต้องใช้ถึงเลเวลหน้า (ตันแล้วโชว์ตัวเลขเดียวกันทั้งคู่)
-  document.getElementById('lvNowInto').textContent = st.into.toLocaleString('en-US');
-  document.getElementById('lvNowNeed').textContent = st.maxed ? '—' : st.need.toLocaleString('en-US');
-  document.getElementById('lvNowFill').style.width = (st.maxed ? 100 : Math.round(st.ratio * 100)) + '%';
+// แท่นล่าสุดที่น้องเคยขึ้นไปยืน (เล่นอนิเมชั่นถึงเลเวลไหนแล้ว) — เก็บในเครื่องเฉย ๆ ไม่ปลุกการซิงก์ขึ้นคลาวด์ (แค่ภาพ ไม่ใช่ความคืบหน้า)
+const LV_SEEN = KEYS.pref('lvSeen');
+const lvSeen = () => { try { return Number(JSON.parse(localStorage.getItem(LV_SEEN))) || 1; } catch { return 1; } };
+const setLvSeen = (lv) => { try { localStorage.setItem(LV_SEEN, JSON.stringify(lv)); } catch { /* โหมดส่วนตัว = เล่นอนิเมชั่นใหม่ทุกครั้ง ไม่เสียหาย */ } };
 
-  // ── รางวัลใหญ่ถัดไป ── การ์ดพรสวรรค์ใบต่อไปที่ยังไปไม่ถึง (เป้าหมายระยะกลาง)
-  const next = document.getElementById('lvNext');
-  const nextLv = Object.keys(TALENT_AT).map(Number).sort((a, b) => a - b).find((lv) => lv > st.level);
-  next.classList.toggle('hidden', !nextLv);
-  if (nextLv) {
-    const t = talentById(TALENT_AT[nextLv]);
-    next.className = 'lv-next rank-' + t.rank.toLowerCase();
-    next.replaceChildren();
-    const lead = document.createElement('small');
-    lead.textContent = 'รางวัลใหญ่ถัดไป';
-    const ico = document.createElement('span');
-    ico.className = 'lv-next-ico';
-    ico.textContent = t.icon;
-    const name = document.createElement('b');
-    name.textContent = t.name;
-    const when = document.createElement('small');
-    when.className = 'lv-next-when';
-    when.textContent = `เลเวล ${nextLv} · อีก ${nextLv - st.level} เลเวล`;
-    next.append(lead, ico, name, when);
-  }
+const rainbowTicket = () => import('./render/item-art.js').then((m) => m.rainbowTicketSvg({ anim: false }));
+const lvRoad = createLevelRoad(document.getElementById('lvRoad'), {
+  cap: LEVEL_CAP, base: import.meta.env.BASE_URL,
+  state: () => levelFromXp(loadXp()),
+  reward: rewardFor, claimed: isClaimed, canClaim: (lv) => canClaim(lv, curLevel()),
+  claim: doClaimLv,
+  say: lvSay,
+  skin: getSkin,
+  seen: lvSeen, setSeen: setLvSeen,
+  ticketArt: rainbowTicket,
+  sfx: { tap: sfx.fish, jump: sfx.jump, double: sfx.double, land: sfx.land, star: sfx.kibble, open: sfx.shrimp },
+  fps: () => quality('home').fps, res: () => quality('home').scale * 960,
+});
+// หน้าปิดด้วยทางไหนก็ตาม (ปุ่มกลับ / สลับแผง) = หยุดลูปและคืนหน่วยความจำของหน้านี้
+new MutationObserver(() => { if (lvPanel.classList.contains('hidden')) lvRoad.hide(); else if (!lvRoad.active) lvRoad.show(); }).observe(lvPanel, { attributes: true, attributeFilter: ['class'] });
+
+let lvSayT = 0;
+function lvSay(text) {
+  setMsg(document.getElementById('lvMsg'), text);
+  clearTimeout(lvSayT);
+  if (text) lvSayT = setTimeout(() => setMsg(document.getElementById('lvMsg'), ''), 2600);
 }
 
-/** รูปตราระดับของการ์ดพรสวรรค์ (A / S / SS) — ใช้ในแถวรางวัลเลเวลกับกล่องฉลอง */
-function talentSign(rank, cls) {
-  const img = document.createElement('img');
-  img.className = cls;
-  img.src = import.meta.env.BASE_URL + T_RANKS[rank].sign;
-  img.alt = 'ระดับ ' + T_RANKS[rank].label;
-  return img;
-}
-
-/**
- * ของรางวัลของเลเวลหนึ่งเป็น "ไทล์" แยกชิ้น — เห็นทันทีว่าเลเวลนี้ได้อะไรบ้าง
- * การ์ดพรสวรรค์เป็นไทล์ใหญ่ (รูป + ป้าย "การ์ดพรสวรรค์" + ชื่อ + ตราระดับ) ขึ้นก่อนเสมอ
- */
-function lvPrizeTiles(reward) {
-  const box = document.createElement('span');
-  box.className = 'lv-items';
-  if (!reward) {
-    box.textContent = 'ยังไม่ประกาศของรางวัล';
-    return box;
-  }
-  const t = reward.talent && talentById(reward.talent);
-  if (t) {
-    const tile = document.createElement('span');
-    tile.className = 'lv-item talent rank-' + t.rank.toLowerCase();
-    const ico = document.createElement('span');
-    ico.className = 'lv-t-ico';
-    ico.textContent = t.icon;
-    const txt = document.createElement('span');
-    txt.className = 'lv-t-txt';
-    const kind = document.createElement('small');
-    kind.textContent = 'การ์ดพรสวรรค์';
-    const name = document.createElement('b');
-    name.textContent = t.name;
-    txt.append(kind, name);
-    tile.append(ico, txt, talentSign(t.rank, 'lv-t-sign'));
-    box.appendChild(tile);
-  }
-  const money = (cls, icon, amount) => {
-    const tile = document.createElement('span');
-    tile.className = 'lv-item ' + cls;
-    const i = document.createElement('span');
-    i.className = icon;
-    i.setAttribute('aria-hidden', 'true');
-    const b = document.createElement('b');
-    b.textContent = amount.toLocaleString('en-US');
-    tile.append(i, b);
-    box.appendChild(tile);
-  };
-  if (reward.gems) money('gems', 'gem', reward.gems);
-  if (reward.gold) money('gold', 'coin', reward.gold);
-  return box;
-}
-
-
-/**
- * รายการรางวัลทุกเลเวล
- *
- * สร้างครบทุกเลเวลตั้งแต่ 2 ถึงเลเวลสูงสุด ไม่ตัดเฉพาะที่ถึงแล้ว —
- * ครึ่งหนึ่งของคุณค่าหน้านี้คือ "รู้ว่าข้างหน้ามีอะไรรออยู่" ถ้าโชว์แต่ที่ได้แล้ว
- * มันจะกลายเป็นใบเสร็จ ไม่ใช่เป้าหมาย
- */
-function buildLvList() {
-  const list = document.getElementById('lvList');
-  const st = levelFromXp(loadXp());
-  const level = st.level;
-  list.innerHTML = '';
-
-  // กล่องในสุดสูงเท่าเนื้อหาจริง — รางกับหมุดจึงอ้างอิงความสูงเดียวกันได้
-  const inner = document.createElement('div');
-  inner.className = 'lv-inner';
-  const track = document.createElement('i');
-  track.className = 'lv-track';
-  track.setAttribute('aria-hidden', 'true');
-  track.innerHTML = '<b></b>';
-  inner.appendChild(track);
-
-  let firstReady = null;
-  let hereRow = null;
-
-  for (let lv = FIRST_REWARD_LEVEL; lv <= LEVEL_CAP; lv++) {
-    // หมุด "ตอนนี้อยู่ตรงนี้" แทรกก่อนเลเวลแรกที่ยังไปไม่ถึง
-    if (!hereRow && lv > level) {
-      hereRow = document.createElement('div');
-      hereRow.className = 'lv-here';
-      // ช่องซ้ายเว้นว่างให้รางผ่าน ส่วนข้อความกับหน้าน้องอยู่ช่องขวาเรียงกัน (ตามแบบ)
-      hereRow.innerHTML = '<span aria-hidden="true"></span>'
-        + '<span class="lv-here-info"><b></b>'
-        + '<canvas class="lv-here-cat" width="96" height="96" aria-hidden="true"></canvas></span>';
-      paintMini(hereRow.querySelector('.lv-here-cat'), 96, (c) => drawCatFaceAuto(c, 48, 56, 2.5, getSkin()));
-      hereRow.querySelector('.lv-here-info b').textContent = st.into.toLocaleString('en-US') + ' XP';
-      inner.appendChild(hereRow);
-    }
-
-    const reward = rewardFor(lv);
-    const reached = lv <= level;
-    const claimed = isClaimed(lv);
-    const ready = canClaim(lv, level);
-
-    const row = document.createElement('div');
-    row.className = 'lv-row' + (ready ? ' ready' : claimed ? ' done' : reached ? '' : ' locked');
-    row.innerHTML = '<span class="lv-node" aria-hidden="true">'
-      + '<span class="lg-box"><i class="lg-lid"></i><i class="lg-band"></i><i class="lg-bow"></i></span></span>'
-      + '<button type="button" class="lv-card">'
-      + '<span class="lv-when"></span><span class="lv-what"></span></button>';
-
-    row.querySelector('.lv-when').textContent = 'เลเวล ' + lv;
-    const what = row.querySelector('.lv-what');
-    what.appendChild(lvPrizeTiles(reward));
-    // เลเวลที่ได้การ์ด = แถวพิเศษ (กรอบสีตามระดับ + ริบบิ้น "การ์ดใหม่!") เป็นหมุดหมายระหว่างทาง
-    if (reward?.talent) {
-      row.classList.add('has-talent', 'rank-' + talentById(reward.talent).rank.toLowerCase());
-      const rib = document.createElement('span');
-      rib.className = 'lv-ribbon';
-      rib.textContent = 'การ์ดใหม่!';
-      what.appendChild(rib);
-    } else if (reward?.gems) {
-      row.classList.add('has-gems');
-    }
-    // ท้ายแถว: สถานะเป็นชิป — รับ! (เด้ง ทองเรือง) / ✓ รับแล้ว / 🔒 ยังไปไม่ถึง
-    const chip = document.createElement('span');
-    chip.className = 'lv-claim';
-    chip.textContent = ready ? 'รับ!' : claimed ? '✓' : '🔒';
-    what.appendChild(chip);
-
-    row.querySelector('.lv-card').addEventListener('click', () => {
-      unlockAudio();
-      if (ready) { doClaimLv(lv); return; }
-      sfx.fish();
-      setMsg(document.getElementById('lvMsg'), claimed
-        ? 'รางวัลเลเวล ' + lv + ' รับไปแล้ว'
-        : !reached
-          ? 'ถึงเลเวล ' + lv + ' แล้วกดรับได้เลย'
-          : 'เลเวลนี้ยังไม่ได้ใส่ของรางวัล');
-    });
-
-    if (ready && firstReady === null) firstReady = row;
-    inner.appendChild(row);
-  }
-
-  list.appendChild(inner);
-  paintLvNow();
-  paintLvCount(level);
+/** หน้าที่เปิดอยู่วาดสถานะใหม่ (รับของแล้ว / เลเวลเพิ่งขึ้น) */
+function refreshLvPage() {
+  lvRoad.refresh();
+  paintLvCount(curLevel());
   refreshLvDot();
-
-  // ── ความยาวของหลอด ──
-  // ปลายหลอดต้องอยู่กึ่งกลางแถว "ตอนนี้อยู่ตรงนี้" พอดี เลข XP กับหน้าน้องจึงอยู่บรรทัดเดียวกับปลายหลอด
-  //
-  // ── ทำไมวัดครั้งเดียวไม่พอ ──
-  // ฟอนต์ Mitr โหลดเสร็จทีหลัง พอสลับฟอนต์ ความสูงของทุกแถวข้างบนเปลี่ยน
-  // ค่าที่วัดไว้ตอนแรกจึงเตี้ยกว่าจุดจริงอยู่หลายสิบพิกเซล (เห็นเป็นหลอดจบก่อนถึงหน้าน้อง)
-  // วัดซ้ำเมื่อฟอนต์พร้อม และเมื่อความสูงของรายการเปลี่ยนด้วย (หมุนจอ/ย่อขยายหน้าต่าง)
-  const fillTo = hereRow || inner.lastElementChild;
-  const bar = track.querySelector('b');
-  const syncFill = () => {
-    if (!fillTo.isConnected) return;
-    const y = fillTo.offsetTop + fillTo.offsetHeight / 2;
-    bar.style.setProperty('--fill', Math.round(y) + 'px');
-  };
-  requestAnimationFrame(syncFill);
-  if (document.fonts?.ready) document.fonts.ready.then(() => requestAnimationFrame(syncFill));
-  if (window.ResizeObserver) {
-    // ตัวสังเกตตายไปพร้อมรายการที่ถูกทิ้งตอนสร้างใหม่ (inner ถูกแทนที่ทั้งก้อน)
-    new ResizeObserver(syncFill).observe(inner);
-  }
-
-  // เปิดหน้ามาแล้วเลื่อนไปที่ของที่กดรับได้ทันที ถ้าไม่มีก็ไปที่จุดที่ยืนอยู่ตอนนี้
-  // ไม่งั้นคนเลเวล 40 ต้องเลื่อนผ่านแถวที่รับไปแล้วสี่สิบแถวกว่าจะเจอของจริง
-  const target = firstReady || hereRow;
-  if (target) {
-    requestAnimationFrame(() => {
-      list.scrollTop = Math.max(0, target.offsetTop - list.clientHeight * 0.35);
-    });
-  }
 }
 
-/** ป้ายจำนวนข้างหัวเรื่อง: รับได้ตอนนี้กี่ใบ จากทั้งหมดกี่ใบ */
+/** ป้ายจำนวนข้างหัวเรื่อง: รับได้ตอนนี้กี่กล่อง จากทั้งหมดกี่กล่อง */
 function paintLvCount(level) {
-  document.getElementById('lvReady').textContent = lvClaimableCount(level);
+  const n = lvClaimableCount(level);
+  document.getElementById('lvReady').textContent = n;
   document.getElementById('lvTotal').textContent = LEVEL_CAP - FIRST_REWARD_LEVEL + 1;
-  document.getElementById('lvClaimAll').disabled = lvClaimableCount(level) === 0;
+  document.getElementById('lvClaimAll').classList.toggle('hidden', n < 2);
 }
 
-/**
- * การ์ดพรสวรรค์ในกล่องฉลอง — ทรงเดียวกับการ์ดทอง/เพชร (got-card) ขอบตามระดับการ์ด
- * กดรับแล้วการ์ดปลดทันที (isUnlocked อ่านจากรายการเลเวลที่รับแล้ว) ไม่มีขั้นจ่ายของแยก
- */
-function talentGotCard(t) {
+/** การ์ดตั๋วรุ้งในกล่องฉลอง — ทรงเดียวกับการ์ดทอง/เพชร (got-card) */
+function ticketGotCard(n) {
   const card = document.createElement('div');
-  card.className = 'got-card talent rank-' + t.rank.toLowerCase();
-  // ป้ายมุมซ้ายบนบอกชนิดของ (การ์ดพรสวรรค์) / ตราระดับมุมขวาบน / ล่างเป็นชื่อกับระดับ
-  card.innerHTML = '<span class="got-kind"></span><span class="got-talent-ico" aria-hidden="true"></span><b></b><small></small>';
-  card.querySelector('.got-kind').textContent = 'การ์ดพรสวรรค์';
-  card.querySelector('.got-talent-ico').textContent = t.icon;
-  card.querySelector('b').textContent = t.name;
-  card.querySelector('small').textContent = 'ระดับ ' + T_RANKS[t.rank].label;
-  card.appendChild(talentSign(t.rank, 'got-sign'));
+  card.className = 'got-card gems lv-ticket';
+  card.innerHTML = '<img class="lv-tic" alt=""><b></b><small></small>';
+  rainbowTicket().then((s) => { card.querySelector('img').src = 'data:image/svg+xml,' + encodeURIComponent(s); }).catch(() => {});
+  card.querySelector('b').textContent = '×' + n;
+  card.querySelector('small').textContent = 'ตั๋วรุ้ง';
   return card;
 }
 
-function talentNote(ids) {
-  return ids.length ? 'ติดตั้งได้ที่ปุ่มสกิล › แท็บพรสวรรค์' : '';
+/** การ์ดสกิลพุงอิ่มที่ได้จากรางวัลใหญ่ (เลเวล 10 20 … 60) — สกิลปลดเองจากการกดรับ ไม่ต้องจ่ายอะไรเพิ่ม */
+function skillGotCard(id) {
+  const sk = SKILLS.find((s) => s.id === id);
+  const card = document.createElement('div');
+  card.className = 'got-card gems lv-skill';
+  card.innerHTML = '<span class="lv-sk-ico" aria-hidden="true"></span><b></b><small></small>';
+  card.querySelector('.lv-sk-ico').textContent = sk ? sk.icon : '✨';
+  card.querySelector('b').textContent = sk ? sk.name : id;
+  card.querySelector('small').textContent = 'สกิลพุงอิ่มใหม่';
+  return card;
 }
+/** ป้ายใต้หัวกล่องฉลองเมื่อได้สกิล */
+const skillNote = (ids) => (ids.length ? 'ติดตั้งสกิลได้ที่คลังน้อง → แพคเกจพุงอิ่ม' : '');
+/** การ์ดพิเศษของกล่องฉลอง: สกิลก่อน (รางวัลใหญ่) แล้วตั๋วรุ้ง */
+const lvCards = (skills, ticket) => [...skills.map(skillGotCard), ...(ticket ? [ticketGotCard(ticket)] : [])];
 
 function doClaimLv(lv) {
   const reward = claimLevel(lv, curLevel());
   if (!reward) return;   // กดซ้ำเร็ว ๆ หรือยังไม่ถึง — ไม่มีอะไรเกิดขึ้น
   payReward(reward);
-  buildLvList();
-  const ids = reward.talent ? [reward.talent] : [];
-  const note = reward.note || talentNote(ids);
-  showReward('รางวัลเลเวล ' + lv + '!', reward, {
-    ...(note ? { note } : {}),
-    cards: ids.map((id) => talentGotCard(talentById(id))),
-  });
+  refreshLvPage();
+  refreshFreshDots();   // ได้สกิลใหม่ = จุดแดงที่ปุ่มแพคเกจพุงอิ่ม
+  const skills = reward.skill ? [reward.skill] : [];
+  const note = reward.note || skillNote(skills);
+  showReward('รางวัลเลเวล ' + lv + '!', reward, { ...(note ? { note } : {}), cards: lvCards(skills, reward.ticket) });
 }
 
 function doClaimAllLv() {
+  lvRoad.finish();   // กดตอนน้องกำลังกระโดด = ไปยืนแท่นปลายทางเลยแล้วรับของ
   const got = claimAllLevels(curLevel());
   if (!got.count) return;
   payReward(got);
-  buildLvList();
-  const note = talentNote(got.talents);
-  showReward('รับรางวัลครบ ' + got.count + ' เลเวล!', got, {
-    ...(note ? { note } : {}),
-    cards: got.talents.map((id) => talentGotCard(talentById(id))),
-  });
+  refreshLvPage();
+  refreshFreshDots();
+  const note = skillNote(got.skills);
+  showReward('รับรางวัลครบ ' + got.count + ' เลเวล!', got, { ...(note ? { note } : {}), cards: lvCards(got.skills, got.ticket) });
 }
 
 function showLvPanel(on) {
   lvPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
   if (on) {
-    setMsg(document.getElementById('lvMsg'), '');
+    lvSay('');
     refreshGold();
-    buildLvList();
+    paintLvCount(curLevel());
+    refreshLvDot();
+    lvRoad.show();
   }
 }
 
@@ -9594,10 +9421,10 @@ const SB_CATS = [['all', 'ทั้งหมด'], ...SO_CATS];
 const SO_ITEMS = Object.fromEntries(Object.values(SHOP_ITEMS).flat().map((it) => [it.id, it]));
 /** รหัสของในกระเป๋า (gives) → ข้อมูลของ (ชื่อ/ไอคอน) + หมวด — แพ็กให้ของชิ้นเดี่ยวตัวเดียวกัน */
 const SB_ITEM = {}, SB_TAB = {};
-for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) if (!it.pack) { SB_ITEM[it.id] = it; SB_TAB[it.id] = tab; }
+for (const [tab, list] of Object.entries(SHOP_ITEMS)) for (const it of list) { const id = it.pack ? it.gives : it.id; if (id && !SB_ITEM[id]) { SB_ITEM[id] = it; SB_TAB[id] = tab; } }   // กล่องข้าวขนาดใหม่ (kibblem) มีแต่แบบแพ็ก = ใช้ชื่อ/ภาพของแพ็กเลย
 // คำใบ้ในช่องรายละเอียดกระเป๋า = ชุดเดียวกับในห้อง (town/main.js RB_HINT / RB_ITEM_HINT) · ปุ่มข้างล่างบอก "ไปใช้ที่บ้านลูกเหมียว" อยู่แล้ว
 const SB_HINT = { food: 'เทใส่ชามที่มุมให้อาหาร', care: 'ใช้ตอนดูแลน้อง', toy: 'เล่นได้ที่หีบของเล่น', home: 'ของแต่งห้องน้อง' };
-const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง' };
+const SB_ITEM_HINT = { grow: 'ใช้ที่สมุดน้อง · หน้าลูกแมวของฉัน', shampoo: 'ใช้ตอนอาบน้ำน้อง', ...Object.fromEntries(SOAPS.map((s) => [s.id, 'ใช้ที่อ่างอาบน้ำน้อง'])) };
 const SO_BLOCK = {
   ship: ['ของรอบก่อนยังส่งไม่ถึง · ถึงแล้วค่อยสั่งเพิ่มได้นะ', 'รอของถึงก่อนนะ'],
   full: [`กล่องพัสดุรอเปิดครบ ${MAX_PARCELS} กล่องแล้ว · ไปเปิดที่บ้านลูกเหมียวก่อนนะ`, 'เปิดกล่องเก่าก่อนนะ'],
@@ -9761,11 +9588,12 @@ function paintOnline() {
   const grid = document.getElementById('soGrid');
   grid.replaceChildren();
   for (const it of SHOP_ITEMS[soCat] || []) {
+    if (!catalogItem(it.id)) continue;   // เซิร์ฟเวอร์ยังไม่มีสินค้านี้ = ไม่โชว์
     const n = soCart[it.id] || 0, max = soMax(it.id), owned = max === 0 && !n;
     const d = document.createElement('div');
     d.className = 'so-card' + (n ? ' in' : '') + (owned ? ' owned' : '');
     d.dataset.id = it.id;
-    d.innerHTML = `<span class="ic">${shopIco(it.icon)}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : ''}</span>`
+    d.innerHTML = `<span class="ic">${shopIco(it.icon)}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : it.uses ? `<i class="pack use">${tr(`${it.uses} ครั้ง`)}</i>` : ''}</span>`
       + (it.tag ? `<em class="tag">${shopEsc(tr(it.tag))}</em>` : '')
       + `<b class="nm">${shopEsc(tr(it.name))}</b><small class="ds">${shopEsc(tr(it.id === 'grow' ? soGrowNote() : it.desc))}</small>`
       + `<span class="pr">${soCur()}${fmtN(soAmt(soPrice(it.id)))}</span>`
@@ -9916,7 +9744,8 @@ function paintHomeBag() {
   const W = wallet();
   const ids = Object.keys(W.bag).filter((id) => W.bag[id] > 0);
   const tabOf = (id) => SB_TAB[id] || 'care';
-  const total = ids.reduce((a, id) => a + W.bag[id], 0);
+  const qty = (id) => pieces(id, W.bag[id]);   // สบู่เก็บเป็นจำนวนครั้ง → โชว์เป็นก้อน/ขวด
+  const total = ids.reduce((a, id) => a + qty(id), 0);
   // แท็บ "ทั้งหมด" = จำนวนชิ้นรวม · หมวดอื่น = จำนวนชนิดในหมวด (แบบในห้อง)
   for (const b of document.querySelectorAll('#hbTabs button')) {
     const n = b.dataset.cat === 'all' ? total : ids.filter((id) => tabOf(id) === b.dataset.cat).length;
@@ -9937,8 +9766,8 @@ function paintHomeBag() {
     d.dataset.id = id;
     d.setAttribute('role', 'option');
     d.setAttribute('aria-selected', String(id === sbSel));
-    d.setAttribute('aria-label', `${tr(it.name)} ×${W.bag[id]}`);   // การ์ดมีแค่ภาพ+จำนวน — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
-    d.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><em class="q">×${W.bag[id]}</em>`;
+    d.setAttribute('aria-label', `${tr(it.name)} ×${qty(id)}`);   // การ์ดมีแค่ภาพ+จำนวน — ชื่อ/ที่ใช้ดูที่ช่องรายละเอียดขวา
+    d.innerHTML = `<span class="ic">${shopIco(it.icon)}</span><em class="q">×${qty(id)}</em>`;
     grid.appendChild(d);
   }
   // หมวดว่าง: มีกล่องพัสดุค้างอยู่ = บอกให้ไปเปิดกล่อง · ไม่มี = ชวนสั่งของเพิ่ม (แบบในห้อง)
@@ -9952,9 +9781,9 @@ function paintHomeBag() {
   det.classList.toggle('on', !!sbSel);
   if (sbSel) {
     const it = SB_ITEM[sbSel] || { icon: sbSel, name: sbSel };
-    det.innerHTML = `<div class="hb-pic">${shopIco(it.icon)}<em class="q">×${W.bag[sbSel]}</em></div>`
+    det.innerHTML = `<div class="hb-pic">${shopIco(it.icon)}<em class="q">×${qty(sbSel)}</em></div>`
       + `<b class="nm">${shopEsc(tr(it.name))}</b><span class="ht">${shopEsc(tr(SB_ITEM_HINT[sbSel] || SB_HINT[tabOf(sbSel)] || ''))}</span>`
-      + (it.desc ? `<small class="ds">${shopEsc(tr(it.desc))}</small>` : '')
+      + (usesText(sbSel, 1) ? `<small class="ds">${shopEsc(tr(usesText(sbSel, W.bag[sbSel])))}</small>` : it.desc ? `<small class="ds">${shopEsc(tr(it.desc))}</small>` : '')
       + `<button type="button" class="hb-go">${shopEsc(tr('ไปใช้ที่บ้านลูกเหมียว'))}</button>`;
   } else det.innerHTML = '';
   paintHbFoot();
@@ -12279,10 +12108,9 @@ function loop(now) {
   game.update(dt);
   // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
   // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
-  const homeCover = game.state === STATE.READY && !game.catRoom && !game.inRoom
-    && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
-  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
   const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
+  const homeCover = homeBg && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
+  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
   if (stageEl.classList.contains('home-bg') !== homeBg) {
     stageEl.classList.toggle('home-bg', homeBg);
     fitDPR();
@@ -12303,10 +12131,11 @@ function loop(now) {
 
   // วาดเมื่อถึงรอบของสถานะนั้น ๆ เท่านั้น — เฟรมที่ข้ามไปผ้าใบยังค้างภาพเดิมอยู่
   // จึงไม่มีอะไรกะพริบหรือหายไป
-  const idleHome = game.state === STATE.READY && !game.catRoom && !game.inRoom && now - lastInput > IDLE_MS;
+  const idleHome = homeBg && now - lastInput > IDLE_MS;
   const menu = menuCovers(now);
   // ลบ 1.5 เผื่อจังหวะจอเหมือนเพดานเฟรมข้างบน ไม่งั้นจะเหลือ 20 แทน 30
-  if (now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
+  // หน้ารางวัลเลเวลทึบเต็มจอและกล้องวิ่งตามน้องอยู่ — ฉากข้างหลังไม่มีใครเห็น ไม่ต้องวาดเลย (ปิดหน้าแล้ววาดต่อเฟรมถัดไป)
+  if (!lvRoad.active && now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
     lastDraw = now;
     game.draw(ctx);
   }
@@ -12395,11 +12224,13 @@ const debugHooks = {
     if (!gachaPanel.classList.contains('hidden')) refreshGacha();
     if (!document.getElementById('tokPop').classList.contains('hidden')) buildTokPop();
   },
+  // ล้างเลเวล (ปุ่มทดสอบ): น้องกลับไปแท่นแรก ดันเลเวลใหม่แล้วจะกระโดดให้ดูอีกรอบ
+  resetLevelSeen: () => setLvSeen(1),
   // เลเวลเพิ่งถูกดัน — แถบเลเวลในล็อบบี้ ป้ายแดงรางวัล และหน้ารางวัลที่อาจเปิดค้างอยู่
   refreshLevel: () => {
     refreshHome();
     refreshLvDot();
-    if (!lvPanel.classList.contains('hidden')) buildLvList();
+    if (!lvPanel.classList.contains('hidden')) refreshLvPage();
   },
   // หน้าสกิลเปิดค้างอยู่ตอนกดปลด — วาดการ์ดใหม่ให้เห็นว่าปลดแล้วทันที
   refreshSkills: () => {

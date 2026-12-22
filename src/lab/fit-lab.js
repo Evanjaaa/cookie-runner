@@ -6,11 +6,13 @@
 // หน้าตาแบบโปรแกรมแต่งภาพ: แถบบน (ย้อน/ทำซ้ำ/ก่อนแก้/บันทึก) · เครื่องมือซ้าย · จอกลาง + แถวเฟรม · ขวา = แผงปรับของชั้นที่เลือก + เลเยอร์
 //   เลือกชั้นที่เดียว (แผงเลเยอร์ หรือแตะจุดสีบนจอ) ใช้ได้กับทุกเครื่องมือ
 // ห้ามมีสูตรวางชิ้นของตัวเอง: จอใหญ่ / แถวเฟรม / กล่องตอนวิ่งจริง วาดด้วย drawMojiRun / drawMojiJump ตัวเดียวกับเกม
-import { drawMojiRun, drawMojiJump, mojiRunFrame, MOJI_RUN_OUTFIT, MOJI_RUN_FIT, S2_PHYS, mojiRunPiece, mojiRunLayers, mojiRunFromBody, MOJI_RUN_EDIT, mojiRunEditSpace, mojiRunEditShared, s2ImgCount } from '../render/cat2.js';
+import { drawMojiRun, drawMojiJump, drawMojiDJump, drawMojiSideFit, drawMojiPoseFit, MOJI_POSE_FIT, mojiRunFrame, MOJI_RUN_OUTFIT, MOJI_RUN_FIT, S2_PHYS, mojiRunPiece, mojiRunLayers, mojiRunFromBody, MOJI_RUN_EDIT, mojiRunEditSpace, mojiRunEditShared, s2ImgCount, s2Preload } from '../render/cat2.js';
 import { warpFn, warpPoint, LAYER_EDIT } from '../render/layer-edit.js';
 import { RUN4, run4At } from '../render/cat2-run.js';
 
-MOJI_RUN_OUTFIT.on = true;   // ชุดบนท่าวิ่งใหม่ (เกมจริงยังปิด — หน้านี้เปิดเสมอ)
+MOJI_RUN_OUTFIT.on = true;   // ชุดบนท่าวิ่งใหม่ (เกมจริงเปิดแล้ว 15 ธ.ค. — หน้านี้เปิดเสมอ)
+MOJI_RUN_OUTFIT.baked = false;   // หน้านี้แก้ค่าสด ๆ → วาดแบบคิดรอยแก้ทุกเฟรม (ไม่ใช้ภาพที่แปลงไว้)
+const S2_TOTAL = s2Preload();   // เริ่มโหลดภาพชุดทันที (ยังไม่ครบ = มีป้ายบอกบนจอ กันเข้าใจว่าชุดหาย)
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 
@@ -47,8 +49,23 @@ const save = () => { try { localStorage.setItem(ST_KEY, JSON.stringify(st)); } c
 const FIT_FRAMES = [
   { id: 'r1', name: 'วิ่ง 1', sub: 'ก้าวยาว' }, { id: 'r2', name: 'วิ่ง 2', sub: 'เท้าลง' },
   { id: 'r3', name: 'วิ่ง 3', sub: 'ก้าวยาว สลับขา' }, { id: 'r4', name: 'วิ่ง 4', sub: 'เท้าลง' },
-  { id: 'j1', name: 'กระโดด 1', sub: 'ย่อตัว · ตีลังกา' }, { id: 'j2', name: 'กระโดด 2', sub: 'ถีบพุ่ง' }, { id: 'j3', name: 'กระโดด 3', sub: 'ลอยยืดตัว' },
+  { id: 'j1', name: 'กระโดด 1', sub: 'ย่อตัว' }, { id: 'j2', name: 'กระโดด 2', sub: 'ถีบพุ่ง' }, { id: 'j3', name: 'กระโดด 3', sub: 'ลอยยืดตัว' },
+  // กระโดดชั้นสอง (ตีลังกา · ผู้ใช้ 15 ธ.ค. "ใช้แบบหันหลัง") — d1 ภาพเดียวหมุนทั้งรอบ ใส่ชิ้นด้านหลังของชุด · d2 คลายตัวท้ายรอบ
+  { id: 'd1', name: 'ตีลังกา 1', sub: 'ม้วนตัว หันหลัง' }, { id: 'd2', name: 'ตีลังกา 2', sub: 'คลายตัว' },
+  // ยืนนิ่งหันข้างในเมือง (ผู้ใช้ 19 ธ.ค. · ไฟล์มุมเฉียง V.3 ตัวเดียวกับ drawMojiSide) — ภาพคนละแบบกับวิ่ง/กระโดด → แก้ทีละเฟรมเสมอ
+  { id: 's1', name: 'ยืนหันข้าง', sub: 'ยืนนิ่งในเมือง' },
+  // ท่าทาง (ผู้ใช้ 20 ธ.ค. "เอาท่าทางอยู่ในหน้า fit lab") — p1–p7 = MOJI_POSE_FIT ใน cat2.js (ตัวแมวจากตัววาดของเกม ค้างนิ่ง) · หมอบใช้ภาพเดียวกับนอนขด
+  ...Object.entries(MOJI_POSE_FIT).map(([n, P]) => ({ id: 'p' + n, name: P.name, sub: P.sub || 'ท่าทาง' })),
 ];
+const FIT_POSE = FIT_FRAMES.filter((F) => F.id[0] === 'p').map((F) => F.id);
+/** เฟรมที่ขอบเขต "ทุกเฟรม" ใช้: ภาพตั้งตรง (วิ่ง + กระโดด) · ตีลังกาเอียงคนละมุม/คนละชิ้น → แก้ทีละเฟรมเสมอ */
+const FIT_UP = FIT_FRAMES.filter((F) => F.id[0] === 'r' || F.id[0] === 'j');
+const fitOwn = (f) => f[0] === 'd' || f[0] === 's' || f[0] === 'p';   // เฟรมที่แก้ทีละเฟรมเสมอ (ตีลังกา · ยืนหันข้าง · ท่าทาง)
+const FIT_BACK = new Set(['d1']);   // เฟรมหันหลัง = ใช้ชั้นด้านหลัง (bk…)
+// ชั้นด้านหน้า ↔ ชั้นด้านหลังของชิ้นเดียวกัน (สลับเฟรมแล้วชั้นที่เลือกตามไป)
+const LY_BK = { skirt: 'bkSkirt', skirtLining: 'bkLining', bodice: 'bkBodice', bodiceFront: 'bkBodice', neck: 'bkCollar', bow: 'bkBow' };
+const LY_FRONT = { bkSkirt: 'skirt', bkLining: 'skirtLining', bkBodice: 'bodice', bkCollar: 'neck', bkBow: 'bow' };
+const lyForFrame = (id, f) => (FIT_BACK.has(f) ? LY_BK[id] : LY_FRONT[id]) || id;
 const FIT_PIECES = [
   { id: 'hat', name: 'หมวกคัพเค้ก', kind: 'rig', col: '#FF4F8B' },
   { id: 'ear', name: 'โบว์หู', kind: 'rig', col: '#FF9F1C' },
@@ -78,10 +95,16 @@ const fitPc = (id) => FIT_PIECES.find((p) => p.id === id) || FIT_PIECES[0];
 const fitFr = (id) => FIT_FRAMES.find((f) => f.id === id) || FIT_FRAMES[0];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const FIT = () => MOJI_RUN_FIT.sweet;
+/** ชื่อชิ้นในเฟรมที่เปิดอยู่ (เฟรมหันหลัง: โบว์ = โบว์หลังเอว · คอเสื้อ = ปกหลัง) */
+const pcName = (id) => (FIT_BACK.has(st.fitFrame) && { bow: 'โบว์หลังเอว', collar: 'ปกคอเสื้อด้านหลัง' }[id]) || fitPc(id).name;
 /** ข้อมูลรุ่นเก่า (งานร่างในเครื่อง) ยังไม่มีชิ้นที่แยกจากเสื้อ (โบว์อก · ขนปุยคอเสื้อ) → เติมให้อยู่ตรงที่เดิมบนเสื้อพอดี */
 const FIT_SPLIT = ['bow', 'collar'];
+// เฟรมที่เพิ่มทีหลังแต่ยังไม่มีในไฟล์เกม → ตั้งต้นจากเฟรมอื่น (ผู้ใช้จัดเอง · กด 💾 แล้วจึงลงไฟล์) · p8 ยืนเฉย ๆ (20 ธ.ค.) ← โบกมือ (ยืนหน้าตรงเหมือนกัน)
+const FIT_FROM = { p8: 'p1' };
 function fitMigrate(d) {
   if (!d || typeof d !== 'object') return d;
+  for (const f of ['d1', 'd2', 's1', ...FIT_POSE]) if (!d[f] && MOJI_RUN_FIT.sweet[f]) d[f] = clone(MOJI_RUN_FIT.sweet[f]);   // ก่อนมีเฟรมตีลังกา (15 ธ.ค.) / ยืนหันข้าง (19 ธ.ค.) / ท่าทาง (20 ธ.ค.)
+  for (const [f, src] of Object.entries(FIT_FROM)) if (!d[f] && d[src]) d[f] = clone(d[src]);
   for (const F of FIT_FRAMES) for (const pc of FIT_SPLIT) if (d[F.id]?.body && !d[F.id][pc]) d[F.id][pc] = mojiRunFromBody(d[F.id], pc);
   return d;
 }
@@ -141,8 +164,8 @@ function fitSame(f, pc) {
 }
 function fitTargets() {
   const f = st.fitFrame, pc = st.fitPiece;
-  if (st.fitScope === 'one') return [[f, pc]];
-  if (st.fitScope === 'all') return FIT_FRAMES.map((F) => [F.id, pc]);
+  if (st.fitScope === 'one' || fitOwn(f)) return [[f, pc]];
+  if (st.fitScope === 'all') return FIT_UP.map((F) => [F.id, pc]);
   return fitSame(f, pc);
 }
 /** แก้ชิ้นที่เลือกในทุกเฟรมของขอบเขต (เลื่อน/หมุน/ย่อเท่ากันทุกเฟรม) */
@@ -213,7 +236,7 @@ const fitBoxCtr = (box) => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
 /** กลับซ้ายขวารอบกลางกรอบ (กดอีกครั้ง = คืน) */
 function fitFlip() {
   fitApplyM(fitSnap(), (M, P) => { const [cx, cy] = fitBoxCtr(P.box); return M.multiply(new DOMMatrix().translate(cx, cy).scale(-1, 1).translate(-cx, -cy)); });
-  fitMsg('กลับด้าน' + fitPc(st.fitPiece).name + 'แล้ว (กดอีกครั้ง = กลับคืน)');
+  fitMsg('กลับด้าน' + pcName(st.fitPiece) + 'แล้ว (กดอีกครั้ง = กลับคืน)');
 }
 /**
  * ลากจุดบนกรอบ (D = สถานะตอนกด · px,py = ตำแหน่งนิ้วบนผ้าใบหลังคูณโหมดละเอียด)
@@ -307,8 +330,11 @@ function fitDraftLoad() {
     const d = JSON.parse(localStorage.getItem(FIT_DRAFT) || 'null');
     if (!d || !fitOk(d.data) || fitDirtyCount(d.data) === 0) return;
     // งานร่างก่อนแยกชิ้นจากเสื้อ: ไฟล์ต่างแค่เพิ่ม collar / bow → ยังนับเป็นงานต่อเนื่อง (fitOk เติมชิ้นให้ตรงที่เดิมแล้ว)
-    const strip = (keys) => { const x = clone(FIT_SAVED); for (const F of FIT_FRAMES) for (const k of keys) delete x[F.id]?.[k]; return djb(JSON.stringify(x)); };
-    if ([djb(JSON.stringify(FIT_SAVED)), strip(['collar']), strip(['collar', 'bow'])].includes(d.base)) { MOJI_RUN_FIT.sweet = d.data; fitMsg('กู้งานที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
+    // (+ ก่อนมีเฟรมตีลังกา d1/d2 — ไฟล์ต่างแค่เพิ่มสองเฟรมนี้)
+    // (+ ก่อนมีเฟรมท่าทาง p1–p7 · 20 ธ.ค. — งานร่างที่ทำก่อนหน้านี้ยังกู้ได้)
+    // (+ ก่อนมีเฟรมยืนเฉย ๆ p8 · 20 ธ.ค. — ไฟล์ต่างแค่เพิ่ม p8)
+    const strip = (keys, flip, side, pose, late) => { const x = clone(FIT_SAVED); if (flip) { delete x.d1; delete x.d2; } if (side) delete x.s1; if (pose) for (const f of FIT_POSE) delete x[f]; if (late) for (const f in FIT_FROM) delete x[f]; for (const F of FIT_FRAMES) for (const k of keys) delete x[F.id]?.[k]; return djb(JSON.stringify(x)); };
+    if ([false, true].flatMap((q) => [false, true].flatMap((v) => [false, true].flatMap((w) => [false, true].flatMap((n) => [strip([], q, v, w, n), strip(['collar'], q, v, w, n), strip(['collar', 'bow'], q, v, w, n)])))).includes(d.base)) { MOJI_RUN_FIT.sweet = d.data; fitMsg('กู้งานที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
     else {
       // ไฟล์เกมถูกแก้หลังงานร่างนี้ (เช่น Claude แก้ตามภาพร่าง) → เชื่อไฟล์ · งานร่างเก็บสำรอง
       localStorage.setItem(FIT_BAK, JSON.stringify(d.data));
@@ -317,7 +343,7 @@ function fitDraftLoad() {
     }
   } catch {}
 }
-const fitLyOf = (fr) => JSON.stringify([fr?.layers || null, fr?.groups || null]);   // ลำดับชั้น + กลุ่ม
+const fitLyOf = (fr) => JSON.stringify([fr?.layers || null, fr?.groups || null, fr?.alpha || null]);   // ลำดับชั้น + กลุ่ม + ความโปร่งแสง
 const fitDirtyCount = (d = FIT()) => FIT_FRAMES.reduce((n, F) => n + FIT_PIECES.filter((p) => !fitSameVal(d[F.id][p.id], FIT_SAVED[F.id][p.id])).length
   + (fitLyOf(d[F.id]) !== fitLyOf(FIT_SAVED[F.id]) ? 1 : 0), 0);
 /** ข้อความแจ้ง (ป้ายลอยบนจอ · ปกติจางเองใน 6 วิ · ข้อผิดพลาดค้างจนมีข้อความใหม่/แตะปิด) */
@@ -381,8 +407,18 @@ MOJI_RUN_OUTFIT.onFile = (fresh) => {
 };
 // ── คัดลอกค่า (ส่งในแชต · ใช้ได้ทุกที่ รวมเว็บแล็บที่ไม่มี dev server) ──
 const fitRound = (d) => JSON.parse(JSON.stringify(d, (k, v) => (typeof v === 'number' ? (k === 'x' || k === 'y' || /^\d$/.test(k) ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000) : v)));
+/** รอยแก้แลสโซ่ที่ต่างจากไฟล์เกม — { เฟรม: { ชั้น: ขั้นทั้งหมด } } · ชั้นที่ล้างรอยแก้แล้ว = [] (ผู้ใช้ 15 ธ.ค.: เดิมส่งแค่จุดยึด รอยแก้หาย) */
+function fitCopyEdit() {
+  const a = EDIT(), b = EDIT_SAVED || {}, out = {};
+  for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) for (const id of new Set([...Object.keys(a[f] || {}), ...Object.keys(b[f] || {})])) {
+    const v = a[f]?.[id] || [];
+    if (JSON.stringify(v) !== JSON.stringify(b[f]?.[id] || [])) (out[f] ||= {})[id] = v;
+  }
+  return out;
+}
 async function fitCopy() {
-  const txt = 'ชุดบนท่าวิ่ง (fit-lab จัดเอง) ' + JSON.stringify({ sweet: fitRound(FIT()) });
+  const edit = fitCopyEdit();
+  const txt = 'ชุดบนท่าวิ่ง (fit-lab จัดเอง) ' + JSON.stringify({ sweet: fitRound(FIT()), ...(Object.keys(edit).length ? { edit } : {}) });
   const ta = $('fitOut');
   try { await navigator.clipboard.writeText(txt); ta.hidden = true; fitMsg('คัดลอกแล้ว ✓ วางส่งในแชตได้เลย'); return; } catch {}
   ta.hidden = false; ta.value = txt; ta.focus(); ta.select();
@@ -450,11 +486,14 @@ function fitZoomBtn(dir) {
 // ── วาด ──
 const SWEET_OF = 'sweet';
 const stripCv = document.createElement('canvas'), sctx = stripCv.getContext('2d');
-let fitT = 0, fitProbe = {}, fitHandles = {}, fitCells = [], fitLay = { mainH: 0, dpr: 1 }, stripAt = 0, fitPeek = false;
+let fitT = 0, fitProbe = {}, fitHandles = {}, fitCells = [], fitLay = { mainH: 0, dpr: 1 }, stripAt = 0, stripImgs = -1, fitPeek = false;
 /** เฟรม f นิ่งตามไฟล์ · px = ความสูงตัวโดยประมาณ (พิกเซล) · probe = จดจุดจับ */
 function fitDraw(c, f, cx, gy, px, tick, probe, hide) {
   const sc = px / 64, n = +f[1], a = { t: tick / 60, tick, of: SWEET_OF, still: true, probe, hide: hide || fitHideSet };
   if (f[0] === 'r') drawMojiRun(c, cx, gy, sc, n, { k: 0, ...a });
+  else if (f[0] === 'd') drawMojiDJump(c, cx - px * 0.1, gy - px * (n === 2 ? 0.2 : 0.17), sc, n === 2 ? Math.PI * 2 : 0, { k: 0, ...a });   // ลอยอยู่ → ยกให้ปลายเท้า/กระโปรงไม่จมใต้เส้นพื้น
+  else if (f[0] === 's') drawMojiSideFit(c, cx, gy, sc, a);
+  else if (f[0] === 'p') drawMojiPoseFit(c, cx, gy, sc, n, a);
   else drawMojiJump(c, cx, gy, sc, n, { vy: 0, k: 0.5, ...a });
 }
 /** กล่อง "ตอนวิ่งจริง": วนวิ่ง 4 จังหวะ (เลือกเฟรมวิ่งอยู่) หรือท่ากระโดด (เลือกเฟรมกระโดดอยู่) แบบมีท่าทางเหมือนเกม */
@@ -466,6 +505,16 @@ function fitLive(c, cx, gy, px, t) {
     drawMojiRun(c, cx, gy - R.bob * sc, sc, mf, { t: t / 60, k: mix, of: SWEET_OF, tick: t, hide: fitHideSet });
     return;
   }
+  if (st.fitFrame[0] === 's') { drawMojiSideFit(c, cx, gy, sc, { t: t / 60, tick: t, of: SWEET_OF, hide: fitHideSet }); return; }   // ยืนหายใจ หัวโยก
+  if (st.fitFrame[0] === 'p') { drawMojiPoseFit(c, cx, gy, sc, +st.fitFrame.slice(1), { t: t / 60, tick: t, of: SWEET_OF, hide: fitHideSet }); return; }   // ท่าทาง: หายใจ (ท่าขยับมาทีหลัง)
+  if (st.fitFrame[0] === 'd') {
+    // ลอย → ตีลังกาทั้งรอบ (มุมหมุนสูตรเดียวกับ cat2-run: เร็วแล้วค่อยชะลอ) → ขาลง · ช้ากว่าในเกมนิดให้ดูทัน
+    const T = [0.3, 0.75, 0.45], q = (t / 60) % (T[0] + T[1] + T[2]), a = { t: t / 60, tick: t, of: SWEET_OF, hide: fitHideSet };
+    if (q < T[0]) drawMojiJump(c, cx, gy - 26 * sc, sc, 3, { vy: 0, k: q / T[0], ...a });
+    else if (q < T[0] + T[1]) { const v = (q - T[0]) / T[1]; drawMojiDJump(c, cx - px * 0.1, gy - 28 * sc, sc * 0.92, Math.PI * 2 * (1 - (1 - v) ** 2), { k: Math.sin(Math.PI * v), ...a }); }
+    else { const v = (q - T[0] - T[1]) / T[2]; drawMojiJump(c, cx, gy - (26 - 14 * v) * sc, sc, 4, { vy: 8, k: v, ...a }); }
+    return;
+  }
   // ย่อตัว → ถีบพุ่ง → ลอย → ขาลง (วินาที · ความเร็วแนวตั้ง · ยกตัว)
   const SEQ = [[1, 0.32, 0, 0], [2, 0.26, -10, 18], [3, 0.36, 0, 28], [4, 0.3, 8, 14]];
   let u = (t / 60) % SEQ.reduce((s, q) => s + q[1], 0), i = 0;
@@ -474,7 +523,7 @@ function fitLive(c, cx, gy, px, t) {
   drawMojiJump(c, cx, gy - lift * sc, sc, n, { t: t / 60, vy, k: u / d, of: SWEET_OF, tick: t, hide: fitHideSet });
 }
 function fitStrip(w, sh, dpr) {
-  stripAt = performance.now(); stripDirty = false;
+  stripAt = performance.now(); stripDirty = false; stripImgs = s2ImgCount();
   if (stripCv.width !== w || stripCv.height !== sh) { stripCv.width = w; stripCv.height = sh; }
   if (sctx.reset) sctx.reset(); else for (let i = 0; i < 40; i++) sctx.restore();
   sctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -524,7 +573,7 @@ const FIT_CACHE = { on: true };
 window.__fitCache = FIT_CACHE;
 const FC_LIGHT = new Set(['aura', 'wand', 'sparkle']);
 /** ชิ้นจุดยึดที่ชั้น id ใช้ — ตัวแรก = ชิ้นของมันเอง (กระโปรง/ปก/โบว์อก วางต่อจากเสื้อด้วย) */
-const fcPieces = (id) => { const r = lyRoot(id), p = LY_PIECE[r]; return !p ? [] : r === 'skirt' || r === 'skirtLining' || r === 'neck' || r === 'bow' ? [p, 'body'] : [p]; };
+const fcPieces = (id) => { const r = lyRoot(id), p = LY_PIECE[r]; return !p ? [] : ['skirt', 'skirtLining', 'neck', 'bow', 'bkSkirt', 'bkLining', 'bkCollar', 'bkBow'].includes(r) ? [p, 'body'] : [p]; };
 const fcPads = [];
 function fcPad(i, w, h) {
   let p = fcPads[i];
@@ -668,19 +717,23 @@ function renderFit() {
     }
   } finally { MOJI_RUN_FIT.sweet = keep; MOJI_RUN_EDIT.sweet = keepE; MOJI_RUN_OUTFIT.on = true; }
   ctx.font = `600 ${Math.round(11 * dpr)}px Mitr, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#8A5A3A';
-  if (st.live) ctx.fillText(st.fitFrame[0] === 'r' ? '▶ ตอนวิ่งจริง' : '▶ ตอนกระโดดจริง', bx + 9 * dpr, by + 7 * dpr);
+  if (st.live) ctx.fillText(st.fitFrame[0] === 'r' ? '▶ ตอนวิ่งจริง' : st.fitFrame[0] === 'd' ? '▶ ตอนตีลังกาจริง' : st.fitFrame[0] === 's' ? '▶ ตอนยืนจริง' : st.fitFrame[0] === 'p' ? '▶ ท่าทาง (หายใจ)' : '▶ ตอนกระโดดจริง', bx + 9 * dpr, by + 7 * dpr);
   if (fitPeek) {
     ctx.font = `600 ${Math.round(14 * dpr)}px Mitr, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#B0306A';
     ctx.fillText('👀 ก่อนแก้ (ค่าที่บันทึกล่าสุด)', w * 0.62, 56 * dpr);
   }
+  if (s2ImgCount() < S2_TOTAL) {
+    ctx.font = `600 ${Math.round(15 * dpr)}px Mitr, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#B0306A';
+    ctx.fillText(`👗 กำลังโหลดภาพชุด… ${s2ImgCount()}/${S2_TOTAL}`, w * 0.62, 84 * dpr);
+  }
   // แถวเฟรม (วาดใหม่เมื่อค่าเปลี่ยน) + กรอบเฟรมที่เลือก / เฟรมที่จะเปลี่ยนตาม (เส้นประ)
-  // แถวเฟรม: วาดใหม่เมื่อค่าเปลี่ยน (รอปล่อยนิ้ว/เมาส์ก่อน — วาดชุด 7 เฟรมหนัก ~50–100ms ลากอยู่แล้ววาดซ้ำ = ภาพกระตุก)
-  //   + ทุก 1.5 วิ เฉพาะ 20 วิแรกหลังเปิดหน้า (ภาพชิ้นชุดโหลดเสร็จทีหลัง) — หลังจากนั้นไม่วาดซ้ำเปล่า ๆ (ผู้ใช้ 13 ธ.ค. "กระตุก")
+  // แถวเฟรม: วาดใหม่เมื่อค่าเปลี่ยน (รอปล่อยนิ้ว/เมาส์ก่อน — วาดชุดทุกเฟรมหนัก ~50–100ms ลากอยู่แล้ววาดซ้ำ = ภาพกระตุก)
+  //   + ทุก 1.5 วิ เฉพาะ 20 วิแรกหลังเปิดหน้า / ตอนภาพชิ้นชุดโหลดเพิ่ม (เน็ตช้า) — หลังจากนั้นไม่วาดซ้ำเปล่า ๆ (ผู้ใช้ 13 ธ.ค. "กระตุก")
   const now = performance.now(), sAge = now - stripAt;
-  if ((stripDirty && sAge > 120 && !fitPtr.size) || (sAge > 1500 && now < 20000) || stripCv.height !== stripH) fitStrip(w, stripH, dpr);
+  if ((stripDirty && sAge > 120 && !fitPtr.size) || (sAge > 1500 && (now < 20000 || stripImgs !== s2ImgCount())) || stripCv.height !== stripH) fitStrip(w, stripH, dpr);
   ctx.drawImage(stripCv, 0, mainH);
   // เส้นประ = เฟรมที่จะเปลี่ยนตาม (✥ ชิ้นชุด → ขอบเขตจัดชิ้น · ➰ ทุกเฟรม → ทุกเฟรม)
-  const tg = new Set(st.tool === 'move' && curPiece() ? fitTargets().map(([f]) => f) : isLs() && lsScopeNow() === 'all' ? FIT_FRAMES.map((F) => F.id) : []);
+  const tg = new Set(st.tool === 'move' && curPiece() ? fitTargets().map(([f]) => f) : isLs() && lsScopeNow() === 'all' ? FIT_FRAMES.map((F) => F.id).filter((f) => lyForFrame(lyRoot(st.layer), f) === lyRoot(st.layer)) : []);
   for (const [x0, , cw, , id] of fitCells) {
     const sel = id === st.fitFrame;
     if (!sel && !tg.has(id)) continue;
@@ -824,13 +877,14 @@ function fitSync() {
 }
 // ── เลเยอร์: ลำดับวาดของเฟรม (cat2.js mojiRunLayers · ล่าง → บน) · แผงโชว์บนสุด = หน้าสุด ──
 const LY_NAME = {
-  head: 'หัว', body: 'ตัว', tail: 'หาง', farArm: 'แขนหน้า', nearArm: 'แขนถือคทา', farLeg: 'ขาไกล', nearLeg: 'ขาใกล้',
+  head: 'หัว', body: 'ตัว', belly: 'อกครีม', tail: 'หาง', farArm: 'แขนหน้า', nearArm: 'แขนถือคทา', farLeg: 'ขาไกล', nearLeg: 'ขาใกล้',
+  bkLining: 'กระโปรงชั้นม่วง (ด้านหลัง)', bkSkirt: 'กระโปรง (ด้านหลัง)', bkBodice: 'เสื้อกั๊ก (ด้านหลัง)', bkCollar: 'ปกคอเสื้อ (ด้านหลัง)', bkBow: 'โบว์หลังเอว',
   aura: 'ออร่าหลังตัว', earTailS: 'ริบบิ้นโบว์หู เส้นสั้น', earTail: 'ริบบิ้นโบว์หู เส้นยาว', earBow: 'โบว์หู', hat: 'หมวกคัพเค้ก', wand: 'คทา',
   sleeveF: 'แขนเสื้อ แขนหน้า', sleeveB: 'แขนเสื้อ แขนถือคทา', cuffF: 'ปลอกเท้า ขาไกล', cuffN: 'ปลอกเท้า ขาใกล้',
   skirtLining: 'กระโปรงชั้นม่วง', skirt: 'กระโปรง', bodice: 'เสื้อกั๊ก', bodiceFront: 'แผงกลางเสื้อ', tailBow: 'สร้อยหาง', neck: 'ขนปุยคอเสื้อ', bow: 'โบว์อก · จี้', sparkle: 'ประกายหน้าสุด',
 };
-const LY_CAT = new Set(['head', 'body', 'tail', 'farArm', 'nearArm', 'farLeg', 'nearLeg']);   // ส่วนตัวแมว
-const LY_PIECE = { skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
+const LY_CAT = new Set(['head', 'body', 'belly', 'tail', 'farArm', 'nearArm', 'farLeg', 'nearLeg']);   // ส่วนตัวแมว
+const LY_PIECE = { bkLining: 'skirt', bkSkirt: 'skirt', bkBodice: 'body', bkCollar: 'collar', bkBow: 'bow', skirtLining: 'skirt', earTailS: 'ear', earTail: 'ear', earBow: 'ear', hat: 'hat', wand: 'wand', sleeveF: 'armF', sleeveB: 'armB', cuffF: 'footF', cuffN: 'footN', skirt: 'skirt', bodice: 'body', bodiceFront: 'body', neck: 'collar', bow: 'bow', tailBow: 'tail' };
 // ── ชั้นที่แยกเอง (ผู้ใช้ 13 ธ.ค. — คลิกขวาส่วนที่เลือก → แยก/คัดลอกเป็นเลเยอร์ใหม่ · ตั้งชื่อเอง) ──
 // ข้อมูลอยู่ในไฟล์การแก้ (MOJI_RUN_EDIT.sweet.$x = { x1: { src, name } } + ขั้น cut/tag ที่มี x ในชั้นต้นทาง) — cat2.js mrOpsRaw วาดในเกมด้วย
 const XID = /^x\d+$/;
@@ -883,8 +937,8 @@ function lyNormGroups(f) {
 /** เฟรมที่จะเปลี่ยนลำดับชั้นด้วย (ใช้ชื่อชั้นแบบใกล้/ไกล จึงย้ายข้ามเฟรมได้ แม้ลำดับในไฟล์ภาพต่างกัน) */
 function fitLyTargets() {
   const f = st.fitFrame;
-  if (st.fitLyScope === 'one') return [f];
-  if (st.fitLyScope === 'all') return FIT_FRAMES.map((F) => F.id);
+  if (st.fitLyScope === 'one' || fitOwn(f)) return [f];
+  if (st.fitLyScope === 'all') return FIT_UP.map((F) => F.id);
   return f[0] === 'r' ? [f, { r1: 'r3', r3: 'r1', r2: 'r4', r4: 'r2' }[f]] : [f];
 }
 /** ย้ายชั้น ids (ก้อนเดียว · คงลำดับในก้อน · ส่งชื่อเดียวก็ได้) ไปวาดต่อจาก after (null = ล่างสุด) ในทุกเฟรมของขอบเขต · ตรงกับลำดับตั้งต้น = ลบค่าทิ้ง */
@@ -958,7 +1012,7 @@ function fitLayersUI(force) {
   if (lyDrag || !$('fitLayers')) return;
   const { order, def } = mojiRunLayers(st.fitFrame), rows = lyDispRows();
   for (const id of [...lySel]) if (!order.includes(id)) lySel.delete(id);
-  const sig = [order.join(), JSON.stringify(lyGroups()), [...lySel].join(), st.layer, st.fitFrame, st.fitLyScope, st.lyMulti, [...fitHideSet].join(), JSON.stringify(EDIT()).length, JSON.stringify(lyX())].join('|');
+  const sig = [order.join(), JSON.stringify(FIT()[st.fitFrame]?.alpha || null), JSON.stringify(lyGroups()), [...lySel].join(), st.layer, st.fitFrame, st.fitLyScope, st.lyMulti, [...fitHideSet].join(), JSON.stringify(EDIT()).length, JSON.stringify(lyX())].join('|');
   if (!force && sig === lySig) return;
   lySig = sig;
   lyRows = rows;
@@ -976,14 +1030,15 @@ function fitLayersUI(force) {
     const ic = x ? '✂️' : cat ? '🐱' : col ? `<i style="background:${col}"></i>` : '✨';
     const ed = lsHasEdit(st.fitFrame, id) ? '<b class="lyed" title="มีรอยแก้ด้วยแลสโซ่">●</b>' : '';
     const sub = x ? `<small class="lysub">จาก ${lyEsc(lyName(lyX()[id].src))}</small>` : '';
-    const nm = lyEsc(lyName(id));
+    const nm = lyEsc(lyName(id)), op = lyOpOf(st.fitFrame, id);
     const cls = `lyrow${cat && !x ? ' cat' : ''}${off ? ' off' : ''}${id === st.layer ? ' sel' : ''}${multi && lySel.has(id) && id !== st.layer ? ' msel' : ''}${r.g ? ' ingrp' : ''}`;
     return `<div class="${cls}" data-id="${id}"${r.g ? ` data-g="${r.g.id}"` : ''} title="แตะ = เลือก · Shift/Ctrl = เลือกหลายชั้น · คลิกขวา/กดค้าง = เมนู · ${x ? 'เลเยอร์ที่แยกเอง' : cat ? 'ส่วนตัวแมว' : pc ? 'ชิ้นชุด' : 'เอฟเฟกต์'}">`
-      + `<span class="grip" aria-label="ลากย้ายชั้น">⋮⋮</span><span class="lyic">${ic}</span><span class="lyname">${nm}${ed}${sub}</span>`
+      + `<span class="grip" aria-label="ลากย้ายชั้น">⋮⋮</span><span class="lyic">${ic}</span><span class="lyname">${nm}${op < 1 ? `<small class="lyopv" title="ความโปร่งแสง">◐ ${Math.round(op * 100)}%</small>` : ''}${ed}${sub}</span>`
       + `<button class="lybtn eye" data-eye="1" aria-pressed="${!off}" aria-label="${off ? 'แสดง' : 'ซ่อน'}ชั้น ${nm}" title="${off ? 'ซ่อนอยู่ — แตะเพื่อแสดง' : 'แตะเพื่อซ่อน (ดูในหน้านี้เท่านั้น)'}">${off ? EYE_OFF : EYE_ON}</button>${arrows}</div>`;
   }).join('');
   $('fitLyMulti').classList.toggle('on', !!st.lyMulti);
   $('fitLyNote').textContent = 'จะเปลี่ยน: ' + fitLyTargets().map((f) => fitFr(f).name).join(' · ');
+  lyOpUI();
   for (const b of $('fitLyScope').children) b.classList.toggle('on', b.dataset.lyscope === st.fitLyScope);
   // ซ่อนอยู่กี่ชั้น: ปุ่มบนจอ + ปุ่มแสดงทุกชั้น · ปุ่มตัวแมวสลับซ่อน/แสดงทั้ง 7 ชิ้น
   const n = fitHideSet.size, catOff = [...LY_CAT].every((id) => fitHideSet.has(id));
@@ -1053,6 +1108,32 @@ function lyPick(id, how) {
   if (how === 'toggle') lyAnchor = id;
   fitLayersUI(true);
 }
+// ── ความโปร่งแสงของชั้น (ผู้ใช้ 20 ธ.ค. "ให้เลเยอร์นั้นๆ สามารถกดลดจางได้") ──
+// ค่าในไฟล์ = MOJI_RUN_FIT.sweet[เฟรม].alpha { ชั้น: 0..1 } (ไม่มี = ทึบ 100) · เกมวาดตามด้วย · เฟรมตามขอบเขต "ย้ายชั้นกับ" · เลือกหลายชั้น = เปลี่ยนทุกชั้นที่เลือก
+function lyOpOf(f, id) { const v = FIT()[f]?.alpha?.[id]; return typeof v === 'number' && v < 1 ? v : 1; }
+function lyOpIds() { const order = mojiRunLayers(st.fitFrame).order, ids = [...lySel].filter((id) => order.includes(id)); return ids.length > 1 ? ids : [st.layer]; }
+function lyOpSet(v) {
+  v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+  fitCheckpoint();
+  for (const f of fitLyTargets()) {
+    const fr = FIT()[f];
+    if (!fr) continue;
+    for (const id of lyOpIds()) {
+      if (v < 1) (fr.alpha ||= {})[id] = v;
+      else if (fr.alpha) { delete fr.alpha[id]; if (!Object.keys(fr.alpha).length) delete fr.alpha; }
+    }
+  }
+  fitTouched();
+  lyOpUI();
+}
+function lyOpUI() {
+  const v = Math.round(lyOpOf(st.fitFrame, st.layer) * 100), r = $('lyOp'), n = $('lyOpN'), ids = lyOpIds();
+  if (document.activeElement !== r) r.value = String(v);
+  if (!fitTyping(n)) n.value = String(v);
+  $('lyOpNote').textContent = (ids.length > 1 ? `ใช้กับ ${ids.length} ชั้นที่เลือก · ` : '') + 'เฟรม: ' + fitLyTargets().map((f) => fitFr(f).name).join(' · ');
+}
+$('lyOp').addEventListener('input', (e) => lyOpSet(+e.target.value / 100));
+$('lyOpN').addEventListener('change', (e) => { const v = +e.target.value; if (Number.isFinite(v)) lyOpSet(v / 100); });
 $('fitLyMulti').onclick = () => { st.lyMulti = !st.lyMulti; save(); if (!st.lyMulti) lySel = new Set([st.layer]); fitLayersUI(true); };
 // ลาก ⋮⋮ ขึ้นลง: แถวอื่นเลื่อนหลบให้เห็นที่จะวาง · ปล่อย = ย้าย
 //   หัวกลุ่ม = ลากทั้งกลุ่ม · สมาชิก = ย้ายได้แค่ในกลุ่ม · ชั้นอื่น = วางได้แค่ระหว่างก้อน (ไม่แทรกกลางกลุ่ม)
@@ -1097,11 +1178,21 @@ const lyEnd = (e) => {
 };
 $('fitLayers').addEventListener('pointerup', lyEnd);
 $('fitLayers').addEventListener('pointercancel', lyEnd);
-function fitSetFrame(id) { st.fitFrame = fitFr(id).id; save(); fitSync(); lsAutoWhole(); }
+function fitSetFrame(id) {
+  const b0 = FIT_BACK.has(st.fitFrame);
+  st.fitFrame = fitFr(id).id;
+  if (FIT_BACK.has(st.fitFrame) !== b0) {
+    // ด้านหน้า ↔ ด้านหลัง: ชั้นที่เลือกย้ายไปชั้นคู่ของมัน (กระโปรง → กระโปรงด้านหลัง)
+    st.layer = lyForFrame(st.layer, st.fitFrame);
+    lySel = new Set([st.layer]); lyAnchor = st.layer;
+    fitBuildCtl();
+  }
+  save(); fitSync(); lsAutoWhole();
+}
 /** เลือกชิ้นชุด (แตะจุดสีบนจอ) → ชั้นที่เลือกเป็นชั้นหลักของชิ้นนั้น (ชั้นที่เลือกอยู่เป็นของชิ้นนี้อยู่แล้ว = คงไว้ เช่น ริบบิ้นโบว์หู) */
 function fitSetPiece(id) {
   st.fitPiece = fitPc(id).id;
-  if (LY_PIECE[st.layer] !== st.fitPiece) st.layer = PIECE_LY[st.fitPiece];
+  if (LY_PIECE[st.layer] !== st.fitPiece) st.layer = lyForFrame(PIECE_LY[st.fitPiece], st.fitFrame);
   save(); fitBuildCtl();
 }
 /** เลือกชั้น (แผงเลเยอร์) — ใช้กับทุกเครื่องมือ · ชิ้นชุด = เลือกชิ้นนั้นด้วย (ซูมอยู่ = พาชิ้นมากลางจอ) */
@@ -1163,7 +1254,7 @@ $('fitReset').onclick = () => {
   }
   fitKeepSkirt(w0);   // คืนค่าเสื้อ: กระโปรงอยู่ที่เดิม
   fitTouched();
-  fitMsg('คืนค่า' + fitPc(st.fitPiece).name + 'แล้ว (กด ↶ ย้อน ได้)');
+  fitMsg('คืนค่า' + pcName(st.fitPiece) + 'แล้ว (กด ↶ ย้อน ได้)');
 };
 $('fitSave').onclick = () => fitSave();
 $('fitCopy').onclick = () => fitCopy();
@@ -1503,6 +1594,7 @@ const LS_DRAFT = 'runlab.edit.v1';
 let lsSel = null, lsDrag = null, lsHover = null, lsPosted = null, lsSig = '';
 const PIECE_LY = { hat: 'hat', ear: 'earBow', body: 'bodice', bow: 'bow', collar: 'neck', skirt: 'skirt', armF: 'sleeveF', armB: 'sleeveB', wand: 'wand', tail: 'tailBow', footN: 'cuffN', footF: 'cuffF' };
 if (!lyOk(st.layer)) st.layer = PIECE_LY[st.fitPiece] || 'skirt';
+st.layer = lyForFrame(st.layer, fitFr(st.fitFrame).id);
 if (LY_PIECE[st.layer]) st.fitPiece = LY_PIECE[st.layer];
 const lsHitCtx = document.createElement('canvas').getContext('2d');   // ตรวจจุดในเส้น (ตัวแปลงตั้งต้นเสมอ)
 const lsScopeNow = () => (st.lsScope === 'all' && mojiRunEditShared(st.layer) ? 'all' : 'one');
@@ -1849,7 +1941,7 @@ function lsUI(force) {
   lsSig = sig;
   const shared = mojiRunEditShared(st.layer);
   for (const b of $('lsScope').children) { b.classList.toggle('on', b.dataset.ls === lsScopeNow()); b.disabled = b.dataset.ls === 'all' && !shared; }
-  $('lsScopeNote').textContent = lsScopeNow() === 'all' ? 'รอยแก้ติดไปกับชิ้นนี้ทุกเฟรม (วิ่ง 1–4 · กระโดด 1–3)'
+  $('lsScopeNote').textContent = lsScopeNow() === 'all' ? (/^bk/.test(lyRoot(st.layer)) ? 'ชิ้นด้านหลังมีเฉพาะเฟรมตีลังกา 1' : 'รอยแก้ติดไปกับชิ้นนี้ทุกเฟรมที่มีชิ้นนี้ (วิ่ง · กระโดด · ตีลังกา)')
     : 'แก้เฉพาะ ' + fitFr(st.fitFrame).name + (shared ? '' : ' · ส่วนตัวแมว/เอฟเฟกต์แก้ได้ทีละเฟรม');
   $('lsColor').value = st.lsColor;
   $('lsSize').value = String(st.lsSize); $('lsSizeOut').textContent = st.lsSize + ' px';
@@ -2134,7 +2226,12 @@ MOJI_RUN_OUTFIT.onEditFile = (fresh) => {
 try {
   const d = JSON.parse(localStorage.getItem(LS_DRAFT) || 'null');
   if (d?.data && typeof d.data === 'object') {
-    if (d.base === djb(JSON.stringify(EDIT_SAVED))) { MOJI_RUN_EDIT.sweet = d.data; fitMsg('กู้การแก้ด้วยแลสโซ่ที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
+    // ร่างก่อนมีเฟรมตีลังกา: ไฟล์ต่างแค่เพิ่มรอยแก้ d1/d2 → ยังนับเป็นงานต่อเนื่อง (เติมสองเฟรมนี้ให้)
+    const old = clone(EDIT_SAVED), flip = { d1: old.d1, d2: old.d2 };
+    delete old.d1; delete old.d2;
+    const isOld = d.base === djb(JSON.stringify(old));
+    if (isOld) for (const f of ['d1', 'd2']) if (flip[f] && !d.data[f]) d.data[f] = flip[f];
+    if (isOld || d.base === djb(JSON.stringify(EDIT_SAVED))) { MOJI_RUN_EDIT.sweet = d.data; fitMsg('กู้การแก้ด้วยแลสโซ่ที่ยังไม่ได้บันทึกจากเครื่องนี้แล้ว — พอใจแล้วกด 💾 บันทึกลงเกม'); }
     else localStorage.removeItem(LS_DRAFT);
   }
 } catch {}
@@ -2257,7 +2354,7 @@ function lyDropX(id, trash) {
   }
   for (const k of gone) { fitHideSet.delete(k); lySel.delete(k); }
   st.fitHide = [...fitHideSet];
-  if (gone.includes(st.layer)) { st.layer = lyOk(src) ? src : 'skirt'; lySel = new Set([st.layer]); }
+  if (gone.includes(st.layer)) { st.layer = lyOk(src) ? src : lyForFrame('skirt', st.fitFrame); lySel = new Set([st.layer]); }
   lsSel = null;
   save();
   fitTouched(); fitChips();
@@ -2319,7 +2416,7 @@ function valDlg(id, paste) {
       : '');
   $('valFrames').hidden = !paste;
   if (paste) {
-    $('valFrameList').innerHTML = FIT_FRAMES.map((F) => '<label class="ckrow"><input type="checkbox" value="' + F.id + '"' + (F.id === f ? ' checked' : '') + '><span>' + F.name + '</span></label>').join('');
+    $('valFrameList').innerHTML = FIT_FRAMES.filter((F) => lyForFrame(lyRoot(id), F.id) === lyRoot(id)).map((F) => '<label class="ckrow"><input type="checkbox" value="' + F.id + '"' + (F.id === f ? ' checked' : '') + '><span>' + F.name + '</span></label>').join('');
   }
   const L = $('valList');
   const sync = () => {
@@ -2545,7 +2642,7 @@ $('fitLayers').addEventListener('contextmenu', (e) => {
 }
 
 // ══ ปุ่มลัด (e.code — แป้นไทยก็ใช้ได้) ══
-// V ✥ จัดชิ้น · L ➰ เลือก · B 🖌 ระบาย · E 🧽 ยางลบ · H ✋ เลื่อนจอ · 1–7 / , . = เฟรม · 0 = พอดีจอ · F = ย่อ/ขยายแถวเฟรม · P = หยุด/เล่นภาพ
+// V ✥ จัดชิ้น · L ➰ เลือก · B 🖌 ระบาย · E 🧽 ยางลบ · H ✋ เลื่อนจอ · 1–9 / , . = เฟรม · 0 = พอดีจอ · F = ย่อ/ขยายแถวเฟรม · P = หยุด/เล่นภาพ
 // Ctrl+Z ย้อน · Ctrl+Shift+Z / Ctrl+Y ทำซ้ำ · Ctrl+S บันทึก · Space ค้าง + ลาก = เลื่อนจอ
 // ✥: ลูกศร = เลื่อนชิ้น (Shift ทีละ 10) · [ ] หมุน · − = ขนาด · ➰: ลูกศร = เลื่อนส่วนที่เลือก · Delete ลบ · Esc ยกเลิกการเลือก
 const TOOL_KEYS = { KeyV: 'move', KeyL: 'lasso', KeyB: 'brush', KeyE: 'eraser', KeyH: 'pan' };
@@ -2560,8 +2657,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') { fitStripToggle(); return; }
   if (e.code === 'KeyP') { fitPauseSet(!fitPaused); return; }
   if (e.code === 'Digit0' || e.code === 'Numpad0') { e.preventDefault(); fitZoomBtn(0); return; }
-  const dg = /^(?:Digit|Numpad)([1-7])$/.exec(e.code);
-  if (dg) { fitSetFrame(FIT_FRAMES[+dg[1] - 1].id); return; }
+  const dg = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (dg && FIT_FRAMES[+dg[1] - 1]) { fitSetFrame(FIT_FRAMES[+dg[1] - 1].id); return; }
   if (e.code === 'Comma' || e.code === 'Period') {
     const i = FIT_FRAMES.findIndex((F) => F.id === st.fitFrame), n = FIT_FRAMES.length;
     fitSetFrame(FIT_FRAMES[(i + (e.code === 'Period' ? 1 : n - 1)) % n].id);

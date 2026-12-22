@@ -1,0 +1,23 @@
+{
+  "base": "468679998278c6f7dcb9305bf50f818a6db42233",
+  "phone": {
+    "width": 1920,
+    "height": 840,
+    "sha256": {
+      "run1": "d8e707a89e4fb821ac4a6592721e259e05c19fee058e762d6713b85465789a1e",
+      "run2": "b82380d2ccf17e801d3b4a6c191ce6a9c24510b34ca2e0922ff55e12f967bcf3",
+      "run3": "97481fbde8abccf6e71ad014a67832db564069c81b023e433458a479bb8683f9",
+      "run4": "8a29b9d769b6f8ca8a25e3af658cc76c3d8d79cef0006b3ad45467db4f6811c0"
+    }
+  },
+  "desktop": {
+    "width": 1280,
+    "height": 720,
+    "sha256": {
+      "run1": "f75e07fcc06de2f38b6a80c8893d48192e556d6ec0bfb341a32298fd00600263",
+      "run2": "ab77b3def438daa0167b25cdcfef8f1b252417195a57e2b1e3dfaba473faed7a",
+      "run3": "5d8879448b40a5acdec7690f694ff98e119794979560a08f7db4a307c28c80d1",
+      "run4": "16109609665e56da00fbbc4075fa388047dc760232bffa944e178b64fd912926"
+    }
+  }
+}

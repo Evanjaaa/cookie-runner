@@ -1811,7 +1811,7 @@ export function drawChibi(ctx, x, y, s, opt = {}) {
   const look = CHIBI_LOOKS[opt.look] || CHIBI_LOOKS.sketch;
   const t = opt.t || 0;
   const L0 = life(t);
-  const F = faceAct(opt.act || 'idle', t, L0);
+  const F = faceAct(opt.act || 'idle', opt.faceT ?? t, L0);   // faceT = เวลาของหน้าแยกจากตัว (kit-sprites.js)
   const L = { ...L0, open: F.open, breathe: F.breathe, tilt: F.tilt, mouth: F.mouth, yawn: !!F.yawn, t };
   // ท่าทางเพิ่ม (chibi-acts.js — วิ่ง กระโดด กินข้าว อาบน้ำ · ผู้ใช้ 15 พ.ย. 2026): ตัวปรับทับจังหวะชีวิตปกติ
   //   ear/tilt = บวกเพิ่ม · open/mouth = แทนที่ (ตาหลับพริ้ม/ปากเคี้ยว) · sx/sy = ยืดยุบทั้งตัวจากเท้า (ยุบก่อนกระโดด ยืดตอนพุ่ง)

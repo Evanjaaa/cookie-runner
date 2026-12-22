@@ -208,7 +208,9 @@ function emitter() {
     },
     gift(chest) {
       const s = chest.s;
-      fx.push({ kind: 'big', x: chest.x + 10 * s, y: chest.y, vx: 1.5, vy: -1.55, r: 13, age: 0, life: 74 });
+      // chest.art = น้องส้มโมจิที่ใช้ท่าส่งหัวใจจากไฟล์ (ตั้งโดยเมือง) — ตัววาดวาดหัวใจลอยออกไปเองแล้ว ไม่วาดดวงใหญ่ซ้ำ
+      if (!chest.art)
+        fx.push({ kind: 'big', x: chest.x + 10 * s, y: chest.y, vx: 1.5, vy: -1.55, r: 13, age: 0, life: 74 });
       for (let i = 0; i < 8; i++) {
         const side = i % 2 ? 1 : -1;
         fx.push({ kind: 'heart', x: chest.x + side * 12 * s, y: chest.y + 2 * s,

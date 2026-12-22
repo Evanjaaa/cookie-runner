@@ -1,13 +1,14 @@
 // src/town/home-debug.js
 // ─────────────────────────────────────────────────────────────
 // แผงปุ่มทดสอบ 🐞 ของบ้านของฉัน (ห้องนอน + ห้องเลี้ยงน้อง) — ผู้ใช้ 15 พ.ย. 2026: "หน้าห้องนอน/ห้องน้องไม่มีปุ่มเทสต์ มีแค่หน้าแรกกับหน้าอื่น"
-// หน้าตา/การพับเหมือนแผงทดสอบหน้าแรก (src/debug.js) · โผล่เฉพาะตอนรัน dev server (main.js โหลดไฟล์นี้ใต้ import.meta.env.DEV — เว็บจริงไม่มี)
+// หน้าตา/การพับเหมือนแผงทดสอบหน้าแรก (src/debug.js) · โผล่ตอนรัน dev server + เว็บทดสอบ (main.js · สวิตช์ใน src/test-site.js — เว็บจริงไม่มี)
 // โผล่เฉพาะตอนอยู่ห้องนอน/ห้องเลี้ยง (hooks.visible) · ลบทิ้งได้: ลบไฟล์นี้ + บรรทัด import ใน town/main.js
 // ─────────────────────────────────────────────────────────────
 import { debugAdopt, debugNeeds, debugClearDishes, roomCats, ROOM_SLOTS } from '../cats.js';
 import { debugBag, wallet } from './wallet.js';
 import { debugKits, callToBowl, callToTub } from './home-cats.js';
 import { pourBowl } from '../cats.js';
+import { SOAPS } from '../soaps.js';
 
 const OPEN_KEY = 'cookie-runner:dbg-open';
 const CSS = `
@@ -81,8 +82,12 @@ export function mountHomeDebug(hooks) {
     return true;
   });
   add('🍚 เติมของกินในกระเป๋า (+5 ทุกเมนู)', () => {
-    if (!['kibble', 'fish', 'salmon'].every((id) => debugBag(id, 5))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
-    hooks.refreshHud?.(); hooks.toast('🍚 ข้าวเม็ด ปลาทู แซลมอน +5'); return true;
+    if (!['kibble', 'kibblem', 'fish', 'salmon'].every((id) => debugBag(id, id === 'kibblem' ? 30 : 5))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
+    hooks.refreshHud?.(); hooks.toast('🍚 ข้าวเม็ด ปลาทู แซลมอน +5 · กล่องกลาง 3 กก. +1'); return true;
+  });
+  add('🧼 สบู่ครบ 5 กลิ่น (ก้อน + เหลว อย่างละ 1)', () => {
+    if (!SOAPS.every((s) => debugBag(s.id, s.uses))) { hooks.toast('โหมดเซิร์ฟเวอร์ใช้ของจริง เสกไม่ได้ — เปิดด้วย ?demo'); return false; }
+    hooks.refreshHud?.(); hooks.toast('🧼 สบู่ก้อน 5 กลิ่น + สบู่เหลว 5 กลิ่น เข้ากระเป๋าแล้ว'); return true;
   });
   add('🧸 ของเล่นครบ 3 ชิ้น + แชมพู 3 ขวด', () => {
     const ok = ['feather', 'ball', 'mouse'].every((id) => (wallet().bag[id] || 0) > 0 || debugBag(id, 1)) && debugBag('shampoo', 3);

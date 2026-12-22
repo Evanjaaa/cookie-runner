@@ -76,6 +76,30 @@ async function playFor(cdp, secs) {
 }
 
 export const SCENARIOS = {
+  // วัด build จริงโดยไม่เปิดโหมดกันตาย เก็บสถานะหน้าจอเพื่อคัดช่วงที่หลุดจากการวิ่ง
+  async baseline(ctx) {
+    const { cdp, O } = ctx;
+    await boot(ctx);
+    await goHome(ctx);
+    const windows = [];
+    async function record(label, secs, during) {
+      const w = await ctx.measure(label, secs, during);
+      w.view = await cdp.evaluate(`(() => {
+        const c = document.getElementById('town') || document.getElementById('game');
+        const panels = [...document.querySelectorAll('.stage .panel:not(.hidden)')].map(p => p.id);
+        return { canvas: c.id, width: c.width, height: c.height, panels, state: window.__game?.state };
+      })()`);
+      windows.push(w);
+    }
+    await record('home', O.secs);
+    await record('transition', 4, () => startRun(ctx));
+    await record('run', O.secs, secs => playFor(cdp, secs));
+    const beforeTown = ctx.logs.length;
+    await bootTown(ctx);
+    await record('town', O.secs);
+    windows.at(-1).exceptions = ctx.logs.slice(beforeTown).filter(l => l.level === 'exception').length;
+    return { bootMs: ctx.bootMs, windows };
+  },
   /** S1a หน้าแรก มีคนแตะ */
   async home(ctx) {
     const { cdp, O } = ctx;

@@ -12,25 +12,35 @@ import { drawGroveBackdrop, drawGroveGround } from './grove.js';
 
 const { W, H } = VIEW;
 
+// เก็บแค่ชุดล่าสุดต่อ context เพื่อไม่สะสมสีระหว่างเปลี่ยนด่าน
+const skyPaints = new WeakMap();
+
 // fullHeight: โหมดโบนัสไม่มีพื้น ต้องไล่สีฟ้าลงไปจนสุดจอ
 // ไม่งั้นส่วนที่ต่ำกว่า GROUND_Y จะไม่ถูกล้าง แล้วเห็นภาพเฟรมก่อนค้างอยู่
 export function drawSky(ctx, camera, pal, fullHeight = false) {
   const bottom = fullHeight ? H : GROUND_Y;
-  const sky = ctx.createLinearGradient(0, 0, 0, bottom);
-  sky.addColorStop(0, pal.sky[0]);
-  sky.addColorStop(0.55, pal.sky[1]);
-  sky.addColorStop(1, pal.sky[2]);
-  ctx.fillStyle = sky;
+  let paint = skyPaints.get(ctx);
+  const top = pal.sky[0], mid = pal.sky[1], low = pal.sky[2];
+  if (!paint || paint.bottom !== bottom || paint.top !== top || paint.mid !== mid ||
+      paint.low !== low || paint.light !== pal.glow) {
+    const sky = ctx.createLinearGradient(0, 0, 0, bottom);
+    sky.addColorStop(0, top);
+    sky.addColorStop(0.55, mid);
+    sky.addColorStop(1, low);
+    const glow = ctx.createRadialGradient(
+      W * 0.72, GROUND_Y - 10, 10,
+      W * 0.72, GROUND_Y - 10, 300
+    );
+    glow.addColorStop(0, pal.glow);
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    paint = { bottom, top, mid, low, light: pal.glow, sky, glow };
+    skyPaints.set(ctx, paint);
+  }
+  ctx.fillStyle = paint.sky;
   ctx.fillRect(-20, -20, W + 40, bottom + 20);
 
   // แสงเรืองที่ขอบฟ้า — กลางคืนคือไฟเตาอบ กลางวันคือแดด
-  const glow = ctx.createRadialGradient(
-    W * 0.72, GROUND_Y - 10, 10,
-    W * 0.72, GROUND_Y - 10, 300
-  );
-  glow.addColorStop(0, pal.glow);
-  glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow;
+  ctx.fillStyle = paint.glow;
   ctx.fillRect(0, 0, W, GROUND_Y + 10);
 
   // จุดเล็ก ๆ ลอยในอากาศ (เกล็ดน้ำตาล / ละอองเกสร)

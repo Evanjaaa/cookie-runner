@@ -89,7 +89,7 @@ function offsets(r) {
  *   จึงห้ามเปลี่ยนสถานะเกมข้างใน (วาดอย่างเดียว)
  */
 export function drawOutlined(ctx, paint, spans = null) {
-  if (OUTLINE.on) {
+  if (OUTLINE.on && (!spans || spans.length)) {
     const { width: w, height: h } = ctx.canvas;
     const m = ctx.getTransform();
     // ── ทำเฉพาะแถบที่มีของ ──
@@ -114,8 +114,9 @@ export function drawOutlined(ctx, paint, spans = null) {
       layerCtx.globalCompositeOperation = 'source-over';
       layerCtx.clearRect(0, 0, w, h);
       layerCtx.setTransform(m);
+      const glow = GLOW.on;
       GLOW.on = false;
-      try { paint(layerCtx); } finally { GLOW.on = true; }
+      try { paint(layerCtx); } finally { GLOW.on = glow; }
 
       // ทาสีเส้นทับทั้งรูป — source-in เก็บความโปร่งใสของรูปเดิมไว้ ขอบจึงยังนุ่มเท่าเดิม
       //
@@ -128,20 +129,33 @@ export function drawOutlined(ctx, paint, spans = null) {
       const fillX = cols[0][0];
       const fillW = cols[cols.length - 1][0] + cols[cols.length - 1][1] - fillX;
       layerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      // อ่านกลับเฉพาะ cols ด้านล่าง และล้างทั้งผืนก่อนใช้ครั้งถัดไป
+      // จำกัด source-in ด้วยกรอบเดียวเสมอ แม้มีของหลายกลุ่ม
+      const partial = fillW < w;
+      if (partial) {
+        layerCtx.save();
+        layerCtx.beginPath();
+        layerCtx.rect(fillX, 0, fillW, h);
+        layerCtx.clip();
+      }
       layerCtx.globalCompositeOperation = 'source-in';
       layerCtx.fillStyle = OUTLINE.color;
       layerCtx.fillRect(fillX, 0, fillW, h);
+      if (partial) layerCtx.restore();
       layerCtx.globalCompositeOperation = 'source-over';
 
       // ความหนาคิดเป็นหน่วยของเกม แล้วคูณสเกลจอ — ปัดเป็นพิกเซลเต็ม อย่างน้อย 1 (ดู offsets)
       // บางกว่า 1 พิกเซลไม่มีทางทึบได้ จะกลายเป็นเส้นจางที่กะพริบตามการเลื่อนของกล้อง
       const r = Math.max(1, Math.round(OUTLINE.width * Math.hypot(m.a, m.b)));
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      for (const [dx, dy] of offsets(r)) {
-        for (const [sx, sw] of cols) ctx.drawImage(layer, sx, 0, sw, h, sx + dx, dy, sw, h);
+      try {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        for (const [dx, dy] of offsets(r)) {
+          for (const [sx, sw] of cols) ctx.drawImage(layer, sx, 0, sw, h, sx + dx, dy, sw, h);
+        }
+      } finally {
+        ctx.restore();
       }
-      ctx.restore();
     }
   }
   paint(ctx);

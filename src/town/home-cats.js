@@ -21,15 +21,17 @@
 //     เดินตามต้อย ๆ ตอนผู้เล่นเดินผ่าน (follow — หยุดเมื่อผู้เล่นหยุด แล้วนั่งมอง)
 //     ผู้เล่นกระโดดใกล้ ๆ = สะดุ้งกระโดดตัวลอยแล้วหันมามอง (startle)
 //   น้องที่หิว/ง่วง (cats.js needNow) ไปชาม/ที่นอนบ่อยขึ้น
-// ชามอาหาร (ผู้ใช้ 15 พ.ย. 2026 — หน้าเทอาหาร town/feed.js): ชามใบละตัว ผูกถาวร (cats.js bowlCats · k.bowl)
+// ชามอาหาร (ผู้ใช้ 15 พ.ย. 2026 — หน้าเทอาหาร town/feed/): ชามใบละตัว ผูกถาวร (cats.js bowlCats · k.bowl)
 //   น้องกินเฉพาะชามตัวเอง · เทอาหารแล้ว (callToBowl) = ร้องเหมียววิ่งจู๊ดมากินทันที (ท่าวิ่งของ chibi-acts) อาหารในชามค่อย ๆ หมด แล้วชามว่าง (eatDish)
-// อาบน้ำ (ผู้ใช้ 15 พ.ย. — town/bath.js เลือกน้อง → callToTub): วิ่งไปข้างอ่าง กระโดดลงไปนั่งแช่ ฟองแชมพูฟูบนหัว โยกตัว ฟองลอย
+// อาบน้ำ: หน้าเต็มจอ town/bath/ (ผู้ใช้ 17 ธ.ค. 2026) อาบเสร็จแล้วปิดหน้า = afterBath น้องมายืนสะบัดขนข้างอ่าง
+//   อุ้มน้องไปวางในอ่างเอง (dropGrab) / แผงทดสอบ (callToTub) ยังแช่ในห้องแบบเดิม: วิ่งไปข้างอ่าง กระโดดลงไปนั่งแช่ ฟองแชมพูฟูบนหัว โยกตัว ฟองลอย
 //   สะบัดหัว → กระโดดออก สะบัดตัวไล่น้ำ ประกายวิ้ง = อาบเสร็จ (cats.js care 'bathe') · อ่างใช้ได้ทีละตัว
 // คอนโดแมว: เดินไปข้างบันได กระโดดขึ้นเบาะทีละชั้น (สุ่มว่าขึ้นถึงชั้นไหน) นั่งพักบนเบาะ แล้วกระโดดลงทีละชั้น (จองเบาะ ไม่แย่งกัน)
 // ตำแหน่งที่นอน/ชาม/ม้านั่ง มาจาก home.js (NURSE_SPOTS) — ชุดของแต่ละแบบห้อง (โล่ง/เริ่มต้น/ครบ)
 // ─────────────────────────────────────────────────────────────
 import { GY } from './layout.js';
 import { drawChibi, chibiLookFor, kitLookOf, CHIBI_INK } from '../render/chibi.js';
+import { kitChibi, kitFrame } from './kit-sprites.js';
 import { roomCats, levelOf, sizeOf, nameOf, needNow, bowlCats, dishOf, eatDish, catById, care, petCat, careInfo, dayChecklist } from '../cats.js';
 import { IC } from './care-icons.js';
 import { foamHead, foam, bubble, puff, sparkle, chibiRunPose, drawChibiAct, jumpSquash } from '../render/chibi-acts.js';
@@ -191,10 +193,14 @@ function pick(k, kits, P) {
   if (Math.abs(k.y - laneY(k)) > 1) { k.spot = null; goTo(k, k.x + rnd(-24, 24), kitDish(k) || k.wantBath ? 'hurry' : 'idle', laneY(k)); return; }   // มีอาหาร/ถูกเรียกอาบน้ำ = ก้าวออกมาแล้วไปต่อทันที
   unpair(k);
   const freeBeds = S.beds.filter((b) => !taken(kits, k, b));
-  // ถูกเรียกไปอาบน้ำ = วิ่งจู๊ดไปข้างอ่าง (ก่อนอย่างอื่น)
-  if (k.wantBath && S.tub) { k.wantBath = false; k.bathing = true; goTo(k, S.tub.out, 'tub', null, DASH, true); return; }
+  // ถูกเรียกไปอาบน้ำ = วิ่งจู๊ดไปข้างอ่าง (ก่อนอย่างอื่น · ยกเว้นเพิ่งเทข้าวให้ = กินก่อนแล้วค่อยไปอาบ)
+  if (k.wantBath && S.tub && !(k.called && kitDish(k))) { k.wantBath = false; k.bathing = true; goTo(k, S.tub.out, 'tub', null, DASH, true); return; }
   const myBowl = bowlSpot(k), fed = !!kitDish(k);
-  if (myBowl && fed) { k.spot = myBowl; goTo(k, myBowl.x, 'eat', GY - 2, Math.abs(myBowl.x - k.x) > 60 ? DASH : 1.6, Math.abs(myBowl.x - k.x) > 60); return; }   // มีอาหารในชาม = วิ่งจู๊ดไปนั่งหลังชามตัวเองก่อนเสมอ
+  if (!fed) k.called = false;
+  if (myBowl && fed) {
+    const far = Math.abs(myBowl.x - k.x);
+    k.spot = myBowl; goTo(k, myBowl.x, 'eat', GY - 2, far > 60 ? DASH * Math.min(2, Math.max(1, far / 650)) : 1.6, far > 60); return;   // อยู่ไกลสุดห้อง = วิ่งเร็วขึ้น จะได้ถึงไล่ ๆ กัน
+  }   // มีอาหารในชาม = วิ่งจู๊ดไปนั่งหลังชามตัวเองก่อนเสมอ
   const seatFree = S.seat && S.seat.spots.filter((b) => !taken(kits, k, b));
   const mates = kits.filter((o) => freeMate(k, o) && Math.abs(o.x - k.x) < 420);   // ชวนเฉพาะเพื่อนที่อยู่ไม่ไกล (ไกลไป = อีกตัวนั่งรอนาน)
   const dP = Math.abs(P.x - k.x);
@@ -340,6 +346,8 @@ export function stepKittens(kits, dt, px, py, tick) {
       if (u >= 1) {
         k.hop = null; k.y = H.y1; k.land = H.h > 10 ? 26 : 0;
         if (k.land) snd('kitLand', k, 4);
+        // ถูกเรียกกินข้าวกลางอากาศ: ลงแตะแล้วเปลี่ยนทางมาที่ชามเลย ไม่ไต่/นอน/เล่นต่อ
+        if (k.called && BREAK_HOP.has(H.next)) { if (H.next === 'bed') k.inBed = k.spot; rest(k, 'idle', 1); comeEat(k, kits); continue; }
         if (H.next === 'bath') snd('kitSplash', k, 10);
         if (H.next === 'window') rest(k, 'window', rnd(500, 1100));
         else if (H.next === 'bed') { k.inBed = k.spot; rest(k, 'sleep', rnd(600, 1500)); }
@@ -440,6 +448,7 @@ function arrive(k, px) {
   else if (th === 'bedhop') { face(k, k.spot.x); hopTo(k, k.spot.x, k.spot.y, 22 + Math.max(0, GY - k.spot.y) * 0.4, 24, 'bed'); }
   else if (th === 'eat') {
     const d = kitDish(k);
+    k.called = false;
     if (d) { rest(k, 'eat', rnd(300, 420)); k.eatK = 0; } else rest(k, 'sniff', rnd(90, 150));   // ชามว่าง = ดมแล้วนั่งมอง
   }
   else if (th === 'hopup') hopTo(k, k.spot.x, k.spot.y, 26, 26, 'window');
@@ -511,14 +520,14 @@ function dryOff(k) {
   k.shampoo = false;
 }
 /**
- * ส่งน้องไปอาบน้ำ (หน้าเลือกน้อง town/bath.js) · คืน false = อ่างไม่ว่าง / ห้องยังไม่มีอ่าง
+ * ส่งน้องไปแช่อ่างในห้อง (แผงทดสอบ · หน้าอาบน้ำจริงอยู่ที่ town/bath/) · คืน false = อ่างไม่ว่าง / ห้องยังไม่มีอ่าง
  * น้องหลับ/อยู่บนคอนโด = ตื่น/ลงมาก่อน · กลางอากาศ/เล่นกับเพื่อน/กำลังกิน = ทำให้จบก่อนแล้วค่อยมา
  */
 export function callToTub(kits, catId, opt = {}) {
   const k = kits.find((q) => q.cat.id === catId);
   if (!k || !NURSE_SPOTS.tub || tubBusy(kits)) return false;
   k.wantBath = true;
-  k.shampoo = !!opt.shampoo;   // แชมพูหอม (bath.js): ฟองชมพูหอม หัวใจลอย · อาบเสร็จสะอาดนานขึ้น (cats.js cleanSlow)
+  k.shampoo = !!opt.shampoo;   // แชมพูหอม: ฟองชมพูหอม หัวใจลอย · อาบเสร็จสะอาดนานขึ้น (cats.js cleanSlow)
   k.meowT = 0;
   if (k.st === 'perch' || k.st === 'window') { k.t = k.dur; return true; }
   if (k.st === 'hop' || k.other || k.st === 'eat' || k.route || k.st === 'litter') return true;   // กำลังไต่/กระโดด = จบก่อนแล้วค่อยมา
@@ -526,9 +535,24 @@ export function callToTub(kits, catId, opt = {}) {
   return true;
 }
 
+/**
+ * อาบจากหน้าอาบน้ำเสร็จแล้ว (town/bath/ · บันทึกการดูแลไปแล้วที่นั่น) → ปิดหน้ามาเจอน้องสะบัดขนวิ้ง ๆ เรียงกันบนพรมหน้าอ่าง
+ * i = ลำดับที่อาบเสร็จ (ตัวแรกกลางพรม ตัวถัดไปสลับซ้ายขวา + สะบัดไม่พร้อมกันเป๊ะ)
+ */
+export function afterBath(kits, catId, i = 0) {
+  const k = kits.find((q) => q.cat.id === catId);
+  if (!k || !NURSE_SPOTS.tub) return;
+  releaseAll(k);
+  k.wetT = 0;
+  k.x = clampX(NURSE_SPOTS.tub.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 50); k.y = laneY(k);
+  rest(k, 'dry', 100 + i * 12);
+  addHeart(k);
+}
+
 // ── เล่นของเล่นจากหีบ (ผู้ใช้ 16 พ.ย. 2026 — หน้าเลือก town/toys.js) ──
 // ball    บอลกระดิ่ง: กลิ้ง/เด้ง กระดิ่งดังทุกครั้งที่กระทบพื้น · น้องวิ่งไล่แล้วเขี่ยให้กลิ้งต่อ
 // mouse   หนูของเล่น: วิ่งวุ่นเป็นพัก ๆ · น้องหมอบย่องก้นส่ายแล้วกระโจนตะครุบ (โดน = หนูร้องจี๊ดแล้ววิ่งหนี)
+// yarn    ไหมพรม (ผู้ใช้ 18 ธ.ค. 2026 · หีบของเล่นหน้าเวลาเล่น): กลิ้งช้ากว่าบอล เด้งนิดเดียว เส้นไหมคลายตามหลัง · น้องวิ่งไล่เขี่ยเหมือนบอล
 // feather ไม้ตกแมว: ขนนกห้อยปลายไม้ในมือผู้เล่น (ตามผู้เล่นไปทุกที่) · น้องตามมาแล้วกระโดดตะปบ
 // เล่นจบ (~15 วิ) = น้องที่ได้เล่นนับเป็นการดูแลแบบเล่น (cats.js care 'play' — ความผูกพัน +2) · ซื้อครั้งเดียวเล่นได้ตลอด (ไม่หักของ)
 const TOY_T = 900;
@@ -539,6 +563,7 @@ export function startToy(kits, kind, px, onEnd = null) {
   if (TOY) return -1;
   TOY = { kind, t: 0, x: clampX(px + 70), vx: 0, z: 0, vz: 0, rot: 0, wait: 30, tx: null, face: 1, fx: px, fy: GY - 60, onEnd };
   if (kind === 'ball') { TOY.vx = 4.2; TOY.vz = 3.2; }
+  if (kind === 'yarn') { TOY.vx = 3.4; TOY.vz = 1.4; TOY.trail = [TOY.x]; }
   let n = 0;
   for (const k of kits) {
     // เล่นกันเอง (ทัก/ไล่จับ/รอเพื่อน) = มาเล่นของเล่นได้ (เลิกคู่) · ทำธุระ/อยู่ที่สูง = ไม่มา
@@ -574,14 +599,19 @@ function stepToy(kits, dt, P) {
   T.t += dt;
   if (P.dir) T.face = P.dir;
   if (T.t > TOY_T) { endToy(kits); return; }
-  if (T.kind === 'ball') {
-    T.x += T.vx * dt; T.vx *= Math.pow(0.986, dt); T.rot += (T.vx * dt) / 7;
+  if (T.kind === 'ball' || T.kind === 'yarn') {
+    const yarn = T.kind === 'yarn';
+    T.x += T.vx * dt; T.vx *= Math.pow(yarn ? 0.982 : 0.986, dt); T.rot += (T.vx * dt) / 7;
     if (T.x < R[0] + 20) { T.x = R[0] + 20; T.vx = Math.abs(T.vx) * 0.8; }
     if (T.x > R[1] - 20) { T.x = R[1] - 20; T.vx = -Math.abs(T.vx) * 0.8; }
     T.vz -= 0.32 * dt; T.z += T.vz * dt;
     if (T.z < 0) {
       T.z = 0;
-      if (T.vz < -1.2) { if (SOUND) SOUND('bell', T.x); T.vz = -T.vz * 0.45; } else T.vz = 0;
+      if (T.vz < -1.2) { if (SOUND && !yarn) SOUND('bell', T.x); T.vz = -T.vz * (yarn ? 0.22 : 0.45); } else T.vz = 0;
+    }
+    if (yarn) {   // เส้นไหมที่คลายออก: จดตำแหน่งบนพื้นทุก ๆ 7 px เก็บไว้ไม่เกิน 26 จุด (ยาวราว 180 px)
+      const tr = T.trail;
+      if (Math.abs(T.x - tr[tr.length - 1]) > 7) { tr.push(T.x); if (tr.length > 26) tr.shift(); }
     }
   } else if (T.kind === 'mouse') {
     if (T.wait > 0) T.wait -= dt;
@@ -613,12 +643,12 @@ function stepToyKit(k, dt, P) {
   if (!T) { rest(k, 'sit', 120); return; }
   if (k.toyCd > 0) k.toyCd -= dt;
   k.run = false;
-  if (T.kind === 'ball') {
+  if (T.kind === 'ball' || T.kind === 'yarn') {
     if (!toyChase(k, T.x, 24, dt)) return;
     k.tp = 'bat'; face(k, T.x);
     if (k.toyCd <= 0 && T.z < 6) {   // เขี่ยบอลให้กลิ้งไปอีกทาง
       const dir = T.x >= k.x ? 1 : -1;
-      T.vx = dir * rnd(3.2, 6.4); T.vz = rnd(2.2, 4.2);
+      T.vx = dir * rnd(3.2, 6.4); T.vz = T.kind === 'yarn' ? rnd(0.8, 1.8) : rnd(2.2, 4.2);
       k.toyCd = rnd(45, 100); k.played++;
       if (Math.random() < 0.3) addHeart(k);
     }
@@ -664,7 +694,7 @@ export function drawToy(c, tick) {
   const y = GY + 30;
   c.save();
   c.fillStyle = 'rgba(74,42,90,.22)';
-  c.beginPath(); c.ellipse(T.x, y + 1, (T.kind === 'ball' ? 11 : 16) * (1 - Math.min(0.5, T.z / 40)), 3, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(T.x, y + 1, (T.kind === 'mouse' ? 16 : 11) * (1 - Math.min(0.5, T.z / 40)), 3, 0, 0, TAU); c.fill();
   if (T.kind === 'ball') {   // ใหญ่ขึ้น 1.4 เท่า (รอบแรกเล็กไปเห็นไม่ชัดข้างน้อง)
     const by = y - 10 - T.z;
     c.translate(T.x, by); c.scale(1.4, 1.4); c.rotate(T.rot);
@@ -677,6 +707,22 @@ export function drawToy(c, tick) {
     c.rotate(-T.rot);
     c.fillStyle = '#FFD45A'; c.beginPath(); c.arc(0, -7.5, 2.3, 0, TAU); c.fill();
     c.fillStyle = '#B8862E'; c.beginPath(); c.arc(0, -6.8, 0.8, 0, TAU); c.fill();
+  } else if (T.kind === 'yarn') {   // ไหมพรมชมพู: เส้นไหมคลายบนพื้น → ลูกไหมพันเส้นหมุนตามการกลิ้ง (ใหญ่ 1.5 เท่าแบบบอล)
+    const by = y - 10.5 - T.z, tr = T.trail;
+    c.strokeStyle = '#F07FAE'; c.lineWidth = 1.3; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(T.x, by + 8);
+    for (let i = tr.length - 1; i >= 0; i--) { const w = Math.sin(tr[i] * 0.21 + i) * 1.6; c.lineTo(tr[i], y - 1 + w); }
+    c.stroke();
+    c.translate(T.x, by); c.scale(1.5, 1.5);
+    const g = c.createRadialGradient(-2.4, -2.8, 1, 0, 0, 7.6);
+    g.addColorStop(0, '#FFE3EF'); g.addColorStop(0.55, '#FF9CC4'); g.addColorStop(1, '#E06A9C');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 7, 0, TAU); c.fill();
+    c.save(); c.clip(); c.rotate(T.rot);
+    c.strokeStyle = 'rgba(255,240,247,.62)'; c.lineWidth = 0.9;
+    for (let i = 0; i < 4; i++) { c.rotate(0.8); c.beginPath(); c.ellipse(0, 0, 7.4, 3.2 + i * 0.7, 0, 0, TAU); c.stroke(); }
+    c.strokeStyle = 'rgba(180,60,110,.28)';
+    for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-8, i * 2.6 + 1.5); c.quadraticCurveTo(0, i * 2.6 + 4.5, 8, i * 2.6 + 1.5); c.stroke(); }
+    c.restore();
   } else {
     const f = T.face || 1, run = T.wait <= 0 ? Math.sin(tick * 0.9) : 0;
     c.translate(T.x, y - 6); c.scale(f * 1.5, 1.5);   // ใหญ่ขึ้น 1.5 เท่า
@@ -717,7 +763,7 @@ export function drawToyWand(c, hand, tick) {
 /** วาดหัวน้องซ้ำ (ตัดเหนือคาง) ทับของที่อยู่หน้าตัว — ชาม/น้ำพุ · มีชั้นแสง = แสงขอบเหมือนตัว (ไม่วาดเงาทอดซ้ำ) */
 function headOver(c, k, P, chin, lit) {
   c.save(); c.beginPath(); c.rect(k.x - 200 * k.k, k.y - 420 * k.k, 400 * k.k, chin - (k.y - 420 * k.k)); c.clip();
-  const fn = (g) => drawChibi(g, k.x, k.y, k.k, { ...P, look: k.look });
+  const fn = (g) => kitChibi(g, k.x, k.y, k.k, { ...P, look: k.look }, (k.spr2 ||= {}));
   if (lit) lit.draw(c, k, null, fn); else fn(c);
   c.restore();
 }
@@ -761,7 +807,8 @@ function pose(k, tick) {
   const mouth = k.meowT >= 0 ? 'meow' : null;
   switch (k.st) {
     case 'walk': case 'chase': case 'flee':
-      if (k.run) { const R = chibiRunPose(k.ph % 4); return { ...R.opt, t, faceRight, rot: R.rot, lift: R.lift }; }   // วิ่งจู๊ด: เอนหน้า หูลู่ หางชี้
+      if (k.run) { const R = chibiRunPose(Math.round((k.ph % 4) * 4) / 4 % 4);   // 16 จังหวะต่อรอบวิ่ง (ใช้ภาพซ้ำ)
+        return { ...R.opt, t, faceRight, rot: R.rot, lift: R.lift }; }   // วิ่งจู๊ด: เอนหน้า หูลู่ หางชี้
       return { view: 'q', t, act: mouth || 'idle', walk4: Math.floor(k.ph) % 4, walkPhase: k.ph, faceRight };
     case 'perch': return { view: 'sit', t, act: mouth || 'auto', faceRight };
     case 'shelfsit': return { view: 'sit', t, act: k.spot?.sit && k.t > 60 ? 'sleep' : mouth || 'auto', faceRight };
@@ -856,6 +903,7 @@ function pose(k, tick) {
  *   เงาทอดเปิด = ไม่วาดเงาวงรีใต้ตัว (ห้ามซ้อนกัน)
  */
 export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
+  kitFrame(tick);
   const list = kits.filter((k) => k.st !== 'held' && pass(k) && k.x > camX - 80 && k.x < camX + vw + 80).sort((a, b) => a.y - b.y);
   for (const k of list) {
     const P = pose(k, tick);
@@ -890,7 +938,7 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
       c.save(); c.translate(T.x, T.rim); c.scale(k.k, k.k);
       // ฟองลอยขึ้นส่ายไปมา (มากขึ้น ลอยช้า ๆ บางลูกลอยออกนอกอ่าง)
       for (let i = 0; i < 20; i++) { const a = (((tick + k.tOff) * (0.45 + 0.25 * ((i * 0.61) % 1)) + i * 23) % 190) / 190; bubble(c, -230 + 460 * ((i * 0.37) % 1) + Math.sin(a * 7 + i) * 22 + (i % 3 - 1) * a * 60, -30 - a * 420, 7 + 6 * ((i * 0.53) % 1), Math.sin(a * Math.PI) * 0.95); }
-      // แชมพูหอม (bath.js): หัวใจชมพูลอยหอมฟุ้งขึ้นจากอ่าง
+      // แชมพูหอม: หัวใจชมพูลอยหอมฟุ้งขึ้นจากอ่าง
       if (k.shampoo) for (let i = 0; i < 6; i++) {
         const a = (((tick + k.tOff) * 0.5 + i * 37) % 160) / 160;
         c.save(); c.globalAlpha = Math.sin(a * Math.PI) * 0.9; c.fillStyle = i % 2 ? '#FF8FB8' : '#FFB7D2';
@@ -924,7 +972,7 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
       if (inside) continue;   // ทำธุระอยู่ข้างใน = ไม่เห็นตัว (ผู้ใช้ 15 พ.ย.) — เห็นแค่ทรายกระเด็นกับเสียงขุด
       c.save();
       if (clip) c.clip(D.path);
-      drawChibi(c, x, y, k.k * sx, { view, t: tick + k.tOff, act: inside && view === 'sit' ? 'auto' : 'idle', look: k.look, fx, faceRight: k.dir > 0 });
+      kitChibi(c, x, y, k.k * sx, { view, t: tick + k.tOff, act: inside && view === 'sit' ? 'auto' : 'idle', look: k.look, fx, faceRight: k.dir > 0 });
       if (clip) {
         const g = c.createLinearGradient(0, D.top, 0, D.y);
         g.addColorStop(0, 'rgba(60,35,95,.5)'); g.addColorStop(1, 'rgba(60,35,95,.08)');
@@ -937,7 +985,7 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
     if (cave) {
       // นอนในโดม/บ้านไม้: ตัวน้องอยู่ข้างใน — ตัดตามช่องประตู ตัวเล็กลงนิด (ไกลเข้าไปข้างใน) + เงามืดด้านบน
       c.save(); c.clip(cave.path);
-      drawChibi(c, k.x, cave.y, k.k * 0.84, { ...P, look: k.look });
+      kitChibi(c, k.x, cave.y, k.k * 0.84, { ...P, look: k.look }, (k.spr ||= {}));
       const g = c.createLinearGradient(0, cave.top, 0, cave.y);
       g.addColorStop(0, 'rgba(60,35,95,.45)'); g.addColorStop(0.55, 'rgba(60,35,95,.12)'); g.addColorStop(1, 'rgba(60,35,95,0)');
       c.fillStyle = g; c.fill(cave.path);
@@ -946,9 +994,9 @@ export function drawKittens(c, kits, tick, pass, px, camX, vw, lit = null) {
       const body = (g) => {
         if (P.rot || P.lift) {
           g.save(); g.translate(k.x, k.y - (P.lift || 0) * k.k); g.rotate((P.rot || 0) * (P.faceRight ? -1 : 1));
-          drawChibi(g, 0, 0, k.k, { ...P, look: k.look });
+          kitChibi(g, 0, 0, k.k, { ...P, look: k.look }, (k.spr ||= {}));
           g.restore();
-        } else drawChibi(g, k.x, k.y, k.k, { ...P, look: k.look });
+        } else kitChibi(g, k.x, k.y, k.k, { ...P, look: k.look }, (k.spr ||= {}));
       };
       if (plainLit) lit.draw(c, k, ground, body);
       else if (inTub && lit) lit.draw(c, k, null, body);   // แช่ในอ่าง: แสงขอบ/เงาในตัว (ไม่มีเงาทอด — ตัวจมน้ำ) · ผู้ใช้ 16 พ.ย.
@@ -1100,17 +1148,42 @@ export function drawKitWants(c, kits, tick, px) {
 
 /**
  * เพิ่งเทอาหารลงชามของน้อง (หน้าเทอาหาร) — ตัวอย่าง ?kits จำอาหารไว้ในตัว · ทุกตัว: ร้องเหมียวแล้ววิ่งมาที่ชาม
- * น้องกำลังหลับ/นั่งหน้าต่าง/เล่นกับเพื่อน = ทำต่อให้จบก่อน แล้วค่อยมากิน (pick เลือกไปชามก่อนอย่างอื่น)
+ * ทำอะไรค้างอยู่ก็เลิกแล้วมาทันที (หลับ ปีนคอนโด เล่นกับเพื่อน ฯลฯ) · unseen = จอยังบังห้องอยู่ จัดให้เริ่มวิ่งจากระยะใกล้ ๆ กันได้เลย
  */
-export function callToBowl(kits, catId, food) {
-  const k = kits.find((q) => q.cat.id === catId);
-  if (!k || k.bowl == null) return;
+export function callToBowl(kits, catId, food, unseen = false) {
+  const k = kits.find((q) => q.cat.id === catId), b = k && bowlSpot(k);
+  if (!b) return;
   if (k.cat.demoLv) k.dish = { food, at: Date.now(), eaten: false };
-  // ได้กลิ่นอาหาร: หลับอยู่ก็ตื่น · นั่งหน้าต่างอยู่ = กระโดดลงแล้วมา · กลางอากาศ/เล่นกับเพื่อนอยู่ = จบก่อนแล้วค่อยมา
-  if (k.st === 'hop' || k.other || k.st === 'eat' || k.route || k.st === 'litter') return;
-  k.meowT = 0;
-  if (k.st === 'window' || k.st === 'perch') { k.t = k.dur; return; }   // นั่งหน้าต่าง/บนคอนโด = ลงมาก่อนแล้ววิ่งมา
-  if (k.bathing || k.st === 'dry') return;   // อาบน้ำอยู่ = อาบให้เสร็จก่อน
+  if (k.st === 'held') return;
+  k.called = true; k.meowT = 0;
+  if (unseen) {
+    // หน้าให้อาหารยังบังทั้งจอ (ผู้ใช้ 17 ธ.ค.: "ให้ 5 ตัว แต่วิ่งมา 3 ตัว อีกสักพัก 2 ตัวถึงมา")
+    //   → เลิกทุกอย่างที่ทำค้าง แล้วมารอข้างจอระยะพอ ๆ กัน ม่านเปิดมาจึงวิ่งมากินพร้อมกันทุกตัว
+    const bathed = k.st === 'bath' || (k.st === 'hop' && k.hop?.next === 'dry'), later = k.wantBath || (k.bathing && !bathed && k.st !== 'dry'), off = k.y < laneY(k) - 6 || k.inBed || k.st === 'litter';
+    if (bathed) dryOff(k);   // แช่น้ำอยู่ = นับว่าอาบแล้ว
+    releaseAll(k); k.wantBath = later; k.called = true;
+    if (off || Math.abs(k.x - b.x) > 420) k.x = clampX(b.x + (k.x < b.x - 420 ? -1 : 1) * (230 + k.bowl * 34));
+    k.y = laneY(k);
+    rest(k, 'idle', 1);
+  }
+  comeEat(k, kits);
+}
+const BREAK_HOP = new Set(['window', 'bed', 'perchland', 'shelfland', 'look', 'route', 'toyland', 'drinkland']);
+/** เลิกสิ่งที่ทำอยู่แล้ววิ่งมาที่ชามตัวเองทันที (เห็นอยู่ในจอ = เปลี่ยนท่าต่อเนื่อง ไม่วาร์ป) */
+function comeEat(k, kits) {
+  if (k.st === 'hop' || k.st === 'eat') return;   // กลางอากาศ = ลงแตะแล้วมาเอง (stepKittens) · กินอยู่แล้ว
+  if (k.st === 'litter') { k.t = Math.max(k.t, LITTER_T - 30); return; }   // รีบมุดออกมา
+  if (k.st === 'bath') { k.t = Math.max(k.t, k.dur); return; }
+  if (k.st === 'dry') { k.t = Math.max(k.t, k.dur - 34); return; }
+  unpair(k);
+  k.route = null; k.parkour = false; k.useWater = false;
+  const up = laneY(k) - k.y;
+  if (up > 40 && !k.inBed) {   // อยู่ที่สูง (คอนโด/หน้าต่าง/เปล) → กระโดดลงพื้นฝั่งที่ใกล้ชามกว่า
+    const b = bowlSpot(k), x1 = clampX(k.x + (b && b.x < k.x ? -1 : 1) * 40);
+    k.spot = null; face(k, x1);
+    hopTo(k, x1, laneY(k), 14, 20 + Math.sqrt(up) * 1.5, 'pick');
+    return;
+  }
   pick(k, kits, { x: -1e6, y: GY, moving: false });
 }
 

@@ -97,7 +97,10 @@ function layers(ctx, m) {
     houseLead: m.doorIn - m.houseL,
     interior: m.doorOut - m.doorIn,
   };
-  const scale = layerScale(ctx);
+  return cachedLayers(layout, layerScale(ctx));
+}
+
+function cachedLayers(layout, scale) {
   const key = `${scale}|${layout.interior}|${layout.houseLead}`;
   if (!CACHE || CACHE.key !== key) CACHE = buildWalk(layout, scale);
   return CACHE;
@@ -106,7 +109,7 @@ function layers(ctx, m) {
 export function warmBeachArt(_ctx, layout, scale = 1) {
   warmSeaArt();
   const s = Math.min(2, Math.max(1, Math.round(scale * 4) / 4));
-  CACHE = buildWalk(layout, s);
+  cachedLayers(layout, s);
 }
 
 /** ทางเดินไม้ทั้งเส้น — วาดครั้งเดียวลงชั้นแคช (พิกัด x เริ่มที่ 0 = ขอบซ้ายของชั้น) */
