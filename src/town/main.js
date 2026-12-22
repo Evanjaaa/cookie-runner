@@ -1,3 +1,4 @@
+import { drawRiverParks } from './town-village.js';
 // src/town/main.js
 // ─────────────────────────────────────────────────────────────
 // เมืองแมวเหมียว (หน้าแยก town.html — ยังไม่รวมเข้าเกมจริง · GAME_PLAN.md ข้อ 11)
@@ -18,8 +19,11 @@
 //   ลงจากที่สูง: ลากจอยลง / ↓ / S · พื้นสะพานโค้ง (groundY) เป็นพื้นแข็งเหมือนถนน
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
-import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawClouds, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, SKY_CACHE } from './world.js';
-import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
+import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, SKY_CACHE } from './world.js';
+import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
+import { drawTownSky, streetSheen, townDusk, townLight } from './town-daylight.js';
+import { forcedHour } from './castle-sky.js';
+import { drawDistricts } from './town-districts.js';
 import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from './bridge.js';
 import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoat, drawBoatFront, boatSeat, mooredX, pierDir, ferryHead, setBoatLit, BOAT_Y as RIVER_BOAT_Y } from './play.js';
@@ -152,7 +156,7 @@ function startX() {
   const spot = new URLSearchParams(location.search).get('spot');
   const cas = PLACES.find((p) => p.id === 'castle');
   if (spot === 'castle' && cas) return cas.door - 260;
-  return START_X;
+  return DISTRICTS.find(z => z.id === spot)?.x ?? START_X;
 }
 const cat = {
   x: startX(), dir: 1, moving: false, target: null, pending: null, sit: null,
@@ -384,6 +388,7 @@ const SEAT = {
 };
 function actionLabel(p) {
   if (!p) return '';
+  if (p.kind === 'gacha') return 'เปิดตู้กาช่าเสื้อผ้า';
   if (p.kind === 'shop') return 'เข้าร้าน';
   if (SEAT[p.kind]) return SEAT[p.kind][cat.sit === p ? 1 : 0];
   if (p.kind === 'lamp') return lampOn() ? 'ปิดไฟ' : 'เปิดไฟ';
@@ -398,6 +403,30 @@ function actionLabel(p) {
 }
 function use(p) {
   if (!p) return;
+  if (p.kind === 'gacha') {
+    if (fadeDir) return;
+    toggleEmotes(false);
+    sfx('click');
+    const opts = new URLSearchParams(location.search);
+    const dest = new URLSearchParams({ from: 'town', open: 'gacha' });
+    const hour = forcedHour();
+    if (Number.isFinite(hour)) dest.set('hour', hour);
+    for (const key of ['demo','fx']) {
+      if (opts.has(key)) dest.set(key, opts.get(key));
+    }
+    fadeDir = 1;
+    fadeThen = () => {
+      // Keep browser Back at the machine even if the town page is discarded.
+      const back = new URL(location.href);
+      back.searchParams.set('spot', 'gacha');
+      if (Number.isFinite(hour)) back.searchParams.set('hour', hour);
+      else back.searchParams.delete('hour');
+      try { history.replaceState(history.state, '', back); } catch { /* optional on embedded browsers */ }
+      window.addEventListener('pageshow', () => { fadeDir = -1; }, { once:true });
+      location.href = './index.html?' + dest;
+    };
+    return;
+  }
   if (p.kind === 'shop') openShop(p);
   else if (SEAT[p.kind]) {
     if (cat.sit === p) cat.sit = null;
@@ -1072,7 +1101,7 @@ function openRoute(p) {
 let rmFocus = null, rmKey = 0, rmScaleS = 1, rmRaf = 0;
 function layoutRouteMap() {
   const box = $('routeMap'), W = mapW();
-  const s = Math.min(1.2, box.clientHeight / MAP_H), key = s * Math.min(2, window.devicePixelRatio || 1);
+  const s = Math.min(1.2, box.clientHeight / MAP_H), key = Math.min(4096 / W, s * Math.min(2, window.devicePixelRatio || 1));
   rmScaleS = s;
   box.style.setProperty('--s', s);
   Object.assign($('rmSize').style, { width: W * s + 'px', height: MAP_H * s + 'px' });
@@ -2298,14 +2327,15 @@ function draw() {
   if (WD === NURSERY) return drawHall(lay, drawNurseBack, drawNurseWorld);
   const gap = riverGap(camX, vw);
   perfPhase('· ฉาก: ฟ้า');
-  drawSky(ctx, vw);
+  const lighting = townLight(vw), S = lighting.env.S, level = lightFxLevel();
+  drawSky(ctx, vw, S);
+  drawTownSky(ctx, camX, vw, tick, lighting);
   // แม่น้ำ: น้ำตกเลื่อนเท่าต้นน้ำ (RIVER_SRC_P) · ลำน้ำวาดในพิกัดจอ (lay 0) แต่ละจุดเลื่อนตามความลึกของตัวเอง — ต่อกันตลอดตอนกล้องยกขึ้น
   perfPhase('· ฉาก: ต้นน้ำ/รุ้ง/ปราสาทไกล/เมฆ');
   lay(RIVER_SRC_P);
-  drawRiverSource(ctx, camX, vw, tick);
+  drawRiverSource(ctx, camX, vw, tick, S);
   lay(0.06);
-  drawFar(ctx, camX, vw, tick);
-  drawClouds(ctx, camX, vw, tick);
+  drawFar(ctx, camX, vw, tick, S);
   perfPhase('· ฉาก: เนินเขา');
   lay(0.2);
   drawHills(ctx, camX, vw, tick, gap);
@@ -2313,6 +2343,8 @@ function draw() {
   lay(0);
   drawRiverFar(ctx, camX, camY, vw, tick);
   perfPhase('· ฉาก: ต้นไม้กลาง');
+  lay(0.4);
+  drawRiverParks(ctx, camX, vw, gap);
   lay(0.55);
   drawMidTrees(ctx, camX, vw, gap);
   perfPhase('· ฉาก: บ้านแถวหลัง');
@@ -2323,6 +2355,7 @@ function draw() {
   perfPhase('· ฉาก: พื้น/สะพาน/ปราสาท/ถนน');
   ctx.setTransform(k, 0, 0, k, -camX * k, camY * k);
   drawGround(ctx, camX, vw, tick);
+  streetSheen(ctx, camX, lighting, level);
   drawRealmGround(ctx, camX, vw);   // ถนนหลวงปูกระเบื้อง + พรมหน้าประตูปราสาท
   // น้ำใต้สะพาน → ตัวสะพาน → เรือ/เป็ด → ซุ้มโค้ง+เสาตอม่อ (เรือลอดใต้) → ร้าน → ของเล่น
   drawBridgeWater(ctx, camX, vw, tick);
@@ -2330,10 +2363,12 @@ function draw() {
   drawWater(ctx, camX, vw, tick, ride ? null : boat);
   drawBridgeArch(ctx, camX, vw);
   drawRealm(ctx, camX, vw, tick);   // ซุ้มประตูเขต รั้ว สวนหลวง โคม ปราสาท (castle.js)
-  drawStreet(ctx, camX, vw, tick);
+  drawDistricts(ctx, camX, vw, tick);
+  drawStreet(ctx, camX, vw, tick, level);
   perfPhase('· ฉาก: ของเล่น/ตัวเรา/ป้าย');
   const inBox = cat.sit?.kind === 'box';
   drawPlay(ctx, camX, vw, tick, inBox);
+  townDusk(ctx, camX, camY, vw, lighting, tick, level);
   drawMark(ctx);
   const p = nearPlace();
   if (bubbleFor(p)) drawPrompt(ctx, p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
@@ -2343,7 +2378,7 @@ function draw() {
   drawFlowerMotes(ctx, tick); // กลีบ/ประกายร่วงจากดอกไม้ที่ถือ
   drawPlayFront(ctx, camX, vw, tick, inBox);
   drawBoatFront(ctx, camX, vw, tick, ride ? null : boat);   // เรือเปล่าในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
-  drawBridgeFront(ctx, camX, vw, tick);
+  drawBridgeFront(ctx, camX, vw, tick, S);
   drawEmoteFx(ctx);
   perfPhase('· ฉาก: ชั้นหน้าสุด');
   // ชั้นหน้าสุด (ใกล้ตากว่าตัวน้อง) — เลื่อนเร็วกว่ากล้อง
@@ -2362,14 +2397,14 @@ const ROOF_LIGHTS = roofLights();
 /**
  * แสงของฉากนี้สำหรับชั้นแสง/แสงขอบ/เงาทอด (light-fx.js · rim-light.js) — ผู้ใช้ 16 พ.ย. 2026 "ใส่แสงทุกฉาก"
  * { lights: ไฟ/โคม (พิกัดโลก), env } · env ดูคำอธิบายใน light-fx.js · null = ฉากนี้ไม่มีชั้นแสง
- *   เมือง/สวน: ฟ้าในฉากไม่เปลี่ยนตามเวลา → ใช้ฟ้าคงที่ + จุดดวงอาทิตย์ตรงที่วาดไว้ (world.js drawSky · garden.js drawGardenSky)
+ *   เมืองใช้เวลาเดียวกับปราสาทและตำแหน่งแสงตามท้องฟ้า · สวนยังใช้ฟ้าคงที่
  *   ปราสาทชั้น 1–2 / ห้องนอน / ห้องเลี้ยงน้อง: ในร่ม แสงจากหน้าต่าง + โคม ตามเวลาจริง · ดาดฟ้า: ฟ้าจริง
  */
-const TOWN_SKY = { day: 1, dusk: 0, night: 0, sunU: 0.8 }, GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
+const GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
 const LIGHT_MAPS = { hall: hallLightMap(), home: homeLightMap(), nursery: nurseLightMap() };
 function sceneEnv() {
   if (WD === ROOF) return { lights: ROOF_LIGHTS, roof: true, sun: true, air: sunLightOn() ? ROOF_AIR : null, strips: ROOF_STRIPS, mirror: 0.26, gy: GY };
-  if (WD === TOWN) return { lights: [], env: { S: TOWN_SKY, pt: [vw * 0.8, 64] } };
+  if (WD === TOWN) return townLight(vw);
   if (WD === GARDEN) return { lights: [], env: { S: GARDEN_SKY, pt: [vw * 0.72, 92] } };
   const m = WD === LOUNGE ? loungeLightMap(tick) : LIGHT_MAPS[WD.id];   // ชั้น 2: โคมตั้งพื้นเปิด/ปิดได้ — ถามใหม่ทุกครั้ง
   return m ? { lights: m.lights, env: { wins: m.wins, dark: m.dark || 0 } } : null;
@@ -3176,8 +3211,8 @@ if (import.meta.env.DEV) window.__ride = () => { const from = PIERS.find((p) => 
 if (import.meta.env.DEV) window.__lamp = () => toggleLamp(tick);   // ทดสอบ: เปิด/ปิดโคมชั้น 2 (dev)
 if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
 if (import.meta.env.DEV) window.__catScr = () => { const r = cv.getBoundingClientRect(); return { x: r.left + (cat.x - camX) * k * r.width / cv.width, y: r.top + (cat.y + camY) * k * r.height / cv.height }; };   // ทดสอบแสงขอบ: จุดเท้าน้องบนจอ
-// แผงทดลองแสง (ความแรง + เวลา) บนดาดฟ้า — dev server หรือ ?fxpanel
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ sun: () => WD === ROOF, visible: () => scene !== 'shop' && WD !== TOWN && WD !== GARDEN && !!sceneEnv() }));   // เมือง/สวน: ฟ้าคงที่ ปุ่มเวลาไม่มีผล
+// แผงทดลองเวลาของเมืองและปราสาท — dev server หรือ ?fxpanel
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ sun: () => WD === ROOF, atPlaza: () => WD === TOWN && Math.abs(placeById('gacha').door - camX - vw / 2) < vw * .32, visible: () => scene !== 'shop' && WD !== GARDEN && !!sceneEnv() }));   // สวนยังใช้ฟ้าคงที่
 
 // ── HUD ทอง + โหมด ─────────────────────────────────────────────
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');

@@ -7,7 +7,8 @@
 // ปุ่ม/ป้ายชื่อ/หมุดเลขเป็น HTML ทับแผนที่ (main.js) — ตำแหน่งจาก mapX() ชุดเดียวกัน
 // หน่วย: พิกัดออกแบบ MAP_H สูง 250 · กว้าง mapW() · ผู้เรียกย่อ/ขยายทั้งก้อนตามความสูงจอ
 // ─────────────────────────────────────────────────────────────
-import { BOAT_STOPS } from './layout.js';
+import { drawDistrictIcon } from './town-districts.js';
+import { BOAT_STOPS, DISTRICTS } from './layout.js';
 
 const TAU = Math.PI * 2;
 export const MAP_H = 250;
@@ -20,6 +21,7 @@ const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 
 /** คำบอกว่าแต่ละที่คือที่ไหน มีอะไร (แสดงในช่องข้อมูลใต้แผนที่) */
 export const STOP_INFO = {
+  ...Object.fromEntries(DISTRICTS.map(z => [z.id, z.info])),
   food: 'ของกินอร่อย ๆ ให้น้องแมว',
   care: 'ยาและของดูแลน้อง',
   home: 'อัปเกรดบ้านลูกเหมียว',
@@ -31,7 +33,7 @@ export const STOP_INFO = {
   toy: 'ของเล่นน้องแมว',
   exchange: 'แลกค่าขนมเป็นทอง',
   pierB: 'ท่าเรือฝั่งปราสาท ใกล้ดินแดนปราสาท',
-  castle: 'ดินแดนปราสาทแมวเหมียว (เปิดเร็ว ๆ นี้)',
+  castle: 'ปราสาทแมวเหมียว มีโถงต้อนรับ ห้องพักผ่อน และดาดฟ้าดูดาว',
 };
 
 /** ตำแหน่งแนวนอนของจุดแวะบนแผนที่ (เรียงตามเมือง เว้นเท่า ๆ กัน — แผนที่มินิมอล ไม่ต้องตรงสัดส่วนจริง) */
@@ -160,6 +162,7 @@ function archGate(c, x, col, text) {
 
 // ── สถานที่จิ๋ว (ฐานกลาง x, y) — หน้าตาตามของจริงในเมือง ──
 const LANDMARK = {
+  ...Object.fromEntries(DISTRICTS.map(z => [z.id, (c,x,y) => drawDistrictIcon(c,z.id,x,y)])),
   food(c, x, y) {   // ร้านขนมปัง: ผนังครีม โดมขนมปัง กันสาดชมพู
     shadow(c, x, y, 34);
     rr(c, x - 28, y - 38, 56, 38, 4, '#FFF3E3');

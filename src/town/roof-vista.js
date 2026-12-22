@@ -178,7 +178,7 @@ function cascade(c, p, x, y, w, dx) {
   c.restore();
 }
 
-function headwaters(c, p) {
+function headwaters(c, p, town) {
   c.save(); placeFalls(c, FALL_X);
   const rock = lg(c, 0, 153, 0, 215, [[0, p.moss], [.43, p.shadow], [.78, p.forest], [1, p.shallow]]);
   shape(c, rock, 'M-164 215 C-130 193 -162 143 -119 151 Q-4 189 120 149 C150 139 137 185 163 214Z');
@@ -194,7 +194,7 @@ function headwaters(c, p) {
   for (let x = -130; x <= 130; x += 7) crown(c, p, x, 169 - x * x * .00125, 5 + Math.cos(x * 4) * 2);
   haze(c, -18, 160, 108, 12, p.mist, .67);
   // แอ่งเขียวใสรับน้ำจากทุกสาย ก่อนลดระดับเป็นแม่น้ำโค้งลงไปทางเมือง
-  const river = new Path2D('M-136 212 Q0 207 128 211 Q103 232 30 234 C-18 235 -94 233 -57 240 C27 253 -34 267 -80 277 C-151 295 38 292 -26 338 Q-50 355 -15 402 H-232 C-278 360 -47 332 -119 309 C-235 273 -122 266 -74 260 C-20 253 -133 250 -113 234 Q-142 233 -136 212Z');
+  const river = new Path2D(town ? 'M-136 212 Q0 207 128 211 C100 231 32 239 0 238 Q-110 236 -136 212Z' : 'M-136 212 Q0 207 128 211 Q103 232 30 234 C-18 235 -94 233 -57 240 C27 253 -34 267 -80 277 C-151 295 38 292 -26 338 Q-50 355 -15 402 H-232 C-278 360 -47 332 -119 309 C-235 273 -122 266 -74 260 C-20 253 -133 250 -113 234 Q-142 233 -136 212Z');
   c.save(); c.clip(river);
   c.fillStyle = lg(c, 0, 208, 0, 345, [[0, p.shallow], [.1, p.water], [.21, p.shallow], [.38, p.water], [.54, p.shallow], [.85, p.water], [1, p.shallow]]);
   c.fillRect(-250, 206, 400, 198);
@@ -235,7 +235,7 @@ function headwaters(c, p) {
   c.restore();
 }
 
-function landscape(c, S, deep, p = palette(S, deep)) {
+function landscape(c, S, deep = false, p = palette(S, deep), town = false) {
   c.translate(0, -TOP);
   mountains(c, p);
   for (const hill of [[172,148,250,86],[317,162,189,70],[432,128,196,87],[655,116,194,108],
@@ -253,7 +253,7 @@ function landscape(c, S, deep, p = palette(S, deep)) {
     c.lineTo(x, hill + (BASIN_Y - hill) * valley);
   }
   c.lineTo(WIDTH, 318); c.fill();
-  headwaters(c, p);
+  headwaters(c, p, town);
   // หมอกแทรกระหว่างต้นน้ำกับป่าริมแม่น้ำ ให้สีระยะไกลนุ่มกว่าแนวหน้า
   haze(c, FALL_X, BASIN_Y - 11, 172, 51, p.mist, .35);
   haze(c, FALL_X + 22, BASIN_Y + 6, 147, 10, p.mist, .3);
@@ -459,5 +459,36 @@ export function drawVista(c, camX, vw, t, S, lightX = null) {
     if (lightX != null && center > -120 && center < vw + 170) glints(c, center, t, S, lightX);
   }
   driftMist(c, 0, vw, camX * .48, t, S);
+  c.restore();
+}
+
+// The bridge draws its own perspective river from the pool downstream.
+// Bake the western extension into the cache so fractional camera positions
+// cannot leave a hairline gap between two translucent images.
+const MARGIN = 720;
+let townVista, townVistaKey;
+export function drawTownVista(c, x, y, vw, t, S) {
+  if (townVistaKey !== S.key) {
+    const density = 1.25;
+    const g = townVista ??= surface(WIDTH + MARGIN, HEIGHT, density);
+    g.clearRect(0,0,WIDTH+MARGIN,HEIGHT);
+    g.save();
+    g.translate(MARGIN, 0);
+    landscape(g, S, false, undefined, true);
+    g.restore();
+    // The mountain profile wraps at WIDTH. Reuse only the wooded end.
+    g.drawImage(g.canvas, WIDTH * density, 0, MARGIN * density, g.canvas.height,
+      0, 0, MARGIN, HEIGHT);
+    townVistaKey = S.key;
+  }
+  c.save();
+  c.translate(x, y - BASIN_Y - 10);
+  // Keep a single waterfall on panoramic screens.
+  const scaleX = Math.max(1, vw / 1500);
+  c.scale(scaleX, 1);
+  c.translate(-FALL_X, 0);
+  c.globalAlpha *= .71;
+  c.drawImage(townVista.canvas, -MARGIN, TOP, WIDTH + MARGIN, HEIGHT);
+  if (x > -100 && x < vw + 100) current(c, FALL_X, t);
   c.restore();
 }

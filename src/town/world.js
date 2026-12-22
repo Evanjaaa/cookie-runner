@@ -1,3 +1,10 @@
+import { drawPaving } from './town-paving.js';
+import { drawBakery } from './town-bakery.js';
+import { drawValleyMist } from './town-grove.js';
+import { balloon } from './roof-flight.js';
+import { mix3 } from './castle-sky.js';
+import { puff } from './roof-vista.js';
+import { drawVillage, drawOrchard } from './town-village.js';
 // src/town/world.js
 // ─────────────────────────────────────────────────────────────
 // เมืองแมวเหมียว — ข้อมูลแผนที่ + ภาพฉาก (มุมข้าง เดินซ้าย–ขวาเส้นเดียว · GAME_PLAN.md ข้อ 11)
@@ -9,7 +16,7 @@
 //   ปราสาทแมวเหมียว = หอคอยหลายหลัง ตราหน้าแมว มงกุฎ ธง
 //
 // หน่วยโลก: สูง 420 (เท่าจอเกม) · เท้าน้องอยู่ที่ GY · กว้าง WORLD_W — ตำแหน่งทุกอย่างอยู่ใน layout.js
-// ชั้นภาพ (ไกล → ใกล้): ฟ้า+รุ้ง · ปราสาทไกล เกาะลอย เรือเหาะ · เขา/กังหันลม · ต้นไม้กลาง · ถนน + อาคาร · คันหิน + แม่น้ำ
+// ชั้นภาพ (ไกล → ใกล้): ฟ้า+รุ้ง · หมู่บ้าน เกาะลอย เรือเหาะ · เขา/กังหันลม · ต้นไม้กลาง · ถนน + อาคาร · คันหิน + แม่น้ำ
 // แม่น้ำกลางเมือง + สะพาน = bridge.js · ของเล่น ท่าเรือ เรือ = play.js · ฉากหลังเว้นช่องให้แม่น้ำ (gap = riverGap ใน bridge.js)
 // ของนิ่งวาดครั้งเดียวเก็บเป็นภาพตามความละเอียดจอ (cached) · ของขยับ (ควัน ลูกโป่ง ฟองยา ไฟเตา ธง น้ำ) วาดสด
 //
@@ -19,7 +26,7 @@
 // ภาพยังไม่โหลด/หาไม่เจอ = วาดด้วยโค้ดตามเดิม · ของขยับ (ควัน ลูกโป่ง ฯลฯ) ปิดเองเมื่อใช้ภาพ
 // ─────────────────────────────────────────────────────────────
 import { drawItemIcon } from '../render/items.js';
-import { H, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, PROPS, BRIDGE, FNT } from './layout.js';
+import { H, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, PROPS, BRIDGE, FNT, BAKERY } from './layout.js';
 export { H, GY, WORLD_W, START_X, PLACES };
 const TAU = Math.PI * 2;
 
@@ -28,8 +35,8 @@ const cache = new Map();
 export function clearCache() { cache.clear(); }
 
 /** วาดก้อนนิ่งลงภาพแยกตามสเกลจอปัจจุบัน แล้วแปะ (กรอบ x,y,w,h หน่วยโลก) */
-export function cached(ctx, key, x, y, w, h, draw) {
-  const k = ctx.getTransform().a;
+export function cached(ctx, key, x, y, w, h, draw, maxScale = Infinity) {
+  const k = Math.min(maxScale, ctx.getTransform().a);
   let e = cache.get(key);
   if (!e || Math.abs(e.k - k) > 0.01) {
     const cv = document.createElement('canvas');
@@ -259,89 +266,6 @@ function awning(c, x0, x1, y, n, cols, hh = 20) {
   c.fillStyle = 'rgba(255,255,255,.25)';
   c.fillRect(x0, y, x1 - x0, 5);
   c.restore();
-}
-
-// ══ ร้านแลกของกิน — เบเกอรีหลังคาโดมขนมปังหูแมว ═════════════════
-function drawBakery(c, p) {
-  const { x, w } = p, cx = x + w / 2;
-  const wallTop = GY - 150;
-  // ผนังครีม + โครงไม้
-  c.fillStyle = lg(c, 0, wallTop, 0, GY, [[0, '#FFF3DE'], [1, '#FBE0C0']]);
-  c.fillRect(x + 18, wallTop, w - 36, 150);
-  c.fillStyle = '#C98A55';
-  for (const bx of [x + 18, x + w / 2 - 4, x + w - 26]) c.fillRect(bx, wallTop, 8, 150);
-  c.fillRect(x + 18, GY - 100, w - 36, 6);
-  // หลังคาโดมขนมปัง (ครึ่งวงรี) + รอยกรีดขนม
-  const dy = wallTop + 4;
-  ears(c, cx, dy - 84, 74, 30, '#F2B060', '#FFC9D4');
-  c.save();
-  c.beginPath(); c.ellipse(cx, dy, w / 2 + 6, 98, 0, Math.PI, TAU); c.closePath(); c.clip();
-  c.fillStyle = lg(c, 0, dy - 98, 0, dy, [[0, '#FFE6AE'], [0.6, '#F6BE6E'], [1, '#E09A4E']]);
-  c.fillRect(x - 10, dy - 100, w + 20, 100);
-  c.strokeStyle = 'rgba(255,255,255,.55)';
-  c.lineWidth = 4;
-  c.lineCap = 'round';
-  for (const k of [-0.62, 0.62]) { const sx = cx + k * w * 0.4; c.beginPath(); c.moveTo(sx - 14, dy - 52); c.quadraticCurveTo(sx, dy - 62, sx + 14, dy - 52); c.stroke(); }
-  c.restore();
-  // ไอซิ่งย้อยขอบโดม
-  c.fillStyle = '#FFF8F2';
-  c.beginPath();
-  c.moveTo(x - 6, dy);
-  for (let i = 1; i <= 12; i++) { const px = x - 6 + (i * (w + 12)) / 12; c.quadraticCurveTo(px - (w + 12) / 24, dy + (i % 2 ? 16 : 9), px, dy); }
-  c.lineTo(x + w + 6, dy - 6);
-  c.lineTo(x - 6, dy - 6);
-  c.closePath();
-  c.fill();
-  // ตราหน้าแมวบนโดม
-  c.fillStyle = '#FFF8EC';
-  c.beginPath(); c.arc(cx, dy - 50, 28, 0, TAU); c.fill();
-  c.strokeStyle = '#E09A4E'; c.lineWidth = 3; c.stroke();
-  catFace(c, cx, dy - 48, 24, true);
-  // กันสาดลายทางชมพู-ครีม + ป้ายชื่อ
-  awning(c, x - 4, x + w + 4, wallTop + 18, 9, ['#FF8FB3', '#FFF6F0'], 20);
-  // ป้ายชื่ออยู่เหนือตู้โชว์ (ซ้ายของประตู) — ตรงกลางร้านโดนน้องกับป้าย "เข้าร้าน" บังตอนยืนหน้าประตู
-  plaque(c, x + w * 0.36, GY - 96, p.name, { bg: '#FFF8EC', ink: '#B8652A', edge: '#E9A05A', shape: 'round', size: 13 });
-  // ตู้โชว์ขนม (ซ้าย)
-  const sx0 = x + 30, sx1 = x + w * 0.6;
-  c.fillStyle = '#8E5A34';
-  c.fillRect(sx0 - 4, GY - 66, sx1 - sx0 + 8, 8);
-  c.fillStyle = lg(c, 0, GY - 58, 0, GY, [[0, '#FFFFFF'], [1, '#F6E6FF']]);
-  c.fillRect(sx0, GY - 58, sx1 - sx0, 44);
-  c.fillStyle = '#B97A48';
-  c.fillRect(sx0 - 4, GY - 14, sx1 - sx0 + 8, 14);
-  const step = (sx1 - sx0 - 32) / 3;
-  for (let i = 0; i < 4; i++) {
-    const bx = sx0 + 16 + i * step;
-    c.fillStyle = i % 2 ? '#E8A65A' : '#F2C27A';
-    c.beginPath(); c.ellipse(bx, GY - 66, 12, 8, 0, Math.PI, TAU); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(bx - 5, GY - 71); c.lineTo(bx - 2, GY - 67); c.moveTo(bx + 1, GY - 72); c.lineTo(bx + 4, GY - 68); c.stroke();
-  }
-  const inner = [
-    (ix) => { c.fillStyle = '#FFE0EA'; c.fillRect(ix - 11, GY - 36, 22, 16); c.fillStyle = '#FF8FB3'; c.fillRect(ix - 11, GY - 40, 22, 5); c.fillStyle = '#E8334A'; c.beginPath(); c.arc(ix, GY - 43, 3, 0, TAU); c.fill(); },
-    (ix) => { c.fillStyle = '#C98A55'; c.beginPath(); c.moveTo(ix - 8, GY - 32); c.lineTo(ix + 8, GY - 32); c.lineTo(ix + 6, GY - 20); c.lineTo(ix - 6, GY - 20); c.closePath(); c.fill(); c.fillStyle = '#FFF0F6'; c.beginPath(); c.arc(ix - 4, GY - 35, 5, 0, TAU); c.arc(ix + 4, GY - 35, 5, 0, TAU); c.arc(ix, GY - 40, 5, 0, TAU); c.fill(); },
-    (ix) => { c.save(); c.translate(ix - 12, GY - 46); c.scale(0.6, 0.6); drawItemIcon(c, 'fish'); c.restore(); },
-  ];
-  for (let i = 0; i < 4; i++) inner[i % 3](sx0 + 16 + i * step);
-  c.fillStyle = 'rgba(255,255,255,.45)';
-  c.beginPath(); c.moveTo(sx0 + 6, GY - 16); c.lineTo(sx0 + 18, GY - 56); c.lineTo(sx0 + 25, GY - 56); c.lineTo(sx0 + 13, GY - 16); c.closePath(); c.fill();
-  // ประตูไม้ + หน้าต่างหัวใจ
-  archDoor(c, p.door, 50, 92, '#8E5A34', '#E8A66A', '#B9743E', (dcx, dyy) => {
-    c.fillStyle = '#FFE9C8';
-    heart(c, dcx, dyy + 30, 9); c.fill();
-  });
-  // กระดานเมนูตั้งพื้น (หน้าร้านซ้าย)
-  const bx = x + 8;
-  c.fillStyle = '#8E5A34';
-  c.fillRect(bx - 9, GY - 18, 3, 18); c.fillRect(bx + 6, GY - 18, 3, 18);
-  c.fillStyle = '#3E4A44';
-  c.fillRect(bx - 12, GY - 48, 24, 32);
-  c.strokeStyle = '#8E5A34'; c.lineWidth = 2; c.strokeRect(bx - 12, GY - 48, 24, 32);
-  c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.2;
-  for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(bx - 8, GY - 41 + i * 7); c.lineTo(bx + (i === 1 ? 4 : 8), GY - 41 + i * 7); c.stroke(); }
-  c.fillStyle = '#FF8FB3';
-  heart(c, bx + 6, GY - 22, 3); c.fill();
-  flowers(c, x + w - 18, GY - 6, 3, ['#FF8FB3', '#FFFFFF', '#FFD45A']);
 }
 
 // ══ ร้านขายยา — บ้านหินม่วง หลังคาหมวกแม่มด ขวดยาเรือง หม้อปรุงยา ═══════
@@ -744,11 +668,23 @@ function drawPlaza(c, p) {
     for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(tx - 18 * s + i * 7 * s, GY - (96 - (i % 2) * 12) * s, 3.4 * s, 0, TAU); c.fill(); }
   }
   // ลานกระเบื้องวงรี — ขอบซ้ายต้องไม่ทับพื้นไม้ท่าเรือ pierA (ไม้ถึง ~x 1635 · ลานวาดทีหลังท่า)
-  c.fillStyle = '#F1E3FF';
-  c.beginPath(); c.ellipse(cx, GY + 12, 262, 22, 0, 0, TAU); c.fill();
-  c.strokeStyle = 'rgba(160,130,210,.35)';
-  c.lineWidth = 1;
-  for (const r of [0.55, 0.8]) { c.beginPath(); c.ellipse(cx, GY + 12, 262 * r, 22 * r, 0, 0, TAU); c.stroke(); }
+  c.save();
+  c.translate(cx, GY+12);
+  c.fillStyle = lg(c,0,-22,0,22,[[0,'#BA94C9'],[.45,'#F7DEF0'],[.68,'#FAF2FF'],[1,'#C9A8E2']]);
+  c.beginPath(); c.ellipse(0,0,262,22,0,0,TAU); c.fill();
+  for (const r of [.55,.81,.96,1]) {
+    c.strokeStyle = r===.55 ? '#B799CA' : r===1 ? '#D4A05F' : '#FFEBBA';
+    c.lineWidth = r===.81 ? 1.6 : .9;
+    c.beginPath(); c.ellipse(0,0,262*r,22*r,0,0,TAU); c.stroke();
+  }
+  for(let i=0;i<28;i++) {
+    const a=i*TAU/28, x=Math.cos(a), y=Math.sin(a);
+    c.strokeStyle='#A77EBF5C'; c.lineWidth=.7;
+    c.beginPath(); c.moveTo(145*x,12*y); c.lineTo(211*x,17*y); c.stroke();
+    c.fillStyle=i%2?'#FFF9E0':'#EDB778';
+    c.beginPath(); c.ellipse(x*232,y*19.5,3.1,1.1,0,0,TAU); c.fill();
+  }
+  c.restore();
   drawFountainBody(c, cx);
 }
 /**
@@ -1061,23 +997,21 @@ function drawWelcome(c) {
 
 // ── ฉากหลัง ───────────────────────────────────────────────────
 /**
- * ฟ้า + แสงรอบดวงอาทิตย์ (perf · 6 ธ.ค. 2026): ภาพไม่ขึ้นกับกล้อง/เวลา — ขึ้นกับขนาดผ้าใบ/ความละเอียดเท่านั้น
- * วาดลงผ้าใบสำรองขนาดเท่าจอครั้งเดียว แล้วแปะทั้งผืนที่พิกเซลตรงกันทุกเฟรม (ไม่ต้องคิดสีไล่ใหม่ทั้งจอทุกเฟรม)
- * ฟ้าทึบเต็มจอ → ผลหลังวาดไม่ขึ้นกับของเดิมใต้มัน · แปะที่ตำแหน่งพิกเซลเดิม ไม่ย่อขยาย → ภาพเท่าเดิมทุกพิกเซล (เทียบแล้ว)
+ * แคชเฉพาะสีพื้นท้องฟ้าตามขนาดจอและช่วงสี · ตำแหน่งดาวกับดวงอาทิตย์วาดแยก
  * ผ้าใบมี transform อื่น (หมุน/เลื่อน) = วาดตรงแบบเดิม
  */
 let skyCache = null;
 export const SKY_CACHE = { on: true };   // ปุ่มทดสอบ ?perf (town/main.js) สลับกับวาดสดแบบเดิม
-export function drawSky(c, vw) {
+export function drawSky(c, vw, S) {
   const m = c.getTransform();
-  if (!SKY_CACHE.on || m.b || m.c || m.e || m.f || (import.meta.env.DEV && window.__noSkyCache)) { paintSky(c, vw); return; }
-  const W = c.canvas.width, Hc = c.canvas.height, key = `${W}x${Hc}|${m.a}|${m.d}|${vw}`;
+  if (!SKY_CACHE.on || m.b || m.c || m.e || m.f || (import.meta.env.DEV && window.__noSkyCache)) { paintSky(c, vw, S); return; }
+  const W = c.canvas.width, Hc = c.canvas.height, key = `${W}x${Hc}|${m.a}|${m.d}|${vw}|${S.am}|${Math.round(S.day*64)}|${Math.round(S.night*64)}`;
   if (skyCache?.key !== key) {
     const cv = skyCache?.cv || document.createElement('canvas');
     cv.width = W; cv.height = Hc;   // ตั้งขนาด = ล้างผืน
     const g = cv.getContext('2d');
     g.setTransform(m.a, 0, 0, m.d, 0, 0);
-    paintSky(g, vw);
+    paintSky(g, vw, S);
     skyCache = { key, cv };
   }
   c.save();
@@ -1085,39 +1019,29 @@ export function drawSky(c, vw) {
   c.drawImage(skyCache.cv, 0, 0);
   c.restore();
 }
-function paintSky(c, vw) {
-  c.fillStyle = lg(c, 0, 0, 0, H, [[0, '#BCD8FF'], [0.45, '#E2D8FF'], [1, '#FFE9F3']]);
+function paintSky(c, vw, S) {
+  const shade = (day, dawn, dusk, night) => mix3(S, day, S.am ? dawn : dusk, night);
+  c.fillStyle = lg(c, 0, 0, 0, H, [
+    [0, shade('#85BEFB','#787DD1','#613F9F','#151643')],
+    [.17, shade('#BBDFFF','#EEA9D6','#EB6197','#34347D')],
+    [.32, shade('#E6DEFF','#FFCEAB','#FFA16C','#7163BD')],
+    [.55, shade('#FFF2EB','#FFF2D8','#FFDF9B','#C990D4')],
+    [1, shade('#FFECFA','#FBD8F8','#FBB6C2','#867DB9')],
+  ]);
   c.fillRect(0, 0, vw, H);
-  const sg = c.createRadialGradient(vw * 0.8, 64, 8, vw * 0.8, 64, 90);
-  sg.addColorStop(0, 'rgba(255,250,220,.95)');
-  sg.addColorStop(0.35, 'rgba(255,236,190,.45)');
-  sg.addColorStop(1, 'rgba(255,236,190,0)');
-  c.fillStyle = sg;
-  c.beginPath(); c.arc(vw * 0.8, 64, 90, 0, TAU); c.fill();
 }
 
-/** รุ้ง · ปราสาทไกล · เกาะลอยมีน้ำตก · เรือเหาะหัวแมว (เลื่อนช้ามาก — พิกัดจอ) */
-export function drawFar(c, camX, vw, t) {
+/** รุ้ง · หมู่บ้าน · เกาะลอยมีน้ำตก · เรือเหาะหัวแมว (เลื่อนช้ามาก — พิกัดจอ) */
+export function drawFar(c, camX, vw, t, S) {
   const rx = 520 - camX * 0.05, ry = 300;
   c.save();
-  c.globalAlpha = 0.3;
+  c.globalAlpha = 0.3 * S.day + 0.09 * S.dusk;
   c.lineWidth = 7;
   ['#FF9CC0', '#FFD45A', '#9FE0A8', '#9FD3FF', '#C8A8F5'].forEach((col, i) => {
     c.strokeStyle = col;
     c.beginPath(); c.arc(rx, ry, 200 - i * 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
   });
   c.restore();
-  const fx = 1000 - camX * 0.1;
-  if (fx > -260 && fx < vw + 260) {
-    c.fillStyle = '#DCCCF6';
-    c.fillRect(fx - 90, 160, 180, 120);
-    for (const [tx, tt, tw] of [[fx - 110, 130, 34], [fx - 40, 104, 30], [fx + 10, 90, 36], [fx + 80, 126, 32]]) {
-      c.fillStyle = '#DCCCF6';
-      c.fillRect(tx, tt, tw, 280 - tt);
-      c.fillStyle = '#C3AEEE';
-      c.beginPath(); c.moveTo(tx - 5, tt); c.lineTo(tx + tw / 2, tt - 38); c.lineTo(tx + tw + 5, tt); c.closePath(); c.fill();
-    }
-  }
   const ix = 2000 - camX * 0.1, iy = 92;
   if (ix > -160 && ix < vw + 160) {
     c.fillStyle = 'rgba(255,255,255,.55)';
@@ -1135,16 +1059,23 @@ export function drawFar(c, camX, vw, t) {
     bush(c, ix - 44, iy + 4, 10, '#8FD08A');
     bush(c, ix + 46, iy + 4, 9, '#8FD08A');
   }
-  const span = vw + 500;
-  const ax = ((t * 0.18 - camX * 0.06) % span + span) % span - 250, ay = 72 + Math.sin(t * 0.02) * 5;
-  ears(c, ax, ay - 20, 22, 10, '#F3E6FF', '#FFC9D4');
-  c.fillStyle = '#F3E6FF';
-  c.beginPath(); c.ellipse(ax, ay, 44, 26, 0, 0, TAU); c.fill();
-  catFace(c, ax + 6, ay + 2, 16, true, '#8C6AD6');
-  c.strokeStyle = '#B79CF0'; c.lineWidth = 1.2;
-  c.beginPath(); c.moveTo(ax - 14, ay + 24); c.lineTo(ax - 10, ay + 36); c.moveTo(ax + 14, ay + 24); c.lineTo(ax + 10, ay + 36); c.stroke();
-  c.fillStyle = '#C9A0E6';
-  c.beginPath(); c.roundRect(ax - 16, ay + 34, 32, 10, 4); c.fill();
+  c.save();
+  const flight = S.day + .78 * S.dusk;
+  const span = vw + 380;
+  c.globalAlpha *= .74 - .34*S.night;
+  const count = Math.ceil(span/260);
+  for(let i=0;i<count;i++){
+    const x=((i*span/count-camX*.08+t*.10)%span+span)%span-190;
+    const w=108+i%3*31;
+    puff(c,S,x,12+(i*37)%55,w,w*.4,i%2);
+  }
+  if (flight < .01) { c.restore(); return; }
+  c.globalAlpha *= flight;
+  for(let i=0;i<2;i++){
+    const x=((i*span*.5-camX*.06+t*.18+160)%span+span)%span-90;
+    if(x>-50 && x<vw+50)balloon(c,x,58+13*i+Math.sin(t*.02+i)*5,i?'heart':'cat',i?.32:.42);
+  }
+  c.restore();
 }
 
 export function drawClouds(c, camX, vw, t) {
@@ -1181,10 +1112,11 @@ export function drawHills(c, camX, vw, t = 0, gap = null) {
     c.closePath();
     c.fill();
   };
-  layer(0.15, 250, 46, '#D3C4F2', 160);
+  layer(0.15, 250, 46, gap ? '#ADE0CD' : '#D3C4F2', 160);
   haze(c, vw, 150, 300, 0.38);
   const off = camX * 0.22;
-  for (let i = -1; i < vw / 150 + 2; i++) {
+  if (gap) drawVillage(c, camX, vw, gap, true);
+  else for (let i = -1; i < vw / 150 + 2; i++) {
     const wx = Math.floor(off / 150) + i;
     const x = wx * 150 - off + 40 + (Math.abs(wx) % 3) * 20;
     const y = 262 - (Math.abs(wx * 37) % 3) * 6;
@@ -1210,6 +1142,7 @@ export function drawHills(c, camX, vw, t = 0, gap = null) {
   }
   layer(0.3, 298, 34, '#C4E8C4', 120);
   haze(c, vw, 230, GY, 0.22);
+  if (gap) drawValleyMist(c, camX, vw);
 }
 
 /** หมอกจาง ๆ อมฟ้าม่วงแถบหนึ่ง (ไกลกว่า = ผู้เรียกใส่ k มากกว่า) — ทำให้ชั้นหลังถอยห่างออกไป */
@@ -1223,6 +1156,11 @@ function haze(c, vw, y0, y1, k) {
  * สีจางกว่าร้านหน้า + หมอกทับนิด ๆ · หลังคาสีต่างกัน บางหลังมีหูแมว/ปล่องไฟ
  */
 export function drawBackRow(c, camX, vw, gap = null) {
+  if (gap) {
+    drawVillage(c, camX, vw, gap, false);
+    haze(c, vw, 112, GY, .32);
+    return;
+  }
   const par = 0.72, step = 150;
   const off = camX * par;
   // สีจางอมม่วงกว่าร้านหน้า (อยู่ไกลกว่า) — ผนังไม่ขาวจั๊วะ ไม่งั้นอ่านเป็นส่วนหนึ่งของร้านหน้า
@@ -1332,6 +1270,7 @@ function drawProp(c, k, x) {
 }
 
 export function drawMidTrees(c, camX, vw, gap = null) {
+  if (gap) return drawOrchard(c, camX, vw, gap);
   const off = camX * 0.55;
   for (let i = -1; i < vw / 110 + 2; i++) {
     const wx = Math.floor(off / 110) + i;
@@ -1359,25 +1298,7 @@ export function drawMidTrees(c, camX, vw, gap = null) {
 export function drawGround(c, camX, vw, t = 0) {
   c.fillStyle = '#B7E3A8';
   c.fillRect(camX - 10, GY - 8, vw + 20, 10);
-  c.fillStyle = lg(c, 0, GY, 0, ROAD_B, [[0, '#F6DDC4'], [1, '#ECCBAE']]);
-  c.fillRect(camX - 10, GY, vw + 20, ROAD_B - GY);
-  c.fillStyle = 'rgba(255,255,255,.38)';
-  const x0 = Math.floor((camX - 40) / 40) * 40;
-  for (let x = x0; x < camX + vw + 40; x += 40) {
-    for (let r = 0; r < 2; r++) {
-      const y = GY + 8 + r * 22;
-      c.beginPath(); c.roundRect(x + (r % 2) * 20 + 3, y, 34, 16, 6); c.fill();
-    }
-  }
-  c.fillStyle = lg(c, 0, GY, 0, GY + 18, [[0, 'rgba(110,70,120,.16)'], [1, 'rgba(110,70,120,0)']]);
-  c.fillRect(camX - 10, GY, vw + 20, 18);
-  c.fillStyle = '#E2D2F2';
-  c.fillRect(camX - 10, ROAD_B - 4, vw + 20, 8);
-  c.fillStyle = 'rgba(150,120,200,.3)';
-  const e0 = Math.floor((camX - 30) / 30) * 30;
-  for (let x = e0; x < camX + vw + 30; x += 30) c.fillRect(x, ROAD_B - 4, 1.4, 8);
-  c.fillStyle = lg(c, 0, ROAD_B + 4, 0, ROAD_B + 16, [[0, '#BBA7DA'], [1, '#9C86C4']]);
-  c.fillRect(camX - 10, ROAD_B + 4, vw + 20, 12);
+  drawPaving(c, camX, vw);
   c.fillStyle = lg(c, 0, ROAD_B + 16, 0, H, [[0, '#8FD0F5'], [1, '#6AB4EA']]);
   c.fillRect(camX - 10, ROAD_B + 16, vw + 20, H - ROAD_B - 16);
   c.strokeStyle = 'rgba(255,255,255,.55)';
@@ -1415,7 +1336,9 @@ export function drawShopAt(c, id, cx, baseY, s, t = null, live = false) {
   const p = PLACES.find((q) => q.id === id);
   c.save();
   c.translate(cx, baseY);
-  c.scale(s, s);
+  // Map markers have fixed spacing even when a town building expands.
+  const scale = id === 'food' ? s * BAKERY.baseWidth / p.w : s;
+  c.scale(scale, scale);
   c.translate(-(p.x + p.w / 2), -GY);
   if (!live) {
     contactShadow(c, p.x, p.w);
@@ -1456,8 +1379,34 @@ export function drawTownPieceAt(c, kind, cx, baseY, s) {
   c.restore();
 }
 
+// Reuse just the bottom of the cached facade. Fade the reflection before
+// the curb, without a full screen copy or per-frame gradient masking.
+const reflections = new WeakMap();
+function shopReflection(c, p, level) {
+  const src = cache.get('shop:' + p.id).cv;
+  let cv = reflections.get(src);
+  const w = p.w+80, h = 39;
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.width = Math.ceil(w*1.5); cv.height = h*2;
+    const g = cv.getContext('2d');
+    const k = src.height/(p.h+12);
+    g.setTransform(1,0,0,-1,0,cv.height);
+    g.drawImage(src,0,src.height-110*k,src.width,108*k,0,0,cv.width,cv.height);
+    const fade = g.createLinearGradient(0,cv.height,0,0);
+    fade.addColorStop(0,'#000'); fade.addColorStop(.53,'#0008'); fade.addColorStop(1,'#0000');
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = fade; g.fillRect(0,0,cv.width,cv.height);
+    reflections.set(src,cv);
+  }
+  c.save();
+  c.globalAlpha = .15+.055*level;
+  c.drawImage(cv,p.x-40,GY,w,h);
+  c.restore();
+}
+
 /** ทุกอย่างบนถนน (ร้าน ปราสาท ลาน ม้านั่ง ตะเกียง ซุ้ม แมว NPC) ที่อยู่ในจอ */
-export function drawStreet(c, camX, vw, t) {
+export function drawStreet(c, camX, vw, t, level) {
   const inView = (x, w) => x + w > camX - 80 && x < camX + vw + 80;
   if (inView(0, 220)) cached(c, 'welcome', 0, GY - 200, 220, 202, drawWelcome);
   for (const p of PLACES) {
@@ -1467,6 +1416,7 @@ export function drawStreet(c, camX, vw, t) {
     if (p.kind === 'shop') {
       contactShadow(c, p.x, p.w);
       cached(c, 'shop:' + p.id, p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12, (cc) => { ART[p.id](cc, p); light(cc, p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12); });
+      if (level) shopReflection(c, p, level);
       LIVE[p.id]?.(c, p, t);
     } else if (p.kind === 'castle') continue;   // ปราสาท + ดินแดนปราสาทวาดใน castle.js (drawRealm)
     else if (p.kind === 'bench') cached(c, 'bench:' + p.id, p.x - 2, GY - 52, p.w + 4, 54, (cc) => drawBench(cc, p));
