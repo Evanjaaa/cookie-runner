@@ -26,7 +26,8 @@ import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoa
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
-import { drawCat2 as drawCat2Raw, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiLoveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import { drawCat2 as drawCat2Raw, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiGiveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import '../cat-face.js';   // อ่านหน้า/สีที่ผู้เล่นแต่งไว้ (setPlayerFaces) — เมืองเป็นคนละหน้าเว็บกับหน้าแรก ไม่โหลดเอง = น้องในเมืองได้หน้าปกติเสมอ (22 ธ.ค.)
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
 import { grownCats, catById, nameOf, partyCats } from '../cats.js';
@@ -1461,7 +1462,7 @@ function update(dt) {
   // ท่าทาง (emotes.js): เดินท่า + เสียงร้อง + ของประกอบ ปล่อยจากตัวที่ยกขึ้นตามท่า
   const em = emotePose(tick);
   const emAt = emoteAnchors(cat.x, cat.y - emoteLift(em) * SC, SC);
-  emAt.chest.art = !heldFlower && mojiLoveFile(townSkin());   // ท่าส่งหัวใจของน้องส้มโมจิ: ตัววาดวาดหัวใจลอยออกเอง
+  emAt.chest.art = !heldFlower && mojiGiveFile(townSkin());   // ท่าส่งหัวใจของน้องส้มโมจิ: ตัววาดวาดหัวใจลอยออกเอง
   stepEmote(dt, emAt);
   syncOnline();
   follow(dt);

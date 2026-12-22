@@ -18,7 +18,7 @@ export const canEditFace = (id) => FACE_CATS.includes(id);
 // [ชื่อในตัววาด, ชื่อไทย] — ชื่อชั้นใน SVG ดูได้ใน cat-lab แท็บแต่งหน้า
 export const FACE_EYES = [
   ['', 'ดั้งเดิม'], ['open', 'ตาแป๋ว'], ['sparkling', 'ตาดาว'], ['heart', 'ตาหัวใจ'], ['shocked', 'ตาโต'],
-  ['half', 'ตาปรือ'], ['wink', 'ขยิบตา'], ['closed', 'ยิ้มตาหยี'], ['crying', 'ตาคลอ'], ['mischievous', 'เจ้าเล่ห์'],
+  ['half', 'ตาครึ่งดวงง่วง'], ['halfAwake', 'ตาครึ่งดวง ไม่ง่วง'], ['wink', 'ขยิบตา'], ['closed', 'ยิ้มตาหยี'], ['crying', 'ตาคลอ'], ['mischievous', 'เจ้าเล่ห์'],
   ['dizzy', 'ตามึน'], ['pain', 'หยีตา ><'],
 ];
 export const FACE_MOUTHS = [

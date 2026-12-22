@@ -11,7 +11,7 @@
 //
 // ใช้: const A = createRunAnim();  ทุกเฟรม: const r = stepRunAnim(A, player, info)  แล้ว drawCat2Run(ctx, x, feetY, scale, skin, t, r)
 
-import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, primeMojiOutfit, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump } from './cat2.js';
+import { drawCat2, cat2Faint, cat2Trail, drawTrail, mojiRunFrame, primeMojiOutfit, coatOf, drawMojiRun, MOJI_JUMP, drawMojiJump, drawMojiDJump } from './cat2.js';
 import { gfxLevel } from '../graphics.js';
 import { GROUND_Y } from '../config.js';
 
@@ -470,6 +470,7 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
  * แมพเดินเล่น (town/main.js ตั้ง 0.93 · 0.9 แล้วหัวเล็กกว่าท่ายืนเกินไป · ผู้ใช้ 30 พ.ย. "ท่าวิ่งตัวใหญ่กว่าท่าอยู่นิ่ง ๆ"): ตัวในภาพวิ่งหนากว่าตัวยืน หัวเท่ากันแต่ภาพรวมดูใหญ่กว่า
  */
 export const MOJI_RUN_SIZE = { k: 1 };
+// more.face = หน้าที่ผู้เล่นเลือก (เกมวิ่งส่งสกินดิบ) · ไม่ส่ง = หน้าในสกินสไตล์โมจิ (เมือง/แผนที่ด่าน) · แมวผู้เล่นอื่นไม่มี = หน้าปกติ
 export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   if (r.parts || r.ribbon) drawTrail(ctx, r.parts, x, scale, r.ribbon);   // ประกายหลุดจากชุด — อยู่หลังตัว
   const py = feetY - SPIN_Y * scale;
@@ -483,7 +484,7 @@ export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   // ใส่ชุด + ถือของ (ดอกไม้จากสวนในเมือง): ภาพวิ่งของโมจิยังวาดของที่ถือไม่ได้ → ท่าวิ่งเดิมที่ถือได้
   const mf = more?.held && s?.outfit && s.outfit.id !== 'none' ? 0 : mojiRunFrame(s, r.shape?.runBody);   // น้องส้มไม่ใส่ชุด: ท่าวิ่งของโมจิ (ภาพจากไฟล์ 4 จังหวะ · ผู้ใช้ 28 พ.ย.)
   // ชุดบนภาพวิ่ง/กระโดดของโมจิ (ชุดขนมหวานใหม่ · ผู้ใช้ 10 ธ.ค. — เปิดในเกม 15 ธ.ค. MOJI_RUN_OUTFIT): id ชุด + เวลาเป็นเฟรม + จุดหัวคทา (หางคทา)
-  const of = { of: s?.outfit?.id, tick: t, onEmit };
+  const of = { of: s?.outfit?.id, tick: t, onEmit, coat: coatOf(s), face: more?.face || (s?.moji ? s.face : null) || null };
   const ms = scale * MOJI_RUN_SIZE.k;   // ขนาดภาพวิ่ง/กระโดดของโมจิ (แมพเดินเล่นย่อลงให้เท่าท่ายืน)
   const mdj = mf && MOJI_JUMP.on && r.j2 === 'flip';   // ตีลังกาของโมจิ (ผู้ใช้ 29 พ.ย.): ภาพ 3 จังหวะ หมุนเอง ไม่หมุนทั้งผ้าใบ
   if (r.spin && !mdj) { ctx.translate(x, py); ctx.rotate(r.spin); ctx.translate(-x, -py); }
