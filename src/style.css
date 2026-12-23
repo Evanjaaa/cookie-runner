@@ -17186,6 +17186,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    ปุ่มตามกฎกลาง: มิ้นต์ = ปุ่มหลัก · ม่วง = ปุ่มรอง · ชมพู = ยืนยัน · กดแล้วแค่สว่างลด */
 #roomPanel .room-pop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.6dvh, 16px); padding: clamp(10px, 3dvh, 32px) clamp(14px, 3vw, 48px); }
 #roomPanel .room-sub { margin: 0; color: #7A57A8; font-size: clamp(12px, 2.4dvh, 18px); font-weight: 700; text-align: center; }
+/* ไปเจอกันที่: เมือง / ปราสาท (23 ธ.ค. 2026) — ตัวเลือกสองช่องในรางเดียว วุ้นใสไม่มีฐานเข้ม */
+#roomPanel .room-at { display: flex; align-items: center; gap: 6px; padding: 4px 5px 4px 16px; border-radius: 999px; background: rgba(255,255,255,.6); box-shadow: inset 0 1px 4px rgba(150,100,210,.22); }
+#roomPanel .room-at > span { margin-right: 4px; color: #6A4A92; font-size: clamp(12px, 2.3dvh, 16px); font-weight: 800; line-height: 1.6; white-space: nowrap; }
+#roomPanel .room-at button { display: inline-flex; align-items: center; gap: 6px; min-height: clamp(32px, 6.4dvh, 44px); padding: 2px 16px 2px 11px; border: 0; border-radius: 999px; background: none; color: #7A57A8; font: 700 clamp(12px, 2.3dvh, 16px)/1.6 "Mali", sans-serif; white-space: nowrap; cursor: pointer; }
+#roomPanel .room-at button svg { width: 1.6em; height: 1.6em; display: block; }
+#roomPanel .room-at button[aria-checked="true"] { background: linear-gradient(180deg, rgba(200,166,243,.96), rgba(152,110,216,.96)); color: #FFFFFF; box-shadow: inset 0 2px 3px rgba(255,255,255,.5), 0 4px 10px -4px rgba(110,60,180,.5); }
+#roomPanel .room-at button:active { filter: brightness(.93); }
+#roomPanel .room-at button:focus-visible { outline: 2.5px solid #F27FB2; outline-offset: 2px; }
 #roomPanel .room-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 22px); width: min(980px, 100%); }
 #roomPanel .room-card {
   display: flex; flex-direction: column; align-items: center; gap: clamp(3px, .9dvh, 10px);
@@ -17235,6 +17243,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-height: 520px) {
   #roomPanel .room-card > small { display: none; }
   #roomPanel .room-card { gap: 4px; padding: 8px; }
+  #roomPanel .room-sub { display: none; }
 }
 /* ป้ายคนออนไลน์บนปุ่มปราสาทออนไลน์ (หน้าแรก) */
 #startPanel .dock-btn .dock-live { position: absolute; top: 40%; right: 7%; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.9); color: #2E8E58; font: 800 clamp(10px, 1.9dvh, 14px)/1.2 "Mali", sans-serif; box-shadow: 0 2px 6px rgba(40,90,60,.25); }

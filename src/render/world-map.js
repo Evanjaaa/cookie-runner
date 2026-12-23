@@ -57,11 +57,11 @@ const CAT = { x: BRIDGE_X, y: 698 };
 export const HOME_X = CAT.x;
 /** ของบนถนนเมือง (ภาพจริงจากเมือง เรียงตามลำดับในเมือง) — x = กลาง · ฐานที่ ST_B */
 const TOWN = [
-  ['welcome', 90], ['food', 200], ['care', 310], ['home', 420], ['pierA', 530], ['plaza', 680],
+  ['welcome', 90], ['food', 196], ['care', 314], ['home', 429], ['pierA', 530], ['plaza', 680],
   ['tower', 800], ['swing', 862], ['arch', 1180], ['toy', 1290], ['exchange', 1410], ['pierB', 1530],
 ];
 const SHOP_IDS = new Set(['food', 'care', 'home', 'toy', 'exchange']);
-const LAMPS = [137, 258, 362, 481, 1222, 1350, 1477];
+const LAMPS = [133, 254, 373, 481, 1222, 1350, 1477];
 
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 /** 0 = อยู่ในช่วง [a, b] · ไล่ขึ้นเป็น 1 เมื่อออกนอกช่วงไป w */
@@ -660,7 +660,7 @@ function popItems() {
     else if (k === 'welcome' || k === 'plaza') add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawTownPieceAt(c, k, x, ST_B, SHOP_S));
     else add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawPlayPieceAt(c, k, x, ST_B, SHOP_S));
   }
-  for (const [i, x] of LAMPS.entries()) add('town', x, ST_B + 2, [x - 22, ST_B - 62, x + 22, ST_B + 8], (c) => drawTownPieceAt(c, i % 2 ? 'lamp' : 'lampFlag', x, ST_B + 2, SHOP_S));
+  for (const [i, x] of LAMPS.entries()) add('town', x, ST_B + 2, [x - 22, ST_B - 62, x + 22, ST_B + 8], (c) => drawTownPieceAt(c, i < 2 ? 'cafeLamp' : i % 2 ? 'lamp' : 'lampFlag', x, ST_B + 2, SHOP_S));
   // ดินแดนปริศนา: ต้นไม้ + ป้าย ?
   for (const [x, y, r, k] of MIST_TREES) add('mist', x, y, [x - r * 1.3, y - r * 2.6, x + r * 1.4, y + r * 0.5], (c) => tree(c, x, y, r, k));
   add('mist', 2750, 340, [2728, 302, 2772, 344], (c) => signPost(c, 2750, 340));

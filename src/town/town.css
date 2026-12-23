@@ -1770,7 +1770,7 @@ body.photo .online, body.scope .online { pointer-events: none; }
 /* ปุ่มแต่ละที่ (body[data-w]) — เมือง/สวน: กระเป๋า เพชร/ทอง · บ้าน/ห้องแมว: เพชร/ทอง · ปราสาท: หัวแมว (ไม่มีเงิน) */
 body:not([data-w="town"]):not([data-w="garden"]) #btnBag { display: none; }
 body:is([data-w="hall"], [data-w="lounge"], [data-w="roof"]) .twallet { display: none; }
-body:not([data-w="hall"]):not([data-w="lounge"]):not([data-w="roof"]) #btnMembers { display: none; }
+body:not([data-w="hall"]):not([data-w="lounge"]):not([data-w="roof"]):not([data-w="town"].net-on) #btnMembers { display: none; }   /* ในเมือง: ขึ้นตอนต่อห้องออนไลน์แล้ว */
 body.in-shop .twallet { display: flex; }
 
 /* ── กรอบเพชร/ทอง + ปุ่มบวก (แบบหน้าแรก: วุ้นขาวมุก / วุ้นเนย · บวกวุ้นฟ้า) ── */

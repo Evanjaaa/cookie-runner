@@ -109,6 +109,11 @@ export function pastrySprite(id) {
   }
   return sprites.get(id);
 }
+/** แปะขนมในกรอบ x, y กว้าง size — ผืน soft (จะอ่านพิกเซลกลับ) วาดเส้นตรง ๆ */
+export function placePastry(c,id,x,y,size) {
+  if (!c.soft) { c.drawImage(pastrySprite(id),x,y,size,size); return; }
+  c.save(); c.translate(x+size/2,y+size/2); c.scale(size/128,size/128); paint(c,id); c.restore();
+}
 export function serve(c,id,t=0) {
   const jiggle = id === 'pudding' ? Math.sin(t * .3) * .05 : 0;
   c.drawImage(pastrySprite(id), -64*(1+jiggle), -64, 128*(1+jiggle), 128);

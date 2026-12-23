@@ -8,13 +8,13 @@ import { quality, framePacer } from '../../graphics.js';
 import { drawChibi } from '../../render/chibi.js';
 import { load, img, artUrl } from './art.js';
 import { createPeek, PEEK_ART, PEEK_TIME } from './peek.js';
-import { SPOTS } from './peek-layout.js';
-import { createMelody, MELODY_ART, drawMelodyPreview } from './melody.js';
+import { SPOTS, ROOM as PEEK_ROOM } from './peek-layout.js';
+import { createMelody, MELODY_ART, drawMelodyPreview, LAG_KEY } from './melody.js';
 import { SONGS, songById } from './songs.js';
 import { createClaw, CLAW_ART, drawClawPreview } from './claw.js';
 import { clearSprites } from '../feed/cat-sprites.js';
 import { menuSkin } from './lobby-skin.js';
-import { loadPref } from '../../storage.js';
+import { loadPref, savePref } from '../../storage.js';
 import { HUD_ICONS } from '../hud-icons.js';
 import * as RS from './result-skin.js';
 import './play.css';
@@ -29,6 +29,9 @@ const BELL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient 
 const PAD = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M10 3.5h20a9 9 0 0 1 9 9v3a9 9 0 0 1-15.4 6.3L22 20h-4l-1.6 1.8A9 9 0 0 1 1 15.5v-3a9 9 0 0 1 9-9Z" fill="#EADFFF" stroke="#B08AE6" stroke-width="2"/><path d="M5 9.5q2-4 6-4.5" stroke="#FFF" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9"/><path d="M10 10v7M6.5 13.5h7" stroke="#FF8FC0" stroke-width="2.8" stroke-linecap="round"/><circle cx="28.5" cy="10.5" r="2.1" fill="#FFB0D0"/><circle cx="32.5" cy="14" r="2.1" fill="#8FD6F4"/><circle cx="28.5" cy="17.5" r="2.1" fill="#FFE07A"/><circle cx="24.5" cy="14" r="2.1" fill="#9FE6C8"/><circle cx="17" cy="12.5" r="1.1" fill="#6E4FA8"/><circle cx="23" cy="12.5" r="1.1" fill="#6E4FA8"/><path d="M18.4 15q1.6 1.4 3.2 0" stroke="#6E4FA8" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
 const CLOCK = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="19" y="2" width="10" height="6" rx="2" fill="#E87FA8"/><circle cx="24" cy="27" r="19" fill="#FFF" stroke="#E87FA8" stroke-width="5"/><path d="M24 27V15M24 27l7 4" stroke="#7A1F9A" stroke-width="3.6" stroke-linecap="round"/><circle cx="24" cy="27" r="2.6" fill="#7A1F9A"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" width="50%" height="50%" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>';
+/** อุ้งเท้าบอกระยะบนแถบความยาวเพลง (ขอบขาว · สีตามตัวหนังสือ) */
+const MILE = '<svg viewBox="-17 -16 34 31" aria-hidden="true"><g stroke="#FFF8F0" stroke-width="5" stroke-linejoin="round" fill="#FFF8F0"><use href="#plPaw"/></g><g id="plPaw" fill="currentColor"><path d="M0-2.2C3.9-2.2 6 .6 8.1 3.4 10.9 7.1 9.5 12 5.5 12 3.2 12 2.1 10.7 0 10.7-2.1 10.7-3.2 12-5.5 12-9.5 12-10.9 7.1-8.1 3.4-6 .6-3.9-2.2 0-2.2Z"/><ellipse cx="11.3" cy="-1.9" rx="3.25" ry="4.5" transform="rotate(23 11.3 -1.9)"/><ellipse cx="-11.3" cy="-1.9" rx="3.25" ry="4.5" transform="rotate(-23 -11.3 -1.9)"/><ellipse cx="4.55" cy="-8.6" rx="3.5" ry="4.9" transform="rotate(7 4.55 -8.6)"/><ellipse cx="-4.55" cy="-8.6" rx="3.5" ry="4.9" transform="rotate(-7 -4.55 -8.6)"/></g></svg>';
+const MILES = [32, 62, 91];   // ตำแหน่งอุ้งเท้า (% ของเพลง)
 const NOTE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 34V10l22-5v24" fill="none" stroke="#C0569A" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 15l22-5" stroke="#C0569A" stroke-width="7"/><ellipse cx="12.5" cy="35" rx="7.5" ry="6" fill="#FF8FC0" transform="rotate(-20 12.5 35)"/><ellipse cx="34.5" cy="30" rx="7.5" ry="6" fill="#C9A4F4" transform="rotate(-20 34.5 30)"/><ellipse cx="10" cy="33" rx="2.4" ry="1.6" fill="#FFF" opacity=".8"/><ellipse cx="32" cy="28" rx="2.4" ry="1.6" fill="#FFF" opacity=".8"/></svg>';
 
 /** มินิเกมทั้งหมด (เพิ่มเกมใหม่ = เพิ่มแถว + ตัวเกม + การ์ดในหน้าแรก) */
@@ -42,7 +45,7 @@ const GAMES = {
   },
   melody: {
     en: 'Meow Melody', th: 'ท่วงทำนองเจ้าเหมียว', ready: true, art: MELODY_ART, make: createMelody, room: 'melody-room', songs: true,
-    how: ['เลือกเพลงก่อนเล่น มี 3 เพลง ง่าย · กลาง · ยาก', 'ตัวโน้ตอุ้งเท้าไหลลงมาตามทาง 4 ช่อง แตะปุ่มอุ้งเท้าสีเดียวกันตอนโน้ตถึงปุ่มพอดี', 'โน้ตที่มีหางยาว ต้องแตะค้างไว้จนหางหมด', 'โน้ตสองตัวที่มีเส้นเชื่อมกัน ต้องแตะพร้อมกันสองช่อง', 'ยิ่งตรงจังหวะยิ่งได้คะแนนมาก PERFECT · GREAT · GOOD พลาดแล้วคอมโบเริ่มนับใหม่', 'เล่นบนคอมพิวเตอร์ใช้ปุ่ม D F J K ได้'],
+    how: ['เลือกเพลงก่อนเล่น มี 3 เพลง ง่าย · กลาง · ยาก', 'ก้อนเมฆตัวโน้ตไหลลงมาตามทาง 4 ช่อง แตะปุ่มอุ้งเท้าสีเดียวกันตอนก้อนเมฆไหลมาถึงปุ่มพอดี', 'ทำนองเพลงดังตรงจังหวะที่ต้องกดทุกตัว ฟังเพลงแล้วกดตามได้เลย', 'โน้ตที่มีหางยาว ต้องแตะค้างไว้จนหางหมด', 'โน้ตสองตัวที่มีเส้นเชื่อมกัน ต้องแตะพร้อมกันสองช่อง', 'ยิ่งตรงจังหวะยิ่งได้คะแนนมาก PERFECT · GREAT · GOOD พลาดแล้วคอมโบเริ่มนับใหม่', 'เล่นบนคอมพิวเตอร์ใช้ปุ่ม D F J K ได้'],
     time: 'ตามความยาวเพลง (ประมาณ 1–2 นาที)',
   },
   claw: {
@@ -103,7 +106,7 @@ const HTML = `
   <div class="pl-hud">
     <div class="pl-sign"><b></b></div>
     <div class="pl-timer"><i>${CLOCK}</i><b>0:30</b></div>
-    <div class="pl-prog" role="progressbar" aria-label="ความยาวเพลงที่เล่นไปแล้ว"><i>${NOTE}</i><span><s></s></span></div>
+    <div class="pl-prog" role="progressbar" aria-label="ความยาวเพลงที่เล่นไปแล้ว"><span><s></s></span><i>${NOTE}</i>${MILES.map((m) => `<em style="left:${m}%">${MILE}</em>`).join('')}</div>
     <div class="pl-score"><small>คะแนน</small><b>0</b></div>
     <div class="pl-combo"><b></b><small>คอมโบ</small></div>
     <button type="button" class="pl-pause" aria-label="พักเกม">${PAUSE}</button>
@@ -219,15 +222,15 @@ function paintCards() {
     const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
     const id = card.dataset.id;
     if (id === 'peek' && img('peek-room')) {
-      const room = img('peek-room'), k = room.naturalWidth / 2400, box = SPOTS.find((s) => s.id === 'box'), bas = SPOTS.find((s) => s.id === 'basket');
-      // ครอปห้องรอบกล่องกับตะกร้า (หน่วยสนาม 250..1210 × 470..1010)
-      const fx = 250, fy = 470, fw = 960, fh = fw * (h / w), sc = w / fw;
-      g.drawImage(room, (fx + 320) * k, (fy + 219) * k, fw * k, fh * k, 0, 0, w, h);
+      const room = img('peek-room'), k = room.naturalWidth / PEEK_ROOM.w, box = SPOTS.find((s) => s.id === 'box'), bas = SPOTS.find((s) => s.id === 'basket');
+      // ครอปห้องรอบกล่องกับตะกร้า (หน่วยสนาม)
+      const fx = 215, fw = 970, fh = fw * (h / w), fy = Math.min(366, 1020 - fh), sc = w / fw;   // จอเกือบจัตุรัส = เลื่อนขึ้นให้เต็มจอพอดี
+      g.drawImage(room, (fx + PEEK_ROOM.fx) * k, (fy + PEEK_ROOM.fy) * k, fw * k, fh * k, 0, 0, w, h);
       const kitten = (s, look, open, mouth) => { g.save(); g.translate((s.x - fx) * sc, (s.lip + 92 * s.s - fy) * sc); g.scale(sc * s.s, sc * s.s); drawChibi(g, 0, 0, 1, { view: 'sit', look, t: 40, act: 'idle', fx: { open, mouth } }); g.restore(); };
       const looks = O.cats().map((c) => c.look);
-      g.save(); g.beginPath(); g.rect((box.clip.rect[0] - fx) * sc, 0, (box.clip.rect[2] - box.clip.rect[0]) * sc, (box.lip + 230 - fy) * sc); g.clip(); kitten(box, looks[0] || 'orange', 1, 0.2); g.restore();
+      g.save(); g.beginPath(); g.rect((box.clip.rect[0] - fx) * sc, 0, (box.clip.rect[2] - box.clip.rect[0]) * sc, (box.clip.rect[3] - fy) * sc); g.clip(); kitten(box, looks[0] || 'orange', 1, 0.2); g.restore();
       const fb = img('peek-front-box'); if (fb) g.drawImage(fb, (box.front[0] - fx) * sc, (box.front[1] - fy) * sc, box.front[2] * sc, box.front[3] * sc);
-      g.save(); g.beginPath(); g.rect((bas.clip.rect[0] - fx) * sc, 0, (bas.clip.rect[2] - bas.clip.rect[0]) * sc, (bas.lip + 160 - fy) * sc); g.clip(); kitten({ ...bas, lip: bas.lip + 40 }, looks[1] || looks[0] || 'pearl', 0, 0.8); g.restore();
+      g.save(); g.beginPath(); g.rect((bas.clip.rect[0] - fx) * sc, 0, (bas.clip.rect[2] - bas.clip.rect[0]) * sc, (bas.clip.rect[3] - fy) * sc); g.clip(); kitten({ ...bas, lip: bas.lip + 40 }, looks[1] || looks[0] || 'pearl', 0, 0.8); g.restore();
       const fbs = img('peek-front-basket'); if (fbs) g.drawImage(fbs, (bas.front[0] - fx) * sc, (bas.front[1] - fy) * sc, bas.front[2] * sc, bas.front[3] * sc);
     } else if (id === 'melody' && img('melody-room')) {
       drawMelodyPreview(g, w, h, O.cats().map((c) => c.look));
@@ -352,10 +355,13 @@ function songSheet(ids) {
     $('.pl-sheet').querySelectorAll('.pl-song').forEach((q) => q.setAttribute('aria-pressed', String(q === b)));
   }));
 }
+/** เกมเพลงมีแถว "จังหวะเสียง" เพิ่ม: หูฟังบลูทูธ/ลำโพงบางเครื่องเสียงมาช้ากว่าภาพ → เลื่อนเพลงให้เร็วขึ้นทีละ 20 มิลลิวินาที (จำไว้ในเครื่อง) */
+const LAG_STEP = 20, LAG_MAX = 300, lagNow = () => Math.max(-LAG_MAX, Math.min(LAG_MAX, Number(loadPref(LAG_KEY, 0)) || 0)), lagText = (v) => (v ? `${v > 0 ? 'เร็วขึ้น' : 'ช้าลง'} ${Math.abs(v) / LAG_STEP} ขั้น` : 'ปกติ');
 function soundSheet() {
   sfx('pop');
-  const on = O.sound?.() ?? true;
-  sheet(`<h3>ตั้งค่าเสียง</h3><p>${on ? 'เสียงในเกมเปิดอยู่' : 'ปิดเสียงในเกมอยู่'}</p>`, [[on ? 'ปิดเสียง' : 'เปิดเสียง', 'ghost', () => { O.setSound?.(!on); closeSheet(); }], ['ตกลง', 'ok', closeSheet]], true);
+  const on = O.sound?.() ?? true, lag = game === 'melody' ? `<div class="pl-lag"><b>จังหวะเสียงเพลง</b><div><button type="button" class="pl-btn ghost" data-lag="-1" aria-label="เสียงช้าลง">−</button><output>${lagText(lagNow())}</output><button type="button" class="pl-btn ghost" data-lag="1" aria-label="เสียงเร็วขึ้น">+</button></div><p>ใส่หูฟังแล้วเสียงมาช้า<br>กด + ทีละขั้นจนตรงกับก้อนเมฆ</p></div>` : '';
+  setTimeout(() => root?.querySelectorAll('.pl-lag button').forEach((b) => b.addEventListener('click', () => { const v = Math.max(-LAG_MAX, Math.min(LAG_MAX, lagNow() + b.dataset.lag * LAG_STEP)); savePref(LAG_KEY, v); root.querySelector('.pl-lag output').textContent = lagText(v); sfx('click'); })));
+  sheet(`<h3>ตั้งค่าเสียง</h3><p>${on ? 'เสียงในเกมเปิดอยู่' : 'ปิดเสียงในเกมอยู่'}</p>${lag}`, [[on ? 'ปิดเสียง' : 'เปิดเสียง', 'ghost', () => { O.setSound?.(!on); closeSheet(); }], ['ตกลง', 'ok', closeSheet]], true);
 }
 
 // ═══════════════ แผ่นข้อความ (พัก / สรุป / คะแนน / วิธีเล่น) ═══════════════
@@ -451,7 +457,7 @@ function hud(force = false) {
   $('.pl-timer b').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   $('.pl-timer').classList.toggle('hot', s <= (G.hot ?? 5) && phase === 'play');
   $('.pl-score b').textContent = G.score.toLocaleString('th-TH');
-  if (pr >= 0) $('.pl-prog s').style.transform = `scaleX(${pr / 500})`;
+  if (pr >= 0) { const p = pr / 5; $('.pl-prog s').style.setProperty('--p', p); root.querySelectorAll('.pl-prog em').forEach((m, i) => m.classList.toggle('on', p >= MILES[i] - 0.4)); }
   if (force) $('.pl-combo').classList.remove('on');
 }
 

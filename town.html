@@ -36,7 +36,7 @@
     <button type="button" class="hudico" id="btnCam" aria-label="ถ่ายรูปตรงนี้"><span class="hico" data-ico="camera"></span></button>
       <!-- ตา (ห้องน้องเหมียวเท่านั้น · ผู้ใช้ 3 ธ.ค. 2026): ซ่อน/โชว์ปุ่มบนจอทั้งหมด แบบหน้าเลือกตัว/ชุด -->
       <button type="button" class="hudico" id="btnEye" aria-label="ซ่อนปุ่มบนจอ" aria-pressed="false"><span class="hico" data-ico="eye"></span></button>
-    <button type="button" class="hudico" id="btnMembers" aria-label="รายชื่อสมาชิกในปราสาท"><span class="hico" data-ico="cat"></span><span class="mem-badge hidden" id="memNum"></span></button>
+    <button type="button" class="hudico" id="btnMembers" aria-label="รายชื่อแมวในห้องนี้"><span class="hico" data-ico="cat"></span><span class="mem-badge hidden" id="memNum"></span></button>
     <button type="button" class="hudico" id="btnSet" aria-label="ตั้งค่า"><span class="hico" data-ico="gear"></span></button>
   </div>
 
@@ -44,7 +44,7 @@
        ซ่อนนอกปราสาท/ต่อห้องไม่ได้ · ตัวเลขคนในห้องย้ายไปป้ายบนไอคอนหัวแมว (#memNum) -->
   <div class="online hidden" id="onlineTag">
     <span class="online-pill" role="status"><i class="online-dot" aria-hidden="true"></i><span id="onlineNum"></span></span>
-    <section class="chatfeed" id="chatFeed" aria-label="แชตชั้นนี้">
+    <section class="chatfeed" id="chatFeed" aria-label="แชตตรงนี้">
       <div class="cf-head">
         <b class="cf-tab" id="cfTitle">แชตชั้นที่ 1</b>
         <button type="button" class="cf-fold" id="cfFold" aria-label="พับเก็บกล่องแชต" aria-expanded="true" aria-controls="cfBody">
@@ -353,7 +353,7 @@
       <button type="button" class="xbtn" id="memX" aria-label="ปิด">
         <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <div class="sh-head"><div><h2>สมาชิกในปราสาท</h2><small id="memSub">แมวที่อยู่ในห้องเดียวกับเรา</small></div></div>
+      <div class="sh-head"><div><h2>แมวในห้องนี้</h2><small id="memSub">แมวที่อยู่ในห้องเดียวกับเรา</small></div></div>
       <ul class="memlist" id="memList"></ul>
     </div>
   </div>
@@ -443,6 +443,18 @@
         <div class="setrow sw">
           <span class="setlab"><b>คำพูดลูกแมวพายเรือ</b><small>ฟองข้อความเหนือหัวคนพาย ตอนเดินมาท่าเรือ ออกเรือ และส่งถึงที่</small></span>
           <button type="button" class="tswitch" id="ferryTalkSw" role="switch" aria-checked="true" aria-label="คำพูดลูกแมวพายเรือ"><i></i></button>
+        </div>
+      </section>
+      <!-- เฉพาะเว็บทดสอบ/เครื่องพัฒนา (main.js เอา hidden ออกเอง) -->
+      <section class="setsec hidden" id="testSec">
+        <h3>สำหรับเทส</h3>
+        <div class="setrow sw">
+          <span class="setlab"><b>ปุ่มเทสในเมือง</b><small>เปลี่ยนเวลาและเสกเงินทดลอง</small></span>
+          <button type="button" class="tswitch" id="testTownSw" role="switch" aria-checked="true" aria-label="ปุ่มเทสในเมือง"><i></i></button>
+        </div>
+        <div class="setrow sw">
+          <span class="setlab"><b>ปุ่มเทสในปราสาท</b><small>เปลี่ยนเวลา และสลับแสงเงาใหม่กับเดิมที่ดาดฟ้า</small></span>
+          <button type="button" class="tswitch" id="testCastleSw" role="switch" aria-checked="true" aria-label="ปุ่มเทสในปราสาท"><i></i></button>
         </div>
       </section>
     </div>

@@ -18,6 +18,7 @@
 // ข้อความแสดงเมื่อห้องส่งกลับมาแล้วเท่านั้น (ของเราก็ด้วย) = ข้อความที่ห้องไม่ให้ผ่านจะไม่โผล่
 // ─────────────────────────────────────────────────────────────
 import { STICKERS, STICKER_IDS, drawSticker, stickerCanvas } from './stickers.js';
+import { LABELS } from './label-spots.js';
 
 /** ประโยคสำเร็จรูป — ห้องส่งแค่ id · เพิ่ม/แก้ข้อความได้ที่นี่ที่เดียว (id เดิมห้ามเปลี่ยนความหมาย) */
 export const PRESETS = [
@@ -29,7 +30,7 @@ export const PRESETS = [
   { id: 'bye', text: 'ไปก่อนนะ บ๊ายบาย' },
 ];
 const PRESET = Object.fromEntries(PRESETS.map((p) => [p.id, p.text]));
-const FLOOR_NAME = { hall: 'ชั้น 1 · โถงต้อนรับ', lounge: 'ชั้น 2 · ห้องนั่งเล่น', roof: 'ชั้น 3 · ดาดฟ้าชมดาว' };
+const FLOOR_NAME = { hall: 'ชั้น 1 · โถงต้อนรับ', lounge: 'ชั้น 2 · ห้องนั่งเล่น', roof: 'ชั้น 3 · ดาดฟ้าชมดาว', town: 'เมืองแมวเหมียว' };
 const LOG_MAX = 40;
 const LIFE = { x: 5600, p: 5000, s: 3600 };   // ฟองบนหัวค้างกี่ ms (พิมพ์เอง / ประโยค / สติกเกอร์)
 const NO = {
@@ -98,7 +99,8 @@ export function chatReceive(msg, who) {
   logs.set(msg.w, list);
   bubbles.set(who.id, { k: msg.k, v: msg.v, at, w: msg.w, lines: msg.k === 's' ? null : wrapText(text) });
   if (msg.w === api?.floor()) {
-    if (open) renderLog(); else if (!who.mine) peek(row);
+    renderLog();   // แผงปิดอยู่ก็วาดไว้ — กล่องข้อความล่าสุดมุมซ้ายอ่านแถวจากตรงนี้ (main.js paintFeed)
+    if (!open && !who.mine) peek(row);
   }
 }
 /** ห้องไม่ให้ผ่าน → บอกผู้เล่น */
@@ -125,6 +127,7 @@ export function drawBubble(c, x, y, b) {
   c.globalAlpha = a;
   c.translate(x, y); c.scale(pop, pop);
   if (b.k === 's') {
+    LABELS.add?.(x - 21, y - 46, 42, 44, a);
     c.fillStyle = 'rgba(255,255,255,.88)';
     c.beginPath(); c.arc(0, -24, 23, 0, Math.PI * 2); c.fill();
     c.beginPath(); c.moveTo(-6, -3); c.lineTo(0, 4); c.lineTo(6, -3); c.fill();
@@ -132,6 +135,7 @@ export function drawBubble(c, x, y, b) {
   } else {
     c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
     const w = Math.max(...b.lines.map((l) => c.measureText(l).width)) + 18, lh = 15, h = b.lines.length * lh + 12;
+    LABELS.add?.(x - w / 2, y - h - 6, w, h, a);
     c.fillStyle = 'rgba(70,30,110,.18)';
     c.beginPath(); c.roundRect(-w / 2, -h - 4, w, h, 11); c.fill();
     c.fillStyle = '#FFFFFF';
@@ -192,16 +196,19 @@ export function paintChat() {
   const can = api.canType();
   $('chatForm').classList.toggle('hidden', !can);
   $('chatLock').classList.toggle('hidden', can);
+  if (logAt !== api.floor()) renderLog();   // ย้ายที่ (ชั้น/เมือง) = เปลี่ยนเป็นข้อความของที่นั้น
 }
 
+let logAt = null;   // ที่ของข้อความที่วาดอยู่
 function renderLog() {
+  logAt = api.floor();
   const ol = $('chatLog');
   const list = (logs.get(api.floor()) || []).filter((r) => r.mine || !blocked.has(blockKey(r)));
   ol.replaceChildren();
   if (!list.length) {
     const li = document.createElement('li');
     li.className = 'chat-empty';
-    li.textContent = 'ยังไม่มีใครคุยในชั้นนี้ ทักทายเพื่อน ๆ ก่อนเลย';
+    li.textContent = 'ยังไม่มีใครคุยตรงนี้ ทักทายเพื่อน ๆ ก่อนเลย';
     ol.append(li);
   }
   for (const r of list) {

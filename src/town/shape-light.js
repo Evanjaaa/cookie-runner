@@ -49,30 +49,30 @@ const FADE = [[[0, 1], [0.12, 0.92], [0.4, 0], [1, 0]], [[0, 0], [0.12, 0.06], [
 /**
  * ลงแสงทั้งตัว: shapeStart → shapeAdd ทีละก้อนจากหลังไปหน้า (ตัว → หัว ไม่เกิน 2) → shapeEnd
  * FW, FH = กรอบเต็ม (พิกเซล) · { x, y, w, h } = เฉพาะรอบตัวน้องในกรอบนั้น: คิดแสงแค่ตรงนี้ (ของที่ยื่นเลยออกไป แสงค่อย ๆ จาง ไม่ขาดเป็นเส้น)
- * u = พิกเซลต่อหน่วยตัว
- * shapeAdd บันทึกภาพก้อนนั้นลงผืนที่ต้องใช้ทันที — ผู้เรียกล้างผืนเดิมไปวาดก้อนถัดไปได้เลย (ไม่ต้องมีผืนสำรอง)
+ * u = พิกเซลต่อหน่วยตัว · q = กรอบที่มีเนื้อภาพจริงในผืน (นอกนั้นว่างเปล่า): ขั้นที่ทำละเอียดเต็มจอทำแค่ในนี้ ภาพเท่าเดิมทุกพิกเซล
+ * shapeAdd(…, more = true) = ยังมีก้อนถัดไป: เก็บภาพก้อนนี้ไว้ผืนหนึ่ง ผู้เรียกล้างผืนเดิมไปวาดก้อนถัดไปได้เลย (ที่เหลือทำรวดเดียวใน shapeEnd — สลับผืนน้อยลง 4 ครั้ง)
  *   lit = false: วาดเฉย ๆ (มีแสงจากแผ่นที่คิดไว้แล้ว) แต่ยังทอดเงาลงก้อนหลัง · eyes = [[x, y, rx, ry]] ดวงตาที่เปิดอยู่ (ไม่ลงแสงเงา)
  */
-export function shapeStart(FW, FH, { x, y, w: W, h: H }, u) {
+export function shapeStart(FW, FH, { x, y, w: W, h: H }, u, q = { x: 0, y: 0, w: FW, h: FH }) {
   const z0 = u > 0.45 ? 4 : 2, X = Math.ceil(W / z0) + PAD, Y = Math.ceil(H / z0) + PAD;   // จอละเอียดขึ้น = ย่อมากขึ้น → ความละเอียดของแสงเทียบกับตัวเท่าเดิม
-  return { FW, FH, x, y, W, H, X, Y, z0, u, list: [], A: buf('half', X * 2, Y), C: buf('clip', W * 2, H * 2 + Math.ceil(H / 8) + HALO * 2 + 2), R: buf('out', FW, FH) };
+  const tx = Math.max(x, q.x), ty = Math.max(y, q.y), t = { x: tx, y: ty, w: Math.max(1, Math.min(x + W, q.x + q.w) - tx), h: Math.max(1, Math.min(y + H, q.y + q.h) - ty) };   // กรอบคิดแสง ∩ เนื้อภาพ
+  return { FW, FH, x, y, W, H, X, Y, z0, u, q, t, list: [] };
 }
-export function shapeAdd(s, cv, lit, eyes = []) {
-  const { FW, FH, x, y, W, H, X, z0, list } = s, i = list.length, m = { cv, x, y, w: W, h: H };
-  list.push({ cv, lit, eyes });
-  if (z0 > 2) cell(s.A.g, X * i, 0, W / z0, H / z0, () => mean(s.A.g, m, X * i, 0, W / z0, H / z0)); else put(s.A.g, m, X * i, 0, W / z0, H / z0);
-  if (lit) for (const j of [0, 1]) put(s.C.g, m, W * j, H * i, W, H);
-  if (!i && lit) s.R.g.drawImage(cv, 0, 0, FW, FH, 0, 0, FW, FH);
+export function shapeAdd(s, cv, lit, eyes = [], more = false) {
+  if (more) { const { FW, FH, q } = s, b = buf('part', FW, FH); b.g.drawImage(cv, q.x, q.y, q.w, q.h, q.x, q.y, q.w, q.h); cv = b.cv; }
+  s.list.push({ cv, lit, eyes });
 }
 /**
  * L = แสงจาก lightOn() · cast = { f: ระดับเท้า, t: ความสูงตัว } (พิกเซลในกรอบเต็ม) → ทำรูปเงาทอดให้ด้วย
- * คืน { cv, g, halo, mask, soft, at } ภาพที่ลงแสงแล้ว (กรอบเต็ม) + แผ่นแสงฟุ้ง + รูปเงาทอดสามระดับ + รูปเงานุ่ม (สองอันหลังครอบแค่กรอบ at)
+ * คืน { cv, g, halo, mask, soft, at, far = รูปเงานุ่มฟุ้งเลยเนื้อภาพไม่เกินกี่พิกเซล } ภาพที่ลงแสงแล้ว (กรอบเต็ม) + แผ่นแสงฟุ้ง + รูปเงาทอดสามระดับ + รูปเงานุ่ม (สองอันหลังครอบแค่กรอบ at)
  */
-export function shapeEnd({ FW, FH, x: ox, y: oy, W, H, X, Y, z0, u, list, A, C, R }, L, cast = null) {
-  const S = L.srcs[0], k = L.K, F = SOFT, n = list.length, w2 = W / z0, h2 = H / z0, at = { x: ox, y: oy, w: W, h: H };
+export function shapeEnd({ FW, FH, x: ox, y: oy, W, H, X, Y, z0, u, q, t: T, list }, L, cast = null) {
+  const S = L.srcs[0], k = L.K, F = SOFT, n = list.length, w2 = W / z0, h2 = H / z0, at = { x: ox, y: oy, w: W, h: H }, far = z0 * 14;
   const rW = F.wide[0] * u, rT = F.rim[0] * u, rC = F.chin[0] * u, zs = [...new Set([...(cast ? [z0 * 2, z0 * 4] : []), ...[rW, rT, rC].map(levelOf)])].filter((z) => z > z0);
 
-  // 1–2 · รูปเงาย่อ: 1/z0 (shapeAdd) แล้วต่อเป็นระดับที่เล็กลงเท่าที่ใช้
+  // 1–2 · รูปเงาย่อ: 1/z0 แล้วต่อเป็นระดับที่เล็กลงเท่าที่ใช้
+  const A = buf('half', X * 2, Y);
+  list.forEach((o, i) => { const m = { cv: o.cv, x: ox, y: oy, w: W, h: H }; if (z0 > 2) cell(A.g, X * i, 0, w2, h2, () => mean(A.g, m, X * i, 0, w2, h2)); else put(A.g, m, X * i, 0, w2, h2); });
   const at2 = list.map((o, i) => ({ cv: A.cv, x: X * i, y: 0, w: w2, h: h2 })), small = {};
   if (zs.length) {
     let y = 0; const rows = zs.map((z) => { const v = y; y += Math.ceil(H / z) + PAD; return v; }), step = Math.ceil(W / Math.min(...zs)) + PAD, D = buf('small', step * 2, y), g = D.g;
@@ -88,16 +88,16 @@ export function shapeEnd({ FW, FH, x: ox, y: oy, W, H, X, Y, z0, u, list, A, C, 
   const I = buf('blur', X * 3, Y * 2), chin = `rgb(${S.shade.map((v, i) => Math.round((v + L.amb[i]) / 2)).join()})`;
   const blur = (m, r, q, x, y, col) => {
     const w = W / q, h = H / q, t = r * 0.55 / q, g = I.g;
-    cell(g, x, y, w, h, () => { CROSS.forEach(([a, b], i) => { g.globalAlpha = 1 / (i + 1); put(g, m, x + a * t, y + b * t, w, h); }); if (col) { g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(x, y, w + 1, h + 1); } });
+    cell(g, x, y, w, h, () => { CROSS.forEach(([a, b], i) => { g.globalAlpha = 1 / (i + 1); put(g, m, x + a * t, y + b * t, w, h); }); if (col) { g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(x, y, w + 1, h + 1); } });
     return { cv: I.cv, x, y, w, h, q };
   };
   const B = list.map((o, i) => o.lit && { wide: blur(shape(i, rW), rW, z0, 0, Y * i), thin: blur(shape(i, rT), rT, z0, X, Y * i), over: i < n - 1 ? blur(shape(n - 1, rC), rC, z0, X * 2, Y * i, chin) : null });
 
   // 4 · ด้านที่หันไปทาง (ux, uy): I · (1 − I เลื่อน) ย้อมสี
-  const glow = S.glow * S.a * k, mid = S.mid || S.light, lamps = L.srcs.slice(1), N = 6 + lamps.length, V = buf('face', X * N, Y * 2 + (cast ? Y : 0)), v = V.g;
+  const glow = S.glow * S.a * k, mid = S.mid || S.light, lamps = L.srcs.slice(1), N = 6 + lamps.length, y4 = Y * (cast ? 3 : 2), V = buf('face', Math.max(X * N, lit ? (T.w + 1) * n : 0), y4 + (lit ? T.h : 0)), v = V.g;
   const facing = (m, c, i, ux, uy, d, col) => {
     const x = X * c, y = Y * i, s = d / m.q;
-    cell(v, x, y, m.w, m.h, () => { put(v, m, x, y, m.w, m.h); v.globalCompositeOperation = 'destination-out'; put(v, m, x - ux * s, y - uy * s, m.w, m.h); v.globalCompositeOperation = 'source-in'; v.fillStyle = `rgb(${col.join()})`; v.fillRect(x, y, m.w + 1, m.h + 1); });
+    cell(v, x, y, m.w, m.h, () => { put(v, m, x, y, m.w, m.h); v.globalCompositeOperation = 'destination-out'; put(v, m, x - ux * s, y - uy * s, m.w, m.h); v.globalCompositeOperation = 'source-atop'; v.fillStyle = `rgb(${col.join()})`; v.fillRect(x, y, m.w + 1, m.h + 1); });
     return { cv: V.cv, x, y, w: m.w, h: m.h };
   };
   const face = B.map((b, i) => b && {
@@ -113,15 +113,23 @@ export function shapeEnd({ FW, FH, x: ox, y: oy, W, H, X, Y, z0, u, list, A, C, 
     const y = Y * 2;
     mask = [z0, z0 * 2, z0 * 4].map((z, j) => {
       const x = X * j, w = W / z, h = H / z, f = y + (cast.f - oy) / z, gr = v.createLinearGradient(0, f, 0, f - cast.t / z);
-      for (const [q, a] of FADE[j]) gr.addColorStop(q, `rgba(0,0,0,${a})`);
-      cell(v, x, y, w, h, () => { for (const m of z > z0 ? small[z] : at2) put(v, m, x, y, w, h); v.globalCompositeOperation = 'source-in'; v.fillStyle = gr; v.fillRect(x, y, w + 1, h + 1); });
+      for (const [q, a] of FADE[j]) gr.addColorStop(q, `rgba(0,0,0,${1 - a})`);
+      cell(v, x, y, w, h, () => { for (const m of z > z0 ? small[z] : at2) put(v, m, x, y, w, h); v.globalCompositeOperation = 'destination-out'; v.fillStyle = gr; v.fillRect(x, y, w + 1, h + 1); });
       return { cv: V.cv, x, y, w, h };
     });
     soft = { cv: V.cv, x: X * 3, y, w: W / z0 / 2, h: H / z0 / 2 };
     cell(v, soft.x, y, soft.w, soft.h, () => { v.globalCompositeOperation = 'lighter'; v.globalAlpha = 0.5; for (const z of [z0 * 2, z0 * 4]) for (const m of small[z]) put(v, m, soft.x, y, soft.w, soft.h); });
   }
 
-  if (!lit) return { cv: list[0].cv, g: list[0].cv.getContext('2d'), halo: null, mask, soft, at };   // ต้องการแค่รูปเงา
+  if (!lit) return { cv: list[0].cv, g: list[0].cv.getContext('2d'), halo: null, mask, soft, at, far };   // ต้องการแค่รูปเงา
+
+  // รูปกลับของแต่ละก้อน (ทึบตรงที่ว่าง) ไว้ลบแสงที่ล้นตัวในขั้น 6
+  const bare = list.map((o, i) => {
+    if (!o.lit) return null;
+    const x = (T.w + 1) * i;
+    cell(v, x, y4, T.w, T.h, () => { v.fillStyle = '#000'; v.fillRect(x, y4, T.w, T.h); v.globalCompositeOperation = 'destination-out'; v.drawImage(o.cv, T.x, T.y, T.w, T.h, x, y4, T.w, T.h); });
+    return { cv: V.cv, x, y: y4, w: T.w, h: T.h };
+  });
 
   // 5 · รวมเป็นสองช่องต่อก้อน: คูณ (สีอากาศ ด้านเงา ใต้ตัว เงาหัว) · แสง (ฟ้าฝั่งเงา แสงนวลกว้าง เส้นแสงริมตัว)
   //   แสงลงแบบ "ผิวสว่างขึ้นตามสีของมันเอง" (color-dodge) — ขนส้มสว่างเป็นสีแสงพอดี เส้นหมึก/หนวด/ผ้าสีเข้มยังเข้ม ไม่ซีดเป็นสีทอง
@@ -148,23 +156,25 @@ export function shapeEnd({ FW, FH, x: ox, y: oy, W, H, X, Y, z0, u, list, A, C, 
   });
 
   // 6 · ตัดตามรูปตัว ไม่ล้นขอบ (+ แผ่นแสงฟุ้ง 1/8 ไว้แถวล่าง)
-  const hw = W / 8 + HALO * 2, hh = H / 8 + HALO * 2, c = C.g;
-  list.forEach((o, i) => { if (mixed[i]) mixed[i].forEach((t, j) => cell(c, W * j, H * i, W, H, () => { c.globalCompositeOperation = 'source-in'; put(c, t, W * j, H * i, W, H); })); });
-  const ha = Math.min(1, (S.halo || 0) * S.a * k * F.halo), y0 = H * 2 + 1, r8 = 13 * u / 8;
+  const hw = W / 8 + HALO * 2, hh = H / 8 + HALO * 2, C = buf('clip', Math.max(T.w * 2, hw + 1), T.h * 2 + Math.ceil(H / 8) + HALO * 2 + 2), c = C.g;
+  list.forEach((o, i) => { if (mixed[i]) mixed[i].forEach((t, j) => cell(c, T.w * j, T.h * i, T.w, T.h, () => { put(c, t, T.w * j - T.x + ox, T.h * i - T.y + oy, W, H); c.globalCompositeOperation = 'destination-out'; put(c, bare[i], T.w * j, T.h * i, T.w, T.h); })); });
+  const ha = Math.min(1, (S.halo || 0) * S.a * k * F.halo), y0 = T.h * 2 + 1, r8 = 13 * u / 8;
   if (ha >= 0.02) cell(c, 0, y0, hw, hh, () => { for (const f of face) if (f) for (const [a, b, q] of [[0, 0, 0.3], [1, 0, 0.18], [-1, 0, 0.18], [0, 1, 0.18], [0, -1, 0.18], [1.9, -1.4, 0.1], [-1.9, -1.4, 0.1]]) mean(c, f.tint, HALO + a * r8, y0 + HALO + b * r8, W / 8, H / 8, 0.25, q); });
 
   // 7 · ลงบนตัว จากก้อนหลังไปก้อนหน้า
-  const r = R.g;
+  const R = buf('out', FW, FH), r = R.g;
   list.forEach((o, i) => {
-    r.globalCompositeOperation = 'source-over'; if (i || !o.lit) r.drawImage(o.cv, 0, 0, FW, FH, 0, 0, FW, FH);
-    if (mixed[i]) ['multiply', 'color-dodge'].forEach((op, j) => { r.globalCompositeOperation = op; r.drawImage(C.cv, W * j, H * i, W, H, ox, oy, W, H); });
+    r.globalCompositeOperation = 'source-over'; r.drawImage(o.cv, q.x, q.y, q.w, q.h, q.x, q.y, q.w, q.h);
+    if (mixed[i]) ['multiply', 'color-dodge'].forEach((op, j) => { r.globalCompositeOperation = op; r.drawImage(C.cv, T.w * j, T.h * i, T.w, T.h, T.x, T.y, T.w, T.h); });
   });
   r.globalCompositeOperation = 'source-over';
-  return { cv: R.cv, g: r, halo: ha >= 0.02 ? { cv: C.cv, x: 0, y: y0, w: hw, h: hh, a: ha, pad: HALO } : null, mask, soft, at };
+  // แสงฟุ้งไปไกลจากเนื้อภาพได้ไม่เกิน e ช่อง (ช่องละ 8 พิกเซล) → แปะแค่นั้น
+  const e = 1.9 * r8 + 4, hx = Math.max(0, Math.floor(HALO + (T.x - ox) / 8 - e)), hy = Math.max(0, Math.floor(HALO + (T.y - oy) / 8 - e)), hr = Math.min(hw, Math.ceil(HALO + (T.x + T.w - ox) / 8 + e)), hb = Math.min(hh, Math.ceil(HALO + (T.y + T.h - oy) / 8 + e));
+  return { cv: R.cv, g: r, halo: ha >= 0.02 ? { cv: C.cv, x: hx, y: y0 + hy, w: hr - hx, h: hb - hy, a: ha, dx: hx - HALO, dy: hy - HALO } : null, mask, soft, at, far };
 }
 /** แปะแสงฟุ้งรอบตัว (หลังวาดตัวลงฉากแล้ว) */
 export function shapeHalo(c, m, dx, dy) {
   if (!m) return;
-  c.save(); c.setTransform(1, 0, 0, 1, dx, dy); c.globalCompositeOperation = 'screen'; c.imageSmoothingQuality = 'high'; c.globalAlpha = m.a;
-  put(c, m, -m.pad * 8, -m.pad * 8, m.w * 8, m.h * 8); c.restore();
+  c.save(); c.setTransform(1, 0, 0, 1, dx, dy); c.globalCompositeOperation = 'screen'; c.imageSmoothingQuality = 'low'; c.globalAlpha = m.a;
+  put(c, m, m.dx * 8, m.dy * 8, m.w * 8, m.h * 8); c.restore();
 }

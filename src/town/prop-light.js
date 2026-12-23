@@ -9,6 +9,7 @@
 // ฟ้าเปลี่ยนสี → อบใหม่ทีละชิ้นตอนเครื่องว่าง ระหว่างรอใช้ภาพเดิม
 // ─────────────────────────────────────────────────────────────
 import { lightFxLevel } from './light-fx.js';
+import { mayBuild, building } from './warm-gate.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
@@ -67,9 +68,9 @@ function surfaceOf(art, w, h, depth) {
 }
 
 const REST = 10;   // คิดกี่แถวแล้วพักให้เฟรมเดินต่อ (ฟ้าเปลี่ยนสีระหว่างเล่น = ไม่สะดุด)
-/** แผ่นคูณ (เงา) + แผ่นแสง ตามทิศแสง · L = { ux, uy, shade, warm, bronze, amber, light, dark, over, tint, wash } */
+/** แผ่นคูณ (เงา) + แผ่นแสง ตามทิศแสง · L = { ux, uy, shade, warm, bronze, amber, light, dark, over, tint, wash } · gild [r,g,b,แรง] = เนื้อทองอุ่นขึ้น (ในห้อง: แผนที่แสงสีม่วงคูณทับทีหลัง ทองจึงไม่กลายเป็นน้ำตาลเทา) */
 function* sheets(F, L, wrap) {
-  const { w, h, solid, z, pit, deep, gold } = F, sh = new Float32Array(w * h);
+  const { w, h, solid, z, pit, deep, gold } = F, sh = new Float32Array(w * h), gild = L.gild;
   // เงาตก: ลำแสงเอียง — ยื่นออกมา 1 หน่วย เงายาว reach หน่วย
   const reach = 1.5, far = 46, rays = 5;
   for (let r = 0; r < rays; r++) {
@@ -101,18 +102,35 @@ function* sheets(F, L, wrap) {
     let lo = 1; const C = [0, 0, 0];
     for (let i = 0; i < 3; i++) {
       const core = L.shade[i] + (L.bronze[i] - L.shade[i]) * au, edge = L.warm[i] + (L.amber[i] - L.warm[i]) * au;
-      C[i] = (1 - away2 + away2 * core / 255) * (1 - dark + dark * (edge + (core - edge) * m) / 255) * (1 - t + t * L.light[i] / 255); if (C[i] < lo) lo = C[i];
+      C[i] = (1 - away2 + away2 * core / 255) * (1 - dark + dark * (edge + (core - edge) * m) / 255) * (1 - t + t * L.light[i] / 255); if (gild) C[i] *= 1 - au * gild[3] * (1 - gild[i] / 255); if (C[i] < lo) lo = C[i];
     }
     const al = 1 - lo;
     if (al > 0.004) { for (let i = 0; i < 3; i++) M[k + i] = 255 * clamp01((C[i] - 1 + al) / al); M[k + 3] = 255 * al; }
-    G[k] = L.light[0]; G[k + 1] = L.light[1]; G[k + 2] = L.light[2]; G[k + 3] = 255 * clamp01((1 - c) * (0.1 + PROP.sun * sun) * L.over * a);
+    G[k] = L.light[0]; G[k + 1] = L.light[1]; G[k + 2] = L.light[2]; G[k + 3] = 255 * clamp01((1 - c) * (0.1 + PROP.sun * sun) * L.over * a + (gild ? 0.24 * au * gild[3] * a : 0));
   }
   const put = (D) => { const cv = mk(w, h); cv.getContext('2d').putImageData(D, 0, 0); return cv; };
   yield;
   return { mul: put(mul), lit: put(lit) };
 }
 
+/** แผนที่แสงของห้องเฉพาะกรอบโลก x, y, w, h (room-light.js) — ไล่ต่อเนื่องทุกพิกเซล ไม่ตัดตามรูปของ (ขอบชิ้นจึงไม่มีรอยสว่าง) */
+function roomSheet(R, x0, y0, w0, h0) {
+  const w = Math.max(1, Math.ceil(w0 * RES)), h = Math.max(1, Math.ceil(h0 * RES)), I = new ImageData(w, h), d = I.data, D = R.data, C = [0, 0, 0];
+  for (let y = 0; y < h; y++) {
+    const v = Math.max(0, Math.min(R.h - 1.001, (y0 + (y + 0.5) / RES + R.up) * R.k - 0.5)), j = v | 0, fy = v - j;
+    for (let x = 0; x < w; x++) {
+      const u = Math.max(0, Math.min(R.w - 1.001, (x0 + (x + 0.5) / RES) * R.k - 0.5)), i = u | 0, fx = u - i, q = (j * R.w + i) * 4, r = q + R.w * 4; let lo = 1;
+      for (let n = 0; n < 3; n++) { const a = D[q + n] + (D[q + 4 + n] - D[q + n]) * fx, b = D[r + n] + (D[r + 4 + n] - D[r + n]) * fx; C[n] = (a + (b - a) * fy) / 255; if (C[n] < lo) lo = C[n]; }
+      const al = 1 - lo, k = (y * w + x) * 4; if (al < 0.004) continue;
+      for (let n = 0; n < 3; n++) d[k + n] = 255 * (C[n] - lo) / al; d[k + 3] = 255 * al;
+    }
+  }
+  const cv = mk(w, h); cv.getContext('2d').putImageData(I, 0, 0); return cv;
+}
+
 const items = new Map();
+/** ออกจากห้องแล้ว: คืนหน่วยความจำของภาพที่ลงแสงไว้ (คีย์ขึ้นต้นด้วย pre) — ผิวของชิ้นเก็บไว้ กลับมาใหม่ทำแค่ลงแสง */
+export function dropLitProps(pre) { for (const [key, e] of items) if (e.cv && key.startsWith(pre)) { e.cv.width = 0; e.cv = null; e.sig = e.want = ''; } }
 /** ช่วงแสงเปลี่ยนกระโดด (ปุ่มทดลองเวลา · กลับเข้าเกมหลังพักนาน): ใช้เวลาต่อเฟรมมากขึ้นชั่วคราว ให้ของที่เห็นเปลี่ยนพร้อมฟ้า */
 let rushTill = 0, lastSig = '';
 export function lightJumped(ms = 1500) { rushTill = performance.now() + ms; }
@@ -133,7 +151,8 @@ function pump() {
 
 /**
  * วาดชิ้นที่ลงแสงแล้ว · คืน false = ยังไม่พร้อม (ผู้เรียกวาดแบบเดิมไปก่อน)
- * o: { key, x, y, w, h (กรอบของชิ้น), extra (ส่วนต่อล่าง เช่น ภาพสะท้อน), art(g) ภาพสีล้วนพิกัดเดียวกับกรอบ, base(g) ภาพเต็มที่ใช้ในเกม, depth, wrap = แผ่นต่อกัน คิดแสงเผื่อสองข้างกี่หน่วย, now = ทำให้เสร็จเลย }
+ * o: { key, x, y, w, h (กรอบของชิ้น), extra (ส่วนต่อล่าง เช่น ภาพสะท้อน), art(g) ภาพสีล้วนพิกัดเดียวกับกรอบ, base(g) ภาพเต็มที่ใช้ในเกม, depth, wrap = แผ่นต่อกัน คิดแสงเผื่อสองข้างกี่หน่วย, now = ทำให้เสร็จเลย,
+ *      at = จุดที่ตั้ง (พิกัดโลกของกลางกรอบ — ใช้หาตำแหน่งบนแผนที่แสงของห้อง L.map), once = base วาดสดจากเส้น (ไม่มีภาพแคชซ้อนอีกใบ): วาดครั้งเดียวแล้วใช้ภาพนั้นเป็นหน้ากากเอง }
  * L: ทิศ/สีแสง (sig = ลายเซ็นของช่วงแสง)
  */
 export function drawLitProp(c, o, L) {
@@ -143,11 +162,12 @@ export function drawLitProp(c, o, L) {
   let e = items.get(o.key);
   if (!e) items.set(o.key, (e = { cv: null, sig: '', want: '', face: null }));
   if (e.sig !== sig && e.want !== sig) {
+    const now = o.now || (o.once && !e.cv); if (now && !mayBuild()) return true;
     e.want = sig;
     const [d, n] = L.sig.split(',')[0].split('.').map(Number), was = lastSig; lastSig = d + '.' + n;
     if (was && was !== lastSig) { const [d0, n0] = was.split('.').map(Number); if (Math.abs(d - d0) + Math.abs(n - n0) > 2) lightJumped(); }
     const job = build(e, o, L, k, sig, LV);
-    if (o.now) while (!job.next().done); else { queue.push(job); pump(); }
+    if (now) building(() => { while (!job.next().done); }); else { queue.push(job); pump(); }
   }
   if (!e.cv) return false;
   c.drawImage(e.cv, o.x, o.y, o.w, o.h + (o.extra || 0));
@@ -156,26 +176,28 @@ export function drawLitProp(c, o, L) {
 function* build(e, o, L, k, sig, LV) {
   const pad = o.wrap || 0, w = Math.ceil((o.w + 2 * pad) * RES), h = Math.ceil(o.h * RES);
   if (!e.face) {
-    const art = mk(w, h), g = art.getContext('2d', { willReadFrequently: true });
+    const art = mk(w, h), g = art.getContext('2d', { willReadFrequently: true }); g.soft = true;
     g.scale(RES, RES); g.translate(pad - o.x, -o.y); o.art(g);
     yield;
     e.face = surfaceOf(art, w, h, o.depth || []);
     art.width = art.height = 0;
     yield;
   }
-  const S = yield* sheets(e.face, L, o.wrap);
+  const S = yield* sheets(e.face, L, o.wrap), full = o.h + (o.extra || 0);
+  if (L.map) S.map = roomSheet(L.map, o.at[0] - o.w / 2, o.at[1] - o.h / 2, o.w, full);   // แสงของห้อง (ชั้น 1–2) คูณทั้งชิ้นรวมเงาสะท้อน
   if (e.want !== sig) return;   // แสงเปลี่ยนไปแล้วระหว่างคิด
   yield;
   const cv = mk(o.w * k, (o.h + (o.extra || 0)) * k), g = cv.getContext('2d'), K = [0, 0.7, 1, 1.25][LV];
   g.setTransform(k, 0, 0, k, -o.x * k, -o.y * k);
   o.base(g);
   // แผ่นแสงตัดด้วยขอบคมของภาพจริงก่อนลง — ไม่ล้นขอบเป็นหยัก
-  const T = mk(o.w * k, o.h * k), t = T.getContext('2d');
-  const put = (img, op, a) => {
+  const T = mk(o.w * k, (L.map ? full : o.h) * k), t = T.getContext('2d');
+  const put = (img, op, a, pad = o.wrap || 0, h = o.h) => {
     t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, T.width, T.height); t.imageSmoothingQuality = 'high';
     t.setTransform(k, 0, 0, k, -o.x * k, -o.y * k);
-    t.drawImage(img, pad * RES, 0, o.w * RES, o.h * RES, o.x, o.y, o.w, o.h);
-    t.globalCompositeOperation = 'destination-in'; o.base(t);
+    t.drawImage(img, pad * RES, 0, o.w * RES, h * RES, o.x, o.y, o.w, h);
+    t.globalCompositeOperation = 'destination-in';
+    if (o.once) { t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(cv, 0, 0); } else o.base(t);
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = op;
     for (; a > 0.01; a -= 1) { g.globalAlpha = Math.min(1, a); g.drawImage(T, 0, 0); }
   };
@@ -183,7 +205,9 @@ function* build(e, o, L, k, sig, LV) {
   put(S.mul, 'multiply', Math.min(1, K));
   yield;
   put(S.lit, 'overlay', K);
+  if (S.map) { yield; put(S.map, 'multiply', 1, 0, full); S.map.width = 0; }
+  S.mul.width = S.lit.width = T.width = 0;
+  if (!e.want) { cv.width = 0; return; }   // ระหว่างทำ ออกจากห้องไปแล้ว (dropLitProps)
   if (e.cv) e.cv.width = e.cv.height = 0;
   e.cv = cv; e.sig = sig;
-  S.mul.width = S.lit.width = T.width = 0;
 }

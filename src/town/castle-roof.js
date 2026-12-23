@@ -17,10 +17,11 @@ import { balloon, skyLantern, lanternPhase } from './roof-flight.js';
 import { drawVista, setVistaReal, vistaOccluders } from './roof-vista.js';
 import { skyLights, drawAurora, drawSunDisc, drawHaze, drawGlare, drawRays, drawGrade } from './roof-air.js';
 import { lightFxLevel } from './light-fx.js';
-import { cached, lg, heart, star } from './world.js';
+import { cached, dropCached, lg, heart, star } from './world.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
-import { ShadowStrip, FLOOR, floorLight, drawBackShadows, sunLightOn, propLight, RAY_RES } from './sun-light.js';
-import { drawLitProp } from './prop-light.js';
+import { ShadowStrip, FLOOR, floorLight, floorAhead, drawBackShadows, dropBackShadows, sunLightOn, propLight, RAY_RES } from './sun-light.js';
+import { drawLitProp, dropLitProps } from './prop-light.js';
+import { GATE, mayBuild } from './warm-gate.js';
 import {
   TAU, hash, LAV, SPUR, PINK, LPINK, CREAM, GOLD, SGOLD, GOLD_D,
   rr, archPath, goldV, crownIcon, pawIcon, catFace, label, shaded, drawFloorSegs, boardFrame, boardBanner, boardLive, sparkleHint,
@@ -225,6 +226,29 @@ function drawFlights(c, camX, vw, t, dayA, nightA) {
   c.restore();
 }
 
+/** สีฟ้าไล่บนลงล่าง: เก็บเป็นแถบบางความละเอียดเท่าจอ ทำใหม่เฉพาะตอนสีเปลี่ยน แล้วยืดเต็มกว้าง (เบากว่าคิดสีไล่ทั้งจอใหม่ทุกเฟรม) */
+let skyCv = null, skySig = '';
+function skyFill(c, x0, w, stops) {
+  const k = c.getTransform().d, up = Math.ceil(400 * k), hh = up + Math.ceil(RAIL_B * k), sig = k + '|' + stops.join();
+  if (sig !== skySig) {
+    skyCv ||= document.createElement('canvas'); skyCv.width = 2; skyCv.height = hh;
+    const g = skyCv.getContext('2d');
+    g.setTransform(k, 0, 0, k, 0, up); g.fillStyle = lg(g, 0, -400, 0, RAIL_B, stops); g.fillRect(-1, -up / k, 4 / k + 1, hh / k);
+    skySig = sig;
+  }
+  c.drawImage(skyCv, x0, -up / k, w, hh / k);
+}
+/** แดดเย็นกวาดข้ามพื้น (ซ้าย→ขวา = ใกล้ดวงอาทิตย์→ไกล) เก็บเป็นแถบเดียว */
+let duskCv = null;
+function duskStrip() {
+  if (!duskCv) {
+    duskCv = document.createElement('canvas'); duskCv.width = 1024; duskCv.height = 2;
+    const g = duskCv.getContext('2d');
+    g.fillStyle = lg(g, 0, 0, 1024, 0, [[0, '#FFB654B8'], [.3, '#FF9C8450'], [.62, '#A84C8058'], [1, '#54307CB0']]); g.fillRect(0, 0, 1024, 2);
+  }
+  return duskCv;
+}
+
 function drawSky(c, camX, vw, t) {
   const S = sky(), x0 = camX - 10, w = vw + 20, real = sunLightOn();
   setVistaReal(real);
@@ -232,12 +256,12 @@ function drawSky(c, camX, vw, t) {
   // ไล่ครามไปหาไออุ่นที่เส้นขอบฟ้า ฟ้ารุ่งเช้าจะออกชมพูมากกว่าตอนเย็น
   // ให้สีเย็นชัดตั้งแต่แดดคล้อย โดยไม่เร่งเวลาของดวงอาทิตย์และดวงดาว
   const tint = S.am || !S.dusk ? S : { day: S.day ** 2, dusk: 1 - S.day ** 2 - S.night, night: S.night };
-  c.fillStyle = lg(c, 0, -400, 0, RAIL_B, [
+  const stops = [
     [0, mix3(tint, '#4778CD', '#443B96', '#100F38')], [.54, mix3(tint, '#67ADF7', S.am ? '#665ABC' : '#63479D', '#171C55')],
     [.68, mix3(tint, '#9CD6FF', S.am ? '#DA92DC' : '#D15099', '#353792')],
     [.8, mix3(tint, '#D0EBFF', S.am ? '#FFB5CD' : '#FF8966', '#6754B3')],
-    [.9, mix3(tint, '#FFF3FB', S.am ? '#FFD193' : '#FFBD66', '#B889DD')], [1, mix3(tint, '#FFF4E6', '#FFE5BA', '#FEC5DB')]]);
-  c.fillRect(x0, -400, w, RAIL_B + 400);
+    [.9, mix3(tint, '#FFF3FB', S.am ? '#FFD193' : '#FFBD66', '#B889DD')], [1, mix3(tint, '#FFF4E6', '#FFE5BA', '#FEC5DB')]];
+  if (real) skyFill(c, x0, w, stops); else { c.fillStyle = lg(c, 0, -400, 0, RAIL_B, stops); c.fillRect(x0, -400, w, RAIL_B + 400); }
   // ── กลางคืน ──
   if (nightA > 0.02) {
     // แสงเหนือ: ริบบิ้นมิ้นต์/ชมพู/ม่วงพลิ้วช้า ๆ (เลื่อน 5%)
@@ -360,16 +384,22 @@ function drawFloorLit(c, camX, vw) {
   let budget = litNow ? 99 : 1;   // แสงเปลี่ยน = ทำใหม่เฟรมละช่วง
   for (let i = Math.max(0, Math.floor((camX - 20) / FSEG)), n = Math.min(Math.ceil(RW / FSEG) - 1, Math.floor((camX + vw + 20) / FSEG)); i <= n; i++) {
     let e = floorCv[i];
-    if (!e || (e.sig !== sig && budget-- > 0)) e = floorCv[i] = { cv: bakeFloor(e?.cv, F, i * FSEG, i * FSEG + FSEG + 4, k), sig };
+    if (!e || (e.sig !== sig && budget-- > 0)) { if (!mayBuild()) continue; e = floorCv[i] = { cv: bakeFloor(e?.cv, F, i * FSEG, i * FSEG + FSEG + 4, k), sig }; }
     c.drawImage(e.cv, i * FSEG, RAIL_B, FSEG + 4, H - RAIL_B + 2);
   }
   if (S.dusk > .01) {   // แดดเย็นกวาดข้ามพื้น: ฝั่งดวงอาทิตย์ทอง ฝั่งไกลอมม่วง
     const a = camX - 1, b = camX + vw + 1;
     c.save(); c.globalAlpha = (.24 + .1 * lightFxLevel()) * S.dusk * FLOOR.sun;
-    c.fillStyle = lg(c, S.am ? a : b, 0, S.am ? b : a, 0, [[0, '#FFB654B8'], [.3, '#FF9C8450'], [.62, '#A84C8058'], [1, '#54307CB0']]);
-    c.fillRect(a, RAIL_B, b - a, H - RAIL_B + 2); c.restore();
+    if (!S.am) { c.translate(a + b, 0); c.scale(-1, 1); }   // เย็น = ดวงอาทิตย์อยู่ขวา
+    c.drawImage(duskStrip(), a, RAIL_B, b - a, H - RAIL_B + 2); c.restore();
   }
   drawGlare(c, camX, vw, S, RAIL_B + 3, H - RAIL_B - 2, FLOOR.sun);
+}
+/** ออกจากดาดฟ้าแล้ว: คืนหน่วยความจำภาพใหญ่ (ของที่ลงแสง ภาพนิ่ง พื้น เงาบนราว ~95 MB บนไอแพด) — รูปทรง/แผนที่แสงเก็บไว้ กลับมาอบตอนม่านปิด */
+export function leaveRoof() {
+  dropLitProps('roof:'); dropCached('roof:'); dropBackShadows();
+  for (const e of floorCv) if (e) e.cv.width = 0;
+  floorCv.length = 0;
 }
 function bakeFloor(cv, F, a, b, k) {
   const h = H - RAIL_B + 2, w = b - a, S = F.S;
@@ -481,7 +511,7 @@ function lightProp(c, key, x, y, w, h) {
   const real = sunLightOn();   // แสงเงาสมจริง: กลางวันก็มีด้านรับแสง/ด้านเงา (เดิมมีแค่เย็นกับกลางคืน)
   const amount = S.dusk + .68 * S.night + (real ? .8 * S.day : 0);
   if (!level || amount < .01) return;
-  const entry = propLights.get(key);
+  const entry = propLights.get(key); if (!entry) return;   // รอบอบล่วงหน้าข้ามชิ้นนี้ไปก่อน (warm-gate.js) — ขึ้นจอจริงมีครบเสมอ
   const left = S.am && S.night < .5;
   const tone = S.key + (left ? 'L' : 'R') + (real ? 'S' : '');
   if (entry.tone !== tone) {
@@ -523,7 +553,7 @@ function lightProp(c, key, x, y, w, h) {
 function polished(c, key, x, y, w, h, draw) {
   if (sunLightOn()) {   // แสงเงาตกบนตัวของ (prop-light.js) — ยังอบไม่เสร็จ = วาดแบบเดิมไปก่อน
     const extra = Math.min(62, Math.ceil(h * .36)), id = key.replace(/^roof:|:v\d+$/g, '').replace(/\d*:\d+$/, '');
-    if (drawLitProp(c, { key, x, y, w, h, extra, art: draw, base: (g) => polishedBase(g, key, x, y, w, h, draw), depth: DEPTH[id], now: litNow }, propLight())) return;
+    if (drawLitProp(c, { key, x, y, w, h, extra, art: draw, base: (g) => polishedBase(g, key, x, y, w, h, draw), depth: DEPTH[id], now: litNow || GATE.busy }, propLight())) return;
   }
   polishedBase(c, key, x, y, w, h, draw);
   lightProp(c, key, x, y, w, h);
@@ -1418,23 +1448,23 @@ export function roofLights() {
 // ── ส่วนที่ main.js เรียก ───────────────────────────────────────
 /** รูปทรงของทั้งดาดฟ้าสำหรับเงาทอด: ราว + เสาโคม + สายไฟ (ฐานที่ขอบราว) · ของตั้งพื้น (ฐานที่เส้นเท้า) */
 export const ROOF_STRIPS = [
-  new ShadowStrip(RW, RAIL_B, 204, (g) => {
+  new ShadowStrip(RW, RAIL_B, 204, function* (g) {
     for (let x = 0; x < RW; x += 80) { g.save(); g.translate(x, 0); drawRailPiece(g); g.restore(); }
-    POLES.forEach((px, i) => {
+    yield;
+    for (const [i, px] of POLES.entries()) {
       g.save(); g.translate(px, 0); lampPost(g); g.restore();
       const nx = POLES[i + 1]; if (nx == null) return;
       g.save(); g.translate(px, 0); garland(g, nx - px, Math.round((nx - px) / 50)); g.restore();
-    });
+      yield;
+    }
   }, false),
-  new ShadowStrip(RW, GY, 300, (g) => {
-    const at = (fn) => { g.save(); fn(); g.restore(); };
-    at(() => drawDownArt(g)); at(() => drawArchArt(g));
-    for (const x of [X.bench1, X.bench2]) at(() => drawViewBench(g, x));
-    at(() => drawScopeArt(g));
-    for (const [x, k] of PLANTS) at(() => { g.translate(x, GY); rooftopPlant(g, k); });
-    at(() => drawMoonArt(g)); at(() => drawBoardArt(g)); at(() => drawGazeboArt(g));
+  new ShadowStrip(RW, GY, 300, function* (g) {
+    const { bench1, bench2 } = X, plant = ([x, k]) => () => { g.translate(x, GY); rooftopPlant(g, k); };
+    for (const art of [() => drawDownArt(g), () => drawArchArt(g), () => drawViewBench(g, bench1), () => drawViewBench(g, bench2), () => drawScopeArt(g), ...PLANTS.map(plant), () => drawMoonArt(g), () => drawBoardArt(g), () => drawGazeboArt(g)]) { g.save(); art(); g.restore(); yield; }
   }),
 ];
+/** คิดแสงพื้นของดาดฟ้าไว้ล่วงหน้าทีละก้อน (ตอนยังอยู่ชั้น 1–2) */
+export const roofAhead = () => floorAhead(ROOF_STRIPS, RAIL_B, H);
 /** บรรยากาศแบบ shader ทับทั้งภาพ (light-fx.js เรียก · พิกัดจอ) */
 export const ROOF_AIR = {
   rays(c, o) {

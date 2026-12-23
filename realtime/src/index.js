@@ -17,6 +17,13 @@
 //   ห้อง → เกม   welcome { id, me: { m, name }, peers: [...] } · join { p } · look { id, ... } · st { id, ... } · leave { id }
 //                nosit { w, sit, x } (ที่นั่งนี้มีคนนั่งก่อนแล้ว) · full
 //
+// ลานอาหารในเมือง (ผู้ใช้ 22 ธ.ค. 2026): เมืองใช้ห้องเดียวกับปราสาท (w = 'town')
+//   เกม → ห้อง   cafe { a, ti, si, i, mine, gift, n }   นั่ง ลุก สั่ง ชวนเพื่อน สลับจาน (ห้องตัดสินด้วย rules.js)
+//   ห้อง → เกม   cafe { cafe, now }                      สถานะทั้งลาน + นาฬิกาห้อง (ส่งเฉพาะตอนมีคนทำอะไร) · อยู่ใน welcome ด้วย
+//                cafeno { a, n, why }                    ตอบเฉพาะคนสั่ง: why ว่าง = รับออเดอร์แล้ว
+//   hi มี cid = รหัสลับของแท็บ: สายหลุดแล้วต่อใหม่ใน 20 วิ ได้โต๊ะกับอาหารเดิมคืน (ไม่ส่งให้คนอื่น)
+//   GET /caps → { town: 1 } เกมเช็คก่อนว่าเซิร์ฟเวอร์รู้จักเมือง (รุ่นเก่าไม่มี = เมืองเล่นคนเดียว)
+//
 // ล็อกอิน (ผู้ใช้ 8 พ.ย.: "เข้าได้แต่พิมพ์คุยไม่ได้"): เซิร์ฟเวอร์ถาม Supabase เองว่าตั๋วนี้เป็นใคร (ไม่เชื่อเครื่องผู้เล่น)
 //   m = 1 สมาชิก (ผูกอีเมลแล้ว) — ชื่อดึงจากตาราง players เอง ปลอมชื่อไม่ได้ · m = 0 ผู้มาเยือน/ไม่ล็อกอิน — เดินเล่น ทำท่าได้ พิมพ์คุยไม่ได้
 //   ต้องตั้ง SUPABASE_URL + SUPABASE_ANON_KEY (README) · ไม่ตั้ง = ทุกคนเป็นผู้มาเยือน (เกมยังเล่นได้ปกติ)
@@ -26,11 +33,13 @@
 // รายงาน/บล็อกทำฝั่งเกม: บล็อก = ซ่อนข้อความของรหัสนั้นในเครื่อง · รายงาน = ส่งเข้ากล่องแจ้งปัญหาเดิม (bug_reports) พร้อมรหัส u
 // ─────────────────────────────────────────────────────────────
 import { DurableObject } from 'cloudflare:workers';
+import { newCafe, act as cafeAct, advance as cafeAdvance } from '../../src/town/cafe/rules.js';   // กติกาลานอาหาร — ไฟล์เดียวกับในเกม
 
 const MAX = 20;                       // ต่อห้อง
 const MAX_MSG = 600;                  // ไบต์ต่อข้อความ (hi ยาวได้ถึง MAX_HI — มีตั๋วล็อกอิน)
 const MAX_HI = 4096;
-const WORLDS = new Set(['hall', 'lounge', 'roof']);
+const WORLDS = new Set(['hall', 'lounge', 'roof', 'town', 'away']);   // town = ถนนในเมือง · away = อยู่ในเมืองแต่ไม่อยู่บนถนน (ในร้าน/บนเรือ)
+const WORLD_X = 16500;                // เมืองยาว 16,015 (WORLD_W ใน src/town/layout.js)
 const ID_RE = /^[\w:.-]{1,64}$/;      // รหัสตัว/ชุด/ที่นั่ง/พื้น/ท่า
 
 // เว็บที่ต่อเข้ามาได้ — เกมจริง · ลิงก์ทดสอบ · Preview ของ Vercel · เครื่องตัวเอง/วง Wi-Fi ตอนพัฒนา
@@ -66,6 +75,8 @@ export default {
       const counts = await Promise.all(PUBLIC_ROOMS.map((r) => roomCount(env, r)));
       return json({ total: counts.reduce((a, b) => a + b, 0) }, origin);
     }
+    // ความสามารถของเซิร์ฟเวอร์รุ่นนี้ — เกมถามก่อนต่อห้องจากในเมือง
+    if (url.pathname === '/caps') return okOrigin ? json({ town: 1 }, origin) : new Response('forbidden', { status: 403 });
     // ห้องส่วนตัวรหัสนี้มีคนอยู่กี่ตัว (สร้างห้อง = หารหัสที่ว่าง · เข้าห้องเพื่อน = เช็คว่ามีห้องนี้จริง)
     if (url.pathname === '/room') {
       if (!okOrigin) return new Response('forbidden', { status: 403 });
@@ -129,18 +140,19 @@ async function whoIs(env, token) {
 function cleanState(m) {
   return {
     w: WORLDS.has(m.w) ? m.w : 'hall',
-    x: num(m.x, 0, 5000, 400), y: num(m.y, -600, 600, 330),
+    x: num(m.x, 0, WORLD_X, 400), y: num(m.y, -600, 600, 330),
     dir: m.dir < 0 ? -1 : 1,
     mv: m.mv ? 1 : 0, run: m.run ? 1 : 0,
     // เก็บความละเอียดตอนเร่ง (เช่น 0.325) และไม่เติม vx ให้ผู้เล่นรุ่นเก่า
-    vx: Number.isFinite(m.vx) ? Math.max(-5.6, Math.min(5.6, m.vx)) : undefined,
+    vx: Number.isFinite(m.vx) ? Math.max(-8.6, Math.min(8.6, m.vx)) : undefined,
     phase: Number.isFinite(m.phase) ? Math.max(0, Math.min(1e9, m.phase)) : undefined,
     brake: m.brake ? 1 : 0,
-    goal: Number.isFinite(m.goal) ? num(m.goal, 0, 5000) : undefined,
+    goal: Number.isFinite(m.goal) ? num(m.goal, 0, WORLD_X) : undefined,
     air: m.air ? 1 : 0, vy: num(m.vy, -40, 40),
     on: ident(m.on), sit: ident(m.sit),
     em: ident(m.em), ea: num(m.ea, 0, 100000),
     j: Math.max(0, Math.min(3, Math.round(Number(m.j) || 0))),   // กระโดดครั้งที่ (2 = กระโดดสองชั้น → คนอื่นเห็นม้วนตัว)
+    fx: typeof m.fx === 'string' ? m.fx.replace(/[^sgtb]/g, '').slice(0, 4) : '',   // น้ำยาที่ออกฤทธิ์อยู่: s ซิ่ง · g ยักษ์ · t จิ๋ว · b ฟองสบู่ (src/town/potion/potions.js)
     ac: ident(m.ac), aa: num(m.aa, 0, 100000),                    // กิจกรรม (จิบชา/กินขนม/ส่องกล้อง/ขอพร …) + เดินมาแล้วกี่เฟรม
   };
 }
@@ -200,6 +212,29 @@ export class CastleRoom extends DurableObject {
     return this.shared;
   }
 
+  /** ลานอาหาร: สถานะโต๊ะ + เจ้าของที่นั่ง → รหัสลับของแท็บ (keys ไม่ส่งออกไปไหน) · อ่านจาก storage ครั้งแรกหลังห้องตื่น */
+  async cafe() {
+    if (!this.cafeBox) {
+      const v = await this.ctx.storage.get('cafe'), fresh = newCafe();
+      this.cafeBox ||= v?.cafe?.length === fresh.length ? v : { cafe: fresh, keys: {} };
+    }
+    return this.cafeBox;
+  }
+  /** ลุกจากโต๊ะอาหาร (ถ้านั่งอยู่) */
+  async cafeStand(who) {
+    const box = await this.cafe();
+    if (!box.cafe.some((tb) => tb.s.some((st) => st.on && st.who === who))) return;
+    cafeAct(box.cafe, { a: 'stand' }, who, Date.now());
+    await this.cafeSave(box);
+  }
+  /** เก็บ + บอกทุกคน · เหลือกุญแจเฉพาะคนที่ยังมีที่นั่ง/อาหารค้างอยู่ */
+  async cafeSave(box) {
+    const held = new Set(box.cafe.flatMap((tb) => tb.s.map((st) => st.who)).filter(Boolean));
+    for (const who of Object.keys(box.keys)) if (!held.has(who)) delete box.keys[who];
+    await this.ctx.storage.put('cafe', box);
+    this.broadcast({ t: 'cafe', cafe: box.cafe, now: Date.now() });
+  }
+
   /** ส่งให้ทุกตัวในห้องที่เข้าห้องเรียบร้อยแล้ว (ยกเว้น skip) */
   broadcast(obj, skip = null) {
     const msg = JSON.stringify(obj);
@@ -230,6 +265,7 @@ export class CastleRoom extends DurableObject {
       a.joining = true;
       ws.serializeAttachment(a);
       const user = await whoIs(this.env, m.tk);   // รอ Supabase ไม่เกิน ~3 วิ — ระหว่างนี้ข้อความอื่นของตัวนี้ถูกข้าม
+      const box = await this.cafe(), roomInfo = await this.room();
       const b = ws.deserializeAttachment();
       if (!b) return;
       b.ready = true;
@@ -237,15 +273,24 @@ export class CastleRoom extends DurableObject {
       b.user = user ? { id: user.id, member: user.member, name: user.name } : null;
       b.look = cleanLook(m, b.user);
       b.st = this.seat(ws, cleanState(m));
+      b.cid = typeof m.cid === 'string' && /^[\w-]{16,64}$/.test(m.cid) ? m.cid : '';
       ws.serializeAttachment(b);
+      // แท็บเดิมต่อสายใหม่: โต๊ะ/อาหารที่ค้างในชื่อเก่า ย้ายมาเป็นชื่อใหม่
+      const old = b.cid && Object.keys(box.keys).find((who) => box.keys[who] === b.cid);
+      if (old) {
+        for (const tb of box.cafe) for (const st of tb.s) if (st.who === old) st.who = b.id;
+        delete box.keys[old]; box.keys[b.id] = b.cid;
+      }
+      cafeAdvance(box.cafe, Date.now());
       const peers = [];
       for (const s of this.ctx.getWebSockets()) {
         if (s === ws) continue;
         const o = s.deserializeAttachment();
         if (o?.ready) peers.push({ id: o.id, ...o.look, ...o.st });
       }
-      ws.send(JSON.stringify({ t: 'welcome', id: b.id, me: { m: b.look.m, name: b.look.name, u: b.look.u }, peers, room: await this.room() }));
+      ws.send(JSON.stringify({ t: 'welcome', id: b.id, me: { m: b.look.m, name: b.look.name, u: b.look.u }, peers, room: roomInfo, cafe: box.cafe, now: Date.now() }));
       this.broadcast({ t: 'join', p: { id: b.id, ...b.look, ...b.st } }, ws);
+      if (old) await this.cafeSave(box);
       return;
     }
     if (!a.ready) { ws.serializeAttachment(a); return; }
@@ -253,10 +298,20 @@ export class CastleRoom extends DurableObject {
       a.st = this.seat(ws, cleanState(m));
       ws.serializeAttachment(a);
       this.broadcast({ t: 'st', id: a.id, ...a.st }, ws);
+      if (a.st.w !== 'town') await this.cafeStand(a.id);   // เข้าร้าน/ขึ้นเรือ/เข้าปราสาท = ไม่ได้นั่งโต๊ะอาหารแล้ว
     } else if (m.t === 'look') {
       a.look = cleanLook(m, a.user);
       ws.serializeAttachment(a);
       this.broadcast({ t: 'look', id: a.id, ...a.look }, ws);
+    } else if (m.t === 'cafe') {
+      ws.serializeAttachment(a);
+      const box = await this.cafe();
+      const order = { a: ident(m.a), ti: m.ti | 0, si: m.si ? 1 : 0, i: m.i | 0, mine: Array.isArray(m.mine) ? m.mine.slice(0, 4) : [], gift: Array.isArray(m.gift) ? m.gift.slice(0, 4) : [] };
+      const r = cafeAct(box.cafe, order, a.id, Date.now());
+      if (r.why || m.n) { try { ws.send(JSON.stringify({ t: 'cafeno', a: order.a, n: m.n | 0, why: r.why || '' })); } catch { /* สายปิด */ } }
+      if (r.why) return;
+      if (a.cid) box.keys[a.id] = a.cid;
+      await this.cafeSave(box);
     } else if (m.t === 'say') {
       this.say(ws, a, m);
     } else if (m.t === 'lamp') {
@@ -318,15 +373,17 @@ export class CastleRoom extends DurableObject {
     return st;
   }
 
-  async webSocketClose(ws) { this.leave(ws); }
-  async webSocketError(ws) { this.leave(ws); }
+  async webSocketClose(ws) { await this.leave(ws); }
+  async webSocketError(ws) { await this.leave(ws); }
 
-  leave(ws) {
+  async leave(ws) {
     const a = ws.deserializeAttachment();
     if (a?.ready) {
       a.ready = false;
       ws.serializeAttachment(a);
       this.broadcast({ t: 'leave', id: a.id }, ws);
+      // ออกไปทั้งที่นั่งโต๊ะอยู่ = ลุกจากโต๊ะ (อาหารรอ 20 วิ แล้วหุ่นยนต์มาเก็บ)
+      await this.cafeStand(a.id);
     }
     try { ws.close(1000, 'bye'); } catch { /* ปิดไปแล้ว */ }
   }

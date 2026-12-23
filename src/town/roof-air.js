@@ -40,6 +40,18 @@ function glow(slot, sig, size, paint) {
   return e.cv;
 }
 const rgba = (c, a) => `rgba(${c.join()},${a})`;
+/**
+ * ขยายภาพจิ๋วเป็นภาพกลางด้วยการเกลี่ยละเอียด — ทำเฉพาะตอนภาพจิ๋วเปลี่ยน แล้วทุกเฟรมแปะภาพกลางขึ้นจอแบบเกลี่ยธรรมดา
+ * (เกลี่ยละเอียดเต็มจอทุกเฟรม = การ์ดจออ่านภาพ 16 จุดต่อพิกเซล แพงกว่าแบบธรรมดาราว 6 เท่า · ภาพที่ได้เท่ากัน)
+ */
+const views = {};
+function grow(slot, src, w, h, kx, ky) {
+  const W = w * kx, HH = h * ky;
+  let e = views[slot];
+  if (!e || e.cv.width !== W || e.cv.height !== HH) { const cv = canvas(W, HH), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'copy'; e = views[slot] = { cv, g }; }
+  e.g.drawImage(src, 0, 0, w, h, 0, 0, W, HH);
+  return e.cv;
+}
 
 /**
  * แสงเหนือแบบม่านแสง: ชายม่านสว่าง จางขึ้นข้างบนเป็นริ้ว ขอบนุ่มทุกด้าน (สี/ตำแหน่งเดิม) — คิดในผืนจิ๋ว 8 × 2 หน่วยต่อพิกเซล ทุก 3 เฟรม
@@ -65,9 +77,9 @@ export function drawAurora(c, camX, vw, t, a) {
       }
     }
     for (let q = 0, n = w * h; q < n; q++) { const r = A.F[q * 3], g = A.F[q * 3 + 1], b = A.F[q * 3 + 2], m = Math.max(r, g, b, 1), k = q * 4; A.D.data[k] = 255 * r / m; A.D.data[k + 1] = 255 * g / m; A.D.data[k + 2] = 255 * b / m; A.D.data[k + 3] = Math.min(255, m); }
-    A.g.putImageData(A.D, 0, 0);
+    A.g.putImageData(A.D, 0, 0); A.view = grow('aurora', A.cv, w, h, 4, 2);
   }
-  c.save(); c.globalAlpha = a; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(A.cv, camX - 12, top - 1, w * 8, h * 2); c.restore();
+  c.save(); c.globalAlpha = a; c.drawImage(A.view, camX - 12, top - 1, w * 8, h * 2); c.restore();
 }
 
 /** ดวงอาทิตย์นุ่มแบบเลนส์: แกนขาว → เหลืองนวล → ฟุ้งกว้าง (ctx พิกัดโลก) */
@@ -142,7 +154,7 @@ export function drawGlare(c, camX, vw, S, top, h, gain = 1) {
 
 // ── ลำแสง ─────────────────────────────────────────────────────
 const buf = [null, null, null];
-let rayTick = 0, raySig = '';
+let rayTick = 0, raySig = '', rayView = null;
 /**
  * ctx พิกัดจอ (หน่วยฉาก) · occluders: [{ img, x, y, w, h }] รูปทรงดำพิกัดจอ
  */
@@ -190,10 +202,9 @@ export function drawRays(c, { vw, H, camX, camY, t, S, occluders }) {
     dim.addColorStop(0, `rgb(${col.map((v) => Math.round(v * 0.22)).join()})`); dim.addColorStop(1, `rgb(${col.join()})`);
     g.fillStyle = dim; g.fillRect(0, 0, w, h);
     for (let gain = strength; gain > 1; gain /= 2) { const b = B.g; b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.globalAlpha = 1; b.drawImage(A.cv, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, gain - 1); g.drawImage(B.cv, 0, 0); }
-    buf[0] = A; buf[1] = B;
+    buf[0] = A; buf[1] = B; rayView = grow('rays', A.cv, w, h, 3, 3);
   }
-  c.save(); c.globalCompositeOperation = 'screen'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  c.globalAlpha = Math.min(1, strength); c.drawImage(buf[0].cv, 0, 0, w, h, 0, 0, w / R, h / R);
+  c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = Math.min(1, strength); c.drawImage(rayView, 0, 0, w / R, h / R);
   c.restore();
 }
 

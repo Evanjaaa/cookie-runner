@@ -13,16 +13,17 @@ import { H, GY, flat } from './layout.js';
 import { cached, lg, heart, star } from './world.js';
 import {
   TAU, hash, SPUR, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
-  rr, archPath, goldV, crownIcon, pawIcon, label, drawBay, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
-  bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor,
+  rr, archPath, goldV, crownIcon, pawIcon, label, drawBay, noView, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
+  bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor, placed, DEPTH,
 } from './castle-hall.js';
 import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim, salonClock, princessFrame, library, tentInterior, tentCurtains,
   bookTable, catTower, towerCushion, towerToy, upperStaircase, upperRail, salonGate, salonGlow, salonChandelier } from './lounge-decor.js';
 import { teaService } from './lounge-tea.js';
-import { pastrySprite } from './lounge-pastries.js';
+import { pastrySprite, placePastry } from './lounge-pastries.js';
 import { rose, rooftopPlant, plantGlow } from './roof-garden.js';
 import { windowVista } from './roof-vista.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
+import { Room, roomLightOn, litIn } from './room-light.js';
 
 // ── ผัง ───────────────────────────────────────────────────────
 export const LW = 3400;                    // สั้นกว่าชั้น 1 (3,600)
@@ -107,15 +108,37 @@ function lampLevel(t) {
   if (u > 22) return 1;
   return u < 4 ? 1 : u < 8 ? 0.15 : u < 12 ? 0.9 : u < 15 ? 0.35 : 1;   // กะพริบติด
 }
+/**
+ * ลำแสงใต้โป๊ะแบบขอบนุ่ม (แคชครั้งเดียว): แสงเข้มสุดกลางลำ จางออกขอบทีละนิด 14 ชั้น + วงแสงฟุ้งบนพื้น
+ *   คิดรวมเป็นภาพเดียว — วาดชั้นโปร่งซ้อนกันบนการ์ดจอ เศษสีที่ปัดทิ้งจะซ้ำที่เดิมทุกชั้น จนเห็นเป็นแถวสว่างสลับมืด
+ */
+function softCone(g) {
+  const lx = X.lamp, by = GY - 124, m = g.getTransform(), W = g.canvas.width, h = g.canvas.height, I = g.createImageData(W, h), d = I.data, top = by - 2, n = 14, T = new Float32Array(n + 1);
+  for (let y = 0; y < h; y++) {
+    const s = ((y + 0.5 - m.f) / m.d - top) / (GY + 14 - top); if (s < 0 || s > 1) continue;
+    const ramp = s < 0.7 ? 1 - 0.58 * s / 0.7 : 0.42 * (1 - s) / 0.3, c = Math.min(1, s / 0.7);
+    for (let i = n - 1, p = 1; i >= 0; i--) T[i] = 1 - (p *= 1 - 0.052 * (1 - 0.55 * i / (n - 1)) * ramp);   // T[i] = ความทึบรวมของชั้นที่ i ออกไปถึงขอบนอก
+    for (let x = 0; x < W; x++) {
+      const u = (Math.abs((x + 0.5 - m.e) / m.a - lx) - 12 - 14 * s) / (16 + 46 * s) * (n - 1) + 0.5; if (u >= n) continue;   // อยู่ระหว่างขอบชั้นไหน
+      const i = Math.max(0, u) | 0, a = T[i] + (T[i + 1] - T[i]) * Math.max(0, u - i), q = (y * W + x) * 4;
+      d[q] = 255; d[q + 1] = 234 - 8 * c; d[q + 2] = 176 - 12 * c; d[q + 3] = 255 * a;
+    }
+  }
+  g.putImageData(I, 0, 0);
+  pool(g, lx, GY + 5, 104, 17, '#FFE2A0', 0.5);
+}
 function drawLamp(c, t) {
   const lx = X.lamp, u = t - lamp.t, L = lampLevel(t), night = sky().night;
   const by = GY - 124;   // ขอบล่างโป๊ะ
   if (L > 0.01) {
     // ลำแสงลงพื้น + วงแสงบนพื้น + แสงฟุ้งรอบโป๊ะ
     c.save(); c.globalAlpha = L;
+    if (roomLightOn()) { c.globalAlpha = L * (0.5 + 0.5 * night); cached(c, 'lounge:lampCone', lx - 110, by - 20, 220, 170, softCone); c.globalAlpha = L; }   // แสงแบบใหม่: ลำแสงขอบนุ่ม + วงแสงบนพื้นฟุ้ง
+    else {
     c.fillStyle = lg(c, 0, by, 0, GY + 6, [[0, `rgba(255,232,170,${0.3 + 0.12 * night})`], [1, 'rgba(255,232,170,0)']]);
     c.beginPath(); c.moveTo(lx - 22, by); c.lineTo(lx + 22, by); c.lineTo(lx + 66, GY + 6); c.lineTo(lx - 66, GY + 6); c.closePath(); c.fill();
     c.fillStyle = `rgba(255,226,160,${0.22 + 0.1 * night})`; c.beginPath(); c.ellipse(lx, GY + 2, 64, 9, 0, 0, TAU); c.fill();
+    }
     const R = 64 * (1 + 0.45 * night);
     const g = c.createRadialGradient(lx, by - 12, 3, lx, by - 12, R);
     g.addColorStop(0, `rgba(255,232,170,${0.55 + 0.15 * night})`); g.addColorStop(1, 'rgba(255,232,170,0)');
@@ -151,9 +174,12 @@ function drawLamp(c, t) {
 const ROW = 26, PLANK = 132;
 // Reflection is part of the prop bitmap, with no additional per-frame pass.
 // Use only on bare wood. The rug is matte.
-function overWood(c, key, x, y, w, h, draw) {
+function overWood(c, key, x, y, w, h, draw, wx = 0) {
   const base = y + h - 2, depth = Math.min(42, Math.ceil(h * .29));
-  shaded(c, key + ':wood', x, y, w, h + depth, g => {
+  const name = key.split(':')[1];
+  if (litIn(c, 'lounge', { key, x, y, w, h, extra: depth, art: draw, base: paint, depth: DEPTH[name === 'roses' ? 'plant' : name], at: [wx + x + w / 2, wx ? GY - h / 2 : y + h / 2] })) return;
+  shaded(c, key + ':wood', x, y, w, h + depth, paint);
+  function paint(g) {
     draw(g);
     g.save();
     const k = g.getTransform().a;
@@ -167,14 +193,15 @@ function overWood(c, key, x, y, w, h, draw) {
     g.fillStyle = lg(g, 0, base, 0, base+depth, [[0,'#0000'],[.5,'#000A'],[1,'#000F']]);
     g.fillRect(x,base,w,depth+2);
     g.restore();
-  });
+  }
 }
 
 function drawFloor(c, camX, vw) {
+  if (roomLightOn()) { LOUNGE_ROOM.drawFloor(c, camX, vw, (g, a, b) => floorRange(g, a, b, true)); return; }
   drawFloorSegs(c, camX, vw, 'lounge:floor', LW, floorRange);
 }
 /** พื้นไม้ครีมอุ่น: แผ่นไม้ขอบนูน ลายเสี้ยนบาง ๆ + พรมใหญ่ */
-function floorRange(c, x0, x1) {
+function floorRange(c, x0, x1, bare = false) {
   c.fillStyle = '#E9CDB4'; c.fillRect(x0, WALL_B, x1 - x0, H - WALL_B + 2);
   c.fillStyle = CREAM; c.fillRect(x0, WALL_B, x1 - x0, 6);
   c.fillStyle = GOLD; c.fillRect(x0, WALL_B + 6, x1 - x0, 2);
@@ -194,8 +221,9 @@ function floorRange(c, x0, x1) {
       c.beginPath(); c.moveTo(gx + 8, y + ROW * 0.62); c.quadraticCurveTo(gx + 22, y + ROW * 0.52, gx + 30, y + ROW * 0.64); c.stroke();
     }
   }
-  polishedWood(c, x0, x1, WALL_B);
+  polishedWood(c, x0, x1, WALL_B, bare);
   if (RUG.x1 + 6 > x0 && RUG.x0 < x1) carpet(c, RUG.x0, RUG.x1, GY - 8);
+  if (bare) return;
   // Only the wood and rug receive the cool bounce from the walls.
   c.fillStyle = lg(c, 0, WALL_B, 0, H, [[0,'#64305659'],[.52,'#99386813'],[1,'#78408034']]);
   c.fillRect(x0, WALL_B, x1 - x0, H - WALL_B);
@@ -252,7 +280,7 @@ function pool(c, x, y, w, h, color, alpha) {
 function drawSalonBay(c, kind, i) {
   // Use the plain wall behind the lounge's own artwork.
   const custom = kind === 'paint' || kind === 'clock';
-  drawBay(c, custom ? 'door' : kind, i, valley);
+  drawBay(c, custom ? 'door' : kind, i, c.soft ? noView : valley);
   if (kind === 'paint') princessFrame(c, BAY / 2);
   if (kind === 'clock') salonClock(c, BAY / 2, 120);
   // Velvet folds and pearl drops on the two curtain ties.
@@ -278,15 +306,16 @@ function drawSalonBay(c, kind, i) {
 }
 
 function drawWalls(c, camX, vw) {
-  const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY));
-  for (let i = i0; i <= i1; i++) {
+  const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY)), lit = roomLightOn();
+  if (lit) LOUNGE_ROOM.drawWall(c, camX, vw, BAY, NB, (g, i) => drawSalonBay(g, BAYS[i], i));
+  else for (let i = i0; i <= i1; i++) {
     c.save(); c.translate(i * BAY, 0);
     cached(c, 'lounge:bay:' + BAYS[i] + ':' + (i % 2) + bayKey(BAYS[i]), 0, 0, BAY, WALL_B, (g) => drawSalonBay(g, BAYS[i], i));
     c.restore();
   }
   for (let i = i0; i <= i1 + 1; i++) {
     c.save(); c.translate(i * BAY, 0);
-    shaded(c, 'hall:pillar', -40, CEIL - 6, 80, WALL_B - CEIL + 8, drawPillar);
+    placed(c, 'lounge:pillar', lit ? 'lounge:pillar:' + i : 'hall:pillar', -40, CEIL - 6, 80, WALL_B - CEIL + 8, drawPillar, [i * BAY, 170]);
     c.restore();
   }
 }
@@ -631,8 +660,8 @@ function drawTentFront(c, T) {
 const tentBox = (T) => [T.x - TENT.w / 2 - 16, GY - TENT.h - 36, TENT.w + 32, TENT.h + 46];
 function drawTent(c, id) {
   const T = TENTS[id], [bx, by, bw, bh] = tentBox(T);
-  shaded(c, 'lounge:tentB3:' + id, bx, by, bw, bh, (g) => drawTentBack(g, T));
-  shaded(c, 'lounge:tentF3:' + id, bx, by, bw, bh, (g) => drawTentFront(g, T));
+  placed(c, 'lounge:tentIn', 'lounge:tentB3:' + id, bx, by, bw, bh, (g) => drawTentBack(g, T));
+  placed(c, 'lounge:tent', 'lounge:tentF3:' + id, bx, by, bw, bh, (g) => drawTentFront(g, T));
 }
 /** ผ้าหน้าเต็นท์ทับตัวน้อง (main.js เรียกหลังวาดน้อง) · tentId = เต็นท์ที่น้องนอนอยู่ (null = ไม่ได้อยู่ในเต็นท์) */
 export function drawLoungeFront(c, camX, vw, t, tentId) {
@@ -640,7 +669,7 @@ export function drawLoungeFront(c, camX, vw, t, tentId) {
   const T = TENTS[tentId];
   if (!T) return;
   const [bx, by, bw, bh] = tentBox(T);
-  shaded(c, 'lounge:tentF3:' + tentId, bx, by, bw, bh, (g) => drawTentFront(g, T));
+  placed(c, 'lounge:tent', 'lounge:tentF3:' + tentId, bx, by, bw, bh, (g) => drawTentFront(g, T));
 }
 /**
  * 7. ตู้ขนมสุ่ม (ผู้ใช้ 8 พ.ย. "ให้เด่นขึ้น ให้รู้ว่ากดเล่นได้"): ตู้กระจกหัวโค้งหูแมว ป้ายไฟหลอดกลมรอบป้าย (หลอดกะพริบวาดสด)
@@ -680,7 +709,7 @@ function drawSnackArt(c) {
       box(x-16,y-4,32,4,2,'#C495A8');
       box(x-16,y-5,32,3,1.5,'#FFF6ED');
       const scale=id==='macaron' ? .316 : .278;
-      c.drawImage(pastrySprite(id),x-64*scale,y-4-(64+(id==='fish'?28:id==='taiyaki'?31:id==='macaron'?34:43))*scale,128*scale,128*scale);
+      placePastry(c,id,x-64*scale,y-4-(64+(id==='fish'?28:id==='taiyaki'?31:id==='macaron'?34:43))*scale,128*scale);
     });
   }
   c.fillStyle='#FFFFFF26';
@@ -776,6 +805,8 @@ function towerPart(key, x, y, w, h, paint) {
   }
   return towerParts.get(key);
 }
+/** ชิ้นที่ขยับได้ของต้นไม้แมว โดนแสงของห้องเท่าต้นไม้ */
+const dimmed = (key, cv, x, y) => (roomLightOn() ? LOUNGE_ROOM.dim(key, cv, x, y) : cv);
 function drawCondoToys(c, t) {
   const dt = toyT == null ? 1 : Math.max(0, Math.min(3, t - toyT));
   toyT = t;
@@ -790,9 +821,9 @@ function drawCondoToys(c, t) {
     T.a += T.w * dt;
     T.a = Math.max(-1.1, Math.min(1.1, T.a));
     c.save(); c.translate(T.x, T.y); c.rotate(-T.a);
-    c.strokeStyle = 'rgba(160,120,80,.75)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, T.len); c.stroke();
+    c.strokeStyle = roomLightOn() ? LOUNGE_ROOM.ink('#A07850', T.x, T.y) : 'rgba(160,120,80,.75)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, T.len); c.stroke();
     const toy = towerPart(T.kind, -9, -4, 22, 18, g => towerToy(g, T.kind));
-    c.drawImage(toy, -9, T.len - 4, 22, 18);
+    c.drawImage(dimmed('toy' + T.kind, toy, T.x, T.y + T.len), -9, T.len - 4, 22, 18);
     c.restore();
   }
 }
@@ -828,10 +859,11 @@ function drawPerches(c, t) {
     const [lt, dk] = PERCH_COL[i];
     c.fillStyle = 'rgba(80,40,110,.14)'; c.beginPath(); c.ellipse(px, GY - h + 11, ww, 4, 0, 0, TAU); c.fill();
     const pad = towerPart(i, -hw, -6, hw * 2, 19, g => towerCushion(g, i, hw, lt, dk));
-    c.drawImage(pad, px - ww, y - 6 * th / 11, ww * 2, 19 * th / 11);
+    c.drawImage(dimmed('perch' + i, pad, px, GY - h), px - ww, y - 6 * th / 11, ww * 2, 19 * th / 11);
   }
   const topP = PERCH[3];
-  crownIcon(c, topP[0], GY - topP[1] - 4 + perchSoft[3].dy, 0.6);
+  if (roomLightOn()) { const y = GY - topP[1] - 4; c.drawImage(dimmed('crown', towerPart('crown', -12, -16, 24, 20, (g) => crownIcon(g, 0, 0, 0.6)), topP[0], y), topP[0] - 12, y - 16 + perchSoft[3].dy, 24, 20); }
+  else crownIcon(c, topP[0], GY - topP[1] - 4 + perchSoft[3].dy, 0.6);
 }
 
 // ── ส่วนที่ main.js เรียก ───────────────────────────────────────
@@ -912,7 +944,7 @@ const glints = [[-43,106],[24,117],[9,59],[-24,117],[43,106],[0,132]];
 function moonLamp(c,x,t,i,glow){
   c.save(); c.translate(x,CEIL-6);
   c.globalAlpha = (.68 + .52*(glow-1))*(.96+.04*Math.sin(t*.04+i));
-  cached(c,'lounge:moon-glow',-120,-50,240,256,salonGlow);
+  if (!roomLightOn()) cached(c,'lounge:moon-glow',-120,-50,240,256,salonGlow);
   c.globalAlpha=1;
   c.rotate(Math.sin(t*.017+i*1.3)*.016);
   cached(c,'lounge:moon-lamp',-80,-4,160,150,salonChandelier);
@@ -927,13 +959,13 @@ function moonLamp(c,x,t,i,glow){
 }
 
 export function drawLoungeBack(c, camX, vw, t) {
-  c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400);
+  if (roomLightOn()) { LOUNGE_ROOM.signs(); LOUNGE_ROOM.above(c, camX, vw, SPUR); } else { c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400); }
   drawFloor(c, camX, vw);
   drawWalls(c, camX, vw);
   if (Math.abs(bayC(3) - (camX + vw / 2)) < vw / 2 + 60) clockHands(c);
   drawWindowTwinkles(c, camX, vw, t, BAYS, (i, kind) => (kind === 'grand' ? 0.5 : i * 0.37));
   // แสงจากหน้าต่างใหญ่หลังโซฟา (แดด · แสงเย็น · แสงจันทร์ ตามเวลาจริง)
-  drawRoomLight(c, camX, vw, t);
+  if (!roomLightOn()) drawRoomLight(c, camX, vw, t);
   const glow = 1 + 0.5 * sky().night + 0.25 * sky().dusk;
   for (const [i, x] of CHANDELIERS.entries()) if (x > camX - 120 && x < camX + vw + 120) moonLamp(c,x,t,i,glow);
 }
@@ -953,6 +985,24 @@ export function loungeLightMap(t = 0) {
   if (L > 0.01) lights.push({ x: X.lamp, y: GY - 136, r: 190, w: 1.3 * L });
   return { lights, wins, dark: (1 - L) * (0.6 * S.night + 0.25 * S.dusk) };
 }
+/** แสงในห้องแบบใหม่ (room-light.js) */
+export const LOUNGE_ROOM = new Room({
+  id: 'lounge', w: LW, H, base: WALL_B, gy: GY,
+  wins: BAYS.flatMap((kind, i) => (kind === 'win' ? [{ x: bayC(i), ...WIN, bars: true }] : kind === 'grand' ? [{ x: bayC(i), ...GRAND, k: 1.15, veil: 16 }] : [])),
+  // โคมระย้า + โคมผนังสองข้างซุ้มทางลง + ไฟในตู้หนังสือ/เต็นท์/ตู้ขนม + แสงอุ่นจากชั้นบนลอดซุ้มบันได
+  lamps: [...CHANDELIERS.map((x) => ({ x, y: CEIL - 6 + 66, r: 180 })), ...[-1, 1].map((d) => ({ x: X.down + d * 104, y: GY - 160, r: 72, k: 0.55, floor: 0 })), { x: X.books, y: GY - 130, r: 110, k: 0.35, floor: 0 },
+    ...[X.tent, X.tent2].map((x) => ({ x, y: GY - 88, r: 74, k: 0.45, floor: 0.3 })), { x: X.snack, y: GY - 84, r: 96, k: 0.6, floor: 0.4 }, { x: X.stairs + 246, y: 104, r: 120, k: 0.6, floor: 0 }],
+  live: (t) => { const L = lampLevel(t), S = sky(); return { x: X.lamp, y: GY - 136, r: 118, k: L, dark: (1 - L) * (0.26 * S.night + 0.12 * S.dusk) }; },   // โคมตั้งพื้น เปิด/ปิดได้
+  contacts: CONTACTS, pillars: Array.from({ length: NB + 1 }, (_, i) => i * BAY), gloss: (x, y) => (x > RUG.x0 && x < RUG.x1 && y < GY + 51 ? 0 : 0.75),   // พรมด้าน ไม่สะท้อน
+  paint(g) {
+    const at = (fn) => { g.save(); fn(); g.restore(); };
+    at(() => drawDownArt(g)); at(() => drawBooksArt(g)); at(() => drawReadArt(g)); at(() => drawTeaArt(g)); at(() => drawSofaArt(g)); at(() => drawSnackArt(g)); at(() => drawCondoArt(g));
+    for (const [x, kd] of CUSHIONS) at(() => drawCushionArt(g, x, kd));
+    for (const [x, b, col] of PLANTS) at(() => { g.translate(x, GY); rooftopPlant(g, b, col); });
+    for (const T of Object.values(TENTS)) at(() => { drawTentBack(g, T); drawTentFront(g, T); });
+    at(() => upperStaircase(g, X.stairs, LW, { steps: 10, sw: 18, sh: 15 }));
+  },
+});
 /** ของในชั้น (ชิดผนัง หลังตัวน้องทั้งหมด) */
 export function drawLoungeWorld(c, camX, vw, t) {
   const vis = (x0, x1) => x1 > camX - 40 && x0 < camX + vw + 40;
@@ -972,13 +1022,13 @@ export function drawLoungeWorld(c, camX, vw, t) {
     overWood(c, 'lounge:read:v2', X.chair - 130, GY - 162, X.lamp - X.chair + 170, 164, drawReadArt);
     drawLamp(c, t);
   }
-  for (const [x, kd] of CUSHIONS) if (vis(x - 46, x + 46)) shaded(c, 'lounge:cush:' + x, x - 46, GY - 26, 92, 34, (g) => drawCushionArt(g, x, kd));
+  for (const [x, kd] of CUSHIONS) if (vis(x - 46, x + 46)) placed(c, 'lounge:cush', 'lounge:cush:' + x, x - 46, GY - 26, 92, 34, (g) => drawCushionArt(g, x, kd));
   if (vis(X.table - 110, X.table + 110)) {
     // แสงอุ่นนวลรอบมุมน้ำชา (บอกว่าตรงนี้เล่นได้) + ประกายวิบ
     const gg = c.createRadialGradient(X.table, GY - 40, 10, X.table, GY - 40, 120);
     gg.addColorStop(0, `rgba(255,236,200,${(0.28 + 0.08 * Math.sin(t * 0.04)).toFixed(3)})`); gg.addColorStop(1, 'rgba(255,236,200,0)');
     c.fillStyle = gg; c.beginPath(); c.arc(X.table, GY - 40, 120, 0, TAU); c.fill();
-    shaded(c, 'lounge:tea:v2', X.table - TEA_W - 14, GY - 112, 2 * TEA_W + 28, 114, drawTeaArt);
+    placed(c, 'lounge:tea', 'lounge:tea:v2', X.table - TEA_W - 14, GY - 112, 2 * TEA_W + 28, 114, drawTeaArt);
     // ไอน้ำจากปากกากับถ้วยชา (เกลียวบาง ๆ ลอยขึ้น)
     c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.7; c.lineCap = 'round';
     for (const [k, sx, sy0] of [[0, X.table - 21, GY - 78], [1, X.table - 2, GY - 57], [2, X.table + 22, GY - 57]]) {
@@ -991,11 +1041,11 @@ export function drawLoungeWorld(c, camX, vw, t) {
   }
   for (const [x, bouquet, colors] of PLANTS) if (vis(x - 42, x + 42)) {
     c.save(); c.translate(x, GY);
-    overWood(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors));
+    overWood(c, 'lounge:roses:' + x, -42, -137, 84, 139, g => rooftopPlant(g, bouquet, colors), x);
     plantGlow(c, bouquet, colors);
     c.restore();
   }
-  if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) shaded(c, 'lounge:sofa:v4', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
+  if (vis(X.sofa - SOFA_W / 2 - 30, X.sofa + SOFA_W / 2 + 30)) placed(c, 'lounge:sofa', 'lounge:sofa:v4', X.sofa - SOFA_W / 2 - 22, GY - 118, SOFA_W + 44, 120, drawSofaArt);
   for (const id of ['lTent', 'lTent2']) if (vis(TENTS[id].x - 120, TENTS[id].x + 120)) drawTent(c, id);
   if (vis(X.snack - 120, X.snack + 130)) {
     overWood(c, 'lounge:snack:v3', X.snack - SNACK.w / 2 - 16, GY - SNACK.h - 52, SNACK.w + 44, SNACK.h + 54, drawSnackArt);
@@ -1007,4 +1057,5 @@ export function drawLoungeWorld(c, camX, vw, t) {
     drawCondoToys(c, t);
   }
   if (vis(X.stairs - 30, LW)) drawStairs(c, t, X.stairs, LW, 'lounge:stairs', 'ชั้น 3', false, upperStaircase, upperRail);
+  if (roomLightOn()) LOUNGE_ROOM.behind(c, camX, vw, t);
 }

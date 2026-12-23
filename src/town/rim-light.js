@@ -60,6 +60,8 @@ function buf(name, w, h) {
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   return c;
 }
+/** เข้าฉากที่ใช้แสงแบบใหม่ (sun-light.js): คืนผืนทำงานของแสงขอบ — ฉากไหนใช้อีกก็สร้างใหม่เอง */
+export function dropRim() { for (const c of Object.values(BUF)) c.width = c.height = 0; rimKeeps.clear(); }
 
 /**
  * วาดตัวละครพร้อมแสงขอบ

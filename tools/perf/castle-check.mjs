@@ -1,22 +1,14 @@
 // node tools/perf/castle-check.mjs — สองหน้าเกม ห้องชั่วคราว ไม่ใช้บัญชีจริง
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 import { launch, prepare, emulate, assertNoSession } from './lib/cdp.mjs';
 import { waitFor } from './scenarios.mjs';
+import { startWorker } from './lib/worker.mjs';
 
-const requireWorker = createRequire(new URL('../../realtime/package.json', import.meta.url));
-const { Miniflare, convertV4MiniflareOptions } = requireWorker('miniflare');
 const host = '127.0.0.1';
 const origin = 'http://127.0.0.1:5289';
-const options = {
-  host, port: 8795, modules: true, scriptPath: 'realtime/src/index.js',
-  compatibilityDate: '2025-10-01', durableObjectsPersist: false,
-  durableObjects: { CASTLE: { className: 'CastleRoom', useSQLite: true } },
-  outboundService: () => new Response('', { status: 403 }),
-};
-const worker = new Miniflare(convertV4MiniflareOptions ? convertV4MiniflareOptions(options) : options);
+const worker = await startWorker(8795);
 
 function observe() {
   window.sent = [];
