@@ -19,26 +19,31 @@
 // ภาพยังไม่โหลด/หาไม่เจอ = วาดด้วยโค้ดตามเดิม · ของขยับ (ควัน ลูกโป่ง ฯลฯ) ปิดเองเมื่อใช้ภาพ
 // ─────────────────────────────────────────────────────────────
 import { drawItemIcon } from '../render/items.js';
+import { LABELS } from './label-spots.js';
 import { H, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, PROPS, BRIDGE, FNT } from './layout.js';
+import { mayBuild, building } from './warm-gate.js';
 export { H, GY, WORLD_W, START_X, PLACES };
 const TAU = Math.PI * 2;
 
 // ── แคชภาพนิ่ง ────────────────────────────────────────────────
 const cache = new Map();
 export function clearCache() { cache.clear(); }
+/** ออกจากฉากแล้ว: คืนหน่วยความจำของภาพนิ่งที่ชื่อขึ้นต้นด้วย pre (กลับมา = วาดใหม่ตอนม่านปิดจอ) */
+export function dropCached(pre) { for (const [key, e] of cache) if (key.startsWith(pre)) { e.cv.width = 0; cache.delete(key); } }
 
 /** วาดก้อนนิ่งลงภาพแยกตามสเกลจอปัจจุบัน แล้วแปะ (กรอบ x,y,w,h หน่วยโลก) */
 export function cached(ctx, key, x, y, w, h, draw) {
   const k = ctx.getTransform().a;
   let e = cache.get(key);
   if (!e || Math.abs(e.k - k) > 0.01) {
+    if (!mayBuild()) return;
     const cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.ceil(w * k));
     cv.height = Math.max(1, Math.ceil(h * k));
     const c = cv.getContext('2d');
     c.scale(k, k);
     c.translate(-x, -y);
-    draw(c);
+    building(() => draw(c));
     e = { cv, k };
     cache.set(key, e);
   }
@@ -921,13 +926,17 @@ export function fountainWaterAt(c, cx, t) {
     c.fill();
     c.clip();
     c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.3;
-    c.setLineDash([9, 13]);
-    const n = Math.round(r1 / 4);
+    // ริ้วน้ำทุกเส้นรวมเป็นเส้นทางเดียว ลากครั้งเดียว (เดิมเส้นประทีละเส้น 31 ครั้งต่อเฟรม = ชิ้นที่กินแรงที่สุดในโถง) · เส้นไม่ทับกัน ภาพจึงเท่าเดิม
+    const n = Math.round(r1 / 4), ON = 9, LOOP = 22;   // ประยาว 9 เว้น 13
+    c.beginPath();
     for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      c.lineDashOffset = -t * 2.4 + i * 7;
-      c.beginPath(); c.moveTo(cx - r0 + u * 2 * r0, y0 + 2); c.lineTo(cx - r1 + u * 2 * r1, y1 + sag1); c.stroke();
+      const u = i / n, ax = cx - r0 + u * 2 * r0, ay = y0 + 2, dx = cx - r1 + u * 2 * r1 - ax, dy = y1 + sag1 - ay, L = Math.hypot(dx, dy);
+      for (let s = -((((-t * 2.4 + i * 7) % LOOP) + LOOP) % LOOP); s < L; s += LOOP) {
+        const a = Math.max(0, s) / L, b = Math.min(L, s + ON) / L;
+        if (b > a) { c.moveTo(ax + dx * a, ay + dy * a); c.lineTo(ax + dx * b, ay + dy * b); }
+      }
     }
+    c.stroke();
     c.restore();
     // ฟองตรงที่ม่านน้ำกระทบผิวน้ำข้างล่าง
     c.fillStyle = 'rgba(255,255,255,.85)';
@@ -1085,6 +1094,8 @@ export function drawSky(c, vw) {
   c.drawImage(skyCache.cv, 0, 0);
   c.restore();
 }
+/** เข้าปราสาทแล้ว (ไม่เห็นฟ้าของเมือง): คืนผืนฟ้าเต็มจอ — กลับเมืองแล้ววาดใหม่ครั้งเดียว */
+export function dropSky() { if (skyCache) { skyCache.cv.width = 0; skyCache = null; } }
 function paintSky(c, vw) {
   c.fillStyle = lg(c, 0, 0, 0, H, [[0, '#BCD8FF'], [0.45, '#E2D8FF'], [1, '#FFE9F3']]);
   c.fillRect(0, 0, vw, H);
@@ -1586,6 +1597,7 @@ export function drawPrompt(c, p, text, t, view) {
   const w = c.measureText(text).width + 22;
   const x = view ? Math.max(view[0] + w / 2, Math.min(view[1] - w / 2, tx)) : tx;
   const tip = Math.max(x - w / 2 + 14, Math.min(x + w / 2 - 14, tx));
+  LABELS.add?.(x - w / 2, y - 13, w, 28);
   c.fillStyle = 'rgba(60,20,90,.25)';
   c.beginPath(); c.roundRect(x - w / 2, y - 13 + 2, w, 26, 13); c.fill();
   c.fillStyle = '#FFFFFF';

@@ -188,8 +188,9 @@ export function carpet(c, left, right, y) {
   c.restore();
 }
 
-export function polishedWood(c,x0,x1,y) {
+export function polishedWood(c,x0,x1,y,bare=false) {
   c.save(); c.beginPath(); c.rect(x0,y,x1-x0,105); c.clip();
+  if(!bare)   // bare = แสงแบบใหม่ (room-light.js) ลงแสงเอง
   // World-aligned highlights continue through the boundaries of the floor tiles.
   for(let i=Math.floor(x0/BAY);i<=Math.ceil(x1/BAY);i++){
     const x=i*BAY;

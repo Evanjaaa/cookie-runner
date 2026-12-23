@@ -79,7 +79,7 @@ export function startEmote(id, outfit, tick) {
     // รับหัวใจ: ข้ามช่วงรอหัวใจลอยมาจากปุ่ม (ในเมืองไม่มีหัวใจลอยมา) เหลือแค่จังหวะเงยมองก่อนกระโดด
     t: id === 'love' ? LOVE_MOVE.lead - 14 : 0,
     t0: 0,
-    from: now ? scaleShape(now.shape, now.k) : null,
+    from: now ? scaleShape(now.shape, now.k) : null, big: !!now?.big,
   };
   cur.t0 = cur.t;
   if (def.kind === 'hold') voice[HOLD[id].voice]?.();
@@ -140,7 +140,7 @@ export function emotePose(tick) {
     k = 1;
   }
   if (cur.out >= 0) k *= 1 - E.io(Math.min(1, cur.out / FADE_OUT));
-  return { k, shape };
+  return { k, shape, big: cur.kind === 'act' || (cur.big && u < BLEND) };   // big = ท่าประจำชุด (หรือเพิ่งผสมออกจากท่านั้น): มีของพุ่งไกลจากตัวเป็นช่วง ๆ (มาการองจากหนังสติ๊ก)
 }
 
 /** เฟรมที่ท่าตอนนี้เดินมาแล้ว (ส่งให้แมวตัวอื่นในห้องออนไลน์เริ่มท่าตรงจังหวะเดียวกัน) · 0 = ไม่ได้ทำท่า */

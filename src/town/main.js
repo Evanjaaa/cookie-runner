@@ -18,7 +18,7 @@
 //   ลงจากที่สูง: ลากจอยลง / ↓ / S · พื้นสะพานโค้ง (groundY) เป็นพื้นแข็งเหมือนถนน
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
-import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawClouds, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, SKY_CACHE } from './world.js';
+import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawClouds, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, dropSky, SKY_CACHE } from './world.js';
 import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
 import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from './bridge.js';
@@ -46,14 +46,18 @@ import { randomFlower, drawHeldFlower, spawnMote, drawFlowerMotes } from './flow
 import { MAP_H, mapW, mapX, drawMapArt, drawMapLive, STOP_INFO } from './route-map.js';
 import { TownSfx } from './town-sfx.js';
 import { audioCtx, musicOut, sfxOut, unlockAudio, setTownAudio, getTownMix, setTownMix, } from '../audio.js';
-import { HW, H_PLACES, H_SURFACES, H_SPAWN, H_STAIRS_X, H_FOUNT_X, setStairsCat, drawStairsFront, stairsTread, stairsProfilePath, drawHallBack, drawHallWorld, hallLightMap } from './castle-hall.js';
-import { LW, L_PLACES, L_SURFACES, L_SPAWN, L_STAIRS_X, SNACK_POP, lampOn, toggleLamp, setLamp, setLoungeCat, condoBounce, drawLoungeBack, drawLoungeWorld, drawLoungeFront, loungeLightMap } from './castle-lounge.js';
+import { HW, H_PLACES, H_SURFACES, H_SPAWN, H_STAIRS_X, H_FOUNT_X, setStairsCat, drawStairsFront, stairsTread, stairsProfilePath, drawHallBack, drawHallWorld, hallLightMap, HALL_ROOM } from './castle-hall.js';
+import { LW, L_PLACES, L_SURFACES, L_SPAWN, L_STAIRS_X, SNACK_POP, lampOn, toggleLamp, setLamp, setLoungeCat, condoBounce, drawLoungeBack, drawLoungeWorld, drawLoungeFront, loungeLightMap, LOUNGE_ROOM } from './castle-lounge.js';
 import { SNACKS, startAct, stepAct, actPose, randomSnack, drawSnackFlight, burst, stepActFx, drawActFx } from './castle-acts.js';
 import { openScope, scopeStep, scopeDrag, scopeZoom, drawScope, lensOf } from './castle-scope.js';
-import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights, ROOF_STRIPS, ROOF_AIR, warmRoofLight } from './castle-roof.js';
+import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights, ROOF_STRIPS, ROOF_AIR, warmRoofLight, leaveRoof, roofAhead } from './castle-roof.js';
 import { drawLightFx as drawLightFxRaw, toggleLightFx, lightFxOn, lightFxLevel, setLightFxLevel, FX_SKIP } from './light-fx.js';
 import { drawSunCat, sunLightOn } from './sun-light.js';
-import { drawWithRim as drawWithRimRaw, RIM_GL, RIM_FIT, RIM_REUSE, RIM_SPRITE, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
+import { catBox } from './cat-box.js';
+import { roomLightOn, leaveRooms } from './room-light.js';
+import { GATE, gated } from './warm-gate.js';
+import { LABELS } from './label-spots.js';
+import { drawWithRim as drawWithRimRaw, dropRim, RIM_GL, RIM_FIT, RIM_REUSE, RIM_SPRITE, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
 import { emoteList, emoteId, emotePeak, emoteHolds, startEmote, stopEmote, stepEmote, emotePose, emoteLift, emoteAnchors, drawEmoteFx, emoteAge, emoteShapeAt } from './emotes.js';
 import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp } from './online.js';
 import { initChat, chatReceive, chatSayNo, chatReset, bubbleOf, drawBubble, toggleChat, closeChat, chatOpen, paintChat, focusChat } from './chat.js';
@@ -220,29 +224,60 @@ NURSERY.front = (c, cx, w, t) => {
 };
 const IN_HOME = () => WD === HOME || WD === NURSERY;
 /**
- * สร้างภาพแคชของทั้งชั้นปราสาทล่วงหน้า (ภาพนิ่ง + แสงเงาของแต่ละชิ้นทำครั้งเดียว)
+ * สร้างภาพแคชของทั้งชั้นล่วงหน้า (ภาพนิ่ง + แสงเงาของแต่ละชิ้นทำครั้งเดียว)
  * เรียกตอนม่านวาปปิดจอเต็ม / ตอนเปิดหน้า / ตอนเปลี่ยนขนาดจอ — เดินไปเจอของใหม่จะไม่สะดุด
  * วาดลงผ้าใบจิ๋ว 4×4 ที่สเกลเดียวกับจอจริง (แคชผูกกับสเกล) — ภาพจริงไม่ได้ใช้
+ * wrap = ชั้นในปราสาท (ตัวครอบที่สั่งให้อบแสงให้เสร็จเลย): ทำตอนนี้เฉพาะช่วงที่กล้องเห็น ที่เหลือทยอยทำทีละเฟรมจากใกล้ไปไกล (restJob · ปกติครบก่อนม่านเปิด ดู settled())
  */
 const warmCv = document.createElement('canvas');
 warmCv.width = warmCv.height = 4;
-function warmFloor(back, world, W) {
-  const g = warmCv.getContext('2d');
-  for (let x = 0; x < W; x += vw * 0.9) { g.setTransform(k, 0, 0, k, -x * k, 0); back(g, x, vw, tick); world(g, x, vw, tick); }
+let restJob = null, settle = 0, calm = 0, usual = 1;   // settle/calm/usual = ม่านปิดรอภาพครบ (settled())
+function warmFloor(back, world, W, wrap = null) {
+  const g = warmCv.getContext('2d'), at = (x) => { g.setTransform(k, 0, 0, k, -x * k, 0); back(g, x, vw, tick); world(g, x, vw, tick); }, rest = [];
+  for (let x = 0; x < W; x += vw * 0.9) if (wrap) rest.push(x); else at(x);
+  if (!wrap) return;
+  wrap(() => at(camX));
+  rest.sort((a, b) => Math.abs(a - camX) - Math.abs(b - camX));
+  GATE.busy = true;
+  restJob = (function* () {
+    let end = 0;
+    for (const x of rest) do { if (performance.now() >= end) { yield; end = performance.now() + (settle > 0 ? 12 : 5); } } while (!gated(end - performance.now(), () => wrap(() => at(x))));
+  })();
 }
-HALL.warm = () => warmFloor(drawHallBack, drawHallWorld, HW);
-LOUNGE.warm = () => warmFloor(drawLoungeBack, drawLoungeWorld, LW);
-ROOF.warm = () => { const t0 = performance.now(); warmRoofLight(() => warmFloor(drawRoofBack, drawRoofWorld, RW)); primeLight(); if (import.meta.env.DEV) window.__warmMs = Math.round(performance.now() - t0); };
-/** แผ่นแสงเงาของน้องทุกท่า (cat-light.js): คิดล่วงหน้าทีละท่าตอนเครื่องว่าง — เริ่มวิ่ง/กระโดดแล้วไม่สะดุด */
-let lightJob = null;
-function primeLight() {
+/** ท้ายเฟรม: อบภาพส่วนที่เหลือของชั้นต่อ (ม่านยังปิดอยู่ = เฟรมละมากหน่อย) */
+function tendRest() { if (restJob.next().done) stopRest(); }
+function stopRest() { restJob = null; GATE.busy = false; }
+/** ชั้น 1–2: อบแสงในห้องแบบใหม่ (ม่านปิดจออยู่) แล้วเตรียมแสงบนตัวน้อง + แสงของชั้นที่น่าจะไปต่อ */
+function warmRoom(room, back, world, W) {
+  const t0 = performance.now();
+  warmFloor(back, world, W, roomLightOn() ? (f) => room.whole(f) : (f) => f());
+  if (roomLightOn()) primeLight(room.catTone(), () => (room === HALL_ROOM ? LOUNGE_ROOM : HALL_ROOM).ahead(), roofAhead);
+  if (import.meta.env.DEV) window.__warmMs = Math.round(performance.now() - t0);
+}
+HALL.warm = () => warmRoom(HALL_ROOM, drawHallBack, drawHallWorld, HW);
+LOUNGE.warm = () => warmRoom(LOUNGE_ROOM, drawLoungeBack, drawLoungeWorld, LW);
+ROOF.warm = () => { const t0 = performance.now(); warmFloor(drawRoofBack, drawRoofWorld, RW, warmRoofLight); primeLight(); if (import.meta.env.DEV) window.__warmMs = Math.round(performance.now() - t0); };
+/**
+ * แผ่นแสงเงาของน้องทุกท่า (cat-light.js): คิดล่วงหน้าทีละก้อนเล็ก ๆ ท้ายเฟรม — เริ่มวิ่ง/กระโดดแล้วไม่สะดุด (ทำแบบเดียวกันทุกเบราว์เซอร์: Safari ไม่มี requestIdleCallback)
+ *   เริ่มตั้งแต่เดินเข้าใกล้ปราสาท · ม่านปิดจออยู่ = ยืน + วิ่งต้องเสร็จก่อนเปิดม่าน · ท่าอยู่กับที่ (นั่ง โบก …) เตรียมเฉพาะตอนน้องหยุดอยู่
+ *   next = ตัวเตรียมแสงของชั้นที่น่าจะเข้าต่อไป (ชั้น 1 ตอนอยู่ในเมือง · ชั้นอื่นตอนอยู่ในปราสาท): คิดไว้ก่อน ม่านจะปิดสั้นลง
+ */
+let lightJob = null, lightAt = '', lightNear = false;   // lightAt = ทำถึงไหนแล้ว ('run' = ครบยืน + วิ่ง · 'still' = เหลือแต่ท่าอยู่กับที่)
+function primeLight(tone = null, ...next) {   // tone = แสงของห้อง (ชั้น 1–2): ย้อมแผ่นสามทิศไว้ด้วย
   if (!sunLightOn()) return;
-  lightJob = primeCatLight(k * SC * MOJI_RUN_SIZE.k);
-  const job = lightJob, step = (d) => {
-    const end = performance.now() + Math.max(4, Math.min(12, d?.timeRemaining ? d.timeRemaining() - 3 : 5));   // ใช้เวลาว่างของเฟรม ไม่เกิน 12 มิลลิวินาที
-    do if (job !== lightJob || job.next().done) return; while (performance.now() < end);
-    (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(step, { timeout: 400 }); };
-  setTimeout(step, 300);
+  const cats = primeCatLight(k * SC * MOJI_RUN_SIZE.k, tone);
+  lightJob = (function* () { let r; while (!(r = cats.next()).done) { yield r.value; if (r.value === 'run') for (const f of next) yield* f(); } })();
+  lightAt = '';
+}
+function stepLight() { const r = lightJob.next(); if (r.done) lightJob = null; else if (r.value) lightAt = r.value; return !!lightJob; }
+/** ม่านปิดจออยู่: ท่ายืน + วิ่งให้เสร็จก่อนเปิด (เดินมาถึงหน้าปราสาท = ทำไว้แล้ว ไม่ต้องรอ) */
+function rushLight() { while (lightJob && !lightAt) stepLight(); }
+/** ท้ายเฟรม: ใช้เวลาที่เหลือของเฟรมนี้นิดเดียว · at = เวลาเริ่มเฟรม */
+function tendLight(at) {
+  if (WD === TOWN && !lightNear && Math.abs(cat.x - placeById('castle').door) < 1800) { lightNear = true; if (roomLightOn()) primeLight(HALL_ROOM.catTone(), () => HALL_ROOM.ahead()); else primeLight(); }
+  if (!lightJob || (lightAt === 'still' && (cat.moving || !cat.P.onGround))) return;
+  const end = Math.min(at + 11, performance.now() + 4);
+  do if (!stepLight()) return; while (performance.now() < end);
 }
 HOME.warm = () => warmFloor(drawHomeBack, drawHomeWorld, HOME_W);
 NURSERY.warm = () => warmFloor(drawNurseBack, drawNurseWorld, NURSE_W);
@@ -340,6 +375,7 @@ function resize() {
   k = cv.height / H;
   vw = cv.width / k;
   clearCache();
+  lightNear = false;   // ขนาดจอใหม่ = แผ่นแสงของน้องต้องคมเท่าจอใหม่
   if (scene === 'shop') measureKeep();
   WD.warm?.();   // อยู่ในปราสาท: สร้างภาพทั้งชั้นใหม่ที่ขนาดจอใหม่ทีเดียว
 }
@@ -614,7 +650,10 @@ function warp(to, x = null, msg = null) {
     paintBack();
     flashMode();
     if (to === HALL || to === LOUNGE || to === ROOF) myAura = performance.now();   // เข้าปราสาท/ขึ้นลงชั้น = ออร่า (คนอื่นเห็นจากเหตุการณ์ของห้อง)
-    to.warm?.();   // ม่านปิดจอเต็มอยู่ — สร้างภาพทั้งชั้นตอนนี้ ไม่ให้สะดุดตอนเดิน
+    stopRest();
+    leaveRooms(to.id);   // ชั้นที่ออกมา: คืนหน่วยความจำภาพที่ลงแสงไว้
+    if (to !== ROOF) leaveRoof();
+    if (to === HALL || to === LOUNGE || to === ROOF) { dropRim(); dropSky(); }   // ในปราสาทไม่ใช้ผืนฟ้าเมือง/ผืนแสงขอบ
     const P = cat.P;
     cat.x = x ?? (to === GARDEN ? G_SPAWN : placeById('gardenGate').door);
     cat.y = GY; cat.on = null; cat.drop = null; cat.dir = 1;
@@ -622,7 +661,9 @@ function warp(to, x = null, msg = null) {
     cat.A = createRunAnim();   // ประกายชุดของฉากเดิมไม่ตามข้ามโลก
     camX = Math.max(0, Math.min(WD.w - vw, cat.x - vw * 0.4));
     camY = 0;
-    paused = false;
+    to.warm?.();   // ม่านปิดจอเต็มอยู่ — สร้างภาพช่วงที่จะเห็นตอนนี้ ไม่ให้สะดุดตอนม่านเปิด
+    rushLight();
+    settle = 45; calm = 0;   // ม่านเปิด + เดินได้ ใน settled()
     fadeDir = -1;
     toast(msg ?? (to === GARDEN ? 'ยินดีต้อนรับสู่สวนดอกไม้ในฝัน' : 'กลับมาที่เมืองแมวเหมียว'));
     gardenSong?.stop();   // เข้าสวนทุกครั้งเริ่มเพลงฝันจากอินโทร
@@ -1861,7 +1902,9 @@ function drawPeer(c, q) {
   let head;
   if (lit) {
     const box = { x0: x - 95 * SC, x1: x + 95 * SC, y0: y - 140 * SC, y1: y + 16 * SC };
-    (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { tall: 60 * SC, x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)) }, { camX, camY, vw, H, ...lit });
+    const how = q.mv || q.air || P.squash > 0.05 ? 'run' : q.sit || q.act || q.emId || q.face < 0.98 ? 'pose' : 'stand';
+    const hug = how === 'pose' && q.emId === 'act' ? null : () => catBox(skin, how, x, q.sit && how !== 'run' ? y - (q.sit.sitDy ?? 22) : y, D, SC, q.A);
+    (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)), ...seatAt(x, y, q.sit) }, { camX, camY, vw, H, ...lit });
   } else head = peerBody(c, q, skin, P, x, y, D);
   if (q.aura) drawAura(c, x, y, q.aura, true);   // ออร่าชั้นหน้า: วงแสง + ดาวลอยรอบตัว
   if (q.act?.kind === 'snack' && q.w === 'lounge') drawSnackFlight(c, q.act, SNACK_POP, { x, y: y - 236 * U }, U * 1.3, tick);
@@ -1888,6 +1931,7 @@ function statusTag(c, x, y, text) {
   c.textAlign = 'left';
   c.textBaseline = 'middle';
   const w = c.measureText(text + '...').width + 24;
+  LABELS.add?.(x - w / 2, y - 8.5, w, 17);
   c.fillStyle = 'rgba(255,241,249,.94)';
   c.beginPath(); c.roundRect(x - w / 2, y - 8.5, w, 17, 8.5); c.fill();
   c.fillStyle = '#FF8FB8';
@@ -1960,6 +2004,7 @@ function nameTag(c, x, y, name, member = 0) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const w = c.measureText(name).width + 16;
+  LABELS.add?.(x - w / 2, y - 9, w, 18);
   c.fillStyle = member ? 'rgba(74,42,120,.6)' : 'rgba(120,108,150,.42)';
   c.beginPath(); c.roundRect(x - w / 2, y - 9, w, 18, 9); c.fill();
   c.fillStyle = '#FFFFFF';
@@ -2208,6 +2253,12 @@ function drawMe(c) {
  * null = พื้นห้อง/ถนน (ไม่ตัด) · y1 = เงาเลื่อนลงหน้าชิ้นได้ไม่เกิน 14 หน่วย
  */
 // ตัดตามเส้นผิวจริง (s.pts — หมวกเห็ดโค้ง บันไดลาด) ลงมาหนา 14 หน่วย · ผิวระดับพื้น (พรม) = ไม่ตัด
+/** นั่งบนเบาะ/โซฟาในปราสาทชั้น 1–2 (แสงในห้องแบบใหม่): เงาใต้ตัวอยู่บนเบาะ ไม่หล่นไปบนพื้นข้างล่าง · null = ไม่ได้นั่ง/ฉากอื่น */
+function seatAt(x, y, sit) {
+  if (!sit || !roomLightOn() || (WD !== HALL && WD !== LOUNGE)) return null;
+  const f = y - (sit.sitDy ?? 22);
+  return { y: f - 30 * SC, neck: f - 25 * SC, floor: f, feet: f, surf: { pts: [[x - 40, f], [x + 40, f]], depth: 9 } };
+}
 const surfClip = (s, floor, gy) => (s && s.pts && floor < gy - 4 ? { pts: s.pts.map(([x, y]) => [x, y + (s.dy || 0)]), depth: 14 } : null);
 function drawCatRim(c) {
   const floor = cat.P.onGround ? cat.y : floorAt(cat.x, cat.y, 0.5).y;
@@ -2228,11 +2279,15 @@ function drawCatRim(c) {
   //   น้องส้มโมจิ ไม่ใส่ชุด ไม่ถือของ ไม่นั่ง ไม่ทำท่าทาง ไม่อยู่บนบันได เท้าติดพื้น (ยืน/เดิน/วิ่ง) · วัด 1,100 เฟรม: ตัวกว้าง ±48·SC สูง 67·SC ใต้เท้า 2·SC
   //   กรอบ = ±60·SC · สูง 80·SC · ใต้เท้า 8·SC (เผื่อราว 20%) · ท่าอื่น = ทั้งกรอบแบบเดิม
   const sk = townSkin();
-  const plain = sk.moji && sk.id === 'orange' && !sk.age && (!sk.outfit || sk.outfit.id === 'none') && !heldFlower && !act && !cat.sit && !onStairs && cat.P.onGround && !emotePose(tick)
+  //   แสงแบบใหม่ (sun-light.js) ใช้ at.hug = กรอบพอดีตัวของทุกชุดทุกท่า (cat-box.js) · ยืนคร่อมขั้นบันได/ถือดอกไม้/ท่าประจำชุด (ของพุ่งไกล) = ทั้งผืน
+  const em = emotePose(tick), how = cat.moving || !cat.P.onGround || cat.P.squash > 0.05 ? 'run' : cat.sit || act || cat.face < 0.98 || em ? 'pose' : 'stand';
+  const hug = heldFlower || em?.big || (onStairs && how !== 'run') ? null
+    : () => catBox(sk, how, cat.x, cat.sit && how !== 'run' ? cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22)) : cat.y, cat.dir < 0 ? -1 : 1, SC, cat.A, Math.abs(soft.dy) * 3.2);
+  const plain = sk.moji && sk.id === 'orange' && !sk.age && (!sk.outfit || sk.outfit.id === 'none') && !heldFlower && !act && !cat.sit && !onStairs && cat.P.onGround && !em
     && !(cat.A.parts?.length || cat.A.ribbon?.length);
   const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
   noFloorShadow = true;
-  const at = { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf, fit, tall: 60 * SC }, scene = { camX, camY, vw, H, ...sceneEnv() };
+  const at = { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf, fit, hug, tall: 60 * SC, ...seatAt(cat.x, cat.y, cat.sit) }, scene = { camX, camY, vw, H, ...sceneEnv() };
   try { (scene.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, drawCat, at, scene); }
   finally { noFloorShadow = false; }
 }
@@ -2371,7 +2426,8 @@ function sceneEnv() {
   if (WD === TOWN) return { lights: [], env: { S: TOWN_SKY, pt: [vw * 0.8, 64] } };
   if (WD === GARDEN) return { lights: [], env: { S: GARDEN_SKY, pt: [vw * 0.72, 92] } };
   const m = WD === LOUNGE ? loungeLightMap(tick) : LIGHT_MAPS[WD.id];   // ชั้น 2: โคมตั้งพื้นเปิด/ปิดได้ — ถามใหม่ทุกครั้ง
-  return m ? { lights: m.lights, env: { wins: m.wins, dark: m.dark || 0 } } : null;
+  const room = roomLightOn() ? (WD === HALL ? HALL_ROOM : WD === LOUNGE ? LOUNGE_ROOM : null) : null;   // ปราสาทชั้น 1–2: แสงในห้องแบบใหม่ (room-light.js)
+  return m ? { lights: m.lights, env: { wins: m.wins, dark: m.dark || 0 }, ...(room && { air: { room }, room, sun: true, gy: GY }) } : null;
 }
 /** ชั้นแสงทับทั้งจอ (เรียกตอนกรอบจอ ctx.setTransform(k,0,0,k,0,0)) */
 function sceneLightFx() {
@@ -2523,8 +2579,10 @@ function loop(now) {
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
   update(dt);
   if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
-  if (!feedCovers() && !bathCovers() && !playCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
+  if (settle > 0 && restJob) drawFade();   // ม่านปิดทึบ + ยังอบภาพไม่ครบ = วาดแค่ม่าน
+  else if (!feedCovers() && !bathCovers() && !playCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
   if (PERF) { perfEnd(); perfInfo(`ผ้าใบ ${cv.width}×${cv.height} · เพดาน ${quality('room').fps} fps · คนอื่น ${peers.size} ตัว`); perfFrameEnd(); }
+  if (restJob) tendRest(); else tendLight(now);
   requestAnimationFrame(loop);
 }
 
@@ -3176,7 +3234,7 @@ if (import.meta.env.DEV) window.__lamp = () => toggleLamp(tick);   // ทดส�
 if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
 if (import.meta.env.DEV) window.__catScr = () => { const r = cv.getBoundingClientRect(); return { x: r.left + (cat.x - camX) * k * r.width / cv.width, y: r.top + (cat.y + camY) * k * r.height / cv.height }; };   // ทดสอบแสงขอบ: จุดเท้าน้องบนจอ
 // แผงทดลองแสง (ความแรง + เวลา) บนดาดฟ้า — dev server หรือ ?fxpanel
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ sun: () => WD === ROOF, visible: () => scene !== 'shop' && WD !== TOWN && WD !== GARDEN && !!sceneEnv() }));   // เมือง/สวน: ฟ้าคงที่ ปุ่มเวลาไม่มีผล
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ sun: () => WD === ROOF || WD === HALL || WD === LOUNGE, visible: () => scene !== 'shop' && WD !== TOWN && WD !== GARDEN && !!sceneEnv() }));   // เมือง/สวน: ฟ้าคงที่ ปุ่มเวลาไม่มีผล
 
 // ── HUD ทอง + โหมด ─────────────────────────────────────────────
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
@@ -3372,9 +3430,24 @@ function leaveShop() {
     fadeDir = -1;
   };
 }
+/**
+ * วาปแล้วม่านปิดสนิทอยู่ (กลีบดอกยังหมุน): รอภาพของฉากใหม่ครบ + เครื่องวาดทันสองเฟรมติดกัน ค่อยเปิดม่านให้เดิน — ตอนม่านเปิดกับตอนเริ่มวิ่งไม่กระตุก
+ *   รอไม่เกิน ~0.75 วิ (ภาพครบแล้วไม่เกิน 0.2 วิ) เครื่องช้าแค่ไหนก็เปิด · usual = ระยะห่างเฟรมปกติของเครื่องนี้ วัดตอนม่านกำลังปิด
+ */
+function settled(dt) {
+  if (settle <= 0) return true;
+  if (!restJob) settle = Math.min(settle, 12);
+  settle -= dt; calm = restJob || dt > usual * 1.6 ? 0 : calm + 1;
+  if (settle > 0 && calm < 2) return false;
+  settle = 0; paused = false;
+  if (myAura) myAura = performance.now();   // ออร่าเริ่มตอนม่านเปิด
+  return true;
+}
 /** ม่านจาง (เรียกจาก update) */
 function stepFade(dt) {
   if (!fadeDir) return;
+  if (fadeDir > 0) usual += (dt - usual) * 0.2;
+  else if (!settled(dt)) return;
   fade = Math.max(0, Math.min(1, fade + fadeDir * dt / (warping ? 30 : 14)));
   if (fadeDir > 0 && fade >= 1) { const f = fadeThen; fadeThen = null; f?.(); }
   else if (fadeDir < 0 && fade <= 0) { fadeDir = 0; warping = false; }

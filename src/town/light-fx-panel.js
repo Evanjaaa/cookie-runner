@@ -53,7 +53,7 @@ export function mountLightPanel(hooks) {
   };
   // ระดับแสงย้ายไปหน้าตั้งค่าแล้ว (ผู้ใช้ 16 พ.ย.) — แผงนี้เหลือแค่สลับเวลาไว้เทส
   const b = row('เวลา', TIMES, forcedHour, setForcedHour);
-  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js) — มีผลเฉพาะดาดฟ้าชั้น 3
+  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js · room-light.js) — มีผลในปราสาททั้งสามชั้น
   const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => SUN_LIGHT.on, setSunLight);
   box.append(b.r, s.r);
   document.body.appendChild(box);

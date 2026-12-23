@@ -222,6 +222,7 @@ export function drawLightFx(c, { camX, camY = 0, vw, H, t, lights = [], sun = tr
   const S = skyOf(env), n = S.night, d = S.dusk, day = S.day;
   const indoor = !!env?.wins;
   if (indoor) sun = false;
+  if (air?.room) { air.room.fx(c, { camX, camY, vw, H, t }); return; }   // ชั้น 1–2 ของปราสาทแบบใหม่: แผนที่แสงทั้งห้อง (room-light.js)
   const K = [0, 1, 1.9, 2.9][LV];   // ตัวคูณความแรง
   const M = (import.meta.env.DEV && window.__fxMask != null) ? window.__fxMask : 31;   // ทดสอบทีละชั้น (dev)
   c.save();

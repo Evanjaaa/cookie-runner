@@ -29,10 +29,16 @@ function jewel(c,x,y,r) {
 // Use one small bitmap both in the paws and on the saucers.
 let cup;
 export function drawTeacup(ctx) {
+  if (ctx.soft) { ctx.save(); ctx.lineCap=ctx.lineJoin='round'; paintCup(ctx); ctx.restore(); return; }   // soft = ผืนที่จะอ่านพิกเซลกลับ (แสงเงา): วาดเส้นตรง ๆ ไม่ต้องรอการ์ดจอคืนภาพแคช
   if (!cup) {
     cup=document.createElement('canvas'); cup.width=320; cup.height=180;
     const c=cup.getContext('2d');
     c.scale(2,2); c.translate(70,45); c.lineCap=c.lineJoin='round';
+    paintCup(c);
+  }
+  ctx.drawImage(cup,-70,-45,160,90);
+}
+function paintCup(c) {
     const handle='M55 -13 C95 -42 94 19 49 16';
     line(c,handle,null,'#FFE3A0',8); line(c,handle,null,ivory,3);
     oval(c,0,31,31,7,gold(c,-31,62));
@@ -44,8 +50,6 @@ export function drawTeacup(ctx) {
     oval(c,0,-3,16,16,ivory,gilt,2); jewel(c,0,-2,11);
     for(const d of [-1,1]) for(let i=0;i<3;i++) oval(c,d*(25+11*i),-7-i*1.5,2,2,ivory);
     line(c,'M-45 0 Q-41 10 -32 13',null,'#FFFFFFBC',4);
-  }
-  ctx.drawImage(cup,-70,-45,160,90);
 }
 
 function teapot(c) {

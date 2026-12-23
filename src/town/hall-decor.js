@@ -83,8 +83,9 @@ function mirrorBanner(c) {
   });
   c.restore();
 }
-export function floorFinish(c,left,right,objects) {
+export function floorFinish(c,left,right,objects,bare=false) {
   c.save(); c.beginPath(); c.rect(left,322,right-left,102); c.clip();
+  if(!bare){   // bare = แสงแบบใหม่ (room-light.js) ลงแสง/เงาเองทั้งหมด เหลือแค่แถบดาวทอง
   c.fillStyle=silk(c,322,98,'#9565AB55','#FFFFFF10','#FFF3E858','#97579D40');
   c.fillRect(left,322,right-left,100);
   for(let x=Math.floor(left/400)*400;x<right+400;x+=400){
@@ -98,6 +99,7 @@ export function floorFinish(c,left,right,objects) {
     light(c,x,GY+4,w,14,'#72457676'); light(c,x,GY+1,w*.84,6,'#59395C77');
   }
   light(c,1800,350,188,28,'#86EAFB83');
+  }
   c.fillStyle=silk(c,390,12,'#D297AD40','#FFF6D599','#E4AD8A80');
   c.fillRect(left,390,right-left,12);
   for(let x=Math.floor(left/50)*50;x<=right+5;x+=50){

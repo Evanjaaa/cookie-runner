@@ -27432,6 +27432,17 @@ function opsBox(ops, b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }) {
   }
   return b;
 }
+/** กรอบของเนื้อที่เห็นจริง: ของที่อยู่ใต้เส้นตัดนับแค่ในเส้นตัด (ไฟล์นักวาดวางสี่เหลี่ยมใหญ่ไว้แล้วตัดด้วยรูปตา/ขา — opsBox นับสี่เหลี่ยมนั้นด้วย กรอบเลยใหญ่กว่าตัวจริงหลายเท่า) */
+function seenBox(ops) {
+  const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+  for (const op of ops) {
+    const q = op.ops ? seenBox(op.ops) : opsBox([op]);
+    if (op.kind === 'clip' && op.clipCmds?.length) { const c = opsBox(op.clipCmds.map((cmds) => ({ cmds }))); q.x0 = Math.max(q.x0, c.x0); q.y0 = Math.max(q.y0, c.y0); q.x1 = Math.min(q.x1, c.x1); q.y1 = Math.min(q.y1, c.y1); }
+    if (q.x1 < q.x0 || q.y1 < q.y0) continue;
+    b.x0 = Math.min(b.x0, q.x0); b.y0 = Math.min(b.y0, q.y0); b.x1 = Math.max(b.x1, q.x1); b.y1 = Math.max(b.y1, q.y1);
+  }
+  return b;
+}
 /** สีเกือบดำ (ความสว่างสัมพัทธ์ < 0.05) — ขนตา/เส้นตาสีเข้มบนสีนี้จมหาย */
 function nearBlack(hex) {
   const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
@@ -27456,7 +27467,37 @@ function lightPatchesOf(ops) {
   if (!r) LIGHT_PATCHES.set(ops, (r = ops.filter((o) => o.path && !o.grad && (o.fillAlpha ?? 1) > 0.5 && /^#[0-9a-f]{6}$/i.test(o.fill || '') && !nearBlack(o.fill)).map((o) => o.path)));
   return r;
 }
+/**
+ * ภาพจำของชิ้นที่รูปทรงไม่เปลี่ยน (perf · 23 ธ.ค. 2026 · ปราสาทชั้น 1–3 ตอนใช้แสงแบบใหม่เท่านั้น — ผู้เรียกบอกผืนไว้ที่ CAT_LIGHT.g)
+ *   น้องส้มหนึ่งตัวมีเส้นตัด/สีไล่ซ้อนกัน ~160 ชั้น วาดสดทุกเฟรม = ครึ่งหนึ่งของเวลาวาดทั้งจอตอนมีเพื่อนหลายตัว
+ *   → วาดเส้นจริงครั้งเดียวลงภาพที่คมกว่าจอ 2 เท่า แล้วแปะ (ย่อครึ่งพอดี = เกลี่ย 2×2 พิกเซล ขอบเนียนเท่าวาดสด) · หายใจ โยก หมุน ยุบตัว ใช้ตัวแปลงเดิมทุกอย่าง
+ *   เฉพาะชุดชิ้นที่เป็นก้อนเดิมทุกเฟรม · ชิ้นที่ดัดสด (หาง แขน ตอนกะพริบตา) เป็นก้อนใหม่ทุกเฟรม → ไม่เข้าทางนี้ วาดสดเหมือนเดิม
+ *   ชุดที่ข้างในมีชิ้นติด hook ของเฟรมนี้ (ตา ปาก จมูก ขนหูพริ้ว ปลายอุ้งเท้า) = สีหน้า/การขยับเปลี่ยนได้ → วาดสด ใช้ภาพจำแค่กลุ่มย่อยที่ไม่มี hook
+ */
+const STILL = new WeakMap(), hasImg = (ops) => ops.some((o) => o.kind === 'image' || (o.ops && hasImg(o.ops)));
+const idsIn = (ops, S = new Set()) => { for (const o of ops) { if (o.id) S.add(o.id); if (o.ops) idsIn(o.ops, S); } return S; };
+function drawStill(ctx, ops, opt, hooks) {
+  const e = STILL.get(ops);
+  if (!e) { STILL.set(ops, { b: [] }); return false; }   // ก้อนที่ดัดสดเจอครั้งเดียวแล้วทิ้ง ไม่ต้องสำรวจ
+  if (!e.ids) { e.ids = idsIn(ops); e.no = hasImg(ops); }
+  if (e.no || ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over') return false;
+  for (const id in hooks) if (e.ids.has(id)) return false;
+  const m = ctx.getTransform(), need = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+  let b = e.b.find((q) => q.s > need * 1.75 && q.s < need * 2.4);
+  if (!b) {
+    const bx = seenBox(ops), pad = 16, x = Math.floor(bx.x0 - pad), y = Math.floor(bx.y0 - pad), s = need * 2, W = Math.ceil((bx.x1 + pad - x) * s), H = Math.ceil((bx.y1 + pad - y) * s);
+    if (!(W > 0 && H > 0) || W > 2048 || H > 2048 || CAT_LIGHT.left-- <= 0) return false;
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
+    g.setTransform(s, 0, 0, s, -x * s, -y * s);
+    drawOps0(g, ops, MOJI_PAL, {}, opt);
+    b = { cv, s, x, y, w: W / s, h: H / s };
+    if (e.b.push(b) > 2) e.b.shift().cv.width = 0;
+  }
+  ctx.drawImage(b.cv, b.x, b.y, b.w, b.h);
+  return true;
+}
 function drawOps(ctx, ops, pal, hooks, opt) {
+  if (ctx === CAT_LIGHT.g && opt.mojiTail && pal === MOJI_PAL && drawStill(ctx, ops, opt, hooks)) return;
   // ส่งออก SVG (ผ้าใบอัดคำสั่งวาด — เครื่องมือส่งไฟล์ให้นักวาด): ห่อแต่ละชิ้นเป็นกลุ่มชื่อเดียวกับชั้นในไฟล์ออกแบบ
   // ผ้าใบจริงไม่มี __svgTag → ไม่ผ่านทางนี้ (ไม่มีผลกับเกม)
   if (ctx.__svgTag) {
@@ -27628,7 +27669,7 @@ function abCanvas(k, w, h) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-over';
   }
-  c.clearRect(0, 0, w, h);
+  c.clearRect(0, 0, c.canvas.width, c.canvas.height);   // ล้างทั้งผืน = เบราว์เซอร์ทิ้งภาพเก่าได้เลย (ล้างบางส่วน = ก๊อปภาพเก่าของผืนที่เพิ่งใช้เป็นต้นทางทุกครั้ง)
   return c;
 }
 const AB_RES = 0.5;
@@ -27666,6 +27707,35 @@ function blurInto(dst, src, W, H, px) {
   dst.imageSmoothingQuality = 'high';
   e.drawImage(d.canvas, 0, 0, w1, h1, 0, 0, w2, h2);
   dst.drawImage(e.canvas, 0, 0, w2, h2, 0, 0, W, H);
+}
+/** วาดในช่อง (x, y, w, h) ของผืนเท่านั้น */
+function abCell(g, x, y, w, h, f) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); f(); g.restore(); }
+/**
+ * เบลอหลายระยะจากแผ่นเดียวกัน (เงาพ่นสีขอบใน) ลงช่องของ dst (ช่องที่ i เริ่มที่ x = X·i)
+ *   ที่กินแรงการ์ดจอคือ "สลับผืน" ไม่ใช่จำนวนพิกเซล (ผืนเล็ก) → ขั้นย่อที่เหมือนกันทำครั้งเดียว ที่เหลือทำพร้อมกันบนผืนเดียวแบ่งเป็นช่อง
+ *   ทุกขั้นขนาดเท่ากับ blurInto() ทีละระยะ ภาพเท่าเดิมทุกพิกเซล
+ */
+function blurMany(dst, src, W, H, X, pxs) {
+  const N = (v, q) => Math.max(1, Math.round(v / q)), P = pxs.map((px) => {
+    const k = Math.max(1, px * 0.75), w1 = N(W, k), h1 = N(H, k), steps = [];
+    for (let sw = W, sh = H; sw > w1 * 2 || sh > h1 * 2;) steps.push([sw = Math.max(w1, Math.ceil(sw / 2)), sh = Math.max(h1, Math.ceil(sh / 2))]);
+    return { w1, h1, w2: N(W, Math.sqrt(k)), h2: N(H, Math.sqrt(k)), steps };
+  });
+  const lead = P.reduce((a, b) => (b.steps.length > a.steps.length ? b : a)).steps;
+  if (P.some((p) => p.steps.some(([w, h], i) => w !== lead[i][0] || h !== lead[i][1]))) {   // ขั้นย่อไม่ตรงกัน (ปัดเศษ) = ทีละระยะ
+    pxs.forEach((px, i) => abCell(dst, X * i, 0, W, H, () => { dst.translate(X * i, 0); blurInto(dst, src, W, H, px); }));
+    return;
+  }
+  const L = [[src, W, H]];
+  for (const [w, h] of lead) { const [s, sw, sh] = L[L.length - 1], c = abCanvas('l' + L.length, w, h); c.drawImage(s.canvas, 0, 0, sw, sh, 0, 0, w, h); L.push([c, w, h]); }
+  let dx = 0, ex = 0;
+  for (const p of P) { p.dx = dx; dx += p.w1 + 2; p.ex = ex; ex += p.w2 + 2; }
+  const d = abCanvas('d', dx, Math.max(...P.map((p) => p.h1))), e = abCanvas('e', ex, Math.max(...P.map((p) => p.h2)));
+  for (const p of P) { const [s, sw, sh] = L[p.steps.length]; d.drawImage(s.canvas, 0, 0, sw, sh, p.dx, 0, p.w1, p.h1); }
+  for (const p of P) e.drawImage(d.canvas, p.dx, 0, p.w1, p.h1, p.ex, 0, p.w2, p.h2);
+  dst.imageSmoothingEnabled = true;
+  dst.imageSmoothingQuality = 'high';
+  P.forEach((p, i) => dst.drawImage(e.canvas, p.ex, 0, p.w2, p.h2, X * i, 0, W, H));
 }
 /** กรอบพิกเซลจริงของตัวน้อง (พิกัดไฟล์ 0..600 × 0..700) */
 function abBox(m) {
@@ -27709,7 +27779,7 @@ function abMask(c, m, box, items, dy = 0) {
 export const AB_REUSE = { n: 1 };
 const abReuse = new Map();
 let abSeq = 0;
-function abEntry(kind, m, box, W, H, sig, nCv) {
+function abEntry(kind, m, box, W, H, sig, wide = W) {   // wide = ความกว้างผืนเก็บ (หลายระยะ = หลายช่องในผืนเดียว)
   const N = (import.meta.env.DEV && window.__abReuseN) || AB_REUSE.n;   // __abReuseN = ทดสอบ headless เท่านั้น
   if (!(N > 1)) return null;
   const key = kind + (abSeq++) + '@' + box.x0 + ',' + box.y0;   // แยกตามตัว (กรอบตรึงตาราง 16px นิ่งตอนยืน)
@@ -27720,16 +27790,16 @@ function abEntry(kind, m, box, W, H, sig, nCv) {
     && Math.abs(p.e - m.e) < 0.25 && Math.abs(p.f - m.f) < 0.25;
   if (!e) {
     if (abReuse.size > 48) abReuse.clear();
-    e = { cvs: [] };
+    e = {};
     abReuse.set(key, e);
   }
   // เห็นครั้งแรก/ตำแหน่งเปลี่ยน = วาดแบบเดิม (ไม่สร้างผ้าใบให้ตัวที่กำลังเดิน) · เห็นซ้ำที่เดิมแล้วค่อยเริ่มเก็บ
   if (!same) { Object.assign(e, { m, sig, W, H, x0: box.x0, y0: box.y0, uses: 0 }); return null; }
-  while (e.cvs.length < nCv) e.cvs.push(document.createElement('canvas').getContext('2d'));
+  const c = (e.keep ||= document.createElement('canvas').getContext('2d'));
   e.fresh = e.uses++ % N === 0;
-  if (e.fresh) for (const c of e.cvs.slice(0, nCv)) {
-    if (c.canvas.width < W || c.canvas.height < H) { c.canvas.width = Math.max(W, c.canvas.width); c.canvas.height = Math.max(H, c.canvas.height); }
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+  if (e.fresh) {
+    if (c.canvas.width < wide || c.canvas.height < H) { c.canvas.width = Math.max(wide, c.canvas.width); c.canvas.height = Math.max(H, c.canvas.height); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, c.canvas.width, c.canvas.height);
   }
   return e;
 }
@@ -27739,48 +27809,34 @@ function rimShade(ctx, items, rgba, passes) {
   const sc = Math.hypot(m.c, m.d) * AB_RES;   // สเกลแนวตั้ง: ไม่แกว่งตอนตัวหมุน (หมุน = บีบแนวนอน)
   const W = Math.ceil(box.w * AB_RES) + 4, H = Math.ceil(box.h * AB_RES) + 4;
   if (W < 4 || H < 4 || W > 4000 || H > 4000) return;
-  const ent = abEntry('r', m, box, W, H, `${rgba}|${passes}|${items.length}`, passes.length);
-  const mask = abCanvas('a', W, H);
-  abMask(mask, m, box, items);
-  // นอกก้อน = สีเงา
-  let out = null;
-  if (!ent || ent.fresh) {
-    out = abCanvas('b', W, H);
-    out.fillStyle = rgba;
-    out.fillRect(0, 0, W, H);
-    out.globalCompositeOperation = 'destination-out';
-    out.drawImage(mask.canvas, 0, 0);
-  }
-  for (let pi = 0; pi < passes.length; pi++) {
-    const [blur, alpha] = passes[pi];
-    // เบลอด้วยการย่อ-ขยาย (blurInto) แล้วเหลือเฉพาะในก้อน
-    let rim;
-    if (ent) {
-      const keep = ent.cvs[pi];
-      if (ent.fresh) {
-        blurInto(keep, out, W, H, Math.max(1, blur * sc));
-        keep.globalCompositeOperation = 'source-in';
-        keep.fillStyle = rgba;
-        keep.fillRect(0, 0, W, H);
-      }
-      rim = abCanvas('c', W, H);
-      rim.drawImage(keep.canvas, 0, 0, W, H, 0, 0, W, H);
-    } else {
-      rim = abCanvas('c', W, H);
-      blurInto(rim, out, W, H, Math.max(1, blur * sc));
-      rim.globalCompositeOperation = 'source-in';
-      rim.fillStyle = rgba;
-      rim.fillRect(0, 0, W, H);
-    }
-    rim.globalCompositeOperation = 'destination-in';
-    rim.drawImage(mask.canvas, 0, 0);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(rim.canvas, 0, 0, W, H, box.x0, box.y0, W / AB_RES, H / AB_RES);
-    ctx.restore();
-  }
+  const X = W + 2, wide = X * passes.length;   // ทุกระยะอยู่ผืนเดียวกัน คนละช่อง
+  const ent = abEntry('r', m, box, W, H, `${rgba}|${passes}|${items.length}`, wide);
+  // นอกก้อน = สีเงา เจาะรูปทรงออก → เบลอทุกระยะ (blurMany) · แผ่นเดียวกันนี้ใช้ลบเงาที่ล้นนอกก้อนด้วย
+  // (ลบส่วนที่ล้น = ภาพเดียวกับ 'destination-in' ด้วยรูปทรง แต่เบราว์เซอร์ไม่ต้องสร้างผืนชั่วคราว)
+  const out = abCanvas('a', W, H);
+  out.fillStyle = rgba;
+  out.fillRect(0, 0, W, H);
+  out.globalCompositeOperation = 'destination-out';
+  abMask(out, m, box, items);
+  const blurred = (g) => {
+    blurMany(g, out, W, H, X, passes.map(([blur]) => Math.max(1, blur * sc)));
+    g.globalCompositeOperation = 'source-atop';   // สีทึบ = ย้อมสีพอดี
+    g.fillStyle = rgba;
+    g.fillRect(0, 0, wide, H);
+  };
+  const rim = abCanvas('c', wide, H);
+  if (ent) {
+    if (ent.fresh) blurred(ent.keep);
+    rim.drawImage(ent.keep.canvas, 0, 0, wide, H, 0, 0, wide, H);
+  } else blurred(rim);
+  // แล้วเหลือเฉพาะในก้อน
+  rim.globalCompositeOperation = 'destination-out';
+  passes.forEach((_, i) => rim.drawImage(out.canvas, 0, 0, W, H, X * i, 0, W, H));
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  passes.forEach(([, alpha], i) => { ctx.globalAlpha = alpha; ctx.drawImage(rim.canvas, X * i, 0, W, H, box.x0, box.y0, W / AB_RES, H / AB_RES); });
+  ctx.restore();
 }
 /**
  * เงาตก: เงาของ caster (เลื่อนลง dy) ตกบน receiver เฉพาะในเนื้อ receiver
@@ -27793,35 +27849,33 @@ function castShade(ctx, caster, receiver, rgba, blur, dy, op = 'source-over') {
   const sc = Math.hypot(m.c, m.d) * AB_RES;   // สเกลแนวตั้ง: ไม่แกว่งตอนตัวหมุน (หมุน = บีบแนวนอน)
   const W = Math.ceil(box.w * AB_RES) + 4, H = Math.ceil(box.h * AB_RES) + 4;
   if (W < 4 || H < 4 || W > 4000 || H > 4000) return;
-  const ent = abEntry('c', m, box, W, H, `${rgba}|${blur}|${dy}|${caster.length}|${receiver.length}`, 1);
-  let sh;
+  const ent = abEntry('c', m, box, W, H, `${rgba}|${blur}|${dy}|${caster.length}|${receiver.length}`);
+  // แผ่นรูปทรงสองช่อง: ซ้าย = ตัวที่ทอดเงา (เลื่อนลง dy) · ขวา = นอกตัวที่รับเงา (ไว้ลบเงาที่ล้น)
+  const X = W + 2, mask = abCanvas('a', X * 2, H);
+  if (!ent || ent.fresh) abCell(mask, 0, 0, W, H, () => abMask(mask, m, box, caster, dy));
+  abCell(mask, X, 0, W, H, () => {
+    mask.fillStyle = '#000';
+    mask.fillRect(X, 0, W, H);
+    mask.globalCompositeOperation = 'destination-out';
+    abMask(mask, m, { ...box, x0: box.x0 - X / AB_RES }, receiver);
+  });
+  const q = /^rgba\((.+),\s*([\d.]+)\)$/.exec(rgba), col = q ? `rgb(${q[1]})` : rgba;   // ย้อมสีทึบไว้ก่อน ความจางใส่ตอนแปะ
+  const blurred = (g) => {
+    blurInto(g, mask, W, H, Math.max(1, blur * sc));
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = col;
+    g.fillRect(0, 0, W, H);
+  };
+  const sh = abCanvas('b', W, H);
   if (ent) {
-    const keep = ent.cvs[0];
-    if (ent.fresh) {
-      const cast = abCanvas('a', W, H);
-      abMask(cast, m, box, caster, dy);
-      blurInto(keep, cast, W, H, Math.max(1, blur * sc));
-      keep.globalCompositeOperation = 'source-in';
-      keep.fillStyle = rgba;
-      keep.fillRect(0, 0, W, H);
-    }
-    sh = abCanvas('b', W, H);
-    sh.drawImage(keep.canvas, 0, 0, W, H, 0, 0, W, H);
-  } else {
-    const cast = abCanvas('a', W, H);
-    abMask(cast, m, box, caster, dy);
-    sh = abCanvas('b', W, H);
-    blurInto(sh, cast, W, H, Math.max(1, blur * sc));
-    sh.globalCompositeOperation = 'source-in';
-    sh.fillStyle = rgba;
-    sh.fillRect(0, 0, W, H);
-  }
-  const rec = abCanvas('c', W, H);
-  abMask(rec, m, box, receiver);
-  sh.globalCompositeOperation = 'destination-in';
-  sh.drawImage(rec.canvas, 0, 0);
+    if (ent.fresh) blurred(ent.keep);
+    sh.drawImage(ent.keep.canvas, 0, 0, W, H, 0, 0, W, H);
+  } else blurred(sh);
+  sh.globalCompositeOperation = 'destination-out';
+  sh.drawImage(mask.canvas, X, 0, W, H, 0, 0, W, H);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (q) ctx.globalAlpha *= +q[2];
   ctx.globalCompositeOperation = op;
   ctx.drawImage(sh.canvas, 0, 0, W, H, box.x0, box.y0, W / AB_RES, H / AB_RES);
   ctx.restore();
@@ -29503,9 +29557,10 @@ function mrOutfit(key, a) {
  */
 function mrHeadNext(c, lit, pi, T) {
   catHeadNext(c);
-  if (lit.blink > 0.5) return;
+  if (lit.blink > 0.75) return;
+  const sq = 1 - 0.9 * (lit.blink || 0);   // หรี่ตาอยู่ = เว้นแค่เท่าตาที่เห็น
   const M = lit.E ? T.multiply(lit.E) : T, at = { getTransform: () => M };
-  (function walk(l) { for (const o of l || []) { if (/^eye-(left|right)/.test(o.id || '')) { const b = mojiSideEyeBox(o); if (b.x1 > b.x0) catEye(at, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2); } else if (o.ops) walk(o.ops); } })(lit.parts[pi].ops);
+  (function walk(l) { for (const o of l || []) { if (/^eye-(left|right)/.test(o.id || '')) { const b = mojiSideEyeBox(o); if (b.x1 > b.x0) catEye(at, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2 * sq); } else if (o.ops) walk(o.ops); } })(lit.parts[pi].ops);
 }
 const mrIsHead = (lit, it) => !!lit && it.pi != null && lit.parts[it.pi]?.role === 'head';
 function mrDrawLayers(ctx, L, OF, a, xf, part, win, body, lit) {
@@ -29770,7 +29825,7 @@ export function drawMojiRun(ctx, x, feetY, scale, frame, a = {}) {
     }
   };
   const drawPart = (pi, c = ctx) => {
-    if (cacheS > 0.05) {
+    if (cacheS > 0.05 && c !== CAT_LIGHT.g) {
       const b = mojiRunBitmap(frame, pi, parts[pi].ops, cacheS, opt);
       c.imageSmoothingEnabled = true;
       c.imageSmoothingQuality = 'high';
@@ -30280,7 +30335,7 @@ const MOJI_SIDE_PIV = { neck: [300, 392], tail: [316, 546], tip: [86, 398], 'ear
 let mojiSideCache = null;
 const mojiSideParts = () => (mojiSideCache ||= Object.entries(mojiModel('q3').parts).map(([role, ops]) => { const c = toCat2Ops(ops, LINE_K); return { role, ops: role === 'tail' ? deformOps(c, mojiSideTailStretch) : c }; }));
 /** ชุดข้อมูลให้ตัวคิดแสงเงา (cat-light.js) ใช้วาดชิ้นส่วนของท่า */
-const litSet = (parts, piv = null, foot = 0, shut = null) => () => ({ parts: parts(), piv, foot, shut, box: opsBox, draw: (c, ops) => drawOps(c, ops, MOJI_PAL, {}, { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true }) });
+const litSet = (parts, piv = null, foot = 0, shut = null) => () => ({ parts: parts(), piv, foot, shut, box: opsBox, seen: seenBox, draw: (c, ops) => drawOps(c, ops, MOJI_PAL, {}, { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true }) });
 const mojiSideFaceOps = (ops) => (ops.length === 1 && ops[0].kind === 'group' && ops[0].id === 'face' ? ops[0].ops : ops);
 /** หน้าของท่ายืนหันข้างตอนหลับตาสนิท (ไม่มีไฟล์ชุดหน้า = หน้าที่ไม่มีตา) */
 const mojiSideShutFace = () => { const l = mojiSideFaceOps(mojiSideParts().find((p) => p.role === 'face').ops), m = mojiSideShut(l); return l.flatMap((o) => (/^eye-(left|right)/.test(o.id || '') ? m?.get(o) || [] : [o])); };
@@ -30335,17 +30390,20 @@ function mojiLitLayer(ctx, kind, front, T) {
   litCat(ctx, 'fit-' + kind + (front ? 'F' : ''), mojiPoseLit(kind, front), Math.sqrt(Math.abs(M.a * M.d - M.b * M.c)) * MOJI_RUN_K, T, false, 0.3);
 }
 /** เตรียมแผ่นแสงเงาทุกท่าล่วงหน้า ทีละท่าต่อครั้ง (generator) · scale = ขนาดตัวบนจอ (พิกเซลต่อหน่วยฉาก × SC) */
-export function* primeCatLight(scale) {
+export function* primeCatLight(scale, tone = null) {   // tone = แสงของห้อง (ชั้น 1–2 ของปราสาท): ยืน/วิ่ง/กระโดดย้อมครบทุกทิศไว้เลย
   const s = scale * UNIT * MOJI_RUN_K;   // ความคมเดียวกับท่าวิ่ง (ท่ายืนใช้แผ่นความคมเดียวกัน)
-  yield* primeCatPose('side', mojiSideLit, s);
-  for (let f = 1; f <= 4; f++) { yield* primeCatPose('run' + f, litSet(() => mojiRunPartsOf(f), mojiRunPiv(f)), s); }
-  for (let f = 1; f <= 4; f++) { yield* primeCatPose('jump' + f, litSet(() => mojiJumpPartsOf(f)), s); }
+  yield* primeCatPose('side', mojiSideLit, s, tone);
+  for (let f = 1; f <= 4; f++) { yield* primeCatPose('run' + f, litSet(() => mojiRunPartsOf(f), mojiRunPiv(f)), s, tone); }
+  yield 'run';     // บอกผู้เรียก: ครบท่าที่ใช้ทันทีตอนเริ่มเดินแล้ว
+  for (let f = 1; f <= 4; f++) { yield* primeCatPose('jump' + f, litSet(() => mojiJumpPartsOf(f)), s, tone); }
+  for (let f = 1; f <= 3; f++) { yield* primeCatPose('djump' + f, litSet(() => mojiDJumpParts(f), null, null), s); }
+  yield 'still';   // ต่อจากนี้ = ท่าตอนอยู่กับที่
   yield* primeCatPose('front-head', mojiHeadLit, s);
   for (const k of ['sit', 'wave', 'heartHug', 'heartOpen', 'lick', 'loaf', 'sway', 'float']) {
     yield* primeCatPose('fit-' + k, mojiPoseLit(k, false), s);
+    yield;
     if (mojiPoseLit(k, true)().parts.length) yield* primeCatPose('fit-' + k + 'F', mojiPoseLit(k, true), s);
   }
-  for (let f = 1; f <= 3; f++) { yield* primeCatPose('djump' + f, litSet(() => mojiDJumpParts(f), null, null), s); }
 }
 /** ยืดหาง: แกน u ตามแนวโคน→ปลาย · ช่วงลำหาง (ถึงก่อนปลายกลม) ยืด k เท่า · ปลายกลมเลื่อนตามทั้งก้อน · แนวขวางคงเดิม (หางไม่อ้วนขึ้น) */
 function mojiSideTailStretch(x, y) {
@@ -30366,6 +30424,56 @@ const mojiSideBend = ([px, py], ang, r0, r1) => (x, y) => {
   return [px + dx * co - dy * si, py + dx * si + dy * co];
 };
 /**
+ * ดัดทั้งชุดชิ้นรอบจุดเดียว p ผลเท่า deformOps(ops, mojiSideBend(…)) ทุกจุด แต่เร็วกว่าราว 5 เท่า (perf 23 ธ.ค.)
+ *   bands = [[r0, r1], …] ช่วงระยะที่น้ำหนักไล่ 0 → 1 · ang = มุมของแต่ละช่วง (หมุนรอบจุดเดียวกัน ระยะไม่เปลี่ยน → มุมบวกกันได้)
+ *   ระยะ/น้ำหนักของทุกจุดคิดครั้งเดียวต่อชุดชิ้น · เฟรมจริงเหลือแค่หมุนจุดแล้วสร้างเส้น
+ */
+const BENDS = new WeakMap();
+function bendPlan(ops, [px, py], bands) {
+  const P = [], k = 2 + bands.length; let bad = false;
+  const at = (x, y) => { const dx = x - px, dy = y - py, r = Math.hypot(dx, dy); P.push(dx, dy); for (const [r0, r1] of bands) { const u = clamp01((r - r0) / (r1 - r0)); P.push(u * u * (3 - 2 * u)); } return P.length / k - 1; };
+  const path = (cmds) => cmds.map((q) => { if (q[0] === 'Z') return [3, 0]; const i = at(q[1], q[2]); if (q[0] === 'C') { at(q[3], q[4]); at(q[5], q[6]); } return [q[0] === 'M' ? 0 : q[0] === 'L' ? 1 : 2, i]; });
+  const node = (op) => {
+    if (op.kind === 'group') return { op, kids: op.ops.map(node) };
+    if (op.kind === 'clip') return { op, clip: op.clipCmds.flatMap(path), kids: op.ops.map(node) };
+    if (op.kind === 'image' || op.grad?.c) bad = true;
+    if (!op.cmds) return { op };
+    const c = op.grad?.at; let g = -1; if (c) { g = at(c[0], c[1]); at(c[0] + 4, c[1]); at(c[0], c[1] + 4); }
+    return { op, path: path(op.cmds), g };
+  };
+  const root = ops.map(node), n = P.length / k;
+  return { bad, root, n, P: new Float64Array(P), X: new Float64Array(n), Y: new Float64Array(n) };
+}
+function bendOps(ops, p, bands, ang) {
+  let B = BENDS.get(ops); if (!B) BENDS.set(ops, (B = bendPlan(ops, p, bands)));
+  if (B.bad) return bands.reduce((o, [r0, r1], i) => deformOps(o, mojiSideBend(p, ang[i], r0, r1)), ops);
+  const { P, X, Y, n } = B, [px, py] = p, two = bands.length > 1;
+  for (let i = 0, o = 0; i < n; i++, o += two ? 4 : 3) {
+    const dx = P[o], dy = P[o + 1], a = P[o + 2] * ang[0] + (two ? P[o + 3] * ang[1] : 0), co = Math.cos(a), si = Math.sin(a);
+    X[i] = px + dx * co - dy * si; Y[i] = py + dx * si + dy * co;
+  }
+  const trace = (cmds) => { const t = new Path2D(); for (const [c, i] of cmds) if (c === 2) t.bezierCurveTo(X[i], Y[i], X[i + 1], Y[i + 1], X[i + 2], Y[i + 2]); else if (c === 1) t.lineTo(X[i], Y[i]); else if (c === 0) t.moveTo(X[i], Y[i]); else t.closePath(); return t; };
+  const make = ({ op, kids, clip, path, g }) => {
+    if (kids) return clip ? { ...op, clip: trace(clip), ops: kids.map(make) } : { ...op, ops: kids.map(make) };
+    if (!path) return op;
+    let grad = op.grad;
+    if (g >= 0) {   // สีไล่ของชิ้นเลื่อน/หมุนตามการดัดเฉพาะที่ (localAffineAt)
+      const [x, y] = grad.at, m = grad.m, a = (X[g + 1] - X[g]) / 4, b = (Y[g + 1] - Y[g]) / 4, c = (X[g + 2] - X[g]) / 4, d = (Y[g + 2] - Y[g]) / 4, e = X[g] - (a * x + c * y), f = Y[g] - (b * x + d * y);
+      grad = { ...grad, at: [X[g], Y[g]], m: { a: a * m.a + c * m.b, b: b * m.a + d * m.b, c: a * m.c + c * m.d, d: b * m.c + d * m.d, e: a * m.e + c * m.f + e, f: b * m.e + d * m.f + f } };
+    }
+    return { ...op, path: trace(path), grad };
+  };
+  return B.root.map(make);
+}
+/** ชิ้นที่ขยับไปด้วยกันรวมเป็นชุดเดียว (ขา + ลำตัว · หัว + หน้าตอนลืมตา) — ภาพจำแปะครั้งเดียว */
+let mojiSideJoinC = null;
+const mojiSideJoined = () => (mojiSideJoinC ||= (() => {
+  const L = mojiSideParts(), legs = L.filter((p) => /^leg/.test(p.role)).flatMap((p) => p.ops);
+  return L.filter((p) => !/^leg/.test(p.role)).map((p) => (p.role === 'torso' ? { role: 'torso', ops: [...legs, ...p.ops] } : p));
+})());
+const MOJI_SIDE_FULL = new WeakMap();
+function mojiSideFull(head, face) { const f = mojiSideOpen(mojiSideFaceOps(mojiSideParts().find((p) => p.role === 'face').ops), face); let r = MOJI_SIDE_FULL.get(f); if (!r) MOJI_SIDE_FULL.set(f, (r = [...head, ...f])); return r; }
+/**
  * ctx อยู่ในพิกัดตัวแล้ว · a = { T วินาที, dir (−1 หันซ้าย · turn ติดลบ = หันขวาบนจอ), breath, breathLag, tilt, blink 0..1, twitch, twitchSide, face (สีตา), pal }
  */
 function drawMojiSide(ctx, a) {
@@ -30383,21 +30491,22 @@ function drawMojiSide(ctx, a) {
   const tailA = 0.07 * Math.sin(T * 1.7) + 0.025 * Math.sin(T * 3.3 + 1.1);
   const tailB = 0.05 * Math.sin(T * 1.7 - 0.9);
   const TL0 = Math.hypot(P.tip[0] - P.tail[0], P.tip[1] - P.tail[1]), TL = TL0 + (TL0 - MOJI_SIDE_TAIL.tipR) * (MOJI_SIDE_TAIL.k - 1);   // ความยาวหางหลังยืด
-  const tailF = (x, y) => { const [x1, y1] = mojiSideBend(P.tail, tailA, 6, TL * 0.55)(x, y); return mojiSideBend(P.tail, tailB, TL * 0.45, TL)(x1, y1); };
+  const tailOps = (ops) => bendOps(ops, P.tail, [[6, TL * 0.55], [TL * 0.45, TL]], [tailA, tailB]);
   const litS = CAT_LIGHT.L ? (() => { const M = ctx.getTransform(); return Math.hypot(M.a, M.b); })() : 0;   // แสงเงามีปริมาตร (cat-light.js)
-  const litT = {}, twitch = [];
+  const litT = {}, twitch = [], fast = ctx === CAT_LIGHT.g, open = fast && clamp01(a.blink || 0) < 0.02;   // fast = ใช้ภาพจำได้ (drawStill)
   const lit = (T1, shut) => litCat(ctx, 'side', mojiSideLit, litS * MOJI_RUN_K, T1, shut);
-  for (const { role, ops } of mojiSideParts()) {
+  for (const { role, ops } of fast ? mojiSideJoined() : mojiSideParts()) {
+    if (open && role === 'face') continue;   // วาดรวมกับหัวแล้ว
     ctx.save();
     if (role === 'tail' && litS) {   // แสงลงก่อนเส้นขอบหาง — หางแกว่งเป็นคลื่น แผ่นแสงหมุนตามมุมเฉลี่ย เส้นขอบจึงคมเสมอ (แสงไม่ทับเส้น)
-      const d = deformOps(ops, tailF), line = (o) => /^line/.test(o.id || '');
+      const d = tailOps(ops), line = (o) => /^line/.test(o.id || '');
       draw(d.filter((o) => !line(o)));
       ctx.save(); rotAt(ctx, { x: P.tail[0], y: P.tail[1] }, tailA + tailB * 0.5); lit({ tail: ctx.getTransform() }); ctx.restore();
       draw(d.filter(line));
-    } else if (role === 'tail') draw(deformOps(ops, tailF));
+    } else if (role === 'tail') draw(tailOps(ops));
     else if (role === 'arm-left' || role === 'arm-right') {
       const sg = role === 'arm-left' ? 1 : -1;   // แขนสองข้างแกว่งสวนกันเบา ๆ ตามลมหายใจ
-      draw(deformOps(ops, mojiSideBend(P[role], sg * (0.035 * a.breath + 0.012 * Math.sin(T * 1.1)), 14, 70)));
+      draw(bendOps(ops, P[role], [[14, 70]], [sg * (0.035 * a.breath + 0.012 * Math.sin(T * 1.1))]));
     } else if (role === 'ear-left' || role === 'ear-right') {
       headXf(ctx);
       const side = role === 'ear-left' ? 'left' : 'right', d = side === 'left' ? -1 : 1;
@@ -30409,13 +30518,16 @@ function drawMojiSide(ctx, a) {
         lit({ ears: ctx.getTransform(), twitch: twitch.length ? twitch : null, mid: (P['ear-left'][0] + P['ear-right'][0]) / 2 });
         for (const e of twitch) draw(e.over);
       }
-    } else if (role === 'head') { headXf(ctx); draw(ops); }
+    } else if (role === 'head') { headXf(ctx); draw(open ? mojiSideFull(ops, a.face) : ops); }
     else if (role === 'face') { headXf(ctx); mojiSideFace(ctx, ops, a, draw); }
     else draw(ops);
     if (litS && /^(head|torso)$/.test(role)) litT[role === 'torso' ? 'body' : role] = ctx.getTransform();
     ctx.restore();
   }
-  if (litS) lit(litT, a.blink > 0.5);
+  if (litS) {   // กำลังกะพริบ: ลงแสงถึงเปลือกตา แล้ววาดลูกตาที่ยังหรี่อยู่ทับ (ไม่ซีด ไม่เหลือวงไม่โดนแสงรอบตา)
+    const b = clamp01(a.blink || 0); lit(litT, b >= 0.02);
+    if (b >= 0.02 && b <= 0.75) { ctx.save(); headXf(ctx); mojiSideFace(ctx, mojiSideFaceOps(mojiSideParts().find((p) => p.role === 'face').ops).filter((o) => /^eye-(left|right)/.test(o.id || '')), a, draw); ctx.restore(); }
+  }
   ctx.restore();
 }
 /** กรอบตา = เส้นตัดวงตาดำ (กลุ่ม iris… → clip ชั้นแรก) — ไฟล์มุมเฉียงวาดตาเป็นสี่เหลี่ยมใหญ่แล้วตัดด้วยรูปตา · จำต่อกลุ่ม */
@@ -30456,10 +30568,20 @@ function mojiSideShut(list) {
   MOJI_SIDE_SHUT.set(list, r);
   return r;
 }
+/** หน้าตอนลืมตา ลงสีตาประจำตัวแล้ว — จำต่อสีตา */
+const MOJI_SIDE_OPEN = new WeakMap();
+function mojiSideOpen(list, face) {
+  if (!face) return list;
+  let m = MOJI_SIDE_OPEN.get(list); if (!m) MOJI_SIDE_OPEN.set(list, (m = new Map()));
+  const k = `${face.irisColor || face.eyeColor}|${face.pupilColor || face.eyeColor}|${face.lashColor}`;
+  if (!m.has(k)) m.set(k, list.map((o) => (/^eye-(left|right)/.test(o.id || '') ? eyeColorOp(o, face) : o)));
+  return m.get(k);
+}
 /** หน้า: สีตาประจำตัว + กะพริบตา (ตาบีบแนวตั้งรอบกลางตา → เกิน 0.75 = ตาปิดของไฟล์ชุดหน้า · จังหวะเดียวกับตอนหันหน้าตรง) */
 function mojiSideFace(ctx, ops, a, draw) {
   const list = mojiSideFaceOps(ops);
   const b = clamp01(a.blink || 0);
+  if (b < 0.02 && CAT_LIGHT.g) { draw(mojiSideOpen(list, a.face)); return; }   // ลืมตาอยู่: ชุดชิ้นก้อนเดิมทุกเฟรม (ใช้ภาพจำได้)
   const shut = b > 0.75 ? mojiSideShut(list) : null;
   for (const o0 of list) {
     const eye = /^eye-(left|right)/.test(o0.id || '');
@@ -30527,15 +30649,14 @@ export function drawMojiSideFit(ctx, x, feetY, scale, a = {}) {
   };
   const headPaint = (c, ops, blink) => { for (const o of ops) { if (o.id === 'face') mojiSideFace(c, [o], { face: a.face, blink }, (l) => drawOps(c, l, MOJI_PAL, {}, opt)); else drawOps(c, [o], MOJI_PAL, {}, opt); } };
   const toRun = new DOMMatrix([1 / MOJI_RUN_K, 0, 0, 1 / MOJI_RUN_K, -MOJI_RUN_AT / MOJI_RUN_K, -FEET_Y / MOJI_RUN_K]);   // = mojiSideToRun
-  const fkey = a.face ? JSON.stringify(a.face) : '';
+  const fkey = a.face ? JSON.stringify(a.face) : '', bq = !a.blink || a.blink < 0.2 ? 0 : a.blink < 0.75 ? 0.45 : 1;
   const body = OF && { fk: 's1', part: (pi) => {
     const { role, ops } = parts[pi];
     if (role !== 'head' || !(a.face || a.blink)) return { key: 's1' + pi, ops, opt, M: toRun };
-    const bq = !a.blink || a.blink < 0.2 ? 0 : a.blink < 0.75 ? 0.45 : 1;
     return { key: 's1head' + bq + fkey, ops, opt, M: toRun, paint: (g) => headPaint(g, ops, bq) };
   } };
   const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
-  mrDrawLayers(ctx, L, OF, a, xf, part, win, body, OF && CAT_LIGHT.L ? { parts, blink: a.blink, E: toRun } : null);
+  mrDrawLayers(ctx, L, OF, a, xf, part, win, body, OF && CAT_LIGHT.L ? { parts, blink: bq, E: toRun } : null);
   ctx.restore();
 }
 // ── ท่าทางใส่ชุด (ผู้ใช้ 20 ธ.ค. "เอาท่าทางอยู่ในหน้า fit lab") — เฟรม p1–p7 ของ MOJI_RUN_FIT ──
@@ -32710,9 +32831,9 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       L.setTransform(m);
       featherOps(L, ops, pal.cream, pal.cat);
       const g = L.createLinearGradient(0, 282, 0, 336);
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(1, 'rgba(0,0,0,1)');
-      L.globalCompositeOperation = 'destination-in';
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      L.globalCompositeOperation = 'destination-out';
       L.fillStyle = g;
       L.fillRect(-1000, -1000, 2600, 3000);
       L.globalCompositeOperation = 'source-over';
@@ -33210,7 +33331,7 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
       // ตาวิ้งแบบตาปกติ + ดาวในตา (ชุดที่ตั้ง starEyeOpen)
       const starHere = OUT?.starEyeOpen && ek0 === 'open' && !faceEye && (starry || (happy && clasp > 0.3) || v('winkCute') > 0.5 || v('eyeStars') > 0.5) ? 1 : 0;   // eyeStars = ท่าที่ตาปกติมีดาว (ท่าแอ็คขนมหวาน)
       const ek = ek0 === 'open' && poseEye && Math.max(blink, v('shut')) <= 0.75 ? poseEye : ek0;
-      if (CAT_LIGHT.L) { const shut = ek ? /^(closed|pain|dizzy|half)$/.test(ek) : Math.max(blink, v('shut')) > 0.75 || loafMode || yawn > 0.3 || happy; if (shut) litShut |= side === 'left' ? 1 : 2; else catEye(c, e.x, e.y, e.rx || 48, e.ry || 52); }   // แสงเงา: ตาเปิด = เว้นไว้
+      if (CAT_LIGHT.L) { const shut = ek ? /^(closed|pain|dizzy|half)$/.test(ek) : Math.max(blink, v('shut')) > 0.75 || loafMode || yawn > 0.3 || happy; if (shut) litShut |= side === 'left' ? 1 : 2; else catEye(c, e.x, e.y, e.rx || 48, (e.ry || 52) * (mood === 'sleepy' ? 1 : 1 - 0.9 * Math.max(blink, v('shut')))); }   // แสงเงา: ตาเปิด = เว้นไว้ (หรี่อยู่ = เว้นเท่าที่เห็น)
       // ตาเปิด: โมเดลโมจิใช้ตาเปิดของไฟล์ตัวเต็ม (ตาดำโต กลอกตา) · แมวสีอื่นใช้ตาเปิดของไฟล์ชุดหน้า
       const eops = ek && (ek !== 'open' || !M.moji) ? EMO.eyes[ek]?.[side] : null;
       if (eops?.length) {
@@ -33362,9 +33483,10 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
     ctx.save();
     ctx.setTransform(faceHeadM);
     const e = (side) => { const d = side === 'left' ? 1 : -1, on = twitchSide === side || twitchSide === 'both', p = M.piv[`ear-${side}`]; return { p: [p.x, p.y], ang: earLag + d * v('ear') * 0.3 + (on ? -d * twitch : 0), left: side === 'left' }; };
-    const X = ctx.getTransform(), tw = [e('left'), e('right')].filter((q) => Math.abs(q.ang) > 0.02);
-    litCat(ctx, 'front-head', mojiHeadLit, Math.sqrt(Math.abs(X.a * X.d - X.b * X.c)) * MOJI_RUN_K, { head: X, ears: X, halo: X, twitch: tw.length ? tw : null, mid: 300 }, litShut === 3 || (litShut ? (litShut === 1 ? 'left' : 'right') : false), 0.3);
+    const X = ctx.getTransform(), tw = [e('left'), e('right')].filter((q) => Math.abs(q.ang) > 0.02), shutK = Math.max(blink, v('shut')), half = !litShut && shutK > 0.02 && shutK <= 0.75;
+    litCat(ctx, 'front-head', mojiHeadLit, Math.sqrt(Math.abs(X.a * X.d - X.b * X.c)) * MOJI_RUN_K, { head: X, ears: X, halo: X, twitch: tw.length ? tw : null, mid: 300 }, half || litShut === 3 || (litShut ? (litShut === 1 ? 'left' : 'right') : false), 0.3);
     ctx.restore();
+    if (half) drawOps(ctx, P.face.det.filter((o) => /^eye-(left|right)/.test(o.id || '')), pal, hooks, opt);   // กำลังกะพริบ: แสงลงถึงเปลือกตา แล้วลูกตาที่ยังหรี่อยู่ทับ
   };
   const drawFace0 = () => {
     if (!yaw) return drawOps(ctx, P.face.det, pal, hooks, opt);
@@ -33905,11 +34027,11 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
         lc.setTransform(m0);
         grow(lc);
         const g = lc.createLinearGradient(0, y0, 0, y0 + 42);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(0,0,0,1)');
-        lc.globalCompositeOperation = 'destination-in';
+        g.addColorStop(0, 'rgba(0,0,0,1)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        lc.globalCompositeOperation = 'destination-out';
         lc.fillStyle = g;
-        lc.fillRect(0, y0 - 100, 600, 400);
+        lc.fillRect(-2000, -2000, 5000, 5000);
         lc.restore();
         blitFade(ctx, lc, legR);
       }
@@ -34311,11 +34433,11 @@ export function drawCat2(ctx, x, feetY, scale, s, t = 0, idle = null) {
         E.save();
         E.setTransform(mE);
         grow(E);
-        E.globalCompositeOperation = 'destination-in';
+        E.globalCompositeOperation = 'destination-out';
         // เหนือศอก = แขนท่อนบนเต็ม (บังข้อศอกของแขนท่อนล่าง) · ใต้ศอกไล่จางหายใน ~18 หน่วย
         const g = E.createLinearGradient(0, elbowY, 0, elbowY + 18);
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(0,0,0,1)');
         E.fillStyle = g;
         E.fillRect(-2000, -2000, 5000, 5000);
         E.restore();

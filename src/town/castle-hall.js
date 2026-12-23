@@ -18,6 +18,8 @@ import { drawGuardAt } from './castle.js';
 import { sky, windowSky, windowTwinkles, doorView } from './castle-sky.js';
 import * as decor from './hall-decor.js';
 import { rooftopPlant, plantGlow } from './roof-garden.js';
+import { Room, roomLightOn, litIn } from './room-light.js';
+import { LABELS } from './label-spots.js';
 
 export const TAU = Math.PI * 2;
 export const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -310,6 +312,7 @@ export function boardLive(c, x0, y0, w, h, t, title, bannerY) {
 export function label(c, x, y, text, bg, fg, size = 11) {
   c.font = `700 ${size}px Mali, sans-serif`;
   const w = c.measureText(text).width + 22;
+  LABELS.add?.(x - w / 2, y - size, w, size * 2);   // แสงแบบใหม่: แสงฟุ้งไม่ทับป้าย
   rr(c, x - w / 2, y - size, w, size * 2, size, bg);
   c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(text, x, y + 0.5);
@@ -337,6 +340,40 @@ function shadePass(cc, o = {}) {
 export function shaded(c, key, x, y, w, h, draw, o) {
   cached(c, key, x, y, w, h, (cc) => { draw(cc); shadePass(cc, o); });
 }
+/**
+ * ของหนึ่งชิ้นในปราสาทชั้น 1–2: แสงแบบใหม่ = ลงแสงตามจุดที่ตั้ง (room-light.js + ผังความลึก DEPTH) · แบบเดิม = shaded
+ * id = 'ชั้น:ชื่อในผังความลึก' · at = จุดที่ตั้ง (พิกัดโลก · ไม่ใส่ = กลางกรอบ) · mirror(g) = วาดเงาสะท้อนต่อท้ายล่าง สูง extra
+ */
+export function placed(c, id, key, x, y, w, h, draw, at = [x + w / 2, y + h / 2]) {
+  const [room, name] = id.split(':');
+  if (!litIn(c, room, { key, x, y, w, h, art: draw, base: draw, depth: DEPTH[name], at })) shaded(c, key, x, y, w, h, draw);
+}
+/**
+ * ผังความลึกของแต่ละชิ้น (พิกัดในกรอบของชิ้น หน่วยฉาก · z = ยื่นออกมาหน้าผนังกี่หน่วย · ตัวหลังทับตัวหน้า · วิธีเดียวกับ castle-roof.js)
+ *   ใส่เฉพาะส่วนใหญ่ที่ยื่นจริง (หน้าโต๊ะ กันสาด อ่าง ชายคา) — ลวดลายเล็ก ๆ ห้ามใส่ ไม่งั้นกลายเป็นปั๊มนูน (ผู้ใช้ 22 ธ.ค.)
+ */
+export const DEPTH = {
+  door: [['r', 0, 0, 220, 270, 14], ['p', [30, 124, 30, 110, 34, 96, 46, 76, 64, 60, 86, 50, 110, 47, 134, 50, 156, 60, 174, 76, 186, 96, 190, 110, 190, 124], -3], ['r', 28, 131, 192, 260, -5], ['r', 24, 122, 196, 131, 14], ['r', 10, 128, 32, 264, 17], ['r', 188, 128, 210, 264, 17], ['e', 110, 30, 22, 22, 20], ['r', 0, 268, 220, 322, 0]],
+  counter: [['r', 0, 0, 260, 73, 8], ['r', 8, 72, 252, 88, 26], ['r', 14, 88, 246, 126, 4], ['e', 130, 110, 23, 23, 9], ['r', 15, 126, 245, 140, 8]],
+  board: [['r', 0, 0, 300, 190, -10], ['r', 28, 40, 272, 178, 9], ['r', 38, 49, 262, 169, -7], ['p', [64, 32, 82, 26, 148, 22, 214, 26, 232, 32, 232, 54, 214, 50, 148, 47, 82, 50, 64, 54], 16]],
+  bench: [['r', 0, 0, 330, 76, 0], ['r', 24, 45, 306, 62, 14], ['r', 26, 60, 304, 68, 8], ['r', 12, 28, 32, 64, 16], ['r', 298, 28, 318, 64, 16]],
+  fount: [['r', 0, 0, 344, 222, 0], ['p', [140, 60, 204, 60, 196, 70, 184, 75, 160, 75, 148, 70], 16], ['r', 162, 75, 182, 104, -4], ['e', 172, 108, 64, 10, 22], ['p', [108, 108, 236, 108, 228, 118, 208, 128, 186, 133, 158, 133, 136, 128, 116, 118], 22], ['p', [158, 133, 186, 133, 188, 160, 196, 176, 148, 176, 156, 160], -4], ['e', 172, 176, 150, 12, 6], ['r', 20, 180, 324, 222, 14]],
+  mail: [['r', 0, 0, 110, 132, 0], ['r', 15, 14, 86, 80, 17], ['r', 44, 80, 56, 118, -4], ['r', 34, 118, 66, 130, 6]],
+  plant: [['r', 0, 0, 84, 101, 14], ['r', 14, 98, 70, 104, 7], ['r', 16, 104, 68, 131, 0], ['r', 26, 131, 58, 139, 5]],
+  pillar: [['r', 0, 0, 80, 290, 0], ['r', 10, 0, 70, 21, 17], ['r', 12, 260, 68, 290, 9]],
+  stairs: [['r', 0, 0, 380, 322, 0], ['r', 210, 156, 380, 163, 18], ['r', 212, 0, 380, 156, 6], ['p', [226, 156, 226, 98, 236, 72, 256, 52, 290, 40, 324, 52, 344, 72, 354, 98, 354, 156], -12]],
+  // ชั้น 2
+  down: [['r', 0, 0, 232, 278, 0], ['r', 20, 30, 212, 270, 12], ['p', [38, 256, 38, 122, 42, 102, 60, 76, 84, 58, 116, 50, 148, 58, 172, 76, 190, 102, 194, 122, 194, 256], -11], ['p', [40, 108, 60, 76, 84, 58, 116, 50, 148, 58, 172, 76, 192, 108, 160, 111, 143, 95, 116, 111, 89, 95, 72, 111], 3], ['e', 116, 36, 20, 20, 18], ['r', 22, 260, 210, 270, 14]],
+  books: [['r', 0, 0, 252, 266, 14], ['r', 30, 60, 222, 254, -8], ['r', 27, 105, 225, 109, 7], ['r', 27, 154, 225, 158, 7], ['r', 27, 203, 225, 207, 7], ['p', [16, 60, 30, 48, 70, 38, 126, 30, 182, 38, 222, 48, 236, 60], 17], ['r', 12, 254, 240, 266, 16]],
+  read: [['r', 0, 0, 272, 164, 0], ['r', 25, 112, 71, 118, 17], ['r', 38, 128, 52, 156, -6], ['r', 88, 132, 172, 149, 14], ['r', 72, 112, 90, 150, 16], ['r', 170, 112, 188, 150, 16]],
+  tea: [['r', 0, 0, 204, 64, 6], ['r', 11, 63, 193, 74, 22], ['r', 14, 74, 190, 86, 17], ['r', 0, 86, 204, 114, -6]],
+  sofa: [['r', 0, 0, 374, 120, 0], ['r', 40, 83, 334, 104, 15], ['r', 17, 58, 43, 106, 17], ['r', 331, 58, 357, 106, 17], ['r', 32, 104, 342, 112, 10]],
+  tentIn: [['r', 0, 0, 226, 198, -4], ['r', 50, 168, 178, 188, 7]],
+  tent: [['r', 0, 0, 226, 198, 4], ['p', [78, 72, 148, 72, 150, 88, 76, 88], 18]],
+  snack: [['r', 0, 0, 214, 204, 6], ['r', 28, 86, 174, 126, -5], ['r', 28, 132, 174, 170, -5], ['r', 26, 126, 176, 132, 9], ['r', 24, 170, 178, 178, 11], ['r', 7, 48, 195, 84, 27], ['r', 46, 18, 157, 52, 30]],
+  condo: [['r', 0, 0, 210, 258, 0], ['r', 14, 243, 196, 256, 12], ['r', 121, 203, 181, 243, 5], ['p', [151, 170, 188, 200, 188, 204, 114, 204, 114, 200], 24], ['p', [136, 243, 136, 224, 140, 214, 151, 211, 162, 214, 166, 224, 166, 243], -8]],
+  upstairs: [['r', 0, 0, 350, 322, 0], ['r', 210, 160, 350, 169, 20], ['r', 212, 0, 350, 160, 6], ['p', [224, 160, 224, 96, 232, 70, 250, 46, 276, 37, 302, 46, 320, 70, 328, 96, 328, 160], -12]],
+};
 /** พื้นแคชเป็นช่วงละ 400 (วาดตามพิกัดโลก ลายต่อกันสนิท · ช่วงซ้อนกัน 4 หน่วย กันรอยต่อ) */
 const SEG = 400;
 export function drawFloorSegs(c, camX, vw, key, W, range) {
@@ -512,6 +549,7 @@ export function archWindow(c, cx, W, seed, open = false, view = windowView) {
   rr(c, x0 - 14, W.bot - 2, W.w + 28, 10, 3, CREAM);
   c.fillStyle = GOLD; c.fillRect(x0 - 14, W.bot + 7, W.w + 28, 2.5);
 }
+export const noView = () => {};   // อ่านสีผนังอย่างเดียว (g.soft ใน room-light.js) ไม่ต้องวาดวิวนอกหน้าต่าง
 export function drawBay(c, kind, i, view = windowView) {
   // ผนังหินลาเวนเดอร์ + ลายก้อนหิน
   c.fillStyle = lg(c, 0, 0, 0, WALL_B, [[0, '#D7BFF2'], [0.55, '#E2CFF6'], [1, '#E9DBF9']]);
@@ -665,10 +703,11 @@ const HALL_SHADOWS = [
 ];
 
 function drawFloor(c, camX, vw) {
+  if (roomLightOn()) { HALL_ROOM.drawFloor(c, camX, vw, (g, a, b) => floorRange(g, a, b, true)); return; }
   drawFloorSegs(c, camX, vw, 'hall:floor', HW, floorRange);
 }
 /** กระเบื้องชมพูมน ขอบนูน (ร่องยาแนว + ไฮไลต์บน + เงาล่าง) ลายอุ้งเท้า/หัวใจ */
-function floorRange(c, x0, x1) {
+function floorRange(c, x0, x1, bare = false) {
   c.fillStyle = '#EFC6DB'; c.fillRect(x0, WALL_B, x1 - x0, H - WALL_B + 2);
   // ขอบบัวพื้นครีม + เส้นทอง
   c.fillStyle = CREAM; c.fillRect(x0, WALL_B, x1 - x0, 6);
@@ -699,16 +738,17 @@ function floorRange(c, x0, x1) {
     }
   }
   // เงาสะท้อนเสาบนพื้นมัน
-  for (let i = Math.floor(x0 / BAY); i <= Math.ceil(x1 / BAY); i++) {
+  if (!bare) for (let i = Math.floor(x0 / BAY); i <= Math.ceil(x1 / BAY); i++) {
     c.fillStyle = lg(c, 0, WALL_B, 0, H, [[0, 'rgba(255,255,255,.3)'], [0.7, 'rgba(255,255,255,0)']]);
     c.fillRect(i * BAY - 14, WALL_B + 8, 28, H - WALL_B);
   }
-  decor.floorFinish(c,x0,x1,HALL_SHADOWS);
+  decor.floorFinish(c,x0,x1,HALL_SHADOWS,bare);
 }
 
 function drawWalls(c, camX, vw) {
-  const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY));
-  for (let i = i0; i <= i1; i++) {
+  const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY)), lit = roomLightOn();
+  if (lit) HALL_ROOM.drawWall(c, camX, vw, BAY, NB, (g, i) => { drawBay(g, BAYS[i], i, g.soft ? noView : decor.hallView); decor.wallFinish(g, BAYS[i]); });
+  else for (let i = i0; i <= i1; i++) {
     c.save(); c.translate(i * BAY, 0);
     // ผนังแบบเดียวกันที่ลายบัวสลับต่างกัน → แคชแยกตามความเป็นคู่/คี่
     cached(c, 'hall:bay:' + BAYS[i] + ':' + (i % 2) + bayKey(BAYS[i]), 0, 0, BAY, WALL_B, (g) => { drawBay(g, BAYS[i], i, decor.hallView); decor.wallFinish(g,BAYS[i]); });
@@ -716,7 +756,7 @@ function drawWalls(c, camX, vw) {
   }
   for (let i = i0; i <= i1 + 1; i++) {
     c.save(); c.translate(i * BAY, 0);
-    shaded(c, 'hall:pillar', -40, CEIL - 6, 80, WALL_B - CEIL + 8, drawPillar);
+    placed(c, 'hall:pillar', lit ? 'hall:pillar:' + i : 'hall:pillar', -40, CEIL - 6, 80, WALL_B - CEIL + 8, drawPillar, [i * BAY, 170]);
     c.restore();
   }
 }
@@ -761,7 +801,8 @@ const HALL_GLINTS = [[-46,101],[-23,112],[0,122],[23,112],[46,101],[0,72],[-63,9
 function hallChandArt(c) { decor.receptionChandelier(c,LUX_CANDLES); }
 export function chandelier(c, x, t, i, s = 1, glow = 1, reception = false) {
   const y0 = CEIL - 6, gy = y0 + 66 * s;
-  if (reception) {
+  if (reception && roomLightOn());   // แสงบนผนังอยู่ในแผนที่แสงของห้องแล้ว (room-light.js)
+  else if (reception) {
     // Cast light onto the wall before drawing the metalwork and glass.
     c.save();
     c.translate(x,y0); c.scale(s,s);
@@ -918,7 +959,7 @@ function prism(c, x, y, L) {
 // ── Interactive / Furniture / Decoration ─────────────────────────
 /** 1. ประตูทางเข้า-ออกทรงโค้ง — ปิดอยู่ (ผู้ใช้ 8 พ.ย. "ปิดประตูลง ไม่ต้องเปิดค้าง"): บานคู่ม่วงลูกฟักทอง ห่วงเคาะอุ้งเท้า หน้าต่างกระจกสีครึ่งวงกลมด้านบน พรมหน้าประตู */
 function drawDoor(c, t) {
-  shaded(c, 'hall:door:v3', X.door - 110, GY - 282, 220, 322, drawDoorArt);
+  placed(c, 'hall:door', 'hall:door:v3', X.door - 110, GY - 282, 220, 322, drawDoorArt);
   label(c, X.door, GY - 194, 'ทางออก', 'rgba(255,255,255,.92)', SPUR, 12);
 }
 function drawDoorArt(c) {
@@ -985,7 +1026,7 @@ function drawCounter(c, t) {
   g.addColorStop(0, 'rgba(255,236,170,.5)'); g.addColorStop(1, 'rgba(255,236,170,0)');
   c.fillStyle = g; c.beginPath(); c.arc(lx, ly, 46, 0, TAU); c.fill();
   c.font = '700 15px Mali, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = SPUR; c.fillText('ยินดีต้อนรับ', X.counter, 127);
+  c.fillStyle = roomLightOn() ? HALL_ROOM.ink(SPUR, X.counter, 127) : SPUR; c.fillText('ยินดีต้อนรับ', X.counter, 127);
 }
 /** 3. กระดานประกาศกิจกรรม: โปสเตอร์กิจกรรมหลากสี (ถ้วยรางวัล ปาร์ตี้เค้ก ตกปลา ดนตรี ของขวัญ ดาว) ปักหมุดหัวใจ · ป้าย "ใหม่" มุมโปสเตอร์ */
 function poster(c, i, w, h) {
@@ -1051,7 +1092,7 @@ function drawNoticeArt(c) {
 }
 function drawNotice(c, t) {
   const { w, top, bot } = NOTICE;
-  shaded(c, 'hall:notice', X.notice - w / 2 - 30, top - 40, w + 64, bot - top + 52, drawNoticeArt);
+  placed(c, 'hall:board', 'hall:notice', X.notice - w / 2 - 30, top - 40, w + 64, bot - top + 52, drawNoticeArt);
   boardLive(c, X.notice - w / 2, top, w, bot - top, t, 'ประกาศกิจกรรม', top - 1);
 }
 /**
@@ -1126,11 +1167,14 @@ function drawBenchArt(c, x) {
  *   กระโดดลงอ่าง = น้ำกระเซ็น + เสียงจ๋อม · เดินลุยน้ำ = แจ๋บ ๆ · เดินเข้าใกล้ = ได้ยินเสียงน้ำพุ (main.js)
  */
 // Mirror the lower silhouette once, within the same prop cache.
-function polishedHall(c,key,x,y,w,draw,ground=GY) {
+function polishedHall(c,key,x,y,w,draw,ground=GY,wx=x+w/2) {
   const depth=32;
-  cached(c,key,x,y,w,ground-y+depth,g=>{
+  const name=key.split(':')[1].replace(/\d+$/,'');
+  if(litIn(c,'hall',{key:ground===GY?key:key+'@'+wx,x,y,w,h:ground-y,extra:depth,art:draw,base:g=>paint(g,false),depth:DEPTH[name],at:[wx,GY-(ground-y)/2]})) return;
+  cached(c,key,x,y,w,ground-y+depth,paint);
+  function paint(g,flat=true){
     draw(g);
-    shadePass(g);
+    if(flat!==false) shadePass(g);
     const k=g.getTransform().a, h=ground-y;
     g.save();
     g.translate(x,ground); g.scale(1,-.46);
@@ -1140,7 +1184,7 @@ function polishedHall(c,key,x,y,w,draw,ground=GY) {
     g.globalCompositeOperation='destination-out';
     g.fillStyle=lg(g,0,ground,0,ground+depth,[[0,'#0000'],[1,'#000']]);
     g.fillRect(x,ground,w,depth);
-  });
+  }
 }
 
 function drawFountain(c, t) {
@@ -1300,7 +1344,7 @@ function drawMembersArt(c) {
 }
 function drawMembers(c, t) {
   const { w, top, bot } = MEMBERS;
-  shaded(c, 'hall:members', X.members - w / 2 - 30, top - 40, w + 64, bot - top + 52, drawMembersArt);
+  placed(c, 'hall:board', 'hall:members', X.members - w / 2 - 30, top - 40, w + 64, bot - top + 52, drawMembersArt);
   boardLive(c, X.members - w / 2, top, w, bot - top, t, 'สมาชิกปราสาท', top - 1);
 }
 /**
@@ -1417,12 +1461,12 @@ let stairsCat = null;   // id พื้นบันไดที่น้อง�
 /** main.js: น้องอยู่บนบันไดไหน (id พื้น เช่น 'hall:stairs') — null = ไม่ได้อยู่บนบันได */
 export function setStairsCat(id) { stairsCat = id && /stairs/.test(id) ? id : null; }
 const railBox = (x0) => { const landY = GY - 8 - ST.steps * ST.sh; return [x0 - 30, landY - 80, ST.steps * ST.sw + 70, GY + 12 - (landY - 80)]; };
-function railLayer(c, x0, key, rail = drawStairsRail) { const [bx, by, bw, bh] = railBox(x0); shaded(c, key + ':rail', bx, by, bw, bh, (g) => rail(g, x0, ST)); }
+function railLayer(c, x0, key, rail = drawStairsRail) { const [bx, by, bw, bh] = railBox(x0); placed(c, key.split(':')[0] + ':rail', key + ':rail', bx, by, bw, bh, (g) => rail(g, x0, ST)); }
 /** ราวบันไดชั้นหน้า: วาดหลังตัวน้อง เฉพาะตอนน้องอยู่บนบันไดนี้ (key = id พื้นบันได) */
 export function drawStairsFront(c, x0 = ST.x0, key = 'hall:stairs', rail) { if (stairsCat === key) railLayer(c, x0, key, rail); }
 export function drawStairs(c, t, x0 = ST.x0, xEnd = HW, key = 'hall:stairs', floor = 'ชั้น 2', soon = false, art = drawStairsArt, rail = drawStairsRail) {
   const landY = GY - 8 - ST.steps * ST.sh, top = landY - 160;
-  shaded(c, key + ':v3', x0 - 30, top, xEnd - x0 + 30, GY + 4 - top, (g) => art(g, x0, xEnd, ST));
+  placed(c, key === 'hall:stairs' ? key : 'lounge:upstairs', key + ':v3', x0 - 30, top, xEnd - x0 + 30, GY + 4 - top, (g) => art(g, x0, xEnd, ST));
   if (stairsCat !== key) railLayer(c, x0, key, rail);   // น้องอยู่บนบันได = ราววาดทับตัวน้องทีหลัง (drawStairsFront)
   const mx = (x0 + ST.steps * ST.sw + 14 + xEnd - 22) / 2, dTop = landY - 122;
   label(c, mx, dTop + 64, floor, 'rgba(255,255,255,.94)', SPUR, 11);
@@ -1432,11 +1476,11 @@ export function drawStairs(c, t, x0 = ST.x0, xEnd = HW, key = 'hall:stairs', flo
 // ── ส่วนที่ main.js เรียก ───────────────────────────────────────
 /** เพดาน พื้น ผนัง เสา แสงหน้าต่างใหญ่ โคมระย้า (พิกัดโลก) */
 export function drawHallBack(c, camX, vw, t) {
-  c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400);   // เหนือคิ้วเพดาน (กล้องยกตอนกระโดดสูง)
+  if (roomLightOn()) { HALL_ROOM.signs(); HALL_ROOM.above(c, camX, vw, SPUR); } else { c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400); }   // เหนือคิ้วเพดาน (กล้องยกตอนกระโดดสูง)
   drawFloor(c, camX, vw);
   drawWalls(c, camX, vw);
   drawWindowTwinkles(c, camX, vw, t, BAYS, (i) => (BAYS[i] === 'grand' ? 0.5 : i * 0.37));
-  drawShaft(c, camX, vw, t);
+  if (!roomLightOn()) drawShaft(c, camX, vw, t);   // แสงแบบใหม่: ลำแสงของทุกหน้าต่างอยู่ใน room-light.js
   const glow = 1 + 0.5 * sky().night + 0.25 * sky().dusk;   // กลางคืนโคมสว่างขึ้น
   for (const [i, x] of CHANDELIERS.entries()) if (x > camX - 120 && x < camX + vw + 120) chandelier(c, x, t, i, 0.82, glow, true);
 }
@@ -1452,18 +1496,36 @@ export function hallLightMap() {
   }
   return { lights: CHANDELIERS.map((x) => ({ x, y: CEIL - 6 + 66 * 0.82, r: 170, w: 1 })), wins };
 }
+/** แสงในโถงแบบใหม่ (room-light.js): หน้าต่างสามบาน + โคมระย้าสี่ช่อ */
+export const HALL_ROOM = new Room({
+  id: 'hall', w: HW, H, base: WALL_B, gy: GY,
+  wins: [...BAYS.flatMap((kind, i) => (kind === 'win' ? [{ x: bayC(i), ...WIN, bars: true }] : kind === 'grand' ? [{ x: bayC(i), ...GRAND, k: 1.15, veil: 16 }] : [])),
+    { x: X.door, w: 170, top: GY - 240, bot: GY - 155, k: 0.42, stain: ['#FFA6C8', '#CDA8FF', '#FFDF86', '#9FD4FF', '#FFA6C8', '#CDA8FF', '#FFDF86'] }],   // กระจกสีเหนือประตูทางออก: แสงสีลอดลงพื้น
+  // โคมระย้า + โคมบนเคาน์เตอร์ + แสงอุ่นจากชั้นบนลอดซุ้มบันได
+  lamps: [...CHANDELIERS.map((x) => ({ x, y: CEIL - 6 + 66 * 0.82, r: 170 })), { x: X.counter + 92, y: GY - 104, r: 84, k: 0.7, floor: 0.3 }, { x: ST.x0 + 262, y: 108, r: 110, k: 0.5, floor: 0 }],
+  contacts: HALL_SHADOWS, pillars: Array.from({ length: NB + 1 }, (_, i) => i * BAY),
+  paint(g) {   // รูปทรงของในโถง (เงาบนพื้น/บนผนัง)
+    const at = (fn) => { g.save(); fn(); g.restore(); };
+    at(() => drawDoorArt(g)); at(() => drawCounterArt(g)); at(() => drawNoticeArt(g)); at(() => drawMembersArt(g)); at(() => drawMailArt(g));
+    for (const x of [X.benchL, X.benchR]) at(() => drawBenchArt(g, x));
+    for (const [x, k] of PLANTS) at(() => { g.translate(x, GY); rooftopPlant(g, k); });
+    at(() => { g.globalAlpha = 0.55; drawFountainBody(g, X.fount, true); });   // น้ำใส แดดลอดได้
+    at(() => drawStairsArt(g));
+  },
+});
 /** ของในโถง (ชิดผนัง หลังตัวน้องทั้งหมด) */
 export function drawHallWorld(c, camX, vw, t) {
   const vis = (x0, x1) => x1 > camX - 40 && x0 < camX + vw + 40;
   if (vis(X.door - 110, X.door + 110)) drawDoor(c, t);
   if (vis(X.counter - 130, X.counter + 130)) drawCounter(c, t);
   if (vis(X.notice - 150, X.notice + 150)) drawNotice(c, t);
-  for (const [x, k] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); polishedHall(c, 'hall:plant3:' + k, -42, -137, 84, (g) => rooftopPlant(g, k), 0); plantGlow(c, k); c.restore(); }
+  for (const [x, k] of PLANTS) if (vis(x - 40, x + 40)) { c.save(); c.translate(x, GY); polishedHall(c, 'hall:plant3:' + k, -42, -137, 84, (g) => rooftopPlant(g, k), 0, x); plantGlow(c, k); c.restore(); }
   for (const x of [X.benchL, X.benchR]) if (vis(x - BENCH_W / 2 - 20, x + BENCH_W / 2 + 20)) polishedHall(c, 'hall:bench:' + x, x - BENCH_W / 2 - 20, GY - 76, BENCH_W + 40, (g) => drawBenchArt(g, x));
   if (vis(X.fount - 175, X.fount + 175)) drawFountain(c, t);
   if (vis(X.mail - 60, X.mail + 60)) { polishedHall(c, 'hall:mail', X.mail - 50, GY - 132, 110, drawMailArt); sparkleHint(c, X.mail, GY - 84, 40, t); }
   if (vis(X.members - 150, X.members + 150)) drawMembers(c, t);
   if (vis(ST.x0 - 30, HW)) drawStairs(c, t);   // ชั้น 2 เปิดแล้ว (castle-lounge.js)
   // องครักษ์คู่หน้าประตูทางเข้า (ด้านใน)
-  if (vis(0, X.door + 160)) for (const d of [-1, 1]) { const gx = X.door + d * 128; shaded(c, 'hall:guard:' + d, gx - 44, GY - 130, 88, 128, (g) => drawGuardAt(g, gx, GY - 4, 0.62, -d)); }
+  if (vis(0, X.door + 160)) for (const d of [-1, 1]) { const gx = X.door + d * 128; placed(c, 'hall:guard', 'hall:guard:' + d, gx - 44, GY - 130, 88, 128, (g) => drawGuardAt(g, gx, GY - 4, 0.62, -d)); }
+  if (roomLightOn()) HALL_ROOM.behind(c, camX, vw, t);
 }
