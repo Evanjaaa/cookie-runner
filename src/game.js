@@ -23,6 +23,7 @@ import {
   drawHeart, poseMouthOpen, poseSpeaks, poseShape, star4,
 } from './render/entities.js';
 import { pickMove, mixShape, scaleShape, E as EASE, LOVE_MOVE } from './home-moves.js';
+import { MANEE_IDLES, MANEE_TAPS, MANEE_GAP, pickManeeTap, maneeStand, maneeWeight, drawManeeProp, cutManee } from './home-manee.js';
 import { getSkin, skinById } from './skins.js';
 import { FACES } from './faces.js';
 import { drawCatBoxes, drawHomeBox, drawCarrierBack, drawCarrierFront, drawBoxScene } from './render/catbox.js';
@@ -56,7 +57,7 @@ import { homeSky } from './home-time.js';
 const HOME_SCENE = 'riverside';
 const drawHomeScene = HOME_SCENE === 'riverside' ? drawRiverside : drawKingdom;
 import { setCatEdgeScale } from './render/entities.js';
-import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin, mojiLoveFile } from './render/cat2.js';
+import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2Run, MOJI_STYLE, mojiSkin, mojiLoveFile, mojiGiveFile, coatOf } from './render/cat2.js';
 import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
@@ -121,6 +122,9 @@ const LOVE_ACT = { pose: 'love', voice: 'mew' };
  */
 const REST_ACT = { pose: 'act' };
 const REST_IN = 30;
+/** ท่ายืนของน้องแมวขาว (home-manee.js) — ยืนเฉยก็มองนั่นมองนี่ หูกระดิก หางพลิ้ว */
+const MANEE_ACT = { pose: 'stand' };
+const PROP_FADE = 14;   // เฟรมที่ของเล่น (ผีเสื้อ) จางหายเมื่อท่าถูกขัด
 
 /**
  * น้ำหนักของท่า 0→1→0 ตามเวลาที่อยู่ในท่านั้น
@@ -683,6 +687,7 @@ export class Game {
     // เข้าหน้าแรกใหม่ให้ยืนตั้งหลักก่อนเสมอ ไม่ใช่โผล่มากลางท่าที่ค้างจากรอบก่อน
     this.idleWait = 0;
     this.idleT = -1;
+    this.homeProp = null;
 
     this.player.reset();
     // ท่าวิ่งตัวใหม่ (cat2-run.js) มีสถานะของตัวเอง (จังหวะขา ตีลังกา ประกายจากชุด) — เริ่มใหม่ทุกตา
@@ -3016,8 +3021,13 @@ export class Game {
     // ไม่ใช่แค่ถูกท่าอื่นทับตอนวาด ถ้าปล่อยให้เดินต่อ พอท่านั้นเล่นจบ
     // น้องจะโผล่กลางท่าหาวหรือท่าเลียทันที เหมือนภาพกระโดดข้ามไปครึ่งท่า
     // ท่าแอ็คของสกิน S: ถูกท่าแตะ/หัวใจทับ = เริ่มนับใหม่ จบแล้วค่อย ๆ กลับเข้าท่า (ดู restShape)
-    this.restIn = this.love || this.react ? 0 : Math.min(1, (this.restIn ?? 1) + dt / REST_IN);
+    // ท่าแตะของแมวขาวผสมกลับเข้าท่ายืน/ท่าแอ็คในตัวเองอยู่แล้ว (reactManee) → ไม่ต้องไล่เข้าใหม่
+    this.restIn = this.love || (this.react && !this.reactManee) ? 0 : Math.min(1, (this.restIn ?? 1) + dt / REST_IN);
+    this.stepManeeProp(dt);
     if (this.love || this.react) return;
+    const manee = this.maneeHome;
+    if (manee !== this.idleManee) { this.idleManee = manee; this.idleT = -1; this.idleWait = 0; this.idleAt = manee ? -1 : 0; }   // เปลี่ยนน้อง = เริ่มคิวท่าของน้องตัวนั้นใหม่
+    if (manee) { this.stepManee(dt); return; }
 
     if (this.idleT < 0) {
       this.idleWait += dt;
@@ -3032,6 +3042,59 @@ export class Game {
 
     this.idleT += dt;
     if (this.idleT >= IDLE_ACTS[this.idleAt].hold) this.idleT = -1;   // กลับไปยืนเฉย ๆ
+  }
+
+  // ── น้องแมวขาว (ไข่มุก) มีนิสัยตอนยืนของตัวเอง — src/home-manee.js ──
+  /** น้องที่ยืนหน้าแรกตอนนี้คือแมวขาวไหม */
+  get maneeHome() { return CAT2.home && MOJI_STYLE.home && !!coatOf(getSkin()); }
+
+  /** คิวท่านิสัย: ไทม์ไลน์รายเฟรมแบบท่าตอบการแตะ (เสียง/ของประกอบยิงตอนเวลาข้ามเฟรมที่กำหนด) */
+  stepManee(dt) {
+    if (this.idleT < 0) {
+      this.idleWait += dt;
+      if (this.idleWait >= MANEE_GAP) {
+        this.idleWait = 0;
+        this.idleT = 0;
+        this.idleAt = (this.idleAt + 1) % MANEE_IDLES.length;
+      }
+      return;
+    }
+    const m = MANEE_IDLES[this.idleAt], t0 = this.idleT;
+    this.idleT += dt;
+    for (const [f, v] of m.voices) if (t0 < f && this.idleT >= f) sfx[v]?.();
+    for (const [f, fn] of m.fx) if (t0 < f && this.idleT >= f) fn(this.fxEmit(), this.homeAnchors());
+    if (m.prop) this.homeProp = { act: m, t: this.idleT, a: 1 };
+    if (this.idleT >= m.dur) this.idleT = -1;
+  }
+
+  /** ของเล่นของท่าที่ถูกขัดกลางคัน (โดนแตะ/ได้หัวใจ) เดินต่อแล้วจางหาย ไม่หายวับ */
+  stepManeeProp(dt) {
+    const P = this.homeProp;
+    if (!P || (this.idleT >= 0 && !this.love && !this.react)) return;
+    P.t += dt;
+    P.a -= dt / PROP_FADE;
+    if (P.a <= 0) this.homeProp = null;
+  }
+
+  /** ท่ายืนของแมวขาวตอนนี้ (หรือท่าแอ็คของสกิน S ที่ใส่อยู่) */
+  maneeBase(rest) {
+    const w = this.restIn ?? 1;
+    return rest || scaleShape(maneeStand(this.homeTick), w < 1 ? EASE.io(w) : 1);
+  }
+
+  /** กำลังตอบการแตะด้วยท่าของแมวขาวอยู่ไหม (MANEE_TAPS) */
+  get reactManee() { return this.maneeHome && MANEE_TAPS.includes(this.react?.move); }
+
+  /** ท่าถัดไปตอนถูกแตะ — แมวขาวมีกองท่าของตัวเอง น้องตัวอื่นใช้ HOME_MOVES */
+  nextTap(lastId) { return this.maneeHome ? pickManeeTap(lastId) : pickMove(lastId); }
+
+  /** รูปร่างของแมวขาวตอนนี้: ท่ายืน (หรือท่าแอ็คของสกิน S) ผสมเข้า-ออกท่านิสัย */
+  maneePose(rest) {
+    const base = this.maneeBase(rest);
+    if (this.idleT < 0) return { act: rest ? REST_ACT : MANEE_ACT, k: 1, shape: base };
+    const m = MANEE_IDLES[Math.max(0, this.idleAt)];
+    const shape = mixShape(base, m.shape(this.idleT), maneeWeight(m, this.idleT));
+    return { act: { pose: m.id, hold: m.hold ?? m.dur, ease: m.ease }, k: 1, shape, ...(m.poseT ? { poseT: this.idleT } : {}) };
   }
 
   /**
@@ -3059,6 +3122,14 @@ export class Game {
       const R = this.react;
       const m = R.move;
       let shape = m.shape(Math.min(R.t, m.dur));
+      // แมวขาว: เข้า-ออกจากท่ายืนที่ขยับอยู่ (หรือท่าแอ็คของสกิน S) แบบเดียวกับท่าที่ทำเอง — จบท่าแล้วต่อเนียน · ถูกแตะซ้ำ = คลายกลับท่ายืนก่อนเข้าท่าใหม่
+      if (this.reactManee) {
+        const base = this.maneeBase(this.restShape());
+        shape = mixShape(base, shape, maneeWeight(m, R.t));
+        if (R.from && R.t < REACT_BLEND) shape = mixShape(R.from, shape, EASE.io(R.t / REACT_BLEND));
+        if (R.fade >= 0) shape = mixShape(shape, base, EASE.io(Math.min(1, R.fade / REACT_FADE)));
+        return { act: { pose: m.id }, k: 1, shape };
+      }
       // เฟรมแรก ๆ ผสมจากท่าที่ค้างอยู่ — น้องที่นั่งอยู่ลุกจากท่านั่งจริง ไม่วาร์ปไปยืนก่อน
       if (R.from && R.t < REACT_BLEND) shape = mixShape(R.from, shape, EASE.io(R.t / REACT_BLEND));
       // ถูกแตะซ้ำกลางท่า: คลายท่าปัจจุบันลงนุ่ม ๆ ก่อนเข้าท่าใหม่ (ไม่ตัดภาพ)
@@ -3066,11 +3137,12 @@ export class Game {
       return { act: { pose: m.id }, k, shape };
     }
     const rest = this.restShape();
+    if (this.maneeHome) return this.maneePose(rest);
     if (this.idleT < 0) return rest ? { act: REST_ACT, k: 1, shape: rest } : null;
     const act = IDLE_ACTS[this.idleAt];
     const k = poseWeight(this.idleT, act.hold, act.ease ?? IDLE_EASE);
     // สกิน S: ท่าว่างไหลออกจากท่าแอ็คแล้วกลับเข้าท่าแอ็ค (ไม่ผ่านท่ายืนเฉย) · idleK = น้ำหนักท่าว่างไว้คุมปาก/เสียง
-    if (rest) return { act, k: 1, shape: mixShape(rest, poseShape(act.pose), k), idleK: k };
+    if (rest) return { act, k: 1, shape: mixShape(rest, poseShape(act.pose), k), idleK: k, poseT: this.idleT };
     return { act, k, poseT: this.idleT };   // poseT = เฟรมตั้งแต่เริ่มท่า (ฝั่งวาดใช้จัดจังหวะในท่า เช่น เลียอุ้งเท้า)
   }
 
@@ -3103,7 +3175,7 @@ export class Game {
     if (this.hurtFlash > 0) ctx.translate(-this.hurtFlash * 5, 0);   // ถูกผลักถอยหลังนิดหน่อยตอนโดนชน
     const lights = this.runLightsNear(ctx, x, feet, catS * RUN_SIZE);
     const L = RUN_DIM.k > 0 || lights.length ? this.runDimLayer(ctx, x, feet, sc) : null;
-    if (!L) drawCat2Run(ctx, x, feet, sc, skin, this.tick, { ...r, parts: null, ribbon: null });
+    if (!L) drawCat2Run(ctx, x, feet, sc, skin, this.tick, { ...r, parts: null, ribbon: null }, { face: mojiSkin(skin).face });
     else {
       // ── วาดตัวน้องใหม่ หรือแปะภาพเดิม (เครื่องอ่อน · ดู catStride ใน graphics.js) ──
       // ตัวน้องเวกเตอร์คือของที่หนักที่สุดในฉาก: เฟรมเว้นเฟรมแปะภาพที่วาดไว้ ณ ตำแหน่งปัจจุบัน (ขยับลื่นทุกเฟรม)
@@ -3124,7 +3196,7 @@ export class Game {
         c.globalCompositeOperation = 'source-over';
         c.clearRect(rect.x, rect.y, rect.w, rect.h);
         c.setTransform(m);
-        drawCat2Run(c, x, feet, sc, skin, this.tick, { ...r, parts: null, ribbon: null });
+        drawCat2Run(c, x, feet, sc, skin, this.tick, { ...r, parts: null, ribbon: null }, { face: mojiSkin(skin).face });
         // ── หรี่แสงที่ตัวน้องนิดเดียว (ผู้ใช้ 18 ต.ค. · ค่าใน RUN_DIM) — ทาเฉพาะบนเนื้อตัว (source-atop)
         // พื้นหลังรอบตัวไม่โดน · วาดในชั้นแยกเฉพาะกรอบรอบตัว แล้วแปะกลับ (ไม่แปะทั้งจอ)
         if (RUN_DIM.k > 0) {
@@ -3278,7 +3350,7 @@ export class Game {
   // ── แตะตัวน้อง ──────────────────────────────────────────────
 
   /**
-   * ผู้เล่นแตะตัวน้อง — สุ่มท่าใหม่จาก src/home-moves.js (ไม่ซ้ำท่าล่าสุด)
+   * ผู้เล่นแตะตัวน้อง — สุ่มท่าใหม่จาก src/home-moves.js (ไม่ซ้ำท่าล่าสุด) · แมวขาวใช้ MANEE_TAPS ใน src/home-manee.js
    *
    * ── แตะซ้ำระหว่างท่ายังไม่จบ ──
    * ไม่ตัดภาพไปท่าใหม่ทันที แต่จองท่าถัดไปไว้แล้วค่อย ๆ คลายท่าปัจจุบันลง (REACT_FADE)
@@ -3294,19 +3366,19 @@ export class Game {
 
     if (this.react) {
       if (this.react.next) return false;   // จองไว้แล้ว รอท่าที่จองก่อน
-      this.react.next = pickMove(this.react.move.id);
+      this.react.next = this.nextTap(this.react.move.id);
       this.react.fade = 0;
       return true;
     }
 
-    this.startReact(pickMove(this.lastMove));
+    this.startReact(this.nextTap(this.lastMove));
     return true;
   }
 
   /** เข้าท่าใหม่ทันที — จำรูปร่างที่ค้างอยู่ไว้ผสมเข้าท่าช่วงเฟรมแรก */
   startReact(move) {
     const a = this.activePose;
-    const from = a ? scaleShape(a.shape || poseShape(a.act.pose), a.k) : null;
+    const from = cutManee(a ? scaleShape(a.shape || poseShape(a.act.pose), a.k) : null);
     // ตัดท่าว่างที่ค้างอยู่ทิ้ง คนเพิ่งแตะต้องเห็นน้องตอบในเฟรมถัดไป
     this.idleT = -1;
     this.idleWait = 0;
@@ -3329,6 +3401,8 @@ export class Game {
       for (const [f, v] of m.voices || []) if (t0 < f && R.t >= f) sfx[v]?.();
       for (const [f, fn] of m.fx || []) if (t0 < f && R.t >= f) fn(this.fxEmit(), this.homeAnchors());
     } else {
+      // กำลังหมุนตัวอยู่ (ท่าหมุนของแมวขาว): หมุนให้ครบรอบก่อน เร็วขึ้นนิด — คลายกลางรอบตัวจะบางเป็นเส้น
+      if (!R.fade && m.spin && R.t > m.spin[0] && R.t < m.spin[1]) { R.t = Math.min(m.spin[1], R.t + dt * 0.6); return; }
       R.fade += dt;
       if (R.fade >= REACT_FADE) this.startReact(R.next);
       return;
@@ -3359,7 +3433,7 @@ export class Game {
     return {
       scale,
       head: { x: cx + scale, y: body - 12 * scale, r: 13 * scale },
-      chest: { x: cx, y: body + 2 * scale, s: scale, art: CAT2.home && mojiLoveFile(MOJI_STYLE.home ? mojiSkin(getSkin()) : getSkin()) },
+      chest: { x: cx, y: body + 2 * scale, s: scale, art: CAT2.home && mojiGiveFile(MOJI_STYLE.home ? mojiSkin(getSkin()) : getSkin()) },
       tail: { x: cx - 26 * scale, y: body - 12 * scale },
     };
   }
@@ -3502,7 +3576,9 @@ export class Game {
     // จึงต้องได้เล่นจนจบเสมอ ปล่อยให้สองท่าแย่งตัวน้องกันไม่ได้
     // จำท่าที่ค้างอยู่ (นั่ง/หมอบ/ท่าตอบการแตะ) ไว้ผสมเข้าท่ารับหัวใจ — ลุกจากท่าเดิมจริง ไม่วาร์ป
     const a = this.activePose;
-    const from = a ? scaleShape(a.shape || poseShape(a.act.pose), a.k) : null;
+    const from = cutManee(a ? scaleShape(a.shape || poseShape(a.act.pose), a.k) : null);
+    // ได้หัวใจตอนกำลังหมุนตัว: เริ่มจากหันเฉียงด้านหน้าเลย (ผสมจากด้านหลังตัวจะบางเป็นเส้น)
+    if (Math.abs(from?.turn || 0) > 1.2) from.turn = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(from.turn), Math.cos(from.turn))));
     this.react = null;
     // ตัดท่าว่างที่ค้างอยู่ทิ้งทันที ไม่ปล่อยให้คลายออกเอง — คนเพิ่งกดปุ่ม
     // ต้องเห็นน้องตอบสนองในเฟรมถัดไป ไม่ใช่รอครึ่งวินาทีให้ท่าหมอบคลายก่อน
@@ -3792,6 +3868,7 @@ export class Game {
         { camX: 0, camY: 0, vw: VIEW.W, H: VIEW.H, lights: riversideLights(), env: { S: homeSky(), pt: riversideSunPoint() } });
     } else body(lit || ctx);
     if (lit) blitLayer(ctx, lit.canvas, 'source-over', this.homeLitRect);
+    if (this.homeProp) drawManeeProp(ctx, this.homeProp.act, this.homeProp.t, x, GROUND_Y, catScale, this.homeProp.a);   // ผีเสื้อของแมวขาว
     this.drawHomeFx(ctx);
     this.drawLove(ctx);
     // กล่องแมว (ทางเข้าบ้านลูกเหมียว) วาดหลังแสงฟุ้ง — ไม่งั้นแสงฟุ้งทำให้กล่องซีดจนเกือบขาว

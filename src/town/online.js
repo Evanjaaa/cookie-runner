@@ -23,7 +23,7 @@ export const onlineRoom = () => code;
 let myId = null;
 let me = { m: 0, name: '', u: '' };   // ห้องบอกว่าเราเป็นใคร: m = 1 สมาชิก (ผูกอีเมล · พิมพ์คุยได้) · 0 ผู้มาเยือน
 let hello = () => ({});
-let on = { reset() {}, join() {}, state() {}, look() {}, leave() {}, nosit() {}, say() {}, sayno() {}, room() {}, lamp() {}, full() {} };
+let on = { reset() {}, join() {}, state() {}, look() {}, leave() {}, nosit() {}, say() {}, sayno() {}, room() {}, lamp() {}, full() {}, cafe() {}, cafeno() {} };
 
 /**
  * ตัวรับเหตุการณ์จาก main.js: reset() · join(p, isNew) · state(id, st) · look(id, look) · leave(id) · nosit({ w, sit, x })
@@ -37,6 +37,20 @@ export const online = () => !!myId;
 export const onlineMember = () => !!(myId && me.m);
 /** รหัสเราในห้อง + ชื่อ/รหัสผู้เล่นที่ห้องยืนยัน (ใช้กับฟองแชตของตัวเอง) */
 export const onlineMe = () => (myId ? { id: myId, ...me } : null);
+
+// ── เมืองออนไลน์ (ลานอาหารนั่งสองคน · 22 ธ.ค. 2026) ──
+// ถามเซิร์ฟเวอร์ครั้งเดียวว่ารู้จักเมืองไหม (/caps) — เซิร์ฟเวอร์รุ่นเก่า/ติดต่อไม่ได้ = เมืองเล่นคนเดียวเหมือนเดิม
+let caps = null;
+export function townRoom() {
+  if (!onlineReady) return false;
+  if (caps === null) {
+    caps = {};
+    fetch(BASE.replace(/^ws/, 'http') + '/caps', { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : {})).then((c) => { caps = c || {}; }).catch(() => {});
+  }
+  return caps.town === 1;
+}
+// รหัสลับของแท็บนี้: สายหลุดแล้วต่อใหม่ ห้องจะคืนที่นั่ง + อาหารบนโต๊ะให้ (ส่งให้ห้องเท่านั้น คนอื่นไม่เห็น)
+const cid = (() => { try { return crypto.randomUUID(); } catch { return ''; } })();
 
 /** เข้าปราสาท — hi() คืนข้อมูลตัวเรา (ชื่อ ตัว ชุด สถานะ) ตอนต่อสาย/ต่อใหม่ทุกครั้ง */
 export function joinCastle(hi) {
@@ -71,7 +85,7 @@ function connect() {
     // ตั๋วล็อกอิน (ถ้ามี) ให้ห้องตรวจกับ Supabase เอง — ห้องไม่เชื่อชื่อ/สถานะสมาชิกจากเครื่องเรา
     const tk = await accessToken().catch(() => null);
     if (s.readyState !== 1 || ws !== s) return;
-    s.send(JSON.stringify({ t: 'hi', ...hello(), tk }));
+    s.send(JSON.stringify({ t: 'hi', ...hello(), tk, cid }));
     clearInterval(ping);
     ping = setInterval(() => { if (s.readyState === 1) s.send('ping'); }, 25000);
   };
@@ -90,8 +104,11 @@ function connect() {
       on.reset();
       for (const p of m.peers || []) on.join(p, false);
       if (m.room) on.room(m.room);
+      if (m.cafe) on.cafe(m);
     }
     else if (m.t === 'lamp') on.lamp(m);
+    else if (m.t === 'cafe') on.cafe(m);
+    else if (m.t === 'cafeno') on.cafeno(m);
     else if (m.t === 'nosit') on.nosit(m);
     else if (m.t === 'say') on.say(m);
     else if (m.t === 'sayno') on.sayno(m.why);
@@ -122,5 +139,7 @@ export const sendState = (st) => send({ t: 'st', ...st });
 export const sendLook = (look) => send({ t: 'look', ...look });
 /** แชต: k = 'p' ประโยคสำเร็จรูป · 's' สติกเกอร์ · 'x' พิมพ์เอง (สมาชิก) — ห้องตรวจแล้วส่งกลับมาให้ทุกตัวในชั้น */
 export const sendSay = (k, v) => send({ t: 'say', k, v });
+/** โต๊ะอาหาร: { a: 'sit'|'stand'|'pick'|'ask'|'yes'|'no'|'off'|'order', ... } — กติกาอยู่ใน cafe/rules.js ห้องเป็นคนตัดสิน */
+export const sendCafe = (m) => send({ ...m, t: 'cafe' });
 /** กดโคมไฟชั้น 2 — ทุกคนในห้องเห็นเปิด/ปิดตาม */
 export const sendLamp = (lampOn) => send({ t: 'lamp', on: !!lampOn });

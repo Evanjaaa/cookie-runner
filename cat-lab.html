@@ -389,6 +389,11 @@
           <div class="moves" id="moves"></div>
           <div class="sec">ท่าว่าง (ไม่มีใครแตะ) <span class="line"></span></div>
           <div class="moves" id="movesRest"></div>
+          <div class="sec">น้องไข่มุก · ยืนเอง (ไม่มีใครแตะ) <span class="line"></span></div>
+          <div class="moves" id="movesManee"></div>
+          <div class="sec">น้องไข่มุก · แตะตัวน้อง (สุ่ม 7 ท่า) <span class="line"></span></div>
+          <div class="moves" id="movesManeeTap"></div>
+          <div class="moves" style="margin-top:9px"><button type="button" class="chip on" id="shineMove" aria-pressed="true" style="grid-column: 1 / -1">✨ จุดแสงในตาขยับตามมุม: เปิด</button></div>
         </section>
 
         <section class="pane" data-pane="face">
@@ -549,13 +554,14 @@
   <script type="module">
     import { drawChibi, CHIBI_VIEWS, chibiLookFor, CHIBI_WALK_SPEED, CHIBI_WALK4_SPEED, chibiWalk4At } from './src/render/chibi.js';
     import { drawChibiAct, CHIBI_ACTS } from './src/render/chibi-acts.js';
-    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT } from './src/render/cat2.js';
+    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT, SHINE_MOVE } from './src/render/cat2.js';
     MOJI_FLOAT.on = true;   // ท่าลอยฟ้าใหม่ของโมจิ (ไฟล์ cat-orange-float · ผู้ใช้ 29 พ.ย.) — เปิดในเกมจริงแล้ว 30 พ.ย. (บรรทัดนี้เหลือไว้กันลืม)
     import { drawCatMoji, loadCatMoji, catMojiError } from './src/render/cat-moji.js';
     import { ALL_OUTFITS as OUTFITS, RARITY } from './src/outfits.js';
     // หน้าทดสอบเห็นทุกชุด รวมชุดที่ยังซ่อนในเกม (HIDDEN_OUTFITS)
     const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
     import { HOME_MOVES, LOVE_MOVE, ARCHIVED_MOVES, E, mixShape } from './src/home-moves.js';
+    import { MANEE_IDLES, MANEE_TAPS, maneeStand, maneeWeight, drawManeeProp } from './src/home-manee.js';   // นิสัยน้องไข่มุกตอนยืนหน้าแรก
     import { IDLE_SHAPE, drawCatPose } from './src/render/entities.js';
     import { SKINS } from './src/skins.js';
     // แมวแบบใหม่: น้องส้มตัวหลัก (ตัวผู้) + ตัวที่ออกแบบใหม่ใน CAT2_BREEDS (ทรงเดียวกัน ต่างสี/ตา/ขนตา) · ตามด้วยสีเดิมที่ยังไม่ออกแบบ
@@ -590,7 +596,13 @@
     // ท่าที่เก็บไว้ (ARCHIVED_MOVES — เช่นไล่หาง) ต่อท้าย: ไม่อยู่ในเกมแล้ว ดู/ลองท่าได้ที่นี่
     const MAIN = [IDLE, ...HOME_MOVES, LOVE_MOVE, ...ARCHIVED_MOVES];
     const RESTS = [rest('yawn', 180), rest('sit', 360, 48), rest('groom', 420), rest('loaf', 240)];
-    const MOVES = [...MAIN, ...RESTS];
+    // นิสัยน้องไข่มุก (แมวขาวมณี · ผู้ใช้ 22 ธ.ค.): ท่ายืน + ท่าที่เล่นเองตอนไม่มีใครแตะ — ผสมเข้า-ออกท่ายืนแบบเดียวกับเกม
+    const MANEE_TX = { butterfly: ['อยากรู้อยากเห็น', '🦋'], meow: ['หมอบเก็บแขน คุยจ้อ', '💬'], groom2: ['รักสะอาด', '🪞'], heart: ['ท่าเดียวกับน้องส้ม', '💗'], listen: ['ตื่นตัว ฉลาด', '👂'], rub: ['นั่งโยกตัวอ้อน', '🥰'], giggle: ['นั่งขำตัวสั่น', '🤭'], stretch: ['ตื่นนอน', '🥱'], nap: ['ง่วงแล้วขดหลับ', '😴'], pout: ['โดนจิ้มแล้วงอน', '😾'], float: ['ท่าเดียวกับน้องส้ม', '🎈'] };
+    const maneeMoves = (list) => list.map((a) => ({ ...a, id: 'm-' + a.id, src: a, ease: a.poseT ? a.ease ?? 27 : undefined, shape: (f) => mixShape(maneeStand(f), a.shape(f), maneeWeight(a, f)) }));
+    const MANEE = [{ id: 'm-stand', dur: 60 * 20, voices: [], fx: [], shape: (f) => maneeStand(f) }, ...maneeMoves(MANEE_IDLES)], MANEE_TAP = maneeMoves(MANEE_TAPS);
+    NAMES['m-stand'] = ['ท่ายืน', 'มองรอบ ๆ หูกระดิก', '🤍'];
+    for (const a of [...MANEE_IDLES, ...MANEE_TAPS]) NAMES['m-' + a.id] = [a.name, ...MANEE_TX[a.id]];
+    const MOVES = [...MAIN, ...RESTS, ...MANEE, ...MANEE_TAP];
     // ช่องที่น้องแบบใหม่ยังไม่ได้วาด — โชว์สีเหลืองให้รู้ว่ายังขาด
     const MISSING = new Set(['earLay', 'sway']);
     const SCALE = 2.6;   // ขนาดเดียวกับหน้าแรกบนคอม
@@ -832,7 +844,13 @@
     }
 
     // ── ปุ่มเลือกท่า ──
-    for (const [box, list] of [['moves', MAIN], ['movesRest', RESTS], ['faceMoves', [...MAIN, ...RESTS]]]) {
+    // จุดแสงขาวในตาน้องไข่มุก: เทียบแบบขยับตามมุม / ติดกับตาดำแบบเดิม (มีผลเฉพาะหน้านี้)
+    $('shineMove').onclick = (e) => {
+      const on = (SHINE_MOVE.on = !SHINE_MOVE.on), b = e.currentTarget;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      b.textContent = '✨ จุดแสงในตาขยับตามมุม: ' + (on ? 'เปิด' : 'ปิด (แบบเดิม)');
+    };
+    for (const [box, list] of [['moves', MAIN], ['movesRest', RESTS], ['faceMoves', [...MAIN, ...RESTS]], ['movesManee', MANEE], ['movesManeeTap', MANEE_TAP]]) {
       for (const m of list) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -840,7 +858,7 @@
         b.dataset.id = m.id;
         const [name, sub, em] = NAMES[m.id] || [m.id, '', '•'];
         b.innerHTML = `<span class="em">${em}</span><span class="tx">${name}<small>${sub} · ${(m.dur / 60).toFixed(1)} วิ</small></span>`;
-        b.onclick = () => pick(m);
+        b.onclick = () => { if (box.startsWith('movesManee') && st.skin.id !== 'pearl') setCat('pearl'); pick(m); };   // ท่านิสัย = เปลี่ยนเป็นน้องไข่มุกให้เลย
         $(box).append(b);
       }
     }
@@ -848,7 +866,7 @@
       st.move = m;
       st.f = 0;
       st.playing = true;
-      for (const b of document.querySelectorAll('#moves .chip, #movesRest .chip, #faceMoves .chip')) b.classList.toggle('on', b.dataset.id === m.id);
+      for (const b of document.querySelectorAll('#moves .chip, #movesRest .chip, #movesManee .chip, #movesManeeTap .chip, #faceMoves .chip')) b.classList.toggle('on', b.dataset.id === m.id);
       $('introSkip').disabled = !m.intro;
       drawMarks();
       sync();
@@ -1147,14 +1165,15 @@
       $('faceCats').append(b2);
     }
     // ── แท็บแต่งหน้า (ผู้ใช้ 24 พ.ย.): ตา × ปาก จากชุดหน้าของโมจิ เลือกอิสระ + ชื่อชั้น SVG + ไฟล์ ──
-    // [ชื่อในตัววาด (shape.faceEye/faceMouth), ชื่อไทย, ชื่อชั้นใน SVG, ไฟล์ (2 = V.2 · 3 = V.3 · 6 = V.6 ปรับสี + ตาหัวใจเต็มดวง · 7 = V.7 แสงในตาขอบจาง), ไอคอน]
-    const FACE_FILE = { 2: 'cat-orange-emotion.svg', 3: 'cat-orange-emotion-2.svg', 6: 'cat-orange-emotion-v6.svg', 7: 'cat-orange-emotion-v7.svg' };
+    // [ชื่อในตัววาด (shape.faceEye/faceMouth), ชื่อไทย, ชื่อชั้นใน SVG, ไฟล์ (2 = V.2 · 3 = V.3 · 6 = V.6 ปรับสี + ตาหัวใจเต็มดวง · 7 = V.7 แสงในตาขอบจาง · 8 = V.8 ตาครึ่งดวง), ไอคอน]
+    const FACE_FILE = { 2: 'cat-orange-emotion.svg', 3: 'cat-orange-emotion-2.svg', 6: 'cat-orange-emotion-v6.svg', 7: 'cat-orange-emotion-v7.svg', 8: 'cat-orange-emotion-v8.svg' };
     const FACE_EYES = [
       ['auto', 'ตามท่า', '', 0, '🎬'],
       ['open', 'ตาเปิด (ปกติ)', 'eye-open', 7, '👁️'],
       ['closed', 'หลับตา', 'eye-closed', 7, '😌'],
       ['wink', 'ขยิบตา', 'eye-wink', 7, '😉'],
-      ['half', 'ตาครึ่งดวง (ง่วง)', 'eyelid-half-closed', 7, '😪'],
+      ['half', 'ตาครึ่งดวง (ง่วง)', 'eyelid-half-closed', 8, '😪'],
+      ['halfAwake', 'ตาครึ่งดวง (ไม่ง่วง)', 'eyelid-half-closed', 8, '😼'],   // V.8 มีจุดขาวในตา · ง่วง = ทรงเดียวกันไม่มีจุดขาว · ตาเดิม V.7 = halfOld (ซ่อนไว้)
       ['crying', 'ตาน้ำตาคลอ', 'eye-crying', 7, '🥲'],
       ['shocked', 'ตาตกใจ', 'eye-shocked', 7, '😳'],
       ['sparkling', 'ตาดาวประกาย', 'eye-sparkling', 6, '🤩'],
@@ -1608,7 +1627,7 @@
       const sh2 = emoSh ? { ...(sh || {}), ...emoSh } : faceSh ? { ...(sh || {}), ...faceSh } : sh;
       let idleArg = sh2 ? { k: 1, shape: sh2, pose: st.move.id } : null;
       // ท่าว่าง: ส่งเวลาในท่าแบบเดียวกับเกม (poseT/hold/ease) — ท่าที่จัดจังหวะเองในท่า (เลียอุ้งเท้า) จะเริ่ม-จบตรงกับท่า
-      if (idleArg && st.move.ease != null) Object.assign(idleArg, { poseT: Math.min(st.f, st.move.dur), hold: st.move.dur, ease: st.move.ease });
+      if (idleArg && st.move.ease != null) Object.assign(idleArg, { poseT: Math.min(st.f, st.move.dur), hold: st.move.src?.hold ?? st.move.dur, ease: st.move.ease });
       const edgeL = -(w / 2) / u + (st.focusX || 0);   // ขอบซ้ายของจอ (พิกัดเกม) — น้องแอบมองจากขอบนี้
       if (st.move.intro) idleArg = { ...idleArg, intro: st.f, edgeL };
       else if (st.move.from && st.f < SKIP_F) idleArg = { ...idleArg, intro: st.move.from.f + st.f, skip: E.io(st.f / SKIP_F), edgeL };
@@ -1629,6 +1648,7 @@
           ctx.textAlign = 'center';
           ctx.fillText('อ่านไฟล์โมจิไม่ได้', 0, -80);
         }
+        if (st.move.src?.prop) drawManeeProp(ctx, st.move.src, st.f, 0, 0, SCALE);   // ผีเสื้อของท่า
         ctx.restore();
       });
       if (cats.length > 1 && !isClean()) {

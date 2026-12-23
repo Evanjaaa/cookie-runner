@@ -1,5 +1,10 @@
 // src/town/play/songs.js — เพลงของมินิเกม "ท่วงทำนองเจ้าเหมียว" (ผู้ใช้ 18 ธ.ค. 2026 เลือก "แต่งเพลงใหม่ในเกม")
-// แต่งเองทั้งหมด เล่นด้วยเสียงสังเคราะห์ (synth.js) · ตัวโน้ตในเกม = ทำนองหลักของเพลงเอง (กดโดน = ได้ยินทำนองท่อนนั้น)
+// แต่งเองทั้งหมด เล่นด้วยเสียงสังเคราะห์ (synth.js) · ตัวโน้ตในเกม = ทำนองหลักของเพลงเอง
+//
+// หลักของดนตรีประกอบ (ผู้ใช้ 23 ธ.ค. 2026 "ให้จังหวะเพลงตรงคีย์ตอนที่ต้องกด ... ตอนนี้เหมือนคนละเพลงกัน"):
+//   1) ทำนองดังเองตลอดเพลง ตรงเวลาที่ต้องกดทุกตัว (เสียง 'lead' ใน acc เวลาเดียวกับ notes) — ฟังแล้วกดตามได้เลย ไม่ต้องกดโดนก่อนถึงจะได้ยิน
+//   2) ไม่มีเสียงอื่นที่ฟังเหมือนทำนอง: ดนตรีประกอบมีแค่เบส คอร์ดเสียงต่ำ แพดนุ่ม กลอง (ลงบนจังหวะตบเท้า) — ห้ามเติมเสียงใสวิ่งถี่ ๆ (อาร์เปจจิโอ) ระหว่างโน้ต
+//   3) ห้องสุดท้ายก่อนเข้าเพลงมีเสียงเคาะนับ 4 ครั้ง ให้จับจังหวะก่อนโน้ตตัวแรก
 //
 // เขียนเพลงใหม่: เพิ่มแถวใน SONGS
 //   bars   ห้องละ 4 จังหวะ · "โน้ต/ยาว" คั่นช่องว่าง (C5/1 = โด กลาง 1 จังหวะ · r = พัก) — ผลรวมแต่ละห้องต้องเท่ากับ 4
@@ -108,48 +113,55 @@ export function buildSong(song) {
   const chordAt = (b) => { let c = segs[0].ch; for (const s of segs) if (s.b <= b + 1e-6) c = s.ch; return c; };
   mel.forEach((n, i) => {
     const t = n.b * spb, hold = n.len >= rule.hold, end = hold ? (n.b + n.len - 0.5) * spb : t;
-    const head = { t, end, lane: n.lane, midi: n.midi, hold, id: notes.length }; notes.push(head);
+    const head = { t, end, len: n.len * spb, lane: n.lane, midi: n.midi, hold, id: notes.length }; notes.push(head);
     if (rule.chord(n.beat, n.bar, n.len)) {
       // เสียงประสาน: เสียงในคอร์ดที่ต่ำกว่าทำนองอย่างน้อย 3 ครึ่งเสียง · ช่องห่างจากทำนอง 2 ช่อง
       const ch = chordAt(n.b), cand = [];
       for (let m = n.midi - 3; m >= n.midi - 12; m--) if (ch.tones.includes((((m - ch.root) % 12) + 12) % 12)) { cand.push(m); break; }
-      if (cand.length) notes.push({ t, end: t, lane: (n.lane + 2) % LANES, midi: cand[0], hold: false, id: notes.length, _p: head });
+      if (cand.length) notes.push({ t, end: t, len: n.len * spb, lane: (n.lane + 2) % LANES, midi: cand[0], hold: false, second: true, id: notes.length, _p: head });
     }
     void i;
   });
   notes.sort((a, b) => a.t - b.t || a.lane - b.lane);
   notes.forEach((n, i) => { n.id = i; });
   for (const n of notes) if (n._p) { n.pair = n._p.id; n._p.pair = n.id; delete n._p; }   // โน้ตกดพร้อมกัน: ชี้หากันทั้งคู่
-  // ── ดนตรีประกอบ ──
   const acc = [], ev = (b, k, m, d, v) => acc.push({ t: b * spb, k, m, d: d * spb, v });
   const near = (pc, center) => { let m = center - 6 + ((((pc - (center - 6)) % 12) + 12) % 12); return m; };
+  // ── ทำนอง: เวลาเดียวกับที่ต้องกดเป๊ะทุกตัว (โน้ตค้าง = เสียงลากยาวถึงปลายหาง ปล่อยตอนเสียงจบพอดี) · id = โน้ตเจ้าของเสียง (พลาด = หรี่หางเสียงตัวนั้น) ──
+  const LEAD = { lullaby: 0.4, parade: 0.38, star: 0.36 }[song.style] ?? 0.38;
+  for (const n of notes) acc.push({ t: n.t, k: 'lead', m: n.midi, d: n.hold ? n.end - n.t : n.len * 0.92, v: n.second ? LEAD * 0.55 : LEAD, id: n.id, tone: song.style });
+  // ── ดนตรีประกอบ ──
   for (const s of segs) {
     const { root, tones } = s.ch, pcs = tones.map((x) => (root + x) % 12), b0 = s.b, L = s.len;
-    const bass = near(root, 45 + shift * 0), tri = pcs.map((pc) => near(pc, 66));
-    tri.sort((a, b) => a - b);
-    if (song.style === 'lullaby') {
-      ev(b0, 'bass', bass, L * 0.95, 0.26);
-      const seq = [tri[0], tri[1], tri[2], tri[0] + 12, tri[2], tri[1], tri[2], tri[1]];
-      for (let k = 0; k < L * 2; k++) ev(b0 + k * 0.5, 'arp', seq[k % 8], 1.2, k % 2 ? 0.075 : 0.11);
-      ev(b0, 'pad', tri, L, 0.028);
-      for (let k = 1; k < L; k += 2) ev(b0 + k, 'shk', 0, 0.1, 0.03);
-    } else if (song.style === 'parade') {
+    // เบสต่ำสุด · คอร์ดดีดเบา (keys) กับแพดอยู่ใต้ช่วงเสียงทำนองเสมอ → ทำนองลอยเด่นอยู่ข้างบนเสียงเดียว
+    const bass = near(root, 45), fifth = bass + 7 > 52 ? bass - 5 : bass + 7;
+    const low = pcs.map((pc) => near(pc, 57)).sort((a, b) => a - b), mid = pcs.map((pc) => near(pc, 60)).sort((a, b) => a - b);
+    if (song.style === 'lullaby') {        // ไกวเปล: เบส–คอร์ด–เบส–คอร์ด
+      ev(b0, 'bass', bass, Math.min(L, 2) * 0.9, 0.24);
+      if (L >= 4) ev(b0 + 2, 'bass', fifth, 1.7, 0.17);
+      for (let k = 1; k < L; k += 2) ev(b0 + k, 'keys', low, 0.7, 0.12);
+      ev(b0, 'pad', mid, L, 0.034);
+      for (let k = 0; k < L; k++) ev(b0 + k, 'shk', 0, 0.1, k % 2 ? 0.034 : 0.02);
+    } else if (song.style === 'parade') {  // เดินขบวน: ตึง–ฉับ–ตึง–ฉับ
       for (let k = 0; k < L; k++) {
-        const on = k % 2 === 0; ev(b0 + k, 'bass', on ? bass : bass + 7, 0.45, 0.3);
-        if (!on) ev(b0 + k, 'stab', tri, 0.35, 0.06);
-        ev(b0 + k, on ? 'kick' : 'snap', 0, 0.2, on ? 0.3 : 0.1);
+        const on = k % 2 === 0; ev(b0 + k, 'bass', k % 4 === 2 ? fifth : bass, on ? 0.55 : 0.3, on ? 0.27 : 0.12);
+        if (!on) ev(b0 + k, 'keys', low, 0.36, 0.13);
+        ev(b0 + k, on ? 'kick' : 'snap', 0, 0.2, on ? 0.26 : 0.09);
       }
-      for (let k = 0; k < L * 2; k++) ev(b0 + k * 0.5, 'shk', 0, 0.1, k % 2 ? 0.04 : 0.025);
-      ev(b0, 'pad', tri, L, 0.024);
-      if (!s.intro) for (let k = 0; k < L * 2; k += 4) ev(b0 + k * 0.5 + 0.5, 'arp', tri[2] + 12, 0.8, 0.05);
-    } else {   // star
-      for (let k = 0; k < L * 2; k++) ev(b0 + k * 0.5, 'bass', k % 2 ? bass + 12 : bass, 0.4, k % 2 ? 0.18 : 0.26);
-      const seq = [tri[0], tri[1], tri[2], tri[0] + 12, tri[1] + 12, tri[2] + 12, tri[0] + 12, tri[2]];
-      for (let k = 0; k < L * 2; k++) ev(b0 + k * 0.5, 'arp', seq[k % 8], 0.6, 0.065);
-      ev(b0, 'pad', tri, L, 0.026);
-      for (let k = 0; k < L; k++) { ev(b0 + k, 'kick', 0, 0.2, 0.3); if (k % 2) ev(b0 + k, 'snap', 0, 0.2, 0.11); ev(b0 + k + 0.5, 'shk', 0, 0.1, 0.05); }
+      for (let k = 0; k < L * 2; k++) ev(b0 + k * 0.5, 'shk', 0, 0.1, k % 2 ? 0.02 : 0.03);
+      ev(b0, 'pad', mid, L, 0.03);
+    } else {                               // กระโดด: กลองทุกจังหวะ คอร์ดเด้งจังหวะคู่
+      for (let k = 0; k < L; k++) {
+        ev(b0 + k, 'bass', k % 4 === 2 ? fifth : bass, 0.42, 0.25); ev(b0 + k + 0.5, 'bass', bass + 12, 0.22, 0.09);
+        ev(b0 + k, 'kick', 0, 0.2, 0.25);
+        if (k % 2) { ev(b0 + k, 'snap', 0, 0.2, 0.09); ev(b0 + k, 'keys', low, 0.3, 0.12); }
+        ev(b0 + k + 0.5, 'shk', 0, 0.1, 0.03);
+      }
+      ev(b0, 'pad', mid, L, 0.03);
     }
   }
+  // เคาะนับ 1–2–3–4 ก่อนโน้ตตัวแรก
+  for (let k = 0; k < 4; k++) ev(song.intro * 4 - 4 + k, 'tick', k === 0 ? 1 : 0, 0.1, k === 0 ? 0.2 : 0.15);
   // ตอนจบ: คอร์ดสุดท้ายดังกังวาน + ระฆังเล็ก
   const endB = bars * 4, last = segs[segs.length - 1].ch, lt = last.tones.map((x) => near((last.root + x) % 12, 66)).sort((a, b) => a - b);
   ev(endB, 'bass', near(last.root, 45), 3, 0.24); ev(endB, 'pad', lt, 3, 0.03);

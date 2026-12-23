@@ -16,7 +16,6 @@
 //   • นัยตา (reflection): ขาว → ใส แทนขาว → น้ำตาลเข้ม (เปลี่ยนสีตาเป็นโทนสว่างแล้วไม่มีเงาเข้มปน) — ทุกไฟล์ใช้แบบใหม่ (REFLECT_STOPS)
 //   ชิ้นอื่น (หัว หู ขา หน้า) ทรงเดิมทุกจุด · ไฟล์เลื่อนจากไฟล์เดิม 36.859 ทางซ้าย (มีหาง) แบบ V.2 · สีเขียนใน style="" (ไม่ใช้คลาส) · ขวามี Exploded View (ไม่อ่าน)
 import MOJI_SVG from './cat2/cat-orange-front-v3.svg?raw';
-import MOJI_BACK_SVG from './cat2/cat-orange-back.svg?raw';
 // มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · public/cat-orange-perspective V.3.svg) แทนไฟล์เดิม — ใช้ตอนน้องหันข้าง (เดิน/ยืนนิ่งในเมือง)
 //   ไฟล์ส่งมากลับซ้าย-ขวาจากไฟล์เดิม (หันไปอีกทาง · พิกัดทุกจุด = 1491.267 − x ของเดิม) → อ่านแบบกลับด้าน (flip) ให้ตรงไฟล์เดิม ระบบมุมเฉียงเดิมใช้ต่อได้
 //   ที่วาดใหม่: แขนข้างไกล (arm-right) · อุ้งเท้าหลังเป็นชิ้นเดียว (cream-paw_2/_3 ไม่มีเส้นตัด) · ลายข้างลำตัวเลื่อนนิด
@@ -29,6 +28,18 @@ import MOJI_EMO3_SVG from './cat2/cat-orange-emotion-v3-2.svg?raw';
 //   ตา: หัวใจเต็มดวง/ประกาย/ตกใจ/ปรือ/น้ำตา/ขยิบ · ปาก: แลบลิ้นซน/ตกใจ/หิว/หาว/เศร้า/ยิ้ม/อ้า/ปิด — ไม่มีตาเปิด/ตาปิด/มึน/เจ็บ/เจ้าเล่ห์ (ใช้ของเดิม)
 import MOJI_EMO6_SVG from './cat2/cat-orange-emotion-v6.svg?raw';
 import MOJI_EMO7_SVG from './cat2/cat-orange-emotion-v7.svg?raw';
+// ตาครึ่งดวงทรงใหม่ V.8 (คุณโมจิ · ผู้ใช้ 22 ธ.ค. · public/cat-orange-emotion V.8.svg) — สำเนานี้เอาชุดแยกชิ้นใต้หน้า (eyelid-half-closed-2/-3 · ภาพซ้ำ) ออกให้ไฟล์เล็กลง
+import MOJI_EMO8_SVG from './cat2/cat-orange-emotion-v8.svg?raw';
+// ปากเบ้ V.9 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-orange-emotion V.9.svg) — แก้จุดเดียว: สีเส้นขอบปาก น้ำตาลเข้ม → ชมพูหม่น (ทรงเดิม) · สำเนาเก็บเฉพาะหัว จมูก ปาก
+import MOJI_EMO9_SVG from './cat2/cat-orange-emotion-v9.svg?raw';
+// ชุดหน้ามุมเฉียง V.2 (คุณโมจิ · ผู้ใช้ 22 ธ.ค. · public/cat-orange-emotion-perspective V.2.svg): ตา 12 แบบ × ปาก 11 แบบ — ใช้ตอนวิ่ง/กระโดด/ยืนหันข้าง (sideHeadOps ใน cat2.js)
+//   สำเนานี้เก็บเฉพาะหัวที่หันขวาจอ (cat-head-left) ตัดหัวหันซ้ายที่เป็นภาพกลับด้านออก — ไฟล์เล็กลง อ่านเร็วขึ้น
+// ด้านหลังแบบใหม่ V.2 (คุณโมจิ · ผู้ใช้ 22 ธ.ค. "สามารถเอาไปใส่ในเกมได้เลย"): ลายหลังหัวสามขีด · ไหล่ลาดต่อแขน · สะโพกเรืองครีม · หางอยู่หน้าตัว · ไม่มีหนวด
+import MOJI_BACK2_SVG from './cat2/cat-orange-back-v2.svg?raw';
+import MOJI_EMOQ_SVG from './cat2/cat-orange-emotion-perspective-v2.svg?raw';
+// มุมเฉียง V.3 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-orange-emotion-perspective V.3.svg): ตาครึ่งดวงแบบใหม่ (มีจุดขาว) + ปากเบ้แก้สีขอบ
+//   ในไฟล์มีสองหัว — หัวหันขวาจอขาดแผ่นเปลือกตา (ตาครึ่งดวงเห็นลูกตาทั้งลูก) จึงใช้หัวหันซ้าย (ครบ) อ่านแบบกลับด้าน · สำเนาเก็บเฉพาะหัว จมูก ตา ปาก
+import MOJI_EMOQ3_SVG from './cat2/cat-orange-emotion-perspective-v3.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
@@ -53,10 +64,18 @@ import MOJI_WAVE_SVG from './cat2/cat-orange-wave.svg?raw';
 //   + กลุ่ม Element (หัวใจลอยขอบเบลอ · หัวใจใหญ่ · แขน/หางสำรอง) · หัวใจเบลอ/แสงบนหัวใจ/อุ้งเท้าเป็นภาพ PNG ฝังในไฟล์ (<image>)
 import MOJI_HEART_SVG from './cat2/cat-orange-receiving-heart.svg?raw';
 
+// แมวขาวมณีตัวใหม่ (คุณโมจิ · ผู้ใช้ 22 ธ.ค. — แทนน้องไข่มุก): หน้า/หลัง/มุมเฉียง · ทรงตัวเดียวกับน้องส้ม ต่างที่สี หู ตา
+//   ไฟล์มุมเฉียงชื่อ orange ในต้นฉบับ (พิมพ์ผิด) — หันซ้ายจอแบบไฟล์น้องส้ม V.3
+import MANEE_SVG from './cat2/cat-khaomanee-front.svg?raw';
+import MANEE_BACK_SVG from './cat2/cat-khaomanee-back.svg?raw';
+import MANEE_Q3_SVG from './cat2/cat-khaomanee-perspective.svg?raw';
+// ชุดหน้าตรงของแมวขาวมณี (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-White-Khaomanee-emotion.svg): ตา 11 แบบ × ปาก 11 แบบ (ตาสองสี + ขนตาของแมวขาวเอง) — สำเนาตัดชุดแยกชิ้นข้างนอกหน้าออก
+import MANEE_EMO_SVG from './cat2/cat-khaomanee-emotion.svg?raw';
+
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
 /** ไฟล์ด้านหลัง (cat-orange-back 460.986 × 621.551) เลื่อนจากไฟล์เดิม (−51.014, −40.449) — วัดจากจุดหมุนหู/ไหล่ */
-const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' }, back: { text: MOJI_BACK_SVG, ox: 51.014, oy: 40.449, root: 'cat-back' },
+const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' }, back: { text: MOJI_BACK2_SVG, ox: 51.361, oy: 41.074, root: 'cat-orange-back-2' },
   // มุมเฉียงขวา (cat-orange-perspective 22 พ.ย. — ไฟล์ส่งออกที่โมจิแก้ · น้องหัน yaw 0.75) — ไฟล์ใหญ่ วางห่างจากมุม (−445.44, −413.351)
   q3: { text: MOJI_Q3_SVG, ox: -445.44, oy: -413.351, root: 'cat-orange-perspective', flip: 1491.267 },
   // ชุดหน้า (cat-orange-emotion V.2 · 24 พ.ย.): หัวอย่างเดียว ตา 7 แบบ × ปาก 6 แบบ วางซ้อนกันในกลุ่ม eyes / mouth
@@ -70,6 +89,8 @@ const FILES = { front: { text: MOJI_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root
   emo6: { text: MOJI_EMO6_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
   // ชุดหน้า V.7 (ผู้ใช้ 20 ธ.ค.): แสงวงกลมขาวในตา ขอบจางใส (เดิมไล่ไปขอบน้ำตาลเข้ม) · ทรงหัว/ตำแหน่งเท่า V.6 · ใช้เฉพาะตา
   emo7: { text: MOJI_EMO7_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY, root: 'cat-front' },
+  // ตาครึ่งดวง V.8: หัวในไฟล์สูงกว่า V.7 0.626 (วัดจาก fill_8 + nose) · ใช้เฉพาะตา
+  emo8: { text: MOJI_EMO8_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY + 0.626, root: 'cat-front' },
   // ท่าหมอบใหม่ของโมจิ (cat-orange-loaf · 27 พ.ย.): ขนาดเดียวกับไฟล์ด้านหน้า หัวอยู่ตำแหน่งท่ายืนพอดี (จมูก/หูในตรงกัน)
   //   ไฟล์เลื่อนจากด้านหน้า (+1002.7, +997.9) · ตัว/หางวางลงอีก LOAF_HEAD_MOJI (114.5) ให้ก้นแตะพื้น (เท้า y 648) ตามหัวที่ลดลงตอนหมอบ
   loaf: { text: MOJI_LOAF_SVG, ox: MOJI_OX - 1002.7, oy: MOJI_OY - 997.9 + 114.5, root: 'cat-orange-loaf' } };
@@ -86,12 +107,22 @@ FILES.wave = { text: MOJI_WAVE_SVG, ox: 24.15, oy: -22.4, root: 'V.2_FAINAL-cat-
 FILES.heartOpen = { text: MOJI_HEART_SVG, ox: -1515.95, oy: -1031.6, root: 'V.2_FAINAL-cat-orange-receiving-heart', keepAll: true };
 FILES.heartHug = { text: MOJI_HEART_SVG, ox: -2104.55, oy: -1032.6, root: 'V.2_FAINAL-cat-orange-receiving-heart-2', keepAll: true };
 FILES.heartEl = { text: MOJI_HEART_SVG, ox: 0, oy: 0, root: 'Element', keepAll: true };
+FILES.emoQ = { text: MOJI_EMOQ_SVG, ox: 0, oy: 0, root: 'cat-head-left', xfGrad: true };
+// V.3: กลับด้านแล้วทับหัวชุด V.2 พอดี (จุดแรกของปากเบ้ตรงกัน: 2919.657 − 1627.8 = 1291.857)
+FILES.emoQ3 = { text: MOJI_EMOQ3_SVG, ox: 0, oy: 0, root: 'cat-head-Right', flip: 2919.657, xfGrad: true };
+FILES.emo9 = { text: MOJI_EMO9_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY + 0.626, root: 'emotion' };
 FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
 // ตีลังกา: (0,0) = กลางกรอบภาพของจังหวะนั้น (วัดจากภาพ) — โค้ดหมุนรอบจุดนี้ · 1 กลับหัว (ม้วน) · 2 ม้วนกลม (หัวขึ้น) · 3 คลายตัวกางแขนขา
 [[216, 824], [853, 794], [1463, 777]].forEach(([cx, cy], i) => { FILES['djump' + (i + 1)] = { text: MOJI_DJUMP_SVG, ox: -cx, oy: -cy, root: 'cat-orange-double-jump-' + (i + 1) }; });
 [639, 1286, 1873, 2489.5].forEach((hx, i) => { FILES['jump' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root: 'cat-orange-jump-' + (i + 1) }; });
 [756.5, 1414, 2009, 2656].forEach((hx, i) => { FILES['run' + (i + 1)] = { text: MOJI_RUN_SVG, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
+// แมวขาวมณี: ทรงทุกชิ้นตรงกับไฟล์น้องส้มจุดต่อจุดหลังเลื่อนเท่านี้ (วัดจากหัว/จมูก/ลำตัว) · มุมเฉียงกลับด้านให้หันขวาจอแบบไฟล์น้องส้ม
+FILES.manee = { text: MANEE_SVG, ox: 51.767, oy: 26.344, root: 'cat-front' };
+FILES.maneeBack = { text: MANEE_BACK_SVG, ox: 51.361, oy: 41.074, root: 'cat-White-khaomanee-Back-2' };
+FILES.maneeQ3 = { text: MANEE_Q3_SVG, ox: -1017.57, oy: 46, root: 'cat-orange-perspective-2', flip: 1514.621 };
+// ชุดหน้าแมวขาว: หัวจุดต่อจุดกับไฟล์ด้านหน้า (วัดจาก fill_8 + line_1)
+FILES.maneeEmo = { text: MANEE_EMO_SVG, ox: 102.135, oy: 15.341, root: 'cat-front' };
 /** สีไล่นัยตาแบบใหม่ (ด้านหน้า V.3 radial-gradient-52): ขาวทึบกลาง → ใสที่ขอบ — ทาด้วยความจาง .38 ตามไฟล์ */
 const REFLECT_STOPS = [[0, 'rgba(255,255,255,1)'], [0.193, 'rgba(255,255,255,1)'], [0.801, 'rgba(255,255,255,0)'], [0.997, 'rgba(255,255,255,0)']];
 // ระยะเลื่อนของไฟล์ที่กำลังอ่าน (buildModel ตั้งค่าก่อนอ่าน — อ่านทีละไฟล์ ไม่ซ้อนกัน)
@@ -239,7 +270,7 @@ function imageOf(href) {
   if (!img) { img = new Image(); img.decoding = 'async'; img.src = href; IMAGES.set(href, img); }
   return img;
 }
-function buildModel(text, rootId = 'cat-front', keepAll = false) {
+function buildModel(text, rootId = 'cat-front', keepAll = false, xfGrad = false) {
   const { doc, css } = docOf(text);
   const own = (el) => {
     const cls = new Set((el.getAttribute('class') || '').split(/\s+/).filter(Boolean));
@@ -321,6 +352,15 @@ function buildModel(text, rootId = 'cat-front', keepAll = false) {
     }
     return null;
   };
+  // ชิ้นที่มี transform ของตัวเอง (วงรีเอียงในชุดหน้ามุมเฉียง): สีไล่ต้องหมุน/เลื่อนตามชิ้นด้วย — เดิมหมุนแต่เส้น จุดขาวในตาข้างไกลจึงเป็นเหลี่ยม
+  //   เปิดเฉพาะไฟล์ที่ตั้ง xfGrad (ไฟล์ท่าอื่นจูนภาพไว้กับแบบเดิมแล้ว)
+  const gradXf = (el, g) => {
+    const tr = xfGrad && g && typeof g === 'object' && el.getAttribute('transform');
+    if (!tr) return g;
+    const S = new DOMMatrix().translate(OX, OY).multiply(FX ? new DOMMatrix([-1, 0, 0, 1, FX, 0]) : new DOMMatrix());
+    const X = S.multiply(parseTransform(tr)).multiply(S.inverse()), p = X.transformPoint(new DOMPoint(g.at[0], g.at[1]));
+    return { ...g, m: X.multiply(g.m), at: [p.x, p.y] };
+  };
   const compile = (el, inh, refl = false) => {
     const ops = [];
     for (const c of el.children) {
@@ -353,7 +393,7 @@ function buildModel(text, rootId = 'cat-front', keepAll = false) {
       } else {
         const cmds = shapeCmds(c);
         if (!cmds) continue;
-        let fill = paint(sty.fill ?? '#000');
+        let fill = gradXf(c, paint(sty.fill ?? '#000'));
         // นัยตาแบบใหม่ (ด้านหน้า V.3 · ผู้ใช้ 19 ธ.ค.): ขาว → ใส แทนขาว → น้ำตาลเข้ม — ทุกไฟล์ (ท่าวิ่ง กระโดด ชุดหน้า มุมเฉียง) ยังเป็นแบบเก่า
         //   เปลี่ยนเฉพาะสีไล่นัยตาที่ปลายเป็นน้ำตาลเข้ม (#2b1911) · นัยตาสีอื่น (ตาหัวใจชมพู) คงเดิม
         if (inRefl && fill && typeof fill === 'object' && /^rgba\(43,25,17,/.test(fill.stops[fill.stops.length - 1]?.[1] || '')) fill = { ...fill, stops: REFLECT_STOPS };
@@ -361,7 +401,7 @@ function buildModel(text, rootId = 'cat-front', keepAll = false) {
           kind: 'shape', id: c.id || '', name: c.getAttribute('data-name') || c.id || '', cmds, alpha,
           path: buildPath(cmds, null),
           fill,
-          stroke: paint(sty.stroke),
+          stroke: gradXf(c, paint(sty.stroke)),
           width: parseFloat(sty['stroke-width'] ?? '1'),
           cap: sty['stroke-linecap'] || 'butt',
           join: sty['stroke-linejoin'] || 'miter',
@@ -428,12 +468,16 @@ export function findOp(ops, id) {
 }
 
 const MODELS = {};
+/** ชิ้นนี้เป็นส่วนไหนของตัว: h หัว/หู/หน้า · t หาง · a แขน · l ขา (ขนสีอื่นบนโครงน้องส้มใช้เลือกสีของส่วนนั้น — coatOp ใน cat2.js) */
+const partTag = (role, which) => (/^emo/.test(which) || /^(cat-(front|face|head)|head|face|ear)/.test(role) ? 'h' : /^tail/.test(role) ? 't' : /^arm/.test(role) ? 'a' : /^leg/.test(role) ? 'l' : null);
+const tagOps = (ops, cp) => { for (const o of ops) { o.cp = cp; if (o.ops) tagOps(o.ops, cp); } };
 /** ชิ้นส่วนทั้งหมดของไฟล์โมจิ (อ่านครั้งแรกครั้งเดียว) */
 export function mojiModel(which = 'front') {
   if (!MODELS[which]) {
     const f = FILES[which];
     OX = f.ox; OY = f.oy; FX = f.flip || 0;
-    MODELS[which] = buildModel(f.text, f.root, !!f.keepAll);
+    MODELS[which] = buildModel(f.text, f.root, !!f.keepAll, !!f.xfGrad);
+    for (const [role, ops] of Object.entries(MODELS[which].parts)) { const cp = partTag(role, which); if (cp) tagOps(ops, cp); }
   }
   return MODELS[which];
 }
@@ -454,12 +498,12 @@ export function toCat2Ops(ops, lineK = 1) {
     return { p: [a.x, a.y, b.x, b.y], stops: g.stops };
   };
   const conv = (o) => {
-    if (o.kind === 'group') return { kind: 'group', id: o.id, ops: o.ops.map(conv) };
-    if (o.kind === 'clip') return { kind: 'clip', clip: o.clip, clipCmds: o.clipCmds, ops: o.ops.map(conv) };
-    if (o.kind === 'image') return { kind: 'image', id: o.id, img: o.img, w: o.w, h: o.h, m: o.m, alpha: o.alpha, cmds: o.cmds };
+    if (o.kind === 'group') return { kind: 'group', id: o.id, cp: o.cp, ops: o.ops.map(conv) };
+    if (o.kind === 'clip') return { kind: 'clip', cp: o.cp, clip: o.clip, clipCmds: o.clipCmds, ops: o.ops.map(conv) };
+    if (o.kind === 'image') return { kind: 'image', id: o.id, cp: o.cp, img: o.img, w: o.w, h: o.h, m: o.m, alpha: o.alpha, cmds: o.cmds };
     const g = o.fill && typeof o.fill === 'object' && !o.fill.linear ? o.fill : null;
     return {
-      kind: 'shape', id: o.id, path: o.path, cmds: o.cmds,
+      kind: 'shape', id: o.id, cp: o.cp, path: o.path, cmds: o.cmds,
       fill: typeof o.fill === 'string' ? o.fill.toUpperCase() : null,
       grad: g ? {
         m: g.m.translate(g.cx, g.cy).scale(g.r),

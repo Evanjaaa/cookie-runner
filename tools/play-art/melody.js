@@ -54,7 +54,7 @@ function sunset(c, { x, y, w, h, R }) {
 function wall(c) {
   c.fillStyle = vgrad(c, -ROOM.fy, FLOOR, [[0, '#F0C9E6'], [0.55, '#F7D3E6'], [1, '#FADDEA']]); c.fillRect(-ROOM.fx, -ROOM.fy, ROOM.w, FLOOR + ROOM.fy + 10);
   const r = rng(21);
-  for (let j = 0; j < 6; j++) for (let i = 0; i < 15; i++) { const x = -ROOM.fx + 80 + i * 170 + (j % 2) * 85, y = -ROOM.fy + 90 + j * 120; c.save(); c.globalAlpha = 0.32; c.fillStyle = WHITE; c.fill(noteGlyph(x, y, 0.9 + r() * 0.3, (i + j) % 3 === 0)); c.restore(); }
+  for (let j = -1; j < 6; j++) for (let i = 0; i < 15; i++) { const x = -ROOM.fx + 80 + i * 170 + (j & 1) * 85, y = -129 + j * 120; c.save(); c.globalAlpha = 0.32; c.fillStyle = WHITE; c.fill(noteGlyph(x, y, 0.9 + r() * 0.3, (i + j) % 3 === 0)); c.restore(); }
   const y0 = 476; c.fillStyle = vgrad(c, y0, FLOOR, [[0, '#F4C2DA'], [1, '#EDB3D0']]); c.fillRect(-ROOM.fx, y0, ROOM.w, FLOOR - y0 + 4);
   for (let i = -3; i < 14; i++) { const px = i * 150 - 30; vol(c, rr(px, y0 + 30, 124, FLOOR - y0 - 56, 14), [px, y0 + 30, 124, FLOOR - y0 - 56], '#F9D5E6', { b: 5, lo: 0.25 }); }
   vol(c, rr(-ROOM.fx, y0 - 12, ROOM.w, 24, 12), [-ROOM.fx, y0 - 12, ROOM.w, 24], '#FFEBF4', { b: 5, lo: 0.3 });
@@ -183,6 +183,8 @@ export function room() {
   wall(c);
   catWindow(c, 880, 560, 640, 540, true, sunset);
   for (const sg of [-1, 1]) { const x = 880 + sg * 340; curtain(c, x, -110, 640, 230, sg, '#F7DCEF'); bow(c, x + sg * 93, 214, 0.5, '#FFC2DA'); }
+  // ราวม่าน (เห็นบนจอ iPad)
+  shadow(c, 884, -100, 520, 12, 0.2); vol(c, rr(358, -126, 1044, 24, 12), [358, -126, 1044, 24], '#F8CFE0', { b: 5, lo: 0.3 }); for (const x of [354, 1406]) vol(c, el(x, -114, 21, 21), [x - 21, -135, 42, 42], '#FFE7A8', { b: 5, dark: '#E2A54E' });
   garland(c);
   hanging(c, -120, 30, 240); hanging(c, 1940, 40, 240, -1);
   K.frameArt(c, 470, 250, 120, 140, [[0, '#FFF6FA'], [1, '#FFE7F1']], (g) => paw(g, 470, 256, 2.6, '#FFB7CF', 0.9));

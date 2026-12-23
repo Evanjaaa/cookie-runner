@@ -1,72 +1,92 @@
 // src/town/play/melody.js — มินิเกม "ท่วงทำนองเจ้าเหมียว" (Meow Melody · ผู้ใช้ 18 ธ.ค. 2026)
 // เกมจังหวะ 4 ช่อง: ตัวโน้ตวุ้นรูปอุ้งเท้าไหลลงมาตามทางแบบมีมิติ (บนแคบ ล่างกว้าง) แตะปุ่มอุ้งเท้าให้ตรงจังหวะ
-//   กดโดน = ได้ยินทำนองเพลงท่อนนั้น (ตัวโน้ตมาจากทำนองจริง songs.js) · Perfect / Great / Good / Miss (Miss = คอมโบเริ่มใหม่)
+//   ทำนองเพลงดังเองตรงเวลาที่โน้ตถึงปุ่มทุกตัว (ฟังแล้วกดตามได้ · ตัวโน้ตมาจากทำนองจริง songs.js) กดโดน = มีประกายเสียงเพิ่ม พลาด = หางเสียงตัวนั้นหรี่ลง
+//   Perfect / Great / Good / Miss (Miss = คอมโบเริ่มใหม่)
 //   โน้ตกดค้าง (ปล่อยก่อนจบ = Miss) · โน้ตกดพร้อมกัน 2 ช่อง · คีย์บอร์ด D F J K · สัมผัสหลายนิ้วพร้อมกัน
 //   น้องที่ลงเล่นนั่งเล่นดนตรีรอบห้อง ขยับตามจังหวะ คอมโบสูง = น้องยิ่งสนุก · จบเพลงน้องขอบคุณ
 // เวลา: เพลงเดินตามนาฬิกาเสียง (AudioContext) จับคู่กับเวลาหน้าจอ — ภาพ เสียง และการกด ใช้เส้นเวลาเดียวกัน
 // ไม่มีเสียง (เบราว์เซอร์ยังไม่ให้เปิด) = เกมเดินต่อด้วยนาฬิกาหน้าจอ
-import { FIELD, ROOM, ROAD, LANE_COL, KEYS, KEY_LABEL, pOf, yOf, laneX, SEATS, PIANO_FRONT, LIGHTS } from './melody-layout.js';
+import { FIELD, ROOM, ROAD, PADS, LANE_COL, KEYS, KEY_LABEL, pOf, yOf, pAtY, laneX, SEATS, PIANO_FRONT, LIGHTS } from './melody-layout.js';
 import { songById, buildSong, LANES } from './songs.js';
 import { createSynth } from './synth.js';
 import { img } from './art.js';
 import { catSprite, tickSprites, BOX_W, FOOT, PAD } from '../feed/cat-sprites.js';
 import { CHIBI_LOOKS, drawChibi } from '../../render/chibi.js';
+import { loadPref } from '../../storage.js';
 
 export const MELODY_ART = ['melody-room', 'melody-piano'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = (k) => 1 - (1 - k) ** 3, outBack = (k, s = 1.7) => 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2;
 const nowS = () => performance.now() / 1000;
-/** ช่วงเวลาตัดสิน (วินาที ±) */
-export const WIN = { perfect: 0.05, great: 0.095, good: 0.14 };
+/** ช่วงเวลาตัดสิน (วินาที ±) ตามระดับเพลง — เพลงง่ายผ่อนให้กว้างกว่า */
+export const WINS = { 1: { perfect: 0.07, great: 0.12, good: 0.17 }, 2: { perfect: 0.06, great: 0.105, good: 0.15 }, 3: { perfect: 0.05, great: 0.095, good: 0.14 } };
+/** เสียงออกช้ากว่าภาพ (หูฟังบลูทูธ / บางเครื่อง): ผู้เล่นปรับเองได้ในหน้าตั้งค่าเสียง หน่วยมิลลิวินาที (บวก = เล่นเสียงให้เร็วขึ้น) */
+export const LAG_KEY = 'melodyLag';
 export const JUDGE = {
   perfect: { txt: 'PERFECT!', base: 300, acc: 1, fill: ['#FF86C8', '#B46CF2'] },
   great: { txt: 'GREAT!', base: 200, acc: 0.7, fill: ['#7EC8FF', '#7A8CF6'] },
   good: { txt: 'GOOD', base: 100, acc: 0.4, fill: ['#7FE3C4', '#3FB79A'] },
   miss: { txt: 'MISS', base: 0, acc: 0, fill: ['#C9BEDC', '#9C8EB6'] },
 };
-const NOTE_W = 214, NOTE_H = 96, BTN_W = 236, BTN_H = 132;
+const NOTE_W = 214, NOTE_H = 104;
 
 // ═══════════════ รูปทรง (ใช้ทั้งในเกมและภาพตัวอย่างหน้าแรก) ═══════════════
-function pawIcon(g, x, y, s, col, a = 1) {
-  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha *= a; g.fillStyle = col;
-  g.beginPath(); g.ellipse(0, 5, 9, 7.4, 0, 0, TAU); g.fill();
-  for (const [dx, dy, r] of [[-10.5, -3, -0.5], [-4, -9.5, -0.15], [4, -9.5, 0.15], [10.5, -3, 0.5]]) { g.beginPath(); g.ellipse(dx, dy, 3.4, 4.6, r, 0, TAU); g.fill(); }
-  g.restore();
+// ห้ามใช้ ctx.filter ในไฟล์นี้: Safari (iPhone) ไม่รองรับ แสงฟุ้งจะกลายเป็นแท่งขอบแข็ง → ใช้ soft() แทน
+const laneW = (p) => ((ROAD.hw * 2) / LANES) * p;
+const hexA = (h, a) => `rgba(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',')},${a})`;
+const scaleOf = (g) => { const m = g.getTransform(); return Math.hypot(m.a, m.b) || 1; };
+/** วาดแบบฟุ้งนุ่ม (blur หน่วยแบบ): ตัวจริงวาดนอกจอ เหลือแต่เงาเบลอสี col ตกลงที่เดิม · ใช้กับตัววาดที่ไม่หมุน */
+function soft(g, blur, col, fn) {
+  const k = scaleOf(g), far = 5000;
+  g.save(); g.shadowColor = col; g.shadowBlur = blur * 2 * k; g.shadowOffsetX = far; g.shadowOffsetY = 0; g.translate(-far / k, 0); g.fillStyle = g.strokeStyle = '#000'; fn(g); g.restore();
 }
+/** อุ้งเท้าแมว ตั้งตรง ซ้ายขวาเท่ากันเป๊ะ: ฝ่าเท้าสามพู + สี่นิ้ว (หน่วย: กว้าง ±14.6 · สูง −13.6…+12) */
+const PAW = (() => {
+  const p = new Path2D();
+  p.moveTo(0, -2.2);
+  p.bezierCurveTo(3.9, -2.2, 6, 0.6, 8.1, 3.4); p.bezierCurveTo(10.9, 7.1, 9.5, 12, 5.5, 12); p.bezierCurveTo(3.2, 12, 2.1, 10.7, 0, 10.7);
+  p.bezierCurveTo(-2.1, 10.7, -3.2, 12, -5.5, 12); p.bezierCurveTo(-9.5, 12, -10.9, 7.1, -8.1, 3.4); p.bezierCurveTo(-6, 0.6, -3.9, -2.2, 0, -2.2); p.closePath();
+  for (const s of [-1, 1]) for (const [x, y, rx, ry, r] of [[11.3, -1.9, 3.25, 4.5, 0.4], [4.55, -8.6, 3.5, 4.9, 0.13]]) { const a = r * s; p.moveTo(x * s + rx * Math.cos(a), y + rx * Math.sin(a)); p.ellipse(x * s, y, rx, ry, a, 0, TAU); p.closePath(); }
+  return p;
+})();
+function pawIcon(g, x, y, s, col, a = 1, sy = 1) { g.save(); g.translate(x, y); g.scale(s, s * sy); g.globalAlpha *= a; g.fillStyle = col; g.fill(PAW); g.restore(); }
+/** ก้อนเมฆฟู: ฐานรีแบน + สามพูข้างบน (วงรีซ้อนกัน — เส้นขอบข้างในทำให้เห็นพูเมฆ) */
 function blobPath(w) {
   const p = new Path2D();
-  p.ellipse(0, w * 0.06, w * 0.5, w * 0.17, 0, 0, TAU);
-  p.ellipse(-w * 0.25, -w * 0.04, w * 0.19, w * 0.15, 0, 0, TAU);
-  p.ellipse(0, -w * 0.08, w * 0.22, w * 0.16, 0, 0, TAU);
-  p.ellipse(w * 0.25, -w * 0.04, w * 0.19, w * 0.15, 0, 0, TAU);
+  for (const [x, y, rx, ry] of [[0, 0.06, 0.5, 0.17], [-0.25, -0.04, 0.19, 0.15], [0, -0.08, 0.22, 0.16], [0.25, -0.04, 0.19, 0.15]]) { p.moveTo((x + rx) * w, y * w); p.ellipse(x * w, y * w, rx * w, ry * w, 0, 0, TAU); }
   return p;
 }
-/** ตัวโน้ตวุ้นรูปเมฆอุ้งเท้า กว้าง w กลางที่ 0,0 */
+/** ตัวโน้ตวุ้นรูปก้อนเมฆฟู + อุ้งเท้า กว้าง w กลางที่ 0,0 (หน้าตาเดิม ผู้ใช้ 23 ธ.ค. 2026 ให้คงไว้) */
 export function drawNoteShape(g, lane, w, glowA = 1) {
   const c = LANE_COL[lane], p = blobPath(w);
   g.save();
-  if (glowA > 0) { g.shadowColor = c.glow; g.shadowBlur = w * 0.14; g.globalAlpha = glowA; g.fillStyle = c.glow; g.fill(p); g.globalAlpha = 1; g.shadowBlur = 0; }
+  if (glowA > 0) { g.save(); g.globalAlpha = glowA; soft(g, w * 0.075, c.glow, (q) => q.fill(p)); g.restore(); }
   const gr = g.createLinearGradient(0, -w * 0.24, 0, w * 0.24); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.28, c.glow); gr.addColorStop(0.62, c.base); gr.addColorStop(1, c.deep);
   g.fillStyle = gr; g.fill(p); g.clip(p);
-  g.filter = `blur(${Math.max(1, w * 0.025)}px)`;
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = w * 0.05; g.translate(w * 0.012, w * 0.018); g.stroke(p); g.translate(-w * 0.012, -w * 0.018);
-  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-w * 0.2, -w * 0.1, w * 0.12, w * 0.045, -0.2, 0, TAU); g.fill();
-  g.filter = 'none';
-  pawIcon(g, 0, w * 0.01, w * 0.0085, '#FFFFFF', 0.92);
+  soft(g, w * 0.026, 'rgba(255,255,255,.85)', (q) => { q.lineWidth = w * 0.05; q.translate(w * 0.012, w * 0.018); q.stroke(p); });
+  soft(g, w * 0.026, 'rgba(255,255,255,.7)', (q) => { q.beginPath(); q.ellipse(-w * 0.2, -w * 0.1, w * 0.12, w * 0.045, -0.2, 0, TAU); q.fill(); });
+  soft(g, w * 0.012, hexA(c.deep, 0.55), (q) => { q.translate(0, w * 0.018); q.scale(w * 0.0092, w * 0.0092); q.fill(PAW); });   // เงาบางใต้อุ้งเท้า ให้อ่านออกบนเมฆขาว
+  pawIcon(g, 0, w * 0.01, w * 0.0092, '#FFFFFF', 1);
   g.restore();
 }
-/** ปุ่มอุ้งเท้า (สี่เหลี่ยมมนวุ้น) กลางที่ 0,0 · lit = กำลังกด */
-export function drawPadShape(g, lane, w, h, lit) {
-  const c = LANE_COL[lane], r = h * 0.34, box = new Path2D(); box.roundRect(-w / 2, -h / 2, w, h, r);
+/** ความเอนของปุ่มช่อง l (ตามแนวเส้นช่องที่วิ่งเข้าหาปลายทาง) */
+const padLean = (l) => (laneX(l, 1) - ROAD.cx) / (ROAD.y1 - ROAD.yh);
+/** กรอบภาพปุ่มของช่อง l รวมแสงฟุ้ง [x, y, w, h] */
+function padBox(l) { const w = PADS.w / 2 + Math.abs(padLean(l)) * PADS.h / 2 + 60, h = PADS.h / 2 + 60; return [laneX(l, 1) - w, ROAD.y1 - h, w * 2, h * 2]; }
+/**
+ * ปุ่มอุ้งเท้า (พิกัดทาง) · ผู้ใช้ 23 ธ.ค. 2026: กรอบใช้ทรงเดิม "สวยกว่า ดูเรียลกว่า" เอนไปกับทางเหมือนเป็นแผ่นเดียวกัน (ขอบขาวหนาบน-ซ้าย บางล่าง-ขวา เนื้อไล่สีอ่อนลงเข้ม)
+ * ที่เปลี่ยนมีอย่างเดียวคืออุ้งเท้า: ตั้งตรง ไม่เอนตามกรอบ เห็นเต็มอุ้ง · ห้ามทำเป็นปุ่มนูนมีขอบข้างหนา · lit = กดอยู่: สว่าง + เรืองแสงรอบปุ่ม (ไม่ยุบ ไม่ขยับ)
+ */
+export function drawPadShape(g, l, lit) {
+  const { w, h } = PADS, c = LANE_COL[l], x = laneX(l, 1), y = ROAD.y1, r = h * 0.34, box = new Path2D(), base = new Path2D();
+  base.roundRect(-w / 2, -h / 2, w, h, r); box.addPath(base, new DOMMatrix([1, 0, padLean(l), 1, x, y]));
   g.save();
-  g.shadowColor = lit ? c.glow : 'rgba(120,60,140,.35)'; g.shadowBlur = lit ? w * 0.22 : w * 0.08; g.shadowOffsetY = lit ? 0 : h * 0.08;
-  g.fillStyle = lit ? c.glow : c.base; g.fill(box); g.shadowColor = 'transparent';
-  const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, lit ? '#FFFFFF' : c.glow); gr.addColorStop(0.55, lit ? c.glow : c.base); gr.addColorStop(1, lit ? c.base : c.deep);
+  if (lit) { soft(g, 20, c.glow, (q) => q.fill(box)); soft(g, 8, 'rgba(255,255,255,.9)', (q) => q.fill(box)); } else { g.save(); g.translate(0, h * 0.08); soft(g, w * 0.04, 'rgba(84,40,112,.42)', (q) => q.fill(box)); g.restore(); }
+  const gr = g.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, lit ? '#FFFFFF' : c.glow); gr.addColorStop(0.55, lit ? c.glow : c.base); gr.addColorStop(1, lit ? c.base : c.deep);
   g.fillStyle = gr; g.fill(box); g.clip(box);
-  g.filter = `blur(${Math.max(1, h * 0.06)}px)`; g.lineWidth = h * 0.16; g.strokeStyle = lit ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,.9)'; g.translate(h * 0.03, h * 0.05); g.stroke(box); g.translate(-h * 0.03, -h * 0.05);
-  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = h * 0.1; g.beginPath(); g.moveTo(-w * 0.32, -h * 0.28); g.lineTo(w * 0.1, -h * 0.28); g.stroke(); g.filter = 'none';
-  pawIcon(g, 0, h * 0.04, h * 0.032, '#FFFFFF', lit ? 1 : 0.88);
+  g.save(); g.translate(h * 0.03, h * 0.05); g.lineWidth = h * 0.16; g.strokeStyle = lit ? '#FFFFFF' : 'rgba(255,255,255,.93)'; g.stroke(box); g.restore();
+  pawIcon(g, x, y + h * 0.05, 3.72, lit ? c.deep : '#FFFFFF', lit ? 0.92 : 1, 0.9);
   g.restore();
 }
 function laurel(g, x, y, s, flip) {
@@ -89,44 +109,38 @@ function roadPath(g, p0, p1) {
   g.lineTo(ROAD.cx + ROAD.hw * p1, yOf(p1)); g.lineTo(ROAD.cx - ROAD.hw * p1, yOf(p1)); g.closePath();
 }
 const P_TOP = pOf(ROAD.Z), P_BOT = (FIELD.h + 40 - ROAD.yh) / (ROAD.y1 - ROAD.yh);
+/** แถบเรียว (เส้นบนทางที่ใกล้ = หนา ไกล = บางลงครึ่งหนึ่ง) จากขนาด p0 ถึง p1 ที่ตำแหน่ง k (−1 ขอบซ้าย … 1 ขอบขวา) */
+function taper(g, k, p0, p1, w) { const a = ROAD.cx + k * ROAD.hw * p0, b = ROAD.cx + k * ROAD.hw * p1, wa = w * (0.4 + 0.6 * p0), wb = w * (0.4 + 0.6 * p1); g.beginPath(); g.moveTo(a - wa, yOf(p0)); g.lineTo(a + wa, yOf(p0)); g.lineTo(b + wb, yOf(p1)); g.lineTo(b - wb, yOf(p1)); g.closePath(); g.fill(); }
+/** ทางม่วงใสยาวแผ่นเดียวจากปลายทางถึงล่างจอ: ไล่สีต่อเนื่อง ไม่มีเส้นขวาง ไม่มีรอยต่อช่วงปุ่ม */
 function drawRoad(g) {
   g.save();
   roadPath(g, P_TOP, P_BOT);
-  const gr = g.createLinearGradient(0, yOf(P_TOP), 0, FIELD.h); gr.addColorStop(0, 'rgba(92,56,120,.55)'); gr.addColorStop(0.5, 'rgba(98,58,128,.78)'); gr.addColorStop(1, 'rgba(120,70,140,.86)');
+  const gr = g.createLinearGradient(0, yOf(P_TOP), 0, FIELD.h); gr.addColorStop(0, 'rgba(92,56,120,.62)'); gr.addColorStop(0.5, 'rgba(98,58,128,.82)'); gr.addColorStop(1, 'rgba(112,64,136,.9)');
   g.fillStyle = gr; g.fill();
   g.clip();
-  // แสงฟุ้งตรงกลางทาง + ประกายฝุ่นดาวนิ่ง ๆ
-  const rg = g.createRadialGradient(ROAD.cx, ROAD.y1 - 80, 20, ROAD.cx, ROAD.y1 - 80, 700); rg.addColorStop(0, 'rgba(255,214,240,.3)'); rg.addColorStop(1, 'rgba(255,214,240,0)'); g.fillStyle = rg; g.fillRect(0, 0, FIELD.w, FIELD.h);
+  // แสงฟุ้งนุ่มกลางทาง + ประกายฝุ่นดาวนิ่ง ๆ
+  const rg = g.createRadialGradient(ROAD.cx, ROAD.y1 - 80, 20, ROAD.cx, ROAD.y1 - 80, 700); rg.addColorStop(0, 'rgba(255,214,240,.3)'); rg.addColorStop(1, 'rgba(255,214,240,0)'); g.fillStyle = rg; g.fillRect(0, 0, FIELD.w, FIELD.h + 40);
   let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 70; i++) { const pz = P_TOP + (P_BOT - P_TOP) * r() ** 0.7, x = ROAD.cx + (r() * 2 - 1) * ROAD.hw * pz * 0.95; g.fillStyle = `rgba(255,240,200,${0.25 + r() * 0.4})`; g.save(); g.translate(x, yOf(pz)); star4(g, (2 + r() * 5) * pz); g.restore(); }
-  // แถบรับโน้ต (ทางที่เรืองแสงก่อนถึงปุ่ม)
-  const z0 = 0.16, pa = pOf(z0), band = g.createLinearGradient(0, yOf(pa), 0, ROAD.y1);
-  band.addColorStop(0, 'rgba(255,236,200,0)'); band.addColorStop(1, 'rgba(255,236,200,.32)');
-  roadPath(g, pa, 1); g.fillStyle = band; g.fill();
   g.restore();
-  // เส้นแบ่งช่อง + ขอบทางเรืองแสง
-  g.save(); g.lineCap = 'round';
-  for (let i = 0; i <= LANES; i++) {
-    const k = i / LANES * 2 - 1, edge = i === 0 || i === LANES;
-    const x0 = ROAD.cx + k * ROAD.hw * P_TOP, x1 = ROAD.cx + k * ROAD.hw * P_BOT;
-    if (edge) { g.strokeStyle = 'rgba(255,214,236,.55)'; g.lineWidth = 16; g.filter = 'blur(6px)'; g.beginPath(); g.moveTo(x0, yOf(P_TOP)); g.lineTo(x1, yOf(P_BOT)); g.stroke(); g.filter = 'none'; }
-    g.strokeStyle = edge ? 'rgba(255,240,250,.95)' : 'rgba(255,230,250,.38)'; g.lineWidth = edge ? 5 : 3;
-    g.beginPath(); g.moveTo(x0, yOf(P_TOP)); g.lineTo(x1, yOf(P_BOT)); g.stroke();
-  }
+  // เส้นแบ่งช่อง + ขอบทางเรืองแสง (ยาวตลอดทาง)
+  g.save();
+  g.fillStyle = 'rgba(255,230,250,.42)'; for (let i = 1; i < LANES; i++) taper(g, (i / LANES) * 2 - 1, P_TOP, P_BOT, 1.7);
+  for (const k of [-1, 1]) { soft(g, 8, 'rgba(255,214,236,.85)', (q) => taper(q, k, P_TOP, P_BOT, 8)); g.fillStyle = 'rgba(255,242,250,.97)'; taper(g, k, P_TOP, P_BOT, 3); }
   g.restore();
 }
 
 /** ภาพตัวอย่างบนจอเครื่องเกมหน้าแรก (ห้อง + ทาง + โน้ต + ปุ่ม + น้องเล่นเปียโน) */
 export function drawMelodyPreview(g, w, h, looks = []) {
   const room = img('melody-room'), k = room ? room.naturalWidth / ROOM.w : 1;
-  const fx = 0, fy = 150, fw = FIELD.w, fh = fw * (h / w), sc = w / fw;
+  const fw = Math.min(FIELD.w, ROOM.h * (w / h)), fh = fw * (h / w), fx = (FIELD.w - fw) / 2, fy = FIELD.h - fh, sc = w / fw;   // ชิดล่างกลางทาง เต็มจอทุกสัดส่วน
   if (room) g.drawImage(room, (fx + ROOM.fx) * k, (fy + ROOM.fy) * k, fw * k, fh * k, 0, 0, w, h);
   g.save(); g.scale(sc, sc); g.translate(-fx, -fy);
   const seat = SEATS[0]; g.save(); g.translate(seat.x, seat.y); g.scale(seat.s, seat.s); drawChibi(g, 0, 0, 1, { view: 'sit', look: looks[0] || 'orange', t: 40, act: 'idle', fx: { open: 0, mouth: 0.8 } }); g.restore();
   const pf = img('melody-piano'); if (pf) g.drawImage(pf, ...PIANO_FRONT);
   drawRoad(g);
   for (const [lane, z] of [[0, 2.6], [2, 1.5], [1, 0.7], [3, 3.4]]) { const p = pOf(z); g.save(); g.translate(laneX(lane, p), yOf(p)); drawNoteShape(g, lane, NOTE_W * p, 0.8); g.restore(); }
-  for (let l = 0; l < LANES; l++) { g.save(); g.translate(laneX(l, 1), ROAD.y1); g.transform(1, 0, (laneX(l, 1) - ROAD.cx) / (ROAD.y1 - ROAD.yh), 1, 0, 0); drawPadShape(g, l, BTN_W, BTN_H, l === 1); g.restore(); }
+  for (let l = 0; l < LANES; l++) drawPadShape(g, l, l === 1);
   g.restore();
 }
 
@@ -139,11 +153,12 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
   let W = 1, H = 1, dpr = 1, u = 1, ox = 0, oy = 0;
   let song = null, D = null, notes = [], cats = [], kits = [];
   let running = false, over = false, started = false, startPerf = 0, pausedAt = -1, accIdx = 0, cursor = 0, overAt = 0;
-  let ctx = null, synth = null, off = null;
+  let ctx = null, synth = null, off = null, lag = 0, win = WINS[1], errs = [];
+  const leads = new Map();   // เสียงทำนองที่จองไว้ ตามเลขโน้ต (ไว้หรี่หางเสียงตัวที่พลาด)
   let score = 0, combo = 0, best = 0, counts = { perfect: 0, great: 0, good: 0, miss: 0 };
   let fx = [], judgeShow = null, comboBump = 0, lastT = 0;
-  const down = [0, 0, 0, 0], flash = [-9, -9, -9, -9], holding = [null, null, null, null], voices = [null, null, null, null], ptr = new Map();
-  let roadCv = null, noteSpr = [], padSpr = [], sprPx = 0;
+  const down = [0, 0, 0, 0], flash = [-9, -9, -9, -9], holding = [null, null, null, null], ptr = new Map();
+  let roadCv = null, noteSpr = [], padSpr = [], sprPx = 0;   // padSpr: { b กรอบภาพ, cv [ปกติ, กดอยู่], halo แสงรอบปุ่มตามจังหวะเพลง }
   const hover = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   function resize(w, h, d) {
@@ -158,27 +173,30 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
     roadCv ??= document.createElement('canvas'); roadCv.width = cv.width; roadCv.height = cv.height;
     const r = roadCv.getContext('2d'); r.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr); drawRoad(r);
     const px = u * dpr * 1.15; if (Math.abs(px - sprPx) < 0.01 && noteSpr.length) return; sprPx = px;
-    const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * px); c.height = Math.ceil(h * px); const q = c.getContext('2d'); q.setTransform(px, 0, 0, px, c.width / 2, c.height / 2); fn(q); return c; };
-    noteSpr = LANE_COL.map((_, l) => mk(NOTE_W * 1.3, NOTE_H * 1.5, (q) => drawNoteShape(q, l, NOTE_W)));
-    padSpr = LANE_COL.map((_, l) => [false, true].map((lit) => mk(BTN_W * 1.5, BTN_H * 1.7, (q) => drawPadShape(q, l, BTN_W, BTN_H, lit))));
+    const mk = (x, y, w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * px); c.height = Math.ceil(h * px); const q = c.getContext('2d'); q.setTransform(px, 0, 0, px, -x * px, -y * px); fn(q); return c; };
+    noteSpr = LANE_COL.map((_, l) => mk(-NOTE_W * 0.65, -NOTE_H * 0.75, NOTE_W * 1.3, NOTE_H * 1.5, (q) => drawNoteShape(q, l, NOTE_W)));
+    padSpr = LANE_COL.map((c, l) => { const b = padBox(l), x = laneX(l, 1); return { b, cv: [false, true].map((lit) => mk(...b, (q) => drawPadShape(q, l, lit))), halo: mk(...b, (q) => { q.setTransform(px, 0, px * padLean(l), px, (x - b[0]) * px, (ROAD.y1 - b[1]) * px); soft(q, 17, c.glow, (z) => { z.beginPath(); z.roundRect(-PADS.w / 2, -PADS.h / 2, PADS.w, PADS.h, PADS.h * 0.34); z.fill(); }); }) }; });
   }
 
   function reset(list, opts = {}) {
-    song = songById(opts.song); D = buildSong(song);
+    song = songById(opts.song); D = buildSong(song); win = WINS[song.level] || WINS[1]; errs = [];
     notes = D.notes.map((n) => ({ ...n, judged: false, res: null, hit: false, held: false, tail: null }));
     cats = list.slice(); kits = cats.slice(0, SEATS.length).map((c, i) => ({ cat: c, seat: SEATS[i], mem: {}, sad: -9, hop: 0, wig: rnd(0, TAU) }));
     running = over = started = false; pausedAt = -1; accIdx = cursor = lo = 0; overAt = 0;
     score = combo = best = 0; counts = { perfect: 0, great: 0, good: 0, miss: 0 }; fx = []; judgeShow = null; comboBump = 0; lastT = 0;
-    down.fill(0); flash.fill(-9); holding.fill(null); voices.forEach((v) => v?.release()); voices.fill(null); ptr.clear();
-    synth?.cut();
+    down.fill(0); flash.fill(-9); holding.fill(null); ptr.clear();
+    hushSong();
   }
+  /** เงียบเพลงที่จองล่วงหน้าไว้ทั้งหมด */
+  function hushSong() { synth?.cut(); leads.clear(); }
 
   // ── นาฬิกา ──
   const songT = (perf = nowS()) => (running ? perf - startPerf : pausedAt >= 0 ? pausedAt : -9);
   function syncClock() {
     if (!ctx || ctx.state !== 'running') return;
-    const ts = ctx.getOutputTimestamp?.();
-    const m = ts && ts.contextTime > 0 && ts.performanceTime > 0 ? ts.contextTime - ts.performanceTime / 1000 : ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - nowS();
+    // เวลาเสียงที่ "ออกลำโพงจริง" เทียบเวลาหน้าจอ · บางเบราว์เซอร์คืนค่าเพี้ยน (เร็วกว่าเสียงที่เพิ่งสร้าง / ช้าเกินครึ่งวินาที) → ไม่ใช้ ถอยไปใช้ค่าหน่วงที่เครื่องบอก
+    const edge = ctx.currentTime - nowS(), ts = ctx.getOutputTimestamp?.(), q = ts && ts.contextTime > 0 && ts.performanceTime > 0 ? ts.contextTime - ts.performanceTime / 1000 : null;
+    const m = q != null && q <= edge + 0.03 && q >= edge - 0.6 ? q : edge - (ctx.outputLatency || ctx.baseLatency || 0);
     if (off == null || Math.abs(m - off) > 0.06) off = m; else off += (m - off) * 0.04;
   }
   function ensureAudio() {
@@ -190,10 +208,11 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
   function schedule() {
     if (!synth || !ctx || ctx.state !== 'running') return;
     syncClock();
-    const T = songT(), horizon = T + 0.3;
+    const T = songT(), horizon = T + 0.35 + Math.max(0, lag);
     while (accIdx < D.acc.length && D.acc[accIdx].t <= horizon) {
-      const e = D.acc[accIdx++], at = startPerf + e.t + off;
-      if (at >= ctx.currentTime - 0.02) synth.play(e, Math.max(ctx.currentTime + 0.002, at));
+      const e = D.acc[accIdx++], at = startPerf + e.t + off - lag;
+      if (at < ctx.currentTime - 0.02) continue;
+      const h = synth.play(e, Math.max(ctx.currentTime + 0.002, at)); if (h) leads.set(e.id, h);
     }
   }
 
@@ -216,20 +235,26 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
   function press(lane, perf) {
     down[lane]++; flash[lane] = nowS();
     if (!running) return;
-    const T = songT(perf); let n = null;
-    for (let i = cursor; i < notes.length; i++) { const q = notes[i]; if (q.t - T > WIN.good) break; if (q.judged || q.lane !== lane) continue; if (Math.abs(q.t - T) <= WIN.good) { n = q; break; } }
+    const raw = songT(perf), T = raw - lean(); let n = null;
+    for (let i = cursor; i < notes.length; i++) { const q = notes[i]; if (q.t - T > win.good) break; if (q.judged || q.lane !== lane) continue; if (Math.abs(q.t - T) <= win.good) { n = q; break; } }
     if (!n) return;
-    const d = Math.abs(n.t - T), kind = d <= WIN.perfect ? 'perfect' : d <= WIN.great ? 'great' : 'good';
-    n.judged = true; n.hit = true; n.res = kind;
-    const v = synth?.note(n.midi, n.pair != null ? 0.32 : 0.46, n.hold) || null;
-    if (n.hold) { n.held = true; holding[lane] = n; voices[lane]?.release(); voices[lane] = v; }
+    const d = Math.abs(n.t - T), kind = d <= win.perfect ? 'perfect' : d <= win.great ? 'great' : 'good';
+    n.judged = true; n.hit = true; n.res = kind; errs.push(raw - n.t); if (errs.length > 15) errs.shift();
+    synth?.tap(n.midi, kind);
+    if (n.hold) { n.held = true; n.lead = leads.get(n.id) || null; holding[lane] = n; }
+    leads.delete(n.id);
     judge(n, kind); burst(lane, kind === 'perfect');
   }
-  function endHold(lane, ok) {
+  /** จอสัมผัส/ลำโพงแต่ละเครื่องหน่วงไม่เท่ากัน: กดช้า (หรือเร็ว) เท่า ๆ กันติดต่อกันหลายตัว = เลื่อนจุดตัดสินตามค่ากลางของ 15 ครั้งล่าสุด ไม่เกิน 0.05 วินาที */
+  function lean() {
+    if (errs.length < 6) return 0;
+    const s = errs.slice().sort((a, b) => a - b); return clamp(s[s.length >> 1], -0.05, 0.05);
+  }
+  function endHold(lane, ok, mute = false) {
     const n = holding[lane]; if (!n) return;
     holding[lane] = null; n.held = false; n.tail = ok ? 'perfect' : 'miss';
-    voices[lane]?.release(); voices[lane] = null;
-    judge(n, n.tail); if (ok) burst(lane, true);
+    if (!ok) n.lead?.damp(); else if (!mute) synth?.tap(n.midi, 'great');
+    n.lead = null; judge(n, n.tail); if (ok) burst(lane, true);
   }
   function release(lane, perf) {
     down[lane] = Math.max(0, down[lane] - 1);
@@ -247,7 +272,7 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
     while (cursor < notes.length && notes[cursor].judged && !notes[cursor].held) cursor++;
     for (let i = cursor; i < notes.length; i++) {
       const n = notes[i]; if (n.t > T) break;
-      if (!n.judged && T - n.t > WIN.good) { n.judged = true; n.res = 'miss'; judge(n, 'miss'); if (n.hold) { n.tail = 'miss'; judge(n, 'miss'); } }
+      if (!n.judged && T - n.t > win.good + Math.max(0, lean())) { n.judged = true; n.res = 'miss'; leads.get(n.id)?.damp(); leads.delete(n.id); judge(n, 'miss'); if (n.hold) { n.tail = 'miss'; judge(n, 'miss'); } }
     }
     for (let l = 0; l < LANES; l++) if (holding[l] && T >= holding[l].end) endHold(l, true);
     // จังหวะ: ไฟประดับ/น้องกระโดดตอนคอมโบสูง (ทุกห้อง)
@@ -371,26 +396,30 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
       g.restore();
     }
   }
-  let lo = 0;   // โน้ตตัวแรกที่อาจยังเห็นบนจอ (หัวที่พลาดยังไหลผ่านเส้นตี · หางโน้ตค้างยาว)
-  function drawNotes(T) {
+  let lo = 0;   // โน้ตตัวแรกที่อาจยังเห็นบนจอ (หัวที่พลาดยังไหลผ่านปุ่ม · หางโน้ตค้างยาว)
+  /** หางโน้ตค้าง: ไหลลงไปใต้ปุ่ม (วาดก่อนปุ่ม) */
+  function drawTails(T) {
     const L = song.speed;
     if (lo > cursor) lo = 0;
     while (lo < cursor && Math.max(notes[lo].t, notes[lo].end) < T - 0.6) lo++;
-    // ตัวค้างก่อน (ใต้หัวโน้ต) แล้วหัวโน้ตจากไกลมาใกล้
     for (let i = lo; i < notes.length; i++) {
       const n = notes[i]; if (n.t - T > L) break;
       if (!n.hold || n.tail === 'perfect') continue;
       const dead = n.res === 'miss' || n.tail === 'miss';
       if (n.judged && !n.held && !dead) continue;
-      const zh = Math.max(n.held ? 0 : (n.t - T) / L * ROAD.Z, -0.12), zt = clamp((n.end - T) / L * ROAD.Z, -0.12, ROAD.Z); if (zt <= zh) continue;
+      const zh = Math.max((n.t - T) / L * ROAD.Z, n.held ? 0 : -0.3), zt = clamp((n.end - T) / L * ROAD.Z, -0.3, ROAD.Z); if (zt <= zh) continue;   // กดค้างอยู่ = หางจบใต้ปุ่ม · ไม่ได้กด = ไหลเลยลงไปพ้นล่างจอ
       const ph = pOf(zh), pt = pOf(zt), c = LANE_COL[n.lane], hw = (ROAD.hw * 2) / LANES * 0.3, a = dead ? 0.32 : 1;
-      g.save(); g.globalAlpha = a;
-      g.beginPath(); g.moveTo(laneX(n.lane, ph) - hw * ph, yOf(ph)); g.lineTo(laneX(n.lane, pt) - hw * pt, yOf(pt)); g.lineTo(laneX(n.lane, pt) + hw * pt, yOf(pt)); g.lineTo(laneX(n.lane, ph) + hw * ph, yOf(ph)); g.closePath();
-      const gr = g.createLinearGradient(0, yOf(pt), 0, yOf(ph)); gr.addColorStop(0, c.glow); gr.addColorStop(1, n.held ? '#FFFFFF' : c.base); g.fillStyle = gr; g.globalAlpha = a * 0.78; g.fill();
-      g.globalAlpha = a * 0.9; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(laneX(n.lane, ph), yOf(ph)); g.lineTo(laneX(n.lane, pt), yOf(pt)); g.stroke();
-      g.globalAlpha = a; g.fillStyle = c.glow; g.beginPath(); g.ellipse(laneX(n.lane, pt), yOf(pt), hw * pt * 1.05, hw * pt * 0.4, 0, 0, TAU); g.fill();
+      // แถบแบนปลายมน ขอบขาวสองข้าง (ทรงเดียวต่อกันทั้งแถบ)
+      const xh = laneX(n.lane, ph), xt = laneX(n.lane, pt), yh = yOf(ph), yt = yOf(pt);
+      g.save(); g.beginPath(); g.moveTo(xh - hw * ph, yh); g.lineTo(xt - hw * pt, yt); g.ellipse(xt, yt, hw * pt, hw * pt * 0.5, 0, Math.PI, TAU); g.lineTo(xh + hw * ph, yh);
+      const gr = g.createLinearGradient(0, yt, 0, yh); gr.addColorStop(0, c.glow); gr.addColorStop(1, n.held ? '#FFFFFF' : c.base); g.fillStyle = gr; g.globalAlpha = a * 0.8; g.fill();
+      g.globalAlpha = a * 0.95; g.strokeStyle = '#FFFFFF'; g.lineJoin = 'round'; g.lineWidth = 6 * (ph + pt) / 2; g.stroke();
       g.restore();
     }
+  }
+  /** หัวโน้ต จากไกลมาใกล้: ไหลมาทับบนปุ่ม (วาดหลังปุ่ม) ทับพอดี = จังหวะกด */
+  function drawNotes(T) {
+    const L = song.speed;
     let hi = lo; while (hi < notes.length && notes[hi].t - T <= L) hi++;
     for (let i = hi - 1; i >= lo; i--) {
       const n = notes[i];
@@ -405,21 +434,19 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
       }
     }
   }
-  function drawPads() {
-    const t = nowS();
+  function drawPads(pulse) {
+    const t = nowS(), yk = ROAD.y1 + PADS.h / 2 + 32;
     for (let l = 0; l < LANES; l++) {
-      const lit = down[l] > 0 || !!holding[l], fl = clamp(1 - (t - flash[l]) / 0.25, 0, 1);
-      if (lit || fl > 0) {   // ลำแสงของช่องที่กด
-        const p1 = 1, p0 = pOf(1.6), hw = (ROAD.hw * 2) / LANES / 2 * 0.92, c = LANE_COL[l];
-        g.save(); g.globalAlpha = Math.max(lit ? 0.55 : 0, fl * 0.7);
+      const lit = down[l] > 0 || !!holding[l], fl = clamp(1 - (t - flash[l]) / 0.25, 0, 1), S = padSpr[l];
+      if (lit || fl > 0) {   // ลำแสงของช่องที่กด: จางหายทั้งด้านไกลและใต้ปุ่ม ไม่เห็นขอบตัด
+        const p1 = pAtY(ROAD.y1 + PADS.h / 2), p0 = pOf(1.6), hw = laneW(1) / 2 * 0.94, c = LANE_COL[l];
+        g.save(); g.globalAlpha = Math.max(lit ? 0.5 : 0, fl * 0.66);
         g.beginPath(); g.moveTo(laneX(l, p1) - hw * p1, yOf(p1)); g.lineTo(laneX(l, p0) - hw * p0, yOf(p0)); g.lineTo(laneX(l, p0) + hw * p0, yOf(p0)); g.lineTo(laneX(l, p1) + hw * p1, yOf(p1)); g.closePath();
-        const gr = g.createLinearGradient(0, yOf(p0), 0, yOf(p1)); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, c.glow); g.fillStyle = gr; g.fill(); g.restore();
+        const gr = g.createLinearGradient(0, yOf(p0), 0, yOf(p1)); gr.addColorStop(0, hexA(c.glow, 0)); gr.addColorStop(0.7, c.glow); gr.addColorStop(1, hexA(c.glow, 0)); g.fillStyle = gr; g.fill(); g.restore();
       }
-      const sp = padSpr[l][lit || fl > 0.5 ? 1 : 0], w = BTN_W * 1.5, h = BTN_H * 1.7, x = laneX(l, 1);
-      g.save(); g.translate(x, ROAD.y1); g.transform(1, 0, (x - ROAD.cx) / (ROAD.y1 - ROAD.yh), 1, 0, 0);
-      g.drawImage(sp, -w / 2, -h / 2, w, h);
-      if (hover) { g.font = '700 26px Mali, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(KEY_LABEL[l], 0, BTN_H * 0.62); }
-      g.restore();
+      if (pulse > 0.02 && !lit) { g.globalAlpha = pulse * 0.6; g.drawImage(S.halo, ...S.b); g.globalAlpha = 1; }   // แสงรอบปุ่มวาบเบา ๆ ตามจังหวะเพลง
+      g.drawImage(S.cv[lit || fl > 0.5 ? 1 : 0], ...S.b);
+      if (hover) { g.font = '700 26px Mali, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(KEY_LABEL[l], laneX(l, pAtY(yk)), yk); }
     }
   }
   function drawText(txt, x, y, size, fill, strokeW = 12) {
@@ -498,9 +525,10 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
     if (running || pausedAt >= 0) {
       const L = song.speed;
       for (let b = Math.ceil(T / D.bar) * D.bar; b - T < L; b += D.bar) { const z = (b - T) / L * ROAD.Z, p = pOf(z); g.strokeStyle = `rgba(255,230,250,${0.28 * clamp((ROAD.Z - z) * 1.5, 0, 1)})`; g.lineWidth = 3 * p; g.beginPath(); g.moveTo(ROAD.cx - ROAD.hw * p, yOf(p)); g.lineTo(ROAD.cx + ROAD.hw * p, yOf(p)); g.stroke(); }
-      drawNotes(T);
+      drawTails(T);
     }
-    drawPads();
+    drawPads(pulse);
+    if (running || pausedAt >= 0) drawNotes(T);
     drawFx();
     drawHudText(T);
     if (over) drawThanks();
@@ -509,7 +537,7 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
   // ═══════════════ อินพุต ═══════════════
   function laneAt(sx, sy) {
     const [x, y] = toField(sx, sy); if (y < 330) return -1;
-    const p = clamp((y - ROAD.yh) / (ROAD.y1 - ROAD.yh), 0.5, 1.2), rel = (x - ROAD.cx) / (ROAD.hw * p);
+    const p = clamp(pAtY(y), 0.5, 1.3), rel = (x - ROAD.cx) / (ROAD.hw * p);
     if (Math.abs(rel) > 1.35) return -1;
     return clamp(Math.floor(((rel + 1) / 2) * LANES), 0, LANES - 1);
   }
@@ -517,11 +545,11 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
     resize, reset, step, draw, roomBox,
     /** เรียกตอนผู้เล่นกดปุ่ม (เบราว์เซอร์ให้เปิดเสียงเฉพาะตอนนั้น) */
     prime: ensureAudio,
-    start() { ensureAudio(); startPerf = nowS() + 0.06; running = true; over = false; started = true; pausedAt = -1; syncClock(); schedule(); },
+    start() { lag = clamp(Number(loadPref(LAG_KEY, 0)) || 0, -300, 300) / 1000; ensureAudio(); startPerf = nowS() + 0.06; running = true; over = false; started = true; pausedAt = -1; syncClock(); schedule(); },
     pause() {
       if (!running) return;
-      pausedAt = songT(); running = false; synth?.cut();
-      for (let l = 0; l < LANES; l++) if (holding[l]) endHold(l, true);
+      pausedAt = songT(); running = false; hushSong();
+      for (let l = 0; l < LANES; l++) if (holding[l]) endHold(l, true, true);
       down.fill(0); ptr.clear();
     },
     resume() {
@@ -532,7 +560,7 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
       accIdx = D.acc.findIndex((e) => e.t >= back); if (accIdx < 0) accIdx = D.acc.length;
       syncClock();
     },
-    stop() { running = false; synth?.cut(); voices.forEach((v) => v?.release()); voices.fill(null); },
+    stop() { running = false; hushSong(); },
     close() { this.stop(); synth?.close(); synth = null; ctx = null; },
     /** สัมผัส/เมาส์: type down | up | cancel · perf = event.timeStamp (มิลลิวินาที) */
     pointer(type, id, sx, sy, perf) {
@@ -554,7 +582,7 @@ export function createMelody({ cv, sfx = () => {}, on = {}, audio = () => null }
     get progress() { return D ? clamp(songT() / D.songEnd, 0, 1) : 0; },
     get score() { return score; }, get combo() { return combo; }, get best() { return best; }, get song() { return song; },
     get u() { return u; },
-    /** ทดสอบ: โน้ตที่ใกล้เส้นตีที่สุดที่ยังไม่ตัดสิน → { lane, dt } */
+    /** ทดสอบ: โน้ตที่ใกล้ปุ่มที่สุดที่ยังไม่ตัดสิน → { lane, dt } */
     upcoming: () => { const T = songT(); return notes.filter((n) => !n.judged && n.t - T < 0.5).slice(0, 4).map((n) => ({ lane: n.lane, dt: n.t - T, hold: n.hold, end: n.end - T })); },
     padAt: (lane) => ({ x: ox + laneX(lane, 1) * u, y: oy + ROAD.y1 * u }),
   };

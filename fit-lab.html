@@ -179,6 +179,11 @@
     .lybtn { flex: none; width: 34px; height: 36px; border: 0; background: none; border-radius: 9px; color: var(--ink); display: grid; place-items: center; font-size: 11.5px; padding: 0; }
     .lybtn:hover { background: rgba(255,244,220,.08); }
     .lybtn:disabled { opacity: .2; background: none; }
+    .lyrow .bin { color: var(--dim); }
+    .lyrow button.bin:hover { color: #FF9DB5; }
+    .lydel { margin-top: 8px; border: 1px dashed rgba(255,157,181,.42); border-radius: 11px; flex: none; }
+    .lydelhd { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 10px; border: 0; background: none; color: #FFC3D0; font-size: 13px; line-height: 1.6; text-align: left; min-height: 36px; }
+    .lydelhd b { margin-left: auto; font-weight: 500; color: var(--accent2); }
     .lyrow.off .eye { color: var(--warn); }
     .lyrow.off .lyname { opacity: .45; text-decoration: line-through; }
     .lyrow.off .lyic { opacity: .35; }
@@ -501,6 +506,7 @@
           </div>
         </div>
         <p class="note" id="fitLyNote" hidden></p>
+        <div class="lydel" id="fitLyDel" hidden></div>
         <div class="lylist" id="fitLayers"></div>
         <p class="note lyfoot">บนสุด = หน้าสุด · <b>แตะ = เลือก</b> · Shift/Ctrl = เลือกหลายชั้น · <b>คลิกขวา/กดค้าง = เมนู</b> (รวมกลุ่ม ฯลฯ) · ⋮⋮ ▲▼ = ย้าย · 👁 = ซ่อนชั่วคราว</p>
       </section>
@@ -511,7 +517,7 @@
     <h2>⌨ วิธีใช้ + ปุ่มลัด</h2>
     <dl>
       <dt>เลือกชั้น</dt><dd>แตะชื่อในแผงเลเยอร์ หรือแตะจุดสีบนชิ้นชุด (เครื่องมือ ✥) — ใช้ได้กับทุกเครื่องมือ</dd>
-      <dt>แผงเลเยอร์</dt><dd>บนสุด = หน้าสุด · ⋮⋮ ลาก หรือ ▲▼ = ย้ายลำดับ · 👁 = ซ่อนชั่วคราว · ลากเส้นแบ่งเหนือแผง = ปรับความสูง (ดับเบิลคลิก = ค่าเดิม) · ▾ ที่หัวแผงปรับชั้น = พับเก็บ</dd>
+      <dt>แผงเลเยอร์</dt><dd>บนสุด = หน้าสุด · ⋮⋮ ลาก หรือ ▲▼ = ย้ายลำดับ · 👁 = ซ่อนชั่วคราว · 🗑 = ลบออกจากเฟรมนี้เท่านั้น (เฟรมอื่นไม่เปลี่ยน · คืนได้ที่ "ลบออกจากเฟรมนี้" เหนือรายการ) · ลากเส้นแบ่งเหนือแผง = ปรับความสูง (ดับเบิลคลิก = ค่าเดิม) · ▾ ที่หัวแผงปรับชั้น = พับเก็บ</dd>
       <dt>คลิกขวา / กดค้าง</dt><dd><b>บนจอ</b>: ลากแลสโซ่ล้อมส่วนที่ต้องการแล้วคลิกขวา → ✂️ แยกเป็นเลเยอร์ใหม่ (ย้ายออกจากชั้นเดิม) หรือ 📄 คัดลอกเป็นเลเยอร์ใหม่ → ตั้งชื่อ · ชั้นใหม่ติดไปกับชิ้นเดิม ใช้ได้ในเกมด้วย · <b>ในแผงเลเยอร์</b>: เปลี่ยนชื่อ · ซ่อน · ดูชั้นเดียว · ไว้หน้าสุด/หลังสุด · ทำสำเนา · 📋 คัดลอกค่า กว้าง/เอียง/บิดเฉียง (ติ๊กแยกกัน พิมพ์ค่าได้) → 📌 วางที่เลเยอร์เดียวกันในเฟรมอื่น · ล้างรอยแก้ · รวมกลับ/ลบชั้นที่แยก · คลิกขวาลากบนจอ = เลื่อนจอเหมือนเดิม</dd>
       <dt>เลือกหลายชั้น / กลุ่ม</dt><dd><kbd>Shift</kbd>+คลิก = เลือกเป็นช่วง · <kbd>Ctrl</kbd>(<kbd>⌘</kbd>)+คลิก = เลือกทีละชั้น · iPad: ปุ่ม ☑ เลือกหลายชั้น · แล้วคลิกขวา → 🗂 รวมกลุ่ม · หัวกลุ่ม ⋮⋮ ▲▼ = ย้ายทั้งกลุ่ม · คลิกขวาที่กลุ่ม/สมาชิก → 🧩 แยกกลุ่ม (ติ๊กเลือกชั้นที่จะเอาออก) · เลือกหลายชั้นอยู่ (แตะหัวกลุ่ม = ทั้งกลุ่ม) แล้วใช้ ➰ = ย้าย/ขยาย/หมุน/ลบ/เติมสี โดนทุกชั้นที่เลือกพร้อมกัน · แตะชั้นเดียว = แก้ชั้นเดียว</dd>
       <dt>เลือกเฟรม</dt><dd>แตะภาพในแถวล่างของจอ · <kbd>1</kbd>–<kbd>7</kbd> · <kbd>,</kbd> <kbd>.</kbd> ก่อน/ถัดไป · <kbd>F</kbd> หรือปุ่ม 🎞 = ย่อ/ขยายแถวเฟรม</dd>

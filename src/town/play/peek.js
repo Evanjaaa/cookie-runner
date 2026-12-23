@@ -6,7 +6,7 @@
 //   อึแมวหลอก (ผู้ใช้ 18 ธ.ค.): บางทีโผล่อึหน้าทะเล้นแทนน้อง ปลายเกลียวโผล่ก่อนเหมือนหูน้อง แตะโดน = หัก POOP_PEN คะแนน + คอมโบหาย · ปล่อยไว้ไม่เสียอะไร
 // ไฟล์นี้ = กติกา + วาดลง canvas (ห้องเป็นภาพ DOM ข้างหลัง · ตัวเลข/ปุ่มบนจอ = index.js)
 // ผังที่ซ่อนอยู่ peek-layout.js — เพิ่มที่ซ่อนใหม่ได้ที่นั่น
-import { SPOTS, FIELD, ROOM } from './peek-layout.js';
+import { SPOTS, FIELD, ROOM, HOLE } from './peek-layout.js';
 import { img } from './art.js';
 import { catSprite, tickSprites, BOX_W, FOOT, PAD } from '../feed/cat-sprites.js';
 import { CHIBI_LOOKS } from '../../render/chibi.js';
@@ -18,15 +18,14 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math
 const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = (k) => 1 - (1 - k) ** 3, outBack = (k, s = 1.7) => 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2;
 // ตำแหน่งเท้าน้องใต้ขอบที่ซ่อน (หน่วยจิบิ × s): ซ่อน → โผล่หู → โผล่หัว
-const HIDE = 450, EARS = 318, UP = 92;
+const HIDE = 450, EARS = 256, UP = 92;
 const BACK = SPOTS.filter((s) => s.back), FRONT = SPOTS.filter((s) => !s.back), ORDER = [...BACK, ...FRONT];
 
+/** ช่องที่น้องโผล่ให้เห็น: โพรง (ขยาย 5 ให้รอยตัดซ่อนใต้ขอบโพรงของภาพหน้า) หรือกรอบเหนือขอบปาก */
+const HOLES = {};
 function clipOf(g, s) {
-  const k = s.clip; g.beginPath();
-  if (k.ellipse) g.ellipse(k.ellipse.cx, k.ellipse.cy, k.ellipse.rx, k.ellipse.ry, 0, 0, TAU);
-  else if (k.arch) { const { cx, base, hw, top } = k.arch; g.moveTo(cx - hw, base); g.lineTo(cx - hw, top + hw); g.arc(cx, top + hw, hw, Math.PI, 0); g.lineTo(cx + hw, base); g.closePath(); }
-  else { const [x0, y0, x1, y1] = k.rect; g.rect(x0, y0, x1 - x0, y1 - y0); }
-  g.clip();
+  const k = s.clip; if (k.hole) { g.clip(HOLES[k.hole] ??= new Path2D(HOLE[k.hole](5))); return; }
+  const [x0, y0, x1, y1] = k.rect; g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
 }
 function heartPath(g, s) { g.beginPath(); g.moveTo(0, s * 0.9); g.bezierCurveTo(-s * 1.5, -s * 0.1, -s * 0.95, -s * 1.05, 0, -s * 0.42); g.bezierCurveTo(s * 0.95, -s * 1.05, s * 1.5, -s * 0.1, 0, s * 0.9); g.closePath(); }
 
@@ -171,7 +170,7 @@ export function createPeek({ cv, sfx = () => {}, on = {} }) {
     const s = p.spot.s, fy = footY(p), hitNow = p.ph === 'yuck' || (p.hit && p.ph === 'down');
     const sq = hitNow ? Math.sin(Math.min(1, p.t / 0.6) * Math.PI * 3) * 0.12 * (1 - Math.min(1, p.t / 0.6)) : Math.sin(T * 7 + p.wig) * 0.025;
     g.save(); clipOf(g, p.spot);
-    g.translate(p.spot.x, fy - 96 * s); g.scale(s * (1 + sq), s * (1 - sq));
+    g.translate(p.spot.x, fy - (96 - 110 * Math.abs(p.spot.tilt || 0)) * s); g.scale(s * (1 + sq), s * (1 - sq));
     if (!hitNow) g.rotate(Math.sin(T * 3.2 + p.wig) * 0.05);
     // เงาตกพื้น
     let r = g.createRadialGradient(0, -4, 10, 0, -4, 160); r.addColorStop(0, 'rgba(70,30,50,.3)'); r.addColorStop(1, 'rgba(70,30,50,0)');
@@ -233,12 +232,12 @@ export function createPeek({ cv, sfx = () => {}, on = {} }) {
   }
   function drawPaws(p) {
     if (p.kind === 'poop' || p.ph === 'ears' || p.rise < 0.32) return;
-    const s = p.spot.s, look = CHIBI_LOOKS[p.cat.look] || CHIBI_LOOKS.soft, k = clamp((p.rise - 0.3) / 0.7, 0, 1), y = p.spot.lip + (1 - k) * 40 * s - 4 * s;
+    const s = p.spot.s, look = CHIBI_LOOKS[p.cat.look] || CHIBI_LOOKS.soft, k = clamp((p.rise - 0.3) / 0.7, 0, 1), y = p.spot.lip - 4 * s, z = outBack(Math.min(1, k * 1.25), 1.2);   // อุ้งเท้าโตขึ้นตรงขอบที่เกาะ (เดิมเลื่อนจากข้างล่างแล้วถูกตัดก้นแบน)
     const fur = look.cream || look.fur, rim = look.rim || 'rgba(200,150,140,1)';
-    g.save(); g.beginPath(); g.rect(p.spot.x - 200 * s, y - 60 * s, 400 * s, (p.spot.lip - y) + 70 * s); g.clip();
+    g.save(); if (p.spot.tilt) { g.translate(p.spot.x, p.spot.lip); g.rotate(p.spot.tilt); g.translate(-p.spot.x, -p.spot.lip); }
     for (const sg of [-1, 1]) {
       const x = p.spot.x + sg * 60 * s;
-      g.save(); g.translate(x, y); g.rotate(sg * -0.12);
+      g.save(); g.translate(x, y); g.rotate(sg * -0.12); g.scale(z, z);
       g.fillStyle = 'rgba(90,50,110,.18)'; g.beginPath(); g.ellipse(2 * s, 10 * s, 34 * s, 20 * s, 0, 0, TAU); g.fill();
       const gr = g.createLinearGradient(0, -24 * s, 0, 22 * s); gr.addColorStop(0, fur); gr.addColorStop(1, rim); g.fillStyle = gr;
       g.beginPath(); g.ellipse(0, 0, 33 * s, 24 * s, 0, 0, TAU); g.fill();

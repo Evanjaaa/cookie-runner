@@ -1,3 +1,4 @@
+import { drawRiverParks } from './town-village.js';
 // src/town/main.js
 // ─────────────────────────────────────────────────────────────
 // เมืองแมวเหมียว (หน้าแยก town.html — ยังไม่รวมเข้าเกมจริง · GAME_PLAN.md ข้อ 11)
@@ -18,15 +19,24 @@
 //   ลงจากที่สูง: ลากจอยลง / ↓ / S · พื้นสะพานโค้ง (groundY) เป็นพื้นแข็งเหมือนถนน
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
-import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawClouds, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, dropSky, SKY_CACHE } from './world.js';
-import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
+import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, dropSky, SKY_CACHE } from './world.js';
+import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
+import { drawTownSky, streetSheen, townDusk, townVeil, townLight } from './town-daylight.js';
+import { openRestaurantDoor } from './town-restaurant.js';
+import { openCareDoor } from './town-care.js';
+import { initCafe, cafeStep, cafeSeat, cafeBlock, cafeLabel, cafePose, cafeNet, cafeReply, cafeOffline, drawCafeBack, drawCafeNight, cafeLit, drawCafeFront, drawCafeFx, cafeDebug } from './cafe/index.js';   // ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026)
+import { initPotion, potionReady, potionStep, potionSpeed, potionSize, potionFx, peerPotion, openPotion, drawPotionFx, potionDebug } from './potion/index.js';   // ลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026)
+import { speedOf } from './potion/potions.js';
+import { forcedHour } from './castle-sky.js';
+import { drawDistricts } from './town-districts.js';
 import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from './bridge.js';
 import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoat, drawBoatFront, boatSeat, mooredX, pierDir, ferryHead, setBoatLit, BOAT_Y as RIVER_BOAT_Y } from './play.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
-import { drawCat2 as drawCat2Raw, primeCatLight, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiLoveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import { drawCat2 as drawCat2Raw, primeCatLight, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiGiveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
+import '../cat-face.js';   // อ่านหน้า/สีที่ผู้เล่นแต่งไว้ (setPlayerFaces) — เมืองเป็นคนละหน้าเว็บกับหน้าแรก ไม่โหลดเอง = น้องในเมืองได้หน้าปกติเสมอ (22 ธ.ค.)
 import { getSkin, setSkin, skinById, SKINS, catSkin, catSkinId } from '../skins.js';
 import { CUSTOM_ID } from '../paint.js';
 import { grownCats, catById, nameOf, partyCats } from '../cats.js';
@@ -36,7 +46,7 @@ import { CAT_LOOK, CAT_ANIM } from '../config.js';
 import { quality, framePacer } from '../graphics.js';
 import { drawItemIcon } from '../render/items.js';
 import { SHOP_TABS, SHOP_ITEMS, EXCHANGE, growSale, growSaleText } from '../shop.js';
-import { initWallet, wallet, catalogItem, buy, exchange, growBuyable } from './wallet.js';
+import { initWallet, wallet, catalogItem, buy, exchange, growBuyable, debugMoney, canConjure, trialOn, endTrial } from './wallet.js';
 import { now as clockNow } from '../clock.js';
 import { drawInterior, clearInterior, keeperLook, KEEP_TOP } from './interior.js';
 import { COUNTER } from './interior-art.js';
@@ -59,7 +69,7 @@ import { GATE, gated } from './warm-gate.js';
 import { LABELS } from './label-spots.js';
 import { drawWithRim as drawWithRimRaw, dropRim, RIM_GL, RIM_FIT, RIM_REUSE, RIM_SPRITE, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
 import { emoteList, emoteId, emotePeak, emoteHolds, startEmote, stopEmote, stepEmote, emotePose, emoteLift, emoteAnchors, drawEmoteFx, emoteAge, emoteShapeAt } from './emotes.js';
-import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp } from './online.js';
+import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp, sendCafe, townRoom } from './online.js';
 import { initChat, chatReceive, chatSayNo, chatReset, bubbleOf, drawBubble, toggleChat, closeChat, chatOpen, paintChat, focusChat } from './chat.js';
 import { sendReport } from '../net/cloud.js';
 import {
@@ -148,14 +158,22 @@ function approachSpeed(d, sp) {
 }
 let velWD = null;
 const NEAR = 46;             // ยืนห่างประตูไม่เกินเท่านี้ = ใช้งานได้
-const SC = CAT_LOOK * RUN_K; // ขนาดตัวน้องเท่าตอนวิ่งในเกม
+const SC0 = CAT_LOOK * RUN_K; // ขนาดตัวน้องเท่าตอนวิ่งในเกม
+let SC = SC0;                 // ขนาดที่กำลังวาดอยู่ — เปลี่ยนชั่วคราวใน sized() ตอนวาดตัวที่ดื่มน้ำยายักษ์/จิ๋ว
+/** ทำ fn ด้วยขนาดตัว s เท่า แล้วคืนขนาดปกติ (น้ำยายักษ์/จิ๋ว — town/potion/) */
+function sized(s, fn) {
+  if (s === 1) return fn();
+  const a = SC, b = U;
+  SC = a * s; U = b * s;
+  try { return fn(); } finally { SC = a; U = b; }
+}
 
 /** จุดเริ่มยืนในเมือง — ?spot=castle (แผนที่/แตะปราสาทในหน้าแรกของเกม · ผู้ใช้ 3 พ.ย.) = หน้าปราสาท · ไม่ส่ง = ต้นเมือง */
 function startX() {
   const spot = new URLSearchParams(location.search).get('spot');
   const cas = PLACES.find((p) => p.id === 'castle');
   if (spot === 'castle' && cas) return cas.door - 260;
-  return START_X;
+  return DISTRICTS.find(z => z.id === spot)?.x ?? START_X;
 }
 const cat = {
   x: startX(), dir: 1, moving: false, target: null, pending: null, sit: null,
@@ -385,7 +403,7 @@ resize();
 // ── ที่ที่ใช้งานได้ ────────────────────────────────────────────
 /** ที่ที่ใช้งานได้ตอนนี้ — ต้องยืนบนพื้นระดับเดียวกับประตู (อยู่บนหลังคา/ของ = ใช้งานไม่ได้) */
 /** ขอบจอในพิกัดโลกสำหรับป้าย "กด E" — เว้นขวาไว้ให้ปุ่มมุมขวาบน (ราว 84px จอ) ป้ายประตูปลายโลกจะไม่ตกขอบ/มุดใต้ปุ่ม */
-function promptView() { const px = townDpr() / k; return [camX + 10 * px, camX + vw - 84 * px]; }
+function promptView() { const px = townDpr() / k; return [camX + 10 * px, camX + vw - 84 * px, potionSize() > 1 ? 124 * potionSize() + 16 : 0]; }
 
 function nearPlace() {
   if (ride || !cat.P.onGround) return null;
@@ -416,10 +434,14 @@ const SEAT = {
   bench: ['นั่งพัก', 'ลุกขึ้น'], swing: ['นั่งชิงช้า', 'ลงจากชิงช้า'], box: ['มุดกล่อง', 'ออกจากกล่อง'],
   cushion: ['นั่งเบาะ', 'ลุกขึ้น'], tent: ['นอนเล่นในเต็นท์', 'ออกจากเต็นท์'],   // ปราสาทชั้น 2
   bed: ['นอนบนเตียง', 'ลุกจากเตียง'],   // บ้านของฉัน
+  cafe: ['นั่งทานอาหาร', 'ลุกขึ้น'],   // ลานอาหาร
 };
 function actionLabel(p) {
   if (!p) return '';
+  if (p.kind === 'gacha') return 'เปิดตู้กาช่าเสื้อผ้า';
+  if (p.kind === 'potion') return p.name;
   if (p.kind === 'shop') return 'เข้าร้าน';
+  if (p.kind === 'cafe' && cat.sit !== p) return cafeLabel(p, seatX(p, cat.x));
   if (SEAT[p.kind]) return SEAT[p.kind][cat.sit === p ? 1 : 0];
   if (p.kind === 'lamp') return lampOn() ? 'ปิดไฟ' : 'เปิดไฟ';
   if (p.kind === 'record') return recordOn() ? 'หยุดเพลง' : 'เปิดเพลง';
@@ -433,16 +455,44 @@ function actionLabel(p) {
 }
 function use(p) {
   if (!p) return;
+  if (p.kind === 'gacha') {
+    if (fadeDir) return;
+    toggleEmotes(false);
+    sfx('click');
+    const opts = new URLSearchParams(location.search);
+    const dest = new URLSearchParams({ from: 'town', open: 'gacha' });
+    const hour = forcedHour();
+    if (Number.isFinite(hour)) dest.set('hour', hour);
+    for (const key of ['demo','fx']) {
+      if (opts.has(key)) dest.set(key, opts.get(key));
+    }
+    fadeDir = 1;
+    fadeThen = () => {
+      // Keep browser Back at the machine even if the town page is discarded.
+      const back = new URL(location.href);
+      back.searchParams.set('spot', 'gacha');
+      if (Number.isFinite(hour)) back.searchParams.set('hour', hour);
+      else back.searchParams.delete('hour');
+      try { history.replaceState(history.state, '', back); } catch { /* optional on embedded browsers */ }
+      window.addEventListener('pageshow', () => { fadeDir = -1; }, { once:true });
+      location.href = './index.html?' + dest;
+    };
+    return;
+  }
   if (p.kind === 'shop') openShop(p);
+  else if (p.kind === 'potion') openPotion(p.potion);
   else if (SEAT[p.kind]) {
     if (cat.sit === p) cat.sit = null;
     else {
       const sx = seatX(p, cat.x, seatsTaken(p));
       if (sx == null) { toast('ที่นั่งตรงนี้มีเพื่อนนั่งเต็มแล้ว ไว้มาใหม่นะเหมียว'); return; }
       if (!cat.P.onGround) { cat.pending = p; return; }   // ลอยอยู่ = นั่งตอนลงถึงพื้น
+      const no = p.kind === 'cafe' && cafeBlock(p, sx);   // หุ่นยนต์กำลังเก็บโต๊ะ / อาหารของคนอื่นยังรออยู่
+      if (no) { toast(no); return; }
       // นั่ง = เท้าอยู่ระดับพื้นของที่นั่งเสมอ (เดิมยืนบนเบาะ/เพิ่งลงจอดบนเบาะแล้วนั่ง = ลอยเหนือโซฟา)
       cat.y = cat.P.y = p.gy ?? GY; cat.on = null; cat.drop = null; cat.P.vy = 0; cat.P.jumps = 0;
       cat.sit = p; cat.x = sx; cat.target = null; stopEmote(true);
+      if (p.kind === 'cafe') { cat.dir = sx > p.door ? -1 : 1; cat.sitT = tick; }   // หันเข้าหาโต๊ะ + กระโดดขึ้นเก้าอี้
       if (softSeat(p)) softKick(9);   // นั่งลงบนเบาะนุ่มในปราสาท = ยุบลงแล้วเด้งดึ๋ง
       if (p.kind === 'box') { sfx('box'); setTimeout(() => sfx('purr'), 380); }
       else sfx('sit');
@@ -502,7 +552,7 @@ function use(p) {
 // ── ท่าใช้ของในปราสาทชั้น 2 (ผู้ใช้ 8 พ.ย. — castle-acts.js) ──
 // จิบชา = ถือถ้วยจริง ยกจิบ หน้าอร่อย · ตู้ขนม = สุ่มขนมเด้งเข้ามือ กัดเคี้ยวน่ารัก · เดิน/กระโดด = เลิกท่าทันที
 let act = null;
-const U = 0.104 * SC;   // หน่วยไฟล์ออกแบบน้อง (cat2) → หน่วยโลก
+let U = 0.104 * SC0;   // หน่วยไฟล์ออกแบบน้อง (cat2) → หน่วยโลก
 function beginAct(kind, p) {
   if (act) return;
   stopEmote(true);
@@ -645,6 +695,7 @@ function warp(to, x = null, msg = null) {
       else backStack.push({ wd: WD, x: cat.x });
     }
     WD = to;
+    if (to !== TOWN && trialOn()) endTrial().then(paintHud);   // เงินทดลองใช้ได้บนถนนในเมืองเท่านั้น
     document.body.dataset.w = to.id;
     if (uiOff && to !== NURSERY && to !== HOME) setUiOff(false);   // ออกจากห้องน้องเหมียว/ห้องนอน = ปุ่มบนจอกลับมาครบ
     paintBack();
@@ -1112,7 +1163,7 @@ function openRoute(p) {
 let rmFocus = null, rmKey = 0, rmScaleS = 1, rmRaf = 0;
 function layoutRouteMap() {
   const box = $('routeMap'), W = mapW();
-  const s = Math.min(1.2, box.clientHeight / MAP_H), key = s * Math.min(2, window.devicePixelRatio || 1);
+  const s = Math.min(1.2, box.clientHeight / MAP_H), key = Math.min(4096 / W, s * Math.min(2, window.devicePixelRatio || 1));
   rmScaleS = s;
   box.style.setProperty('--s', s);
   Object.assign($('rmSize').style, { width: W * s + 'px', height: MAP_H * s + 'px' });
@@ -1403,7 +1454,7 @@ function update(dt) {
     else if (keys.right && !keys.left) dir = 1;
     else if (joyDir) dir = joyDir;
   }
-  const sp = running ? RUN : WALK;
+  const sp = (running ? RUN : WALK) * potionSpeed();   // น้ำยาเหมียวซิ่ง = เร็วขึ้น 50%
   // ── เคลื่อนที่แบบมีแรงเฉื่อย (ผู้ใช้ 30 พ.ย. "แมพเดินเล่นให้การเคลื่อนไหวสมูท อิสระต่างจากโหมดวิ่ง") ──
   //   ความเร็ว cat.vx ค่อย ๆ เร่งถึงความเร็วเดิน/วิ่ง · ปล่อยปุ่ม = ไถลชะลอหยุด · กลับทิศ = เบรกแรงกว่าแล้วออกตัวใหม่
   //   แตะให้เดินไปที่หมาย = ชะลอเข้าหาที่หมายเอง ไม่หยุดกึก · ขาก้าวช้า/เร็วตามความเร็วจริง (ไม่ใช่ตามปุ่ม)
@@ -1437,7 +1488,7 @@ function update(dt) {
     if (nx !== cat.x + cat.vx * dt) cat.vx = 0;   // ชนขอบโลก = หยุด
     cat.x = nx;
     // จังหวะก้าวตามความเร็วจริง — ช้า (เดิน) ก้าวยาวช้า · เร็ว (วิ่ง) ก้าวถี่ขึ้น (ท่าวิ่งสี่จังหวะของเกม)
-    cat.P.runPhase += stride(cat.vx, dt);
+    cat.P.runPhase += stride(cat.vx, dt) / potionSize();   // ตัวยักษ์ก้าวยาว ตัวจิ๋วก้าวถี่
   }
   cat.moving = Math.abs(cat.vx) > 0.3 || !!dir;
   if (act && (dir || WD !== LOUNGE)) act = null;
@@ -1513,8 +1564,8 @@ function update(dt) {
   }
   // ท่าทาง (emotes.js): เดินท่า + เสียงร้อง + ของประกอบ ปล่อยจากตัวที่ยกขึ้นตามท่า
   const em = emotePose(tick);
-  const emAt = emoteAnchors(cat.x, cat.y - emoteLift(em) * SC, SC);
-  emAt.chest.art = !heldFlower && mojiLoveFile(townSkin());   // ท่าส่งหัวใจของน้องส้มโมจิ: ตัววาดวาดหัวใจลอยออกเอง
+  const emAt = sized(potionSize(), () => emoteAnchors(cat.x, cat.y - emoteLift(em) * SC, SC));
+  emAt.chest.art = !heldFlower && mojiGiveFile(townSkin());   // ท่าส่งหัวใจของน้องส้มโมจิ: ตัววาดวาดหัวใจลอยออกเอง
   stepEmote(dt, emAt);
   syncOnline();
   follow(dt);
@@ -1580,7 +1631,7 @@ function trailWorld(A, r, D, px = cat.x) {   // px = ตำแหน่งตั
 // ส่งเฉพาะตอนสถานะเปลี่ยน + ย้ำตำแหน่งทุก ~1.5 วิตอนเดิน/ลอย — เครื่องนี้เดินแมวตัวอื่นต่อเองด้วยความเร็ว/แรงโน้มถ่วง/ผิวพื้นชุดเดียวกับตัวเรา
 // ได้ตำแหน่งใหม่ = เลื่อนเข้าหาเนียน ๆ (ox/oy ค่อย ๆ หด) ไม่วาร์ป
 const peers = new Map();
-const WORLD_OF = { hall: HALL, lounge: LOUNGE, roof: ROOF };
+const WORLD_OF = { hall: HALL, lounge: LOUNGE, roof: ROOF, town: TOWN };   // 'away' = อยู่ในเมืองแต่ไม่อยู่บนถนน (ในร้าน/บนเรือ) → ไม่วาด
 // ยังไม่ตั้งชื่อ = ชื่อชั่วคราว "เหมียว123" — จำไว้ในเครื่อง เปิดหน้าใหม่ชื่อเดิม (ไม่สุ่มใหม่ทุกครั้ง)
 const guestName = (() => {
   const fresh = 'เหมียว' + (100 + Math.floor(Math.random() * 900));
@@ -1596,15 +1647,17 @@ function netLook() {
   const s = townSkin();
   return { name: myName() || guestName, skin: s.id || 'orange', outfit: s.outfit?.id || 'none' };
 }
+const netWorld = () => (WD === TOWN && (ride || scene === 'shop') ? 'away' : WD.id);
 function netState() {
   const P = cat.P;
   return {
-    w: WD.id, x: Math.round(cat.x * 10) / 10, y: Math.round(cat.y * 10) / 10, dir: cat.dir,
+    w: netWorld(), x: Math.round(cat.x * 10) / 10, y: Math.round(cat.y * 10) / 10, dir: cat.dir,
     mv: cat.moving ? 1 : 0, run: running ? 1 : 0, air: P.onGround ? 0 : 1, vy: Math.round(P.vy * 100) / 100,
     vx: Math.round(cat.vx * 1000) / 1000, phase: Math.round(P.runPhase * 1000) / 1000,
     brake: cat.braking ? 1 : 0, goal: cat.target ?? undefined,
     on: cat.on?.id || '', sit: cat.sit?.id || '', em: emoteId() || '', ea: emoteAge(),
     j: P.onGround ? 0 : P.jumps, ac: myActivity(), aa: act ? Math.round(act.t) : 0,
+    fx: potionFx(),   // น้ำยาที่ออกฤทธิ์อยู่ — เพื่อนเห็นตัวยักษ์/จิ๋ว ฝุ่นดาว ฟองสบู่ด้วย
   };
 }
 /** กิจกรรมตอนนี้ (คนอื่นเห็นป้ายเหนือหัว + ท่าจิบชา/กินขนมจริง) — snack ตามด้วยลำดับขนม คนอื่นเห็นขนมชิ้นเดียวกัน */
@@ -1632,15 +1685,16 @@ const helloMsg = () => ({ ...netLook(), ...netState() });
 let myAura = WD === HALL || WD === LOUNGE || WD === ROOF ? performance.now() : 0;   // ออร่าของเราเอง (เข้าปราสาท/ขึ้นลงชั้น)
 /** ทุกเฟรม: อยู่ในปราสาท = ต่อห้อง · สถานะเปลี่ยน = ส่ง (ห่างกันอย่างน้อย 3 เฟรม) · เดิน/ลอยอยู่ = ย้ำทุก 90 เฟรม */
 function syncOnline() {
-  if (!IN_CASTLE()) { leaveCastle(); paintOnline(); return; }
+  // เมือง (ลานอาหารนั่งด้วยกัน · ผู้ใช้ 22 ธ.ค. 2026): ต่อห้องเดียวกับปราสาท เมื่อเซิร์ฟเวอร์รุ่นใหม่พร้อมเท่านั้น (townRoom)
+  if (!IN_CASTLE() && !(WD === TOWN && townRoom())) { leaveCastle(); paintOnline(); return; }
   joinCastle(helloMsg);
   paintOnline();
   if (!online()) return;
   const P = cat.P;
   // ใช้ | ไม่ใช่ || — ต้องอัปเดตครบทุกช่องทุกเฟรมเหมือนเดิมที่ต่อสตริงทั้งก้อน
-  const ch = netSet(0, WD.id) | netSet(1, cat.moving ? cat.dir : 0) | netSet(2, cat.moving ? +running : 0) | netSet(3, P.onGround ? 0 : 1)
+  const ch = netSet(0, netWorld()) | netSet(1, cat.moving ? cat.dir : 0) | netSet(2, cat.moving ? +running : 0) | netSet(3, P.onGround ? 0 : 1)
     | netSet(4, P.jumps) | netSet(5, cat.on?.id || '') | netSet(6, cat.sit?.id || '') | netSet(7, emoteId() || '') | netSet(8, myActivity())
-    | netSet(9, +!!cat.braking) | netSet(10, cat.target);
+    | netSet(9, +!!cat.braking) | netSet(10, cat.target) | netSet(11, potionFx());
   if (ch) netDirty = true;
   if (!netDirty && (cat.moving || !P.onGround) && tick - netAt > 90) netDirty = true;
   if (netDirty && tick - netAt >= 3) { sendState(netState()); netAt = tick; netDirty = false; }
@@ -1709,6 +1763,7 @@ function applyPeer(q, s, first = false) {
     }
   }
   q.P.onGround = !q.air; q.P.vy = q.vy;
+  q.fx = typeof s.fx === 'string' ? s.fx : '';
 }
 const FAR = { x: -1e6, y: -1e6 };
 const FAR_ACT = { sfx() {}, at: () => ({ top: FAR, head: FAR, mouth: FAR, chest: FAR }) };   // เดินท่าโดยไม่ปล่อยหัวใจ/ประกาย (แมวอยู่ชั้นอื่น / กรอท่าตามจังหวะ)
@@ -1721,7 +1776,9 @@ function seatsTaken(p) {
   return out;
 }
 onlineHandlers({
-  reset() { peers.clear(); chatReset(); paintChat(); },
+  reset() { peers.clear(); chatReset(); paintChat(); cafeOffline(); },
+  cafe(m) { cafeNet(m, onlineMe()?.id); },
+  cafeno(m) { cafeReply(m); },
   // แชต (chat.js): ข้อความที่ห้องส่งกลับมา — ของเราเองก็มาทางนี้ (ห้องไม่ให้ผ่าน = ไม่โผล่)
   say(m) {
     const me = onlineMe();
@@ -1760,7 +1817,7 @@ function stepPeers(dt) {
     if (!W) continue;
     const P = q.P;
     if (!q.sit) {
-      const sp = q.run ? RUN : WALK, x0 = q.x;
+      const sp = (q.run ? RUN : WALK) * speedOf(q.fx), x0 = q.x;
       let vx = q.mv ? q.dir * sp : 0;
       if (q.vx != null) {
         let want = q.braking ? 0 : vx;
@@ -1769,7 +1826,7 @@ function stepPeers(dt) {
       }
       const x1 = Math.max(40, Math.min(W.w - 40, x0 + vx * dt));
       if (q.vx != null && x1 !== x0 + vx * dt) vx = q.vx = 0;
-      if (vx) P.runPhase += stride(vx, dt);
+      if (vx) P.runPhase += stride(vx, dt) / (q.pot?.s || 1);
       if (q.air) {
         q.x = x1;
         const prevY = q.y;
@@ -1798,6 +1855,7 @@ function stepPeers(dt) {
     if (q.act && !stepAct(q.act, dt, q.w === WD.id ? { sfx() {}, at: () => peerAt(q) } : FAR_ACT)) q.act = null;
     P.squash += (0 - P.squash) * CAT_ANIM.squash.decay * dt;
     q.ox *= fade; q.oy *= fade;
+    if ((q.fx || q.pot) && q.w === WD.id) peerPotion(q, dt, { x: q.x + q.ox, y: q.y + q.oy, dir: q.dir, moving: !!q.mv, run: !!q.run, air: q.air, sit: !!q.sit });
     // ไม่หันหน้าตรงเอง (ผู้ใช้ 9 พ.ย.) — ท่าจิบชา/กินขนมหันตรง แล้วค่อย ๆ กลับมาหันข้าง
     if (q.mv || q.air) { q.still = 0; q.face = 1; }
     else { q.still += dt; q.face += ((q.act ? 0 : 1) - q.face) * Math.min(1, 0.05 * dt); }
@@ -1829,7 +1887,7 @@ function visiblePeers() {
 }
 function drawPeers(c, list) {
   if (list.length > 1) list.sort((a, b) => (a.y + a.oy) - (b.y + b.oy) || (a.id < b.id ? -1 : 1));
-  for (const q of list) drawPeer(c, q);
+  for (const q of list) sized(q.pot?.s || 1, () => drawPeer(c, q));
 }
 /** ตัวแมวผู้เล่นอื่น (ไม่รวมเงาพื้น/ป้าย) — คืนตำแหน่งหัวสำหรับป้ายชื่อ */
 function peerBody(c, q, skin, P, x, y, D) {
@@ -1842,7 +1900,7 @@ function peerBody(c, q, skin, P, x, y, D) {
     p.closePath();
     c.clip(p);
   }
-  let head = y - 122;
+  let head = y - 122 * SC / SC0;
   P.y = y;   // stepRunAnim ปล่อยเม็ดที่ P.y + ระยะจากตัว — ไม่ตั้ง = เม็ด/เส้นหางคทาของเพื่อนเกิดที่ระดับพื้นตอนเขากระโดด (ผู้ใช้ 15 พ.ย. 2026)
   const T = tick + q.tOff;   // จังหวะท่าของตัวนี้เอง
   // ประกาย/ของโปรยชุดระดับ S (TRAIL) แบบเดียวกับตัวเรา — ค้างในฉากตามจุดที่เขาเดินผ่าน
@@ -1867,9 +1925,9 @@ function peerBody(c, q, skin, P, x, y, D) {
     if (trail && (trail.parts || trail.ribbon)) drawTrail(c, trail.parts, x, SC, trail.ribbon);
     const pose = q.emId && !q.sit && !q.act ? emoteShapeAt(q.emId, skin.outfit, tick - q.emT0, T) : null;
     if (q.sit) {
-      const sy = y - (q.sit.sitDy ?? 22);
+      const sy = y - (q.sit.sitDy ?? (q.sit.kind === 'box' ? 2 : 22));
       head = sy - 104;
-      drawCat2(c, x, sy, SC, skin, T, { k: 1, shape: q.sit.kind === 'tent' ? { loaf: 1, shut: 1, noHang: 1 } : { sit: 1, turn: 0, noHang: 1 } });
+      drawCat2(c, x, sy, SC, skin, T, { k: 1, shape: q.sit.kind === 'tent' ? { loaf: 1, shut: 1, noHang: 1 } : q.sit.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(q.sit, x)), q.id) : { sit: 1, turn: 0, noHang: 1 } });
     } else if (q.act) {
       const ap = actPose(q.act, tick);   // จิบชา/กินขนม ท่าเดียวกับเครื่องเขา
       drawCat2(c, x, y, SC, skin, T, { k: ap.k, shape: ap.shape, holdDraw: ap.holdDraw, holdBehind: ap.holdBehind });
@@ -1884,7 +1942,7 @@ function peerBody(c, q, skin, P, x, y, D) {
 }
 function drawPeer(c, q) {
   const skin = peerSkin(q), P = q.P, W = WORLD_OF[q.w], x = q.x + q.ox, y = q.y + q.oy, D = q.dir < 0 ? -1 : 1;
-  primeMojiOutfit(skin, c, SC * MOJI_RUN_SIZE.k);   // เพื่อนใส่ชุดที่มีท่าโมจิ: เตรียมภาพชุดทีละนิดแบบเดียวกับตัวเรา
+  primeMojiOutfit(skin, c, SC0 * MOJI_RUN_SIZE.k);   // เพื่อนใส่ชุดที่มีท่าโมจิ: เตรียมภาพชุดทีละนิดแบบเดียวกับตัวเรา
   if (q.aura && !drawAura(c, x, y, q.aura)) q.aura = 0;   // เพิ่งเข้าปราสาท/ขึ้นลงชั้น (ชั้นหลัง)
   const landing = q.air ? floorIn(W, x, y, 0.5) : null;
   const floor = landing ? landing.y : y;
@@ -1994,7 +2052,7 @@ function drawAura(c, x, y, t0, front = false) {
 function drawMyBubble(c) {
   const b = bubbleOf(onlineMe()?.id);
   if (!b) return;
-  const top = cat.sit ? cat.y - (cat.sit.sitDy ?? 22) - 108 : cat.y - 124 - emoteLift(emotePose(tick)) * SC;
+  const top = cat.sit ? cat.y - (cat.sit.sitDy ?? 22) - 108 : cat.y - (124 + emoteLift(emotePose(tick)) * SC) * potionSize();
   drawBubble(c, cat.x, top, b);
 }
 /** ป้ายชื่อเหนือหัวแมวตัวอื่น — เม็ดโปร่ง ตัวหนังสือขาว (ไม่มีเส้นขอบ) · สมาชิกที่ห้องตรวจแล้ว = ม่วงเข้ม · ผู้มาเยือน = เทาม่วงอ่อน */
@@ -2016,15 +2074,21 @@ let onlineTxt = null;
 const FLOOR_NO = { hall: 1, lounge: 2, roof: 3 };
 /** ตั้งข้อความเฉพาะตอนต่างจากเดิม — ข้อความเท่าเดิม = ไม่แตะ DOM (ไม่ต้องจัดหน้าใหม่) */
 function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
+/** แชตได้ตรงนี้ไหม: ในปราสาท + บนถนนในเมือง (23 ธ.ค. 2026) · อยู่ในร้าน/บนเรือ = ปิดชั่วคราว (ห้องนับว่าไม่อยู่บนถนน) */
+const chatHere = () => online() && (IN_CASTLE() || netWorld() === 'town');
+/** อยู่ห้องเดียวกับคนอื่น (ป้ายจำนวน + รายชื่อ) — ในเมืองนับตอนอยู่ในร้าน/บนเรือด้วย */
+const roomHere = () => online() && (IN_CASTLE() || WD === TOWN);
+let netOn = null;
 function paintOnline() {
-  const on = online() && IN_CASTLE();
-  paintMemBadge(on);
+  const on = chatHere(), inRoom = roomHere();
+  paintMemBadge(inRoom);
+  if (inRoom !== netOn) document.body.classList.toggle('net-on', netOn = inRoom);
   // เขียนลง DOM เฉพาะตอนข้อความเปลี่ยน (perf M4 · 4 ธ.ค. 2026) — เดิมเขียนทุกเฟรมแม้ข้อความเดิม
-  setText($('cfTitle'), 'แชตชั้นที่ ' + (FLOOR_NO[WD.id] || 1));
+  setText($('cfTitle'), WD === TOWN ? 'แชตในเมือง' : 'แชตชั้นที่ ' + (FLOOR_NO[WD.id] || 1));
   let here = 1;
   if (on) for (const q of peers.values()) if (q.w === WD.id) here++;
   const rc = onlineRoom();
-  const txt = on ? `${rc ? `ห้อง ${rc} · ` : ''}แมวในปราสาท ${peers.size + 1} ตัว · อยู่ชั้นนี้ ${here} ตัว` : '';
+  const txt = on ? `${rc ? `ห้อง ${rc} · ` : ''}แมวในห้อง ${peers.size + 1} ตัว · อยู่ตรงนี้ ${here} ตัว` : '';
   if (txt === onlineTxt) return;
   onlineTxt = txt;
   $('onlineTag').classList.toggle('hidden', !on);
@@ -2146,7 +2210,7 @@ function drawCat(c) {
 let noFloorShadow = false;   // วาดตัวลงผืนแยกเพื่อทำแสงขอบ (rim-light.js) = เงาพื้นวาดแยกบนฉากแล้ว ไม่ให้โดนแสงขอบ
 function drawCatBody(c) {
   const skin = townSkin();
-  primeMojiOutfit(skin, c, SC * MOJI_RUN_SIZE.k);   // ชุดที่มีท่าวิ่งใหม่: เตรียมภาพตั้งแต่ยังยืนอยู่ ก้าวแรกไม่สะดุด
+  primeMojiOutfit(skin, c, SC0 * MOJI_RUN_SIZE.k);   // ชุดที่มีท่าวิ่งใหม่: เตรียมภาพตั้งแต่ยังยืนอยู่ ก้าวแรกไม่สะดุด
   const x = cat.x;
   const P = cat.P;
   // เงาตกบนผิวใต้ตัว (ถนน หลังคา ชั้นคอนโด ...) — ยิ่งลอยสูงยิ่งเล็กและจาง (กระโดด หรือท่าที่ลอยตัว)
@@ -2215,9 +2279,10 @@ function drawCatBody(c) {
     else {
       // armFar: หันเฉียงตอนยืนนิ่ง แขนฝั่งไกลไม่หดจนดูเหมือนข้อมือพับ (ผู้ใช้ 8 พ.ย.) · เต็นท์ชั้น 2 = หมอบหลับในเต็นท์
       const shape = lying(cat.sit) ? { loaf: 1, shut: 1, noHang: 1 }
+        : cat.sit?.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(cat.sit, cat.x)))   // นั่งโต๊ะอาหาร: หันเข้าหาโต๊ะ + ท่ากิน
         : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, side: stance ? 0 : 1, ...stance?.lift };   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · น้องส้มโมจิไม่ใส่ชุด · ยืนคร่อมบันไดใช้ตัววาดเดิม)   // stance = ยืนคร่อมขั้นบันได
       // นั่งม้านั่ง = บนเบาะ · มุดกล่อง = นั่งจมลงในกล่อง (ผนังหน้ากล่องวาดทับทีหลัง)
-      const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22));   // sitDy = เบาะ/เต็นท์ในปราสาท
+      const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22)) + cafeHop();   // sitDy = เบาะ/เต็นท์ในปราสาท
       drawCat2(c, x, y, SC, skin, tick, { k: 1, shape, ...heldOpt() });
     }
     c.restore();
@@ -2242,10 +2307,16 @@ function kitLit() {
     },
   };
 }
+/** เพิ่งนั่งเก้าอี้โต๊ะอาหาร: กระโดดขึ้นจากพื้นโค้งนิดเดียว (ราว 0.3 วิ) */
+function cafeHop() {
+  const u = cat.sit?.kind === 'cafe' ? (tick - (cat.sitT ?? -99)) / 17 : 1;
+  return u >= 1 || u < 0 ? 0 : cat.sit.sitDy * (1 - u) * (1 - u) - Math.sin(u * Math.PI) * 13;
+}
 /** น้องตัวหลัก: ฉากมีชั้นแสง + แสงไม่ปิด = แสงขอบ/เงาทอด (ชิงช้า = วาดปกติ) */
 function drawMe(c) {
-  if (lightFxOn() && sceneEnv() && cat.sit?.kind !== 'swing') drawCatRim(c);
-  else drawCat(c);
+  drawPotionFx(c, true, camX, camX + vw);   // ฝุ่นดาว/ฟองสบู่ชั้นหลังตัว
+  sized(potionSize(), () => { if (lightFxOn() && sceneEnv() && cat.sit?.kind !== 'swing') drawCatRim(c); else drawCat(c); });
+  drawPotionFx(c, false, camX, camX + vw);
 }
 /** น้องตัวหลัก + แสงขอบ (rim-light.js): เงาพื้นวาดบนฉากก่อน แล้วตัววาดลงผืนแยก ใส่ขอบสว่างฝั่งที่หันหาแสง */
 /**
@@ -2352,14 +2423,15 @@ function draw() {
   if (WD === NURSERY) return drawHall(lay, drawNurseBack, drawNurseWorld);
   const gap = riverGap(camX, vw);
   perfPhase('· ฉาก: ฟ้า');
-  drawSky(ctx, vw);
+  const lighting = townLight(vw), S = lighting.env.S, level = lightFxLevel();
+  drawSky(ctx, vw, S);
+  drawTownSky(ctx, camX, vw, tick, lighting);
   // แม่น้ำ: น้ำตกเลื่อนเท่าต้นน้ำ (RIVER_SRC_P) · ลำน้ำวาดในพิกัดจอ (lay 0) แต่ละจุดเลื่อนตามความลึกของตัวเอง — ต่อกันตลอดตอนกล้องยกขึ้น
   perfPhase('· ฉาก: ต้นน้ำ/รุ้ง/ปราสาทไกล/เมฆ');
   lay(RIVER_SRC_P);
-  drawRiverSource(ctx, camX, vw, tick);
+  drawRiverSource(ctx, camX, vw, tick, S);
   lay(0.06);
-  drawFar(ctx, camX, vw, tick);
-  drawClouds(ctx, camX, vw, tick);
+  drawFar(ctx, camX, vw, tick, S);
   perfPhase('· ฉาก: เนินเขา');
   lay(0.2);
   drawHills(ctx, camX, vw, tick, gap);
@@ -2367,6 +2439,8 @@ function draw() {
   lay(0);
   drawRiverFar(ctx, camX, camY, vw, tick);
   perfPhase('· ฉาก: ต้นไม้กลาง');
+  lay(0.4);
+  drawRiverParks(ctx, camX, vw, gap);
   lay(0.55);
   drawMidTrees(ctx, camX, vw, gap);
   perfPhase('· ฉาก: บ้านแถวหลัง');
@@ -2377,6 +2451,7 @@ function draw() {
   perfPhase('· ฉาก: พื้น/สะพาน/ปราสาท/ถนน');
   ctx.setTransform(k, 0, 0, k, -camX * k, camY * k);
   drawGround(ctx, camX, vw, tick);
+  streetSheen(ctx, camX, lighting, level);
   drawRealmGround(ctx, camX, vw);   // ถนนหลวงปูกระเบื้อง + พรมหน้าประตูปราสาท
   // น้ำใต้สะพาน → ตัวสะพาน → เรือ/เป็ด → ซุ้มโค้ง+เสาตอม่อ (เรือลอดใต้) → ร้าน → ของเล่น
   drawBridgeWater(ctx, camX, vw, tick);
@@ -2384,20 +2459,35 @@ function draw() {
   drawWater(ctx, camX, vw, tick, ride ? null : boat);
   drawBridgeArch(ctx, camX, vw);
   drawRealm(ctx, camX, vw, tick);   // ซุ้มประตูเขต รั้ว สวนหลวง โคม ปราสาท (castle.js)
-  drawStreet(ctx, camX, vw, tick);
+  drawDistricts(ctx, camX, vw, tick);
+  drawStreet(ctx, camX, vw, tick, level);
   perfPhase('· ฉาก: ของเล่น/ตัวเรา/ป้าย');
   const inBox = cat.sit?.kind === 'box';
   drawPlay(ctx, camX, vw, tick, inBox);
+  // ลานอาหาร: หุ่น เก้าอี้ โต๊ะ ร่ม → (ม่านแสง) → น้องที่นั่ง → หน้าโต๊ะ/อาหาร/แขนหุ่น → น้องที่ยืน
+  const visible = visiblePeers(), sat = cafeTables(visible), meSat = !ride && cat.sit?.kind === 'cafe';
+  const veil = townVeil(null, 0, 0, 0, lighting) ? (g) => townVeil(g, camX, camY, vw, lighting) : null;
+  if (veil) cafeLit(sat);
+  drawCafeBack(ctx, camX, vw, sat);
+  townDusk(ctx, camX, camY, vw, lighting, tick, level);
+  if (veil) drawCafeNight(ctx, camX, vw);
   drawMark(ctx);
+  if (visible) drawPeers(ctx, visible.back.filter(atCafe).concat(visible.front.filter(atCafe)));
+  if (meSat) drawMe(ctx);
+  if (sat.size) drawCafeFront(ctx, camX, vw, sat, veil);
+  if (visible) drawPeers(ctx, visible.back.filter((q) => !atCafe(q)));   // ผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา
   const p = nearPlace();
-  if (bubbleFor(p)) drawPrompt(ctx, p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
-  if (!ride) drawMe(ctx);
+  if (bubbleFor(p)) drawPrompt(ctx, p.kind === 'cafe' ? { ...p, door: seatX(p, cat.x) } : p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
+  if (!ride && !meSat) drawMe(ctx);
+  if (visible) drawPeers(ctx, visible.front.filter((q) => !atCafe(q)));
+  if (!ride) drawMyBubble(ctx);   // ฟองแชตของเรา
+  drawCafeFx(ctx, camX, vw);
   drawSplashes(ctx, tick);   // น้ำกระเด็นในน้ำพุ (ทับตัวน้อง)
   drawDust(ctx, tick);        // ฝุ่นฟุ้งตอนลงจากกระโดดสองชั้น
   drawFlowerMotes(ctx, tick); // กลีบ/ประกายร่วงจากดอกไม้ที่ถือ
   drawPlayFront(ctx, camX, vw, tick, inBox);
   drawBoatFront(ctx, camX, vw, tick, ride ? null : boat);   // เรือเปล่าในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
-  drawBridgeFront(ctx, camX, vw, tick);
+  drawBridgeFront(ctx, camX, vw, tick, S);
   drawEmoteFx(ctx);
   perfPhase('· ฉาก: ชั้นหน้าสุด');
   // ชั้นหน้าสุด (ใกล้ตากว่าตัวน้อง) — เลื่อนเร็วกว่ากล้อง
@@ -2411,19 +2501,28 @@ function draw() {
   drawFade();
 }
 
+const atCafe = (q) => q.sit?.kind === 'cafe';
+/** โต๊ะที่มีคนนั่งอยู่ตอนนี้ (ตัวเรา + เพื่อนในจอ) — หน้าโต๊ะต้องวาดทับตัวคนนั่ง */
+function cafeTables(visible) {
+  const s = new Set();
+  if (!ride && atCafe(cat)) s.add(+cat.sit.id.slice(4));
+  if (visible) for (const q of [...visible.back, ...visible.front]) if (atCafe(q)) s.add(+q.sit.id.slice(4));
+  return s;
+}
+
 /** ปราสาทชั้น 1 — โถง พื้น ของ วิวนอกหน้าต่าง (castle-hall.js) · ตัวน้อง/ป้าย/ท่าทางชุดเดียวกับเมือง */
 const ROOF_LIGHTS = roofLights();
 /**
  * แสงของฉากนี้สำหรับชั้นแสง/แสงขอบ/เงาทอด (light-fx.js · rim-light.js) — ผู้ใช้ 16 พ.ย. 2026 "ใส่แสงทุกฉาก"
  * { lights: ไฟ/โคม (พิกัดโลก), env } · env ดูคำอธิบายใน light-fx.js · null = ฉากนี้ไม่มีชั้นแสง
- *   เมือง/สวน: ฟ้าในฉากไม่เปลี่ยนตามเวลา → ใช้ฟ้าคงที่ + จุดดวงอาทิตย์ตรงที่วาดไว้ (world.js drawSky · garden.js drawGardenSky)
+ *   เมืองใช้เวลาเดียวกับปราสาทและตำแหน่งแสงตามท้องฟ้า · สวนยังใช้ฟ้าคงที่
  *   ปราสาทชั้น 1–2 / ห้องนอน / ห้องเลี้ยงน้อง: ในร่ม แสงจากหน้าต่าง + โคม ตามเวลาจริง · ดาดฟ้า: ฟ้าจริง
  */
-const TOWN_SKY = { day: 1, dusk: 0, night: 0, sunU: 0.8 }, GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
+const GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
 const LIGHT_MAPS = { hall: hallLightMap(), home: homeLightMap(), nursery: nurseLightMap() };
 function sceneEnv() {
   if (WD === ROOF) return { lights: ROOF_LIGHTS, roof: true, sun: true, air: sunLightOn() ? ROOF_AIR : null, strips: ROOF_STRIPS, mirror: 0.26, gy: GY };
-  if (WD === TOWN) return { lights: [], env: { S: TOWN_SKY, pt: [vw * 0.8, 64] } };
+  if (WD === TOWN) return townLight(vw);
   if (WD === GARDEN) return { lights: [], env: { S: GARDEN_SKY, pt: [vw * 0.72, 92] } };
   const m = WD === LOUNGE ? loungeLightMap(tick) : LIGHT_MAPS[WD.id];   // ชั้น 2: โคมตั้งพื้นเปิด/ปิดได้ — ถามใหม่ทุกครั้ง
   const room = roomLightOn() ? (WD === HALL ? HALL_ROOM : WD === LOUNGE ? LOUNGE_ROOM : null) : null;   // ปราสาทชั้น 1–2: แสงในห้องแบบใหม่ (room-light.js)
@@ -2578,6 +2677,8 @@ function loop(now) {
   else animSteps = 1;   // เฟรมแรก/เวลา rAF เก่ากว่า last = ก้าว 1 แบบก่อนแก้
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
   update(dt);
+  stepCafe(dt);
+  stepPotion(dt);
   if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
   if (settle > 0 && restJob) drawFade();   // ม่านปิดทึบ + ยังอบภาพไม่ครบ = วาดแค่ม่าน
   else if (!feedCovers() && !bathCovers() && !playCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
@@ -2585,6 +2686,40 @@ function loop(now) {
   if (restJob) tendRest(); else tendLight(now);
   requestAnimationFrame(loop);
 }
+
+// ── ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 — town/cafe/) ──
+let cafeWas = false;
+initCafe({
+  sfx, toast,
+  stand: () => { if (cat.sit?.kind === 'cafe') cat.sit = null; },
+  send: (m) => sendCafe(m),
+  nameOf: (id) => peers.get(id)?.name || 'เพื่อน',
+  pause: (on) => { paused = on; if (on) { toggleEmotes(false); keys.left = keys.right = false; joyReset(); } },
+  paid: () => paintHud(),
+});
+function stepCafe(dt) {
+  const at = WD === TOWN && !ride && cat.sit?.kind === 'cafe';
+  // ลุกจากเก้าอี้ (เดิน/กดลุก) = กระโดดลงพื้นนิดเดียว ไม่หล่นวูบ
+  if (cafeWas && !at && WD === TOWN && !ride && !cat.sit && cat.P.onGround && !cat.on) {
+    cat.y = cat.P.y = GY - 27; cat.P.vy = -2.6; cat.P.onGround = false; cat.P.jumps = 1;
+  }
+  cafeWas = at;
+  cafeStep(dt, { sit: at ? cafeSeat(cat.sit, cat.x) : null, here: WD === TOWN && scene !== 'shop' && !ride, camX, vw, busy: paused || !!photo || !!fadeDir });
+}
+if (import.meta.env.DEV) window.__cafe = cafeDebug;
+
+// ── ลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026 — town/potion/) ──
+initPotion({
+  sfx, toast,
+  pause: (on) => { paused = on; if (on) { toggleEmotes(false); keys.left = keys.right = false; joyReset(); } },
+  paid: () => paintHud(),
+  body: () => ({ x: cat.x, y: cat.y }),
+});
+function stepPotion(dt) {
+  const brew = WD === TOWN && camX < 3640 && camX + vw > 2680;   // ลานอยู่ในจอ: เห็ดเด้งตอนน้องเดินผ่าน
+  potionStep(dt, { x: cat.x, y: cat.y, dir: cat.dir, moving: cat.moving, run: running, air: !cat.P.onGround, sit: !!cat.sit || !!ride, hide: scene === 'shop' || !!ride }, WD.id, brew);
+}
+if (import.meta.env.DEV) window.__potion = potionDebug;
 
 // ── บังคับ ─────────────────────────────────────────────────────
 // จอย (มือถือ): ลากปุ่มกลมไปได้รอบวง · เลยระยะเผื่อ (dead zone) ทางซ้าย/ขวา = เดิน · ปล่อยนิ้ว = ปุ่มเด้งกลับกลาง
@@ -3100,7 +3235,7 @@ window.addEventListener('keydown', (e) => {
   // พิมพ์ในช่องข้อความ (ขอพร) = ไม่ใช่ปุ่มเดิน/กระโดด · Esc = ปิดหน้าต่าง
   if (e.target?.matches?.('textarea, input')) { if (e.code === 'Escape') { closeWish(); closeChat(); } return; }
   // แชต (ออนไลน์ในปราสาท): T เปิด/ปิดแผง · Esc ปิด
-  if (e.code === 'KeyT' && online() && !e.repeat && (chatOpen() || !paused)) { e.preventDefault(); toggleChat(); return; }
+  if (e.code === 'KeyT' && chatHere() && !e.repeat && (chatOpen() || !paused)) { e.preventDefault(); toggleChat(); return; }
   if (e.code === 'Escape' && chatOpen()) { closeChat(); return; }
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && chatOpen() && onlineMember()) { e.preventDefault(); focusChat(); return; }
   if (scope) {
@@ -3233,8 +3368,17 @@ if (import.meta.env.DEV) window.__ride = () => { const from = PIERS.find((p) => 
 if (import.meta.env.DEV) window.__lamp = () => toggleLamp(tick);   // ทดสอบ: เปิด/ปิดโคมชั้น 2 (dev)
 if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
 if (import.meta.env.DEV) window.__catScr = () => { const r = cv.getBoundingClientRect(); return { x: r.left + (cat.x - camX) * k * r.width / cv.width, y: r.top + (cat.y + camY) * k * r.height / cv.height }; };   // ทดสอบแสงขอบ: จุดเท้าน้องบนจอ
-// แผงทดลองแสง (ความแรง + เวลา) บนดาดฟ้า — dev server หรือ ?fxpanel
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('fxpanel')) import('./light-fx-panel.js').then((m) => m.mountLightPanel({ sun: () => WD === ROOF || WD === HALL || WD === LOUNGE, visible: () => scene !== 'shop' && WD !== TOWN && WD !== GARDEN && !!sceneEnv() }));   // เมือง/สวน: ฟ้าคงที่ ปุ่มเวลาไม่มีผล
+// แผงเทสของเมืองและปราสาท (เวลา · เสกเงิน · แสงเงา) — เครื่องพัฒนา + เว็บทดสอบเท่านั้น · ซ่อนได้ในตั้งค่า
+if (import.meta.env.DEV || ON_TEST_SITE) import('./light-fx-panel.js').then((m) => {
+  const at = () => (IN_CASTLE() ? 'castle' : 'town');
+  $('testSec').classList.remove('hidden');
+  for (const [id, k] of [['testTownSw', 'town'], ['testCastleSw', 'castle']]) {
+    const sw = $(id);
+    sw.setAttribute('aria-checked', String(m.testBar(k)));
+    sw.addEventListener('click', () => { m.setTestBar(k, !m.testBar(k)); sw.setAttribute('aria-checked', String(m.testBar(k))); sfx('click'); });
+  }
+  m.mountLightPanel({ money: { ok: () => scene === 'town' && WD === TOWN && canConjure(), trial: trialOn, real: () => { endTrial().then(paintHud); paintHud(); }, add: (g, j) => { if (debugMoney(g, j)) { paintHud(); sfx('buy'); } } }, sun: () => WD === ROOF || WD === HALL || WD === LOUNGE, atPlaza: () => WD === TOWN && Math.abs(placeById('gacha').door - camX - vw / 2) < vw * .32, visible: () => m.testBar(at()) && scene !== 'shop' && WD !== GARDEN && !!sceneEnv() });
+});   // สวนยังใช้ฟ้าคงที่
 
 // ── HUD ทอง + โหมด ─────────────────────────────────────────────
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
@@ -3243,7 +3387,7 @@ function paintHud() {
   $('goldNum').textContent = fmt(W.gold);
   $('gemNum').textContent = fmt(W.gems ?? getGems());   // เพชรชมพู — จ่ายร้านออนไลน์ได้ (wallet.js · demo = อัญมณีทดลอง)
   const m = $('modeTag');
-  const txt = W.mode === 'server' ? 'เชื่อมเซิร์ฟเวอร์ · ใช้ทองจริงของบัญชี' : 'โหมดทดลอง · ' + W.reason + ' (ทองทดลอง ไม่แตะทองจริง)';
+  const txt = trialOn() ? 'เงินทดลอง · ไม่แตะเงินจริงในบัญชี' : W.mode === 'server' ? 'เชื่อมเซิร์ฟเวอร์ · ใช้ทองจริงของบัญชี' : 'โหมดทดลอง · ' + W.reason + ' (ทองทดลอง ไม่แตะทองจริง)';
   m.classList.toggle('demo', W.mode !== 'server');
   if (m.textContent !== txt) { m.textContent = txt; flashMode(); }
 }
@@ -3305,7 +3449,7 @@ const FACT = {
   home: 'อัปเกรดถาวร · ซื้อได้ครั้งเดียว',
 };
 let shopPlace = null, exStep = 1, selId = null;
-let fade = 0, fadeDir = 0, fadeThen = null;
+let fade = 0, fadeDir = 0, fadeThen = null, fadeWait = 0;   // fadeWait = รอประตูร้านเปิดก่อนจอค่อย ๆ มืด (เฟรม)
 let keepX = 220;               // กึ่งกลางเจ้าของร้าน (หน่วยโลก) — ซ้ายของแผงสินค้า
 const shopOv = $('shopOv');
 
@@ -3404,6 +3548,8 @@ function openShop(p) {
   keys.left = keys.right = false;
   joyReset();
   mark = null;
+  if (p.id === 'food') { openRestaurantDoor(1400); fadeWait = 20; }   // ประตูบานคู่เปิดรับก่อน
+  else if (p.id === 'care') { openCareDoor(1400); fadeWait = 20; }
   fadeDir = 1;
   fadeThen = () => {
     scene = 'shop';
@@ -3426,6 +3572,8 @@ function leaveShop() {
     document.body.classList.remove('in-shop');
     clearInterval(promo.timer);
     clearInterior();
+    if (shopPlace?.id === 'food') openRestaurantDoor(700);
+    else if (shopPlace?.id === 'care') openCareDoor(700);
     paused = false;
     fadeDir = -1;
   };
@@ -3446,6 +3594,7 @@ function settled(dt) {
 /** ม่านจาง (เรียกจาก update) */
 function stepFade(dt) {
   if (!fadeDir) return;
+  if (fadeWait > 0) { fadeWait -= dt; return; }
   if (fadeDir > 0) usual += (dt - usual) * 0.2;
   else if (!settled(dt)) return;
   fade = Math.max(0, Math.min(1, fade + fadeDir * dt / (warping ? 30 : 14)));
@@ -4035,6 +4184,7 @@ function bagRow(id, qty) {
   preloadMojiOutfit(townSkin());
   requestAnimationFrame(loop);
   await initWallet();
+  potionReady(wallet().uid);   // เวลาน้ำยาที่ยังเหลือของบัญชีนี้
   paintHud();
   // ฟอนต์ป้ายร้าน (Mali) โหลดเสร็จหลังวาดแคชไปแล้ว — วาดใหม่ให้ป้ายเป็นฟอนต์จริง
   document.fonts?.ready.then(() => clearCache());
@@ -4230,7 +4380,7 @@ $('btnCam').addEventListener('click', () => {
   startPhoto({ id: 'free', door: cat.x });
 });
 // รายชื่อสมาชิกในปราสาท: เรา + แมวทุกตัวในห้องเดียวกัน (อยู่ชั้นไหน) · นอกปราสาท = มีแค่เรา
-const FLOOR_NAME = { hall: 'ชั้น 1', lounge: 'ชั้น 2', roof: 'ชั้น 3' };
+const FLOOR_NAME = { hall: 'ปราสาทชั้น 1', lounge: 'ปราสาทชั้น 2', roof: 'ปราสาทชั้น 3', town: 'ในเมือง', away: 'ในร้าน / บนเรือ' };
 const ROOM_MAX = 20;
 function paintMemBadge(on) {
   const b = $('memNum');
@@ -4245,8 +4395,8 @@ function memDot(skinId) {
 function paintMembers() {
   const list = $('memList');
   list.replaceChildren();
-  const on = online() && IN_CASTLE();
-  const rows = [{ name: netLook().name, skin: netLook().skin, w: WD.id, me: true, m: onlineMember() }];
+  const on = roomHere();
+  const rows = [{ name: netLook().name, skin: netLook().skin, w: netWorld(), me: true, m: onlineMember() }];
   if (on) for (const q of peers.values()) rows.push({ name: q.name, skin: q.skin, w: q.w, m: q.m });
   $('memSub').textContent = on ? `อยู่ในห้องนี้ ${rows.length}/${ROOM_MAX} ตัว${onlineRoom() ? ` · ห้อง ${onlineRoom()}` : ''}` : 'เข้าปราสาทออนไลน์แล้วจะเห็นเพื่อน ๆ ที่อยู่ห้องเดียวกันตรงนี้';
   for (const r of rows) {
@@ -4276,7 +4426,7 @@ function paintFeed() {
   const rows = [...$('chatLog').querySelectorAll('li.chat-row')].slice(-FEED_N);
   if (!rows.length) {
     const li = document.createElement('li'); li.className = 'cf-empty';
-    li.textContent = 'ยังไม่มีใครคุยในชั้นนี้ ทักทายเพื่อน ๆ ได้เลย';
+    li.textContent = 'ยังไม่มีใครคุยตรงนี้ ทักทายเพื่อน ๆ ได้เลย';
     ol.append(li);
     return;
   }

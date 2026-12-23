@@ -5,20 +5,19 @@
 //   หน้าที่เลือกเป็นหน้าหลักทุกท่า (ตัว แขน ขา หาง เล่นแอนิเมชันเดิม) — ตัววาด (cat2.js) เปลี่ยนชั่วคราวเองตอน
 //   กะพริบตา · หาว · หลับ/หมอบ · โดนชน แล้วกลับมาเป็นหน้าที่เลือก (แบบ ข. ที่ผู้ใช้เลือก)
 //
-// ตอนนี้: น้องส้มตัวหลักตัวเดียว (ชุดหน้าของตัวอื่นรอโมจิวาด) · เปิดจากหน้ารายละเอียดน้องในคลังน้อง (ปุ่ม "แต่งหน้า")
+// ตอนนี้: น้องส้มตัวหลัก + น้องไข่มุก (แมวขาวมณี · ผู้ใช้ 23 ธ.ค. — ใช้ชุดหน้าของน้องเอง cat-khaomanee-emotion) · ตัวอื่นรอโมจิวาด · เปิดจากหน้ารายละเอียดน้องในคลังน้อง (ปุ่ม "แต่งหน้า")
 // เก็บในเครื่อง (loadPref/savePref 'catFace') — ยังไม่ขึ้นคลาวด์/ไม่ส่งให้ผู้เล่นอื่นในเมือง (ระบบของเจ้าของโปรเจกต์ ทำทีหลัง)
 // ─────────────────────────────────────────────────────────────
 import { loadPref, savePref } from './storage.js';
-import { setPlayerFaces, drawFacePart } from './render/cat2.js';
+import { setPlayerFaces, drawFacePart, coatOf } from './render/cat2.js';
 
-/** แมวที่แต่งหน้าได้แล้ว (มีชุดหน้าของโมจิ) */
-export const FACE_CATS = ['orange'];
-export const canEditFace = (id) => FACE_CATS.includes(id);
+/** แมวที่แต่งหน้าได้แล้ว (มีชุดหน้าของโมจิ): น้องส้มตัวหลัก · น้องไข่มุกที่โตแล้ว (รหัส cat:pearl:… — จำหน้าแยกทีละตัว) */
+export const canEditFace = (id, skin = null) => id === 'orange' || !!coatOf(skin);
 
 // [ชื่อในตัววาด, ชื่อไทย] — ชื่อชั้นใน SVG ดูได้ใน cat-lab แท็บแต่งหน้า
 export const FACE_EYES = [
   ['', 'ดั้งเดิม'], ['open', 'ตาแป๋ว'], ['sparkling', 'ตาดาว'], ['heart', 'ตาหัวใจ'], ['shocked', 'ตาโต'],
-  ['half', 'ตาปรือ'], ['wink', 'ขยิบตา'], ['closed', 'ยิ้มตาหยี'], ['crying', 'ตาคลอ'], ['mischievous', 'เจ้าเล่ห์'],
+  ['half', 'ตาครึ่งดวงง่วง'], ['halfAwake', 'ตาครึ่งดวง ไม่ง่วง'], ['wink', 'ขยิบตา'], ['closed', 'ยิ้มตาหยี'], ['crying', 'ตาคลอ'], ['mischievous', 'เจ้าเล่ห์'],
   ['dizzy', 'ตามึน'], ['pain', 'หยีตา ><'],
 ];
 export const FACE_MOUTHS = [
@@ -216,7 +215,7 @@ function thumbs(jobs) {
     // ช่อง "ดั้งเดิม" (ไม่ล็อก) = ตาแป๋ว/ยิ้มเหมียว จาง ๆ — หน้าเปลี่ยนเองตามท่า
     const kind = key === 'eye' ? 'eye' : 'mouth', v = face[key] || '';
     if (!v) c.globalAlpha = 0.42;
-    drawFacePart(c, W, H, kind, v || (kind === 'eye' ? 'open' : 'closed'), face);
+    drawFacePart(c, W, H, kind, v || (kind === 'eye' ? 'open' : 'closed'), face, ui.skin);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const g = cv.getContext('2d');
     g.clearRect(0, 0, W, H);

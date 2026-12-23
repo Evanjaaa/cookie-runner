@@ -1,0 +1,74 @@
+/* src/town/potion/potion.css — หน้าซื้อน้ำยา + ป้ายขวดนับถอยหลังของลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026)
+   --u = 1 หน่วยแบบ (แบบ 860 × 430) ย่อขยายทั้งใบพร้อมกัน · ตัวหนังสือมีขั้นต่ำให้อ่านออกบนมือถือ
+   ปุ่มตามกฎโปรเจกต์: วุ้นใส นูนด้วยแสงเงาในเนื้อ กดแล้วแค่สว่างลด · ทอง = จ่ายเงิน · ม่วง = รอง · ปุ่มปิด .xbtn กลาง */
+.po-ov { --u: min(calc(94vw / 860), calc(90dvh / 430), 1.16px); padding: 0; background: rgba(58,28,92,.44); font-family: "Mali", sans-serif; }
+.po-ov.hidden { display: none; }
+.po-card {
+  --a: #B98CF0; --a1: #F3E8FF; --a2: #D9C0FA; --ink: #6A3AA8;
+  position: relative; box-sizing: border-box; display: grid; grid-template-columns: 43% 1fr; width: calc(var(--u) * 860 - 16px); height: calc(var(--u) * 430 - 8px); outline: none; color: #6A3E7E;
+  border-radius: calc(var(--u) * 46); background: linear-gradient(160deg, #FFFDFB, #FFF6F4 55%, #FBEFFA);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) rgba(255,255,255,.95), inset 0 calc(var(--u) * -8) calc(var(--u) * 18) rgba(176,130,214,.2), 0 calc(var(--u) * 26) calc(var(--u) * 60) calc(var(--u) * -18) rgba(60,20,100,.62);
+}
+.po-card[data-id="zoom"] { --a: #FFAE4A; --a1: #FFF3D6; --a2: #FFD395; --ink: #B2560A; }
+.po-card[data-id="giant"] { --a: #B277EE; --a1: #F2E4FF; --a2: #D3B2F8; --ink: #6B32AE; }
+.po-card[data-id="tiny"] { --a: #FF86B8; --a1: #FFE9F2; --a2: #FFC0DA; --ink: #BC2C70; }
+.po-card[data-id="soap"] { --a: #52CDB9; --a1: #E2FBF4; --a2: #A9EBDD; --ink: #0F7A6C; }
+.po-card.in { animation: poIn .34s cubic-bezier(.2,.9,.3,1.1) both; }
+@keyframes poIn { from { opacity: 0; transform: translateY(22px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .po-card.in { animation: none; } }
+.po-card .po-x { position: absolute; z-index: 5; right: -12px; top: -10px; left: auto; }
+.po-stage {
+  position: relative; margin: calc(var(--u) * 16) 0 calc(var(--u) * 16) calc(var(--u) * 16); overflow: hidden; border-radius: calc(var(--u) * 34);
+  background: radial-gradient(70% 46% at 50% 26%, rgba(255,255,255,.95), rgba(255,255,255,0)), linear-gradient(180deg, var(--a1), var(--a2) 78%, #FFF3EA 78.4%, #F6DFD6);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.8), inset 0 calc(var(--u) * -10) calc(var(--u) * 22) rgba(120,60,140,.14);
+}
+.po-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.po-info { display: flex; flex-direction: column; min-width: 0; padding: calc(var(--u) * 28) calc(var(--u) * 34) calc(var(--u) * 24) calc(var(--u) * 30); }
+.po-info p { margin: 0; }
+.po-info h2 { margin: 0; font-weight: 700; font-size: max(17px, calc(var(--u) * 34)); line-height: 1.5; color: var(--ink); }
+.po-lead { font-weight: 700; font-size: max(14px, calc(var(--u) * 23)); line-height: 1.6; color: #6A3E7E; }
+.po-more { font-weight: 500; font-size: max(12px, calc(var(--u) * 17.5)); line-height: 1.6; color: #97709E; }
+.po-time { display: flex; align-items: center; gap: .45em; margin-top: calc(var(--u) * 12) !important; font-weight: 700; font-size: max(12px, calc(var(--u) * 17.5)); line-height: 1.6; color: #8A6BA8; font-variant-numeric: tabular-nums; }
+.po-time.on { color: var(--ink); }
+.po-time svg { flex: none; width: 1.3em; height: 1.3em; }
+.po-note { min-height: 1.6em; margin-top: calc(var(--u) * 6) !important; font-weight: 500; font-size: max(11.5px, calc(var(--u) * 16)); line-height: 1.6; color: #8A6BA8; }
+.po-note.warn { font-weight: 700; color: #C2386F; }
+.po-foot { margin-top: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 9); }
+.po-have { display: flex; align-items: center; justify-content: space-between; gap: .6em; font-weight: 500; font-size: max(11.5px, calc(var(--u) * 16)); line-height: 1.6; color: #97709E; }
+.po-have[hidden], .po-row [hidden] { display: none; }
+.po-have > span { display: inline-flex; align-items: center; gap: .35em; white-space: nowrap; }
+.po-have b { font-weight: 700; color: #92600A; font-variant-numeric: tabular-nums; }
+.pay-gem .po-have b { color: #C2287A; }
+.po-gem { flex: none; width: 1.3em; height: 1.3em; }
+.po-swap { position: relative; display: inline-flex; align-items: center; gap: .45em; padding: 0; border: 0; background: none; cursor: pointer; font: 700 1em/1.6 "Mali", sans-serif; color: #B0307C; white-space: nowrap; }
+.po-swap::after { content: ''; position: absolute; inset: -8px -10px; }   /* นิ้วแตะง่ายกว่าขนาดที่เห็น */
+.po-swap i { display: grid; place-items: center; flex: none; width: max(26px, calc(var(--u) * 36)); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(70% 55% at 50% 12%, #FFFFFF, rgba(255,255,255,0) 75%), linear-gradient(180deg, #FFF3FA, #FFD9EC); box-shadow: inset 0 0 0 1.5px #F7B9DC, 0 3px 8px -4px rgba(200,60,130,.55); }
+.po-swap svg { width: 68%; height: 68%; }
+.po-swap:active { filter: brightness(.93); }
+.po-coin { flex: none; width: 1.25em; height: 1.25em; }
+.po-row { display: flex; gap: calc(var(--u) * 12); }
+.po-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: .7em; min-width: 0; min-height: max(38px, calc(var(--u) * 62)); cursor: pointer; border: 0; border-radius: 999px; padding: calc(var(--u) * 8) calc(var(--u) * 22);
+  font: 700 max(13.5px, calc(var(--u) * 21))/1.6 "Mali", sans-serif; color: var(--fg); white-space: nowrap;
+  background: radial-gradient(74% 52% at 50% 7%, rgba(255,255,255,.85), rgba(255,255,255,0) 74%), linear-gradient(180deg, var(--b0), var(--b1));
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.6), inset 0 calc(var(--u) * -7) calc(var(--u) * 14) calc(var(--u) * -4) var(--bi), 0 calc(var(--u) * 10) calc(var(--u) * 20) calc(var(--u) * -10) var(--bs);
+}
+.po-btn.gold { --fg: #7A4A00; --b0: #FFEDAE; --b1: #FFC84A; --bi: rgba(200,120,0,.4); --bs: rgba(200,130,0,.75); }
+.po-btn.plum { flex: 0 1 auto; --fg: #6A3AA0; --b0: #F1E6FF; --b1: #D3BAF5; --bi: rgba(120,70,190,.38); --bs: rgba(110,60,180,.6); }
+.po-btn .pr { display: inline-flex; align-items: center; gap: .3em; font-variant-numeric: tabular-nums; }
+.po-btn:active { filter: brightness(.93); }
+.po-btn:focus-visible, .po-chip:focus-visible, .po-swap:focus-visible { outline: 3px solid #B67BE8; outline-offset: 2px; }
+.po-btn:disabled { cursor: default; filter: none; --fg: #9C8AB4; --b0: #F3ECFA; --b1: #DFD2EE; --bi: rgba(140,110,180,.2); --bs: rgba(0,0,0,0); }
+.po-btn:disabled .po-coin { opacity: .55; }
+
+/* ป้ายขวดนับถอยหลัง: ขวาบน ใต้แถบปุ่ม */
+.po-chips { position: fixed; z-index: 4; right: calc(var(--backbtn-x, 12px) + 2px); top: calc(var(--backbtn-y, 10px) + clamp(48px, 13dvh, 72px)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.po-chip {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 5px; height: clamp(30px, 8.4dvh, 40px); padding: 0 12px 0 7px; border: 0; border-radius: 999px; cursor: pointer; font: 700 clamp(12px, 3.4dvh, 15px)/1.6 "Mali", sans-serif; color: #6A3A8C; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(240,226,252,.88)); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85), inset 0 -4px 8px -3px rgba(150,100,200,.3), 0 5px 12px -6px rgba(80,40,120,.5);
+}
+.po-chip img { height: 84%; width: auto; }
+.po-chip b { min-width: 2.7em; text-align: right; font-weight: 700; }
+.po-chip.low b { color: #D23A74; }
+.po-chip:active { filter: brightness(.93); }
+body:is(.photo, .scope, .in-shop, .ui-off) .po-chips { display: none; }

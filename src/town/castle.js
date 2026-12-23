@@ -1,3 +1,4 @@
+import { tree as floweringTree } from './town-grove.js';
 // src/town/castle.js
 // ─────────────────────────────────────────────────────────────
 // ดินแดนปราสาทแมวเหมียว (ผู้ใช้ 31 ต.ค.) — ปราสาทคือคีย์หลักของเกม: ทำให้อลังการ + แยกเป็นเขตให้เห็นชัดว่า "เข้าดินแดนปราสาทแล้ว"
@@ -159,24 +160,7 @@ export function drawRealmGround(c, camX, vw) {
   const g = REALM.gate - 143;
   const x0 = Math.max(g, camX - 10), x1 = Math.min(WORLD_W + 10, camX + vw + 10);
   if (x1 <= x0) return;
-  c.fillStyle = lg(c, 0, GY, 0, ROAD_B, [[0, '#F5EAFC'], [1, '#E8D6F5']]);
-  c.fillRect(x0, GY, x1 - x0, ROAD_B - 4 - GY);
-  // กระเบื้องสองแถว สลับขาวมุก/ลาเวนเดอร์ + เม็ดทองตรงรอยต่อ
-  const s0 = g + Math.floor((x0 - g) / 40) * 40;
-  for (let x = s0; x < x1; x += 40) {
-    const i = Math.round((x - g) / 40);
-    for (let r = 0; r < 2; r++) {
-      c.fillStyle = (i + r) % 2 ? 'rgba(255,255,255,.8)' : 'rgba(208,182,238,.55)';
-      c.beginPath(); c.roundRect(x + (r % 2) * 20 + 3, GY + 8 + r * 22, 34, 16, 6); c.fill();
-    }
-    c.fillStyle = GOLD;
-    c.beginPath(); c.arc(x + 1, GY + 27, 1.7, 0, TAU); c.fill();
-  }
-  c.fillStyle = GOLD;
-  c.fillRect(x0, GY + 3, x1 - x0, 2);
-  c.fillRect(x0, ROAD_B - 9, x1 - x0, 2);
-  c.fillStyle = lg(c, 0, GY, 0, GY + 18, [[0, 'rgba(110,70,120,.16)'], [1, 'rgba(110,70,120,0)']]);
-  c.fillRect(x0, GY, x1 - x0, 18);
+  // The lavender paving continues from the main street in town-paving.js.
   // ธรณีประตูเขต: แถบทองขวางถนนตรงต้นถนนหลวง (ใต้เสาซ้าย)
   if (g + 8 > camX - 10 && g - 8 < camX + vw + 10) {
     c.fillStyle = lg(c, g - 7, 0, g + 7, 0, [[0, '#E3A11F'], [0.5, '#FFE58A'], [1, '#E3A11F']]);
@@ -316,7 +300,11 @@ function cone(c, x) {
 const GARDEN = { sakura, topcat, cone };
 /** รั้วช่วง a..b (แคชเป็นท่อน ๆ) — สวนหลวงข้างหลัง → พุ่มไม้ดอก → ซี่เหล็กดัด → เสาหินหัวแมวทอง · garden = ต้นไม้ในสวน [ชนิด, x] */
 function drawFencePiece(c, a, b, x0, x1, garden = REALM.garden) {
-  for (const [k, gx] of garden) if (gx > x0 - 50 && gx < x1 + 50) GARDEN[k](c, gx);
+  for (const [k, gx] of garden) {
+    if (gx <= x0 - 50 || gx >= x1 + 50) continue;
+    if (garden === REALM.garden && k === 'sakura') floweringTree(c, gx, GY - 110, 41, true, GY - 20, true);
+    else GARDEN[k](c, gx);
+  }
   // พุ่มไม้ดอกแนวหลังรั้ว
   c.fillStyle = '#93D392';
   c.fillRect(Math.max(a, x0 - 4), GY - 26, Math.min(b, x1 + 4) - Math.max(a, x0 - 4), 26);
