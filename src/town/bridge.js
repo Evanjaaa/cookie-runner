@@ -7,21 +7,17 @@ import { drawTownVista } from './roof-vista.js';
 // แม่น้ำ: ไหลจากน้ำตกบนภูเขาไกล คดเคี้ยวลงมาผ่านเนิน ลอดใต้สะพาน ไปรวมแม่น้ำหน้าเมือง
 //   วาดแบบมุมมองจริง — แต่ละระดับความลึก (s) เลื่อนตามกล้องเท่ากับชั้นฉากหลังที่ลึกเท่ากัน (parallax p)
 //   ปลายไกลบีบเข้ากลางจอ (จุดลับตา) ใกล้ตัวกว้างเท่าร่องน้ำใต้สะพาน · ฉากหลังชั้นต่าง ๆ เว้นช่องตามแม่น้ำ (riverGap)
-// สะพาน: พื้นหินโค้ง (ระดับจาก deckLift ใน layout.js ตัวเดียวกับฟิสิกส์) · ราวลูกกรงหัวเสาบัว · พวงมาลัยห้อย
-//   ซุ้มโค้งใหญ่ใต้สะพานเปิดโล่ง — เห็นน้ำ/เรือลอดผ่าน · รูปปั้นแมวเฝ้าหัวสะพาน · ธงราวจากชายคาศาลา
-// ศาลา: หลังคาไทยสองชั้นกระเบื้องม่วง ช่อฟ้า/หางหงส์เป็นหางแมวทอง หน้าบันตราหน้าแมว ระบายชมพู โคมห้อย ตั่งให้นั่ง
-//   เสาหน้าวาดทับตัวน้อง (drawBridgeFront) — เดินผ่านใต้ศาลาแล้วลอดหลังเสา
+// สะพาน: ภาพทั้งหลังอยู่ที่ sala-bridge.js (ผู้ใช้ 24 ธ.ค. 2026 หลังใหม่ตามแบบ) — ไฟล์นี้จัดชั้น/เก็บภาพนิ่ง + น้ำใต้สะพาน
+//   ซุ้มโค้งใต้สะพานเปิดโล่ง — เห็นน้ำ/เรือลอดผ่าน · เสาหน้าวาดทับตัวน้อง (drawBridgeFront)
 // ของนิ่งวาดครั้งเดียวเก็บเป็นภาพ (cached) · น้ำ ประกาย โคม วาดสด
 // ─────────────────────────────────────────────────────────────
-import { H, GY, ROAD_B, DEPTH, BRIDGE, DECK_Y, SALA, STATUES, groundY } from './layout.js';
-import { cached, light, lg, ears, catFace, heart, star } from './world.js';
-import { drawStreetBench } from './street-bench.js';
+import { H, GY, ROAD_B, DEPTH, BRIDGE, DECK_Y, SALA } from './layout.js';
+import { cached, lg } from './world.js';
+import { ARCH, ARCH_HALF, geometry, drawBody, frontRail, drawArch, drawSalaBack, drawSalaFront, drawSalaFrontNight, drawLanterns } from './sala-bridge.js';
 
 const TAU = Math.PI * 2;
 const { x0: BX0, x1: BX1, rx: RX, half: HALF } = BRIDGE;
 const CL = RX - HALF, CR = RX + HALF;          // ตลิ่งสองฝั่ง (ระดับถนน)
-const SX = SALA.cx, EAVE = SALA.eave;
-const ARCH = { cx: RX, cy: 340, rx: 128, ry: 26 }; // ซุ้มโค้งใต้สะพาน (ขอบบน 314 — สูงพอให้น้องนั่งเรือลอดได้)
 
 // ── แม่น้ำไกล (พิกัดจอ) ───────────────────────────────────────
 // s = 0 ต้นน้ำ (น้ำตก) → 1 ถึงแนวถนน · p(s) = อัตราเลื่อนตามกล้อง (ความลึก) · y(s) ไล่ลงตรง ๆ
@@ -157,482 +153,99 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
   c.restore();
 }
 
-// ── สะพาน (พิกัดโลก) ──────────────────────────────────────────
-const top = (x) => groundY(x);              // ขอบหลังพื้นสะพาน (เส้นเท้าน้อง)
-const front = (x) => groundY(x) + DEPTH;    // ขอบหน้าพื้นสะพาน
-const faceBot = (x) => (x > CL - 14 && x < CR + 14 ? H : ROAD_B + 12);
+// ── สะพาน (ภาพทั้งหมดอยู่ที่ sala-bridge.js · พิกัด 0 = กลางสะพาน) ───────────────
+const inView = (camX, vw, a, b) => RX + b > camX && RX + a < camX + vw;
+const G0 = geometry(), END = G0.end + 98;      // ปลายฐานรูปปั้น (จากกลางสะพาน)
+const BODY_Y = DECK_Y - 64, BODY_H = H - BODY_Y;
+const SALA_W = 184, SALA_Y = 0, SALA_H = DECK_Y + 8;
+/** เก็บภาพในพิกัดของสะพาน (0 = กลางสะพาน) */
+const still = (c, key, x, y, w, h, draw) => { c.save(); c.translate(RX, 0); cached(c, key, x, y, w, h, draw); c.restore(); };
 
-/** เส้นตามโค้งสะพาน f(x) + dy จาก a ถึง b (ไปทางไหนก็ได้) · move = เริ่มเส้นใหม่ */
-function along(c, a, b, f, dy = 0, step = 8, move = true) {
-  const n = Math.max(1, Math.ceil(Math.abs(b - a) / Math.abs(step)));
-  for (let i = 0; i <= n; i++) {
-    const x = a + ((b - a) * i) / n;
-    if (move && i === 0) c.moveTo(x, f(x) + dy); else c.lineTo(x, f(x) + dy);
-  }
-}
-
-/** หน้าสะพาน (ผนังหินใต้พื้น) — เจาะช่องซุ้มโค้งด้วย evenodd ให้เห็นน้ำ/เรือข้างหลัง */
-function facePath(c) {
-  c.beginPath();
-  along(c, BX0, BX1, front);
-  for (let x = BX1; x >= BX0; x -= 4) c.lineTo(x, faceBot(x));
-  c.closePath();
-  const { cx, cy, rx } = ARCH;
-  c.moveTo(cx - rx, H + 2);
-  c.lineTo(cx - rx, cy);
-  c.ellipse(cx, cy, rx, ARCH.ry, 0, Math.PI, TAU);
-  c.lineTo(cx + rx, H + 2);
-  c.closePath();
-}
-
-/**
- * หน้าสะพานแยกสองชิ้น: part 'land' = ผนังทางลาดสองฝั่ง (ซุ้มหลอก) · 'arch' = ช่วงข้ามน้ำ (ซุ้มโค้ง เสาตอม่อ เงาใต้ซุ้ม)
- * ชิ้น arch วาดหลังเรือ — เรือแล่นผ่านหน้าผนังทางลาด แต่ลอดหลังเสาตอม่อ/ใต้หัวซุ้ม (ดู drawBridgeArch)
- */
-const AL = CL - 14, AR = CR + 14;   // ช่วงข้ามน้ำ (เสาตอม่อรวม)
-function drawFace(c, part) {
-  c.save();
-  c.beginPath();
-  if (part === 'arch') c.rect(AL, 0, AR - AL, H + 10);
-  else { c.rect(BX0 - 80, 0, AL - BX0 + 80, H + 10); c.rect(AR, 0, BX1 - AR + 80, H + 10); }
-  c.clip();
-  c.save();
-  facePath(c);
-  c.fillStyle = lg(c, 0, DECK_Y + DEPTH, 0, H, [[0, '#FFF4FA'], [1, '#EBCFE6']]);
-  c.fill('evenodd');
-  c.clip('evenodd');
-  // แนวก้อนหิน
-  c.strokeStyle = 'rgba(170,120,170,.2)';
-  c.lineWidth = 1;
-  for (let y = DECK_Y + DEPTH + 8, r = 0; y < H; y += 15, r++) {
-    c.beginPath(); c.moveTo(BX0, y); c.lineTo(BX1, y); c.stroke();
-    for (let x = BX0 + (r % 2) * 18; x < BX1; x += 36) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 15); c.stroke(); }
-  }
-  c.restore();
-  const { cx, cy, rx, ry } = ARCH;
-  if (part === 'arch') {
-    // ขอบซุ้มหนา + เส้นทอง
-    c.strokeStyle = '#F3D9EC';
-    c.lineWidth = 7;
-    c.beginPath(); c.moveTo(cx - rx - 3, H); c.lineTo(cx - rx - 3, cy); c.ellipse(cx, cy, rx + 3, ry + 3, 0, Math.PI, TAU); c.lineTo(cx + rx + 3, H); c.stroke();
-    c.strokeStyle = '#E7B640';
-    c.lineWidth = 2;
-    c.beginPath(); c.moveTo(cx - rx - 7, H); c.lineTo(cx - rx - 7, cy); c.ellipse(cx, cy, rx + 7, ry + 7, 0, Math.PI, TAU); c.lineTo(cx + rx + 7, H); c.stroke();
-    // ใต้ซุ้ม: เงามืดบนสุด จางลงหาน้ำ (ทับเรือที่ลอดผ่านด้วย)
-    c.beginPath(); c.moveTo(cx - rx, H); c.lineTo(cx - rx, cy); c.ellipse(cx, cy, rx, ry, 0, Math.PI, TAU); c.lineTo(cx + rx, H); c.closePath();
-    c.fillStyle = lg(c, 0, cy - ry, 0, ROAD_B + 26, [[0, 'rgba(60,36,110,.5)'], [0.45, 'rgba(60,36,110,.16)'], [1, 'rgba(60,36,110,0)']]);
-    c.fill();
-    // หินหัวซุ้ม (keystone) + ตราหน้าแมว
-    const ky = cy - ry - 2;
-    c.fillStyle = '#E7B640';
-    c.beginPath(); c.arc(cx, ky, 11.5, 0, TAU); c.fill();
-    c.fillStyle = '#FFE9F3';
-    c.beginPath(); c.arc(cx, ky, 9, 0, TAU); c.fill();
-    catFace(c, cx, ky + 1, 8, true, '#8C6AD6');
-    // เสาตอม่อสองฝั่ง (หินอ่อนสว่าง + แถบทองที่ระดับน้ำ)
-    for (const px of [AL, CR - 22]) {
-      c.fillStyle = lg(c, px, 0, px + 36, 0, [[0, '#F6E2F0'], [0.5, '#FFF8FC'], [1, '#EBCFE6']]);
-      c.fillRect(px, front(px + 18) + 6, 36, H - front(px + 18) - 6);
-      c.fillStyle = '#E7B640';
-      c.fillRect(px - 2, ROAD_B + 10, 40, 5);
-      c.fillStyle = 'rgba(255,143,179,.8)';
-      for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(px + 6 + i * 12, ROAD_B + 10); c.lineTo(px + 12 + i * 12, ROAD_B + 2); c.lineTo(px + 18 + i * 12, ROAD_B + 10); c.fill(); }
-    }
-  } else {
-    // ซุ้มหลอก (ช่องโค้งเล็ก) บนผนังทางลาดสองฝั่ง — ยิ่งใกล้แม่น้ำผนังยิ่งสูง ซุ้มสูงตาม
-    for (const nx of [CL - 60, CL - 130, CR + 60, CR + 130]) {
-      const ny = front(nx) + 12, nb = ROAD_B + 6;
-      if (nb - ny < 34) continue;
-      c.fillStyle = '#D9BCE4';
-      c.beginPath(); c.moveTo(nx - 15, nb); c.lineTo(nx - 15, ny + 15); c.arc(nx, ny + 15, 15, Math.PI, 0); c.lineTo(nx + 15, nb); c.closePath(); c.fill();
-      c.fillStyle = '#B99ACE';
-      c.beginPath(); c.moveTo(nx - 10, nb); c.lineTo(nx - 10, ny + 17); c.arc(nx, ny + 17, 10, Math.PI, 0); c.lineTo(nx + 10, nb); c.closePath(); c.fill();
-      c.fillStyle = '#FFE680';
-      star(c, nx, ny + 22, 4); c.fill();
-    }
-  }
-  // แถบทองใต้ราวหน้า (ลายข้าวหลามตัดชมพูทอง)
-  c.beginPath(); along(c, BX0, BX1, front, 0); along(c, BX1, BX0, front, 6, -8, false); c.closePath();
-  c.fillStyle = '#E7B640';
-  c.fill();
-  for (let x = BX0 + 10; x < BX1 - 6; x += 16) {
-    const y = front(x) + 3;
-    c.fillStyle = (Math.round(x / 16) % 2) ? '#FF8FB3' : '#FFF4C0';
-    c.beginPath(); c.moveTo(x, y - 2.4); c.lineTo(x + 3, y); c.lineTo(x, y + 2.4); c.lineTo(x - 3, y); c.closePath(); c.fill();
-  }
-  c.restore();
-}
-
-/** พื้นสะพาน: หินอ่อนครีมม่วง + พรมชมพูขอบทองตามแนวโค้ง */
-function drawDeck(c) {
-  c.save();
-  c.beginPath(); along(c, BX0, BX1, top); along(c, BX1, BX0, front, 0, -8, false); c.closePath();
-  c.fillStyle = lg(c, 0, DECK_Y, 0, GY + DEPTH, [[0, '#F8EEF8'], [1, '#E8D6EF']]);
-  c.fill();
-  c.clip();
-  c.strokeStyle = 'rgba(150,110,190,.25)';
-  c.lineWidth = 1;
-  for (const dy of [10, 42]) { c.beginPath(); along(c, BX0, BX1, top, dy); c.stroke(); }
-  for (let x = BX0 + 16; x < BX1; x += 32) {
-    for (const [a, b, o] of [[0, 10, 0], [42, DEPTH, 16]]) { c.beginPath(); c.moveTo(x + o, top(x + o) + a); c.lineTo(x + o, top(x + o) + b); c.stroke(); }
-  }
-  // พรม
-  c.beginPath(); along(c, BX0 + 20, BX1 - 20, top, 16); along(c, BX1 - 20, BX0 + 20, top, 36, -8, false); c.closePath();
-  c.fillStyle = '#F08AB4';
-  c.fill();
-  c.strokeStyle = '#FFD45A';
-  c.lineWidth = 2;
-  c.beginPath(); along(c, BX0 + 20, BX1 - 20, top, 17); c.stroke();
-  c.beginPath(); along(c, BX0 + 20, BX1 - 20, top, 35); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.55)';
-  for (let x = BX0 + 40; x < BX1 - 30; x += 26) { heart(c, x, top(x) + 26.5, 2.6); c.fill(); }
-  c.restore();
-}
-
-/** ราวลูกกรงตามโค้ง f — สูง hh · หัวเสาบัวทองทุก gap · ราวหลังจางกว่า (อยู่ไกล) */
-function drawRail(c, f, hh, gap, far) {
-  const a = BX0 + 8, b = BX1 - 8;
-  c.save();
-  c.globalAlpha = far ? 0.9 : 1;
-  // ลูกกรง
-  c.strokeStyle = far ? '#E6D2EE' : '#F6E6F4';
-  c.lineWidth = 2.4;
-  for (let x = a + 4; x < b; x += 6) { c.beginPath(); c.moveTo(x, f(x) - 1); c.lineTo(x, f(x) - hh + 4); c.stroke(); }
-  c.strokeStyle = 'rgba(150,110,190,.3)';
-  c.lineWidth = 0.8;
-  for (let x = a + 5.5; x < b; x += 6) { c.beginPath(); c.moveTo(x, f(x) - 1); c.lineTo(x, f(x) - hh + 4); c.stroke(); }
-  // คานบน
-  c.strokeStyle = far ? '#EADBF2' : '#FFF8FC';
-  c.lineWidth = 4.5;
-  c.lineCap = 'round';
-  c.beginPath(); along(c, a, b, f, -hh + 3); c.stroke();
-  c.strokeStyle = '#E7B640';
-  c.lineWidth = 1.4;
-  c.beginPath(); along(c, a, b, f, -hh + 1); c.stroke();
-  // เสา + หัวบัว
-  const posts = [];
-  for (let x = a; x <= b + 0.1; x += gap) posts.push(Math.min(x, b));
-  for (const x of posts) {
-    const y = f(x);
-    c.fillStyle = far ? '#EADBF2' : '#FFF8FC';
-    c.fillRect(x - 3.5, y - hh - 2, 7, hh + 2);
-    c.fillStyle = 'rgba(150,110,190,.25)';
-    c.fillRect(x + 1.5, y - hh - 2, 2, hh + 2);
-    c.fillStyle = '#E7B640';
-    c.fillRect(x - 4.5, y - hh - 4, 9, 3);
-    c.beginPath(); c.moveTo(x - 4, y - hh - 4); c.quadraticCurveTo(x - 5, y - hh - 11, x, y - hh - 15); c.quadraticCurveTo(x + 5, y - hh - 11, x + 4, y - hh - 4); c.closePath(); c.fill();
-    c.fillStyle = '#FFF4C0';
-    c.beginPath(); c.ellipse(x - 1.2, y - hh - 9, 1.2, 2.4, 0, 0, TAU); c.fill();
-  }
-  c.restore();
-  return posts;
-}
-
-/** พวงมาลัยห้อยระหว่างเสาราวหน้า (เว้นช่วงหนึ่ง) — มะลิขาวสลับกุหลาบชมพู ตุ้งติ้งดาวเรืองปลาย */
-function drawGarlands(c, posts, f, hh) {
-  for (let i = 0; i < posts.length - 1; i += 2) {
-    const a = posts[i], b = posts[i + 1];
-    const ya = f(a) - hh + 2, yb = f(b) - hh + 2;
-    const n = 9;
-    for (let k = 0; k <= n; k++) {
-      const u = k / n, x = a + (b - a) * u;
-      const y = ya + (yb - ya) * u + Math.sin(u * Math.PI) * 9;
-      c.fillStyle = k % 3 === 1 ? '#FF8FB3' : '#FFFDF6';
-      c.beginPath(); c.arc(x, y, 2.3, 0, TAU); c.fill();
-    }
-    const mx = (a + b) / 2, my = (ya + yb) / 2 + 9;
-    c.strokeStyle = '#E7B640'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(mx, my); c.lineTo(mx, my + 7); c.stroke();
-    c.fillStyle = '#FFB547';
-    c.beginPath(); c.arc(mx, my + 9, 2.8, 0, TAU); c.fill();
-  }
-}
-
-/** รูปปั้นแมวนั่งเฝ้าหัวสะพาน (หินอ่อน มงกุฎทอง ปลอกคอกระดิ่ง) บนแท่น */
-function drawStatue(c, x, face) {
-  c.fillStyle = 'rgba(80,40,110,.16)';
-  c.beginPath(); c.ellipse(x, GY + 3, 28, 5, 0, 0, TAU); c.fill();
-  // แท่น
-  c.fillStyle = lg(c, 0, GY - 40, 0, GY, [[0, '#FFF6FB'], [1, '#EBCFE6']]);
-  c.fillRect(x - 19, GY - 36, 38, 36);
-  c.fillStyle = '#E7B640';
-  c.fillRect(x - 22, GY - 41, 44, 6);
-  c.fillRect(x - 22, GY - 5, 44, 5);
-  c.fillStyle = '#F7B7D0';
-  c.beginPath(); c.roundRect(x - 12, GY - 30, 24, 20, 4); c.fill();
-  c.fillStyle = '#FFFFFF';
-  c.beginPath(); c.ellipse(x, GY - 17, 4, 3.2, 0, 0, TAU); c.fill();
-  for (const [dx, dy] of [[-4.4, -5], [0, -7.2], [4.4, -5]]) { c.beginPath(); c.arc(x + dx, GY - 17 + dy, 1.7, 0, TAU); c.fill(); }
-  // ตัวแมวนั่ง
-  const b = GY - 41;
-  c.save();
-  c.translate(x, 0);
-  c.scale(face, 1);
-  const stone = lg(c, -20, 0, 22, 0, [[0, '#E9D6EA'], [0.55, '#FFF8F4'], [1, '#F4E4EE']]);
-  // หางพันหน้าตัก
-  c.strokeStyle = '#EBD9EC'; c.lineWidth = 7; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-14, b - 4); c.quadraticCurveTo(-24, b - 10, -18, b - 22); c.stroke();
-  c.fillStyle = stone;
-  c.beginPath(); c.ellipse(0, b - 22, 17, 22, 0, 0, TAU); c.fill();
-  c.beginPath(); c.ellipse(-2, b - 4, 19, 6, 0, 0, TAU); c.fill();
-  // ขาหน้า
-  c.fillStyle = '#FFF8F4';
-  for (const dx of [-6, 6]) { c.beginPath(); c.roundRect(dx - 4, b - 22, 8, 20, 4); c.fill(); }
-  // หัว
-  const hy = b - 52;
-  ears(c, 3, hy - 9, 9, 8, '#F7EAF0', '#FFC9D4');
-  c.fillStyle = stone;
-  c.beginPath(); c.ellipse(3, hy, 15, 13.5, 0, 0, TAU); c.fill();
-  catFace(c, 4, hy + 1, 12, true, '#9C80D8');
-  // ปลอกคอทอง + กระดิ่ง
-  c.strokeStyle = '#E7B640'; c.lineWidth = 3;
-  c.beginPath(); c.arc(2, hy + 4, 13, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
-  c.fillStyle = '#FFD45A';
-  c.beginPath(); c.arc(2, hy + 17, 3.2, 0, TAU); c.fill();
-  // มงกุฎทองเล็ก
-  c.fillStyle = '#FFD45A';
-  c.beginPath(); c.moveTo(-5, hy - 12); c.lineTo(-6, hy - 19); c.lineTo(-1.5, hy - 15.5); c.lineTo(3, hy - 21); c.lineTo(7.5, hy - 15.5); c.lineTo(12, hy - 19); c.lineTo(11, hy - 12); c.closePath(); c.fill();
-  c.fillStyle = '#FF8FB3';
-  c.beginPath(); c.arc(3, hy - 15, 1.6, 0, TAU); c.fill();
-  c.restore();
-}
-
-/** ธงราวสามเหลี่ยมจากชายคาศาลาลงหาหัวรูปปั้น (หย่อนกลาง) */
-function drawBunting(c) {
-  const cols = ['#FF8FB3', '#FFD45A', '#C8A8F5', '#8EE0C2', '#9FD3FF'];
-  for (const [ax, ay, bx, by] of [[STATUES[0].x + 4, GY - 104, SX - SALA.low.w0 + 4, EAVE + 4], [SX + SALA.low.w0 - 4, EAVE + 4, STATUES[1].x - 4, GY - 104]]) {
-    const pt = (u) => [ax + (bx - ax) * u, ay + (by - ay) * u + Math.sin(u * Math.PI) * 30];
-    c.strokeStyle = 'rgba(140,100,170,.6)'; c.lineWidth = 1;
-    c.beginPath();
-    for (let i = 0; i <= 24; i++) { const [x, y] = pt(i / 24); i ? c.lineTo(x, y) : c.moveTo(x, y); }
-    c.stroke();
-    for (let i = 1; i < 16; i++) {
-      const [x, y] = pt(i / 16), [x2, y2] = pt((i + 0.45) / 16);
-      c.fillStyle = cols[i % cols.length];
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.lineTo((x + x2) / 2, (y + y2) / 2 + 11); c.closePath(); c.fill();
-    }
-  }
-}
-
-function drawBody(c) {
-  drawBunting(c);
-  drawRail(c, top, 24, 40, true);      // ราวหลัง (อยู่หลังตัวน้อง ยังไม่บัง)
-  drawDeck(c);
-  drawFace(c, 'land');
-  const posts = drawRail(c, front, 22, 36, false);
-  drawGarlands(c, posts, front, 22);
-  for (const s of STATUES) drawStatue(c, s.x, s.face);
-}
-
-// ── ศาลา ──────────────────────────────────────────────────────
-/** เสาศาลา (โคนทอง ทาสีครีม หัวเสาทอง คันทวยโค้ง) จาก y0 (ใต้ชายคา) ถึง y1 */
-function salaPost(c, x, y0, y1, near) {
-  c.fillStyle = lg(c, x - 5, 0, x + 5, 0, [[0, near ? '#FFF8FC' : '#EEDDF2'], [1, near ? '#F0D8EA' : '#DCC6E6']]);
-  c.fillRect(x - (near ? 5 : 4), y0, near ? 10 : 8, y1 - y0);
-  c.fillStyle = '#E7B640';
-  c.fillRect(x - 6, y1 - 9, 12, 9);
-  c.fillRect(x - 6, y0 + 2, 12, 5);
-  c.fillStyle = '#FF8FB3';
-  c.fillRect(x - 6, y1 - 12, 12, 3);
-  // คันทวยสองข้างหัวเสา
-  c.strokeStyle = '#E7B640'; c.lineWidth = 2.2; c.lineCap = 'round';
-  for (const d of [-1, 1]) { c.beginPath(); c.moveTo(x + d * 4, y0 + 18); c.quadraticCurveTo(x + d * 14, y0 + 14, x + d * 15, y0 + 3); c.stroke(); }
-}
-
-/** หางแมวทองม้วนปลาย (ช่อฟ้า / หางหงส์) จาก (x,y) ชี้ทาง d (−1 ซ้าย · 1 ขวา) ยาว s */
-function catTail(c, x, y, d, s) {
-  c.strokeStyle = '#E7B640'; c.lineWidth = s * 0.2; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + d * s * 0.5, y - s * 0.1, x + d * s * 0.7, y - s * 0.75, x + d * s * 0.35, y - s * 0.95); c.stroke();
-  c.fillStyle = '#FFD45A';
-  c.beginPath(); c.arc(x + d * s * 0.35, y - s * 0.95, s * 0.16, 0, TAU); c.fill();
-}
-
-/** หลังคาชั้นหนึ่ง: คางหมู ฐานกว้าง w0 ที่ y0 → บนกว้าง w1 ที่ y1 · กระเบื้องเกล็ดสองโทน · ลำยองทอง ใบระกา */
-function roofTier(c, w0, y0, w1, y1, colA, colB) {
-  c.save();
-  c.beginPath(); c.moveTo(SX - w0, y0); c.lineTo(SX - w1, y1); c.lineTo(SX + w1, y1); c.lineTo(SX + w0, y0); c.closePath();
-  c.fillStyle = colA;
-  c.fill();
-  c.clip();
-  for (let y = y1 + 3, r = 0; y < y0 + 4; y += 6, r++) {
-    c.fillStyle = r % 2 ? colB : colA;
-    for (let x = SX - w0 - 10 + (r % 2) * 5; x < SX + w0 + 10; x += 10) { c.beginPath(); c.arc(x, y, 5.2, 0, Math.PI); c.fill(); }
-  }
-  c.fillStyle = 'rgba(255,255,255,.14)';
-  c.fillRect(SX - w0, y1, w0 * 2, 3);
-  c.restore();
-  // ลำยอง (ขอบเอียงสองข้าง) + ใบระกาฟันเลื่อย
-  c.strokeStyle = '#E7B640'; c.lineWidth = 3; c.lineCap = 'round';
-  for (const d of [-1, 1]) {
-    c.beginPath(); c.moveTo(SX + d * w0, y0); c.lineTo(SX + d * w1, y1); c.stroke();
-    c.fillStyle = '#FFD45A';
-    for (let k = 1; k < 5; k++) {
-      const u = k / 5, x = SX + d * (w0 + (w1 - w0) * u), y = y0 + (y1 - y0) * u;
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * 6, y - 2); c.lineTo(x + d * 2, y - 5); c.closePath(); c.fill();
-    }
-  }
-  // เชิงชายทอง + กระจังเรียง
-  c.fillStyle = '#E7B640';
-  c.fillRect(SX - w0 - 2, y0, w0 * 2 + 4, 5);
-  c.fillStyle = '#FFE680';
-  for (let x = SX - w0 + 4; x < SX + w0 - 2; x += 9) { c.beginPath(); c.moveTo(x - 3, y0); c.lineTo(x, y0 - 5); c.lineTo(x + 3, y0); c.closePath(); c.fill(); }
-}
-
-function drawSalaBack(c) {
-  const { posts, low, up } = SALA;
-  const fy = DECK_Y + DEPTH;
-  // พื้นไม้ขัดเงาในศาลา
-  c.fillStyle = lg(c, 0, DECK_Y, 0, fy, [[0, '#C98E62'], [1, '#B07448']]);
-  c.beginPath(); c.moveTo(SX - 112, DECK_Y); c.lineTo(SX + 112, DECK_Y); c.lineTo(SX + 118, fy - 4); c.lineTo(SX - 118, fy - 4); c.closePath(); c.fill();
-  c.strokeStyle = 'rgba(90,50,20,.25)'; c.lineWidth = 1;
-  for (let y = DECK_Y + 9; y < fy - 4; y += 9) { c.beginPath(); c.moveTo(SX - 114, y); c.lineTo(SX + 114, y); c.stroke(); }
-  c.fillStyle = 'rgba(255,255,255,.18)';
-  c.fillRect(SX - 60, DECK_Y + 4, 120, 3);
-  c.fillStyle = '#E7B640';
-  c.fillRect(SX - 118, fy - 5, 236, 3);
-  // เสาหลัง
-  for (const px of posts) salaPost(c, SX + px, EAVE + 6, DECK_Y, false);
-  // ม้านั่งสวนพาสเทลตัวเดียวกับบนถนน (นั่งได้ — bench3 ใน layout.js)
-  drawStreetBench(c, SX, DECK_Y);
-  // ระบายชมพูใต้ชายคา (เป็นลอนระหว่างเสา)
-  c.fillStyle = '#FF9CC0';
-  for (let x = SX - low.w0 + 6; x < SX + low.w0 - 6; x += 12) { c.beginPath(); c.arc(x + 6, EAVE + 5, 6, 0, Math.PI); c.fill(); }
-  c.fillStyle = '#FFFFFF';
-  for (let x = SX - low.w0 + 12; x < SX + low.w0 - 6; x += 12) { c.beginPath(); c.arc(x, EAVE + 9, 1.4, 0, TAU); c.fill(); }
-  // หลังคาสองชั้น + หางหงส์ + ช่อฟ้า + หน้าบันตราหน้าแมว
-  roofTier(c, low.w0, EAVE, low.w1, EAVE - low.rise, '#8C6AD6', '#7B58C8');
-  for (const d of [-1, 1]) catTail(c, SX + d * low.w0, EAVE + 2, d, 20);
-  roofTier(c, up.w0, EAVE - 20, up.w1, up.top, '#A98AE8', '#9A7ADF');
-  for (const d of [-1, 1]) catTail(c, SX + d * up.w0, EAVE - 18, d, 16);
-  c.fillStyle = '#E7B640';
-  c.fillRect(SX - up.w1 - 3, up.top - 4, (up.w1 + 3) * 2, 5);
-  for (const d of [-1, 1]) catTail(c, SX + d * (up.w1 + 2), up.top - 2, d, 26);
-  const ey = EAVE - 38;
-  c.fillStyle = '#E7B640';
-  c.beginPath(); c.arc(SX, ey, 14, 0, TAU); c.fill();
-  ears(c, SX, ey - 9, 8, 7, '#E7B640', '#FFC9D4');
-  c.fillStyle = '#FFE9F3';
-  c.beginPath(); c.arc(SX, ey, 11, 0, TAU); c.fill();
-  catFace(c, SX, ey + 1, 10, true, '#7A4BB8');
-  for (const d of [-1, 1]) { c.fillStyle = '#FFE680'; star(c, SX + d * 30, ey + 2, 4.5); c.fill(); }
-}
-
-function drawSalaFront(c) {
-  for (const px of SALA.posts) salaPost(c, SX + px, EAVE + 7, DECK_Y + DEPTH - 8, true);
-}
-
-// ── วาด ────────────────────────────────────────────────────────
-const inView = (camX, vw) => BX1 + 80 > camX && BX0 - 80 < camX + vw;
-const BODY = { x: BX0 - 70, y: EAVE - 10, w: BX1 - BX0 + 140, h: H - EAVE + 10 };
-const SALA_BOX = { x: SX - 180, y: SALA.up.top - 40, w: 360, h: DECK_Y + DEPTH - SALA.up.top + 40 };
-
-/** น้ำใต้ซุ้มสะพาน + เงาสะท้อนหน้าสะพานในแม่น้ำหน้าเมือง (สด — ก่อนเรือ ก่อนตัวสะพาน) */
+/** น้ำใต้ซุ้มสะพาน + เงาสะท้อนสะพานในแม่น้ำหน้าเมือง (สด — ก่อนเรือ ก่อนตัวสะพาน) */
 export function drawBridgeWater(c, camX, vw, t) {
-  if (!inView(camX, vw)) return;
+  if (!inView(camX, vw, -END, END)) return;
   c.save();
+  // น้ำใต้ซุ้ม: ผืนเดียวต่อกันจากใต้ท้องสะพานถึงแม่น้ำหน้าเมือง
+  c.fillStyle = lg(c, 0, 306, 0, H, [[0, '#7FB4E8'], [.8, '#8CCDF4'], [1, '#6AB4EA']]);
+  c.fillRect(RX - ARCH.rx - 8, 306, ARCH.rx * 2 + 16, H - 306);
   // ประกายวิบวับในร่องน้ำ
   c.strokeStyle = 'rgba(255,255,255,.6)';
   c.lineWidth = 1.5;
   c.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
-    const x = CL + 30 + ((i * 53 + t * 0.4) % (CR - CL - 60));
-    const y = ARCH.cy - 6 + (i % 4) * 9;
+  for (let i = 0; i < 15; i++) {
+    const x = CL + 34 + ((i * 53 + t * 0.4) % (CR - CL - 68));
+    const y = 342 + ((i * 3) % 8) * 9.4;
     const w = 6 + (i % 3) * 4;
     c.globalAlpha = 0.35 + 0.35 * Math.sin(t * 0.07 + i);
     c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.stroke();
   }
-  // เงาสะท้อนโค้งซุ้ม (กลับหัว ไหววูบวาบ)
-  c.globalAlpha = 0.35;
-  c.strokeStyle = '#F3D9EC';
-  c.lineWidth = 2.5;
-  c.beginPath();
-  for (let a = 0; a <= 1.001; a += 0.05) {
-    const x = ARCH.cx - ARCH.rx + 2 * ARCH.rx * a;
-    const y = ROAD_B + 22 + Math.sin(a * Math.PI) * 10 + Math.sin(t * 0.08 + a * 9) * 1.3;
-    a ? c.lineTo(x, y) : c.moveTo(x, y);
-  }
-  c.stroke();
-  // เงาสะท้อนผนังทางลาดในแม่น้ำหน้าเมือง
+  // เงาสะท้อนฐานทองตอม่อ + ฐานม่วงริมน้ำ
   c.globalAlpha = 1;
-  for (const [a, b] of [[BX0 + 30, CL - 14], [CR + 14, BX1 - 30]]) {
-    for (let y = ROAD_B + 18; y < H; y += 4) {
+  for (const d of [-1, 1]) for (let y = ROAD_B + 28; y < H; y += 2.6) { c.fillStyle = 'rgba(246,190,70,.42)'; c.fillRect(RX + d * 173 - 21 + Math.sin(t * 0.07 + y) * 2, y, 42, 1.7); }
+  for (const [a, b] of [[BX0 + 4, CL - 14], [CR + 14, BX1 - 4]]) {
+    for (let y = ROAD_B + 28; y < H; y += 3.4) {
       const wob = Math.sin(t * 0.06 + y * 0.7) * 3;
-      c.fillStyle = `rgba(255,236,248,${0.28 - (y - ROAD_B - 18) * 0.008})`;
-      c.fillRect(a + wob, y, b - a, 2);
+      c.fillStyle = `rgba(196,150,220,${0.42 - (y - ROAD_B - 28) * 0.034})`;
+      c.fillRect(a + wob, y, b - a, 1.8);
     }
   }
   c.restore();
 }
 
-/** ตัวสะพาน + ศาลา (หลังตัวน้อง) */
-export function drawBridge(c, camX, vw) {
-  if (!inView(camX, vw)) return;
-  cached(c, 'bridge', BODY.x, BODY.y, BODY.w, BODY.h, (cc) => { drawBody(cc); light(cc, BODY.x, BODY.y, BODY.w, BODY.h); });
-  if (SALA_BOX.x + SALA_BOX.w > camX && SALA_BOX.x < camX + vw) {
-    cached(c, 'sala', SALA_BOX.x, SALA_BOX.y, SALA_BOX.w, SALA_BOX.h, drawSalaBack);
-  }
+/** ตัวสะพาน + ศาลา (หลังตัวน้อง) — ภาพนิ่งแบ่งสองซีก (ซ้อนกันนิดเดียวตรงกลางลานไม้) ไม่ให้ผืนเดียวใหญ่เกินมือถือ */
+export function drawBridge(c, camX, vw, t = 0, S = null) {
+  if (inView(camX, vw, -END, 3)) still(c, 'bridgeL', -END, BODY_Y, END + 3, BODY_H, (cc) => drawBody(cc, G0, -1));
+  if (inView(camX, vw, -3, END)) still(c, 'bridgeR', -3, BODY_Y, END + 3, BODY_H, (cc) => drawBody(cc, G0, 1));
+  if (!inView(camX, vw, -SALA_W, SALA_W)) return;
+  still(c, 'sala', -SALA_W, SALA_Y, SALA_W * 2, SALA_H, drawSalaBack);
+  c.save(); c.translate(RX, 0); drawLanterns(c, t, S ? Math.min(1, S.night + S.dusk * 0.6) : 0); c.restore();
 }
 
-/** ช่วงข้ามน้ำของหน้าสะพาน (ซุ้มโค้ง เสาตอม่อ) — วาดหลังเรือ เรือจึงลอดใต้ซุ้ม/หลังเสา */
-const ARCH_BOX = { x: AL - 4, y: DECK_Y + DEPTH - 8, w: AR - AL + 8, h: H - DECK_Y - DEPTH + 8 };
+/** ช่วงข้ามน้ำของหน้าสะพาน (ซุ้มโค้ง ตอม่อ) — วาดหลังเรือ เรือจึงลอดใต้ซุ้ม/หลังเสา */
 export function drawBridgeArch(c, camX, vw) {
-  if (!inView(camX, vw)) return;
-  cached(c, 'bridgeArch', ARCH_BOX.x, ARCH_BOX.y, ARCH_BOX.w, ARCH_BOX.h, (cc) => { drawFace(cc, 'arch'); light(cc, BODY.x, BODY.y, BODY.w, BODY.h); });
+  if (!inView(camX, vw, -ARCH_HALF, ARCH_HALF)) return;
+  still(c, 'bridgeArch', -ARCH_HALF - 2, DECK_Y + DEPTH - 2, ARCH_HALF * 2 + 4, H - DECK_Y - DEPTH + 2, drawArch);
 }
 
 /**
- * สะพานศาลาทั้งชิ้น (ตัวสะพาน ซุ้มโค้ง ศาลา เสาหน้า) วางที่ไหนก็ได้ — แผนที่โลกเหมียว (src/render/world-map.js)
- * cx = กลางช่องน้ำใต้สะพาน · baseY = ระดับถนน (GY) · สเกล s · ภาพนิ่ง (ไม่มีโคมแกว่ง)
+ * สะพานศาลาทั้งชิ้นแบบย่อทางลาด วางที่ไหนก็ได้ — แผนที่โลกเหมียว (src/render/world-map.js)
+ *   และแผนที่เรือในเมือง (route-map.js — statues = false ไม่มีรูปปั้นหัวสะพาน)
+ * cx = กลางช่องน้ำใต้สะพาน · baseY = ระดับถนน (GY) · สเกล s · ภาพนิ่ง
  */
-export function drawSalaBridgeAt(c, cx, baseY, s) {
+const MAP_G = geometry(200), MAP_W = MAP_G.end + 98;
+export function drawSalaBridgeAt(c, cx, baseY, s, statues = true) {
   c.save();
   c.translate(cx, baseY);
   c.scale(s, s);
-  c.translate(-RX, -GY);
-  cached(c, 'bridge', BODY.x, BODY.y, BODY.w, BODY.h, (cc) => { drawBody(cc); light(cc, BODY.x, BODY.y, BODY.w, BODY.h); });
-  cached(c, 'sala', SALA_BOX.x, SALA_BOX.y, SALA_BOX.w, SALA_BOX.h, drawSalaBack);
-  cached(c, 'bridgeArch', ARCH_BOX.x, ARCH_BOX.y, ARCH_BOX.w, ARCH_BOX.h, (cc) => { drawFace(cc, 'arch'); light(cc, BODY.x, BODY.y, BODY.w, BODY.h); });
-  cached(c, 'salaF', SX - 110, EAVE, 220, DECK_Y + DEPTH - EAVE, drawSalaFront);
+  c.translate(0, -GY);
+  cached(c, statues ? 'bridgeMap' : 'bridgeMini', -MAP_W, 0, MAP_W * 2, H, (cc) => { drawBody(cc, MAP_G, 0, statues); drawSalaBack(cc); drawArch(cc); drawLanterns(cc, 0, 0); drawSalaFront(cc); });
   c.restore();
 }
 
-/** เสาหน้าศาลา + โคมห้อย (ทับตัวน้อง — เดินลอดใต้ศาลาแล้วผ่านหลังเสา) */
+/**
+ * ราวหน้าสะพานทับปลายเท้าน้องที่เดินอยู่บนพรม (น้องอยู่ระหว่างราวสองฝั่ง) — วาดเฉพาะรอบตัวคนที่อยู่บนทางลาด
+ * xs = ตำแหน่งคน · veiled(c, กรอบ, วาด) = วาดผ่านผืนแยกแล้วทาม่านแสงเย็น/กลางคืนให้เท่าฉาก (null = กลางวัน)
+ */
+export function drawBridgeRail(c, xs, veiled) {
+  for (const x of xs) {
+    const u = x - RX, d = u < 0 ? -1 : 1, a = Math.abs(u);
+    if (a < BRIDGE.flat - 40 || a > G0.end + 50) continue;
+    const y = G0.top(u), box = [x - 58, y - 24, 116, 104];   // รวมเงาที่ทอดลงมา
+    const paint = (g) => { g.save(); g.beginPath(); g.rect(...box); g.clip(); still(g, 'railF' + d, d < 0 ? -G0.end - 6 : BRIDGE.flat - 4, BODY_Y, G0.end - BRIDGE.flat + 10, BODY_H, (cc) => frontRail(cc, G0, d)); g.restore(); };
+    if (veiled) veiled(c, box, paint); else paint(c);
+  }
+}
+
+/** เสาหน้าศาลา (ทับตัวน้อง — เดินลอดใต้ศาลาแล้วผ่านหลังเสา) */
 export function drawBridgeFront(c, camX, vw, t, S) {
-  if (!(SALA_BOX.x + SALA_BOX.w > camX && SALA_BOX.x < camX + vw)) return;
-  cached(c, 'salaF', SX - 110, EAVE, 220, DECK_Y + DEPTH - EAVE, drawSalaFront);
-  // These columns are drawn in front of the cat, after the street tint.
+  if (!inView(camX, vw, -SALA_W, SALA_W)) return;
+  const box = [-146, SALA.eave - 4, 292, DECK_Y + DEPTH - SALA.eave + 4];
+  still(c, 'salaF', ...box, drawSalaFront);
+  // เสาอยู่หน้าน้อง วาดหลังม่านสีกลางคืนของถนน จึงต้องทาเงากลางคืนเอง
   if (S.night + S.dusk > 0) {
     c.save();
-    c.fillStyle = '#292065'; c.globalAlpha = .34*S.night + .1*S.dusk;
-    for (const dx of SALA.posts) c.fillRect(SX + dx - 5, EAVE+7, 10, DECK_Y+DEPTH-15-EAVE);
+    c.globalAlpha = .34*S.night + .1*S.dusk;
+    still(c, 'salaFn', ...box, drawSalaFrontNight);
     c.restore();
-  }
-  // โคมกระดาษชมพูห้อยใต้ชายคา (แกว่งเบา ๆ) + กระดิ่งทองที่มุม
-  for (const [dx, len, kind] of [[-66, 20, 0], [66, 20, 0], [-124, 10, 1], [124, 10, 1]]) {
-    const ax = SX + dx, ay = EAVE + 7;
-    const sw = Math.sin(t * 0.05 + dx) * 0.12;
-    const lx = ax + Math.sin(sw) * len, ly = ay + Math.cos(sw) * len;
-    c.strokeStyle = '#B08A3A'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(ax, ay); c.lineTo(lx, ly); c.stroke();
-    if (kind === 0) {
-      const g = c.createRadialGradient(lx, ly + 8, 1, lx, ly + 8, 18);
-      g.addColorStop(0, 'rgba(255,220,150,.5)'); g.addColorStop(1, 'rgba(255,220,150,0)');
-      c.fillStyle = g;
-      c.beginPath(); c.arc(lx, ly + 8, 18, 0, TAU); c.fill();
-      c.fillStyle = '#E7B640';
-      c.fillRect(lx - 4, ly, 8, 2.5);
-      c.fillStyle = '#FF8FB3';
-      c.beginPath(); c.ellipse(lx, ly + 9, 7, 8, 0, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.4)';
-      c.beginPath(); c.ellipse(lx - 2.5, ly + 7, 2, 4, 0, 0, TAU); c.fill();
-      c.fillStyle = '#E7B640';
-      c.fillRect(lx - 3, ly + 16, 6, 2);
-      c.strokeStyle = '#FFD45A'; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(lx, ly + 18); c.lineTo(lx, ly + 25); c.stroke();
-    } else {
-      c.fillStyle = '#FFD45A';
-      c.beginPath(); c.moveTo(lx - 4, ly + 7); c.quadraticCurveTo(lx, ly - 2, lx + 4, ly + 7); c.closePath(); c.fill();
-      c.beginPath(); c.arc(lx, ly + 8, 1.4, 0, TAU); c.fill();
-    }
   }
 }

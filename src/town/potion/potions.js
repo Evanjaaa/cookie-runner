@@ -17,11 +17,12 @@ export const POTIONS = [
     lead: 'ตัวใหญ่ขึ้นเป็น 1.5 เท่า', more: 'เดิน วิ่ง และทำท่าทางได้ตามปกติ', done: 'ตัวใหญ่ขึ้น 1.5 เท่าแล้ว ตึง ตึง!' },
   { id: 'tiny', fx: 't', slot: 'size', x: 3266, w: 92, h: 84, price: 400, name: 'น้ำยาเหมียวจิ๋ว', short: 'เหมียวจิ๋ว',
     lead: 'ตัวเล็กลงเหลือครึ่งเดียว', more: 'เป็นแมวจิ๋วเดินเล่นกับเพื่อน', done: 'ตัวเล็กลงครึ่งหนึ่งแล้ว จิ๋วสุด ๆ' },
-  { id: 'soap', fx: 'b', slot: 'bubble', x: 3462, w: 116, h: 104, price: 300, name: 'น้ำยาเหมียวฟองสบู่', short: 'ฟองสบู่',
-    lead: 'เดินหรือกระโดดแล้วมีฟองสบู่', more: 'ฟองหลากสีลอยออกมารอบตัว', done: 'ลองเดินหรือกระโดดดูสิ ฟองสบู่ลอยเต็มเลย' },
+  { id: 'soap', fx: 'b', slot: 'bubble', x: 3462, w: 116, h: 104, price: 900, name: 'น้ำยาเหมียวฟองสบู่', short: 'ฟองสบู่',
+    lead: 'ลอยอยู่ในฟองอากาศยักษ์', more: 'กดกระโดดซ้ำ ๆ เพื่อลอยสูง\u2060ขึ้น นั่งหรือทำท่าในฟองได้', done: 'ฟองยักษ์คลุมตัวแล้ว กดกระโดดซ้ำ ๆ เพื่อลอยขึ้นไปเลย!' },   // ผู้ใช้ 25 ธ.ค. 2026: เดิมปล่อยฟองเล็กตอนเดิน → เปลี่ยนเป็นฟองยักษ์คลุมตัว (bubble.js)
 ];
 export const potion = (id) => POTIONS.find((p) => p.id === id);
 /** รหัสสั้น ๆ ของฤทธิ์ที่ออกอยู่ (ส่งเข้าห้องออนไลน์) ↔ รายชื่อ */
 export const fxOf = (ids) => POTIONS.filter((p) => ids.includes(p.id)).map((p) => p.fx).join('');
 export const speedOf = (fx) => (fx?.includes('s') ? FAST : 1);
+export const inBubble = (fx) => !!fx?.includes('b');
 export const sizeOf = (fx) => (fx?.includes('g') ? BIG : fx?.includes('t') ? SMALL : 1);

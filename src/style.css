@@ -24568,3 +24568,6 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 }
 #dailyPanel #dlMsg:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .dc-balloons g, .dc-sticker, .dc-day.today, #stage #dailyPanel .dc-day.big.today { animation: none; } }
+
+/* ── เปิดซ้อนในหน้าเมือง (src/embed.js) ── ปุ่ม + ของแถบเงินพาไปหน้าอื่นของหน้าแรก ในเมืองไม่มีหน้านั้นให้ไป */
+.embed .wallet-plus { display: none !important; }

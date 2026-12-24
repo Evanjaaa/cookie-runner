@@ -111,15 +111,17 @@ function front(c, ti, t, veil) {
 }
 /** เย็น/กลางคืน: โต๊ะที่หุ่นกำลังทำงานหรือมีอาหารวางอยู่ ต้องวาดหน้าโต๊ะหลังม่านแสงด้วย (เติมลง sat) */
 export function cafeLit(sat) { C().forEach((tb, ti) => { if (tb.s.some((s) => s.food.length) || (poses[ti] && !MOVING.has(poses[ti].k))) sat.add(ti); }); }
-/** เย็น/กลางคืน หลังม่านแสง: หุ่นสว่างกว่าฉาก (ตัวเอกของลาน) — ส่วนที่เก้าอี้/โต๊ะ/เสาร่มบังอยู่ตัดออกให้ยังอยู่ข้างหลัง */
-export const drawCafeNight = zoneDraw(CAFE_DX, (c, camX, vw) => night(c, camX, vw)), drawCafeBack = zoneDraw(CAFE_DX, (c, camX, vw, sat) => back(c, camX, vw, sat)),
+/** เย็น/กลางคืน หลังม่านแสง: หุ่นสว่างกว่าฉาก (ตัวเอกของลาน) — ส่วนที่เก้าอี้/โต๊ะ/เสาร่มบังอยู่ตัดออกให้ยังอยู่ข้างหลัง
+ *  ตัวทึบเสมอ ทาม่านแสงบาง ๆ ในตัวแทนการลดความทึบ (เดินผ่านหน้าตู้กระจกที่เปิดไฟ ห้ามเห็นตู้ทะลุตัว) · จางเฉพาะตอนเข้า-ออกประตูร้าน (p.a) */
+export const drawCafeNight = zoneDraw(CAFE_DX, (c, camX, vw, veil) => night(c, camX, vw, zoneVeil(CAFE_DX, veil))), drawCafeBack = zoneDraw(CAFE_DX, (c, camX, vw, sat) => back(c, camX, vw, sat)),
   drawCafeFront = zoneDraw(CAFE_DX, (c, camX, vw, sat, veil) => fronts(c, camX, vw, sat, zoneVeil(CAFE_DX, veil))), drawCafeFx = zoneDraw(CAFE_DX, (c, camX, vw) => fx(c, camX, vw));
-function night(c, camX, vw) {
+function night(c, camX, vw, veil) {
   poses.forEach((p, ti) => {
     if (!p || p.x < camX - 60 || p.x > camX + vw + 60) return;
     const near = Math.max(0, 1 - Math.abs(p.x - BOT_HOME) / 110);   // ตรงประตูร้าน = แสงในร้านส่องเต็มตัว
-    onLayer(c, p.x - 62, GY - 138, 124, 146, (0.66 + 0.34 * near) * p.a, (g) => {
+    onLayer(c, p.x - 62, GY - 138, 124, 146, p.a, (g) => {
       drawBot(g, { ...p, a: 1 }, ti, GY);
+      if (veil) shade(g, veil, 0.34 * (1 - near));
       g.globalCompositeOperation = 'destination-out';
       TABLES.forEach(({ x }, i) => { if (Math.abs(x - p.x) > 170) return; g.save(); g.translate(x, GY); drawSetBack(g, i); drawSetRoof(g, i); drawSetTop(g, i); g.restore(); });
       g.globalCompositeOperation = 'source-over';

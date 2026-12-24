@@ -1,33 +1,41 @@
 // Outdoor light for the town. Coordinates for the sky are in screen space,
 // the lamps, their pools on the paving and the shopfronts are in world space.
-import { H, CARE, UPG, PIER, GY, ROAD_B, LAMPS, lampArt, REALM, SALA, DECK_Y, FOUNT, FOUNTAIN_X, PLACES, placeById } from './layout.js';
+import { H, RESTO, CARE, UPG, TOY, PIER, GY, ROAD_B, LAMPS, lampArt, REALM, SALA, DECK_Y, FOUNT, FOUNTAIN_X, PLACES, placeById } from './layout.js';
 import { sky, mix3, drawMoonPhase } from './castle-sky.js';
 import { drawRoofStars } from './roof-stars.js';
 import { drawDistrictLights } from './town-districts.js';
 import { drawCastleWindowsAt } from './castle.js';
-import { restaurantDoor, drawRestaurantNight } from './town-restaurant.js';
-import { careDoor, drawCareNight } from './town-care.js';
+import { drawRestaurantNight, restaurantGlows } from './town-restaurant.js';
+import { drawCareNight, careGlows, CARE_LANTERNS } from './town-care.js';
 import { upgradeDoor, drawUpgradeNight } from './town-upgrade.js';
+import { toyDoor, drawToyNight } from './town-toy.js';
+import { drawExchangeNight, exchangeGlows, exchangeLamps } from './town-exchange.js';
 import { litLamp } from './street-lamps.js';
 import { drawPierNight } from './town-pier.js';
 import { PICNIC_LIGHTS } from './picnic/scene.js';
+import { ROSE_LIGHTS } from './rose-pavilion.js';
+import { GROVE_LIGHTS } from './grove/index.js';
+import { FESTOON_LIGHTS } from './playland/art-lights.js';
+import { drawArchNight } from './play.js';
 
-const bakery = placeById('food'), castle = placeById('castle'), care = placeById('care'), upgrade = placeById('home');
+const bakery = placeById('food'), castle = placeById('castle'), care = placeById('care'), upgrade = placeById('home'), toyshop = placeById('toy'), xshop = placeById('exchange');
+const foodAt = (x,y) => [bakery.door+(x-RESTO.ox)*RESTO.k, GY+(y-RESTO.oy)*RESTO.k];   // พิกัดในภาพร้านอาหารเหมียว → โลก
 const careAt = (x,y) => [care.door+(x-CARE.ox)*CARE.k, GY+(y-CARE.oy)*CARE.k];   // พิกัดในภาพร้านดูแลเหมียว → โลก
 const upAt = (x,y) => [upgrade.door+(x-UPG.ox)*UPG.k, GY+(y-UPG.oy)*UPG.k];      // พิกัดในภาพร้านอัปเกรดอุปกรณ์ → โลก
+const toyAt = (x,y) => [toyshop.door+(x-TOY.ox)*TOY.k, GY+(y-TOY.oy)*TOY.k];      // พิกัดในภาพร้านของเล่น → โลก
 const fountain = FOUNTAIN_X ?? -1e6;   // ซ่อนอยู่ = นอกจอเสมอ
-const shopLights = [
-  { x:placeById('toy').x+94, y:GY-59, color:'255,177,211', radius:84 },
-  { x:placeById('exchange').x+91, y:GY-45, color:'255,221,132', radius:78 },
-];
 const lamps = [
   ...LAMPS.map(([x,k,dir=1]) => { const a=lampArt(k); return {x:x+a.arm*dir, post:x, y:GY-a.glow, r:78, w:.96, kind:k, dir}; }),   // post = โคนเสา (หัวโคมที่ยื่นไม่ตรงเสา)
   ...REALM.lanterns.map(x => ({x,y:GY-142,r:95,w:1})),
-  ...[-66,66].map(dx => ({x:SALA.cx+dx,y:SALA.eave+36,r:68,w:.82,floor:DECK_Y})),
-  // โคมหน้าร้านอาหารเหมียว (town-restaurant.js): ข้างประตู + หัวมุมสองฝั่ง
-  ...[[-61,98],[61,98],[-281,104],[282,104]].map(([dx,y]) => ({x:bakery.door+dx, y:GY-y, r:46, w:.62})),
+  ...[-1,1].map(d => ({x:SALA.cx+d*SALA.lamp[0],y:SALA.eave+SALA.lamp[1],r:72,w:.86,floor:DECK_Y})),
+  // โคมผนังข้างประตูร้านอาหารเหมียว
+  ...[684,1075].map(a => { const [x,y]=foodAt(a,533); return {x, y, r:46, w:.62}; }),
   // โคมม่วงข้างประตูร้านดูแลเหมียว
-  ...[626,974].map(a => { const [x,y]=careAt(a,588); return {x, y, r:46, w:.62}; }),
+  ...CARE_LANTERNS.map(q => { const [x,y]=careAt(...q); return {x, y, r:46, w:.62}; }),
+  // ดาวเรืองแสงข้างประตูร้านของเล่น
+  ...[832,1234].map(a => { const [x,y]=toyAt(a,530); return {x, y, r:46, w:.62}; }),
+  // โคมทองข้างเสาซุ้มแลกของ
+  ...exchangeLamps(xshop).map(q => ({...q, r:46, w:.62})),
   // ไฟทองข้างประตูร้านอัปเกรดอุปกรณ์
   ...[895,1198].map(a => { const [x,y]=upAt(a,511-36); return {x, y, r:46, w:.62}; }),
 ];
@@ -45,7 +53,7 @@ export function townLight(vw) {
   const pt = S.night > .5 ? [moonX,moonY] : [sunX,sunY];
   // Use the rooftop's inexpensive tint pass. The sky itself stays above
   // the skyline when the camera rises, so its light source stays there too.
-  state = {vw, sunX, sunY, moonX, moonY, lights:[...lamps, ...pierLights, ...PICNIC_LIGHTS], roof:true, env:{S,pt}};
+  state = {vw, sunX, sunY, moonX, moonY, lights:[...lamps, ...pierLights, ...PICNIC_LIGHTS, ...ROSE_LIGHTS, ...GROVE_LIGHTS, ...FESTOON_LIGHTS], roof:true, env:{S,pt}};
   return state;
 }
 
@@ -145,15 +153,25 @@ export function townVeil(c,camX,camY,vw,L) {
   c.restore();
   return true;
 }
+/** มุมซูมซุ้มแลกของ (booth-view.js): ไฟกลางคืนของซุ้มอย่างเดียว */
+export function boothLights(c,L,t,level) {
+  const {night:n,dusk:d} = L.env.S;
+  if(n+d<.001) return;
+  drawExchangeNight(c,xshop,n+.35*d,t);
+  if(level) { c.save(); exchangeGlows(xshop,n+.55*d,.32+.22*level,(...q) => glow(c,...q),amber,pearl); c.restore(); }
+}
 export function townDusk(c,camX,camY,vw,L,t,level) {
   if(!townVeil(c,camX,camY,vw,L)) return;
   const S = L.env.S, n = S.night, d = S.dusk;
 
   const a = n+.55*d;
   drawDistrictLights(c,camX,vw,t,a,level,glow);
+  drawArchNight(c,camX,vw,t,Math.min(1,a));
   if(bakery.x < camX+vw+45 && bakery.x+bakery.w > camX-45) drawRestaurantNight(c,bakery,n+.35*d);
-  if(care.x < camX+vw+45 && care.x+care.w > camX-45) drawCareNight(c,care,n+.35*d);
+  if(care.x < camX+vw+45 && care.x+care.w > camX-45) drawCareNight(c,care,n+.35*d,t);
   if(upgrade.x < camX+vw+45 && upgrade.x+upgrade.w > camX-45) drawUpgradeNight(c,upgrade,n+.35*d,t);
+  if(toyshop.x < camX+vw+45 && toyshop.x+toyshop.w > camX-45) drawToyNight(c,toyshop,n+.35*d,t);
+  if(xshop.x < camX+vw+45 && xshop.x+xshop.w > camX-45) drawExchangeNight(c,xshop,n+.35*d,t);
   for(const p of piers) if(p.x < camX+vw+45 && p.x+p.w > camX-45) drawPierNight(c,p,n+.35*d,level,glow);
   c.save();
   if(castle.x < camX+vw+45 && castle.x+castle.w>camX-45)
@@ -178,12 +196,7 @@ export function townDusk(c,camX,camY,vw,L,t,level) {
   }
   if (!level) { c.restore(); return; }
   const spill = a*strength;
-  for(const light of shopLights) {
-    const {x,y,color,radius} = light;
-    if (x+radius<camX || x-radius>camX+vw) continue;
-    glow(c,x,y,radius,54,color,.47*spill);
-    glow(c,x,GY+10,radius,19,color,.55*spill);
-  }
+  if (xshop.x<camX+vw && xshop.x+xshop.w>camX) exchangeGlows(xshop,a,strength,(...q) => glow(c,...q),amber,pearl);
   if (fountain+FOUNT.W+70>camX && fountain-FOUNT.W-70<camX+vw) {
     const aqua = '106,235,255';
     glow(c,fountain,GY-FOUNT.rim,245,50,aqua,.53*spill);
@@ -194,15 +207,7 @@ export function townDusk(c,camX,camY,vw,L,t,level) {
   if (castle.door+180>camX && castle.door-180<camX+vw) {
     glow(c,castle.door,GY+8,124,27,amber,.59*spill);
   }
-  if (care.x<camX+vw && care.x+care.w>camX) {
-    // ร้านดูแลเหมียว: หม้อยาเรืองเขียว · ตู้โชว์สบู่ · หน้าต่างจั่ว · ประตู
-    const open=careDoor(), at=(x,y,w,h,col,al) => glow(c,...careAt(x,y),w,h,col,al), mint='134,255,204', lilac='206,166,255';
-    at(357,618,58,42,mint,.62*a*strength); at(357,560,40,40,lilac,.4*a*strength); at(357,892,72,18,mint,.5*spill);
-    for(const x of [1140,1287,1434]) { at(x,610,34,40,amber,.55*a*strength); at(x,572,9,4,pearl,.8*a); }
-    at(1287,892,112,20,amber,.55*spill); at(1287,690,96,46,lilac,.3*spill);
-    at(1367,320,34,36,amber,.6*a*strength);
-    at(800,660,44,44,amber,(.42+.3*open)*a*strength); at(800,892,52+34*open,18,amber,(.4+.45*open)*spill);
-  }
+  if (care.x<camX+vw && care.x+care.w>camX) careGlows(care,a,strength,(...q) => glow(c,...q),amber,pearl);
   if (upgrade.x<camX+vw && upgrade.x+upgrade.w>camX) {
     // ร้านอัปเกรดอุปกรณ์: โคมเลานจ์ จอไอแพด ไฟเพดาน+ลูกไฟในตู้โชว์ หน้าต่างชั้นลอย ประตู · แสงตกบนพื้นหน้าร้าน
     const open=upgradeDoor(), U=UPG.up, at=(x,y,w,h,col,al) => glow(c,...upAt(x,y),w,h,col,al), mint='176,255,222';
@@ -214,22 +219,15 @@ export function townDusk(c,camX,camY,vw,L,t,level) {
     at(1408,250-U,54,20,amber,.5*a*strength);
     at(1051,570-U/2,48,48+U*UPG.k/2,amber,(.4+.3*open)*a*strength); at(1051,734,54+34*open,18,amber,(.42+.45*open)*spill);
   }
-  if (bakery.x<camX+vw && bakery.x+bakery.w>camX) {
-    // ร้านอาหารเหมียว: ไฟในตู้โชว์สองฝั่งส่องลงพื้น · หน้าต่างชั้นบน · กระจกประตู (ประตูเปิด = แสงในร้านทอดออกมา)
-    const mx=bakery.door, open=restaurantDoor();
-    for(const [dx,w] of [[-177,146],[153,98]]){
-      glow(c,mx+dx,GY+8,w*.72,20,amber,.56*spill);
-      glow(c,mx+dx,GY-74,w*.62,52,amber,.34*spill);
-      for(const k of [-.33,0,.33]){
-        glow(c,mx+dx+w*k,GY-100,25,34,amber,.6*a*strength);
-        glow(c,mx+dx+w*k,GY-112,8,4,pearl,.85*a);
-      }
-    }
-    for(const dx of [-130,130]) glow(c,mx+dx,GY-197,24,27,amber,.62*a*strength);
-    glow(c,mx-219,GY-172,14,16,amber,.55*a*strength);
-    glow(c,mx+241,GY-72,17,22,amber,.55*a*strength);
-    glow(c,mx,GY-82,44,42,amber,(.42+.3*open)*a*strength);
-    glow(c,mx,GY+9,52+34*open,18,amber,(.4+.45*open)*spill);
+  if (toyshop.x<camX+vw && toyshop.x+toyshop.w>camX) {
+    // ร้านของเล่น: ไฟใต้ชายคา ไฟในตู้โชว์สองฝั่ง ดาวในตู้ขวา ประตู · แสงตกลงพื้นหน้าตู้
+    const open=toyDoor(), at=(x,y,w,h,col,al) => glow(c,...toyAt(x,y),w,h,col,al);
+    for(const [x,y] of [[119,498],[279,457],[474,452],[712,457],[1385,460],[1553,460]]) { at(x,y+4,30,17,amber,.6*a*strength); at(x,y,9,4,pearl,.8*a); }
+    for(const x of [363,508,637]) at(x,540,34,30,amber,.5*a*strength);
+    at(1457,557,40,36,amber,.6*a*strength);
+    at(458,874,132,20,amber,.55*spill); at(1465,874,76,19,amber,.52*spill); at(458,650,118,54,amber,.22*spill);
+    at(1030,660,44,48,amber,(.4+.3*open)*a*strength); at(1030,888,52+34*open,18,amber,(.42+.45*open)*spill);
   }
+  if (bakery.x<camX+vw && bakery.x+bakery.w>camX) restaurantGlows(bakery,a,strength,(...q) => glow(c,...q),amber,pearl);
   c.restore();
 }

@@ -11,6 +11,7 @@
 import { H, GY, flat, arcTop } from './layout.js';
 import { cached, lg, heart, plaque, bush } from './world.js';
 import { bloom, FLOWERS } from './flower.js';
+import { drawGateAura } from './gate-aura.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -365,30 +366,6 @@ function drawGateArch(g) {
   plaque(g, cx, cy - 24, 'กลับเมือง', { bg: '#FFF9EC', ink: '#C24F7E', edge: '#FF9CC0', shape: 'round', size: 11 });
 }
 
-/**
- * ประตูวาป: วงรีเรืองแสงในซุ้ม ประกายหมุนวนเข้ากลาง (ใช้ทั้งในเมืองและในสวน)
- * cx, cy = กลางวงรี · rx, ry = รัศมี
- */
-export function drawPortal(c, cx, cy, rx, ry, t, a = 1) {
-  c.save();
-  c.globalAlpha = a;
-  const g = c.createRadialGradient(cx, cy, 2, cx, cy, Math.max(rx, ry));
-  g.addColorStop(0, 'rgba(255,255,255,.85)');
-  g.addColorStop(0.45, 'rgba(255,196,232,.5)');
-  g.addColorStop(1, 'rgba(200,170,255,0)');
-  c.fillStyle = g;
-  c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.fill();
-  c.fillStyle = '#FFFFFF';
-  for (let i = 0; i < 12; i++) {
-    const u = ((t * 0.006 + i / 12) % 1);
-    const ang = i * 2.4 + u * 5;
-    const rr = 1 - u;
-    c.globalAlpha = a * Math.sin(u * Math.PI) * 0.9;
-    sparkle(c, cx + Math.cos(ang) * rx * 0.9 * rr, cy + Math.sin(ang) * ry * 0.9 * rr, 1.6);
-  }
-  c.restore();
-}
-
 function drawBenchG(g, p) {
   const { x, w } = p;
   // ม้านั่งเหล็กดัดขาว เบาะชมพู ดอกกุหลาบเลื้อย
@@ -605,8 +582,8 @@ export function drawGardenWorld(c, camX, vw, t) {
   drawMeadowShine(c, camX, vw, t);
   const vis = (x, w) => x + w > camX - 60 && x < camX + vw + 60;
   if (vis(GATE.x - 20, GATE.w + 40)) {
+    drawGateAura(c, GATE.x + GATE.w / 2, GY - 66, GATE.w / 2 - 14, 66, t, 1);   // ออร่าวาปกลับเมือง แบบเดียวกับซุ้มในเมือง
     cached(c, 'gGate', GATE.x - 16, GY - 196, GATE.w + 32, 200, drawGateArch);
-    drawPortal(c, GATE.x + GATE.w / 2, GY - 66, GATE.w / 2 - 22, 66, t, 0.8);
   }
   if (vis(250, 160)) cached(c, 'gWelcome', 245, GY - 104, 170, 106, drawWelcomeSign);
   for (const p of G_PLACES) if (p.kind === 'bench' && vis(p.x, p.w)) cached(c, 'gb:' + p.id, p.x - 8, GY - 64, p.w + 16, 66, (g) => drawBenchG(g, p));

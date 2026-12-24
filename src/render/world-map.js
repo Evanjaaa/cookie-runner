@@ -29,6 +29,9 @@
 import { drawShopAt, drawTownPieceAt, bush, flowers, heart, star, lg } from '../town/world.js';
 import { drawCastleAt, drawFenceAt, drawRoyalLampAt, drawGuardAt, drawRealmGateAt } from '../town/castle.js';
 import { drawPlayPieceAt } from '../town/play.js';
+import { drawDistrictIcon } from '../town/town-districts.js';
+import { drawGachaIcon } from '../town/playland/rides.js';
+import { drawCandyMini } from '../town/candy/stall.js';
 import { drawBoat, BOAT_Y } from '../town/boat-art.js';
 import { drawSalaBridgeAt } from '../town/bridge.js';
 import { drawHomeBox } from './catbox.js';
@@ -59,10 +62,11 @@ export const HOME_X = CAT.x;
 /** ของบนถนนเมือง (ภาพจริงจากเมือง เรียงตามลำดับในเมือง) — x = กลาง · ฐานที่ ST_B */
 const TOWN = [
   ['welcome', 80], ['care', 190], ['food', 346], ['picnic', 506], ['pierA', 651], ['home', 808],   // ลานน้ำพุ ('plaza') ซ่อนไว้ก่อนตามในเมือง (FOUNTAIN_X ใน layout.js)
-  ['arch', 1180], ['toy', 1290], ['exchange', 1410], ['pierB', 1530],
+  ['arch', 1169], ['toy', 1284], ['exchange', 1414], ['pierB', 1530],
 ];
 const SHOP_IDS = new Set(['food', 'care', 'home', 'toy', 'exchange']);
-const LAMPS = [120, 265, 428, 720, 1222, 1350, 1467];
+const PARK = { x: 1346, y: 274 };   // ลานเครื่องเล่น (กลางคอนโดแมว)
+const LAMPS = [120, 265, 428, 720, 1213, 1354, 1472];
 
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 /** 0 = อยู่ในช่วง [a, b] · ไล่ขึ้นเป็น 1 เมื่อออกนอกช่วงไป w */
@@ -345,6 +349,8 @@ function streamCrossing(c) {
   c.fillRect(a, ST_B, b - a, 16);
   c.fillStyle = '#BBA7DA';
   c.fillRect(a, ST_B + 16, b - a, 3);
+  c.fillStyle = lg(c, 0, ST_F - 6, 0, N_EDGE + 2, [[0, '#6FA6DE'], [1, '#79B1E1']]);   // น้ำใต้ซุ้มสะพานศาลา ไหลต่อลงแม่น้ำ
+  c.fillRect(a, ST_F - 6, b - a, N_EDGE - ST_F + 8);
 }
 /** ท่าเรือ: พื้นกระดานต่อจากหลังถนนลงน้ำ + เสาเข็มคาดขาว (ศาลาท่าเรือวาดจากภาพจริงในเมือง) */
 function pierDeck(c, x) {
@@ -552,7 +558,7 @@ export function drawWorldStatic(c, e) {
   // ── หลังเมือง: เนิน กังหันลม บ้านบนเนิน ต้นไม้ (ไกลสุด — วาดก่อนลำธาร/บ้าน) ──
   windmill(c, 300, 196);
   windmill(c, 1420, 186);
-  for (const [i, [x, y]] of [[150, 246], [560, 236], [700, 252], [1250, 240], [1530, 250]].entries()) hillHouse(c, x, y, i);
+  for (const [i, [x, y]] of [[150, 246], [560, 236], [700, 252], [1232, 240], [1566, 250]].entries()) hillHouse(c, x, y, i);
   const farTrees = [];
   for (let x = e.x0 + 14; x < e.x1; x += 40) {
     const h = hash(x * 0.37);
@@ -660,6 +666,10 @@ function popItems() {
     else if (k === 'welcome' || k === 'plaza') add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawTownPieceAt(c, k, x, ST_B, SHOP_S));
     else add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawPlayPieceAt(c, k, x, ST_B, SHOP_S));
   }
+  // ลานเครื่องเล่น ตู้กาช่า ร้านสายไหม (ผู้ใช้ 24 ธ.ค. 2026) — ริมถนนเต็มแล้ว วางบนลานหญ้าหลังร้านของเล่น
+  add('town', PARK.x, PARK.y, [PARK.x - 90, PARK.y - 70, PARK.x + 68, PARK.y + 8], (c) => drawDistrictIcon(c, 'playland', PARK.x, PARK.y));
+  add('town', PARK.x + 79, PARK.y + 3, [PARK.x + 60, PARK.y - 42, PARK.x + 98, PARK.y + 9], (c) => { c.save(); c.translate(PARK.x + 79, PARK.y + 3); drawGachaIcon(c, 0.1); c.restore(); });
+  add('town', PARK.x + 146, PARK.y + 2, [PARK.x + 94, PARK.y - 66, PARK.x + 198, PARK.y + 8], (c) => { c.save(); c.translate(PARK.x + 146, PARK.y + 2); c.scale(0.165, 0.165); drawCandyMini(c); c.restore(); });
   for (const [i, x] of LAMPS.entries()) add('town', x, ST_B + 2, [x - 22, ST_B - 62, x + 22, ST_B + 8], (c) => drawTownPieceAt(c, ['careLamp', 'cafeLamp', 'cafeLamp', 'homeLamp'][i] || (i % 2 ? 'lamp' : 'lampFlag'), x, ST_B + 2, SHOP_S));
   // ดินแดนปริศนา: ต้นไม้ + ป้าย ?
   for (const [x, y, r, k] of MIST_TREES) add('mist', x, y, [x - r * 1.3, y - r * 2.6, x + r * 1.4, y + r * 0.5], (c) => tree(c, x, y, r, k));

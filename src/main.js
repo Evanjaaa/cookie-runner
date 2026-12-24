@@ -1,5 +1,6 @@
 // src/main.js
 import './style.css';
+import { EMBED, TRIAL, tellTown } from './embed.js';   // เปิดซ้อนในหน้าเมือง (ตู้กาช่าในลานเครื่องเล่น)
 import { RANKS, TRAITS, CARE_GROUPS, traitEffect, traitImg, traitByName } from './rank.js';
 import { traitOf, traitsOf, RANK_BADGE, openTraitPop as openTraitPopAt, closeTraitPop, buildBlessCards, openRankTable as openRankTableAt, closeRankTable } from './bless-page.js';
 import './event-banner.css';
@@ -9,7 +10,7 @@ import { emoteList, emoteShapeAt, emoteLift } from './town/emotes.js';   // ท�
 import { VIEW, SCORING, BODY } from './config.js';
 import { Game, STATE, LOVE_BTN, CAT_TAP, HOME_BOX, HOME_BOX_SPOTS } from './game.js';
 import { setupInput } from './input.js';
-import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBoost, audioLive, audioCtx } from './audio.js';
+import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBoost, audioLive, audioCtx, setTownAudio } from './audio.js';
 import { startMusic, stopMusic, holdMusic, releaseMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, musicIsWanted } from './music.js';
 import { PANEL_SONG, HOME as HOME_SONG, KEEP as KEEP_SONG } from './page-songs.js';
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
@@ -327,7 +328,6 @@ const stageInfoPanel = document.getElementById('stageInfoPanel');
 const stashPanel = document.getElementById('stashPanel');
 const outfitPanel = stashPanel;
 const gachaPanel = document.getElementById('gachaPanel');
-let townGachaPreview = false;
 const rankPanel = document.getElementById('rankPanel');
 const settingsPanel = document.getElementById('settingsPanel');
 // ── พื้นหลังมุมสงบของหน้าตั้งค่า ── ตัวเฝ้าคลาสของแผงปลุกลูปตอนแผงเปิด ลูปหยุดเองเมื่อแผงปิด
@@ -978,6 +978,7 @@ function refreshFreshDots() {
 onFresh(refreshFreshDots);
 
 function refreshHome() {
+  if (EMBED) { refreshGold(); return; }   // ไม่มีล็อบบี้ให้วาด
   refreshMailDot();   // จุดแดงต้องตรงกับของจริงทุกครั้งที่กลับมาล็อบบี้
   refreshNewsDot();
   // ข่าวใหม่จากแอดมิน — ดึงเบื้องหลัง (เว้นช่วงเองใน news.js) แล้วค่อยขึ้นจุดแดง
@@ -1747,12 +1748,6 @@ function refreshGacha() {
  * ระหว่างฝาหีบกำลังเปิด (chestTimer) ต้องปิดไว้ทั้งคู่ — ตอนจบ doTPull เรียก refreshGacha เอง
  */
 function paintPullAfford() {
-  // The town demo's currency is separate. Preview the real panel without spending game currency.
-  if (townGachaPreview) {
-    for (const id of ['pull1','pull5','gpPull1','gpPull5']) document.getElementById(id).disabled = true;
-    setMsg(gMsg(), 'โหมดทดลอง · ดูชุดได้ เปิดเมืองปกติเพื่อสุ่ม');
-    return;
-  }
   const p1 = document.getElementById('pull1');
   const p5 = document.getElementById('pull5');
   if (gIsT() && chestTimer) {
@@ -2039,7 +2034,6 @@ function doOPull(times) {
 }
 
 function doPull(times) {
-  if (townGachaPreview) return;
   if (gIsT()) doTPull(times);
   else doOPull(times);
 }
@@ -2249,29 +2243,44 @@ function pickFirstHero(tab) {
   gTab = keep;
 }
 
-// From the town machine, keep the normal account/name gate and the same
-// wallet + pull handlers. Only the first opening has a return to the plaza.
-let pendingTownGacha = null;
-let townGachaReturn = '';
-function openTownGacha() {
-  if (!pendingTownGacha) return;
-  const q = new URLSearchParams({ spot:'gacha' });
-  for (const key of ['demo','hour','fx']) {
-    if (pendingTownGacha.has(key)) q.set(key, pendingTownGacha.get(key));
-  }
-  townGachaPreview = q.has('demo');
-  pendingTownGacha = null;
-  showGacha(true, 'skin');
-  townGachaReturn = './town.html?' + q;
+// ── เปิดซ้อนในหน้าเมือง (src/embed.js · town/gacha-here.js · ผู้ใช้ 24 ธ.ค. 2026) ──
+let embedLeaving = false;
+/** ปุ่มกลับ: ส่งของที่สุ่มได้ขึ้นคลาวด์ให้เสร็จก่อน แล้วบอกหน้าเมืองให้ปิด · ช้าเกิน 2.5 วิ = ปิดให้ก่อน ส่งต่อเบื้องหลัง */
+async function leaveEmbed() {
+  if (embedLeaving || cineRun) return;
+  embedLeaving = true;
+  resetGachaAnim();
+  const saving = TRIAL ? Promise.resolve(true) : import('./net/sync.js').then((m) => m.pushUntilSaved()).catch(() => false);
+  const r = await Promise.race([saving, new Promise((go) => setTimeout(() => go('slow'), 2500))]);   // true ส่งสำเร็จ · false ส่งไม่ได้ · 'slow' ยังส่งอยู่
+  stopMusic();
+  tellTown('gacha-close', { saved: r !== 'slow', ok: r === true });
+  embedLeaving = false;
+  if (r === 'slow') saving.then((ok) => tellTown('gacha-saved', { ok }));
+}
+function startEmbed() {
+  const show = () => {
+    showGacha(true, 'skin');
+    if (TRIAL) setMsg(gMsg(), 'โหมดทดลอง · ชุดที่ได้ลองใส่ในเมืองได้ แต่ไม่เก็บเข้าบัญชี');
+    startMusic();
+    requestAnimationFrame(() => requestAnimationFrame(() => tellTown('gacha-ready')));
+    const t = setInterval(() => { if (gachaPanel.classList.contains('hidden')) clearInterval(t); else if (audioLive()) { clearInterval(t); tellTown('gacha-music'); } }, 250);
+  };
+  setTownAudio(true);   // ใช้ระดับเสียงชุดของเมือง
+  closeAllPanels();
+  show();
+  window.addEventListener('message', (e) => { if (e.source === window.parent && e.origin === location.origin && e.data?.type === 'gacha-show') show(); });
+  for (const ev of ['pointerdown', 'touchend']) document.addEventListener(ev, () => { if (!audioLive()) { unlockAudio(); startMusic(); } }, { capture: true, passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || gachaPanel.classList.contains('hidden')) return;
+    if (['gachaCine', 'gachaSvid', 'tokPop', 'gachaResult', 'oddsPop'].every((id) => document.getElementById(id).classList.contains('hidden'))) leaveEmbed();
+  });
 }
 function backFromGacha() {
-  if (townGachaReturn) location.replace(townGachaReturn);
+  if (EMBED) leaveEmbed();
   else showGacha(false);
 }
 
-function showGacha(on, tab, temporary = false) {
-  if (!on && !temporary) { townGachaReturn = ''; townGachaPreview = false; }
-  for (const id of ['tokSwap','gpTok']) document.getElementById(id).disabled = townGachaPreview;
+function showGacha(on, tab) {
   gachaPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
   if (on) {
@@ -2754,7 +2763,7 @@ function enterLobby() {
   playIntroVideo({
     // เพลงหน้าแรกเงียบระหว่างคลิป ไม่งั้นเสียงคลิปกับเพลงตีกัน
     onOpen: () => stopMusic(),
-    onDone: () => { unlockAudio(); startMusic(); if (pendingTownGacha) openTownGacha(); else maybePopDaily(); },
+    onDone: () => { unlockAudio(); startMusic(); maybePopDaily(); },
   });
 }
 
@@ -3169,7 +3178,7 @@ typable('codeInput', verifyCode);
 document.getElementById('enterBtn').addEventListener('click', enterGame);
 
 // โหลดคลิปเปิดเกมรอไว้ตั้งแต่เปิดหน้า ไฟล์ใหญ่ ไปเริ่มโหลดตอนกดเข้าเกมจะเห็นจอดำรอ
-preloadIntroVideo();
+if (!EMBED) preloadIntroVideo();
 
 // ── ตั้งค่า: เปิด/ปิดคลิปเปิดเกม และเสียงของคลิป ──
 function paintIntroSetting() {
@@ -4866,10 +4875,8 @@ function paintDockIcon(id, key) {
   const img = document.getElementById(id);
   if (img) img.src = dockArtURL(key);
 }
-paintDockIcon('dockCats', 'castle');
-paintDockIcon('myHomeArt', 'myhome');
-paintDockIcon('warpArt', 'warp');   // ไปที่อื่นกัน = ดาวสายรุ้ง (ผู้ใช้ 7 ธ.ค. 2026 — แทนสองปุ่มบน/ล่างนี้ ซึ่งซ่อนไว้แล้ว)
-paintDockIcon('nurseryArt', 'nursery');   // ห้องเลี้ยงลูกแมว ย้ายลงแถวล่าง (ผู้ใช้ 7 ธ.ค. 2026 — เดิมไอคอนวุ้น khouse บนปุ่มแถวขวา)
+if (!EMBED) for (const [id, art] of [['dockCats', 'castle'], ['myHomeArt', 'myhome'], ['nurseryArt', 'nursery']]) paintDockIcon(id, art);
+if (!EMBED) paintDockIcon('warpArt', 'warp');   // ไปที่อื่นกัน = ดาวสายรุ้ง (ผู้ใช้ 7 ธ.ค. 2026 — แทนสองปุ่มบน/ล่างนี้ ซึ่งซ่อนไว้แล้ว)
 initFitLabels();
 
 /** ไอคอนปุ่มกิจกรรม — กล่องของขวัญ ตัวเดิมที่เคยอยู่บนปุ่มสมบัติ */
@@ -5893,7 +5900,7 @@ for (const ev of ['online', 'offline']) {
 }
 
 // เริ่มส่งสถานะออนไลน์ (เช็คเองว่าเข้าสู่ระบบหรือยัง)
-startPresence();
+if (!EMBED) startPresence();
 
 // ══ เพื่อนแมว ═══════════════════════════════════════════════════
 //
@@ -6407,9 +6414,11 @@ frMeCard.addEventListener('keydown', (e) => {
 });
 
 // ป้ายคำขอใหม่: เช็คตอนเปิดเกม (รอเข้าสู่ระบบเสร็จก่อน) ทุกสองนาที และตอนกลับมาที่แท็บ
-setTimeout(refreshFriendsBadge, 4500);
-setInterval(() => { if (!document.hidden) refreshFriendsBadge(); }, 2 * 60 * 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFriendsBadge(); });
+if (!EMBED) {
+  setTimeout(refreshFriendsBadge, 4500);
+  setInterval(() => { if (!document.hidden) refreshFriendsBadge(); }, 2 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFriendsBadge(); });
+}
 
 // ช่องทดสอบตอนพัฒนา: เปิดโปรไฟล์คนอื่นจากข้อมูลปลอมได้โดยไม่ต้องมีเพื่อนจริงในฐานข้อมูล
 if (import.meta.env.DEV) {
@@ -6535,7 +6544,7 @@ function startEvRotate() {
     paintEvBanner();
   }, EV_BANNER_MS);
 }
-startEvRotate();
+if (!EMBED) startEvRotate();
 
 // ปัดซ้าย-ขวาบนกรอบ = เลื่อนดูกิจกรรมเอง (ผู้ใช้ 9 พ.ย. 2026) · เนื้อหาตามนิ้ว ปล่อยแล้วเลื่อนต่อหรือดีดกลับ · ปัดแล้วนับเวลาสลับอัตโนมัติใหม่
 const EV_SWIPE_START = 6, EV_SWIPE_MIN = 28, EV_DRAG_MAX = 40;
@@ -6589,9 +6598,11 @@ new MutationObserver(() => requestAnimationFrame(showEvBanner)).observe(startPan
 new ResizeObserver(() => requestAnimationFrame(showEvBanner)).observe(document.getElementById('stage'));
 new MutationObserver(placeEvBanner).observe(hudTopEl, { attributes: true, attributeFilter: ['style'] });   // iPad: fitTopBar เลื่อนแถวบนทีหลัง
 onLang(showEvBanner);
-paintBannerCat(evBanner.querySelector('.evb-cat'));
-preloadEvBanners();
-paintEvBanner();
+if (!EMBED) {
+  paintBannerCat(evBanner.querySelector('.evb-cat'));
+  preloadEvBanners();
+  paintEvBanner();
+}
 
 // ── หน้ารายละเอียดชุด ──────────────────────────────────────
 //
@@ -8392,7 +8403,7 @@ function openCatStory(id) {
 }
 
 // นาฬิกาเกมต้องตรงเซิร์ฟเวอร์ (ระบบเลี้ยงน้องนับเวลาจริง) — ตอนเปิดเกมและตอนกลับเข้าแอป
-syncServerClock();
+if (!EMBED) syncServerClock();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncServerClock(); });
 // ── พื้นหลังห้องพลังพิเศษของหน้าสกิล/พรสวรรค์ (ทั้งสองหมวด) ──
 // ตัวเฝ้าคลาสของแผงปลุกลูปตอนแผงเปิด ลูปหยุดเองเมื่อแผงปิด
@@ -9051,7 +9062,9 @@ document.getElementById('btnHomeBox').addEventListener('click', (e) => {
 }, { capture: true });
 document.getElementById('mapBack').addEventListener('click', () => { unlockAudio(); sfx.fish(); showMap(false); });
 // กลับมาจากหน้าเมืองด้วยปุ่มย้อนกลับของเบราว์เซอร์ (หน้าเดิมจากแคช) — ม่านต้องไม่ค้างปิดจอ
-window.addEventListener('pageshow', () => {
+window.addEventListener('pageshow', (e) => {
+  // หน้าเดิมจากแคชถือเงิน/ชุดก่อนเข้าเมือง (ในเมืองซื้อของและสุ่มกาช่าได้แล้ว) — โหลดใหม่ ไม่ให้ของเก่าถูกส่งขึ้นไปทับ
+  if (e.persisted) { location.reload(); return; }
   goingTown = false;
   const wipe = document.getElementById('roomWipe');
   if (wipe.classList.contains('in')) wipe.className = 'room-wipe';
@@ -10037,7 +10050,7 @@ function paintDockLive(n) {
   if (n > 0) document.getElementById('dockLiveNum').textContent = n;
 }
 // หน้าแรกเปิดอยู่ = ดูคนออนไลน์ทุก 45 วิ (ไม่ถี่ — แต่ละครั้งนับเป็นคำขอของ Cloudflare)
-if (lobbyReady) {
+if (lobbyReady && !EMBED) {
   lobbyCount().then(paintDockLive);
   setInterval(() => { if (!document.hidden && !startPanel.classList.contains('hidden')) lobbyCount().then(paintDockLive); }, 45_000);
 }
@@ -11898,7 +11911,7 @@ document.getElementById('settingsBack').addEventListener('click', () => showSett
 // เพิ่มหน้าใหม่ = เติมที่นี่ + เติม id ในกฎ .hud-keep ท้าย style.css
 // กดปุ่มในแถวนั้น: ปิดหน้านี้ก่อนให้ปุ่มทำงานแบบเดิมจากหน้าแรก แล้วพอปิดหน้าที่เปิดกลับหน้าแรก = เปิดหน้านี้คืนให้
 const HUD_KEEP_PAGES = [
-  { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false, null, true) },
+  { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false) },
   // ร้านเหมียวไม่ยืมแถวบนแล้ว (ผู้ใช้ 12 ธ.ค. แบบหน้าแลกทองใหม่) — มีแถบเพชร/ทองของตัวเองในหัวหน้า (#gemShop/#goldShop)
 ];
 const hudKeepPage = () => HUD_KEEP_PAGES.find((p) => !p.el().classList.contains('hidden')) || null;
@@ -12210,7 +12223,7 @@ function loop(now) {
   }
 
   stepHomeSound(now);
-  game.update(dt);
+  if (!EMBED) game.update(dt);
   // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
   // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
   const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
@@ -12240,7 +12253,7 @@ function loop(now) {
   const menu = menuCovers(now);
   // ลบ 1.5 เผื่อจังหวะจอเหมือนเพดานเฟรมข้างบน ไม่งั้นจะเหลือ 20 แทน 30
   // หน้ารางวัลเลเวลทึบเต็มจอและกล้องวิ่งตามน้องอยู่ — ฉากข้างหลังไม่มีใครเห็น ไม่ต้องวาดเลย (ปิดหน้าแล้ววาดต่อเฟรมถัดไป)
-  if (!lvRoad.active && now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
+  if (!EMBED && !lvRoad.active && now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
     lastDraw = now;
     game.draw(ctx);
   }
@@ -12342,7 +12355,7 @@ const debugHooks = {
     if (!talentPanel.classList.contains('hidden')) skillUI.open();
   },
 };
-setupDebug(game, debugHooks);
+if (!EMBED) setupDebug(game, debugHooks);
 
 // ── แผงทดสอบสำหรับไอดีผู้ทดสอบบนเว็บจริง ──
 // เข้าสู่ระบบเสร็จเมื่อไหร่ไม่แน่นอน (กู้เซสชันเป็น async / ล็อกอินทีหลังได้) จึงเช็คเป็นระยะ
@@ -12350,7 +12363,7 @@ setupDebug(game, debugHooks);
 // รหัสตรงกับ TESTER_CODES (debug.js) = โผล่แผงทดสอบเหมือนตอนรันในเครื่อง
 let testerCheckedFor = null;
 setInterval(async () => {
-  const uid = cloudReady && userId();
+  const uid = !EMBED && cloudReady && userId();
   if (!uid || uid === testerCheckedFor) return;
   testerCheckedFor = uid;
   const r = await fetchMyFriendCode().catch(() => ({ ok: false }));
@@ -12363,7 +12376,9 @@ setInterval(async () => {
 }, 4000);
 
 requestAnimationFrame(loop);
-game.draw(ctx);
+if (!EMBED) game.draw(ctx);
+
+if (EMBED) startEmbed();
 
 // ── กลับมาจากเมืองแมว (town.html ปุ่มย้อนกลับ → index.html?from=town · ผู้ใช้ 3 พ.ย.) ──
 // มีบัญชี + ตั้งชื่อแล้ว = เข้าหน้าแรกเลย ไม่ผ่านหน้าชื่อเกม/คลิปเปิดเกม (คลิปเล่นเฉพาะตอนเพิ่งเข้าเกมครั้งแรกของรอบ)
@@ -12371,10 +12386,8 @@ game.draw(ctx);
 if (new URLSearchParams(location.search).get('from') === 'town') {
   const qs = new URLSearchParams(location.search);   // อ่านก่อนล้าง URL (เดิมอ่าน go หลังล้าง = ไม่เคยเจอ)
   try { history.replaceState(null, '', location.pathname); } catch { /* ไม่เป็นไร */ }
-  if (qs.get('open') === 'gacha') pendingTownGacha = qs;
   if (hasAccount() && chosenName()) {
     goHome();
-    openTownGacha();
     if (qs.get('open') === 'bless') { openTraitCollection(); blessPanel._home = true; }   // ปุ่มดาวพรติดตัวบนแถบบนของเมือง (ผู้ใช้ 5 ธ.ค. 2026)
     if (qs.get('go') === 'room') goTown('nursery', document.getElementById('btnHomeBox'));   // ลิงก์เก่า go=room → ห้องเลี้ยงแมวใหม่
     // ไม่ได้ผ่านปุ่ม "เข้าเกม" (ที่ปลดเสียง+เริ่มเพลง) — แตะครั้งแรกที่ไหนก็ได้ให้เพลงหน้าแรกเริ่ม

@@ -6,7 +6,7 @@
 //   care      ร้านปรุงยาเวทมนตร์ — หน้าต่างโค้งคืนพระจันทร์ สมุนไพรห้อย ขวดยาเรืองแสง ตู้ลิ้นชักสมุนไพร หม้อยา ลูกแก้ว
 //   home      โรงช่าง — ผนังอิฐ บอร์ดแขวนเครื่องมือ พิมพ์เขียวบ้านแมว ชั้นกระป๋องสี โต๊ะช่างมีปากกาจับ โคมไฟแขน
 //   toy       ร้านของเล่นสีลูกกวาด — ธงราว รุ้งบนผนัง ชั้นช่องตุ๊กตา เคาน์เตอร์กล่องของขวัญ ตู้กาชาปอง กังหันลม
-//   exchange  ห้องสมบัติหรู — ม่านกำมะหยี่ลายดามัสก์ทอง เชิงเทียนติดผนัง ถ้วย/มงกุฎ เคาน์เตอร์หินอ่อนขลิบทอง หีบสมบัติ
+// (ร้านแลกของรางวัลไม่มีฉากในร้านแล้ว — กล้องซูมมาที่ซุ้มแทน ดู booth-view.js)
 //
 // แต่ละร้าน = { back, front, live }
 //   back(c, vw, K)    ผนัง ชั้นวาง ป้าย (ภาพนิ่ง — วาดครั้งเดียวเก็บแคช) · K = กึ่งกลางเจ้าของร้าน
@@ -16,7 +16,7 @@
 // พื้นที่ที่เห็นจริง: ซ้ายของแผงสินค้า ≈ K±175 (มือถือแนวนอนฝั่งขวาเหลือ ≈ K+120) — ของเด่นวางในช่วงนี้
 // ของบนชั้นวางยาวไปทั้งผนัง (จอกว้าง/จอแนวตั้งเห็นส่วนที่เหลือ)
 // ─────────────────────────────────────────────────────────────
-import { H, lg, star, heart, ears, catFace, gear, giftBox, coin } from './world.js';
+import { H, lg, star, heart, ears, catFace, gear } from './world.js';
 import { drawItemIcon } from '../render/items.js';
 
 const TAU = Math.PI * 2;
@@ -882,184 +882,9 @@ function toyLive(c, vw, K, t) {
   c.globalAlpha = 1;
 }
 
-// ══ ร้านแลกของรางวัล: ห้องสมบัติหรู ══════════════════════════════
-const GOLD = [[0, '#FFF2B0'], [0.5, '#F2C24A'], [1, '#B4842A']];
-function trophy(c, x, y, s = 1) {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  rr(c, -9, -6, 18, 6, 1.5); paint(c, '#5A2D8A', 'rgba(40,10,60,.6)', 0.9);
-  c.fillStyle = lg(c, -8, 0, 8, 0, GOLD); c.fillRect(-3, -12, 6, 6);
-  c.beginPath(); c.moveTo(-11, -28); c.lineTo(11, -28); c.quadraticCurveTo(10, -14, 0, -12); c.quadraticCurveTo(-10, -14, -11, -28); c.closePath();
-  c.fillStyle = lg(c, -11, 0, 11, 0, GOLD); c.fill(); c.strokeStyle = 'rgba(120,80,20,.7)'; c.lineWidth = 0.9; c.stroke();
-  c.strokeStyle = '#E3A93A'; c.lineWidth = 2;
-  for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 10, -25); c.quadraticCurveTo(d * 17, -24, d * 9, -16); c.stroke(); }
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-6, -26, 2, 9);
-  c.fillStyle = '#B48BF0'; star(c, 0, -21, 3.5); c.fill();
-  c.restore();
-}
-function crownOnCushion(c, x, y) {
-  rr(c, x - 15, y - 9, 30, 9, 4); paint(c, '#7E3FB8', 'rgba(40,10,60,.6)', 0.9);
-  c.fillStyle = '#F2C24A'; for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * 14, y - 2, 2, 0, TAU); c.fill(); }
-  c.beginPath(); c.moveTo(x - 10, y - 9); c.lineTo(x - 11, y - 22); c.lineTo(x - 5, y - 15); c.lineTo(x, y - 25); c.lineTo(x + 5, y - 15); c.lineTo(x + 11, y - 22); c.lineTo(x + 10, y - 9); c.closePath();
-  c.fillStyle = lg(c, x - 11, 0, x + 11, 0, GOLD); c.fill(); c.strokeStyle = 'rgba(120,80,20,.7)'; c.lineWidth = 0.9; c.stroke();
-  c.fillStyle = '#E8334A'; c.beginPath(); c.arc(x, y - 13, 2, 0, TAU); c.fill();
-  c.fillStyle = '#9FD3FF'; for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * 6, y - 12, 1.4, 0, TAU); c.fill(); }
-}
-function gemBox(c, x, y) {
-  rr(c, x - 12, y - 11, 24, 11, 2); paint(c, '#5A2D8A', 'rgba(40,10,60,.6)', 0.9);
-  c.beginPath(); c.moveTo(x - 12, y - 11); c.lineTo(x - 9, y - 22); c.lineTo(x + 9, y - 22); c.lineTo(x + 12, y - 11); c.closePath(); paint(c, '#7E3FB8', 'rgba(40,10,60,.6)', 0.9);
-  c.fillStyle = '#F2C24A'; c.fillRect(x - 12, y - 7, 24, 1.6);
-  c.beginPath(); c.moveTo(x - 5, y - 11); c.lineTo(x, y - 17); c.lineTo(x + 5, y - 11); c.lineTo(x, y - 7); c.closePath(); c.fillStyle = '#5FD0F0'; c.fill();
-  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(x - 2, y - 12); c.lineTo(x, y - 15); c.lineTo(x + 1, y - 12); c.closePath(); c.fill();
-}
-function coinStack(c, x, y) {
-  for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x - 5, y - 2 - i * 3.4, 7, 2.6, 0, 0, TAU); c.fillStyle = lg(c, x - 12, 0, x + 2, 0, GOLD); c.fill(); c.strokeStyle = 'rgba(120,80,20,.6)'; c.lineWidth = 0.7; c.stroke(); }
-  for (let i = 0; i < 2; i++) { c.beginPath(); c.ellipse(x + 7, y - 2 - i * 3.4, 7, 2.6, 0, 0, TAU); c.fillStyle = lg(c, x, 0, x + 14, 0, GOLD); c.fill(); c.stroke(); }
-  coin(c, x + 4, y - 15, 6);
-}
-const XR_SHELF = [
-  (c, x, y) => trophy(c, x, y),
-  (c, x, y) => crownOnCushion(c, x, y),
-  (c, x, y) => coinStack(c, x, y),
-  (c, x, y) => gemBox(c, x, y),
-  (c, x, y, i) => giftBox(c, x, y, 20, i % 2 ? '#B48BF0' : '#FF8FB3', '#FFE680'),
-  (c, x, y) => trophy(c, x, y, 0.8),
-];
-function xrBack(c, vw, K) {
-  c.fillStyle = lg(c, 0, 0, 0, FLOOR, [[0, '#3B2C7C'], [1, '#231A52']]);
-  c.fillRect(0, 0, vw, FLOOR);
-  // ลายดามัสก์ทองจาง
-  c.fillStyle = 'rgba(242,194,74,.1)';
-  for (let y = 40, r = 0; y < 236; y += 46, r++) for (let x = (r % 2) * 26; x < vw; x += 52) {
-    c.beginPath(); c.moveTo(x, y - 11); c.quadraticCurveTo(x + 7, y - 2, x, y + 11); c.quadraticCurveTo(x - 7, y - 2, x, y - 11); c.fill();
-    for (const d of [-1, 1]) { c.beginPath(); c.ellipse(x + d * 7, y + 2, 4, 2, d * 0.6, 0, TAU); c.fill(); }
-    c.beginPath(); c.arc(x, y - 14, 1.6, 0, TAU); c.fill();
-  }
-  // ผนังล่างกรอบทอง
-  c.fillStyle = lg(c, 0, 238, 0, FLOOR, [[0, '#251C58'], [1, '#18123C']]); c.fillRect(0, 238, vw, FLOOR - 238);
-  c.strokeStyle = 'rgba(242,194,74,.45)'; c.lineWidth = 1.5;
-  for (let x = 10; x < vw; x += 58) { rr(c, x, 252, 44, 70, 3); c.stroke(); }
-  c.fillStyle = lg(c, 0, 234, 0, 240, GOLD); c.fillRect(0, 234, vw, 5);
-  floorTiles(c, vw, '#4A3E7E', '#352A66', true);
-  // ชั้นวางขอบทอง
-  shelfRow(c, vw, 128, '#FFE08A', '#C9932E', null, XR_SHELF, 0);
-  shelfRow(c, vw, 196, '#FFE08A', '#C9932E', null, XR_SHELF, 1);
-  // เชิงเทียนติดผนังสองข้าง (เปลวไฟใน live)
-  for (const sx of [K - 102, K + 102]) {
-    c.strokeStyle = '#E3A93A'; c.lineWidth = 2.5; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(sx, 108); c.quadraticCurveTo(sx, 96, sx + (sx < K ? 8 : -8), 92); c.stroke();
-    c.beginPath(); c.ellipse(sx, 108, 4, 6, 0, 0, TAU); c.fillStyle = lg(c, sx - 4, 0, sx + 4, 0, GOLD); c.fill();
-    c.beginPath(); c.ellipse(sx + (sx < K ? 8 : -8), 92, 7, 2.2, 0, 0, TAU); c.fill();
-    rr(c, sx + (sx < K ? 8 : -8) - 2.5, 78, 5, 14, 1.5); paint(c, '#FFF6E8', 'rgba(120,80,40,.4)', 0.7);
-  }
-  // ม่านกำมะหยี่ม่วงแดงสองข้าง + สายรัดพู่ทอง
-  for (const d of [-1, 1]) {
-    const ex = K + d * 182, ix = K + d * 132;
-    c.beginPath(); c.moveTo(ex, 0); c.lineTo(ix, 0); c.quadraticCurveTo(ix - d * 6, 120, ix + d * 18, 170); c.quadraticCurveTo(ix + d * 6, 220, ix - d * 2, 272); c.lineTo(ex, 272); c.closePath();
-    c.fillStyle = lg(c, ix, 0, ex, 0, [[0, '#B03A78'], [0.35, '#8A2A62'], [0.7, '#A8366F'], [1, '#6E1E4E']]); c.fill();
-    c.strokeStyle = 'rgba(40,0,30,.3)'; c.lineWidth = 2;
-    for (const k of [0.3, 0.6]) { const fx = ix + (ex - ix) * k; c.beginPath(); c.moveTo(fx, 0); c.quadraticCurveTo(fx + d * 4, 170, fx - d * 2, 272); c.stroke(); }
-    c.fillStyle = '#F2C24A'; c.fillRect(Math.min(ix, ex), 268, Math.abs(ex - ix), 4);
-    const tx = ix + d * 18, ty = 170;
-    c.fillStyle = lg(c, tx - 8, 0, tx + 8, 0, GOLD); rr(c, tx - 9 + d * 3, ty - 4, 18, 8, 3); c.fill();
-    c.beginPath(); c.arc(tx + d * 4, ty + 8, 4, 0, TAU); c.fill();
-    c.beginPath(); c.moveTo(tx + d * 4 - 4, ty + 10); c.lineTo(tx + d * 4 + 4, ty + 10); c.lineTo(tx + d * 4 + 5, ty + 26); c.lineTo(tx + d * 4 - 5, ty + 26); c.closePath(); c.fill();
-  }
-  // ระบายม่านด้านบน (สแวก) + ชายพู่ทอง
-  for (let x = -20, i = 0; x < vw + 60; x += 60, i++) {
-    c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x + 60, 10); c.quadraticCurveTo(x + 30, 42, x, 10); c.closePath();
-    c.fillStyle = lg(c, 0, 0, 0, 34, [[0, '#B03A78'], [1, '#7A2458']]); c.fill();
-    c.strokeStyle = '#F2C24A'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x + 60, 10); c.quadraticCurveTo(x + 30, 42, x, 10); c.stroke();
-    c.fillStyle = '#F2C24A'; for (let k = 1; k < 6; k++) { const u = k / 6, fx = x + 60 - 60 * u, fy = 10 + 4 * 32 * u * (1 - u) * 0.75; c.fillRect(fx - 1, fy, 2, 5); }
-  }
-  // ตราประจำร้าน: เหรียญม่วงในพวงช่อมะกอกทอง + มงกุฎ
-  const sx = K, sy = 58;
-  glowAt(c, sx, sy, 44, '255,220,140', 0.25);
-  c.strokeStyle = '#E3A93A'; c.lineWidth = 2;
-  for (const d of [-1, 1]) {
-    c.beginPath(); c.arc(sx, sy + 2, 25, Math.PI / 2 + d * 0.25, Math.PI / 2 + d * 2.3, d < 0); c.stroke();
-    for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + d * (0.5 + k * 0.33); c.fillStyle = '#F2C24A'; c.beginPath(); c.ellipse(sx + Math.cos(a) * 25, sy + 2 + Math.sin(a) * 25, 4.5, 2, a + d * 0.9, 0, TAU); c.fill(); }
-  }
-  c.beginPath(); c.arc(sx, sy + 2, 18, 0, TAU); c.fillStyle = lg(c, 0, sy - 16, 0, sy + 20, GOLD); c.fill();
-  c.beginPath(); c.arc(sx, sy + 2, 14, 0, TAU); c.fillStyle = lg(c, 0, sy - 12, 0, sy + 16, [[0, '#B48BF0'], [1, '#5A2D8A']]); c.fill();
-  c.fillStyle = '#FFE680'; star(c, sx, sy + 3, 8); c.fill();
-  c.beginPath(); c.moveTo(sx - 11, sy - 14); c.lineTo(sx - 12, sy - 26); c.lineTo(sx - 5, sy - 19); c.lineTo(sx, sy - 29); c.lineTo(sx + 5, sy - 19); c.lineTo(sx + 12, sy - 26); c.lineTo(sx + 11, sy - 14); c.closePath();
-  c.fillStyle = lg(c, sx - 12, 0, sx + 12, 0, GOLD); c.fill(); c.strokeStyle = 'rgba(120,80,20,.7)'; c.lineWidth = 0.9; c.stroke();
-  c.fillStyle = '#E8334A'; c.beginPath(); c.arc(sx, sy - 18, 2, 0, TAU); c.fill();
-}
-function xrFront(c, K) {
-  const x0 = K - CW / 2;
-  blob(c, K, H - 4, CW * 0.62, 10, 0.3);
-  // เคาน์เตอร์หินอ่อนขาวอมม่วง ลายเส้นแร่
-  c.fillStyle = lg(c, 0, COUNTER, 0, H, [[0, '#F7F2FF'], [1, '#D9CCF0']]);
-  c.fillRect(x0, COUNTER, CW, H - COUNTER);
-  c.save(); c.beginPath(); c.rect(x0, COUNTER, CW, H - COUNTER); c.clip();
-  c.strokeStyle = 'rgba(140,110,180,.28)'; c.lineWidth = 1.1;
-  for (let i = 0; i < 7; i++) {
-    const sx = x0 + (i + hash(i * 3) * 0.8) * (CW / 7), sy = COUNTER + hash(i * 5) * 40;
-    c.beginPath(); c.moveTo(sx, sy);
-    c.bezierCurveTo(sx + 30, sy + 20 + hash(i) * 20, sx - 10, sy + 60, sx + 40 * (hash(i + 7) - 0.3), sy + 110); c.stroke();
-  }
-  c.restore();
-  // แผงกรอบทองสามช่อง + เหรียญตรากลาง
-  c.strokeStyle = '#E3A93A'; c.lineWidth = 2;
-  for (const [px, pw] of [[x0 + 14, 82], [x0 + CW - 96, 82]]) { rr(c, px, COUNTER + 22, pw, H - COUNTER - 48, 4); c.stroke(); }
-  c.lineWidth = 1; for (const [px, pw] of [[x0 + 20, 70], [x0 + CW - 90, 70]]) { rr(c, px, COUNTER + 28, pw, H - COUNTER - 60, 3); c.stroke(); }
-  const mx = K, my = COUNTER + 62;
-  glowAt(c, mx, my, 40, '255,220,140', 0.3);
-  c.beginPath(); c.arc(mx, my, 26, 0, TAU); c.fillStyle = lg(c, 0, my - 26, 0, my + 26, GOLD); c.fill();
-  c.strokeStyle = 'rgba(120,80,20,.6)'; c.lineWidth = 1; c.stroke();
-  c.beginPath(); c.arc(mx, my, 20, 0, TAU); c.fillStyle = lg(c, 0, my - 20, 0, my + 20, [[0, '#9C6CE6'], [1, '#4A1C80']]); c.fill();
-  c.beginPath(); c.moveTo(mx - 11, my + 6); c.lineTo(mx - 12, my - 8); c.lineTo(mx - 5, my - 1); c.lineTo(mx, my - 12); c.lineTo(mx + 5, my - 1); c.lineTo(mx + 12, my - 8); c.lineTo(mx + 11, my + 6); c.closePath();
-  c.fillStyle = lg(c, mx - 12, 0, mx + 12, 0, GOLD); c.fill();
-  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; c.fillStyle = '#FFF6D0'; c.beginPath(); c.arc(mx + Math.cos(a) * 23, my + Math.sin(a) * 23, 1.1, 0, TAU); c.fill(); }
-  // ฐานทอง
-  c.fillStyle = lg(c, 0, H - 22, 0, H - 14, GOLD); c.fillRect(x0, H - 22, CW, 6);
-  // ท็อปหินอ่อน + ขอบทอง
-  rr(c, x0 - 12, COUNTER - 12, CW + 24, 16, 5);
-  c.fillStyle = lg(c, 0, COUNTER - 12, 0, COUNTER + 4, [[0, '#FFFFFF'], [1, '#E2D6F5']]); c.fill();
-  c.fillStyle = lg(c, 0, COUNTER + 2, 0, COUNTER + 7, GOLD); c.fillRect(x0 - 10, COUNTER + 2, CW + 20, 4);
-  c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x0 - 6, COUNTER - 10, CW + 12, 2);
-  // หีบสมบัติเปิด เหรียญล้น (ซ้าย)
-  const hx = K - 110, hy = COUNTER - 12;
-  glowAt(c, hx, hy - 22, 40, '255,220,120', 0.5);
-  // ฝาเปิดอ้าไปข้างหลัง (เห็นด้านในสีเข้ม ขอบทอง)
-  c.beginPath(); c.moveTo(hx - 21, hy - 24); c.lineTo(hx - 24, hy - 46); c.quadraticCurveTo(hx, hy - 56, hx + 24, hy - 46); c.lineTo(hx + 21, hy - 24); c.closePath();
-  paint(c, lg(c, 0, hy - 54, 0, hy - 24, [[0, '#5A2D8A'], [1, '#2E1650']]), 'rgba(40,10,60,.7)', 1);
-  c.strokeStyle = '#F2C24A'; c.lineWidth = 2.4;
-  c.beginPath(); c.moveTo(hx - 24, hy - 46); c.quadraticCurveTo(hx, hy - 56, hx + 24, hy - 46); c.stroke();
-  // เหรียญพูนในหีบ + อัญมณี
-  c.beginPath(); c.moveTo(hx - 19, hy - 22); c.quadraticCurveTo(hx - 12, hy - 38, hx, hy - 37); c.quadraticCurveTo(hx + 12, hy - 38, hx + 19, hy - 22); c.closePath();
-  c.fillStyle = lg(c, 0, hy - 38, 0, hy - 22, GOLD); c.fill();
-  for (const [dx, dy] of [[-12, -27], [-5, -32], [3, -33], [10, -28], [-8, -24], [6, -24], [0, -27], [14, -24]]) coin(c, hx + dx, hy + dy, 4);
-  c.beginPath(); c.moveTo(hx - 4, hy - 36); c.lineTo(hx, hy - 41); c.lineTo(hx + 4, hy - 36); c.lineTo(hx, hy - 32); c.closePath(); c.fillStyle = '#5FD0F0'; c.fill();
-  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.moveTo(hx - 2, hy - 36.5); c.lineTo(hx, hy - 39); c.lineTo(hx + 0.8, hy - 36.5); c.closePath(); c.fill();
-  // ตัวหีบ: ม่วง คาดทอง มุมทอง กุญแจ
-  rr(c, hx - 21, hy - 24, 42, 24, 3); paint(c, lg(c, 0, hy - 24, 0, hy, [[0, '#9A58C2'], [1, '#6E3496']]), 'rgba(40,10,60,.6)', 1);
-  c.fillStyle = lg(c, 0, hy - 24, 0, hy, GOLD);
-  c.fillRect(hx - 21, hy - 24, 42, 3.5); c.fillRect(hx - 21, hy - 4, 42, 3);
-  for (const d of [-1, 1]) c.fillRect(hx + d * 14 - 2.5, hy - 24, 5, 24);
-  rr(c, hx - 4.5, hy - 17, 9, 10, 2); c.fill();
-  c.fillStyle = '#4A1C80'; c.beginPath(); c.arc(hx, hy - 13, 1.6, 0, TAU); c.fill(); c.fillRect(hx - 0.8, hy - 13, 1.6, 3.5);
-  // ถ้วยรางวัลบนเบาะกำมะหยี่ (ขวา)
-  rr(c, K + 92, COUNTER - 22, 40, 10, 5); paint(c, '#7E3FB8', 'rgba(40,10,60,.6)', 0.9);
-  c.fillStyle = '#F2C24A'; for (const d of [-1, 1]) { c.beginPath(); c.arc(K + 112 + d * 19, COUNTER - 14, 2.2, 0, TAU); c.fill(); }
-  trophy(c, K + 112, COUNTER - 20, 1.45);
-}
-function xrLive(c, vw, K, t) {
-  for (const sx of [K - 102, K + 102]) flame(c, sx + (sx < K ? 8 : -8), 78, t + sx);
-  // ประกายวิบบนทอง
-  const pts = [[K - 122, COUNTER - 40], [K - 98, COUNTER - 34], [K + 104, COUNTER - 58], [K + 120, COUNTER - 46], [K, 46], [K - 18, COUNTER + 50]];
-  pts.forEach(([x, y], i) => {
-    const a = Math.max(0, Math.sin(t * 0.06 + i * 1.9));
-    twinkle(c, x, y, 3 + a * 3, '#FFF6C8', a * 0.95);
-  });
-  motes(c, vw, t, '#FFE89A');
-}
-
 export const SHOP_ART = {
   food: { back: foodBack, front: foodFront, live: foodLive },
   care: { back: careBack, front: careFront, live: careLive },
   home: { back: homeBack, front: homeFront, live: homeLive },
   toy: { back: toyBack, front: toyFront, live: toyLive },
-  exchange: { back: xrBack, front: xrFront, live: xrLive },
 };

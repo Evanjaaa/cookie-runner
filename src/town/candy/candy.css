@@ -1,0 +1,43 @@
+/* src/town/candy/candy.css — หน้าสั่งร้านสายไหม & ลูกโป่ง + ป้ายของในมือ (ผู้ใช้ 24 ธ.ค. 2026)
+   โครงการ์ด ปุ่ม และแถบเงินใช้ของหน้าซื้อน้ำยา (potion/potion.css คลาส po-*) · ไฟล์นี้มีแค่ส่วนที่ต่าง
+   ปุ่มตามกฎโปรเจกต์: วุ้นใส ไม่นูน กดแล้วแค่สว่างลด */
+.po-ov.ca-ov { --u: min(calc(94vw / 860), calc(91dvh / 500), 1.16px); }
+.po-card.ca-card { --a1: #FFF1F6; --a2: #FFD3E2; --ink: #C0326F; grid-template-columns: 38% 1fr; height: calc(var(--u) * 500 - 8px); }
+.po-card.ca-card[data-hue="yellow"] { --a1: #FFFBE6; --a2: #FFEBA6; }
+.po-card.ca-card[data-hue="blue"] { --a1: #EFF8FF; --a2: #C6E4FF; }
+.po-card.ca-card[data-hue="purple"] { --a1: #F8EFFF; --a2: #E0C8FA; }
+.po-card.ca-card[data-hue="mint"] { --a1: #EAFBF1; --a2: #BFEDD1; }
+.po-info.ca-info { padding: calc(var(--u) * 20) calc(var(--u) * 30) calc(var(--u) * 20) calc(var(--u) * 26); }
+.po-info.ca-info h2 { font-size: max(16px, calc(var(--u) * 27)); }
+.ca-tabs { display: flex; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 4); }
+.ca-tabs button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35em; flex: 1; min-height: max(32px, calc(var(--u) * 46)); padding: 0 calc(var(--u) * 14); border: 0; border-radius: 999px; cursor: pointer;
+  font: 700 max(13px, calc(var(--u) * 19))/1.6 "Mali", sans-serif; color: #9A6FA8; background: rgba(214,186,236,.24);
+}
+.ca-tabs img { height: max(22px, calc(var(--u) * 32)); width: auto; }
+.ca-tabs .on { color: #A82862; background: linear-gradient(180deg, #FFE9F2, #FFC4DB); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75), 0 calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * -8) rgba(214,70,130,.6); }
+.ca-pane[hidden] { display: none; }
+.ca-info .ca-lab { margin-top: calc(var(--u) * 8); font-weight: 700; font-size: max(12px, calc(var(--u) * 16)); line-height: 1.6; color: #97709E; }
+.ca-lab b { color: var(--ink); }
+.ca-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 8); }
+.ca-it {
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: calc(var(--u) * 4) 0 calc(var(--u) * 2); border: 0; border-radius: calc(var(--u) * 18); cursor: pointer; font: 500 max(11px, calc(var(--u) * 14.5))/1.6 "Mali", sans-serif; color: #8A5F92; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(246,234,252,.86)); box-shadow: inset 0 0 0 1.5px rgba(222,196,240,.6);
+}
+.ca-it img { width: auto; height: max(38px, calc(var(--u) * 64)); }
+.ca-balls .ca-it { padding: calc(var(--u) * 14) 0 calc(var(--u) * 10); }
+.ca-balls .ca-it img { height: max(52px, calc(var(--u) * 92)); }
+.ca-it.on { font-weight: 700; color: #A82862; background: linear-gradient(180deg, #FFFFFF, #FFE3EE); box-shadow: inset 0 0 0 2.5px #FF8DB8, 0 calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * -8) rgba(214,70,130,.55); }
+.ca-cols { justify-items: center; }
+.ca-col { position: relative; width: max(30px, calc(var(--u) * 40)); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: radial-gradient(60% 46% at 36% 26%, rgba(255,255,255,.95), rgba(255,255,255,0) 78%), var(--c); box-shadow: inset 0 -3px 7px -2px var(--d); }
+.ca-col.on { box-shadow: inset 0 -3px 7px -2px var(--d), 0 0 0 3px #FFFDFB, 0 0 0 5.5px #FF8DB8; }
+.ca-tabs button:active, .ca-it:active, .ca-col:active { filter: brightness(.93); }
+.ca-tabs button:focus-visible, .ca-it:focus-visible, .ca-col:focus-visible { outline: 3px solid #B67BE8; outline-offset: 2px; }
+.ca-info .po-note { margin-top: calc(var(--u) * 9) !important; }
+.ca-info .po-foot { gap: calc(var(--u) * 6); }
+.ca-info .po-btn { min-height: max(38px, calc(var(--u) * 54)); }
+
+/* ป้ายของในมือ: ต่อใต้ป้ายขวดน้ำยา (--n = จำนวนขวดที่โชว์อยู่) */
+.ca-chips { --h: clamp(30px, 8.4dvh, 40px); position: fixed; z-index: 4; right: calc(var(--backbtn-x, 12px) + 2px); top: calc(var(--backbtn-y, 10px) + clamp(48px, 13dvh, 72px) + var(--n, 0) * (var(--h) + 6px)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.po-chip.ca-chip b { min-width: 0; }
+body:is(.photo, .scope, .in-shop, .ui-off) .ca-chips { display: none; }

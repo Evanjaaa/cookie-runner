@@ -9,8 +9,11 @@
 // เป็ดในแม่น้ำหน้าเมือง · ผีเสื้อบินรอบแปลงดอกไม้
 // ─────────────────────────────────────────────────────────────
 import { H, GY, PROPS, BLOCKS, ARCH, TRAMPS, YARN } from './layout.js';
-import { cached, lg, ears, catFace, bush, flowers, plaque } from './world.js';
-import { drawPortal } from './garden.js';
+import { drawFlowerCart, drawMeowBlocks } from './street-toys.js';
+import { cached, lg, ears, plaque } from './world.js';
+import { drawGardenArch, drawMailbox } from './street-set.js';
+import { drawGateAura } from './gate-aura.js';
+import { sky } from './castle-sky.js';
 import { drawPierAt } from './town-pier.js';
 import { drawPicnicMini } from './picnic/scene.js';
 
@@ -71,39 +74,9 @@ function drawDeco(c, k, x) {
     c.beginPath(); c.ellipse(x, GY - 17, 5, 4, 0, 0, TAU); c.fill();
     for (const [dx, dy] of [[-5, -6], [0, -8.5], [5, -6]]) { c.beginPath(); c.arc(x + dx, GY - 17 + dy, 2, 0, TAU); c.fill(); }
   } else if (k === 'mailbox') {
-    // ตู้ไปรษณีย์หัวแมว
-    shadow(c, x, 14);
-    c.fillStyle = '#7A5BB0';
-    c.fillRect(x - 3, GY - 30, 6, 30);
-    ears(c, x, GY - 62, 8, 7, '#FF7EA8', '#FFD0E0');
-    c.fillStyle = lg(c, 0, GY - 64, 0, GY - 30, [[0, '#FF9CC0'], [1, '#F06C98']]);
-    c.beginPath(); c.roundRect(x - 13, GY - 64, 26, 34, [13, 13, 4, 4]); c.fill();
-    c.fillStyle = '#5A2A48';
-    c.fillRect(x - 7, GY - 44, 14, 3);
-    catFace(c, x, GY - 54, 9, true, '#FFFFFF');
-    c.fillStyle = '#FFD45A';
-    c.fillRect(x + 13, GY - 58, 2, 14);
-    c.beginPath(); c.moveTo(x + 15, GY - 58); c.lineTo(x + 24, GY - 55); c.lineTo(x + 15, GY - 52); c.fill();
+    c.save(); c.translate(x, GY); drawMailbox(c); c.restore();   // ตู้จดหมายหน้าแมว (street-set.js)
   } else if (k === 'cart') {
-    // รถเข็นขายดอกไม้
-    shadow(c, x, 36);
-    c.strokeStyle = '#8E5A34'; c.lineWidth = 3; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(x + 30, GY - 34); c.lineTo(x + 46, GY - 48); c.stroke();
-    c.fillStyle = lg(c, 0, GY - 46, 0, GY - 16, [[0, '#F2D2A4'], [1, '#D9AE78']]);
-    c.beginPath(); c.roundRect(x - 34, GY - 46, 64, 28, 4); c.fill();
-    c.fillStyle = '#FF9CC0';
-    c.fillRect(x - 34, GY - 30, 64, 5);
-    for (const wx of [x - 20, x + 16]) {
-      c.fillStyle = '#7A5BB0';
-      c.beginPath(); c.arc(wx, GY - 10, 10, 0, TAU); c.fill();
-      c.fillStyle = '#FFF4FA';
-      c.beginPath(); c.arc(wx, GY - 10, 4, 0, TAU); c.fill();
-    }
-    for (let i = 0; i < 5; i++) {
-      const fx = x - 28 + i * 13;
-      bush(c, fx + 2, GY - 44, 7, i % 2 ? '#8FD08A' : '#A6DDA0');
-      flowers(c, fx - 4, GY - 56 - (i % 2) * 4, 2, [['#FF8FB3', '#FFFFFF'], ['#FFD45A', '#C8A8F5'], ['#FFFFFF', '#FF8FB3']][i % 3]);
-    }
+    c.save(); c.translate(x, GY); drawFlowerCart(c); c.restore();   // รถเข็นดอกไม้ (street-toys.js)
   } else if (k === 'endarch') {
     // ซุ้มปลายเมือง
     shadow(c, x, 50);
@@ -120,52 +93,17 @@ function drawDeco(c, k, x) {
   }
 }
 
-/** กองตัวต่อ MEOW (บล็อกตรงกับ SURFACES blk:*) */
-function drawBlocks(c) {
-  const b = BLOCKS.x;
-  shadow(c, b, 50);
-  const rows = [[[-45, 'M', '#FF9CC0'], [-15, 'E', '#9FD3FF'], [15, 'O', '#FFD45A']], [[-30, 'W', '#8EE0C2'], [0, '♥', '#C8A8F5']], [[-15, '★', '#FFB547']]];
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  rows.forEach((row, r) => {
-    for (const [dx, ch, col] of row) {
-      const x0 = b + dx, y0 = GY - 30 * (r + 1);
-      c.fillStyle = col;
-      c.beginPath(); c.roundRect(x0 + 0.5, y0 + 0.5, 29, 29, 5); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.75)';
-      c.beginPath(); c.roundRect(x0 + 5, y0 + 5, 20, 20, 4); c.fill();
-      c.fillStyle = 'rgba(70,40,110,.18)';
-      c.fillRect(x0 + 24, y0 + 2, 4, 26);
-      c.fillStyle = '#7A4BB8';
-      c.font = '700 15px Mali, sans-serif';
-      c.fillText(ch, x0 + 15, y0 + 16);
-    }
-  });
-}
+/** กองตัวต่อ MEOW (ภาพ street-toys.js · ผิวเหยียบ blk:* ใน layout.js ใช้ CUBES ชุดเดียวกัน) */
+const drawBlocks = (c) => { c.save(); c.translate(BLOCKS.x, GY); drawMeowBlocks(c); c.restore(); };
 
-/** ซุ้มดอกไม้ทางเข้าสวน (โค้งตรงกับ SURFACES arch) */
-function drawArch(c) {
-  const x = ARCH.x, w = ARCH.w, cx = x + w / 2, cy = GY - 96;
-  for (const px of [x, x + w - 10]) {
-    c.fillStyle = '#FFF4FA';
-    c.fillRect(px, cy, 10, GY - cy);
-    c.strokeStyle = 'rgba(160,120,200,.45)'; c.lineWidth = 1;
-    for (let y = cy + 6; y < GY; y += 8) { c.beginPath(); c.moveTo(px, y); c.lineTo(px + 10, y + 6); c.stroke(); }
-    bush(c, px + 5, GY, 9, '#9ED79A');
-  }
-  c.strokeStyle = '#FFF4FA'; c.lineWidth = 10;
-  c.beginPath(); c.ellipse(cx, cy, w / 2 - 5, 51, 0, Math.PI, TAU); c.stroke();
-  c.strokeStyle = '#8FCB8A'; c.lineWidth = 4;
-  c.beginPath(); c.ellipse(cx, cy, w / 2 - 5, 51, 0, Math.PI, TAU); c.stroke();
-  for (let i = 0; i <= 16; i++) {
-    const a = Math.PI + (i / 16) * Math.PI, r = i % 2 ? 4.5 : 3.6;
-    const fx = cx + Math.cos(a) * (w / 2 - 5), fy = cy + Math.sin(a) * 51;
-    c.fillStyle = ['#FF8FB3', '#FFFFFF', '#FFD45A', '#C8A8F5'][i % 4];
-    c.beginPath(); c.arc(fx, fy, r, 0, TAU); c.fill();
-  }
-  for (const [px, py] of [[x + 5, cy + 14], [x + w - 5, cy + 24], [x + 5, cy + 50]]) flowers(c, px - 6, py, 2, ['#FF8FB3', '#FFFFFF']);
-  plaque(c, cx, cy - 20, 'สวนดอกไม้', { bg: '#FFF9EC', ink: '#C24F7E', edge: '#FF9CC0', shape: 'round', size: 10.5 });
-}
+/** ซุ้มดอกไม้ทางเข้าสวน (ภาพ street-set.js · โค้งตรงกับ SURFACES arch) */
+const ARCH_X = ARCH.x + ARCH.w / 2;
+const stillArch = (c) => cached(c, 'arch', ARCH_X - 100, GY - 212, 200, 218, (cc) => { cc.save(); cc.translate(ARCH_X, GY); drawGardenArch(cc); cc.restore(); });
+
+/** n = กลางคืนแค่ไหน: มืดแล้วแสงลดลงเท่าเวอร์ชันแรก (ผู้ใช้ 25 ธ.ค. "กลางคืนสว่างไปหน่อย") */
+const gardenAura = (c, t, n = 0, a = 1) => drawGateAura(c, ARCH_X, GY - 66, 52, 66, t, a, n);
+/** กลางคืน: ม่านมืดกลืนออร่าจนแทบไม่เห็น → เติมบาง ๆ ทับม่านให้ยังรู้ว่าวาปได้ (town-daylight.js) · ห้ามแรงกว่านี้ */
+export function drawArchNight(c, camX, vw, t, a) { if (vis(camX, vw, ARCH_X - 60, 120)) gardenAura(c, t, 1, 0.68 * a); }
 
 /** แทรมโพลีนหัวแมว — ผ้ายุบแล้วเด้งตอนโดนเหยียบ */
 function drawTramp(c, tr) {
@@ -187,7 +125,7 @@ function drawTramp(c, tr) {
 }
 
 // ── เป็ด / ผีเสื้อ ────────────────────────────────────────────
-const DUCKS = [1240,2650,3950,5900,7860,10020,11600,12870,14370,15820].map((x,i) => ({x,r:145+30*(i%3),v:.18+.02*(i%4)}));
+const DUCKS = [1240,2650,3950,5900,7860,10020,11600,12950,14100,15260,16760,18210].map((x,i) => ({x,r:145+30*(i%3),v:.18+.02*(i%4)}));
 function drawDuck(c, d, t, camX, vw) {
   const ph = (t * d.v) / d.r;
   const x = d.x + Math.sin(ph) * d.r;
@@ -211,7 +149,7 @@ function drawDuck(c, d, t, camX, vw) {
   c.beginPath(); c.arc(9, -6.8, 1.4, 0, TAU); c.fill();
   c.restore();
 }
-const FLIES = [[2327,250,'#FF9CC0'],[3247,236,'#FBC45A'],[900,232,'#C8A8F5'],[3850,250,'#9FD3FF'],[6326,260,'#FFD45A'],[4573,186,'#EB92CB'],[5337,176,'#FF9CC0'],[9675,236,'#9FD3FF'],[10240,248,'#E999FA'],[10820,256,'#FF9CC0'],[12510,252,'#FFD45A'],[14310,252,'#FFCE89']];
+const FLIES = [[2327,250,'#FF9CC0'],[3247,236,'#FBC45A'],[900,232,'#C8A8F5'],[3850,250,'#9FD3FF'],[6326,260,'#FFD45A'],[4573,186,'#EB92CB'],[5337,176,'#FF9CC0'],[10190,262,'#9FD3FF'],[10330,244,'#E999FA'],[10846,250,'#FF9CC0'],[12330,254,'#C8A8F5'],[13420,248,'#FFD45A'],[14080,256,'#9FD3FF'],[14900,252,'#FFD45A'],[16700,252,'#FFCE89']];
 function drawButterflies(c, t, camX, vw) {
   FLIES.forEach(([bx, by, col], i) => {
     const x = bx + Math.sin(t * 0.013 + i * 2) * 46 + Math.sin(t * 0.031 + i) * 12;
@@ -260,9 +198,9 @@ export function drawDucks(c, camX, vw, t) { for (const d of DUCKS) drawDuck(c, d
 export function drawPlay(c, camX, vw, t) {
   for (const [k, x] of PROPS) if (vis(camX, vw, x - 60, 120) && k !== 'pot' && k !== 'bush' && k !== 'sign' && k !== 'barrel') cached(c, 'deco:' + k + x, x - 60, GY - 150, 120, 154, (cc) => drawDeco(cc, k, x));
   if (vis(camX, vw, BLOCKS.x - 60, 120)) cached(c, 'blocks', BLOCKS.x - 56, GY - 96, 112, 100, drawBlocks);
-  if (vis(camX, vw, ARCH.x - 20, ARCH.w + 40)) {
-    cached(c, 'arch', ARCH.x - 14, GY - 160, ARCH.w + 28, 164, drawArch);
-    drawPortal(c, ARCH.x + ARCH.w / 2, GY - 56, ARCH.w / 2 - 16, 54, t, 0.7);   // ประตูวาปไปสวนดอกไม้ (garden.js)
+  if (vis(camX, vw, ARCH_X - 100, 200)) {
+    const S = sky(); gardenAura(c, t, Math.min(1, S.night + 0.5 * S.dusk));   // ประตูวาปไปสวนดอกไม้ (garden.js)
+    stillArch(c);
   }
   for (const tr of TRAMPS) if (vis(camX, vw, tr.x - 40, 80)) drawTramp(c, tr);
   if (vis(camX, vw, YARN.min - 30, YARN.max - YARN.min + 60)) drawYarn(c);
@@ -280,7 +218,7 @@ export function drawPlayPieceAt(c, kind, cx, baseY, s) {
   const at = (x) => c.translate(-x, -GY);
   if (kind === 'pierA' || kind === 'pierB') {
     drawPierAt(c, kind, 0, 0, 0.36, true);   // ท่าเรือใหม่กว้างกว่าเดิมเกือบสามเท่า — บนแผนที่ใช้กรอบเท่าเดิม (ทางไม้ลงน้ำวาดต่อใน world-map.js pierDeck)
-  } else if (kind === 'arch') { at(ARCH.x + ARCH.w / 2); cached(c, 'arch', ARCH.x - 14, GY - 160, ARCH.w + 28, 164, drawArch); }
+  } else if (kind === 'arch') { at(ARCH_X); gardenAura(c, 0); stillArch(c); }
   else if (kind === 'picnic') drawPicnicMini(c);
   else if (kind === 'blocks') { at(BLOCKS.x); cached(c, 'blocks', BLOCKS.x - 56, GY - 96, 112, 100, drawBlocks); }
   else if (kind === 'tramp') { at(TRAMPS[0].x); drawTramp(c, TRAMPS[0]); }

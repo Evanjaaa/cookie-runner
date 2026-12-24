@@ -60,15 +60,15 @@ export function emitFx(m, b, fx, dt) {
   const step = Math.min(40, Math.abs(b.x - (m.x ?? b.x)));   // ระยะที่ขยับเฟรมนี้ — ฝุ่นดาวถี่ตามระยะทาง วิ่งเร็วหางไม่ขาดช่วง
   m.x = b.x;
   if (fx.includes('s') && b.moving) {
-    for (m.a = (m.a || 0) + step / 7.5; m.a >= 1; m.a--) {
+    for (m.a = (m.a || 0) + step / 8.5; m.a >= 1; m.a--) {
       const near = Math.random() < 0.3;
-      add({ k: 'dust' + (Math.random() < 0.6 ? 0 : Math.random() < 0.6 ? 1 : 2), back: !near, x: b.x - b.dir * R(10, 40) * s, y: b.y - R(2, b.air ? 66 : 50) * s, vx: -b.dir * R(0.05, 0.5), vy: R(-0.42, 0.06), g: 0.006, r: R(5, near ? 8.5 : 13) * (0.6 + 0.4 * s), life: R(44, 86), spin: R(-0.05, 0.05), tw: 1 });
+      add({ k: 'dust' + (Math.random() < 0.6 ? 0 : Math.random() < 0.6 ? 1 : 2), back: !near, x: b.x - b.dir * R(10, 40) * s, y: b.y - R(2, b.air ? 66 : 50) * s, vx: -b.dir * R(0.05, 0.5), vy: R(-0.42, 0.06), g: 0.006, r: R(2.8, near ? 4.6 : 6.4) * (0.6 + 0.4 * s), life: R(40, 76), spin: R(-0.05, 0.05), tw: 1 });
     }
   }
   if (fx.includes('b')) {
-    const puff = (n, spread) => { for (let i = 0; i < n; i++) add({ k: 'soap' + Math.floor(R(0, 2.99)), back: Math.random() < 0.5, x: b.x + R(-spread, spread) * s - b.dir * 6, y: b.y - R(8, 86) * s, vx: R(-0.32, 0.32) - b.dir * 0.12, vy: R(-0.72, -0.26), g: -0.0012, r: R(4, 12.5) * (0.65 + 0.35 * s), life: R(95, 190), sway: R(0.12, 0.34), pop: 1 }); };
-    if (b.air && !m.air) puff(7, 30);
-    if (b.moving || b.air) for (m.b = (m.b || 0) + dt * (b.run ? 0.24 : 0.16); m.b >= 1; m.b--) puff(1, 38);
+    const puff = (n, spread) => { for (let i = 0; i < n; i++) add({ k: 'soap' + Math.floor(R(0, 2.99)), back: Math.random() < 0.5, x: b.x + R(-spread, spread) * s - b.dir * 6, y: b.y - R(4, 100) * s, vx: R(-0.32, 0.32) - b.dir * 0.12, vy: R(-0.72, -0.26), g: -0.0012, r: R(2.2, 5.4) * (0.65 + 0.35 * s), life: R(70, 140), sway: R(0.12, 0.34), pop: 1 }); };
+    if (b.n !== m.n) { if (m.n != null) puff(4, 46); m.n = b.n; }                    // ดีดตัวขึ้น: ฟองจิ๋วหลุดจากผิวฟองยักษ์
+    if (b.moving) for (m.b = (m.b || 0) + dt * 0.035; m.b >= 1; m.b--) puff(1, 52);
   }
   m.air = b.air;
 }
@@ -76,7 +76,7 @@ export function emitFx(m, b, fx, dt) {
 export function poof(x, y, id, size = 1, n = 16) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + R(-0.2, 0.2), v = R(0.7, 1.9);
-    add({ k: i % 3 === 2 ? 'dust' + (i % 2 ? 0 : 2) : id === 'soap' ? 'soap' + (i % 3) : id, back: i % 2 === 0, x: x + Math.cos(a) * 12, y: y - 46 * size + Math.sin(a) * 18, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 0.35, g: -0.004, drag: 0.045, r: R(5, 11), life: R(38, 66), tw: i % 3 === 2 ? 1 : 0, pop: i % 3 === 2 ? 0 : 1 });
+    add({ k: i % 3 === 2 ? 'dust' + (i % 2 ? 0 : 2) : id === 'soap' ? 'soap' + (i % 3) : id, back: i % 2 === 0, x: x + Math.cos(a) * 12, y: y - 46 * size + Math.sin(a) * 18, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 0.35, g: -0.004, drag: 0.045, r: R(3, 6.4), life: R(38, 66), tw: i % 3 === 2 ? 1 : 0, pop: i % 3 === 2 ? 0 : 1 });
   }
 }
 export function stepFx(dt) {

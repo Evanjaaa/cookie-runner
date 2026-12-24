@@ -5,7 +5,8 @@
 // main.js เรียก: initPotion (ครั้งเดียว) · potionReady (รู้บัญชีแล้ว) · potionStep ทุกเฟรม · openPotion ตอนใช้หม้อ
 // ─────────────────────────────────────────────────────────────
 import './potion.css';
-import { POTIONS, potion, speedOf, sizeOf } from './potions.js';
+import { POTIONS, potion, speedOf, sizeOf, inBubble } from './potions.js';
+import { newBub, stepBub, warmBub } from './bubble.js';
 import { drawBrewShow, showH, drawVial, vialH, stepShrooms } from './art.js';
 import { restore, left, active, canDrink, rival, drink, stopDrink, myFx, expired, stepSize, emitFx, stepFx, drawFx, clearFx, poof, fxCount } from './fx.js';
 import { payPotion, wallet, gemCost, GEM_RATE } from '../wallet.js';
@@ -22,7 +23,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let H = { sfx() {}, toast() {}, pause() {}, paid() {} };
 let ov = null, el = null, chips = null, id = null, fromChip = false, busy = false, raf = 0, opener = null, t0 = 0;
-const me = { s: 1, v: 0, m: {} };
+const me = { s: 1, v: 0, m: {}, bub: newBub() };
 let world = '', shown = '', now = '';   // now = รหัสฤทธิ์ที่ออกอยู่ (คิดครั้งเดียวต่อเฟรม)
 const $ = (s) => el.querySelector(s);
 
@@ -32,17 +33,22 @@ export function potionReady(uid) { restore(uid); now = myFx(); if (!me.v && me.s
 export const potionSpeed = () => speedOf(now);
 export const potionSize = () => me.s;
 export const potionFx = () => now;
+/** ฟองยักษ์: ออกฤทธิ์อยู่ไหม · สภาพฟองของตัวเรา (ภาพ/สปริงอยู่ใน bubble.js) */
+export const bubbled = () => inBubble(now);
+export const potionBub = () => me.bub;
 export const potionOpen = () => !!ov && !ov.classList.contains('hidden');
 /** ขนาดตัวของเพื่อนในห้อง (จากรหัสฤทธิ์ที่เขาส่งมา) · นั่งอยู่ = ขนาดปกติ */
 export function peerPotion(q, dt, b) {
   const z = (q.pot ||= { s: 1, v: 0, m: {} });
   stepSize(z, b.sit ? 1 : sizeOf(q.fx), dt);
-  if (q.fx) emitFx(z.m, { ...b, size: z.s }, q.fx, dt);
+  if (q.fx && !b.hide) emitFx(z.m, { ...b, size: z.s }, q.fx, dt);
+  if (inBubble(q.fx)) z.bub ||= newBub();
+  if (z.bub) stepBub(z.bub, inBubble(q.fx), { ...b, size: z.s }, dt);
   return z.s;
 }
 /**
  * ทุกเฟรม: หมดเวลา → แจ้ง · ขนาดตัว · เม็ดเอฟเฟกต์ · ป้ายนับถอยหลัง
- * b = { x, y, dir, moving, run, air, sit, hide } (hide = อยู่ในร้าน/บนเรือ ไม่ปล่อยเม็ด)
+ * b = { x, y, dir, moving, run, air, vy, n, sit, hide } (n = ดีดตัวในฟองครั้งที่ · hide = อยู่ในร้าน/บนเรือ ไม่ปล่อยเม็ด)
  */
 export function potionStep(dt, b, w, zone) {
   if (w !== world) { world = w; clearFx(); }
@@ -50,6 +56,9 @@ export function potionStep(dt, b, w, zone) {
   const f = now = myFx();
   stepSize(me, b.sit ? 1 : sizeOf(f), dt);
   if (f && !b.hide) emitFx(me.m, { ...b, size: me.s }, f, dt);
+  const had = me.bub.a > 0;
+  stepBub(me.bub, inBubble(f), { ...b, size: me.s }, dt);
+  if (had && !me.bub.a) H.sfx('bubbleBurst');
   stepFx(dt);
   if (zone) stepShrooms(dt, b.x, b.moving && !b.air);
   paintChips();
@@ -128,6 +137,7 @@ export function openPotion(x, chip = false) {
   H.pause(true); H.sfx('potionOpen');
   paint(); el.focus({ preventScroll: true });
   t0 = performance.now(); cancelAnimationFrame(raf); show();
+  if (x === 'soap') setTimeout(warmBub, 260);
 }
 export function closePotion() {
   if (!potionOpen() || busy) return;

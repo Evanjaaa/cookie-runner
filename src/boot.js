@@ -16,6 +16,7 @@
 // ผลพลอยได้: ถ้าไม่ได้ตั้งคีย์ Supabase ไฟล์นี้แทบไม่ทำอะไรเลย
 // ข้ามไปโหลดเกมทันที เกมจึงยังเล่นได้เหมือนก่อนมีระบบคลาวด์ทุกประการ
 // ─────────────────────────────────────────────────────────────
+import { EMBED, TRIAL } from './embed.js';   // ต้องมาก่อนทุกตัว (เปิดซ้อนในหน้าเมือง / เงินทดลอง)
 import { cloudReady } from './net/cloud.js';
 import { painted } from './painted.js';
 
@@ -33,6 +34,7 @@ import { painted } from './painted.js';
  * เรียกซ้ำได้ไม่มีผลข้างเคียง (ตัวกันเวลาข้างล่างอาจเรียกชนกับทางปกติ)
  */
 function hideSplash() {
+  if (EMBED) { const s = document.getElementById('splash'); if (s) s.style.display = 'none'; window.meowSplash?.done(); return; }   // เปิดซ้อนในเมือง: หน้าเมืองมีภาพรอของตัวเอง
   // น้องวิ่งถึงปลายหลอดก่อนแล้วม่านค่อยจาง + ถอดออกจากหน้าเลย (ตัวสั่งอยู่ในไฟล์หน้าโหลด src/splash.html)
   requestAnimationFrame(() => requestAnimationFrame(() => window.meowSplash?.done()));
 }
@@ -61,8 +63,8 @@ function retryBoot() {
 }
 
 async function boot() {
-  await painted();   // หน้าโหลดต้องขึ้นจอก่อนโค้ดก้อนใหญ่จะยึดเธรดหลัก
-  if (cloudReady) {
+  if (!EMBED) await painted();   // หน้าโหลดต้องขึ้นจอก่อนโค้ดก้อนใหญ่จะยึดเธรดหลัก
+  if (cloudReady && !TRIAL) {
     try {
       const { resume } = await import('./net/sync.js');
       await resume();

@@ -50,6 +50,38 @@ export class TownSfx extends GameSfx {
     this._bell(this._midi(95), t + 0.12, 0.35, 0.12 * k);
   }
 
+  /** เห็ดกระโดดสี่สี: เด้งนุ่ม + โน้ตไต่ขึ้นตามสี (โด มี ซอล โดสูง) */
+  shroom(i = 0) {
+    const t = this._now(), n = [72, 76, 79, 84][i] || 72;
+    this.mushroom(5);
+    this._bell(this._midi(n), t + 0.02, 0.42, 0.24);
+    this._bell(this._midi(n + 12), t + 0.09, 0.3, 0.09);
+  }
+
+  /** กระดานหก: ปลายไม้แตะพื้นนุ่ม ๆ (down) · ถีบตัวเด้งขึ้น (up) */
+  seesaw(up = false) {
+    const t = this._now(), f = this._vary(up ? 300 : 170);
+    this._tone(f, t, up ? 0.16 : 0.12, 'sine', up ? 0.2 : 0.34, up ? f * 1.7 : f * 0.62);
+    if (!up) this._noiseHit(t, 0.05, 'lowpass', 380, 0.2);
+  }
+
+  /** ไถลสไลเดอร์: ลมวูบไต่ลง ยาว ~1 วินาที */
+  slide() {
+    const t = this._now(), f = this._vary(880);
+    this._noiseHit(t, 0.9, 'bandpass', 1500, 0.16);
+    this._tone(f, t, 0.85, 'sine', 0.14, f * 0.36);
+  }
+  /** ลงถึงปลายสไลเดอร์: "ฮุย!" สองโน้ตร่าเริง */
+  slideEnd() {
+    const t = this._now();
+    this._bell(this._midi(79), t, 0.24, 0.16); this._bell(this._midi(84), t + 0.08, 0.34, 0.18);
+  }
+  /** จ๊ะเอ๋! */
+  peek() {
+    const t = this._now(), f = this._vary(520);
+    this._tone(f, t, 0.1, 'triangle', 0.2, f * 1.5); this._tone(f * 1.5, t + 0.13, 0.18, 'triangle', 0.22, f * 1.25);
+  }
+
   /** แทรมโพลีน: สปริง "ด๊องง~" สั่นเร็วแล้วไต่ขึ้นตามตัวที่เด้งขึ้น */
   trampoline() {
     const t = this._now(), f = this._vary(180);
@@ -534,13 +566,63 @@ export class TownSfx extends GameSfx {
     if (kind === 'zoom') { this._noiseHit(u, 0.3, 'bandpass', 2400, 0.08); [79, 83, 86, 91, 95].forEach((m, i) => this._bell(this._midi(m), u + i * 0.05, 0.3, 0.12)); }
     else if (kind === 'giant') { this._tone(130, u, 0.4, 'triangle', 0.34, 330); this._tone(82, u + 0.34, 0.24, 'sine', 0.4, 58); this._bell(this._midi(79), u + 0.4, 0.5, 0.1); }
     else if (kind === 'tiny') { this._tone(620, u, 0.3, 'sine', 0.26, 1700); [98, 103].forEach((m, i) => this._bell(this._midi(m), u + 0.26 + i * 0.08, 0.3, 0.1)); }
-    else for (let i = 0; i < 6; i++) this._tone(this._vary(620 + i * 90), u + i * 0.075, 0.06, 'sine', 0.2, 1250 + i * 120);
+    else {   // ฟองยักษ์: เป่าลมพองขึ้น "ฟู่~" แล้วเด้ง "ดึ๋ง ดึ๋ง"
+      this._noiseHit(u, 0.42, 'bandpass', 900, 0.05); this._tone(210, u, 0.42, 'sine', 0.2, 620);
+      [0.44, 0.62, 0.77].forEach((d, i) => this._tone(520 - i * 40, u + d, 0.13, 'sine', 0.2 - i * 0.05, 300 - i * 10));
+      [91, 95, 98].forEach((m, i) => this._bell(this._midi(m), u + 0.46 + i * 0.07, 0.35, 0.07));
+    }
   }
+  /** ในฟองยักษ์: ดีดตัวลอยขึ้น "บุ๋ง~" · แตะพื้น "ดึ๋ง" · ฟองแตก "ป๊อก" */
+  bubbleUp() { const t = this._now(), f = this._vary(300, 0.12); this._tone(f, t, 0.2, 'sine', 0.2, f * 2.1); this._tone(f * 3, t + 0.1, 0.07, 'sine', 0.05, f * 4.4); }
+  bubbleLand() { const t = this._now(), f = this._vary(360, 0.1); this._tone(f, t, 0.1, 'sine', 0.17, f * 0.62); this._tone(f * 0.8, t + 0.1, 0.12, 'sine', 0.08, f * 0.56); }
+  bubbleBurst() { const t = this._now(); this._noiseHit(t, 0.05, 'highpass', 2200, 0.1); this._tone(880, t, 0.07, 'sine', 0.22, 1900); [1500, 1900, 2400].forEach((f, i) => this._tone(this._vary(f), t + 0.07 + i * 0.05, 0.04, 'sine', 0.06, f * 1.4)); }
   /** หมดฤทธิ์: ระฆังไล่ลงเบา ๆ */
   potionEnd() {
     const t = this._now();
     [88, 84, 79].forEach((m, i) => this._bell(this._midi(m), t + i * 0.11, 0.45, 0.1));
   }
+  // ── ร้านสายไหม & ลูกโป่ง (ผู้ใช้ 24 ธ.ค. 2026 — town/candy/) ──
+  /** น้องหุ่นสายไหมทัก: กระดิ่งโบ + "ปี๊บ-ปู๊บ" ร่าเริง */
+  candyHi() {
+    const t = this._now(), k = this._vary(1, 0.05);
+    [84, 91].forEach((m, i) => this._bell(this._midi(m), t + i * 0.07, 0.35, 0.12));
+    this._tone(700 * k, t + 0.14, 0.09, 'triangle', 0.14, 980 * k); this._tone(930 * k, t + 0.26, 0.13, 'triangle', 0.15, 1320 * k);
+  }
+  candyPick() { const t = this._now(), f = this._vary(620); this._tone(f, t, 0.07, 'sine', 0.2, f * 1.4); }
+  candyPaid() { const t = this._now(); [79, 84, 88].forEach((m, i) => this._bell(this._midi(m), t + i * 0.07, 0.35, 0.13)); }
+  /** ฝาโดมเครื่องปั่นเปิด */
+  candyLid() { const t = this._now(), f = this._vary(420); this._tone(f, t, 0.2, 'sine', 0.16, f * 1.6); this._bell(this._midi(90), t + 0.18, 0.3, 0.07); }
+  /** เครื่องปั่นหมุน "ฟู่ววว" ยาว ~3.5 วิ เร่งขึ้นแล้วคงที่ + โน้ตกุ๊กกิ๊กไต่ขึ้น */
+  candySpin() {
+    const t = this._now(), o = this.ctx.createOscillator(), f = this._vary(150);
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.7); o.frequency.setValueAtTime(f * 2.1, t + 2.9); o.frequency.exponentialRampToValueAtTime(f, t + 3.6);
+    o.connect(this._env(t, 0.4, 3.6, 0.09)); o.start(t); o.stop(t + 3.7);
+    this._noiseHit(t, 3.4, 'bandpass', 2100, 0.05);
+    [72, 76, 79, 84, 79, 83, 86, 91].forEach((m, i) => this._bell(this._midi(m), t + 0.5 + i * 0.36, 0.3, 0.06));
+  }
+  /** กระปุกน้ำตาลแตะชั้น/ปิดฝา "กริ๊ก" */
+  candyJar() { const t = this._now(); this._bell(this._midi(93), t, 0.16, 0.1); this._bell(this._midi(100), t + 0.02, 0.12, 0.06); this._tone(this._vary(520), t, 0.04, 'triangle', 0.12, 420); }
+  /** เปิดฝา/โผล่ขึ้นมา "ป๊อก!" */
+  candyPop() { const t = this._now(), f = this._vary(380); this._tone(f, t, 0.08, 'sine', 0.24, f * 2.4); this._bell(this._midi(96), t + 0.08, 0.25, 0.06); }
+  /** จ้วงน้ำตาล "ซวบ" */
+  candyScoop() { const t = this._now(); this._noiseHit(t, 0.13, 'bandpass', 3600, 0.12); this._noiseHit(t + 0.1, 0.1, 'bandpass', 4600, 0.08); }
+  /** เทน้ำตาล "ซ่าาา" เม็ดกระทบโลหะกุ๊งกิ๊ง */
+  candyPour() { const t = this._now(); this._noiseHit(t, 0.34, 'highpass', 5200, 0.07); for (let i = 0; i < 6; i++) this._bell(this._midi(98 + ((i * 5) % 9)), t + 0.05 + i * 0.05, 0.1, 0.03); }
+  /** โยนกระปุกกลับชั้น "ฟิ้ว" */
+  candyToss() { const t = this._now(), f = this._vary(460); this._tone(f, t, 0.36, 'sine', 0.14, f * 2); }
+  /** คุ้ยหาของใต้เคาน์เตอร์ "กุก ๆ แกรก" */
+  candyRummage() { const t = this._now(); [0, 0.07, 0.15].forEach((d, i) => { this._noiseHit(t + d, 0.05, 'bandpass', this._vary(1100 + i * 500, 0.2), 0.12); this._tone(this._vary(210 + i * 40, 0.1), t + d, 0.05, 'triangle', 0.12, 150); }); }
+  /** ยืดปากลูกโป่งสวมหัวสูบ "เอี๊ยด-แปะ" */
+  candyStretch() { const t = this._now(); this._tone(this._vary(640), t, 0.18, 'triangle', 0.08, 1050); this._tone(240, t + 0.2, 0.06, 'sine', 0.24, 130); }
+  /** พองเป็นรูป "ปุ๊ง~" */
+  candyPuff() { const t = this._now(), f = this._vary(260); this._tone(f, t, 0.24, 'sine', 0.3, f * 2.6); this._noiseHit(t, 0.16, 'lowpass', 1400, 0.1); [88, 95, 100].forEach((m, i) => this._bell(this._midi(m), t + 0.14 + i * 0.06, 0.4, 0.1)); }
+  /** เป่าลม "ฟืด" สูงขึ้นทีละจังหวะ */
+  candyPump(i = 0) { const t = this._now(), f = 230 + i * 80; this._noiseHit(t, 0.28, 'bandpass', 1500 + i * 500, 0.2); this._tone(this._vary(f), t, 0.3, 'sine', 0.16, f * 1.9); }
+  /** ผูกปม: ยางลั่น "เอี๊ยด-ป๊อก" */
+  candyTie() { const t = this._now(); this._tone(900, t, 0.12, 'triangle', 0.09, 1500); this._tone(1300, t + 0.13, 0.05, 'sine', 0.2, 600); }
+  candyGive() { const t = this._now(); [76, 83, 88, 95].forEach((m, i) => this._bell(this._midi(m), t + i * 0.055, 0.4, 0.12)); }
+  /** ปล่อยลูกโป่งลอย "ฟิ้ววว~" */
+  candyFree() { const t = this._now(), f = this._vary(420); this._tone(f, t, 0.9, 'sine', 0.13, f * 2.8); [91, 96, 103].forEach((m, i) => this._bell(this._midi(m), t + 0.3 + i * 0.16, 0.5, 0.06)); }
   // ── ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 — town/cafe/) ──
   /** หุ่นยนต์ออกจากร้าน: กระดิ่งประตู "ติ๊ง-ต่อง" */
   botDoor() {

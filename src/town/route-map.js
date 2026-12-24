@@ -8,10 +8,13 @@
 // หน่วย: พิกัดออกแบบ MAP_H สูง 250 · กว้าง mapW() · ผู้เรียกย่อ/ขยายทั้งก้อนตามความสูงจอ
 // ─────────────────────────────────────────────────────────────
 import { drawDistrictIcon } from './town-districts.js';
+import { drawCandyMini } from './candy/stall.js';
 import { BOAT_STOPS, DISTRICTS } from './layout.js';
 import { drawShopAt } from './world.js';
+import { drawPlayPieceAt } from './play.js';
 import { drawPierAt } from './town-pier.js';
 import { drawFountainAt } from './town-fountain.js';
+import { drawSalaBridgeAt } from './bridge.js';
 
 const TAU = Math.PI * 2;
 export const MAP_H = 250;
@@ -36,6 +39,7 @@ export const STOP_INFO = {
   sala: 'ศาลาไทยกลางสะพานข้ามแม่น้ำ นั่งพักชมวิว',
   gardenGate: 'ประตูวาปไปสวนดอกไม้ในฝัน เก็บดอกไม้ ถ่ายรูป',
   toy: 'ของเล่นน้องแมว',
+  candy: 'เลือกรูปสายไหมกับลูกโป่ง ให้น้องหุ่นทำให้สด ๆ',
   exchange: 'แลกค่าขนมเป็นทอง',
   pierB: 'ท่าเรือฝั่งปราสาท ใกล้ดินแดนปราสาท',
   castle: 'ปราสาทแมวเหมียว มีโถงต้อนรับ ห้องพักผ่อน และดาดฟ้าดูดาว',
@@ -175,56 +179,18 @@ const LANDMARK = {
   fountain(c, x, y) {   // ลานน้ำพุ: ภาพย่อของน้ำพุจริง (town-fountain.js)
     shadow(c, x, y, 38); c.save(); c.translate(x, y); c.scale(0.205, 0.205); drawFountainAt(c, 0, 0, 0, 'mapFountain', true); c.restore();
   },
-  sala(c, x, y) {   // ศาลาไทยบนสะพานโค้ง (ลำน้ำสาขาลอดใต้)
-    const by = pathY(x);
-    c.fillStyle = '#F7F0FF';
-    c.beginPath(); c.moveTo(x - 40, by + 6); c.quadraticCurveTo(x, by - 18, x + 40, by + 6); c.lineTo(x + 40, by + 12); c.quadraticCurveTo(x, by - 10, x - 40, by + 12); c.closePath(); c.fill();
-    c.strokeStyle = '#E8C26A'; c.lineWidth = 1.6;
-    c.beginPath(); c.moveTo(x - 40, by + 2); c.quadraticCurveTo(x, by - 22, x + 40, by + 2); c.stroke();
-    for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(x + i * 11, by - 6 + Math.abs(i) * 2); c.lineTo(x + i * 11, by - 1 + Math.abs(i) * 2.4); c.stroke(); }
-    for (const px of [x - 16, x + 16]) rr(c, px - 2, y - 36, 4, by - 6 - (y - 36), 1, '#F7EEFF');   // เสาศาลาลงถึงพื้นสะพาน
-    c.fillStyle = '#7A5BB0'; c.beginPath(); c.moveTo(x - 26, y - 34); c.lineTo(x - 14, y - 46); c.lineTo(x + 14, y - 46); c.lineTo(x + 26, y - 34); c.closePath(); c.fill();
-    c.fillStyle = '#8C6AD6'; c.beginPath(); c.moveTo(x - 16, y - 45); c.lineTo(x - 6, y - 58); c.lineTo(x + 6, y - 58); c.lineTo(x + 16, y - 45); c.closePath(); c.fill();
-    c.strokeStyle = '#E8C26A'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(x - 27, y - 34); c.quadraticCurveTo(x - 31, y - 38, x - 30, y - 42); c.moveTo(x + 27, y - 34); c.quadraticCurveTo(x + 31, y - 38, x + 30, y - 42); c.stroke();
-    c.fillStyle = '#FFD45A'; c.beginPath(); c.arc(x, y - 61, 2.6, 0, TAU); c.fill();
+  sala(c, x) {   // สะพานศาลา: ภาพย่อของสะพานจริง (sala-bridge.js) ไม่มีรูปปั้นสองหัวสะพาน · น้ำลอดใต้ซุ้มทับแนวถนน
+    const by = pathY(x); c.fillStyle = '#8ED0F6'; c.fillRect(x - 25, by - 9, 50, 18);
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - 7, by + 1.4); c.lineTo(x + 5, by + 1.4); c.stroke();
+    drawSalaBridgeAt(c, x, by - 4, 0.15, false);
   },
-  gardenGate(c, x, y) {   // ซุ้มดอกไม้: วงชมพูมีดอกไม้ + แสงวาป + ต้นซากุระ
-    tree(c, x - 32, y - 18, 13, true); tree(c, x + 32, y - 16, 12, true);
-    shadow(c, x, y, 26);
-    const g = c.createRadialGradient(x, y - 24, 2, x, y - 24, 20);
-    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,170,215,.35)');
-    c.fillStyle = g; c.beginPath(); c.ellipse(x, y - 22, 14, 20, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#FF9CC0'; c.lineWidth = 5;
-    c.beginPath(); c.moveTo(x - 20, y); c.lineTo(x - 20, y - 28); c.arc(x, y - 28, 20, Math.PI, 0); c.lineTo(x + 20, y); c.stroke();
-    for (let i = 0; i <= 9; i++) { const a = Math.PI + (i / 9) * Math.PI; c.fillStyle = ['#FFFFFF', '#FFE27A', '#C9AEF7'][i % 3]; c.beginPath(); c.arc(x + Math.cos(a) * 20, y - 28 + Math.sin(a) * 20, 2.6, 0, TAU); c.fill(); }
+  gardenGate(c, x, y) {   // ซุ้มสวนดอกไม้: ภาพย่อของซุ้มจริง + ออร่าวาป (street-set.js) + ต้นซากุระสองข้าง
+    tree(c, x - 34, y - 16, 13, true); tree(c, x + 35, y - 14, 12, true); shadow(c, x, y, 30);
+    drawPlayPieceAt(c, 'arch', x, y, 0.31);
   },
-  toy(c, x, y) {   // ร้านของเล่น: ผนังชมพูอ่อน หัวแมวยักษ์บนหลังคา ลูกโป่ง
-    shadow(c, x, y, 34);
-    rr(c, x - 28, y - 30, 56, 30, [10, 10, 2, 2], '#FFE6F1');
-    for (let i = 0; i < 6; i++) { c.fillStyle = ['#FF8FB3', '#FFFFFF', '#FFD45A', '#FFFFFF', '#8EE0C2', '#FFFFFF'][i]; c.fillRect(x - 28 + i * 9.4, y - 30, 9.4, 6); }
-    catEars(c, x, y - 54, 14, 10, '#FFB5CF');
-    c.fillStyle = '#FFC4DA'; c.beginPath(); c.ellipse(x, y - 44, 24, 17, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#8A2E5A'; c.lineWidth = 1.4; c.lineCap = 'round';
-    for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * 8, y - 45, 3, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
-    door(c, x + 12, y, 11, 16, '#FF8FB3');
-    for (const [dx, col] of [[-36, '#9FD3FF'], [-31, '#FF8FB3'], [34, '#FFE27A']]) {
-      c.strokeStyle = 'rgba(120,80,110,.5)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x + dx, y - 34); c.lineTo(x + dx * 0.9, y - 14); c.stroke();
-      c.fillStyle = col; c.beginPath(); c.ellipse(x + dx, y - 38, 5, 6, 0, 0, TAU); c.fill();
-    }
-  },
-  exchange(c, x, y) {   // ร้านแลกของรางวัล: เต็นท์ลายฟ้า-ขาว ธงดาว
-    shadow(c, x, y, 34);
-    rr(c, x - 26, y - 26, 52, 26, 2, '#2C418E');
-    c.save();
-    c.beginPath(); c.moveTo(x - 32, y - 22); c.quadraticCurveTo(x - 10, y - 34, x, y - 58); c.quadraticCurveTo(x + 10, y - 34, x + 32, y - 22); c.closePath(); c.clip();
-    for (let i = -4; i < 4; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#4E78E0'; c.beginPath(); c.moveTo(x, y - 60); c.lineTo(x + i * 9, y - 20); c.lineTo(x + (i + 1) * 9, y - 20); c.closePath(); c.fill(); }
-    c.restore();
-    c.strokeStyle = '#8A6BC8'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y - 58); c.lineTo(x, y - 70); c.stroke();
-    c.fillStyle = '#FF7EB0'; c.beginPath(); c.moveTo(x, y - 70); c.lineTo(x + 10, y - 67); c.lineTo(x, y - 64); c.fill();
-    door(c, x + 10, y, 11, 16, '#8A2E5A');
-    c.fillStyle = '#FFD45A'; c.beginPath(); c.arc(x - 10, y - 10, 4, 0, TAU); c.fill();
-  },
+  toy(c, x, y) { drawShopAt(c, 'toy', x, y, 0.25); },   // ร้านของเล่น: ภาพย่อของร้านจริง (town-toy.js)
+  candy(c, x, y) { shadow(c, x, y, 40); c.save(); c.translate(x, y); c.scale(0.165, 0.165); drawCandyMini(c); c.restore(); },   // ร้านสายไหม: ภาพย่อของร้านจริง
+  exchange(c, x, y) { drawShopAt(c, 'exchange', x, y, 0.27); },   // ร้านแลกของรางวัล: ภาพย่อของซุ้มจริง (town-exchange.js)
   castle(c, x, y) {   // ปราสาท: กำแพงขาวชมพู หอยอดม่วง โดมหูแมวมงกุฎทอง + รั้ว
     c.strokeStyle = '#A98AE8'; c.lineWidth = 1.4;
     for (const d of [-1, 1]) for (let i = 1; i <= 4; i++) { const fx = x + d * (34 + i * 7); c.beginPath(); c.moveTo(fx, y); c.lineTo(fx, y - 12); c.stroke(); }

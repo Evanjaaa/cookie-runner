@@ -16,7 +16,7 @@
 // ─────────────────────────────────────────────────────────────
 import { drawCat2, CAT2_KEEPERS } from '../render/cat2.js';
 import { skinById } from '../skins.js';
-import { HOME_MOVES } from '../home-moves.js';
+import { newKeeper, glance, lookAtPlayer, keeperShape } from './keeper.js';
 import { H } from './world.js';
 import { SHOP_ART, COUNTER } from './interior-art.js';
 
@@ -26,64 +26,33 @@ export const INTERIOR = {
   care: { keeper: 'midnight' },
   home: { keeper: 'grey' },
   toy: { keeper: 'calico' },
-  exchange: { keeper: 'pearl' },
 };
 
 // ── แคช (ภาพหลัง + ภาพเคาน์เตอร์ ต่อร้าน/ขนาดจอ — ออกจากร้านแล้วทิ้ง) ──
 let cache = null;
-export function clearInterior() { cache = null; act = null; eye.w = 0; eye.until = -1; }
+export function clearInterior() { cache = null; room = newKeeper(); }
 
-// ── ท่าทางเจ้าของร้าน (ผู้ใช้ 1 พ.ย.) ──
-// ยืนว่าง: หายใจ กะพริบตา ขยับปาก แกว่งหาง (ตัววาดทำเองตาม t) + เอียงหัวช้า ๆ มองซ้ายขวาเป็นพัก ๆ
-// เข้าร้าน = โบกมือทัก · จากนั้นทุก ~8–12 วินาที เล่นท่าทักลูกค้าหนึ่งท่า (ท่าเดียวกับหน้าแรก — ท่ายืนที่ไม่หลบหลังเคาน์เตอร์)
-const KEEP_MOVES = HOME_MOVES.filter((m) => m.id === 'wave' || m.id === 'heart');
+// ── เจ้าของร้าน (ผู้ใช้ 1 พ.ย.) — ท่าทาง/สายตาอยู่ใน keeper.js ──
 const KEEP_SCALE = 2.4;   // ผู้ใช้ 1 พ.ย.: ขยายจาก 1.9
 /** ขอบบนหัวเจ้าของร้าน (รวมหมวก · หน่วยโลก) — main.js วางฟองคำพูดไว้เหนือจุดนี้ */
 export const KEEP_TOP = COUNTER + 6 - 76 * KEEP_SCALE;   // เผื่อหมวก/ขนนกสูงสุด (ร้านแลกของรางวัล)
-let act = null;   // { move, start, next } · start = tick ที่เริ่มท่า · next = tick ที่จะเล่นท่าถัดไป
+let room = newKeeper();   // ท่า+สายตาของแม่ค้าที่อยู่ในร้านตอนนี้ (keeper.js)
 
 // ── สายตาตามผู้เล่น (ผู้ใช้ 1 พ.ย.) ── คอม = กรอกตามองตามเมาส์ · มือถือ = มองจุดที่จิ้มเลือกของ ค้างครู่หนึ่งแล้วกลับไปมองเล่น
 // tx/ty = เป้า (-1..1) จากตำแหน่งชี้เทียบหัวน้อง · w = น้ำหนักการมองตาม (ค่อย ๆ เข้า/ออก ไม่ให้ตาวูบ)
 const HEAD_Y = COUNTER + 6 - 38 * KEEP_SCALE;   // ระดับตาโดยประมาณ (หน่วยโลก)
-const eye = { x: 0, y: 0, tx: 0, ty: 0, w: 0, until: -1 };
-let lastT = 0, lastKeepX = 0;
 let view = { s: 1, oy: 0 };   // มุมมองล่าสุดที่วาด (ใช้แปลงตำแหน่งที่ผู้เล่นชี้)
 /** จุดที่ผู้เล่นชี้/จิ้ม (หน่วยโลก) · hold = จำนวนเฟรมที่มองค้างหลังชี้ครั้งล่าสุด */
 export function keeperLook(wx, wy, hold) {
   // พิกัดจอ → พิกัดฉาก (ฉากอาจถูกย่อ/เลื่อน — drawInterior view)
   wx /= view.s; wy = (wy - view.oy) / view.s;
-  eye.tx = Math.max(-1, Math.min(1, (wx - lastKeepX) / 300));
-  eye.ty = Math.max(-1, Math.min(1, (wy - HEAD_Y) / 220));
-  eye.until = lastT + hold;
-}
-function lookAtPlayer(sh, t) {
-  const on = t < eye.until;
-  eye.w += ((on ? 1 : 0) - eye.w) * 0.12;
-  eye.x += (eye.tx - eye.x) * 0.2;
-  eye.y += (eye.ty - eye.y) * 0.2;
-  if (eye.w < 0.01 || (sh.gaze != null && !sh.idle)) return sh;   // ท่าที่สั่งสายตาเอง: ไม่แย่ง
-  const w = eye.w, mix = (a, b) => (a || 0) * (1 - w) + b * w;
-  // หัวหันตามนิด + ตาดำกรอกไปชัด ๆ (pupilX/Y)
-  return { ...sh, gaze: mix(sh.gaze, eye.x * 0.6), gazeY: mix(sh.gazeY, eye.y * 0.45), pupilX: mix(sh.pupilX, eye.x * 0.32), pupilY: mix(sh.pupilY, eye.y * 0.28) };
-}
-function keeperShape(t) {
-  if (!act) act = { move: KEEP_MOVES[0], start: t + 24, next: 0 };   // เพิ่งเข้าร้าน: รอฉากจางเข้าแล้วโบกมือทัก
-  const r = t - act.start;
-  if (act.move && r >= act.move.dur) act = { move: null, last: act.move, start: 0, next: t + 480 + Math.random() * 240 };
-  if (!act.move && t >= act.next) {
-    const pool = KEEP_MOVES.filter((m) => m !== act.last);   // ไม่ซ้ำท่าล่าสุด
-    act = { move: pool[Math.floor(Math.random() * pool.length)], start: t, next: 0 };
-  }
-  if (act.move && t >= act.start) return { ...act.move.shape(t - act.start), turn: 0 };
-  // ยืนว่าง: เอียงหัวช้า ๆ + เหลือบมองซ้าย/ขวาเป็นพัก (ตาไปก่อน หัวตามนิด)
-  const T = t / 60, look = Math.sin(T * 0.37) > 0.6 ? 1 : Math.sin(T * 0.37) < -0.75 ? -1 : 0;
-  return { turn: 0, tilt: Math.sin(T * 0.8) * 0.04 + look * 0.04, gaze: look * 0.7, idle: true };
+  glance(room, (wx - room.x) / 300, (wy - HEAD_Y) / 220, hold);
 }
 function drawKeeper(c, id, keepX, t) {
   const s = CAT2_KEEPERS.find((d) => d.shop === id) || skinById(INTERIOR[id].keeper);
   if (!s) return;
-  lastT = t; lastKeepX = keepX;
-  const sh = lookAtPlayer(keeperShape(t), t);
+  room.t = t; room.x = keepX;
+  const sh = lookAtPlayer(room, keeperShape(room, t), t);
   // ยืนสูงพอให้เห็นถึงอก (หัวโตแบบชิบิ — จมลึกกว่านี้เห็นแค่หัว) · lift = หน่วยตัวแมว (เด้งดีใจ)
   drawCat2(c, keepX, COUNTER + 6 - (sh.lift || 0) * KEEP_SCALE, KEEP_SCALE, s, t, { k: 1, shape: sh });
 }

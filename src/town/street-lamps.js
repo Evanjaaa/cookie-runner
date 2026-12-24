@@ -3,11 +3,14 @@
 // เสาไฟประจำโซนร้าน (ผู้ใช้ 24 ธ.ค. 2026 ตามแบบ "โคมไฟแมวคู่เสาโล่งบนพื้นขาว")
 //   care = ร้านดูแลเหมียว: โคมหมวกแม่มดหูแมว ม่วงพลัม ดาวทอง
 //   home = ร้านอัปเกรดอุปกรณ์: เสาเขียวโค้ง หัวโคมจอแมวเหมียว (dir -1 = หันหัวไปทางซ้าย)
+//   xchg = ซุ้มแลกของรางวัล: เสากรมท่าปลอกทอง โคมดวงเดียวกับข้างประตูซุ้ม ติดหูแมว (หน่วยเมือง ไม่ใช้ S)
 // พิกัดในไฟล์ = พิกเซลของภาพแบบ (1536 × 1024) ย่อด้วย S · จุด 0,0 ตอนวาด = กลางฐานที่พื้น
 // ไม่มีเส้นขอบตัด ใช้แสงเงาไล่นุ่ม · ความสูงที่ยืนได้/ตำแหน่งดวงไฟอยู่ใน LAMP_ART (layout.js) · เสาโซนร้านอาหาร = cafe/street-art.js
 // ─────────────────────────────────────────────────────────────
 import { G, P, E, R, inside } from './cafe/parts.js';
 import { solid, box } from './town-upgrade.js';
+import { lantern } from './town-exchange.js';
+import { paleLit } from './street-set.js';
 
 const S = 0.16;
 const PLUM = ['#A980BB', '#7C5790', '#533566'], LILAC = ['#E6C8F4', '#C598DA', '#9A6EB2'], TEAL = ['#6CA59A', '#3D7D73', '#21544D'];   // เข้มกว่าแบบเล็กน้อย เผื่อแสงโคมกลางวันทับให้อ่อนลง
@@ -65,10 +68,25 @@ export function drawCareLamp(c) {
 
 /** ไฟติดตอนกลางคืน (ทับหลังม่านมืด ใน town-daylight.js): ช่องแสงสว่างเต็มช่อง · a = ความสว่าง 0..1 · จุด 0,0 = โคนเสา */
 export function litLamp(c, kind, dir, a) {
+  if (kind === 'xchg') { c.save(); c.globalAlpha *= a; xchgHead(c); c.restore(); return; }
+  if (kind === 'pale') { c.save(); c.globalAlpha *= a; paleLit(c); c.restore(); return; }
   if (kind !== 'care' && kind !== 'home') return;
   c.save(); c.globalAlpha *= a; c.scale(S * dir, S);
   if (kind === 'care') { c.translate(-448, -980); const g = G(c, 0, 200, 0, 284, '#FFF0B4', '#FFCE74'); for (const d of PANES) P(c, d, g); }
   else { c.translate(-975, -980); P(c, SCREEN, G(c, 0, 132, 0, 218, '#FFF6CC', '#FFDC8C')); c.globalAlpha *= 0.7; both(EAR, 1135, (d) => P(c, d, '#FFD98A')); }
+  c.restore();
+}
+
+const xchgHead = (c) => { c.save(); c.translate(0, -88); c.scale(0.35, 0.35); lantern(c); c.restore(); };
+/** เสากรมท่าปลอกทอง โคมทองหูแมว */
+export function drawXchgLamp(c) {
+  const IN = (a) => `rgba(12,10,48,${a})`, NV = ['#6060B8', '#3A3A86', '#22225A'], ring = (x, y, w, h, r) => solid(c, box(x, y, w, h, r), GOLD, y, y + h, { w: 1, ink: IG, hi: 0.8 });
+  c.save(); c.lineCap = c.lineJoin = 'round';
+  E(c, 0, -0.4, 14, 2.4, 'rgba(60,40,110,.24)');
+  solid(c, box(-10.5, -8, 21, 8, [4, 4, 2, 2]), NV, -8, 0, { w: 1.4, ink: IN }); ring(-8, -11, 16, 4, 1.6);
+  tube(c, box(-3, -86, 6, 76, 1), -3, 3, NV, IN); ring(-5, -50, 10, 3.4, 1.5); ring(-6, -90, 12, 4.4, 2);
+  for (const d of [-1, 1]) { solid(c, `M${d * 3} -127 L${d * 9.4} -135.500 Q${d * 11} -136.500 ${d * 11.2} -134 L${d * 11.4} -121Z`, GOLD, -136, -121, { w: 1, ink: IG, hi: 0.8 }); P(c, `M${d * 6} -127 L${d * 9.4} -132 L${d * 9.6} -124Z`, '#B9793A'); }
+  xchgHead(c);
   c.restore();
 }
 

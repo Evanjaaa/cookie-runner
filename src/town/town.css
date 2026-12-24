@@ -366,7 +366,6 @@ body.desk.in-shop .khtoggle, body.riding .khtoggle, body.photo .khtoggle { displ
 .shop[data-shop="care"] { --sp-a: #8E6CD8; --sp-b: #6A4CB0; --sp-ink: #3E2A78; --sp-soft: #F3EEFF; }
 .shop[data-shop="home"] { --sp-a: #C88752; --sp-b: #9C603E; --sp-ink: #5A3218; --sp-soft: #FFF4E8; }
 .shop[data-shop="toy"] { --sp-a: #5CC6B4; --sp-b: #3FA897; --sp-ink: #1E6B5E; --sp-soft: #EEFBF7; }
-.shop[data-shop="exchange"] { --sp-a: #4E78E0; --sp-b: #2C418E; --sp-ink: #1E2E6E; --sp-soft: #EEF3FF; }
 body.in-shop .topbar, body.in-shop .pad { display: none; }
 /* ล่องเรือ: ซ่อนปุ่มบังคับ/แถบบอกปุ่มชั่วคราว (ไม่รับปุ่มอยู่แล้ว) ให้เห็นเรือที่แล่นเลียบขอบล่างจอ */
 .pad, .keyhint { transition: opacity .3s; }
@@ -1239,7 +1238,7 @@ body.in-shop .wardbtn { display: none; }
 .wardgrid.pics .ward.on { border-color: #FFC2DA; background: linear-gradient(180deg, #F48FC4 0%, #D9579D 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 3px rgba(255,170,210,.55), 0 4px 12px rgba(120,20,80,.35); }
 .wardgrid.pics .ward.on::after { top: 10px; right: 10px; }
 .wardgrid.pics .wtag { left: 10px; top: 10px; box-shadow: 0 1px 3px rgba(40,10,60,.3); }
-.wardgrid.pics .wtry { right: 10px; top: 10px; }
+.wardgrid.pics :is(.wtry, .wnew) { right: 10px; top: 10px; }
 .wardgrid.pics .ward:active { transform: none; filter: brightness(.93); }
 
 /* ── หน้าตั้งค่า: ปุ่มลำโพงปิด/เปิด (ทรงเดียวกับหน้าแรก .mutebtn) + สวิตช์ ── */
@@ -3662,6 +3661,21 @@ body.photo .td-peek { display: none; }
 .td-btn.mint { background: linear-gradient(180deg, #8FEFD0 0%, #3CCB9E 100%); }
 .td-btn.ghost { background: linear-gradient(180deg, #C9B2FF 0%, #9A78E6 100%); }
 /* หน้า "พรติดตัวของฉัน" เปิดซ้อนในเมือง (ผู้ใช้ 5 ธ.ค. 2026 · town/main.js btnBless → bless.html) — จางเข้าเมื่อหน้าในโหลดเสร็จ */
+/* หน้าสุ่มกาช่าเปิดทับเมือง (town/gacha-here.js · ผู้ใช้ 24 ธ.ค. 2026) — ระหว่างโหลดเห็นเมืองมืดลง + ตู้ใบเล็กเด้งรอ */
+.gacha-ov { position: fixed; inset: 0; z-index: 40; background: rgba(52,20,78,.5); animation: blessOvIn .28s ease backwards; transition: opacity .34s ease; }
+.gacha-ov iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; opacity: 0; transform: scale(1.03); transition: opacity .36s ease, transform .42s cubic-bezier(.2,.9,.3,1); }
+.gacha-ov.on iframe { opacity: 1; transform: none; }
+.gacha-ov.out { opacity: 0; pointer-events: none; }
+.gacha-ov.idle { visibility: hidden; pointer-events: none; animation: none; }
+.gacha-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2vh; transition: opacity .3s ease; }
+.gacha-wait canvas { width: min(46vw, 34vh); height: min(62vw, 46vh); }
+.gacha-wait i { width: 9px; height: 9px; border-radius: 50%; background: #FFE3F4; box-shadow: -18px 0 #E9D4FF, 18px 0 #C9F2E8; animation: gachaDots .9s ease-in-out infinite; }
+.gacha-ov.on .gacha-wait { opacity: 0; }
+@keyframes gachaDots { 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .gacha-ov, .gacha-wait i { animation: none; } .gacha-ov iframe { transform: none; transition: opacity .2s; } }
+/* มีชุดใหม่ที่ยังไม่ได้ดู: จุดชมพูบนปุ่มไม้แขวนเสื้อ + ป้าย "ใหม่" บนการ์ดชุด */
+#btnWard.new::after { content: ""; position: absolute; right: 8%; top: 6%; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #FFC2DA, #FF5C98 62%); box-shadow: 0 0 0 2px rgba(255,255,255,.92); pointer-events: none; }
+.wnew { position: absolute; right: 6px; top: 6px; padding: 0 8px; border-radius: 999px; font: 700 11px/1.8 "Mali", sans-serif; font-style: normal; color: #FFF; background: linear-gradient(180deg, #FF8DB8, #F2558F); }
 .bless-ov { position: fixed; inset: 0; z-index: 40; background: rgba(40,14,60,.35); }
 .bless-ov iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .25s ease; background: transparent; }
 .bless-ov.on iframe { opacity: 1; }
