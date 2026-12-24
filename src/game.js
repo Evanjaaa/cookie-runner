@@ -10,7 +10,7 @@ import { Player } from './player.js';
 import { Level } from './level.js';
 import { Particles } from './particles.js';
 import { loadBest, saveBest } from './storage.js';
-import { sfx } from './audio.js';
+import { sfx, tagged, hushTag } from './audio.js';
 import { setMusicTrack, SILENT } from './music.js';
 import { drawSky, drawHills, drawGround, drawProps, BACKDROPS, GROUND_ART } from './render/background.js';
 import { drawPlats } from './render/platforms.js';
@@ -561,7 +561,8 @@ export class Game {
       // ฉากห้องก่อนเริ่มวิ่งต้องเงียบสนิท เหลือแค่เสียงน้องแมวร้องตอนพูด
       // เพลงหน้าแรกดังทับเสียงร้องจนฟังไม่ออกว่าน้องส่งเสียงอะไร
       // บ้านน้องแมวมีเพลงของตัวเอง (public/Music_room.mp3)
-      setMusicTrack(this.catRoom ? 'room' : this.inRoom ? SILENT : 'home');
+      // หน้าที่เปิดทับหน้าแรกอยู่มีเพลงของตัวเอง (pageSong — main.js บอกมา ดู PANEL_SONG)
+      setMusicTrack(this.catRoom ? 'room' : this.inRoom ? SILENT : this.pageSong ? 'page-' + this.pageSong : 'home');
     } else if (this.bonus > 0) setMusicTrack(this.scene.bonusTrack);
     else if (this.skill > 0) setMusicTrack(this.skillDef.tune.music);
     // เพลงประจำแมพ — ด่านที่ยังไม่ได้ประกาศ track ไว้ใช้เพลงกลางเหมือนเดิม
@@ -3061,7 +3062,7 @@ export class Game {
     }
     const m = MANEE_IDLES[this.idleAt], t0 = this.idleT;
     this.idleT += dt;
-    for (const [f, v] of m.voices) if (t0 < f && this.idleT >= f) sfx[v]?.();
+    for (const [f, v] of m.voices) if (t0 < f && this.idleT >= f) this.homeSay(v);
     for (const [f, fn] of m.fx) if (t0 < f && this.idleT >= f) fn(this.fxEmit(), this.homeAnchors());
     if (m.prop) this.homeProp = { act: m, t: this.idleT, a: 1 };
     if (this.idleT >= m.dur) this.idleT = -1;
@@ -3326,9 +3327,22 @@ export class Game {
   // ถ้าเล่นเสียงครั้งเดียวตอนเริ่ม ปากที่อ้าอีกสองสามครั้งจะเงียบสนิท
   // ซึ่งอ่านออกทันทีว่าเสียงไม่ได้มาจากตัวน้อง
 
+  /**
+   * เสียงร้องของน้องที่ยืนหน้าแรก — ทุกเสียงของท่าหน้าแรกต้องผ่านตรงนี้ ห้ามเรียก sfx ตรง ๆ
+   * เปิดหน้าอื่นทับอยู่ (ร้าน คลัง ตู้กาช่า วิดีโอเปิดตัว …) = ท่าทางเดินต่อข้างหลัง แต่ไม่มีเสียง (ผู้ใช้ 23 ธ.ค. 2026)
+   */
+  homeSay(v) { if (!this.homeHush) tagged('homeCat', () => sfx[v]?.()); }
+
+  /** main.js บอกทุกครั้งที่มีหน้าเปิดทับ/กลับมาเห็นหน้าแรก — เสียงที่ร้องค้างอยู่ค่อย ๆ เบาหาย */
+  setHomeHush(on) {
+    if (on === !!this.homeHush) return;
+    this.homeHush = on;
+    if (on) hushTag('homeCat', 0.22);
+  }
+
   /** เสียงตอนเริ่มท่า — เฉพาะท่าที่ปากไม่ขยับ ที่เหลือ stepVoice ดูแลให้ */
   speakStart(act) {
-    if (act?.voice && !poseSpeaks(act.pose)) sfx[act.voice]?.();
+    if (act?.voice && !poseSpeaks(act.pose)) this.homeSay(act.voice);
   }
 
   /**
@@ -3342,7 +3356,7 @@ export class Game {
     // ท่าตอบการแตะร้องตามตาราง voices ของมันเอง (ดู stepReact) — ไม่ผ่านทางนี้
     // ท่าว่างที่ผสมกับท่าแอ็คของสกิน S มี shape ด้วย แต่ปากยังขยับตามท่าว่าง (idleK)
     const open = !!a && (!a.shape || a.idleK != null) && poseMouthOpen(a.act.pose, this.homeTick, a.idleK ?? a.k);
-    if (open && !this.mouthWas && a.act.voice) sfx[a.act.voice]?.();
+    if (open && !this.mouthWas && a.act.voice) this.homeSay(a.act.voice);
     this.mouthWas = open;
   }
 
@@ -3398,7 +3412,7 @@ export class Game {
     const t0 = R.t;
     R.t += dt;
     if (R.fade < 0) {
-      for (const [f, v] of m.voices || []) if (t0 < f && R.t >= f) sfx[v]?.();
+      for (const [f, v] of m.voices || []) if (t0 < f && R.t >= f) this.homeSay(v);
       for (const [f, fn] of m.fx || []) if (t0 < f && R.t >= f) fn(this.fxEmit(), this.homeAnchors());
     } else {
       // กำลังหมุนตัวอยู่ (ท่าหมุนของแมวขาว): หมุนให้ครบรอบก่อน เร็วขึ้นนิด — คลายกลางรอบตัวจะบางเป็นเส้น
@@ -3598,7 +3612,7 @@ export class Game {
     const r = L.t - LOVE.fly;   // เวลาหลังหัวใจถึงตัวน้อง ติดลบ = ยังลอยอยู่
 
     // เสียงกับของประกอบของท่า ยิงตอนเวลาข้ามเฟรมที่กำหนด (กติกาเดียวกับ stepReact)
-    for (const [f, v] of LOVE_MOVE.voices) if (t0 < f && L.t >= f) sfx[v]?.();
+    for (const [f, v] of LOVE_MOVE.voices) if (t0 < f && L.t >= f) this.homeSay(v);
     for (const [f, fn] of LOVE_MOVE.fx) if (t0 < f && L.t >= f) fn(this.fxEmit(), this.homeAnchors());
 
     // หัวใจแตกกระจายตอนถึงตัว ครั้งเดียวต่อการกดหนึ่งครั้ง

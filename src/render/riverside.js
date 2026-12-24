@@ -21,7 +21,7 @@ import { VIEW } from '../config.js';
 import { GY } from '../town/layout.js';
 import { cached, lg, star, heart, ears, catFace, bush, flowers, drawClouds, drawHills, drawBackRow, drawMidTrees } from '../town/world.js';
 import { drawCastleAt, drawCastleWindowsAt, drawRoyalLampAt, drawGuardAt, drawFenceAt, lampGlow } from '../town/castle.js';
-import { drawBoat, BOAT_Y } from '../town/play.js';
+import { drawBoat, BOAT_Y } from '../town/boat-art.js';
 import { mix3, drawMoonPhase } from '../town/castle-sky.js';
 import { homeSky } from '../home-time.js';
 
@@ -196,8 +196,9 @@ function treeLine(c) {
     }
   }
   // หมอกบาง ๆ ดันแนวต้นไม้ถอยไปอยู่หลังสวน (ใกล้กว่าเนิน/บ้าน ไกลกว่ารั้ว)
-  c.fillStyle = lg(c, 0, base - 110, 0, base, [[0, 'rgba(236,228,255,.3)'], [1, 'rgba(236,228,255,.12)']]);
-  c.fillRect(0, base - 110, W, 110);
+  // ขอบบนค่อย ๆ จางเข้า (23 ธ.ค. 2026) — เดิมเริ่มทึบทันที เห็นเป็นเส้นแนวนอนตัดยอดต้นไม้กับฟ้า
+  c.fillStyle = lg(c, 0, base - 172, 0, base, [[0, 'rgba(236,228,255,0)'], [0.16, 'rgba(236,228,255,.06)'], [0.36, 'rgba(236,228,255,.24)'], [0.46, 'rgba(236,228,255,.28)'], [1, 'rgba(236,228,255,.12)']]);
+  c.fillRect(0, base - 172, W, 172);
 }
 
 /** อีกฝั่งแม่น้ำ: เนิน บ้านแถวหลัง ต้นไม้ (ฟังก์ชันของเมือง ย่อทั้งชุด) → สวน + รั้วหลวง → ปราสาท → โคม → ถนน → ผนังตลิ่ง */
@@ -312,7 +313,7 @@ function water(c, t, S) {
   c.translate(214, 290);
   c.scale(0.56, 0.56);
   c.translate(0, -BOAT_Y);
-  drawBoat(c, 0, 1, t, null, false);
+  drawBoat(c, { x: 0, dir: 1 }, t);
   c.restore();
   c.restore();
 }

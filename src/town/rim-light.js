@@ -355,6 +355,7 @@ export function drawWithRim(c, box, draw, at, scene) {
  */
 export const RIM_SPRITE = { n: 1 };
 const sprites = new Map();
+let spriteAt = -1;   // เฟรมที่เพิ่งวาดเต็มไปแล้วหนึ่งตัว — เรือหลายลำในจอผลัดกันวาดคนละเฟรม ไม่กองในเฟรมเดียวจนสะดุด (24 ธ.ค.)
 function spriteOf(at, m, W, Hh, sig, lv) {
   const N = (import.meta.env.DEV && window.__spriteN) || RIM_SPRITE.n;   // __spriteN = ทดสอบ headless เท่านั้น
   // แยกช่องตามขนาด/ทิศบนจอ: ตัวเดียวกันอาจถูกวาดหลายแบบในเฟรมเดียว (เช่น เงาสะท้อนน้ำ) — ใช้ช่องเดียวกัน = ล้างทิ้งทุกครั้ง
@@ -365,8 +366,10 @@ function spriteOf(at, m, W, Hh, sig, lv) {
   // ทิศ/แรงแสง: กล้องเลื่อน = ทิศแดดเทียบตัวค่อย ๆ เปลี่ยน — ยอมต่างจากตอนวาดเต็มได้นิดเดียว (ทิศ ±0.04 · แรง ±0.03) เกินนั้นวาดใหม่
   const near = e.lv && e.lv.length === lv.length && lv.every((v, i) => Math.abs(v - e.lv[i]) < (i % 3 === 2 ? 0.03 : 0.04));
   if (e.sig !== sig || !e.meta || !near) { e.sig = sig; e.uses = 0; e.meta = null; }
-  e.fresh = e.uses++ % N === 0;
-  if (e.fresh) e.lv = lv;
+  const due = e.uses % N === 0, now = document.timeline?.currentTime ?? performance.now();
+  e.fresh = N === 1 || !e.meta || (due && spriteAt !== now);
+  if (e.fresh) { e.lv = lv; spriteAt = now; }
+  if (e.fresh || !due) e.uses++;
   return e;
 }
 function spriteSave(e, O, Lr, meta) {

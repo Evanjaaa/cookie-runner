@@ -6,7 +6,8 @@
 //   ย่อด้วย POT_K / VIAL_K ตอนวางในเมือง · หน้าซื้อน้ำยาใช้ตัววาดชุดเดียวกันขยายใหญ่
 // ของนิ่งถูกแคชเป็นภาพ (world.js cached) · น้ำเดือด ฟอง ประกาย ขวดลอย วาดสดใน drawBrewLive
 // ─────────────────────────────────────────────────────────────
-import { GY } from '../layout.js';
+import { GY, BREW_DX } from '../layout.js';
+import { zoneDraw } from '../zone-shift.js';
 import { cached } from '../world.js';
 import { TAU, G, P, E, R, inside } from '../cafe/parts.js';
 import { POTIONS } from './potions.js';
@@ -316,7 +317,7 @@ export function shroom(c, col, h, w) {
     E(c, -w * 0.4, y - ch * 0.76, w * 0.24, ch * 0.09, 'rgba(255,255,255,.6)', -0.42);
   });
 }
-// ตำแหน่ง (พิกัดเมือง) · สี · สูงก้าน · ครึ่งหมวก — กลุ่มเล็ก ๆ คั่นระหว่างหม้อ ไม่บังลายหม้อ
+// ตำแหน่ง (พิกัดของโซน) · สี · สูงก้าน · ครึ่งหมวก — กลุ่มเล็ก ๆ คั่นระหว่างหม้อ ไม่บังลายหม้อ
 export const SHROOMS = [
   [2744, 'purple', 9, 13], [2766, 'pink', 21, 16],
   [2925, 'green', 9, 12], [2946, 'purple', 19, 15], [2967, 'orange', 8, 11],
@@ -326,7 +327,8 @@ export const SHROOMS = [
 ];
 const bend = SHROOMS.map(() => [0, 0]);   // [ยุบ, ความเร็ว] ของแต่ละดอก — แมวเดินผ่าน = หมวกเด้งดึ๋ง
 /** แมวเดินผ่าน (x) เร็วพอ = เห็ดใกล้ ๆ เด้ง · เรียกทุกเฟรมที่ลานอยู่ในจอ */
-export function stepShrooms(dt, x, moving) {
+export function stepShrooms(dt, at, moving) {
+  const x = at - BREW_DX;
   SHROOMS.forEach(([sx], i) => {
     const b = bend[i];
     if (moving && Math.abs(x - sx) < 15 && Math.abs(b[0]) < 0.05 && Math.abs(b[1]) < 0.01) b[1] = 0.05;
@@ -353,7 +355,9 @@ function dais(c, id) {
 
 const X0 = POTIONS[0].x - 130, X1 = POTIONS[3].x + 110;
 /** ชั้นนิ่งทั้งลาน (แคชทีละหม้อ) + เห็ด — วาดหลังตัวน้อง */
-export function drawBrewStill(c, camX, vw) {
+export const drawBrewStill = zoneDraw(BREW_DX, (c, camX, vw) => brewStill(c, camX, vw)), drawBrewLive = zoneDraw(BREW_DX, (c, camX, vw, t, still) => brewLive(c, camX, vw, t, still)),
+  drawBrewLights = zoneDraw(BREW_DX, (...a) => brewLights(...a));
+function brewStill(c, camX, vw) {
   if (X1 < camX || X0 > camX + vw) return;
   for (const p of POTIONS) {
     if (p.x + 90 < camX || p.x - 90 > camX + vw) continue;
@@ -372,7 +376,7 @@ export function drawBrewStill(c, camX, vw) {
   });
 }
 /** ชั้นที่ขยับ: น้ำเดือด ของลอย ขวด · still = ภาพนิ่ง (แผนที่หน้าแรก/ลดการเคลื่อนไหว) */
-export function drawBrewLive(c, camX, vw, t, still = false) {
+function brewLive(c, camX, vw, t, still = false) {
   POTIONS.forEach((p, i) => {
     if (p.x + 90 < camX || p.x - 90 > camX + vw) return;
     c.save(); c.translate(p.x, GY);
@@ -382,7 +386,7 @@ export function drawBrewLive(c, camX, vw, t, still = false) {
   });
 }
 /** ไฟกลางคืน: น้ำยาเรืองแสง + ขวดเรืองแสง (glow ของ town-daylight.js · c อยู่ในพิกัดโลก) */
-export function drawBrewLights(c, camX, vw, t, a, level, glow) {
+function brewLights(c, camX, vw, t, a, level, glow) {
   POTIONS.forEach((p, i) => {
     if (p.x + 150 < camX || p.x - 150 > camX + vw) return;
     const D = POTS[p.id], y = GY + D.inn[0] * POT_K, w = D.inn[1] * POT_K, v = a * (0.86 + 0.14 * Math.sin(t * 0.05 + i * 1.7)), top = GY + (D.rim[0] - D.rim[2]) * POT_K - 24 - VIAL[p.id].h * VIAL_K * 0.46;

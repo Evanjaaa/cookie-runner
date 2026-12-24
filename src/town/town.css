@@ -424,17 +424,17 @@ body.desk .routemap.dragging .rm-stop { cursor: grabbing; }
 .rm-lab {
   position: absolute; left: 50%; top: 126px; transform: translateX(-50%);
   width: max-content; max-width: min(calc(clamp(90px, 12dvh, 110px) / var(--s)), 116px);
-  padding: calc(3px / var(--s)) calc(7px / var(--s)); border-radius: calc(10px / var(--s));
+  padding: calc(5px / var(--s)) calc(7px / var(--s)) calc(2px / var(--s)); border-radius: calc(10px / var(--s));
   background: rgba(255,250,242,.96); color: #4A2A6A;
-  font-size: calc(clamp(11px, 1.6dvh, 13px) / var(--s)); font-weight: 700; line-height: 1.22; text-align: center;
-  box-shadow: 0 2px 0 rgba(40,14,70,.22);
+  font-size: calc(clamp(11px, 1.6dvh, 13px) / var(--s)); font-weight: 700; line-height: 1.5; text-align: center;
+  box-shadow: 0 2px 6px rgba(40,14,70,.2);
   transition: background .15s, color .15s;
 }
 .rm-stop:hover .rm-lab, .rm-stop:focus-visible .rm-lab { background: #FFF0F6; }
 .rm-stop.on .rm-lab { background: #FF6FA5; color: #FFFFFF; }
 .rm-stop.here { cursor: default; }
-.rm-stop.here .rm-lab { background: #4F86D8; color: #FFFFFF; max-width: min(calc(clamp(118px, 15dvh, 140px) / var(--s)), 124px); }   /* มีคำว่า "อยู่ที่นี่" นำหน้า — กว้างกว่านิด ไม่ตกสามบรรทัดทับเรือ (ห่างป้ายข้าง ๆ ยังไม่ชน) */
-.rm-stop.here .rm-lab::before { content: "อยู่ที่นี่ · "; }
+.rm-stop.here .rm-lab { background: #4F86D8; color: #FFFFFF; max-width: none; white-space: nowrap; }   /* บรรทัดแรกชื่อท่า บรรทัดสอง "อยู่ที่นี่" (สลับกันแล้วสระอูชนไม้เอก) — ไม่ตกสามบรรทัดทับเรือ */
+.rm-stop.here .rm-lab::after { content: "อยู่ที่นี่"; display: block; font-size: .84em; }
 .rm-stop:not(.here):active .rm-lab { transform: translateX(-50%) scale(.94); }
 /* หมุดเลขลำดับ (หยดชมพู) เหนือสถานที่ */
 .rm-pin {
@@ -493,7 +493,7 @@ body.desk .routemap.dragging .rm-stop { cursor: grabbing; }
 .xbtn.photox { position: fixed; z-index: 9; pointer-events: auto; }
 .photobar.busy .photox { opacity: 0; }
 .ph-poses {
-  flex: 1 1 auto; min-width: 0;
+  flex: 0 1 auto; min-width: 0;   /* พอดีจำนวนท่า · จอแคบ = หดแล้วเลื่อนข้างได้ */
   display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
   padding: 8px; border-radius: 20px;
   background: rgba(60,20,90,.38); backdrop-filter: blur(4px);
@@ -506,12 +506,12 @@ body.desk .routemap.dragging .rm-stop { cursor: grabbing; }
   border: 3px solid transparent; border-radius: 16px;
   background: rgba(255,250,242,.96);
   font: inherit; font-size: 11px; font-weight: 700; line-height: 1.15; color: #4A2A6A; cursor: pointer;
-  box-shadow: 0 2px 0 rgba(40,14,70,.25);
+  box-shadow: 0 3px 8px -4px rgba(40,14,70,.35);
 }
 .ph-pose i { font-style: normal; font-size: clamp(18px, 5dvh, 22px); line-height: 1; }
 .ph-pose.on { border-color: #FF8FB3; background: #FFF0F6; }
-.ph-pose:active { transform: scale(.95); }
-.ph-shoot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; }
+.ph-pose:active { filter: brightness(.93); }
+.ph-shoot { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; }
 .ph-timer { display: flex; gap: 3px; padding: 4px; border-radius: 999px; background: rgba(60,20,90,.45); backdrop-filter: blur(4px); }
 .ph-timer button {
   border: 0; border-radius: 999px; padding: 5px 10px;
@@ -524,10 +524,10 @@ body.desk .routemap.dragging .rm-stop { cursor: grabbing; }
   border-radius: 50%; border: 4px solid #FFFFFF;
   background: radial-gradient(circle at 50% 40%, #FFC2DA, #F27FAE);
   color: #FFFFFF; display: grid; place-items: center; cursor: pointer;
-  box-shadow: 0 4px 0 rgba(150,40,95,.4), 0 0 0 5px rgba(255,143,179,.35), 0 0 18px rgba(255,143,179,.6);
+  box-shadow: inset 0 3px 6px rgba(255,255,255,.55), inset 0 -5px 10px -4px rgba(190,50,115,.4), 0 0 0 5px rgba(255,143,179,.35), 0 6px 18px -4px rgba(230,90,150,.6);
 }
 .ph-cam svg { width: 56%; height: 56%; display: block; filter: drop-shadow(0 1px 1px rgba(120,30,80,.35)); }
-.ph-cam:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(150,40,95,.4), 0 0 0 5px rgba(255,143,179,.35); }
+.ph-cam:active { filter: brightness(.93); }
 /* จุดถ่ายรูปในสวนดอกไม้: ซ่อนปุ่ม/แถบของเกมทั้งหมด ให้จอสะอาดพร้อมแคป (เหลือแถบถ่ายรูป) */
 body.photo .topbar, body.photo .wardbtn, body.photo .pad, body.photo .keyhint, body.photo .toast { opacity: 0; pointer-events: none; transition: opacity .3s; }
 /* ขอพรกับดวงดาว (ปราสาทชั้น 3): การ์ดฟ้ากลางคืนดาวระยิบ · ช่องพิมพ์วุ้นใส · ปุ่มส่งวุ้นชมพู (ส่ง/ยืนยันฝั่งหัวใจ) ไม่มีฐานเข้ม */
@@ -994,6 +994,28 @@ body.scope .topbar, body.scope .wardbtn, body.scope .pad, body.scope .keyhint, b
   .sd-btn { font-size: 21px; padding: 15px 18px; }
   .sp-pop { font-size: 20px; }
   .keeper-say { font-size: 17px; max-width: min(380px, 40vw); padding: 10px 18px; }
+}
+/* iPad แนวนอน (23 ธ.ค. 2026): การ์ดเตี้ยลงนิดเดียว 3 แถวพอดีแผง ไม่โดนตัดครึ่งใบ · ชื่อสินค้าบนป้ายโปรห่างจากป้ายเล็ก สระบนไม่ชนขอบ */
+@media (pointer: coarse) and (min-width: 900px) and (min-height: 740px) and (min-aspect-ratio: 1/1) {
+  .sp-card { padding: 11px 8px; gap: 3px; }
+  .sc-ico { width: 72px; height: 72px; }
+  .pr-txt { gap: 0; }
+  .pr-name { line-height: 1.6; }
+}
+/* ร้านแลกของรางวัล: ตัวหนังสือ/ปุ่มโตตามแผง (เดิมขนาดมือถือกระจุกอยู่ขอบบน) — iPad ทุกรุ่น รวม mini / 9.7 นิ้วที่จอเตี้ยกว่า */
+@media (pointer: coarse) and (min-width: 900px) and (min-height: 640px) and (min-aspect-ratio: 1/1) {
+  .sp-ex .ex { gap: 20px; padding: 28px 28px 30px; border-radius: 22px; }
+  .sp-ex .exrow { font-size: 20px; line-height: 1.6; }
+  .sp-ex .exrow.small { font-size: 17px; }
+  .sp-ex .bar { height: 16px; }
+  .sp-ex .rate { gap: 16px; font-size: 22px; padding-block: 6px; }
+  .sp-ex .chip { font-size: 20px; padding: 7px 20px; line-height: 1.6; }
+  .sp-ex .steps { gap: 10px; }
+  .sp-ex .step { font-size: 17px; padding: 5px 20px; line-height: 1.6; }
+}
+/* iPad: ข้อความเด้งกลางจอไม่กว้างไปซ้อนใต้กล่องแชตซ้ายบน (ตัดเป็นสองบรรทัดแทน) */
+@media (pointer: coarse) and (min-height: 600px) and (min-aspect-ratio: 1/1) {
+  body.chat-on .toast { max-width: calc(100vw - 2 * (min(310px, 34vw) + var(--hr) + 2px)); }
 }
 /* iPad แนวตั้ง: แผงล่างกว้างพอเรียงตาราง|รายละเอียด ซ้าย-ขวาแบบคอม (ไม่ซ้อนบน-ล่างแบบมือถือ) */
 @media (max-aspect-ratio: 1/1) and (min-width: 700px) {
@@ -1973,6 +1995,10 @@ body.chat-open .chatfeed, body.chat-open .cf-row { opacity: 0; pointer-events: n
 .cf-log li { color: #45235F; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
 .cf-log li b { color: #7A3FB0; }
 .cf-log li.cf-empty { color: #6F5590; }
+/* กลางแจ้งตอนกลางคืน (main.js stepNightOut): แก้วใสทับฉากมืด → ตัวหนังสือสว่าง */
+body.night-out .cf-log li { color: #FFF8FF; text-shadow: 0 1px 2px rgba(44,18,88,.6); }
+body.night-out .cf-log li b { color: #FFD3EA; }
+body.night-out .cf-log li.cf-empty { color: #EDE2FF; }
 
 /* ปุ่มปิดแผงแชต: อยู่ในแถวหัวแผง ตรงกับป้ายชื่อชั้น (ไม่ลอยเยื้องลงมาทับกล่องข้อความ) */
 .chat-head { align-items: center; margin-bottom: 2px; }
@@ -2273,6 +2299,11 @@ body[data-w="nursery"]:not(.warp-out) .nurse-ui > * { pointer-events: auto; }
 @keyframes nbBump { to { transform: translateY(-9%); } }
 @media (prefers-reduced-motion: reduce) { .nb-ship.on .truck svg { animation: none; } }
 .nb-ship .home { flex: 0 0 auto; width: calc(var(--u) * 1.15); transform: translateY(-22%); filter: drop-shadow(0 2px 3px rgba(110,50,170,.35)); }
+/* iPad (23 ธ.ค. 2026): สมุดน้องเล็กลง (คิดตามความสูงจอแล้วใหญ่เกินปุ่มอื่น) · หลอดส่งของกว้างตามสมุด */
+@media (pointer: coarse) and (min-height: 600px) {
+  .nb-book { width: clamp(100px, 14.4dvh, 132px); }
+  .nb-ship { --w: clamp(140px, 20.2dvh, 185px); }
+}
 /* โหมดถ่ายรูป/ร้าน = ซ่อนเหมือนปุ่มอื่น */
 body.photo .nurse-ui, body.in-shop .nurse-ui { opacity: 0; pointer-events: none; }
 body.photo .nurse-ui > *, body.in-shop .nurse-ui > * { pointer-events: none; }
@@ -3462,7 +3493,7 @@ body[data-w="home"] #btnEye { display: block; }
   display: flex; flex-direction: column; gap: 8px;
 }
 .td-peek {
-  position: fixed; z-index: 9; left: 50%; top: calc(clamp(8px, 1.4dvh, 16px) + var(--backbtn, 44px) + 10px);
+  position: fixed; z-index: 9; left: 50%; top: max(calc(clamp(8px, 1.4dvh, 16px) + var(--backbtn, 44px) + 10px), calc(var(--ht) + var(--hs) + 10px));   /* ใต้แถบบนเสมอ */
   width: min(430px, 92vw); padding: 10px 14px 12px;
   pointer-events: none; opacity: 0; transform: translate(-50%, -10px) scale(.97);
   transition: opacity .22s ease, transform .26s cubic-bezier(.2,1.3,.4,1);

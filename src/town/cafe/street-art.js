@@ -10,9 +10,7 @@ import { drawDish } from './food-art.js';
 
 const BROWN = ['#DDA26C', '#BD7C4C', '#8F5839'], PINK = ['#FFD5D9', '#F4A2AD', '#D67F90'], GOLD = ['#FFE3AA', '#F0B261', '#C5803F'], FRAME = ['#FFDDA6', '#EFB470', '#C6824A'];
 const across = (c, x0, x1, q) => G(c, x0, 0, x1, 0, q[1], [0.3, q[0]], [0.62, q[1]], q[2]);
-/** ความสูงที่น้องยืนได้บนหัวโคม · กลางดวงไฟ */
-export const CAFE_LAMP = { top: 141, glow: 121 };
-
+/** ความสูงที่ยืนได้ + ดวงไฟ = LAMP_ART.cafe ใน layout.js · เสาของโซนร้านดูแล/ร้านอัปเกรด = town/street-lamps.js */
 export function drawCafeLamp(c) {
   c.save(); c.lineCap = c.lineJoin = 'round';
   E(c, 0, 0.6, 15, 3, 'rgba(84,44,108,.2)');

@@ -8,6 +8,8 @@ import { createGumball, drawGumballFrame, GUMBALL } from '../render/gumball.js';
 import { drawPatio, drawCafeIcon, BULBS, PATIO_R } from './cafe/table-art.js';
 import { TABLES } from './cafe/rules.js';
 import { drawBrewStill, drawBrewLive, drawBrewLights, drawBrewIcon } from './potion/art.js';
+import { drawWindmill, drawMillLights, drawMillIcon } from './town-windmill.js';
+import { drawPicnicGround, drawPicnicLights, drawPicnicMini } from './picnic/scene.js';
 
 const gold = '#E6AD63', cream = '#FFF3D8', lilac = '#9873C2';
 function grad(c,y,h,...colors) {
@@ -49,46 +51,17 @@ function pickets(c,start,w,y=0) {
     dot(c,x+5,y-32,1.5,gold);
   }
 }
-function windowPane(c,x,y,w,h,color) {
-  c.save(); c.translate(x,y);
-  bar(c,-w/2-4,0,w+8,h+3,[w/2+4,w/2+4,3,3],cream);
-  bar(c,-w/2,4,w,h-4,[w/2,w/2,2,2],grad(c,4,h,color,'#FFF6C2','#F8AA7B'));
-  bar(c,-1.3,4,2.6,h,1,cream); bar(c,-w/2,h*.52,w,3,1,cream);
-  bar(c,-w/2-6,h,w+12,5,2,gold); c.restore();
-}
-
-function mill(c) {
-  shade(c,0,2,91);
-  shape(c,'M-40 -181 L40 -181 L70 0 H-70 Z',grad(c,-180,180,'#BF7F77','#FFF1C2','#F7C5A0'));
-  shape(c,'M-57 -169 Q-42 -220 0 -239 Q42 -220 57 -169 Z',grad(c,-239,70,'#FEB187','#CF697B'));
-  bar(c,-60,-174,120,9,4,cream); jewel(c,0,-239,5);
-  windowPane(c,0,-126,26,38,'#7CBCCC');
-  bar(c,-65,-78,130,7,3,'#CC8468');
-  for(let i=-6;i<=6;i++) bar(c,i*10-1.5,-99,3,21,1.5,cream);
-  bar(c,-66,-100,132,4,2,cream);
-  windowPane(c,0,-63,34,60,'#89B0C0');
-}
-function sails(c,angle) {
-  c.save(); c.translate(0,-173); c.rotate(angle);
-  for(let i=0;i<4;i++) {
-    c.rotate(Math.PI/2);
-    shape(c,'M-2 -32 L-2 -119 L23 -111 L12 -46 Z',grad(c,-119,87,'#FFF8E2','#FFD684'),gold,1.5);
-    for(let j=0;j<5;j++) bar(c,0,-106+j*13,20-j*2,2,1,'#E6A65E');
-    bar(c,-4,-122,5,125,2,'#B38268');
-  }
-  jewel(c,0,0,14); dot(c,0,0,7,'#DA749C'); c.restore();
-}
+// ทุ่งดอกไม้รอบกังหัน (ตัวกังหันอยู่ใน town-windmill.js): รั้ว + ทิวลิปสองข้าง · x วัดจากกลางหอ
 function field(c) {
-  pickets(c,-240,480);
-  c.save(); c.translate(-105,0); mill(c); c.restore();
-  for(let i=-2;i<=2;i++) meadow(c,i*104,2,108,5+i);
-  for(let i=0;i<19;i++) {
-    const x=67+i*9.2, y=-34+13*Math.sin(i*2.6);
+  pickets(c,-214,112); pickets(c,102,192);
+  for(const [x0,n] of [[-208,10],[128,18]]) for(let i=0;i<n;i++) {
+    const x=x0+i*9.2, y=-34+13*Math.sin(i*2.6+x0);
     bar(c,x-1,y,2,-y,1,'#64987D');
     c.save(); c.translate(x,y); c.rotate(.32*Math.sin(i));
     shape(c,'M-6 -7 Q-6 8 0 6 Q6 6 6 -7 L2 -3 L0 -9 L-2 -3 Z',['#FFF0AD','#FF96B0','#F9D4FF'][i%3]);
     c.restore();
   }
+  for(const [x,n] of [[-172,5],[150,7],[250,6]]) meadow(c,x,2,108,n);
 }
 
 function lantern(c,x,y) {
@@ -140,29 +113,6 @@ function dome(c,garden) {
   bar(c,-w,-9,w*2,11,5,grad(c,-9,11,cream,gold,trim));
 }
 
-function lakeside(c) {
-  dot(c,0,-16,363,'#C3B3BE',27);
-  dot(c,0,-18,363,cream,26);
-  dot(c,0,-18,355,grad(c,-44,52,'#68A4AD','#88E0DC','#83BBE3'),23);
-  pair(c,d=>{
-    for(let i=0;i<16;i++) bar(c,163+175*(.5+.5*Math.sin(i*5)),-19+11*Math.cos(i*2),12,1.5,.75,'#ECFFFFAD');
-    for(let i=0;i<3;i++) {
-      const x=186+i*71,y=-15+6*Math.cos(i*2+d);
-      dot(c,x,y,19,'#589D8D',5);
-      dot(c,x+4,y-2,16,'#92CB82',4);
-      for(let j=-2;j<=2;j++) {
-        c.save(); c.translate(x,y-2); c.rotate(j*.56);
-        dot(c,0,-6,4,grad(c,-13,13,cream,j%2?'#FF8DAE':'#FFC0D6'),7);
-        c.restore();
-      }
-    }
-    meadow(c,352,-1,96,d*10);
-    shape(c,'M293 -32 Q300 -66 311 -70 M272 -34 Q274 -59 264 -67 M285 -36 V-78',null,'#6D9F6C',2.5);
-    for(const [x,y] of [[311,-73],[264,-69],[285,-81]]) bar(c,x-3,y-6,6,15,3,'#BD7C55');
-  });
-  dome(c,false);
-  pair(c,d=>spray(c,129,-17,1.1,d));
-}
 function conservatory(c) {
   pair(c,d=>{
     pickets(c,142,190);
@@ -341,14 +291,10 @@ export function drawDistrictLights(c,camX,vw,t,a,level,glow) {
     } else if(id==='brew') {
       c.translate(-x,-GY); drawBrewLights(c,camX,vw,t,a,level,glow);
     } else if(id==='mill') {
-      glow(c,-105,-57,59,104,amber,.65*spill);
-    } else {
-      lightLantern(c,0,-77,a,glow);
-      if(id==='quay') {
-        lightLantern(c,-96,-92,a,glow); lightLantern(c,96,-92,a,glow);
-        if(level) glow(c,0,-15,308,24,'119,248,255',.38*spill);
-      }
-    }
+      drawMillLights(c,t,a,level,glow);
+    } else if(id==='picnic') {
+      c.translate(-x,-GY); drawPicnicLights(c,camX,vw,t,a,level,glow);
+    } else lightLantern(c,0,-77,a,glow);
     c.restore();
   }
 }
@@ -356,8 +302,8 @@ export function drawDistrictLights(c,camX,vw,t,a,level,glow) {
 const art = {
   pastel:{draw:drawPatio,r:PATIO_R,h:240},
   brew:{r:480},   // ลานน้ำยาวิเศษ: หม้อแคชทีละใบเอง (potion/art.js)
-  mill:{draw:field,r:273,h:253},
-  quay:{draw:lakeside,r:416,h:248},
+  mill:{draw:field,r:300,h:80},
+  picnic:{r:1010},   // ลานปิกนิก: ชั้นพื้นวาดตรงนี้ ชั้นอื่นอยู่ในลำดับของ main.js (picnic/index.js)
   roses:{draw:conservatory,r:366,h:274},
   gacha:{draw:boutique,r:355,h:314},
   grove:{draw:woodland,r:372,h:295},
@@ -365,16 +311,17 @@ const art = {
 export function drawDistricts(c,camX,vw,t) {
 
   for(const {id,x} of DISTRICTS) {
+    if(id==='picnic') { drawPicnicGround(c,camX,vw,t); continue; }   // อยู่นอกจอ = ทยอยเตรียมภาพรอไว้
     const {draw,r,h}=art[id];
-    if (x+r<camX || x-r>camX+vw) continue;
+    if (x+r<camX || x-r>camX+vw) { if(id==='mill') drawWindmill(c,camX,vw,t); continue; }   // กังหัน: เตรียมภาพรอไว้ก่อนเข้าจอ
     if(id==='brew') { drawBrewStill(c,camX,vw); drawBrewLive(c,camX,vw,t); continue; }
     c.save(); c.translate(x,GY);
     cached(c,'district:'+id,-r,-h,r*2,h+15,cc=>{
       cc.lineJoin='round'; cc.lineCap='round'; draw(cc);
     },1.6);
-    if(id==='mill') { c.save(); c.translate(-105,0); sails(c,t*.005); c.restore(); }
     if(id==='gacha') cabinet(c,t);
     c.restore();
+    if(id==='mill') drawWindmill(c,camX,vw,t);
   }
 }
 
@@ -385,9 +332,9 @@ export function drawDistrictIcon(c,id,x,y) {
   switch(id) {
     case 'pastel': drawCafeIcon(c); break;
     case 'brew': drawBrewIcon(c); break;
-    case 'quay': dome(c,false); break;
+    case 'picnic': drawPicnicMini(c); break;
     case 'roses': dome(c,true); break;
-    case 'mill': mill(c); sails(c,.6); break;
+    case 'mill': drawMillIcon(c,.53); break;
     case 'grove': tree(c,0,-125,96,true,0,true); break;
     case 'gacha': cabinet(c,0); break;
   }

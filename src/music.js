@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────
 import { audioCtx, musicOut, audioLive, whenAudioAwake } from './audio.js';
 import { loadPref, savePref } from './storage.js';
+import { PAGE_SONGS, PagePlayer, songDown, CUT_OUT } from './page-songs.js';
 
 const BPM = 128;
 const BEAT = 60 / BPM;
@@ -954,7 +955,8 @@ export function setSong(kind, i) {
   savePref(SONG_PREF[kind], songIdx[kind]);
   FILE_TRACKS[kind] = songSrc(kind);
   delete filePos[FILE_TRACKS[kind]];   // เพลงใหม่เริ่มจากหัวเพลงเสมอ
-  if (track === kind && master && !fileFailed) playFile(FILE_TRACKS[kind], kind === 'room' ? ROOM_FADE_IN : FADE_IN);
+  forgiveFile(true);   // ผู้เล่นเลือกเพลงเอง = ลองไฟล์ใหม่เสมอ
+  if (track === kind && master) playFile(FILE_TRACKS[kind], kind === 'room' ? ROOM_FADE_IN : FADE_IN);
   return songIdx[kind];
 }
 
@@ -1006,7 +1008,19 @@ const FADE_FLOOR = 0.0008;
 
 let fileEl = null;
 let fileGain = null;
-let fileFailed = false;   // โหลดไฟล์ไม่ได้ = ถอยไปใช้เพลงสังเคราะห์ตัวเดิม
+let fileFailed = false;   // โหลดไฟล์ไม่ได้ = ถอยไปใช้เพลงสังเคราะห์ตัวเดิม (ชั่วคราว — ลองไฟล์ใหม่เองตามข้างล่าง)
+let failedAt = 0;
+/** เคยโหลดพลาด (เน็ตหลุดชั่วครู่) เกิน 30 วิแล้ว = จังหวะเปลี่ยนเพลง/เริ่มเพลงครั้งหน้าลองไฟล์ใหม่ · เดิมพลาดครั้งเดียวเพลงไฟล์หายไปจนกว่าจะเปิดเกมใหม่ */
+function forgiveFile(now = false) { if (fileFailed && (now || performance.now() - failedAt > 30000)) fileFailed = false; }
+/** เน็ตกลับมา: เพลงที่กำลังใช้ตัวสังเคราะห์แทนอยู่ กลับไปเล่นไฟล์จริงทันที */
+window.addEventListener('online', () => {
+  if (!fileFailed) return;
+  forgiveFile(true);
+  if (!master || !FILE_TRACKS[track]) return;
+  const name = track;
+  track = SILENT;
+  setMusicTrack(name);
+});
 let fadeToken = 0;        // กันคิวหยุดที่ค้างอยู่ไปหยุดเพลงที่เพิ่งสั่งเล่นใหม่
 
 /** เพลงนี้ต้องเล่นจากไฟล์ไหม — ถ้าไฟล์พังไปแล้วให้ตอบว่าไม่ จะได้ถอยไปใช้ของสังเคราะห์ */
@@ -1022,9 +1036,14 @@ function ensureFileEl() {
   fileEl.loop = true;         // วนเองไม่รู้จบ ไม่ต้องมีตัวจับเวลาคอยเช็คว่าจบเพลงยัง
   fileEl.preload = 'auto';
   fileEl.addEventListener('error', () => {
+    fileEl.removeAttribute('src');   // ตัวเล่นที่พังแล้วสั่งเล่นซ้ำไม่ได้ — ครั้งหน้าต้องตั้งไฟล์ใหม่
+    // เพลงถูกถอดไว้ในหน่วยความจำและเล่นจากตรงนั้นอยู่ (เน็ตหลุดตอน <audio> โหลดส่วนที่เหลือ) = เพลงไม่ได้หายไปไหน
+    // ถ้าไปเปิดเพลงสังเคราะห์ตรงนี้จะดังซ้อนกันสองเพลง
+    if (bufSrc) return;
     // ไฟล์หาย/เน็ตพัง — อย่าปล่อยให้หน้าแรกเงียบสนิท ถอยไปใช้เพลงสังเคราะห์
     console.warn('[music] โหลดเพลงหน้าแรกไม่ได้ ใช้เพลงสังเคราะห์แทน');
     fileFailed = true;
+    failedAt = performance.now();
     if (FILE_TRACKS[track]) { restartLoop(ac.currentTime + 0.05); pump(); }
   });
 
@@ -1059,12 +1078,12 @@ function fadeIn(sec = FADE_IN, start = null) {
 }
 
 /** หรี่ลงจนเงียบแบบเร็ว ๆ — linear พอ เพราะสั้นจนรูปทรงของเส้นไม่มีผลกับหู */
-function fadeOut() {
+function fadeOut(sec = FADE_OUT) {
   const ac = audioCtx();
   const g = fileGain.gain;
   g.cancelScheduledValues(ac.currentTime);
   g.setValueAtTime(g.value, ac.currentTime);
-  g.linearRampToValueAtTime(0, ac.currentTime + FADE_OUT);
+  g.linearRampToValueAtTime(0, ac.currentTime + sec);
 }
 
 /** ตอนนี้ควรให้ไฟล์เพลงเล่นอยู่ไหม — ใช้กันไม่ให้การลองใหม่ไปเล่นเพลงที่สั่งหยุดไปแล้ว */
@@ -1264,17 +1283,36 @@ export function primeMusicFile() {
  * ต้อง pause ด้วย ไม่ใช่หรี่เฉย ๆ ไม่งั้นเพลงยังเดินอยู่เบื้องหลังแล้วกลับมา
  * หน้าแรกอีกทีจะพบว่าข้ามไปไกลกว่าที่ควร แถมยังกินแบนด์วิดท์ฟรี ๆ
  */
-function stopFile() {
+function stopFile(sec = FADE_OUT) {
   fileWanted = false;
   if (!bufSrc && (!fileEl || fileEl.paused)) return;
   const my = ++fadeToken;
-  fadeOut();
+  fadeOut(sec);
   setTimeout(() => {
     // เช็คโทเคนก่อน เผื่อระหว่างหรี่มีคำสั่งเล่นใหม่แทรกเข้ามา
     if (my !== fadeToken) return;
     if (bufSrc) { filePos[bufFor] = bufPos(); stopBuf(); }   // จำตำแหน่ง กลับมาเล่นต่อจากเดิม
     if (fileEl) fileEl.pause();
-  }, FADE_OUT * 1000 + 60);
+  }, sec * 1000 + 60);
+}
+
+// ══ เพลงประจำหน้า (ร้านค้า ตู้กาช่า คลัง โปรไฟล์ แผนที่ … — ตารางเพลงอยู่ที่ page-songs.js) ══════════
+// ชื่อในระบบนี้ = 'page-' + ชื่อเพลง · game.syncMusic() เลือกจากหน้าที่เปิดอยู่ (game.pageSong)
+// เพลงของหน้าต้องโหลดก่อน (~1 MB) — ระหว่างรอ เพลงเดิมเล่นต่อ พอพร้อมค่อยไขว้เสียงกัน ไม่มีช่วงเงียบ
+// โหลดไม่ได้ (เน็ตหลุด) = เล่นเพลงหน้าแรกตามเดิม
+const PAGE = 'page-';
+/** ระดับเสียงให้ดังเท่าเพลงหน้าแรก: เพลงหน้าแรก −15 LUFS × FILE_VOL ≈ −24.6 · เพลงประจำหน้าอัดไว้ −17.5 */
+const PAGE_VOL = 0.44;
+let pages = null;
+const isPage = (name) => name.startsWith(PAGE);
+/** เพลงของหน้าที่เล่นไม่ได้ตอนนี้ → ใช้เพลงหน้าแรกแทน */
+const usable = (name) => (isPage(name) && (!PAGE_SONGS[name.slice(PAGE.length)] || songDown(name.slice(PAGE.length))) ? 'home' : name);
+function playPage(name) {
+  pages ||= new PagePlayer(audioCtx(), musicOut(), PAGE_VOL, { cut: true });   // เข้าหน้า = ดังเต็มทันที · ออกมาหน้าแรก = เพลงหน้าแรกค่อย ๆ ดัง (FADE_IN)
+  pages.play(name.slice(PAGE.length), {
+    onStart: () => { if (track === name) stopFile(CUT_OUT); },
+    onFail: () => { if (track === name && master) { track = SILENT; setMusicTrack('home'); } },
+  });
 }
 
 /** เวลาที่ใช้หรี่ตอนสั่งหยุด — สั้นพอให้รู้สึกว่า "หยุดทันที" แต่ยังไม่มีเสียงป๊อก */
@@ -1336,7 +1374,7 @@ function pump() {
   // เพลงที่เล่นจากไฟล์ กับช่วงที่ตั้งใจให้เงียบ ไม่ต้องจองโน้ตอะไรเลย
   // ต้องดัน loopStart ตามเวลาปัจจุบันไว้ด้วย ไม่งั้นพอสลับกลับไปเพลงสังเคราะห์
   // มันจะเห็นว่า loopStart ค้างอยู่ในอดีตแล้วจองโน้ตย้อนหลังรัวเป็นพันตัว
-  if (track === SILENT || fileFor(track)) {
+  if (track === SILENT || isPage(track) || fileFor(track)) {
     restartLoop(ac.currentTime);
     return;
   }
@@ -1383,10 +1421,28 @@ let retry = 0;
 /** ตอนนี้ตั้งใจให้เพลงเล่นอยู่ไหม (startMusic แล้วยังไม่ stopMusic) — main.js ใช้จำสถานะก่อนสลับแอป */
 export const musicIsWanted = () => wanted;
 
+/**
+ * ── พักเพลงเพราะหน้านั้นมีเสียงของตัวเอง (ท่าเปิดตัวสกินระดับ S) ──
+ * ใช้ hold/release แทน stopMusic/startMusic คู่กัน: ปุ่มแทบทุกปุ่มในเกมเรียก startMusic() (ปลดล็อกเสียงมือถือ)
+ * ระหว่างดูท่าเปิดตัว ถ้าเผลอกดปุ่มไหน เพลงหน้าแรกเคยโผล่มาทับเพลงของท่า — ตอนนี้เงียบจนกว่าจะปล่อยจริง
+ */
+const holds = new Set();
+export function holdMusic(key) {
+  if (holds.has(key)) return;
+  const w = wanted;
+  holds.add(key);
+  stopMusic();
+  wanted = w;
+}
+export function releaseMusic(key) {
+  if (!holds.delete(key) || holds.size) return;
+  if (wanted) startMusic();
+}
+
 /** เรียกซ้ำได้ ครั้งที่สองเป็นต้นไปไม่ทำอะไร */
 export function startMusic() {
   wanted = true;
-  if (timer) return;
+  if (timer || holds.size) return;
 
   // ── ยังไม่ตื่น: ฝากไว้ก่อน แล้วค่อยเริ่มเองตอนเสียงตื่น ──
   // ห้ามเรียก audioCtx() ตรงนี้ เพราะเท่ากับสร้างระบบเสียงตั้งแต่ยังไม่มีใครแตะจอ
@@ -1422,8 +1478,11 @@ export function startMusic() {
   restartLoop(ac.currentTime + 0.15);
   // เพลงตอนเปิดหน้าแรกเป็นไฟล์ ต้องสั่งเล่นตรงนี้ด้วย — setMusicTrack() ที่ถูกเรียก
   // ไปก่อนหน้านี้ตอน reset() ยังทำอะไรไม่ได้ เพราะ master ยังไม่มี
+  track = usable(track);
+  forgiveFile();
   const f = fileFor(track);
-  if (f) playFile(f);
+  if (isPage(track)) playPage(track);
+  else if (f) playFile(f);
   else stopFile();
   pump();
   timer = setInterval(pump, 2000);
@@ -1448,6 +1507,7 @@ export function stopMusic() {
   if (retry) { clearInterval(retry); retry = 0; }
   if (timer) { clearInterval(timer); timer = null; }
   stopFile();   // เพลงไฟล์หรี่ลงแล้ว pause ตัวเองอยู่แล้ว ไม่ต้องทำอะไรเพิ่ม
+  pages?.pause(FADE_OUT);
 
   if (!master) { booked = []; return; }
 
@@ -1484,11 +1544,13 @@ export function stopMusic() {
 export const SILENT = 'none';
 
 export function setMusicTrack(name) {
-  if (name !== SILENT && !TRACKS[name]) return;
+  name = usable(name);
+  if (name !== SILENT && !isPage(name) && !TRACKS[name]) return;
   if (name === track) return;
   const prev = track;
   track = name;
   if (!master) return;
+  forgiveFile();
 
   const ac = audioCtx();
   const now = ac.currentTime;
@@ -1499,6 +1561,10 @@ export function setMusicTrack(name) {
     }
     return true;
   });
+
+  // เข้าหน้าที่มีเพลงของตัวเอง: เพลงเดิมเล่นต่อจนเพลงใหม่พร้อม (playPage หยุดเพลงเดิมให้ตอนนั้น)
+  if (isPage(name)) { playPage(name); restartLoop(now + 0.05); return; }
+  pages?.pause();
 
   // สลับระหว่างเพลงไฟล์กับเพลงสังเคราะห์ — ต้องปิดอีกฝั่งเสมอ ไม่งั้นซ้อนกันสองเพลง
   const f = fileFor(name);
@@ -1546,5 +1612,7 @@ if (import.meta.env.DEV) {
     // วัดจากเสียงรวมที่ปมไม่ได้ เพราะมีหางเพลงเก่ากับเสียงเอฟเฟกต์ปนอยู่
     get gain() { return fileGain ? fileGain.gain.value : null; },
     get target() { return FILE_VOL; },
+    get page() { return pages?.playing ?? null; },
+    get holds() { return [...holds]; },
   };
 }

@@ -1,4 +1,4 @@
-// node tools/perf/town-cafe-server.mjs — ห้องออนไลน์ของลานอาหาร (สองสายในเครื่อง ไม่แตะเซิร์ฟเวอร์จริง)
+// node tools/perf/town-cafe-server.mjs — ห้องออนไลน์ของลานอาหาร + ลานปิกนิก (สองสายในเครื่อง ไม่แตะเซิร์ฟเวอร์จริง)
 // ต้องมี miniflare — ดู lib/worker.mjs
 import assert from 'node:assert/strict';
 import { startWorker } from './lib/worker.mjs';
@@ -20,7 +20,7 @@ async function cat(name, cid) {
 let bad = 0;
 try {
   const caps = await mf.dispatchFetch('http://127.0.0.1:8797/caps', { headers: { Origin: O } });
-  assert.deepEqual(await caps.json(), { town: 1 });
+  assert.deepEqual(await caps.json(), { town: 1, picnic: 1 });
   assert.equal((await mf.dispatchFetch('http://127.0.0.1:8797/caps', { headers: { Origin: 'https://evil.example' } })).status, 403);
   const A = await cat('ส้ม', 'aaaaaaaaaaaaaaaaaaaa'), B = await cat('ขาว', 'bbbbbbbbbbbbbbbbbbbb');
   assert.equal(A.w.cafe.length, 3); assert.equal(B.w.peers[0].x, 975);
@@ -43,6 +43,29 @@ try {
   const st = await B.next((m) => m.t === 'cafe' && m.cafe[1].jobs.length);
   assert.deepEqual(st.cafe[1].s.map((s) => s.food.map((f) => f.id)), [['omurice'], ['soda', 'cake']]);
   assert.ok(!JSON.stringify(st).includes('aaaaaaaa') && !JSON.stringify(B.log).includes('aaaaaaaa'), 'รหัสลับของแท็บไม่หลุดไปหาคนอื่น');
+  // ลานปิกนิก: 4 ที่นั่งในสถานีเดียว · ไม่ปนกับลานอาหาร · สองคนโต๊ะเดียวกันสั่งไล่กัน = มาเที่ยวเดียวกัน
+  assert.equal(A.w.picnic.length, 1); assert.equal(A.w.picnic[0].s.length, 4);
+  const C = await cat('ชมพู', 'cccccccccccccccccccc'), D = await cat('ฟ้า', 'dddddddddddddddddddd');
+  C.send({ t: 'picnic', a: 'sit', ti: 0, si: 3 });
+  assert.equal((await D.next((m) => m.t === 'picnic')).picnic[0].s[3].who, C.id);
+  D.send({ t: 'picnic', a: 'sit', ti: 0, si: 3 });
+  assert.equal((await D.next((m) => m.t === 'picnicno')).why, 'busy');
+  D.send({ t: 'picnic', a: 'sit', ti: 0, si: 2 }); await C.next((m) => m.t === 'picnic' && m.picnic[0].s[2].on);
+  C.send({ t: 'picnic', a: 'order', mine: ['omurice'], n: 1 });
+  assert.equal((await C.next((m) => m.t === 'picnicno')).why, 'bad', 'เมนูของอีกร้านสั่งที่นี่ไม่ได้');
+  C.send({ t: 'picnic', a: 'order', mine: ['nekosand', 'lychee'], n: 2 });
+  D.send({ t: 'picnic', a: 'order', mine: ['flowertart', 'matcha'], n: 3 });
+  assert.equal((await C.next((m) => m.t === 'picnicno' && m.n === 2)).why, ''); assert.equal((await D.next((m) => m.t === 'picnicno' && m.n === 3)).why, '');
+  const pic = await C.next((m) => m.t === 'picnic' && m.picnic[0].s[2].food.length);
+  assert.deepEqual([pic.picnic[0].jobs.length, pic.picnic[0].jobs[0].s, pic.cafe], [1, [2, 3], undefined], 'ถาดเดียวสองคน · ไม่ส่งก้อนของลานอาหารมาด้วย');
+  assert.ok(!JSON.stringify(pic).includes('cccccccc'), 'รหัสลับของแท็บไม่หลุด');
+  C.ws.close(1000, 'x'); await D.next((m) => m.t === 'picnic' && !m.picnic[0].s[3].on);
+  const C2 = await cat('ชมพู', 'cccccccccccccccccccc');
+  assert.equal(C2.w.picnic[0].s[3].who, C2.id); assert.equal(C2.w.picnic[0].s[3].food.length, 2);
+  D.send({ t: 'st', w: 'hall', x: 400, y: 330 }); assert.equal((await C2.next((m) => m.t === 'picnic' && !m.picnic[0].s[2].on)).picnic[0].s[2].food.length, 2);
+  for (const m of [{ t: 'picnic' }, { t: 'picnic', a: 'sit', ti: 9, si: 99 }, { t: 'picnic', a: 'order', mine: [{}, 5], gift: 'z' }, { t: 'picnic', a: 'stand' }]) D.send(m);
+  C2.ws.close(1000, 'x'); D.ws.close(1000, 'x');
+  A.log.length = B.log.length = 0;
   // สายหลุดแล้วต่อใหม่ด้วยรหัสแท็บเดิม → ได้อาหารเดิมคืน
   A.ws.close(1000, 'x');
   const left = await B.next((m) => m.t === 'cafe' && !m.cafe[1].s[0].on);
@@ -58,7 +81,7 @@ try {
   for (const m of [{ t: 'cafe' }, { t: 'cafe', a: 'order', mine: 'x', gift: { a: 1 } }, { t: 'cafe', a: 'sit', ti: 99 }, { t: 'cafe', a: 'pick', i: -5 }]) A2.send(m);
   A2.send({ t: 'cafe', a: 'sit', ti: 2, si: 1 });
   assert.equal((await B.next((m) => m.t === 'cafe' && m.cafe[2].s[1].on)).cafe[2].s[1].who, A2.id);
-  console.log('ผ่านครบ: caps · นั่ง · ที่ไม่ว่าง · ชวน/รับ · สั่งให้เพื่อน · รหัสลับไม่หลุด · ต่อสายใหม่ได้อาหารเดิม · เข้าร้าน=ลุก · ข้อมูลเพี้ยน');
+  console.log('ผ่านครบ: caps · ลานปิกนิก · นั่ง · ที่ไม่ว่าง · ชวน/รับ · สั่งให้เพื่อน · รหัสลับไม่หลุด · ต่อสายใหม่ได้อาหารเดิม · เข้าร้าน=ลุก · ข้อมูลเพี้ยน');
 } catch (e) { bad = 1; console.error(e); }
 await mf.dispose();
 process.exit(bad);

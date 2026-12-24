@@ -15,6 +15,7 @@ import { drawTownVista } from './roof-vista.js';
 // ─────────────────────────────────────────────────────────────
 import { H, GY, ROAD_B, DEPTH, BRIDGE, DECK_Y, SALA, STATUES, groundY } from './layout.js';
 import { cached, light, lg, ears, catFace, heart, star } from './world.js';
+import { drawStreetBench } from './street-bench.js';
 
 const TAU = Math.PI * 2;
 const { x0: BX0, x1: BX1, rx: RX, half: HALF } = BRIDGE;
@@ -491,18 +492,8 @@ function drawSalaBack(c) {
   c.fillRect(SX - 118, fy - 5, 236, 3);
   // เสาหลัง
   for (const px of posts) salaPost(c, SX + px, EAVE + 6, DECK_Y, false);
-  // ตั่งไม้ขาโค้ง เบาะชมพู (นั่งได้ — bench3 ใน layout.js)
-  const by = DECK_Y;
-  c.fillStyle = '#8E4E2C';
-  for (const d of [-1, 1]) {
-    c.beginPath(); c.moveTo(SX + d * 30, by - 20); c.quadraticCurveTo(SX + d * 36, by - 8, SX + d * 32, by); c.lineTo(SX + d * 27, by); c.quadraticCurveTo(SX + d * 30, by - 10, SX + d * 25, by - 20); c.closePath(); c.fill();
-  }
-  c.fillStyle = '#A8643C';
-  c.beginPath(); c.roundRect(SX - 36, by - 26, 72, 8, 3); c.fill();
-  c.fillStyle = '#E7B640';
-  c.fillRect(SX - 36, by - 19, 72, 2);
-  c.fillStyle = '#FFB3CF';
-  c.beginPath(); c.roundRect(SX - 32, by - 30, 64, 5, 2.5); c.fill();
+  // ม้านั่งสวนพาสเทลตัวเดียวกับบนถนน (นั่งได้ — bench3 ใน layout.js)
+  drawStreetBench(c, SX, DECK_Y);
   // ระบายชมพูใต้ชายคา (เป็นลอนระหว่างเสา)
   c.fillStyle = '#FF9CC0';
   for (let x = SX - low.w0 + 6; x < SX + low.w0 - 6; x += 12) { c.beginPath(); c.arc(x + 6, EAVE + 5, 6, 0, Math.PI); c.fill(); }

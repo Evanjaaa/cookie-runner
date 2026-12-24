@@ -145,7 +145,7 @@ export const EN = {
   'เลื่อนแผนที่ไปทางขวา': 'Scroll map right',
   'อยากไปเที่ยวโซนไหนดี': 'Where shall we go?',
   'เมืองแมว': 'Meow Town',
-  'ร้านค้า · ลานน้ำพุ · ท่าเรือ': 'Shops · Fountain plaza · Pier',
+  'ร้านค้า · ลานปิกนิก · ท่าเรือ': 'Shops · Picnic lawn · Pier',
   'ดินแดนปราสาท': 'Castle Realm',
   'ปราสาทแมวเหมียว · สวนหลวง': 'Meow Castle · Royal garden',   // ปุ่มเล่นหน้าแรก (ผู้ใช้ 3 พ.ย. เปลี่ยนจาก "เล่น!")
   'เริ่มเล่น': 'Start',

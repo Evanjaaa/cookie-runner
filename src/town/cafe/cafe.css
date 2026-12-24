@@ -43,7 +43,7 @@
 .ctab > .ct-scr > section { display: none; }
 .ctab[data-page="menu"] .ct-menu { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 312); gap: calc(var(--u) * 18); }
 .ct-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 12); }
-.ct-cats { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 10); }
+.ct-cats { flex: none; display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: calc(var(--u) * 10); }
 .ct-cats button, .ct-seg button {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-width: 0; cursor: pointer; border: 0; border-radius: 999px; padding: calc(var(--u) * 6) calc(var(--u) * 8); font: 700 max(12px, calc(var(--u) * 19))/1.6 "Mali", sans-serif; white-space: nowrap; color: #90659C;
   background: linear-gradient(180deg, #FFFFFF, #F2E7FA); box-shadow: inset 0 calc(var(--u) * -4) calc(var(--u) * 8) calc(var(--u) * -3) rgba(150,100,200,.28), 0 calc(var(--u) * 4) calc(var(--u) * 10) calc(var(--u) * -6) rgba(110,60,150,.45);
@@ -53,12 +53,18 @@
 .ct-cats button i { width: max(7px, calc(var(--u) * 10)); height: max(7px, calc(var(--u) * 10)); border-radius: 50%; background: #4FC7A2; opacity: 0; }
 .ct-cats button.has i { opacity: 1; }
 .ct-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(calc(50% - var(--u) * 7), auto); gap: calc(var(--u) * 12); overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--u) * 3); margin: calc(var(--u) * -3); scrollbar-width: thin; scrollbar-color: #DCC3EA transparent; scrollbar-width: none; }
+/* ร้านที่หมวดหนึ่งมีแค่ 3 เมนู (ลานปิกนิก): แถวเดียว การ์ดสูง ภาพใหญ่ */
+.ct-grid.few { grid-auto-rows: minmax(0, 78%); align-content: center; }
 .ct-card {
   position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; cursor: pointer; border: 0; border-radius: calc(var(--u) * 26); padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 9); font-family: inherit; text-align: center; color: #7A3F76;
   background: linear-gradient(180deg, #FFFFFF, #FFF4F1); box-shadow: inset 0 0 0 1.5px rgba(238,214,232,.95), 0 calc(var(--u) * 7) calc(var(--u) * 14) calc(var(--u) * -9) rgba(130,70,140,.5);
 }
-.ct-card .pic { flex: 1; min-height: calc(var(--u) * 60); width: 100%; display: grid; place-items: center; overflow: hidden; }
-.ct-card canvas { height: calc(var(--u) * 100); width: auto; margin: calc(var(--u) * -8) 0 calc(var(--u) * -4); }
+/* ภาพจาน: ย่อพอดีช่องเสมอ (ชื่อสองบรรทัดช่องเตี้ยลง เดิมก้นจานโดนตัด) · โตสุด 100 หน่วยแบบ */
+.ct-card .pic { position: relative; flex: 1; min-height: calc(var(--u) * 60); width: 100%; }
+.ct-card canvas { position: absolute; left: 0; right: 0; top: calc(var(--u) * -8); bottom: calc(var(--u) * -4); margin: auto; width: 100%; height: calc(100% + var(--u) * 12); max-height: calc(var(--u) * 100); object-fit: contain; }
+.ct-grid.few .ct-card { justify-content: center; padding-bottom: calc(var(--u) * 16); }
+.ct-grid.few .ct-card .pic { flex: 0 1 calc(var(--u) * 206); }
+.ct-grid.few .ct-card canvas { max-height: calc(var(--u) * 200); }
 .ct-card b { font-weight: 700; font-size: max(11.5px, calc(var(--u) * 16)); line-height: 1.5; }
 .ct-card small { font-weight: 400; font-size: max(10px, calc(var(--u) * 12.5)); line-height: 1.45; color: #A27A9E; }
 .ct-card em { display: inline-flex; align-items: center; margin-top: calc(var(--u) * 3); font-style: normal; font-weight: 700; font-size: max(11.5px, calc(var(--u) * 16)); line-height: 1.5; color: #A3690A; font-variant-numeric: tabular-nums; }
@@ -134,7 +140,7 @@
 /* หน้าข้อความ: เพื่อนชวน / รอเพื่อนสั่ง / จ่ายแล้ว */
 .ctab[data-page="info"] .ct-info { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 8); text-align: center; }
 .ct-bot { width: calc(var(--u) * 190); animation: ctBob 1.5s ease-in-out infinite; }
-.ct-bot svg { display: block; width: 100%; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 10) rgba(120,60,140,.25)); }
+.ct-bot :is(svg, canvas) { display: block; width: 100%; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 10) rgba(120,60,140,.25)); }
 @keyframes ctBob { 50% { transform: translateY(-5%) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .ct-bot { animation: none; } }
 .ct-info h3 { margin: 0; font-weight: 700; font-size: max(17px, calc(var(--u) * 34)); line-height: 1.6; color: #8A3F86; }
@@ -163,8 +169,12 @@ body:has(.fxp:not(.off)) .cafe-bar { margin-top: 40px; }   /* แผงสลั
 @media (max-height: 480px) {
   .ctab { width: min(calc(var(--u) * 1080), calc(100vw - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 8px) - 28px)); height: calc(100dvh - 16px); }
   .cafe-ov { --u: calc(97dvh / 620); }
-  .ct-card canvas { height: calc(var(--u) * 88); }
+  .ct-card canvas { max-height: calc(var(--u) * 88); }
   .ct-card .pic { min-height: calc(var(--u) * 66); }
+}
+/* iPad (จอทรงเหลี่ยม): ไอแพดสั่งอาหารสูงขึ้นตามจอ การ์ดอาหารไม่อึดอัด */
+@media (min-aspect-ratio: 11/10) and (max-aspect-ratio: 8/5) and (min-height: 600px) {
+  .ctab { height: min(calc(var(--u) * 720 - 16px), 94dvh); }
 }
 /* แนวตั้ง/จอแคบ: ถาดย้ายลงล่าง */
 @media (max-aspect-ratio: 11/10) {

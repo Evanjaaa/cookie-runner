@@ -20,18 +20,27 @@ import { drawRiverParks } from './town-village.js';
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
 import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, dropSky, SKY_CACHE } from './world.js';
-import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, BRIDGE, WORLD_W as TOWN_W } from './layout.js';
-import { drawTownSky, streetSheen, townDusk, townVeil, townLight } from './town-daylight.js';
+import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, BRIDGE, MILL, MILL_DECK, LAWN, BREW, FOUNTAIN_X, WORLD_W as TOWN_W } from './layout.js';
+import { drawMillRail, openMillDoor } from './town-windmill.js';
+import { LIFT, newLift, liftHidden, liftY, drawLiftBack, drawLiftFront } from './mill-lift.js';
+import { drawTownSky, streetSheen, townDusk, townVeil, townLight, riverShade } from './town-daylight.js';
 import { openRestaurantDoor } from './town-restaurant.js';
 import { openCareDoor } from './town-care.js';
+import { openUpgradeDoor, seatSide, seatUnder, seatOver, drawUpgradeCloud, onUpgradePad } from './town-upgrade.js';
+import { initShowroom, openShowroom, warmPoster } from './showroom/index.js';   // หน้าไอแพดโชว์รูมในเลานจ์ร้านอัปเกรด (ผู้ใช้ 23 ธ.ค. 2026)
 import { initCafe, cafeStep, cafeSeat, cafeBlock, cafeLabel, cafePose, cafeNet, cafeReply, cafeOffline, drawCafeBack, drawCafeNight, cafeLit, drawCafeFront, drawCafeFx, cafeDebug } from './cafe/index.js';   // ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026)
+import { initPicnic, picnicStep, picnicSeat, picnicBlock, picnicLabel, picnicPose, picnicNet, picnicReply, picnicOffline, picnicCam, picnicSkip, picnicBack, picnicNight, picnicLate, picnicEggLip, picnicPad, picnicFront, picnicFx, picnicLit, picnicDebug } from './picnic/index.js';   // ลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026)
+import { swingAt } from './picnic/scene.js';
 import { initPotion, potionReady, potionStep, potionSpeed, potionSize, potionFx, peerPotion, openPotion, drawPotionFx, potionDebug } from './potion/index.js';   // ลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026)
 import { speedOf } from './potion/potions.js';
-import { forcedHour } from './castle-sky.js';
+import { forcedHour, sky } from './castle-sky.js';
 import { drawDistricts } from './town-districts.js';
 import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from './bridge.js';
-import { stepPlay, swingFrame, bump, drawWater, drawPlay, drawPlayFront, drawBoat, drawBoatFront, boatSeat, mooredX, pierDir, ferryHead, setBoatLit, BOAT_Y as RIVER_BOAT_Y } from './play.js';
+import { stepPlay, bump, drawDucks, drawPlay, drawPlayFront } from './play.js';
+import { drawBoat, boatSeat, ferryHead, setBoatLit, setBoatShade, BOAT_SEAT } from './boat-art.js';
+import { ME, boats, dockOf, mateOf, pick, arriveLine, boatStatus, atHome, sendHome, stepBoats, sailDur, dockX, boardPath, backOff, landPath, pathAt, rideCode, isRide, backCode, backAge, seatKey, applyFerry, dropFerry, friendHop, drawFerries } from './ferries.js';
+import { drawPierRope } from './town-pier.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
@@ -52,10 +61,11 @@ import { drawInterior, clearInterior, keeperLook, KEEP_TOP } from './interior.js
 import { COUNTER } from './interior-art.js';
 import { MeowSong } from './meow-audio.js';
 import { DreamSong } from './garden-song.js';
+import { PagePlayer, preloadSong, songDown, SHOP_SONG } from '../page-songs.js';
 import { randomFlower, drawHeldFlower, spawnMote, drawFlowerMotes } from './flower.js';
 import { MAP_H, mapW, mapX, drawMapArt, drawMapLive, STOP_INFO } from './route-map.js';
 import { TownSfx } from './town-sfx.js';
-import { audioCtx, musicOut, sfxOut, unlockAudio, setTownAudio, getTownMix, setTownMix, } from '../audio.js';
+import { audioCtx, musicOut, sfxOut, unlockAudio, audioLive, setTownAudio, getTownMix, setTownMix, } from '../audio.js';
 import { HW, H_PLACES, H_SURFACES, H_SPAWN, H_STAIRS_X, H_FOUNT_X, setStairsCat, drawStairsFront, stairsTread, stairsProfilePath, drawHallBack, drawHallWorld, hallLightMap, HALL_ROOM } from './castle-hall.js';
 import { LW, L_PLACES, L_SURFACES, L_SPAWN, L_STAIRS_X, SNACK_POP, lampOn, toggleLamp, setLamp, setLoungeCat, condoBounce, drawLoungeBack, drawLoungeWorld, drawLoungeFront, loungeLightMap, LOUNGE_ROOM } from './castle-lounge.js';
 import { SNACKS, startAct, stepAct, actPose, randomSnack, drawSnackFlight, burst, stepActFx, drawActFx } from './castle-acts.js';
@@ -69,7 +79,7 @@ import { GATE, gated } from './warm-gate.js';
 import { LABELS } from './label-spots.js';
 import { drawWithRim as drawWithRimRaw, dropRim, RIM_GL, RIM_FIT, RIM_REUSE, RIM_SPRITE, rimOn, setRimOn, castOn, setCastOn } from './rim-light.js';
 import { emoteList, emoteId, emotePeak, emoteHolds, startEmote, stopEmote, stepEmote, emotePose, emoteLift, emoteAnchors, drawEmoteFx, emoteAge, emoteShapeAt } from './emotes.js';
-import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp, sendCafe, townRoom } from './online.js';
+import { online, onlineRoom, onlineMember, onlineMe, onlineHandlers, joinCastle, leaveCastle, sendState, sendLook, sendSay, sendLamp, sendCafe, sendPicnic, townRoom } from './online.js';
 import { initChat, chatReceive, chatSayNo, chatReset, bubbleOf, drawBubble, toggleChat, closeChat, chatOpen, paintChat, focusChat } from './chat.js';
 import { sendReport } from '../net/cloud.js';
 import {
@@ -173,7 +183,7 @@ function startX() {
   const spot = new URLSearchParams(location.search).get('spot');
   const cas = PLACES.find((p) => p.id === 'castle');
   if (spot === 'castle' && cas) return cas.door - 260;
-  return DISTRICTS.find(z => z.id === spot)?.x ?? START_X;
+  return DISTRICTS.find(z => z.id === spot)?.x ?? (/^(care|food|pierA|pierB|toy|exchange)$/.test(spot) ? placeById(spot).door : spot === 'upgrade' ? placeById('home').door : START_X);
 }
 const cat = {
   x: startX(), dir: 1, moving: false, target: null, pending: null, sit: null,
@@ -197,7 +207,7 @@ document.body.classList.toggle('desk', desk);
 deskMq.addEventListener('change', (e) => { desk = e.matches; document.body.classList.toggle('desk', desk); });
 let mark = null;             // รอยอุ้งเท้าตรงจุดที่แตะพื้น { x, t } — หายเมื่อถึง/เปลี่ยนใจ
 let wantDrop = false;        // สั่งลงจากที่สูง (กด ↓ / ลากจอยลง — นับครั้งที่กด ไม่ใช่กดค้าง)
-let ride = null;             // กำลังล่องเรือ { from, to, dir, ph: board|sail|land, u, bx, dur }
+let ride = null;             // กำลังล่องเรือ { b เรือ (ferries.js), route, i, ph: board|sail|dock|land|off, u, … }
 let k = 1, vw = 960, camX = 0, camY = 0, tick = 0, last = performance.now();
 let paused = false;   // มีหน้าต่างเปิดอยู่ = ไม่รับปุ่มเดิน
 let kd = null;   // ยกน้องในห้องเลี้ยง { kit, x0, y0, sx, sy, moved, id } — sx, sy = นิ้วบนจอ (หน่วยฉาก) · ดูหัวข้อ "ยก/ลาก/ลูบน้อง"
@@ -318,28 +328,54 @@ let photo = null;     // จุดถ่ายรูปในสวน { p, phas
 // เบราว์เซอร์ให้เริ่มเสียงหลังผู้เล่นแตะ/กดปุ่มเท่านั้น · เพลงหรี่จน 0 = หยุดเพลงจริง (ไม่สร้างเสียงทิ้ง) · สลับแท็บ = พักเพลง
 setTownAudio(true);
 // เพลงตามโลกที่อยู่ (ผู้ใช้ 31 ต.ค.): เมือง = เพลงเมือง (MeowSong) · สวนดอกไม้ = เพลงฝัน (DreamSong ใน garden-song.js)
-let song = null, gardenSong = null, sfxKit = null, musicHush = false;   // musicHush = เกมดนตรีในหน้าเวลาเล่นขอพักเพลงเมือง
+// เพลงประจำที่ (ผู้ใช้ 23 ธ.ค. 2026 — ไฟล์อัดไว้แล้ว ดู src/page-songs.js): ปราสาท 3 ชั้น · ในร้าน · แผ่นเสียงในห้องนอน/ห้องเลี้ยง
+// บนเรือไม่มีเพลง (ผู้ใช้ 24 ธ.ค. 2026) เหลือเสียงพาย/น้ำ/กระดิ่ง · กระโดดขึ้นฝั่ง = เพลงเมืองเล่นต่อจากที่ค้าง
+let song = null, gardenSong = null, places = null, sfxKit = null, musicHush = false, playSong = null;   // musicHush = เกมดนตรีในหน้าเวลาเล่นขอพักเพลงเมือง · playSong = เพลงของมินิเกมที่เปิดอยู่ (จ๊ะเอ๋ / ตู้คีบ)
 const musicWanted = () => getTownMix('music') > 0 && !document.hidden && !musicHush;
+/** ระดับเพลงประจำที่ให้ดังเท่าเพลงเมือง/เพลงสวน (วัดด้วยหูแบบ LUFS — tools/music) */
+const PLACE_VOL = 0.62;
+const WORLD_SONG = (w) => (w === HALL ? 'castle1' : w === LOUNGE ? 'castle2' : w === ROOF ? 'castle3' : null);
+/** เพลงของที่ที่อยู่ตอนนี้: ชื่อเพลงใน page-songs · null = เพลงสด (ถนนเมือง/สวน) · 'off' = เงียบ (ปิดแผ่นเสียงไว้ / นั่งอยู่บนเรือ) */
+function placeSong() {
+  if (playSong && !songDown(playSong)) return playSong;   // มินิเกม: ดังแม้ปิดแผ่นเสียงในห้องไว้ · โหลดไม่ได้ = เพลงของห้องตามเดิม
+  if (scene === 'shop') return SHOP_SONG[shopPlace?.tab] || null;
+  if (IN_HOME()) return recordOn() ? (WD === HOME ? 'bedroom' : 'nursery') : 'off';
+  if (aboard()) return 'off';
+  return WORLD_SONG(WD);
+}
+let placeNow;   // เพลงที่สั่งไว้ล่าสุด — ลูปหลักเทียบทุกเฟรม เปลี่ยนที่เมื่อไหร่เพลงตามไปเอง (ไม่ต้องไล่ใส่ทุกทางเข้า-ออก)
 function wakeAudio() {
   unlockAudio();
   if (!song) {
     const a = audioCtx();
     song = new MeowSong(a, musicOut());
     gardenSong = new DreamSong(a, musicOut());
+    places = new PagePlayer(a, musicOut(), PLACE_VOL);
     sfxKit = new TownSfx(a, sfxOut());   // เสียงเกม + เสียงของเมือง (town-sfx.js)
   }
   syncMusic();
 }
 /** เล่นเพลงของโลกที่น้องอยู่ อีกเพลงพัก (เพลงเมืองเล่นต่อจากที่ค้าง) · หรี่เสียงเพลงจน 0 / สลับแท็บ = พักทั้งคู่ */
-function syncMusic() {
+function syncMusic(how) {   // how = วิธีเปลี่ยนเพลง ('cut' เข้ามินิเกม · 'soft' ออกจากมินิเกม) ดู PagePlayer.play
   if (!song) return;
-  const want = musicWanted(), cur = WD === GARDEN ? gardenSong : IN_HOME() ? (recordOn() ? gardenSong : null) : song;
-  for (const s of [song, gardenSong]) if (s !== cur || !want) s.pause();
-  if (want && cur) cur.start();
+  const id = placeNow = placeSong(), live = WD === GARDEN || IN_HOME() ? gardenSong : song;
+  const only = (s) => { for (const x of [song, gardenSong]) if (x !== s) x.pause(); s?.start(); };
+  if (!musicWanted() || id === 'off') { only(null); if (how === 'soft') places.fade(); else places.pause(); return; }
+  if (!id || songDown(id)) { places.pause(); only(live); return; }
+  // เพลงเดิมเล่นต่อจนเพลงของที่นี่โหลดเสร็จ แล้วค่อยสลับ (ไม่มีช่วงเงียบ) · โหลดไม่ได้ = ใช้เพลงสดแทน
+  places.play(id, { how, onStart: () => only(null), onFail: () => { if (placeNow !== id || !musicWanted()) return; if (id === playSong) syncMusic(); else only(live); } });
 }
+/** สลับแอป/ล็อกจอ: พักทั้งเพลงและระบบเสียง (เสียงน้ำพุ/ฝักบัวเล่นต่อเนื่อง — เดิมดังค้างอยู่เบื้องหลังเพราะไม่มีเฟรมมาหรี่) · กลับมาค่อยปลุก */
+document.addEventListener('visibilitychange', () => {
+  if (!song) return;
+  if (document.hidden) { syncMusic(); audioCtx().suspend().catch(() => {}); return; }
+  unlockAudio();
+  syncMusic();
+});
 const sfx = (name, ...args) => { if (sfxKit) sfxKit.play(name, ...args); };
 // เสียงกิจกรรมลูกแมวในห้องเลี้ยง (กระโดด กินข้าว อาบน้ำ) — เฉพาะตัวที่อยู่ในจอ
-setKitSound((name, x, ...args) => { if (WD === NURSERY && x > camX - 40 && x < camX + vw + 40) sfx(name, ...args); });
+// เปิดหน้าต่างอะไรทับอยู่ (มินิเกม สมุดลูกแมว ร้านออนไลน์ ตู้เสื้อผ้า …) = น้องยังเล่นกันต่อข้างหลังแต่ไม่มีเสียง (ผู้ใช้ 23 ธ.ค. 2026)
+setKitSound((name, x, ...args) => { if (WD === NURSERY && !paused && x > camX - 40 && x < camX + vw + 40) sfx(name, ...args); });
 // แผงปุ่มทดสอบ 🐞 ของบ้านของฉัน — dev server + เว็บทดสอบ (สวิตช์ใน test-site.js · เว็บจริงไม่โหลดไฟล์นี้) · ลบได้ทั้งบล็อก + ไฟล์ home-debug.js
 if (import.meta.env.DEV || ON_TEST_SITE) {
   import('./home-debug.js').then((m) => m.mountHomeDebug({
@@ -353,7 +389,8 @@ if (import.meta.env.DEV || ON_TEST_SITE) {
 }
 window.addEventListener('pointerdown', wakeAudio, { capture: true });
 window.addEventListener('keydown', wakeAudio, { capture: true });
-document.addEventListener('visibilitychange', syncMusic);
+// iOS นับ "ยกนิ้ว" เป็นการแตะจริง ไม่นับตอนนิ้วเพิ่งแตะ — จับจอยลากอย่างเดียวเสียงจะได้ตื่นด้วย
+window.addEventListener('touchend', () => { if (!audioLive()) wakeAudio(); }, { capture: true, passive: true });
 
 // ── ชุดที่ใส่ในเมือง ───────────────────────────────────────────
 // โหมดทดลอง (ไม่ได้เชื่อมเซิร์ฟเวอร์): ห้องแต่งตัวโชว์ทุกชุดในเกม — ชุดที่ยังไม่มีลองใส่ได้ในเมือง (tryOutfit) ไม่บันทึก
@@ -399,6 +436,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+camX = Math.max(0, Math.min(WD.w - vw, cat.x - vw * 0.4));   // เริ่มที่ตัวน้องเลย (เปิดด้วย ?spot= กล้องจะได้ไม่วิ่งมาจากต้นเมือง และไม่ต้องสร้างภาพโซนที่แค่ผ่าน)
 
 // ── ที่ที่ใช้งานได้ ────────────────────────────────────────────
 /** ที่ที่ใช้งานได้ตอนนี้ — ต้องยืนบนพื้นระดับเดียวกับประตู (อยู่บนหลังคา/ของ = ใช้งานไม่ได้) */
@@ -409,7 +447,7 @@ function nearPlace() {
   if (ride || !cat.P.onGround) return null;
   let best = null, bd = NEAR;
   for (const p of WD.places) {
-    if (p.kind === 'deco' || p.tap || Math.abs(cat.y - (p.gy ?? GY)) > 3) continue;   // tap = แตะที่ตัวของเอง ไม่ขึ้นปุ่ม (โคมไฟชั้น 2)
+    if (p.kind === 'deco' || p.kind === 'pier' || p.tap || Math.abs(cat.y - (p.gy ?? GY)) > 3) continue;   // tap = แตะที่ตัวของเอง ไม่ขึ้นปุ่ม (โคมไฟชั้น 2)
     const d = Math.abs(cat.x - seatX(p, cat.x));
     if (d < bd) { bd = d; best = p; }
   }
@@ -429,12 +467,14 @@ function seatX(p, x, taken = null) {
   }
   return best;   // null = เต็มทุกช่อง
 }
-// ที่นั่งได้ (แตะซ้ำ = ลุก): ม้านั่ง/ตั่งในศาลา · ชิงช้า · กล่องกระดาษ
+// ที่นั่งได้ (แตะซ้ำ = ลุก): ม้านั่ง/ตั่งในศาลา · ชิงช้า/เก้าอี้ไข่ · โต๊ะอาหาร/เสื่อปิกนิก
 const SEAT = {
-  bench: ['นั่งพัก', 'ลุกขึ้น'], swing: ['นั่งชิงช้า', 'ลงจากชิงช้า'], box: ['มุดกล่อง', 'ออกจากกล่อง'],
+  bench: ['นั่งพัก', 'ลุกขึ้น'], swing: ['นั่งชิงช้า', 'ลงจากชิงช้า'],
   cushion: ['นั่งเบาะ', 'ลุกขึ้น'], tent: ['นอนเล่นในเต็นท์', 'ออกจากเต็นท์'],   // ปราสาทชั้น 2
   bed: ['นอนบนเตียง', 'ลุกจากเตียง'],   // บ้านของฉัน
   cafe: ['นั่งทานอาหาร', 'ลุกขึ้น'],   // ลานอาหาร
+  picnic: ['นั่งปิกนิก', 'ลุกขึ้น'],   // ลานปิกนิก
+  armchair: ['นั่งเก้าอี้', 'ลุกขึ้น'],   // เลานจ์ร้านอัปเกรด
 };
 function actionLabel(p) {
   if (!p) return '';
@@ -442,17 +482,22 @@ function actionLabel(p) {
   if (p.kind === 'potion') return p.name;
   if (p.kind === 'shop') return 'เข้าร้าน';
   if (p.kind === 'cafe' && cat.sit !== p) return cafeLabel(p, seatX(p, cat.x));
-  if (SEAT[p.kind]) return SEAT[p.kind][cat.sit === p ? 1 : 0];
+  if (p.kind === 'picnic' && cat.sit !== p) return picnicLabel(p, seatX(p, cat.x));
+  if (p.kind === 'showpad') return 'ดูโชว์รูม';
+  if (p.kind === 'mill') return p.id === 'millTop' ? 'ลงข้างล่าง' : 'เปิดประตู';
+  if (SEAT[p.kind]) return (p.seatText || SEAT[p.kind])[cat.sit === p ? 1 : 0];
   if (p.kind === 'lamp') return lampOn() ? 'ปิดไฟ' : 'เปิดไฟ';
   if (p.kind === 'record') return recordOn() ? 'หยุดเพลง' : 'เปิดเพลง';
   if (p.act) return p.act;   // ของในปราสาท (castle-hall.js) ตั้งคำบนปุ่มเอง
   if (p.kind === 'castle') return 'เข้าปราสาท';
-  if (p.kind === 'pier') return boat.at === p.id ? 'ล่องเรือ' : boat.trip?.to === p ? 'เรือกำลังมา…' : 'เรียกเรือ';
+  if (p.kind === 'dock') return boatStatus(boats[p.ferry]) || 'ล่องเรือกับ' + boats[p.ferry].name;
   if (p.kind === 'gate') return p.to === 'garden' ? 'เข้าสวนดอกไม้' : 'กลับเมือง';
   if (p.kind === 'photo') return 'ถ่ายรูป';
   if (p.kind === 'pick') return heldFlower ? 'เปลี่ยนดอกไม้' : 'เก็บดอกไม้';
   return '';
 }
+/** ข้อความบนป้ายเหนือหัว — คอมบอกปุ่มด้วย · เรือไม่อยู่ที่ท่า = บอกสถานะอย่างเดียว */
+const promptText = (p) => actionLabel(p) + (desk && !(p.kind === 'dock' && boats[p.ferry].st !== 'home') ? ' · กด E' : '');
 function use(p) {
   if (!p) return;
   if (p.kind === 'gacha') {
@@ -481,27 +526,31 @@ function use(p) {
   }
   if (p.kind === 'shop') openShop(p);
   else if (p.kind === 'potion') openPotion(p.potion);
+  else if (p.kind === 'showpad') useShowpad(p);
+  else if (p.kind === 'mill') startLift(p);
   else if (SEAT[p.kind]) {
     if (cat.sit === p) cat.sit = null;
     else {
       const sx = seatX(p, cat.x, seatsTaken(p));
       if (sx == null) { toast('ที่นั่งตรงนี้มีเพื่อนนั่งเต็มแล้ว ไว้มาใหม่นะเหมียว'); return; }
       if (!cat.P.onGround) { cat.pending = p; return; }   // ลอยอยู่ = นั่งตอนลงถึงพื้น
-      const no = p.kind === 'cafe' && cafeBlock(p, sx);   // หุ่นยนต์กำลังเก็บโต๊ะ / อาหารของคนอื่นยังรออยู่
+      const no = p.kind === 'cafe' ? cafeBlock(p, sx) : p.kind === 'picnic' && picnicBlock(p, sx);   // หุ่นยนต์กำลังเก็บโต๊ะ / อาหารของคนอื่นยังรออยู่
       if (no) { toast(no); return; }
       // นั่ง = เท้าอยู่ระดับพื้นของที่นั่งเสมอ (เดิมยืนบนเบาะ/เพิ่งลงจอดบนเบาะแล้วนั่ง = ลอยเหนือโซฟา)
       cat.y = cat.P.y = p.gy ?? GY; cat.on = null; cat.drop = null; cat.P.vy = 0; cat.P.jumps = 0;
       cat.sit = p; cat.x = sx; cat.target = null; stopEmote(true);
-      if (p.kind === 'cafe') { cat.dir = sx > p.door ? -1 : 1; cat.sitT = tick; }   // หันเข้าหาโต๊ะ + กระโดดขึ้นเก้าอี้
+      if (hopSeat(p)) { if (p.kind !== 'swing') cat.dir = sx > p.door ? -1 : 1; cat.sitT = tick; }   // หันเข้าหาโต๊ะ + กระโดดขึ้นเก้าอี้
       if (softSeat(p)) softKick(9);   // นั่งลงบนเบาะนุ่มในปราสาท = ยุบลงแล้วเด้งดึ๋ง
-      if (p.kind === 'box') { sfx('box'); setTimeout(() => sfx('purr'), 380); }
-      else sfx('sit');
+      sfx('sit');
     }
   } else if (p.kind === 'castle') warp(HALL, H_SPAWN, 'ยินดีต้อนรับสู่ปราสาทแมวเหมียว · ชั้น 1 โซนต้อนรับ');
-  else if (p.kind === 'pier') {
-    if (boat.at === p.id) openRoute(p);
-    else if (boat.trip?.to === p) toast('เรือกำลังพายมารับ รอแป๊บนะเหมียว');
-    else callBoat(p);
+  else if (p.kind === 'dock') {
+    const b = boats[p.ferry], m = mateOf(b);
+    if (b.st === 'home') openRoute(p);
+    else {
+      toast(b.name + (b.st === 'ride' ? 'ติดลูกค้าอยู่' : 'กำลังพายกลับมา') + ' รอแป๊บนะเหมียว');
+      if (m.st === 'home') ferrySay(m, pick(m, 'pal'));
+    }
   }
   else if (p.kind === 'gate') {
     if (p.to === 'garden') warp(GARDEN);
@@ -547,6 +596,40 @@ function use(p) {
     openPlayNow();
   }
   else if (p.kind === 'pick') pickFlower(p);
+}
+
+// ── ไอแพดโชว์รูมในเลานจ์ร้านอัปเกรด (ผู้ใช้ 23 ธ.ค. 2026 — town-upgrade.js · showroom/) ──
+// กดก้อนเมฆ/ไอแพด = เดินไปนั่งเก้าอี้ตัวที่ว่างใกล้สุดก่อน แล้วหน้าโชว์รูมเปิด (นั่งอยู่แล้ว = เปิดเลย · เก้าอี้เต็ม = ยืนดู)
+const SHOP_UP = placeById('home'), SHOWPAD = placeById('showpad'), SHOWSEAT = placeById('showseat');
+/** ที่นั่งที่ต้องกระโดดขึ้น-ลง และหันเข้าหาโต๊ะ: โต๊ะอาหาร · เสื่อ/โต๊ะปิกนิก · เก้าอี้เลานจ์ · ชิงช้า/เก้าอี้ไข่ (หันทางเดิม) */
+const hopSeat = (p) => p?.kind === 'cafe' || p?.kind === 'picnic' || p?.kind === 'armchair' || p?.kind === 'swing';
+let padAt = null;   // นั่งลงแล้วเปิดหน้าโชว์รูมตอนนี้ (tick)
+// ก้อนเมฆชี้ไอแพด (ผู้ใช้ 23 ธ.ค.): ขึ้นตอนน้องเดินมาถึงเลานจ์ครั้งแรก ครบ 5 วินาทีแล้วหาย เดินกลับมาไม่ขึ้นอีก (นับใหม่เมื่อเข้าเมืองรอบหน้า)
+//   ms = เวลาที่ขึ้นไปแล้ว (null = ยังไม่เคยขึ้น · Infinity = ครบแล้ว) · หน้าอื่นเปิดทับ = หยุดนับ · เปิดหน้าโชว์รูมแล้ว = รู้แล้วว่ากดได้ ไม่ต้องขึ้นต่อ
+const PAD_CLOUD = { ms: null, last: 0, show: 5000, fade: 350, reach: 230 };
+const padCloudOn = () => PAD_CLOUD.ms != null && PAD_CLOUD.ms < PAD_CLOUD.show;
+const padCloudAlpha = () => { const { ms, show, fade } = PAD_CLOUD; return padCloudOn() ? Math.min(1, ms / fade, (show - ms) / fade) : 0; };
+function stepPadCloud(now) {   // นับเวลาจริง (เครื่องช้าก็ 5 วินาทีเท่ากัน) · สลับแท็บไปแล้วกลับมา = ไม่นับช่วงที่หาย
+  const dt = Math.min(250, now - PAD_CLOUD.last); PAD_CLOUD.last = now;
+  if (paused || WD !== TOWN || PAD_CLOUD.ms === Infinity) return;
+  if (PAD_CLOUD.ms == null) { if (ride || fade || Math.abs(cat.x - SHOWPAD.door) > PAD_CLOUD.reach || cat.y < GY - 150) return; PAD_CLOUD.ms = 0; }
+  PAD_CLOUD.ms += dt;
+  if (PAD_CLOUD.ms >= PAD_CLOUD.show) PAD_CLOUD.ms = Infinity;
+}
+function viewShowroom() { PAD_CLOUD.ms = Infinity; openShowroom(); }
+function useShowpad(p) {
+  if (cat.sit === SHOWSEAT) { viewShowroom(); return; }
+  if (cat.y < GY - 3) { if (cat.on) wantDrop = true; cat.pending = p; return; }   // อยู่บนหลังคา = ลงมาก่อน
+  const sx = seatX(SHOWSEAT, cat.x, seatsTaken(SHOWSEAT));
+  if (sx == null) { viewShowroom(); return; }
+  if (Math.abs(cat.x - sx) > 4) { cat.target = sx; cat.pending = p; return; }
+  use(SHOWSEAT);
+  if (cat.sit === SHOWSEAT) padAt = tick + 24;
+}
+function stepShowpad() {
+  if (padAt == null) return;
+  if (WD !== TOWN || cat.sit !== SHOWSEAT) padAt = null;
+  else if (tick >= padAt) { padAt = null; if (!paused) viewShowroom(); }
 }
 
 // ── ท่าใช้ของในปราสาทชั้น 2 (ผู้ใช้ 8 พ.ย. — castle-acts.js) ──
@@ -676,6 +759,7 @@ let warping = false;
 /** วาปไปโลก to · x = จุดยืนปลายทาง (ไม่ส่ง = สวน: ข้างซุ้ม · เมือง: ใต้ซุ้มสวน) · msg = ข้อความต้อนรับ */
 function warp(to, x = null, msg = null) {
   if (fadeDir || (WD === to && x == null)) return;
+  preloadSong(WORLD_SONG(to) || (to === HOME ? 'bedroom' : to === NURSERY ? 'nursery' : ''));
   closeMirror(true);
   paused = true;
   warping = true;
@@ -720,6 +804,56 @@ function warp(to, x = null, msg = null) {
     gardenSong?.stop();   // เข้าสวนทุกครั้งเริ่มเพลงฝันจากอินโทร
     syncMusic();
   };
+}
+
+// ── กังหันลม: เปิดประตู → ออร่าพาขึ้น/ลงระเบียง (mill-lift.js · ผู้ใช้ 24 ธ.ค. 2026) ──
+const DECK = SURFACES.find((s) => s.id === 'mill:deck');
+/** ยืน/ลอยอยู่เหนือพื้นระเบียงกังหัน (ตัวเราหรือเพื่อน) — ราวหน้าต้องวาดทับตัว */
+const onDeck = (q) => WD === TOWN && q.deck && !q.sit && q.y + (q.oy || 0) <= MILL_DECK + 1 && Math.abs(q.x + (q.ox || 0) - MILL.x) < MILL.half * MILL.k + 14;
+let lift = null;
+let topHint = false;   // ป้าย "ลงข้างล่าง" เด้งครั้งเดียวตอนเพิ่งขึ้นมาถึง — ขยับตัวแล้วไม่ขึ้นอีก (ผู้ใช้ 24 ธ.ค.) · กด E / แตะประตู / ↓ ยังลงได้ตามเดิม
+const DECK_VIEW = 190;   // บนระเบียง = ยกกล้องให้เห็นใบพัดกับหลังคา (ผู้ใช้ 24 ธ.ค.) · บนพื้นใช้มุมเดิม
+/** กล้องแนวตั้งที่ควรเป็น: ปกติยกเฉพาะตอนน้องอยู่สูงจนหัวจะพ้นจอ · บนระเบียง/ระหว่างออร่าพาขึ้นลง = ไล่ตามความสูงของดวงแสง */
+function camLift() {
+  if (lift && lift.t < LIFT.end) return DECK_VIEW * Math.max(0, Math.min(1, (GY - liftY(lift)) / (GY - MILL_DECK)));
+  return Math.max(onDeck(cat) ? DECK_VIEW : 0, 140 - cat.y);
+}
+const liftFor = (up, t = 0) => (up ? newLift(MILL.x, GY, MILL.x, MILL_DECK, true, t) : newLift(MILL.x, MILL_DECK, MILL.x, GY, false, t));
+/** ประตูฝั่งที่ออกเปิดก่อน · ฝั่งที่ไปถึงเปิดรับตอนดวงแสงบินมาถึง */
+function liftDoors(L, t0) {
+  const at = (n, which) => { if (t0 <= n && L.t > n) openMillDoor(which, 900); };
+  at(0, L.up ? 'low' : 'top'); at(LIFT.land - 34, L.up ? 'top' : 'low');
+}
+function startLift(p) {
+  if (lift && lift.t < LIFT.end) return;
+  if (Math.abs(cat.x - p.door) > 3) { cat.target = p.door; cat.pending = p; return; }   // เดินไปหน้าประตูก่อน
+  lift = liftFor(!onDeck(cat));
+  topHint = lift.up;
+  paused = true;
+  toggleEmotes(false); stopEmote(true);
+  cat.sit = null; cat.target = null; cat.pending = null; mark = null; cat.vx = 0;
+  keys.left = keys.right = false;
+  joyReset();
+  markSeen(p);
+  sfx('millDoor');
+}
+function stepLift(dt) {
+  if (!lift) return;
+  const t0 = lift.t, hit = (n) => t0 < n && lift.t >= n;
+  if (lift.hold && lift.t >= lift.hold) return;   // หน้าทดสอบค้างจังหวะไว้ดูภาพ (__lift)
+  lift.t += dt;
+  liftDoors(lift, t0);
+  if (hit(14)) sfx('millAura');
+  if (hit(LIFT.move)) {   // แสงบังอยู่ = ย้ายตัวไปอีกชั้น
+    const P = cat.P;
+    cat.on = lift.up ? DECK : null; cat.deck = lift.up; cat.drop = null;
+    cat.x = lift.x1; cat.y = P.y = lift.y1; cat.dir = 1;
+    P.onGround = true; P.vy = 0; P.jumps = 0;
+    cat.A = createRunAnim();
+  }
+  if (hit(LIFT.land)) sfx('millArrive');
+  if (hit(LIFT.end)) paused = !!document.querySelector('.ov:not(.hidden)');   // เปิดหน้าต่างอะไรค้างไว้ระหว่างบิน = ยังหยุดอยู่
+  if (lift.t >= LIFT.done) lift = null;
 }
 
 // ── จุดถ่ายรูป (ซุ้มหัวใจในสวน) ───────────────────────────────────
@@ -876,6 +1010,9 @@ function markSeen(p) {
 }
 function bubbleFor(p) {
   if (!p || paused || cat.moving || cat.sit === p) return false;
+  if (p.id === 'millTop' && !topHint) return false;
+  if (p.kind === 'dock' && boats[p.ferry].st !== 'home') return true;   // เรือไม่อยู่ = บอกสถานะทุกครั้ง (มือถือด้วย)
+  if (p.kind === 'showpad' && (!desk || padCloudOn())) return false;   // ไอแพดโชว์รูม: ก้อนเมฆเป็นป้าย · เมฆหายแล้วคอมขึ้นป้ายบอกปุ่ม E ตามปกติ (มือถือมีปุ่มชมพู)
   if (document.body.classList.contains('ui-off')) return false;   // ปุ่มตาซ่อน UI (ห้องน้องเหมียว) = ไม่มีป้ายเหนือหัวด้วย
   if (p.kind === 'wish' && (wishBurstAt != null || wishToastAt != null)) return false;   // ระหว่างดาวลอย: ไม่มีป้ายทับพระจันทร์
   return desk || !seenPrompts.has(p.id);
@@ -885,31 +1022,32 @@ function bubbleFor(p) {
 let swPrev = 0, swPeak = 0, swUp = false;
 function swingSound() {
   if (WD !== TOWN || cat.sit?.kind !== 'swing') { swPrev = 0; swPeak = 0; return; }
-  const a = swingFrame().a, m = Math.abs(a);
-  if (swPrev && Math.sign(a) !== Math.sign(swPrev) && swPeak > 0.05) { sfx('swing', Math.min(1, swPeak / 0.5)); swPeak = 0; }
+  const a = swingAt(cat.sit.id, tick).a, m = Math.abs(a);
+  if (swPrev && Math.sign(a) !== Math.sign(swPrev) && swPeak > 0.02) { sfx('swing', Math.min(1, swPeak / 0.16)); swPeak = 0; }
   if (m > Math.abs(swPrev)) swUp = true;
-  else if (swUp) { swUp = false; if (m > 0.1) sfx('squeak', Math.min(1, m / 0.5)); }
+  else if (swUp) { swUp = false; if (m > 0.045) sfx('squeak', Math.min(1, m / 0.16)); }
   swPeak = Math.max(swPeak, m);
   swPrev = a;
 }
 
 // ── เสียงน้ำพุ: ดังขึ้นตอนเดินเข้าใกล้ลานน้ำพุ เบาลงตอนเดินห่าง (ในร้าน/ในสวน = เงียบ) ──
-const FOUNTAIN_X = placeById('fountain').door;
 function fountainSound() {
   if (!sfxKit) return;
-  const d = WD === TOWN && scene === 'town' ? Math.abs((ride ? ride.bx : cat.x) - FOUNTAIN_X)
+  // หน้าเต็มจอบังห้องอยู่ (ห้องหยุดเดินด้วย ระดับฝักบัวจึงค้างค่าเดิม) = ไม่มีเสียงน้ำจากข้างหลัง
+  const covered = feedCovers() || bathCovers() || playCovers();
+  const d = covered ? 1e9 : WD === TOWN && scene === 'town' ? (FOUNTAIN_X == null ? 1e9 : Math.abs((ride ? ride.b.x : cat.x) - FOUNTAIN_X))
     : WD === HALL && !scope ? Math.abs(cat.x - H_FOUNT_X) : 1e9;   // น้ำพุโถงปราสาทชั้น 1 (ผู้ใช้ 8 พ.ย.)
   sfxKit.play('fountain', Math.max(0, 1 - d / 560) ** 1.6);
   // ฝักบัวห้องเลี้ยง: ดังตามที่เปิดอยู่ × ระยะจากอ่าง (ไกลสุดยังได้ยินเบา ๆ)
   const T = NURSE_SPOTS.tub;
-  sfxKit.play('shower', WD === NURSERY && T ? showerLevel() * (0.25 + 0.75 * Math.max(0, 1 - Math.abs(cat.x - T.x) / 700)) : 0);
+  sfxKit.play('shower', WD === NURSERY && T && !covered ? showerLevel() * (0.25 + 0.75 * Math.max(0, 1 - Math.abs(cat.x - T.x) / 700)) : 0);
 }
 
 // ── ยืนบนของ ──────────────────────────────────────────────────
 const STEP = 10;   // ก้าวขึ้น/ลงต่างระดับไม่เกินเท่านี้ = เดินต่อ (ไม่ร่วง)
 /** ผิวที่สูงที่สุดตรง x ที่อยู่ไม่เหนือเท้า (y) เกิน tol — ถนน/พื้นสะพานรองรับเสมอ */
 function floorAt(x, y, tol) {
-  return floorIn(WD, x, y, tol, cat.drop);
+  return floorIn(WD, x, y, tol, cat.drop, cat.deck);
 }
 /**
  * เสียงเท้าตามพื้นที่ยืนอยู่ (ผู้ใช้ 8 พ.ย.): กระเบื้อง (โถงชั้น 1) · ไม้ (ชั้น 2 · สะพาน · ท่าเรือ · โต๊ะ/ตู้) · พรม (พรมใหญ่ชั้น 2)
@@ -932,54 +1070,40 @@ function stepKind() {
   if (cat.x > BRIDGE.x0 && cat.x < BRIDGE.x1) return 'wood';
   if (PIERS.some((p) => cat.x > p.x - 40 && cat.x < p.x + p.w + 40)) return 'wood';
   if (cat.x >= REALM.gate) return 'tile';   // ถนนหลวงปูกระเบื้องในดินแดนปราสาท
-  if (Math.abs(cat.x - FOUNTAIN_X) < 262) return 'tile';
+  if (cat.x > LAWN[0] && cat.x < LAWN[1]) return 'grass';   // สนามหญ้าลานปิกนิก
+  if (Math.abs(cat.x - FOUNTAIN_X) < 288) return 'tile';
   return '';
 }
 let climbHint = false;
 let wadeT = 0;   // นับเฟรมก้าวตอนเดินลุยน้ำในน้ำพุ
 let stepT = 0, stepAlt = false;   // เสียงก้าวเท้าบนพื้น (ผู้ใช้ 1 พ.ย.) — นับเฟรม · เท้าซ้าย/ขวา
 
-// ── ลูกแมวพายเรือคุยได้ (ผู้ใช้ 1 พ.ย.): ฟองก้อนเมฆเหนือหัวคนพาย ──
-// เดินเข้าใกล้ท่าที่เรือจอด = ทักว่าพร้อมออกเรือ · ออกเรือ = พายโลด · ทางยาว = ใกล้ถึงแล้ว · ถึงที่ = บอกนัยของที่นั้น
-// สุ่มจากหลายประโยค (ไม่ซ้ำประโยคล่าสุด) · ข้อความสั้นพอบรรทัดเดียว/สองบรรทัด (ตัดคำเองใน drawFerryTalk)
-const FERRY_LINES = {
-  greet: ['พร้อมออกเรือแล้วนะครับ~', 'จะไปไหนดีครับ กัปตันพร้อม!', 'ขึ้นเรือได้เลยครับ เหมียว~', 'วันนี้ลมดี ล่องเรือกันไหมครับ'],
-  go: ['พายโลด~!', 'ออกเรือ! จับแน่น ๆ นะครับ', 'ฮุยเล ฮุยเล~', 'ไปกันเลยครับ!'],
-  next: ['ไปต่อกันเลยครับ!', 'พายต่อ~ ฮึบ ๆ', 'จุดต่อไป ออกเรือ!'],
-  near: ['อีกนิดเดียวก็ถึง{n}แล้วครับ', 'ใกล้ถึง{n}แล้วน้า~', 'เห็น{n}แล้วครับ!'],
-  arrive: ['ถึงแล้วครับ ขอให้สนุกนะ~', 'มาส่งถึงที่แล้วครับ!'],
-};
-const FERRY_ARRIVE = {
-  food: ['ร้านขนมหอมฟุ้งเลยครับ!', 'ซื้อขนมมาฝากผมด้วยน้า~'],
-  care: ['ร้านยาครับ ดูแลน้อง ๆ ด้วยนะ', 'ระวังยาวิเศษ กินแล้วโตไวนะครับ'],
-  home: ['โรงช่างครับ แต่งบ้านให้สวยเลย!', 'อยากได้คอนโดแมวสูง ๆ จังครับ'],
-  pierA: ['ฝั่งร้านค้าครับ ช้อปให้สนุกนะ!', 'ถึงท่าเรือแล้วครับ ระวังก้าวนะ~'],
-  fountain: ['ลานน้ำพุครับ ระวังเปียกนะ!', 'ไปเล่นน้ำพุกันเถอะครับ~'],
-  swing: ['สนามเด็กเล่น! ชิงช้าสนุกมากครับ', 'ไปกระโดดแทรมโพลีนกันครับ!'],
-  gardenGate: ['ซุ้มนี้พาไปสวนดอกไม้ในฝันครับ', 'สวนดอกไม้สวยมาก เก็บดอกไม้กันครับ'],
-  toy: ['ร้านของเล่นครับ ของเล่นใหม่เพียบ!', 'ซื้อบอลมาเล่นด้วยกันนะครับ~'],
-  exchange: ['ร้านแลกของรางวัลครับ ขอให้โชคดี!', 'เก็บค่าขนมเยอะ ๆ มาแลกนะครับ'],
-  pierB: ['ฝั่งปราสาทครับ เที่ยวให้สนุกนะ!', 'ถึงท่าเรือแล้วครับ ปราสาทอยู่ทางขวา~'],
-  castle: ['ปราสาทแมวเหมียวสวยมากเลยครับ', 'ระวังเจอเจ้าหญิงแมวนะครับ~'],
-  sala: ['วิวบนศาลาสวยมากนะครับ', 'ขึ้นไปชมวิวบนหลังคาศาลาได้ด้วยนะ!'],
-};
-let ferryTalk = null;    // { text, t0, life }
-let ferryLast = '';
-let ferryNear = false;   // ยืนใกล้ท่าที่เรือจอดอยู่ (ทักครั้งเดียวต่อการเดินเข้ามา)
-function pickLine(list) {
-  const pool = list.length > 1 ? list.filter((s) => s !== ferryLast) : list;
-  return (ferryLast = pool[Math.floor(Math.random() * pool.length)]);
-}
-function ferrySay(text, life = 230) { if (ferryTalkOn) ferryTalk = { text, t0: tick, life }; }
-/** ทักตอนเดินเข้าใกล้เรือที่จอดรอ (เรียกทุกเฟรมจาก update) */
+// ── น้องแมวพายเรือคุยได้ (ผู้ใช้ 1 พ.ย. · 24 ธ.ค. 2026 สี่ตัวสี่นิสัย — บทพูดอยู่ ferries.js) ──
+// เดินเข้าท่าฝั่งไหน คนพายฝั่งนั้นทัก (ไม่อยู่ = อีกลำที่ว่างทักแทน) · ออกเรือ · ใกล้ถึง · ถึงที่ · กลับมาจอด — ข้อความสั้นพอสองบรรทัด
+let ferryNear = null;   // ลำที่ยืนใกล้อยู่ (ทักครั้งเดียวต่อการเดินเข้ามา)
+function ferrySay(b, text, life = 230) { if (ferryTalkOn) b.talk = { text, t0: tick, life }; }
+const onStreet = () => WD === TOWN && scene === 'town';
+/** เรือลำอื่นอยู่ใกล้พอให้ได้ยิน/เห็นคำพูด */
+const boatNear = (b) => onStreet() && Math.abs(b.x - (ride ? ride.b.x : cat.x)) < 520;
+/** ทักตอนเดินเข้าใกล้เรือ + หมดเวลาฟองคำพูด (เรียกทุกเฟรมจาก update) */
 function ferryGreet() {
-  // ใกล้ = ยืนแถวหน้าท่าที่เรือจอด หรือใกล้ตัวเรือ (เรือจอดเลยหัวท่าออกไป)
-  const pier = boat.at && placeById(boat.at);
-  const near = WD === TOWN && scene === 'town' && !ride && !!pier && (Math.abs(cat.x - pier.door) < 170 || Math.abs(cat.x - boat.x) < 190);
-  if (near && !ferryNear) ferrySay(pickLine(FERRY_LINES.greet));
-  ferryNear = near;
-  if (ferryTalk && tick - ferryTalk.t0 > ferryTalk.life) ferryTalk = null;
+  for (const b of boats) if (b.talk && tick - b.talk.t0 > b.talk.life) b.talk = null;
+  const pier = onStreet() && !ride && PIERS.find((p) => Math.abs(cat.x - p.door) < 330);
+  if (!pier) { ferryNear = null; return; }
+  if (ferryNear?.pier === pier.id && Math.abs(cat.x - pier.door) < 34) return;   // อยู่กลางท่า = ยังนับเป็นฝั่งเดิม
+  const b = boats.find((o) => o.pier === pier.id && o.side === (cat.x < pier.door ? -1 : 1));
+  if (b === ferryNear) return;
+  ferryNear = b;
+  const m = mateOf(b);
+  if (m.talk) m.talk.life = Math.min(m.talk.life, tick - m.talk.t0 + 20);   // เดินไปหาอีกลำ = ลำเดิมหยุดพูด
+  if (b.st === 'home') ferrySay(b, pick(b, 'greet'));
+  else if (m.st === 'home') ferrySay(m, pick(m, 'pal'));
 }
+/** เรือลำที่เราไม่ได้นั่ง: เสียงพายตามระยะ · กลับมาจอด = บอกคนที่รออยู่ */
+const BOAT_EV = {
+  paddle(b) { if (onStreet()) sfx('paddle', 1 - Math.abs(b.x - (ride ? ride.b.x : cat.x)) / 700); },
+  home(b) { if (boatNear(b)) { sfx('bell'); ferrySay(b, pick(b, 'home')); } },
+};
 /** ตัดเป็นสองบรรทัดที่ช่องว่าง (ความยาวใกล้กันที่สุด — ไม่ให้คำเดียวตกบรรทัด) ถ้าบรรทัดเดียวกว้างเกิน max */
 function wrapTwo(c, text, max) {
   if (c.measureText(text).width <= max) return [text];
@@ -994,12 +1118,12 @@ function wrapTwo(c, text, max) {
 }
 /** ฟองวงรีเหนือหัวคนพาย (ผู้ใช้ 1 พ.ย.: วงรีแทนก้อนเมฆ): ขอบม่วงพาสเทล ประกาย+หัวใจจิ๋ว · เด้งเข้า ลอยโยก จางหาย · หยดกลมสองดวงชี้ลงหาหัว */
 function drawFerryTalk() {
-  const ft = ferryTalk;
-  if (!ft || WD !== TOWN || scene !== 'town') return;
+  if (onStreet()) for (const b of boats) if (b.talk) talkBubble(b, b.talk);
+}
+function talkBubble(b, ft) {
   const age = tick - ft.t0, left = ft.life - age;
   if (left <= 0) return;
-  const bx = ride ? ride.bx : boat.x, dir = ride ? ride.dir : boat.dir;
-  const h = ferryHead(bx, dir, tick);
+  const h = ferryHead(b, tick);
   if (h.x < camX - 200 || h.x > camX + vw + 200) return;
   const pop = age < 14 ? 0.6 + 0.4 * Math.sin((age / 14) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62) * 1.0 : 1;
   const s = age < 14 ? pop + Math.sin((age / 14) * Math.PI) * 0.08 : 1;
@@ -1007,12 +1131,17 @@ function drawFerryTalk() {
   const c = ctx;
   c.setTransform(k, 0, 0, k, -camX * k, camY * k);
   c.save();
-  c.font = '700 13px Mali, sans-serif';
-  const lines = wrapTwo(c, ft.text, 170);
+  c.font = '700 10.5px Mali, sans-serif';   // ผู้ใช้ 24 ธ.ค.: ย่อตัวหนังสือ + กรอบลง (เดิม 13px)
+  const lines = wrapTwo(c, ft.text, 138), LH = 15.5;
   const tw = Math.max(...lines.map((l) => c.measureText(l).width));
-  const bw = tw * 1.12 + 32, bh = lines.length * 17 + 30;   // วงรีครอบมุมข้อความได้ (ปลายวงรีแคบ — กว้างกว่าข้อความ 12% + ขอบ)
+  const bw = tw * 1.14 + 24, bh = lines.length * LH + (lines.length > 1 ? 22 : 17.5);   // วงรีครอบมุมข้อความได้ (ปลายวงรีแคบ — กว้างกว่าข้อความ 12% + ขอบ)
   // ฟองอยู่ในจอเสมอ (เรือชิดขอบจอตอนส่งถึงที่) · หยดเมฆเล็กยังชี้ไปที่หัวคนพาย
-  const cx = Math.max(camX + bw / 2 + 10, Math.min(camX + vw - bw / 2 - 10, h.x)), cy = h.y - 22 - bh / 2 + Math.sin(tick * 0.06) * 1.5;
+  // มีคนนั่ง = เลื่อนฟองไปทางท้ายเรือ ไม่บังหัว/ป้ายชื่อคนนั่ง · ตัวเรายืนอยู่หลังฟองพอดี = ฟองเลื่อนหลบข้าง ไม่บังหน้าน้อง
+  let to = b.by ? -b.dir * 42 : 0;
+  const gap = bw / 2 + 34;
+  if (!ride && cat.y > GY - 120 && Math.abs(h.x - cat.x) < gap) to = cat.x + (h.x >= cat.x ? gap : -gap) - h.x;
+  ft.dx = ft.dx == null ? to : ft.dx + (to - ft.dx) * 0.14;
+  const cx = Math.max(camX + bw / 2 + 10, Math.min(camX + vw - bw / 2 - 10, h.x + ft.dx)), cy = h.y - 16 - bh / 2 + Math.sin(tick * 0.06) * 1.5;
   const tx = Math.max(-bw / 2 + 14, Math.min(bw / 2 - 14, h.x - cx));
   c.globalAlpha = a;
   c.translate(cx, cy + bh / 2);
@@ -1021,26 +1150,26 @@ function drawFerryTalk() {
   // ฟองวงรี: เงานุ่ม → ขาว → ขอบม่วงพาสเทล · แสงวาวโค้งมุมบนซ้าย · ประกายกับหัวใจจิ๋วที่ขอบ
   const rx = bw / 2, ry = bh / 2;
   const oval = () => { c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); };
-  c.save(); c.translate(0, 3); c.fillStyle = 'rgba(70,40,110,.16)'; oval(); c.fill(); c.restore();
+  c.save(); c.translate(0, 2.4); c.fillStyle = 'rgba(70,40,110,.16)'; oval(); c.fill(); c.restore();
   c.fillStyle = '#FFFFFF'; oval(); c.fill();
-  c.strokeStyle = '#E3D2FA'; c.lineWidth = 2; oval(); c.stroke();
-  c.strokeStyle = 'rgba(214,236,255,.9)'; c.lineWidth = 2.2; c.lineCap = 'round';
-  c.beginPath(); c.ellipse(0, 0, rx - 6, ry - 5, 0, Math.PI * 1.08, Math.PI * 1.32); c.stroke();
+  c.strokeStyle = '#E3D2FA'; c.lineWidth = 1.6; oval(); c.stroke();
+  c.strokeStyle = 'rgba(214,236,255,.9)'; c.lineWidth = 1.7; c.lineCap = 'round';
+  c.beginPath(); c.ellipse(0, 0, rx - 4.6, ry - 3.8, 0, Math.PI * 1.08, Math.PI * 1.32); c.stroke();
   // หยดกลมสองดวงชี้ลงหาหัว (ขอบเดียวกับฟอง)
-  for (const [px, py, r] of [[tx * 0.8, ry + 9, 5], [tx * 0.95, ry + 18, 3]]) {
-    c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fillStyle = '#FFFFFF'; c.fill(); c.strokeStyle = '#E3D2FA'; c.lineWidth = 1.5; c.stroke();
+  for (const [px, py, r] of [[tx * 0.8, ry + 6.5, 3.6], [tx * 0.95, ry + 13, 2.2]]) {
+    c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fillStyle = '#FFFFFF'; c.fill(); c.strokeStyle = '#E3D2FA'; c.lineWidth = 1.2; c.stroke();
   }
   // ประกายสี่แฉกทอง (มุมขวาบน กะพริบ) + หัวใจชมพูจิ๋ว (มุมซ้ายล่าง)
   const tw4 = 0.6 + 0.4 * Math.sin(tick * 0.12);
-  const sx = rx * 0.78, sy = -ry * 0.78, sr = 5 * tw4;
+  const sx = rx * 0.78, sy = -ry * 0.78, sr = 3.9 * tw4;
   c.fillStyle = '#FFD45A';
   c.beginPath(); c.moveTo(sx, sy - sr); c.quadraticCurveTo(sx, sy, sx + sr, sy); c.quadraticCurveTo(sx, sy, sx, sy + sr); c.quadraticCurveTo(sx, sy, sx - sr, sy); c.quadraticCurveTo(sx, sy, sx, sy - sr); c.fill();
-  const hx = -rx * 0.8, hy = ry * 0.62, hr = 3.6;
+  const hx = -rx * 0.8, hy = ry * 0.62, hr = 2.8;
   c.fillStyle = '#FF9CC0';
   c.beginPath(); c.moveTo(hx, hy + hr * 0.9); c.bezierCurveTo(hx - hr * 1.45, hy - hr * 0.1, hx - hr * 0.65, hy - hr * 1.15, hx, hy - hr * 0.38); c.bezierCurveTo(hx + hr * 0.65, hy - hr * 1.15, hx + hr * 1.45, hy - hr * 0.1, hx, hy + hr * 0.9); c.fill();
   c.fillStyle = '#5A3E8A';
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  lines.forEach((l, i) => c.fillText(l, 0, (i - (lines.length - 1) / 2) * 17 + 1));
+  lines.forEach((l, i) => c.fillText(l, 0, (i - (lines.length - 1) / 2) * LH + 0.8));
   c.restore();
 }
 // เดินลอดซุ้มประตูเขตเข้าดินแดนปราสาท (ไปทางขวา) = ทักทาย · เว้น 1 นาทีกันขึ้นถี่ตอนเดินกลับไปมา
@@ -1087,73 +1216,37 @@ function land(f) {
   else if (f.s?.squish) sfx(f.s.id.startsWith('tulip') ? 'tulip' : 'mushroom', fall);
   else if (f.s?.water) { splashAt(cat.x, f.y, fall, tick); sfx('waterSplash', fall); tubFoam(f.s, cat.x, f.y, fall); }
   else sfx('land');
-  if (f.s && !climbHint) {
+  if (f.s && !f.s.lift && !climbHint) {   // บนกังหันมีป้ายประตูบอกทางลงอยู่แล้ว
     climbHint = true;
     toast(desk ? 'กด ↓ เพื่อลงจากที่สูง' : 'ลากจอยลง เพื่อลงจากที่สูง');
   }
 }
 
-// ── ล่องเรือ + จุดแวะ (ผู้ใช้ 31 ต.ค.) ─────────────────────────────
-// ท่าเรือ → หน้าเลือกจุดแวะ (แตะเรียงตามลำดับ · BOAT_STOPS ใน layout.js) → กระโดดลงเรือ (board)
+// ── ล่องเรือ + จุดแวะ (ผู้ใช้ 31 ต.ค. · เรือ 4 ลำ 24 ธ.ค. 2026 — สถานะเรือ/ทางกระโดด/รหัสออนไลน์อยู่ ferries.js) ──
+// ยืนหน้าเรือที่จอดอยู่ → หน้าเลือกจุดแวะ (แตะเรียงตามลำดับ · BOAT_STOPS ใน layout.js) → กระโดดลงเรือ (board)
 //   → แล่นไปทีละจุด (sail) → ถึงจุดแวะ: ระฆัง + ปุ่ม "ขึ้นฝั่งที่นี่ / ไปต่อ" (dock) · จุดสุดท้าย = ขึ้นฝั่งเลย (land)
-//   เรือกลับลำได้ (จุดถัดไปอยู่อีกทาง) · กล้องตามเรือ · ระหว่างนั้นไม่รับปุ่มเดิน
-const HOP = 26;   // เฟรมที่ใช้กระโดดลง/ขึ้นเรือ
-const DOCK_GAP = 64;   // เรือจอดห่างจุดขึ้นฝั่งเท่านี้ (ฝั่งที่แล่นมา) — น้องกระโดดไปข้างหน้าขึ้นฝั่ง
-// เรือลำเดียว: at = จอดอยู่ท่าไหน (null = กำลังพาย/มีคนนั่ง) · trip = พายเปล่าไปจอดท่า (เรียกเรือ / กลับท่าหลังส่งน้อง)
-const boat = { at: 'pierA', x: mooredX(placeById('pierA')), dir: pierDir(placeById('pierA')), trip: null };
-/** เรียกเรือมาท่านี้: เรือพายเปล่ามาจอด (เดินเล่นรอได้) */
-function callBoat(p) {
-  sailBoat(p);
-  sfx('bell');
-  toast('เรียกเรือแล้ว เรือกำลังพายมารับ');
-}
-/** wait = รอกี่เฟรมก่อนออก (ส่งน้องถึงที่แล้ว ค้างให้อ่านคำพูดลูกแมวก่อน — หันหัวเรือตอนออกจริง) */
-function sailBoat(p, wait = 0) {
-  const x1 = mooredX(p);
-  boat.at = null;
-  if (!wait) boat.dir = Math.sign(x1 - boat.x) || boat.dir;
-  boat.trip = { to: p, x0: boat.x, x1, u: 0, wait, dur: Math.max(90, Math.abs(x1 - boat.x) / 9) };
-}
-/** เดินเรือเปล่า (ทุกเฟรม) — ถึงแล้วหันหัวเรือตามท่า */
-function stepBoat(dt) {
-  const tr = boat.trip;
-  if (!tr) return;
-  if (tr.wait > 0) {
-    if ((tr.wait -= dt) <= 0) boat.dir = Math.sign(tr.x1 - boat.x) || boat.dir;
-    return;
-  }
-  tr.u += dt;
-  const k = Math.min(1, tr.u / tr.dur);
-  boat.x = tr.x0 + (tr.x1 - tr.x0) * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
-  // เรือเปล่าพายมารับ: ได้ยินเสียงพายเมื่ออยู่ใกล้ (ดังตามระยะ)
-  if ((tr.pt = (tr.pt || 0) + dt) >= 50) {
-    tr.pt = 0;
-    if (WD === TOWN && scene === 'town') sfx('paddle', 1 - Math.abs(boat.x - cat.x) / 700);
-  }
-  if (k >= 1) {
-    boat.trip = null;
-    boat.at = tr.to.id;
-    boat.dir = pierDir(tr.to);
-    if (WD === TOWN && Math.abs(boat.x - cat.x) < vw) sfx('bell');
-  }
-}
+//   ส่งเสร็จ เรือพายกลับที่ประจำเอง · กล้องตามเรือ · ระหว่างนั้นไม่รับปุ่มเดิน · off = เพื่อนขึ้นลำนี้ก่อน กระโดดกลับท่า
+let routeBoat = null;
 let routeFrom = null, routePick = [];
 const routeOv = $('routeOv');
+/** p = จุดขึ้นเรือ (dock) ของลำที่จอดอยู่ */
 function openRoute(p) {
   if (fadeDir || ride) return;
-  routeFrom = p;
+  routeBoat = boats[p.ferry];
+  routeFrom = placeById(p.pier);
+  $('routeTitle').textContent = `ล่องเรือกับ${routeBoat.name} · เลือกจุดแวะ`;
   // เปิดใหม่ทุกครั้ง = ยังไม่เลือกจุดไหน (ผู้ใช้ 31 ต.ค. — ไม่เลือกท่าฝั่งตรงข้ามไว้ให้ก่อน) · ปุ่มออกเรือรอจนแตะเลือก
   routePick = [];
   paused = true;
   toggleEmotes(false);
   keys.left = keys.right = false;
   joyReset();
-  rmFocus = BOAT_STOPS.find((s) => s.id === p.id) || null;
+  rmFocus = BOAT_STOPS.find((s) => s.id === p.pier) || null;
   routeOv.classList.remove('hidden');   // เปิดก่อน — วัดความสูงแผนที่ได้
   layoutRouteMap();
   paintRoute();
   const box = $('routeMap');
-  box.scrollLeft = mapX(p.id) * rmScaleS - box.clientWidth / 2;   // เลื่อนให้ท่าที่ยืนอยู่อยู่กลาง
+  box.scrollLeft = mapX(p.pier) * rmScaleS - box.clientWidth / 2;   // เลื่อนให้ท่าที่ยืนอยู่อยู่กลาง
   rmEdges();
   if (!rmRaf) rmRaf = requestAnimationFrame(rmTick);
 }
@@ -1178,7 +1271,7 @@ function layoutRouteMap() {
       b.style.left = mapX(st.id) + 'px';
       const lab = document.createElement('span');
       lab.className = 'rm-lab';
-      lab.textContent = st.name;
+      lab.textContent = st.name.replace('อัปเกรด', 'อัป\u2060เกรด');   // กันเบราว์เซอร์ตัดบรรทัดกลางคำ
       b.append(lab);
       $('rmInner').append(b);
     }
@@ -1197,7 +1290,7 @@ function rmTick(ts) {
   if (routeOv.classList.contains('hidden') || !routeFrom) { rmRaf = 0; return; }
   const g = $('rmLive').getContext('2d');
   g.setTransform(rmKey, 0, 0, rmKey, 0, 0);
-  drawMapLive(g, routeFrom.id, routePick, ts);
+  drawMapLive(g, routeBoat, boats, routePick, ts);
   rmRaf = requestAnimationFrame(rmTick);
 }
 window.addEventListener('resize', () => { if (!routeOv.classList.contains('hidden')) { layoutRouteMap(); paintRoute(); } });
@@ -1280,42 +1373,34 @@ $('routeX').addEventListener('click', closeAll);
 routeOv.addEventListener('click', (e) => { if (e.target === routeOv) closeAll(); });
 $('routeGo').addEventListener('click', () => {
   if (!routePick.length) return;
+  if (routeBoat.st !== 'home') { closeAll(); toast(`${routeBoat.name}เพิ่งออกเรือไปกับเพื่อน ลองอีกลำนะเหมียว`); return; }   // เพื่อนขึ้นไประหว่างที่เลือกอยู่
   routeOv.classList.add('hidden');
-  startRide(routeFrom, routePick.slice());
+  startRide(routeBoat, routePick.slice());
 });
 $('bsOff').addEventListener('click', () => dockChoice(false));
 $('bsGo').addEventListener('click', () => dockChoice(true));
 
-/** ตำแหน่งจอดเรือของจุดแวะ (ท่าเรือ = ข้างปลายท่า · ที่อื่น = ก่อนถึงจุดขึ้นฝั่งนิดหนึ่ง) */
-function dockX(s, dir) {
-  const x = s.pier ? mooredX(s.pier) : s.sides ? s.sides[dir > 0 ? 'L' : 'R'].dock : s.x - dir * DOCK_GAP;
-  return Math.max(70, Math.min(TOWN_W - 70, x));
-}
 /** ออกแล่นไปจุดถัดไป (หันหัวเรือตามทาง) */
 function legTo(r, s) {
-  r.x0 = r.bx;
-  r.dir = Math.sign(s.x - r.bx) || r.dir;
-  r.x1 = dockX(s, r.dir);
-  r.dur = Math.max(110, Math.abs(r.x1 - r.x0) / 13);
+  const b = r.b;
+  r.x0 = b.x;
+  b.dir = Math.sign(s.x - b.x) || b.dir;   // จุดแวะสองฝั่ง (ศาลาสะพาน): ขึ้นฝั่งด้านที่แล่นมา
+  r.x1 = dockX(b, s, b.dir);
+  r.dur = sailDur(r.x0, r.x1);
   r.u = 0;
   r.ph = 'sail';
-  r.to = s.pier;
-  r.side = r.dir > 0 ? 'L' : 'R';   // จุดแวะสองฝั่ง (ศาลาสะพาน): ขึ้นฝั่งด้านที่แล่นมา
-  cat.dir = r.dir;
+  cat.dir = b.dir;
 }
-function startRide(from, route) {
+function startRide(b, route) {
   if (!route.length || fadeDir) return;
-  const x0 = boat.x;
-  boat.at = null;   // เรือลำเดียวออกไปพร้อมน้อง
-  const dir = Math.sign(route[0].x - from.door) || 1;
-  ride = { from, route, i: 0, to: null, dir, ph: 'board', u: 0, x0, x1: x0, bx: x0, dur: 1, pt: 0 };
+  b.st = 'ride'; b.by = ME; b.leg = null;
+  ride = { b, route, i: 0, ph: 'board', u: 0, seg: 1, x0: b.x, x1: b.x, dur: 1, pt: 0, path: boardPath(b, cat.x) };
   paused = true;
   toggleEmotes(false);
   stopEmote(true);
   cat.sit = null; cat.target = null; cat.pending = null; mark = null; cat.vx = 0;
   keys.left = keys.right = false;
   joyReset();
-  cat.dir = dir;
   document.body.classList.add('riding');
   sfx('jump');
   toast(route.length > 1 ? `ล่องเรือ แวะ ${route.length} จุด` : 'ล่องเรือไป' + route[0].name);
@@ -1325,41 +1410,49 @@ function dockChoice(go) {
   const r = ride;
   if (!r || r.ph !== 'dock') return;
   $('boatStop').classList.add('hidden');
-  if (go && r.i < r.route.length - 1) { r.i++; legTo(r, r.route[r.i]); sfx('splash'); ferrySay(pickLine(FERRY_LINES.next)); }
-  else { r.ph = 'land'; r.u = 0; sfx('jump'); }
+  if (go && r.i < r.route.length - 1) { r.i++; legTo(r, r.route[r.i]); sfx('splash'); ferrySay(r.b, pick(r.b, 'next')); }
+  else landAt(r);
 }
-/** กระโดดเป็นโค้งจาก (ax,ay) ไป (bx,by) ตามสัดส่วน k — ใช้ท่ากระโดดของท่าวิ่ง */
-function hop(ax, ay, bx, by, k) {
-  cat.x = ax + (bx - ax) * k;
-  cat.y = ay + (by - ay) * k - Math.sin(k * Math.PI) * 46;
-  cat.P.onGround = false;
-  cat.P.vy = k < 0.5 ? -6 : 6;
+function landAt(r) { r.ph = 'land'; r.u = 0; r.seg = 1; r.path = landPath(r.b, r.route[r.i], r.b.dir); sfx('jump'); }
+/** ห้องบอกว่าเพื่อนขึ้นลำนี้ก่อน (กดพร้อมกัน) → กระโดดกลับขึ้นท่า เรือเป็นของเขา · แล่นออกไปไกลแล้ว = ปล่อยไป */
+function giveUpBoat() {
+  const { b, ph } = ride;
+  if (ph === 'off' || ph === 'land' || Math.abs(b.x - b.home) > 160) return;
+  ride = { b, ph: 'off', u: 0, seg: 1, path: backOff(b, cat.x, cat.y) };
+  b.by = null; b.talk = null; atHome(b);
+  for (const q of peers.values()) if (q.net) applyFerry(q.id, q.net.ac, (q.net.aa || 0) + tick - q.netT, q.net.sit);
+  toast(`เพื่อนขึ้นเรือ${b.name}ก่อนพอดี ลองอีกลำนะเหมียว`);
 }
+/** นั่งอยู่ในเรือ (ไม่ใช่ช่วงกระโดดขึ้น/ลง) */
+const aboard = () => ride?.ph === 'sail' || ride?.ph === 'dock';
 function stepRide(dt) {
-  const r = ride, P = cat.P;
+  const r = ride, b = r.b, P = cat.P;
   r.u += dt;
-  const seat = () => {
-    const s = boatSeat(r.bx, r.dir);
-    cat.x = s.x; cat.y = s.y;
-    P.onGround = true; P.vy = 0;   // นั่งนิ่งในเรือ (ตัวคุมท่าไม่คิดว่ายังลอย/ร่วงอยู่)
-  };
-  if (r.ph === 'board') {
-    const k = Math.min(1, r.u / HOP), s = boatSeat(r.x0, r.dir);
-    hop(r.from.door, GY, s.x, s.y, k);
-    if (k >= 1) { sfx('splash'); legTo(r, r.route[0]); ferrySay(pickLine(FERRY_LINES.go)); }
-  } else if (r.ph === 'sail') {
-    const k = Math.min(1, r.u / r.dur);
-    const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-    r.bx = r.x0 + (r.x1 - r.x0) * e;
-    seat();
+  if (!aboard()) {   // กระโดดขึ้น/ลงทีละช่วงตามทาง (ท่า ↔ ไม้ที่ยื่น ↔ เรือ) — ใช้ท่ากระโดดของท่าวิ่ง
+    const q = pathAt(r.path, r.u);
+    cat.x = q.x; cat.y = q.y; if (q.dir) cat.dir = q.dir;
+    P.onGround = false; P.vy = q.vy;
+    if (q.seg !== r.seg) { r.seg = q.seg; P.squash = CAT_ANIM.squash.jump; sfx('step', true, true, 'wood'); sfx('jump'); }
+    if (!q.done) return;
+    if (r.ph === 'board') { sfx('splash'); legTo(r, r.route[0]); ferrySay(b, pick(b, 'go')); return; }
+    ride = null;
+    if (r.ph === 'land') sendHome(b);   // ค้างอยู่ ~2.5 วิให้อ่านคำพูด (ผู้ใช้ 1 พ.ย.) แล้วพายกลับที่ประจำ
+    cat.on = null;
+    P.onGround = true; P.vy = 0; P.jumps = 0; P.squash = CAT_ANIM.squash.land(6);
+    sfx('land');
+    paused = false;
+    document.body.classList.remove('riding');
+    return;
+  }
+  if (r.ph === 'sail') {
+    const k = Math.min(1, r.u / r.dur), s = r.route[r.i];
+    b.x = r.x0 + (r.x1 - r.x0) * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
     if ((r.pt += dt) >= 50) { r.pt = 0; sfx('paddle'); }   // พายเป็นจังหวะ
     // ขาเดินทางยาว: กลางทางบอกว่าใกล้ถึงแล้ว (ถ้าคำพูดเดิมจบแล้ว)
-    if (r.dur > 240 && !r.mid && k > 0.58 && !ferryTalk) { r.mid = true; ferrySay(pickLine(FERRY_LINES.near).replace('{n}', r.route[r.i].name)); }
+    if (r.dur > 240 && r.mid !== r.i && k > 0.58 && !b.talk) { r.mid = r.i; ferrySay(b, pick(b, 'near', s.name)); }
     if (k >= 1) {
-      const s = r.route[r.i];
-      r.mid = false;
-      ferrySay(pickLine(FERRY_ARRIVE[s.id] || FERRY_LINES.arrive), 300);
-      if (r.i === r.route.length - 1) { r.ph = 'land'; r.u = 0; sfx('jump'); }
+      ferrySay(b, arriveLine(b, s.id), 300);
+      if (r.i === r.route.length - 1) landAt(r);
       else {
         r.ph = 'dock'; r.u = 0;
         sfx('bell');
@@ -1368,38 +1461,46 @@ function stepRide(dt) {
         $('boatStop').classList.remove('hidden');
       }
     }
-  } else if (r.ph === 'dock') {
-    seat();
-  } else {
-    const st = r.route[r.i], tx = st.pier ? st.pier.door : st.sides ? st.sides[r.side].land : st.x, ty = groundY(tx);
-    const k = Math.min(1, r.u / HOP), s = boatSeat(r.bx, r.dir);
-    hop(s.x, s.y, tx, ty, k);   // ขึ้นฝั่ง = พื้นจริงตรงนั้น (บนสะพาน = สูงตามเนิน)
-    if (k >= 1) {
-      ride = null;
-      boat.x = r.bx; boat.dir = r.dir;
-      if (st.pier) boat.at = st.pier.id;   // จอดค้างที่ท่านี้
-      // ส่งถึงที่ (ไม่ใช่ท่าเรือ): ค้างอยู่ ~2.5 วิให้อ่านคำพูดลูกแมว (ผู้ใช้ 1 พ.ย.) แล้วค่อยพายกลับท่าใกล้สุด
-      else sailBoat([placeById('pierA'), placeById('pierB')].sort((a, b) => Math.abs(mooredX(a) - r.bx) - Math.abs(mooredX(b) - r.bx))[0], 150);
-      cat.x = tx; cat.y = ty; cat.on = null;
-      P.onGround = true; P.vy = 0; P.jumps = 0; P.squash = CAT_ANIM.squash.land(6);
-      sfx('land');
-      paused = false;
-      document.body.classList.remove('riding');
-    }
+  } else if (r.u > 3600 && online()) { toast('แวะนานแล้ว ขึ้นฝั่งก่อนนะ เพื่อนรอเรืออยู่'); dockChoice(false); }   // เรือใช้ร่วมกันทั้งห้อง: จอดค้างเกิน 1 นาที = ส่งขึ้นฝั่ง
+  if (aboard()) {   // นั่งนิ่งในเรือ (ตัวคุมท่าไม่คิดว่ายังลอย/ร่วงอยู่)
+    const s = boatSeat(b);
+    cat.x = s.x; cat.y = s.y;
+    P.onGround = true; P.vy = 0;
   }
 }
-/** น้องนั่งในเรือ (พิกัดเรือ: กลางลำที่ระดับน้ำ) */
-function drawPassenger(c) {
+/** วาดคนนั่งในเรือ b (พิกัดเรือ: กลางลำที่ระดับน้ำ) — แสงขอบ + เงาในตัว ไม่มีเงาทอด อยู่บนน้ำ (ผู้ใช้ 16 พ.ย. "นั่งเรือแล้วแสงเงาหาย") */
+function seatInBoat(c, b, body) {
   c.save();
-  if (ride.dir < 0) c.scale(-1, 1);
-  const body = (g) => drawCat2(g, 14, -8, SC * 0.88, townSkin(), tick, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 }, ...heldOpt() });
-  // นั่งเรือ: แสงขอบ + เงาในตัว (ไม่มีเงาทอด — อยู่บนน้ำ) · ผู้ใช้ 16 พ.ย. "นั่งเรือแล้วแสงเงาหาย"
-  const E = lightFxOn() ? sceneEnv() : null;
-  if (E) drawWithRim(c, { x0: -90, x1: 120, y0: -130, y1: 8 }, body, { x: ride.bx + ride.dir * 14, y: RIVER_BOAT_Y - 40, lx: 14, ly: -40, neck: -42 }, { camX, camY, vw, H, ...E });
+  if (b.dir < 0) c.scale(-1, 1);
+  const E = lightFxOn() ? sceneEnv() : null, s = boatSeat(b);
+  if (E) drawWithRim(c, { x0: -80, x1: 134, y0: -142, y1: 8 }, body, { x: s.x, y: s.y - 28, lx: BOAT_SEAT.x, ly: BOAT_SEAT.y - 32, neck: BOAT_SEAT.y - 34 }, { camX, camY, vw, H, ...E });
   else body(c);
   c.restore();
 }
-// คนพายเรือ (play.js): แสงขอบแบบเดียวกัน — ทั้งเรือที่จอดรอและเรือที่เรานั่ง
+const drawPassenger = (c) => seatInBoat(c, ride.b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88, townSkin(), tick, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 }, ...heldOpt() }));
+/** เพื่อนที่นั่งเรือลำ b (ออนไลน์) */
+const friendSeat = (b) => {
+  const q = peers.get(b.by);
+  return q && ((c) => seatInBoat(c, b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88, peerSkin(q), tick + q.tOff, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 } })));
+};
+/** เพื่อนที่กำลังกระโดดขึ้น/ลงเรือ + ป้ายชื่อ/ฟองแชตของเพื่อนในเรือ (วาดหลังเรือทุกลำ) */
+function drawFriendRiders(c) {
+  for (const b of boats) {
+    const q = b.by && b.by !== ME ? peers.get(b.by) : null;
+    if (!q || b.x < camX - 260 || b.x > camX + vw + 260) continue;
+    const h = friendHop(b), s = boatSeat(b);
+    let x = s.x, head = s.y - 88;
+    if (h) {
+      const P = q.P;
+      x = h.x; q.air = !h.done; q.sit = q.on = null; P.onGround = h.done; P.vy = h.vy; P.jumps = h.done ? 0 : 1;
+      head = peerBody(c, q, peerSkin(q), P, h.x, h.y, h.dir || q.dir);
+    }
+    nameTag(c, x, head, q.name, q.m);
+    const say = bubbleOf(q.id);
+    if (say) drawBubble(c, x, head - 13, say);
+  }
+}
+// คนพายเรือ (boat-art.js): แสงขอบแบบเดียวกัน — ทั้งเรือที่จอดรอและเรือที่เรานั่ง
 setBoatLit((c, fn, box, at) => {
   const E = lightFxOn() ? sceneEnv() : null;
   if (E) drawWithRim(c, box, fn, at, { camX, camY, vw, H, ...E }); else fn(c);
@@ -1426,17 +1527,26 @@ function jump() {
 }
 
 // ── อัปเดต ─────────────────────────────────────────────────────
+/** กลางแจ้งตอนกลางคืน: กล่องแชตแก้วใสอยู่บนฉากมืด ตัวหนังสือม่วงเข้มอ่านไม่ออก → ใช้ตัวหนังสือสว่าง (town.css body.night-out) */
+let nightOut = false;
+function stepNightOut() {
+  const on = (WD === TOWN || WD === ROOF) && sky().night > 0.5;
+  if (on !== nightOut) { nightOut = on; document.body.classList.toggle('night-out', on); }
+}
 function update(dt) {
   tick += dt;
   stepFade(dt);
-  stepBoat(dt);
+  stepNightOut();
+  stepBoats(dt, BOAT_EV);
   fountainSound();
-  ferryGreet();   // ลูกแมวพายเรือทัก/หมดเวลาฟองคำพูด
+  ferryGreet();   // คนพายเรือทัก/หมดเวลาฟองคำพูด
   if (ride) {
     stepRide(dt);
     cat.P.y = cat.y;   // จุดปล่อยประกายชุด S อิง P.y — ไม่ตั้ง = เม็ดเกิดค้างที่ท่าเรือ แล้ววาปตามมาตอนขึ้นฝั่ง
     cat.moving = false;
-    stepPlay(dt, { x: cat.x, y: cat.y, dir: cat.dir, moving: false, speed: 0, onGround: false, swinging: false });
+    stepPlay(dt, { x: cat.x, y: cat.y, dir: cat.dir, moving: false, speed: 0, onGround: false });
+    stepPeers(dt);   // ระหว่างนั่งเรือ เพื่อนบนถนนยังเดินต่อ
+    syncOnline();    // เพื่อนเห็นเรือลำนี้แล่นไปพร้อมเรา
     follow(dt);
     return;
   }
@@ -1444,6 +1554,7 @@ function update(dt) {
   if (scope && !scopeStep(scope, dt, skeys, lensOf(vw, H).R)) { scope = null; paused = false; document.body.classList.remove('scope'); }
   stepActFx(dt);
   stepSoft(dt);
+  stepLift(dt);
   stepPeers(dt);   // แมวตัวอื่นในห้องออนไลน์เดินต่อแม้หน้าต่างเราเปิดอยู่
   if (wishBurstAt != null && tick >= wishBurstAt) { wishBurstAt = null; sfx('pick', true); }
   if (wishToastAt != null && tick >= wishToastAt) { wishToastAt = null; if (WD === ROOF) toast('🌠 ดาวตกรับคำอธิษฐานแล้ว ขอให้เป็นจริงนะเหมียว'); }
@@ -1484,8 +1595,10 @@ function update(dt) {
     cat.dir = dir;
   }
   if (cat.vx) {
-    const nx = Math.max(40, Math.min(WD.w - 40, cat.x + cat.vx * dt));
-    if (nx !== cat.x + cat.vx * dt) cat.vx = 0;   // ชนขอบโลก = หยุด
+    let nx = Math.max(40, Math.min(WD.w - 40, cat.x + cat.vx * dt));
+    const rail = cat.P.onGround ? cat.on?.rail : 0;   // บนระเบียงมีราว: เดินถึงราวแล้วหยุด ไม่ตก (กระโดดข้าม/กดลงได้)
+    if (rail) nx = Math.max(cat.on.x0 + rail, Math.min(cat.on.x1 - rail, nx));
+    if (nx !== cat.x + cat.vx * dt) { cat.vx = 0; if (rail) { cat.target = null; mark = null; } }   // ชนขอบโลก/ราว = หยุด
     cat.x = nx;
     // จังหวะก้าวตามความเร็วจริง — ช้า (เดิน) ก้าวยาวช้า · เร็ว (วิ่ง) ก้าวถี่ขึ้น (ท่าวิ่งสี่จังหวะของเกม)
     cat.P.runPhase += stride(cat.vx, dt) / potionSize();   // ตัวยักษ์ก้าวยาว ตัวจิ๋วก้าวถี่
@@ -1497,6 +1610,7 @@ function update(dt) {
   if (lying(cat.sit) && Math.floor(tick / 72) !== Math.floor((tick - dt) / 72)) burst('z', cat.x + cat.dir * 70 * U, cat.y - (cat.sit.sitDy ?? 0) - 266 * U, 1);
   const P = cat.P;
   // ลงจากที่สูง (กด ↓ / ลากจอยลง) — ลงผ่านผิวที่ยืนอยู่ (ถนน/พื้นสะพานลงไม่ได้ · แทรมโพลีนไม่ต้อง)
+  if (P.onGround) cat.deck = !!cat.on?.lift;
   if (wantDrop) {
     wantDrop = false;
     if (P.onGround && cat.on && !paused) {
@@ -1530,18 +1644,19 @@ function update(dt) {
     const prevY = cat.y;
     P.vy += JUMP.gravity * dt;
     cat.y += P.vy * dt;
-    if (cat.drop && cat.y > (surfY(cat.drop, cat.x) ?? -1e9) + 2) cat.drop = null;
     if (P.vy > 0) {
       const f = floorAt(cat.x, prevY, 0.5);
       if (cat.y >= f.y) land(f);
     }
+    // พ้นผิวที่กดลงแล้ว = เลิกมองข้าม · ต้องอยู่หลังหาที่ลงจอด: เครื่อง 30–45 เฟรม/วิ เฟรมแรกตกเกิน 2 หน่วย เดิมจึงเกาะผิวเดิมซ้ำ กดลงไม่ได้
+    if (cat.drop && cat.y > (surfY(cat.drop, cat.x) ?? -1e9) + 2) cat.drop = null;
   }
   P.squash += (0 - P.squash) * CAT_ANIM.squash.decay * dt;
   P.y = cat.y;
   WD.step?.(dt);   // ห้องแมว: น้องเดินเล่น
   if (WD === GARDEN) stepGarden(dt, cat);
   else {
-    const ev = stepPlay(dt, { x: cat.x, y: cat.y, dir: cat.dir, moving: cat.moving, speed: sp, onGround: P.onGround, swinging: cat.sit?.kind === 'swing' });
+    const ev = stepPlay(dt, { x: cat.x, y: cat.y, dir: cat.dir, moving: cat.moving, speed: sp, onGround: P.onGround });
     if (ev === 'kick') sfx('boop');
     swingSound();
     realmEnter();
@@ -1579,19 +1694,20 @@ function follow(dt) {
     if (push) camX = Math.max(0, Math.min(WD.w - vw, camX + push * 0.15 * dt));
     return;
   }
-  const fx = ride?.ph === 'sail' || ride?.ph === 'dock' ? ride.bx : cat.x;
+  const fx = aboard() ? ride.b.x : cat.x;
   // ถ่ายรูป = จัดน้องกลางจอ (กลางซุ้มหัวใจ)
   const want = Math.max(0, Math.min(WD.w - vw, photo ? cat.x - vw / 2 : fx - vw * 0.4));
-  camX += (want - camX) * Math.min(1, 0.12 * dt);
-  const wantY = Math.max(0, 140 - cat.y);
-  camY += (wantY - camY) * Math.min(1, 0.1 * dt);
+  const look = WD === TOWN && !photo && !ride ? picnicCam(camX, want, vw, WD.w - vw, dt) : null;   // เพิ่งสั่งขนมที่ลานปิกนิก = กล้องไปดูหุ่นทำแล้วตามกลับมา
+  camX = look ?? camX + (want - camX) * Math.min(1, 0.12 * dt);
+  camY += (camLift() - camY) * Math.min(1, 0.1 * dt);
+  if (topHint && !lift && (cat.moving || !cat.P.onGround)) topHint = false;
   const p = nearPlace();
   if (lastNear && lastNear !== p) markSeen(lastNear);   // เดินพ้นที่นั้นแล้ว = เคยเห็นป้ายแล้ว
   lastNear = p;
   const act = $('btnAct');
   const lab = actionLabel(p);
   act.textContent = lab || 'ใช้งาน';
-  act.classList.toggle('off', !lab || warping);   // กำลังวาป = ซ่อนปุ่มใช้งาน
+  act.classList.toggle('off', !lab || warping || (lift && lift.t < LIFT.end));   // กำลังวาป = ซ่อนปุ่มใช้งาน
 }
 
 // ── วาด ────────────────────────────────────────────────────────
@@ -1649,25 +1765,28 @@ function netLook() {
 }
 const netWorld = () => (WD === TOWN && (ride || scene === 'shop') ? 'away' : WD.id);
 function netState() {
-  const P = cat.P;
+  const P = cat.P, b = myBoat();   // นั่งเรืออยู่: x = ที่จอดประจำ (ระบบจองที่นั่งของห้องเทียบ x เดียวกัน)
   return {
-    w: netWorld(), x: Math.round(cat.x * 10) / 10, y: Math.round(cat.y * 10) / 10, dir: cat.dir,
+    w: netWorld(), x: b ? b.home : Math.round(cat.x * 10) / 10, y: Math.round(cat.y * 10) / 10, dir: cat.dir,
     mv: cat.moving ? 1 : 0, run: running ? 1 : 0, air: P.onGround ? 0 : 1, vy: Math.round(P.vy * 100) / 100,
     vx: Math.round(cat.vx * 1000) / 1000, phase: Math.round(P.runPhase * 1000) / 1000,
     brake: cat.braking ? 1 : 0, goal: cat.target ?? undefined,
-    on: cat.on?.id || '', sit: cat.sit?.id || '', em: emoteId() || '', ea: emoteAge(),
-    j: P.onGround ? 0 : P.jumps, ac: myActivity(), aa: act ? Math.round(act.t) : 0,
+    on: cat.on?.id || '', sit: b ? seatKey(b) : cat.sit?.id || '', em: emoteId() || '', ea: emoteAge(),
+    j: P.onGround ? 0 : P.jumps, ac: myActivity(), aa: b ? Math.round(ride.u) : act ? Math.round(act.t) : lift ? Math.round(lift.t) : backAge(),
     fx: potionFx(),   // น้ำยาที่ออกฤทธิ์อยู่ — เพื่อนเห็นตัวยักษ์/จิ๋ว ฝุ่นดาว ฟองสบู่ด้วย
   };
 }
+const myBoat = () => (ride && ride.ph !== 'off' ? ride.b : null);
 /** กิจกรรมตอนนี้ (คนอื่นเห็นป้ายเหนือหัว + ท่าจิบชา/กินขนมจริง) — snack ตามด้วยลำดับขนม คนอื่นเห็นขนมชิ้นเดียวกัน */
 function myActivity() {
+  if (myBoat()) return rideCode(ride);
+  if (lift && lift.t < LIFT.end) return lift.up ? 'liftU' : 'liftD';   // ออร่ากังหัน: เพื่อนเห็นดวงแสงบินแบบเดียวกัน
   if (act) return act.kind === 'snack' ? 'snack' + Math.max(0, SNACKS.indexOf(act.snack)) : 'tea';
   if (scope) return 'scope';
   if (!wishOv.classList.contains('hidden') || wishBurstAt != null) return 'wish';
   if (photo) return 'photo';
   if (chatOpen()) return 'chat';
-  return '';
+  return backCode();   // เรือที่เพิ่งส่งเรากำลังพายกลับ — คนที่เพิ่งเข้าห้องเห็นตำแหน่งตรงกัน
 }
 let netAt = -1e9, netDirty = false, lookKey = '', netLookAt = -1e9;
 // สถานะล่าสุดที่เทียบ "เปลี่ยนไหม" — เดิมต่อเป็นสตริงด้วย join('|') ทุกเฟรม · ตอนนี้เทียบทีละช่องใน array เดิม (perf M1 · 4 ธ.ค. 2026)
@@ -1693,10 +1812,10 @@ function syncOnline() {
   const P = cat.P;
   // ใช้ | ไม่ใช่ || — ต้องอัปเดตครบทุกช่องทุกเฟรมเหมือนเดิมที่ต่อสตริงทั้งก้อน
   const ch = netSet(0, netWorld()) | netSet(1, cat.moving ? cat.dir : 0) | netSet(2, cat.moving ? +running : 0) | netSet(3, P.onGround ? 0 : 1)
-    | netSet(4, P.jumps) | netSet(5, cat.on?.id || '') | netSet(6, cat.sit?.id || '') | netSet(7, emoteId() || '') | netSet(8, myActivity())
+    | netSet(4, P.jumps) | netSet(5, cat.on?.id || '') | netSet(6, myBoat() ? seatKey(ride.b) : cat.sit?.id || '') | netSet(7, emoteId() || '') | netSet(8, myActivity())
     | netSet(9, +!!cat.braking) | netSet(10, cat.target) | netSet(11, potionFx());
   if (ch) netDirty = true;
-  if (!netDirty && (cat.moving || !P.onGround) && tick - netAt > 90) netDirty = true;
+  if (!netDirty && (cat.moving || !P.onGround || ride || backCode()) && tick - netAt > 90) netDirty = true;
   if (netDirty && tick - netAt >= 3) { sendState(netState()); netAt = tick; netDirty = false; }
   if (tick - netLookAt > 60) {
     netLookAt = tick;
@@ -1734,8 +1853,11 @@ function applyPeer(q, s, first = false) {
   const newFloor = !first && q.w !== s.w;
   // อยู่ชั้นเดิม เดินบนพื้นอยู่ = เก็บระยะต่างไว้เลื่อนเข้าหาเนียน ๆ · กระโดด/เปลี่ยนชั้น/ห่างมาก = ไปตำแหน่งใหม่เลย
   if (!first && !newFloor && !s.air && !q.air) { q.ox += q.x - s.x; q.oy += q.y - s.y; } else { q.ox = 0; q.oy = 0; }
-  if (Math.abs(q.ox) > 160 || Math.abs(q.oy) > 160) { q.ox = 0; q.oy = 0; }
-  if (newFloor) q.aura = performance.now();   // ขึ้น/ลงชั้นมาถึง = ออร่าเข้าห้อง
+  if (q.lift || Math.abs(q.ox) > 160 || Math.abs(q.oy) > 160) { q.ox = 0; q.oy = 0; }
+  if (newFloor && !isRide(q.ac) && !isRide(s.ac)) q.aura = performance.now();   // ขึ้น/ลงชั้นมาถึง = ออร่าเข้าห้อง (ขึ้น/ลงเรือไม่นับ)
+  q.net = s; q.netT = tick;
+  const off = applyFerry(q.id, s.ac, s.aa, s.sit);   // เขานั่งเรืออยู่ = ลำนั้นแล่นตามในเครื่องเรา
+  if (off && !first && boatNear(off)) { sfx('splash'); ferrySay(off, pick(off, 'go')); }
   const wasAir = q.air;
   q.w = s.w; q.x = s.x; q.y = s.y; q.dir = s.dir < 0 ? -1 : 1; q.mv = s.mv ? 1 : 0; q.run = s.run ? 1 : 0;
   // ห้องหรือไคลเอนต์รุ่นเก่าไม่มี vx ให้ใช้ความเร็วคงที่แบบเดิม
@@ -1747,6 +1869,7 @@ function applyPeer(q, s, first = false) {
   if (q.air && !wasAir) q.P.squash = CAT_ANIM.squash.jump;
   q.P.jumps = q.air ? Math.max(1, s.j || 1) : 0;   // 2 = กระโดดสองชั้น → ท่าวิ่งเล่นม้วนตัว/หมุนเองเหมือนเครื่องเขา
   q.on = s.on ? W.surfaces.find((o) => o.id === s.on) || null : null;
+  if (!q.air) q.deck = !!q.on?.lift;
   q.sit = s.sit ? W.places.find((o) => o.id === s.sit) || null : null;
   // นั่งอยู่ = เท้าอยู่ระดับพื้นของที่นั่งเสมอ (ผู้ใช้ 15 พ.ย. 2026: เห็นเพื่อนนั่งลอยเหนือโซฟา — เครื่องเขาส่งความสูงตอนยังลอยอยู่)
   if (q.sit) { q.y = q.sit.gy ?? GY; q.oy = 0; q.air = false; q.vy = 0; q.on = null; }
@@ -1756,6 +1879,7 @@ function applyPeer(q, s, first = false) {
   if (ac !== q.ac) {
     q.ac = ac;
     q.act = null;
+    if (ac === 'liftU' || ac === 'liftD') q.lift = liftFor(ac === 'liftU', Math.min(LIFT.end, s.aa || 0));
     const m = /^(tea|snack)(\d*)$/.exec(ac);
     if (m) {
       q.act = startAct(m[1], m[1] === 'snack' ? SNACKS[+m[2]] || SNACKS[0] : null);
@@ -1776,9 +1900,11 @@ function seatsTaken(p) {
   return out;
 }
 onlineHandlers({
-  reset() { peers.clear(); chatReset(); paintChat(); cafeOffline(); },
+  reset() { peers.clear(); dropFerry(); chatReset(); paintChat(); cafeOffline(); picnicOffline(); },
   cafe(m) { cafeNet(m, onlineMe()?.id); },
   cafeno(m) { cafeReply(m); },
+  picnic(m) { picnicNet(m, onlineMe()?.id); },
+  picnicno(m) { picnicReply(m); },
   // แชต (chat.js): ข้อความที่ห้องส่งกลับมา — ของเราเองก็มาทางนี้ (ห้องไม่ให้ผ่าน = ไม่โผล่)
   say(m) {
     const me = onlineMe();
@@ -1788,6 +1914,7 @@ onlineHandlers({
   sayno(why) { chatSayNo(why); },
   // ห้องบอกว่ามีคนนั่งช่องนี้ก่อน (กดพร้อมกัน) — ลุกขึ้นยืนหน้าที่นั่ง
   nosit(m) {
+    if (myBoat() && m.sit === seatKey(ride.b)) { giveUpBoat(); return; }
     if (cat.sit && cat.sit.id === m.sit && WD.id === m.w) { cat.sit = null; toast('เพื่อนนั่งช่องนี้ก่อนแล้ว ลองช่องอื่นนะเหมียว'); }
   },
   join(p, isNew) { const q = newPeer(p.id); setLook(q, p); applyPeer(q, p, true); if (isNew) q.aura = performance.now(); peers.set(p.id, q); },
@@ -1797,13 +1924,14 @@ onlineHandlers({
   lamp(m) { if (setLamp(m.on, tick) && WD === LOUNGE) sfx(m.on ? 'lampOn' : 'lampOff'); },
   state(id, st) { const q = peers.get(id); if (q) applyPeer(q, st); },
   look(id, l) { const q = peers.get(id); if (q) setLook(q, l); },
-  leave(id) { peers.delete(id); },
+  leave(id) { peers.delete(id); dropFerry(id); },
 });
 /** พื้นใต้จุด x ในโลก W (สูตรเดียวกับ floorAt ของตัวเรา) */
-function floorIn(W, x, y, tol, drop = null) {
+// deck = มาถึงชั้นบนกังหันด้วยออร่าแล้ว (ผิวที่มี lift รับเฉพาะคนที่ขึ้นมาทางนี้) · แตะพื้นอื่น = หมดสิทธิ์
+function floorIn(W, x, y, tol, drop = null, deck = false) {
   let best = null, by = W.ground(x);
   for (const s of W.surfaces) {
-    if (s === drop || x < s.x0 || x > s.x1) continue;
+    if (s === drop || (s.lift && !deck) || x < s.x0 || x > s.x1) continue;
     const sy = surfY(s, x);
     if (sy >= y - tol && sy < by) { by = sy; best = s; }
   }
@@ -1816,6 +1944,7 @@ function stepPeers(dt) {
     const W = WORLD_OF[q.w];
     if (!W) continue;
     const P = q.P;
+    if (q.lift) { const t0 = q.lift.t; q.lift.t += dt; if (q.w === 'town') liftDoors(q.lift, t0); if (q.lift.t >= LIFT.done) q.lift = null; }
     if (!q.sit) {
       const sp = (q.run ? RUN : WALK) * speedOf(q.fx), x0 = q.x;
       let vx = q.mv ? q.dir * sp : 0;
@@ -1833,7 +1962,7 @@ function stepPeers(dt) {
         q.vy += JUMP.gravity * dt;
         q.y += q.vy * dt;
         if (q.vy > 0) {
-          const f = floorIn(W, q.x, prevY, 0.5);
+          const f = floorIn(W, q.x, prevY, 0.5, null, q.deck);
           if (q.y >= f.y) { P.squash = CAT_ANIM.squash.land(q.vy); q.y = f.y; q.on = f.s; q.air = false; q.vy = 0; P.jumps = 0; }
         }
       } else {
@@ -1843,7 +1972,7 @@ function stepPeers(dt) {
           const y = q.on ? surfY(q.on, q.x) : null;
           if (y != null) q.y = y;
           else {
-            const f = floorIn(W, q.x, q.y, STEP);
+            const f = floorIn(W, q.x, q.y, STEP, null, q.deck);
             if (f.y - q.y <= STEP) { q.y = f.y; q.on = f.s; } else { q.air = true; q.vy = 0; q.on = null; P.jumps = 1; }
           }
         }
@@ -1891,6 +2020,7 @@ function drawPeers(c, list) {
 }
 /** ตัวแมวผู้เล่นอื่น (ไม่รวมเงาพื้น/ป้าย) — คืนตำแหน่งหัวสำหรับป้ายชื่อ */
 function peerBody(c, q, skin, P, x, y, D) {
+  if (q.sit?.kind === 'swing') { swingCat(c, q.sit, x, D, skin, tick + q.tOff); return y - q.sit.sitDy - 104; }
   c.save();
   // บนบันได: ตัดตามโครงขั้นแบบตัวเรา (ขาไม่ทะลุขั้น)
   if (!q.air && q.on && /stairs/.test(q.on.id)) {
@@ -1925,9 +2055,9 @@ function peerBody(c, q, skin, P, x, y, D) {
     if (trail && (trail.parts || trail.ribbon)) drawTrail(c, trail.parts, x, SC, trail.ribbon);
     const pose = q.emId && !q.sit && !q.act ? emoteShapeAt(q.emId, skin.outfit, tick - q.emT0, T) : null;
     if (q.sit) {
-      const sy = y - (q.sit.sitDy ?? (q.sit.kind === 'box' ? 2 : 22));
+      const sy = y - (q.sit.sitDy ?? 22);
       head = sy - 104;
-      drawCat2(c, x, sy, SC, skin, T, { k: 1, shape: q.sit.kind === 'tent' ? { loaf: 1, shut: 1, noHang: 1 } : q.sit.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(q.sit, x)), q.id) : { sit: 1, turn: 0, noHang: 1 } });
+      drawCat2(c, x, sy, SC, skin, T, { k: 1, shape: q.sit.kind === 'tent' ? { loaf: 1, shut: 1, noHang: 1 } : q.sit.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(q.sit, x)), q.id) : q.sit.kind === 'picnic' ? picnicPose(...Object.values(picnicSeat(q.sit, x)), q.id) : { sit: 1, turn: 0, noHang: 1 } });
     } else if (q.act) {
       const ap = actPose(q.act, tick);   // จิบชา/กินขนม ท่าเดียวกับเครื่องเขา
       drawCat2(c, x, y, SC, skin, T, { k: ap.k, shape: ap.shape, holdDraw: ap.holdDraw, holdBehind: ap.holdBehind });
@@ -1943,13 +2073,15 @@ function peerBody(c, q, skin, P, x, y, D) {
 function drawPeer(c, q) {
   const skin = peerSkin(q), P = q.P, W = WORLD_OF[q.w], x = q.x + q.ox, y = q.y + q.oy, D = q.dir < 0 ? -1 : 1;
   primeMojiOutfit(skin, c, SC0 * MOJI_RUN_SIZE.k);   // เพื่อนใส่ชุดที่มีท่าโมจิ: เตรียมภาพชุดทีละนิดแบบเดียวกับตัวเรา
+  if (q.lift && q.w === 'town') { drawLiftBack(c, q.lift); if (liftHidden(q.lift)) return; }   // กำลังขึ้น/ลงระเบียงกังหัน: แสงบังตัวอยู่
   if (q.aura && !drawAura(c, x, y, q.aura)) q.aura = 0;   // เพิ่งเข้าปราสาท/ขึ้นลงชั้น (ชั้นหลัง)
-  const landing = q.air ? floorIn(W, x, y, 0.5) : null;
+  const landing = q.air ? floorIn(W, x, y, 0.5, null, q.deck) : null;
   const floor = landing ? landing.y : y;
   const up = Math.min(1, Math.max(0, floor - y) / 160);
   // แสง/เงาของฉาก (rim-light.js): เงาทอดแบบใหม่เปิดอยู่ = ไม่วาดวงรีเดิม (ไม่ซ้อนกัน)
   const lit = lightFxOn() && q.sit?.kind !== 'tent' ? sceneEnv() : null;
-  if (q.sit?.kind !== 'tent' && !(lit && castOn())) {
+  const lounge = onCushion(q.sit);   // เลานจ์ใต้หลังคา/ชิงช้า: เงาอยู่บนเบาะ ไม่มีเงาทอดบนถนน
+  if (q.sit?.kind !== 'tent' && !lounge && !(lit && castOn())) {
     c.save();
     c.globalAlpha = 0.22 * (1 - up * 0.6);
     c.fillStyle = '#4A2A5A';
@@ -1962,7 +2094,7 @@ function drawPeer(c, q) {
     const box = { x0: x - 95 * SC, x1: x + 95 * SC, y0: y - 140 * SC, y1: y + 16 * SC };
     const how = q.mv || q.air || P.squash > 0.05 ? 'run' : q.sit || q.act || q.emId || q.face < 0.98 ? 'pose' : 'stand';
     const hug = how === 'pose' && q.emId === 'act' ? null : () => catBox(skin, how, x, q.sit && how !== 'run' ? y - (q.sit.sitDy ?? 22) : y, D, SC, q.A);
-    (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: y - 25 * SC, floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)), ...seatAt(x, y, q.sit) }, { camX, camY, vw, H, ...lit });
+    (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: neckY(q, y), floor: lounge ? null : floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)), ...seatAt(x, y, q.sit) }, { camX, camY, vw, H, ...lit });
   } else head = peerBody(c, q, skin, P, x, y, D);
   if (q.aura) drawAura(c, x, y, q.aura, true);   // ออร่าชั้นหน้า: วงแสง + ดาวลอยรอบตัว
   if (q.act?.kind === 'snack' && q.w === 'lounge') drawSnackFlight(c, q.act, SNACK_POP, { x, y: y - 236 * U }, U * 1.3, tick);
@@ -2216,7 +2348,7 @@ function drawCatBody(c) {
   // เงาตกบนผิวใต้ตัว (ถนน หลังคา ชั้นคอนโด ...) — ยิ่งลอยสูงยิ่งเล็กและจาง (กระโดด หรือท่าที่ลอยตัว)
   const floor = P.onGround ? cat.y : floorAt(x, cat.y, 0.5).y;
   const up = Math.min(1, (floor - cat.y + (cat.moving || cat.sit ? 0 : emoteLift(emotePose(tick)) * SC)) / 160);
-  if (cat.sit?.kind !== 'swing' && !noFloorShadow) {
+  if (!onCushion(cat.sit) && !noFloorShadow) {
     c.save();
     c.globalAlpha = 0.22 * (1 - up * 0.6);
     c.fillStyle = '#4A2A5A';
@@ -2244,26 +2376,7 @@ function drawCatBody(c) {
       trailWorld(cat.A, trail, cat.dir < 0 ? -1 : 1);
     }
     else cat.A = createRunAnim();
-    // ชิงช้า: นั่งบนที่นั่งที่แกว่งตามมุม (หมุนทั้งตัวรอบจุดแขวน)
-    if (cat.sit?.kind === 'swing') {
-      const { px, py, a, v, amp, L } = swingFrame();
-      c.save();
-      c.translate(px, py);
-      c.rotate(a);
-      const fl = cat.dir < 0 ? -1 : 1;
-      if (fl < 0) c.scale(-1, 1);
-      // ผู้ใช้ 1 พ.ย.: หางห้อยลงจากที่นั่ง หมุนสวนมุมชิงช้า (ห้อยตามแรงโน้มถ่วง) + ปลายเหวี่ยงตามหลังความเร็ว
-      // หน้ายิ้มตาปิดสุขใจ · หัวเอียงตามแรงเหวี่ยงช้ากว่าตัวนิด · หูลู่ลมตอนแกว่งแรง · ปลายสุดทางอ้าปากหัวเราะคิกเบา ๆ
-      const peak = amp > 0.12 ? Math.max(0, Math.abs(a) / amp - 0.8) * 5 : 0;
-      const shape = {
-        sit: 1, turn: 0, noHang: 1,
-        tailHang: 1, hangRot: -a * fl * 0.95, hangLag: -v * fl * 0.9,
-        mood: 'happy', tilt: v * fl * 0.22, ear: Math.min(0.5, amp) * 0.6, mouth: peak * 0.55,
-      };
-      drawCat2(c, 0, L + 2, SC, skin, tick, { k: 1, shape, ...heldOpt() });
-      c.restore();
-      return;
-    }
+    if (cat.sit?.kind === 'swing') { swingCat(c, cat.sit, x, cat.dir, skin, tick, heldOpt(), cafeHop()); return; }
     // ท่าทางที่เลือกจากแผง (ท่าหน้าแรก / ท่าแอ็คสกิน S) — หันหน้าตรงแบบหน้าแรก · ท่าที่ลอยยกเท้าขึ้นทั้งตัว
     const em = cat.sit || act ? null : emotePose(tick);
     // ท่ายืนวาดหันขวา หางอยู่ซ้าย — หันซ้าย = กลับภาพทั้งตัว หางจึงอยู่ฝั่งตรงข้ามหน้าเสมอ (ผู้ใช้ 28 ต.ค.)
@@ -2280,15 +2393,28 @@ function drawCatBody(c) {
       // armFar: หันเฉียงตอนยืนนิ่ง แขนฝั่งไกลไม่หดจนดูเหมือนข้อมือพับ (ผู้ใช้ 8 พ.ย.) · เต็นท์ชั้น 2 = หมอบหลับในเต็นท์
       const shape = lying(cat.sit) ? { loaf: 1, shut: 1, noHang: 1 }
         : cat.sit?.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(cat.sit, cat.x)))   // นั่งโต๊ะอาหาร: หันเข้าหาโต๊ะ + ท่ากิน
+        : cat.sit?.kind === 'picnic' ? picnicPose(...Object.values(picnicSeat(cat.sit, cat.x)))
         : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, side: stance ? 0 : 1, ...stance?.lift };   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · น้องส้มโมจิไม่ใส่ชุด · ยืนคร่อมบันไดใช้ตัววาดเดิม)   // stance = ยืนคร่อมขั้นบันได
-      // นั่งม้านั่ง = บนเบาะ · มุดกล่อง = นั่งจมลงในกล่อง (ผนังหน้ากล่องวาดทับทีหลัง)
-      const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22)) + cafeHop();   // sitDy = เบาะ/เต็นท์ในปราสาท
+      // นั่งม้านั่ง = บนเบาะ
+      const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? 22) + cafeHop();   // sitDy = เบาะ/เต็นท์ในปราสาท
       drawCat2(c, x, y, SC, skin, tick, { k: 1, shape, ...heldOpt() });
     }
     c.restore();
   }
 }
 
+/**
+ * นั่งชิงช้า/เก้าอี้ไข่ใต้ต้นคูน (ผู้ใช้ 24 ธ.ค. 2026): หมุนทั้งตัวรอบจุดแขวนไปกับที่นั่ง — ใช้ทั้งตัวเราและเพื่อน
+ *   หัวเอียงตามแรงเหวี่ยงช้ากว่าตัวนิด · หูลู่ลมตอนแกว่งแรง · สุดทางอ้าปากหัวเราะคิกเบา ๆ
+ */
+function swingCat(c, seat, x, dir, skin, T, opt, hop = 0) {
+  const { px, py, a, v, L, amp } = swingAt(seat.id, tick), fl = dir < 0 ? -1 : 1, peak = amp > 0.3 ? Math.max(0, Math.abs(a) / 0.1 - 0.78) * 4 : 0;
+  c.save(); c.translate(px, py); c.rotate(a); c.translate(x - px, L + 2 + hop); if (fl < 0) c.scale(-1, 1);
+  drawCat2(c, 0, 0, SC, skin, T, { k: 1, shape: { sit: 1, turn: 0, noHang: 1, mood: 'happy', tilt: v * fl * 0.9, ear: Math.min(0.3, amp * 0.3), mouth: Math.min(0.5, peak * 0.5) }, ...opt });
+  c.restore();
+}
+/** ที่นั่งที่เงาอยู่บนเบาะ (ไม่ทอดลงพื้น): เลานจ์ร้านอัปเกรด · ชิงช้า/เก้าอี้ไข่ · เบาะโต๊ะกลมปิกนิก */
+const onCushion = (s) => s?.kind === 'armchair' || s?.kind === 'swing' || s?.id === 'picTable';
 /** ลูกแมวในห้องเลี้ยงน้อง (home-cats.js): แสงขอบ + เงาทอดแบบเดียวกับตัวเรา — ตัวน้องสูงราว 330·k (หน่วยชีบิ) คางที่ −116·k */
 function kitLit() {
   if (!lightFxOn()) return null;
@@ -2307,15 +2433,16 @@ function kitLit() {
     },
   };
 }
-/** เพิ่งนั่งเก้าอี้โต๊ะอาหาร: กระโดดขึ้นจากพื้นโค้งนิดเดียว (ราว 0.3 วิ) */
+/** เพิ่งนั่งเก้าอี้โต๊ะอาหาร/เลานจ์: กระโดดขึ้นจากพื้นโค้งนิดเดียว (ราว 0.3 วิ) */
 function cafeHop() {
-  const u = cat.sit?.kind === 'cafe' ? (tick - (cat.sitT ?? -99)) / 17 : 1;
+  const u = hopSeat(cat.sit) ? (tick - (cat.sitT ?? -99)) / 17 : 1;
   return u >= 1 || u < 0 ? 0 : cat.sit.sitDy * (1 - u) * (1 - u) - Math.sin(u * Math.PI) * 13;
 }
-/** น้องตัวหลัก: ฉากมีชั้นแสง + แสงไม่ปิด = แสงขอบ/เงาทอด (ชิงช้า = วาดปกติ) */
+/** น้องตัวหลัก: ฉากมีชั้นแสง + แสงไม่ปิด = แสงขอบ/เงาทอด */
 function drawMe(c) {
+  if (lift) { drawLiftBack(c, lift); if (liftHidden(lift)) return; }   // ออร่ากังหัน: แสงบังตัวอยู่ ไม่ต้องวาดตัว
   drawPotionFx(c, true, camX, camX + vw);   // ฝุ่นดาว/ฟองสบู่ชั้นหลังตัว
-  sized(potionSize(), () => { if (lightFxOn() && sceneEnv() && cat.sit?.kind !== 'swing') drawCatRim(c); else drawCat(c); });
+  sized(potionSize(), () => { if (lightFxOn() && sceneEnv()) drawCatRim(c); else drawCat(c); });
   drawPotionFx(c, false, camX, camX + vw);
 }
 /** น้องตัวหลัก + แสงขอบ (rim-light.js): เงาพื้นวาดบนฉากก่อน แล้วตัววาดลงผืนแยก ใส่ขอบสว่างฝั่งที่หันหาแสง */
@@ -2331,6 +2458,8 @@ function seatAt(x, y, sit) {
   return { y: f - 30 * SC, neck: f - 25 * SC, floor: f, feet: f, surf: { pts: [[x - 40, f], [x + 40, f]], depth: 9 } };
 }
 const surfClip = (s, floor, gy) => (s && s.pts && floor < gy - 4 ? { pts: s.pts.map(([x, y]) => [x, y + (s.dy || 0)]), depth: 14 } : null);
+/** เส้นคอของแสงขอบ (หัว = แถบบาง · ตัว = แถบหนา) — นั่งบนที่สูงต้องนับจากเบาะ ไม่งั้นเส้นแบ่งไปตัดกลางต้นขา */
+const neckY = (q, y) => (q.sit ? y - (q.sit.sitDy ?? 22) : y) - 25 * SC;
 function drawCatRim(c) {
   const floor = cat.P.onGround ? cat.y : floorAt(cat.x, cat.y, 0.5).y;
   const surf = surfClip(cat.P.onGround ? cat.on : floorAt(cat.x, cat.y, 0.5).s, floor, WD.ground(cat.x));
@@ -2338,7 +2467,8 @@ function drawCatRim(c) {
   // เบาะ/โซฟายุบตามตัว (ผู้ใช้ 16 พ.ย.: "โซฟากับเบาะไม่ยุบตาม") — ดัดพิกเซลฉากจริงก่อน (ลำดับเดิม: รอยยุบ → เงา → ตัว) แล้วค่อยวาดตัวลงผืนแยก
   const onStairs = cat.P.onGround && cat.on && /stairs/.test(cat.on.id);
   if (!onStairs && soft.dy) dentSeat(c, cat.sit ? cat.y - (cat.sit.sitDy ?? 22) : cat.y, soft.dy);
-  if (!castOn()) {   // เงาแบบใหม่ปิดอยู่ = ใช้เงาวงรีเดิม · เปิด = เงาทอดจากรูปตัวแทน (ห้ามมีสองอันซ้อนกัน)
+  const lounge = onCushion(cat.sit);   // เก้าอี้เลานจ์/ชิงช้า: เงาอยู่บนเบาะ ไม่มีเงาทอดบนถนน
+  if (!castOn() && !lounge) {   // เงาแบบใหม่ปิดอยู่ = ใช้เงาวงรีเดิม · เปิด = เงาทอดจากรูปตัวแทน (ห้ามมีสองอันซ้อนกัน)
     c.save();
     c.globalAlpha = 0.22 * (1 - up * 0.6); c.fillStyle = '#4A2A5A';
     c.beginPath(); c.ellipse(cat.x, floor + 3, 26 * SC / 1.4 * sw, 5.5 * sw, 0, 0, Math.PI * 2); c.fill();
@@ -2358,7 +2488,7 @@ function drawCatRim(c) {
     && !(cat.A.parts?.length || cat.A.ribbon?.length);
   const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
   noFloorShadow = true;
-  const at = { x: cat.x, y: cat.y - 30 * SC, neck: cat.y - 25 * SC, floor, feet: cat.y, surf, fit, hug, tall: 60 * SC, ...seatAt(cat.x, cat.y, cat.sit) }, scene = { camX, camY, vw, H, ...sceneEnv() };
+  const at = { x: cat.x, y: cat.y - 30 * SC, neck: neckY(cat, cat.y), floor: lounge ? null : floor, feet: cat.y, surf, fit, hug, tall: 60 * SC, ...seatAt(cat.x, cat.y, cat.sit) }, scene = { camX, camY, vw, H, ...sceneEnv() };
   try { (scene.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, drawCat, at, scene); }
   finally { noFloorShadow = false; }
 }
@@ -2456,37 +2586,51 @@ function draw() {
   // น้ำใต้สะพาน → ตัวสะพาน → เรือ/เป็ด → ซุ้มโค้ง+เสาตอม่อ (เรือลอดใต้) → ร้าน → ของเล่น
   drawBridgeWater(ctx, camX, vw, tick);
   drawBridge(ctx, camX, vw);
-  drawWater(ctx, camX, vw, tick, ride ? null : boat);
+  drawDucks(ctx, camX, vw, tick);
+  setBoatShade(null);   // เรือลอดสะพานวาดก่อนม่านแสงอยู่แล้ว
+  drawFerries(ctx, camX, vw, tick, true, friendSeat);
   drawBridgeArch(ctx, camX, vw);
   drawRealm(ctx, camX, vw, tick);   // ซุ้มประตูเขต รั้ว สวนหลวง โคม ปราสาท (castle.js)
   drawDistricts(ctx, camX, vw, tick);
   drawStreet(ctx, camX, vw, tick, level);
   perfPhase('· ฉาก: ของเล่น/ตัวเรา/ป้าย');
-  const inBox = cat.sit?.kind === 'box';
-  drawPlay(ctx, camX, vw, tick, inBox);
+  drawPlay(ctx, camX, vw, tick);
   // ลานอาหาร: หุ่น เก้าอี้ โต๊ะ ร่ม → (ม่านแสง) → น้องที่นั่ง → หน้าโต๊ะ/อาหาร/แขนหุ่น → น้องที่ยืน
-  const visible = visiblePeers(), sat = cafeTables(visible), meSat = !ride && cat.sit?.kind === 'cafe';
+  const visible = visiblePeers(), sat = cafeTables(visible), meSat = !ride && atCafe(cat), meLounge = !ride && atLounge(cat);
+  const picSat = picnicTables(visible), mePic = !ride && (atPicnic(cat) || onSwing(cat));
   const veil = townVeil(null, 0, 0, 0, lighting) ? (g) => townVeil(g, camX, camY, vw, lighting) : null;
-  if (veil) cafeLit(sat);
+  if (veil) { cafeLit(sat); picnicLit(picSat); }
   drawCafeBack(ctx, camX, vw, sat);
+  picnicBack(ctx, camX, vw, tick, picSat, !!veil);
   townDusk(ctx, camX, camY, vw, lighting, tick, level);
-  if (veil) drawCafeNight(ctx, camX, vw);
+  if (veil) { drawCafeNight(ctx, camX, vw); picnicNight(ctx, camX, vw, veil); }
   drawMark(ctx);
   if (visible) drawPeers(ctx, visible.back.filter(atCafe).concat(visible.front.filter(atCafe)));
   if (meSat) drawMe(ctx);
   if (sat.size) drawCafeFront(ctx, camX, vw, sat, veil);
-  if (visible) drawPeers(ctx, visible.back.filter((q) => !atCafe(q)));   // ผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา
   const p = nearPlace();
-  if (bubbleFor(p)) drawPrompt(ctx, p.kind === 'cafe' ? { ...p, door: seatX(p, cat.x) } : p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
-  if (!ride && !meSat) drawMe(ctx);
-  if (visible) drawPeers(ctx, visible.front.filter((q) => !atCafe(q)));
+  drawLounge(visible, meLounge, p);
+  drawPicnicSeats(visible, picSat, veil);
+  // ระเบียงกังหัน: น้องที่อยู่ข้างบน → ราวหน้าทับขา
+  const meDeck = !ride && onDeck(cat), onDecks = visible ? visible.back.filter(onDeck) : [], frontDecks = visible ? visible.front.filter(onDeck) : [];
+  if (meDeck || onDecks.length || frontDecks.length) { drawPeers(ctx, onDecks); if (meDeck) drawMe(ctx); drawPeers(ctx, frontDecks); drawMillRail(ctx, veil); }
+  if (visible) drawPeers(ctx, visible.back.filter(onFoot));   // ผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา
+  if (bubbleFor(p)) drawPrompt(ctx, hopSeat(p) ? { ...p, door: seatX(p, cat.x) } : p, promptText(p), tick, promptView());
+  if (!ride && !meSat && !meLounge && !meDeck && !mePic) drawMe(ctx);
+  if (visible) drawPeers(ctx, visible.front.filter(onFoot));
+  if (lift) drawLiftFront(ctx, lift);
+  if (visible) for (const q of peers.values()) if (q.lift && q.w === 'town') drawLiftFront(ctx, q.lift);
   if (!ride) drawMyBubble(ctx);   // ฟองแชตของเรา
   drawCafeFx(ctx, camX, vw);
+  picnicFx(ctx, camX, vw, tick);
   drawSplashes(ctx, tick);   // น้ำกระเด็นในน้ำพุ (ทับตัวน้อง)
   drawDust(ctx, tick);        // ฝุ่นฟุ้งตอนลงจากกระโดดสองชั้น
   drawFlowerMotes(ctx, tick); // กลีบ/ประกายร่วงจากดอกไม้ที่ถือ
-  drawPlayFront(ctx, camX, vw, tick, inBox);
-  drawBoatFront(ctx, camX, vw, tick, ride ? null : boat);   // เรือเปล่าในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
+  drawPlayFront(ctx, camX, vw, tick);
+  drawPierRope(ctx, camX, vw, veil);   // ราวเชือกริมน้ำของท่าเรือ (หน้าตัวน้อง หลังเรือ)
+  setBoatShade(riverShade(lighting));
+  drawFerries(ctx, camX, vw, tick, false, friendSeat);   // เรือในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
+  drawFriendRiders(ctx);
   drawBridgeFront(ctx, camX, vw, tick, S);
   drawEmoteFx(ctx);
   perfPhase('· ฉาก: ชั้นหน้าสุด');
@@ -2501,7 +2645,38 @@ function draw() {
   drawFade();
 }
 
-const atCafe = (q) => q.sit?.kind === 'cafe';
+const atCafe = (q) => q.sit?.kind === 'cafe', atLounge = (q) => q.sit?.kind === 'armchair', atPicnic = (q) => q.sit?.kind === 'picnic', onSwing = (q) => q.sit?.kind === 'swing';
+/** ไม่ได้นั่งที่ที่มีลำดับวาดของตัวเอง (โต๊ะอาหาร เลานจ์ ปิกนิก ชิงช้า ระเบียงกังหัน) */
+const onFoot = (q) => !atCafe(q) && !atLounge(q) && !atPicnic(q) && !onSwing(q) && !onDeck(q);
+/** ลานปิกนิกหลังม่านแสง: คนบนชิงช้า/เก้าอี้ไข่ → หุ่นฝั่งซุ้ม → คนนั่งเสื่อ/โต๊ะ → อาหารกับแขนหุ่น */
+function drawPicnicSeats(visible, sat, veil) {
+  const all = visible ? [...visible.back, ...visible.front] : [], swing = all.filter(onSwing), me = !ride && cat.sit;
+  drawPeers(ctx, swing);
+  if (me && onSwing(cat)) drawMe(ctx);
+  if ((me && cat.sit.id === 'picEgg') || swing.some((q) => q.sit.id === 'picEgg')) picnicEggLip(ctx, tick, veil);
+  picnicLate(ctx, camX, vw, veil);
+  const diners = all.filter(atPicnic);
+  for (const q of me ? [...diners, cat] : diners) if (q.sit.id === 'picTable') picnicPad(ctx, q.x);
+  drawPeers(ctx, diners);
+  if (me && atPicnic(cat)) drawMe(ctx);
+  if (sat.size) picnicFront(ctx, camX, vw, sat, veil);
+}
+/** โต๊ะปิกนิก (0 เสื่อ · 1 โต๊ะกลม) ที่มีคนนั่ง — อาหารต้องวาดทับตัวคนนั่ง */
+function picnicTables(visible) {
+  const s = new Set(), add = (q, x) => s.add(picnicSeat(q.sit, x).si >> 1);
+  if (!ride && atPicnic(cat)) add(cat, cat.x);
+  if (visible) for (const q of [...visible.back, ...visible.front]) if (atPicnic(q)) add(q, q.x);
+  return s;
+}
+/** เลานจ์ร้านอัปเกรด: คนที่นั่งเก้าอี้ (เบาะ → น้อง → ที่เท้าแขนด้านใกล้) แล้วก้อนเมฆชี้ไอแพด */
+function drawLounge(visible, me, near) {
+  if (SHOP_UP.x > camX + vw + 30 || SHOP_UP.x + 420 < camX) return;
+  warmPoster();
+  const sitting = visible ? [...visible.back, ...visible.front].filter(atLounge) : [];
+  for (const q of sitting) { const d = seatSide(SHOWSEAT, q.x); seatUnder(ctx, SHOP_UP, d); drawPeers(ctx, [q]); seatOver(ctx, SHOP_UP, d); }
+  if (me) { const d = seatSide(SHOWSEAT, cat.x); seatUnder(ctx, SHOP_UP, d); drawMe(ctx); seatOver(ctx, SHOP_UP, d); }
+  drawUpgradeCloud(ctx, SHOP_UP, tick, padCloudAlpha(), { near: near === SHOWPAD, key: desk && near === SHOWPAD });
+}
 /** โต๊ะที่มีคนนั่งอยู่ตอนนี้ (ตัวเรา + เพื่อนในจอ) — หน้าโต๊ะต้องวาดทับตัวคนนั่ง */
 function cafeTables(visible) {
   const s = new Set();
@@ -2545,7 +2720,7 @@ function drawHall(lay, back = drawHallBack, world = drawHallWorld) {   // ใช
   const visible = visiblePeers();
   if (visible) drawPeers(ctx, visible.back);   // แมวผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา — หลังของในฉาก
   const p = nearPlace();
-  if (bubbleFor(p) && !act) drawPrompt(ctx, p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
+  if (bubbleFor(p) && !act) drawPrompt(ctx, p, promptText(p), tick, promptView());
   WD.under?.(ctx, camX, vw);   // ห้องแมว: น้องที่อยู่หลังตัวผู้เล่น
   if (myAura && !drawAura(ctx, cat.x, cat.y, myAura)) myAura = 0;   // ออร่าตอนเพิ่งเข้าปราสาท/ขึ้นลงชั้น (ข้างหลังตัว)
   drawMe(ctx);
@@ -2582,7 +2757,7 @@ function drawGarden(lay) {
   drawGardenWorld(ctx, camX, vw, tick);
   drawMark(ctx);
   const p = nearPlace();
-  if (bubbleFor(p)) drawPrompt(ctx, p, actionLabel(p) + (desk ? ' · กด E' : ''), tick, promptView());
+  if (bubbleFor(p)) drawPrompt(ctx, p, promptText(p), tick, promptView());
   drawMe(ctx);
   drawDust(ctx, tick);
   drawFlowerMotes(ctx, tick);
@@ -2625,9 +2800,9 @@ function drawRide() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, rideCv.width, rideCv.height);
   g.setTransform(k, 0, 0, k, -camX * k, camY * k);
-  const seated = ride.ph === 'sail' || ride.ph === 'dock';
+  const seated = aboard();
   if (seated) drawRideTrail(g);
-  drawBoat(g, ride.bx, ride.dir, tick, seated ? drawPassenger : null, ride.ph === 'sail');
+  if (ride.ph !== 'off') drawBoat(g, ride.b, tick, seated ? drawPassenger : null, ride.ph === 'sail');
   if (!seated) drawCat(g);
   // ลอดใต้ซุ้มเฉพาะตอนนั่งในเรือ · กระโดดขึ้น/ลงเรือ (เช่นขึ้นศาลาสะพาน) อยู่หน้าหน้าสะพาน ไม่โดนบัง
   if (seated) {
@@ -2663,6 +2838,19 @@ function stepAnim(A, P, info) {
   animLast.set(A, r);
   return r;
 }
+// ── หน้าโหลด (src/splash.html) ── เปิดม่านเมื่อวาดฉากจริงแล้วและเครื่องเริ่มลื่น: เฟรมแรก ๆ ต้องอบภาพอาคาร/ห้องทั้งฉาก จะกระตุก
+// ให้อยู่หลังม่านจนผ่าน 3 เฟรมที่ไม่ช้าติดกัน (หรือครบ 2.5 วิหลังเฟรมแรก — เครื่องช้ามาก) + ฟอนต์ไทยมาแล้ว (ป้ายร้านวาดด้วยฟอนต์)
+let coverOn = !!window.meowSplash?.open, coverAt = 0, coverWas = 0, coverFast = 0, coverFont = false;
+document.fonts?.ready.then(() => { coverFont = true; }, () => { coverFont = true; });
+function coverStep(now) {
+  coverAt ||= now;
+  coverFast = coverWas && now - coverWas < 90 ? coverFast + 1 : 0;
+  coverWas = now;
+  if (now - coverAt < 2500 && (coverFast < 3 || !coverFont)) return;
+  coverOn = false;
+  try { sessionStorage.removeItem('town-retry'); } catch { /* ไม่มี sessionStorage */ }
+  window.meowSplash.done();
+}
 function loop(now) {
   if (PERF) perfRaf();
   if (!(PERF && perfOff.cap) && !pace(now, quality('room').fps)) {
@@ -2676,19 +2864,29 @@ function loop(now) {
   if (dt > 0) { animAcc += dt; animSteps = Math.round(animAcc); animAcc -= animSteps; }
   else animSteps = 1;   // เฟรมแรก/เวลา rAF เก่ากว่า last = ก้าว 1 แบบก่อนแก้
   if (PERF) { perfFrameStart(now); perfBegin('คำนวณ (เดิน/ฟิสิกส์/ออนไลน์)'); }
+  if (song && placeSong() !== placeNow) syncMusic();
   update(dt);
   stepCafe(dt);
+  stepPicnic(dt);
   stepPotion(dt);
+  stepPadCloud(frameTime);
   if (PERF) { perfEnd(); perfBegin('ฉาก + อื่น ๆ'); }
   if (settle > 0 && restJob) drawFade();   // ม่านปิดทึบ + ยังอบภาพไม่ครบ = วาดแค่ม่าน
   else if (!feedCovers() && !bathCovers() && !playCovers()) draw();   // หน้าให้อาหาร/อาบน้ำบังทั้งจอ = ไม่ต้องวาดห้องข้างหลัง
+  if (coverOn) coverStep(now);
   if (PERF) { perfEnd(); perfInfo(`ผ้าใบ ${cv.width}×${cv.height} · เพดาน ${quality('room').fps} fps · คนอื่น ${peers.size} ตัว`); perfFrameEnd(); }
   if (restJob) tendRest(); else tendLight(now);
   requestAnimationFrame(loop);
 }
 
+initShowroom({
+  sfx,
+  pause: (on) => { paused = on; if (on) { toggleEmotes(false); keys.left = keys.right = false; joyReset(); } },
+  paid: () => paintHud(),
+});
+
 // ── ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 — town/cafe/) ──
-let cafeWas = false;
+let hopWas = null;
 initCafe({
   sfx, toast,
   stand: () => { if (cat.sit?.kind === 'cafe') cat.sit = null; },
@@ -2699,14 +2897,32 @@ initCafe({
 });
 function stepCafe(dt) {
   const at = WD === TOWN && !ride && cat.sit?.kind === 'cafe';
-  // ลุกจากเก้าอี้ (เดิน/กดลุก) = กระโดดลงพื้นนิดเดียว ไม่หล่นวูบ
-  if (cafeWas && !at && WD === TOWN && !ride && !cat.sit && cat.P.onGround && !cat.on) {
-    cat.y = cat.P.y = GY - 27; cat.P.vy = -2.6; cat.P.onGround = false; cat.P.jumps = 1;
+  // ลุกจากเก้าอี้ (เดิน/กดลุก · โต๊ะอาหารและเลานจ์) = กระโดดลงพื้นนิดเดียว ไม่หล่นวูบ
+  const hop = WD === TOWN && !ride && hopSeat(cat.sit) ? cat.sit : null;
+  if (hopWas && !hop && WD === TOWN && !ride && !cat.sit && cat.P.onGround && !cat.on) {
+    cat.y = cat.P.y = GY - Math.max(4, hopWas.sitDy); cat.P.vy = -2.6; cat.P.onGround = false; cat.P.jumps = 1;
   }
-  cafeWas = at;
+  hopWas = hop;
+  stepShowpad();
   cafeStep(dt, { sit: at ? cafeSeat(cat.sit, cat.x) : null, here: WD === TOWN && scene !== 'shop' && !ride, camX, vw, busy: paused || !!photo || !!fadeDir });
 }
 if (import.meta.env.DEV) window.__cafe = cafeDebug;
+
+// ── ลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026 — town/picnic/) ──
+initPicnic({
+  sfx, toast,
+  stand: () => { if (cat.sit?.kind === 'picnic') cat.sit = null; },
+  send: (m) => sendPicnic(m),
+  nameOf: (id) => peers.get(id)?.name || 'เพื่อน',
+  pause: (on) => { paused = on; if (on) { toggleEmotes(false); keys.left = keys.right = false; joyReset(); } },
+  paid: () => paintHud(),
+});
+function stepPicnic(dt) {
+  const here = WD === TOWN && scene !== 'shop' && !ride, swings = { picSwing: 0, picEgg: 0 };
+  for (const q of [cat, ...peers.values()]) if (onSwing(q) && (q === cat ? here : q.w === 'town')) swings[q.sit.id]++;
+  picnicStep(dt, { sit: here && atPicnic(cat) ? picnicSeat(cat.sit, cat.x) : null, here, camX, vw, busy: paused || !!photo || !!fadeDir, swings });
+}
+if (import.meta.env.DEV) window.__picnic = picnicDebug;
 
 // ── ลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026 — town/potion/) ──
 initPotion({
@@ -2716,7 +2932,7 @@ initPotion({
   body: () => ({ x: cat.x, y: cat.y }),
 });
 function stepPotion(dt) {
-  const brew = WD === TOWN && camX < 3640 && camX + vw > 2680;   // ลานอยู่ในจอ: เห็ดเด้งตอนน้องเดินผ่าน
+  const brew = WD === TOWN && camX < BREW[1] && camX + vw > BREW[0];   // ลานอยู่ในจอ: เห็ดเด้งตอนน้องเดินผ่าน
   potionStep(dt, { x: cat.x, y: cat.y, dir: cat.dir, moving: cat.moving, run: running, air: !cat.P.onGround, sit: !!cat.sit || !!ride, hide: scene === 'shop' || !!ride }, WD.id, brew);
 }
 if (import.meta.env.DEV) window.__potion = potionDebug;
@@ -2786,7 +3002,7 @@ if (import.meta.env.DEV) window.__potion = potionDebug;
   base.addEventListener('lostpointercapture', end);
   window.addEventListener('pointerup', end, true);
   window.addEventListener('pointercancel', end, true);
-  window.addEventListener('blur', reset);
+  window.addEventListener('blur', () => { reset(); keys.left = keys.right = false; skeys.left = skeys.right = skeys.up = skeys.down = false; });   // กดปุ่มเดินค้างแล้วสลับหน้าต่าง = ไม่ได้ keyup น้องเดินเองไม่หยุด
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
   const touchGone = (e) => {
     if (id === null) return;
@@ -2817,6 +3033,14 @@ function onTap(el, fn) {
   });
 }
 onTap($('btnAct'), () => { if (!paused) use(nearPlace()); });
+// ปุ่ม/ฉากพวกนี้ทำงานตั้งแต่นิ้วแตะลง — ถ้าเปิดหน้าต่าง หน้าต่างจะโผล่มาอยู่ใต้นิ้ว แล้ว Chrome มือถือส่ง click ตามไปตกที่พื้นหลังของมัน = ปิดเองทันที
+// (23 ธ.ค. 2026 — แผนที่ล่องเรือ แตะแล้วไม่ขึ้น) → click ที่ตกคนละที่กับจุดที่นิ้วแตะลง ไม่นับ
+let pressOn = null;
+window.addEventListener('pointerdown', (e) => { pressOn = e.pointerType === 'mouse' ? null : e.target.closest?.('#town, #btnAct, #btnEmote, #btnRun, #btnJump'); }, { capture: true });
+window.addEventListener('click', (e) => {
+  if (pressOn && e.detail > 0 && !pressOn.contains(e.target)) { e.stopPropagation(); e.preventDefault(); }
+  pressOn = null;
+}, { capture: true });
 
 // ── วงล้อท่าทาง (ปุ่มข้างจอย / Q) ─────────────────────────────
 // ผู้ใช้ 28 ต.ค.: กดแล้วเป็นวงล้อกลางจอ ท่าเรียงรอบวง (ท่าค้างโทนม่วง · ท่าเล่นโทนชมพู)
@@ -3181,7 +3405,7 @@ function paintFerryTalk() { $('ferryTalkSw').setAttribute('aria-checked', String
 $('ferryTalkSw').addEventListener('click', () => {
   ferryTalkOn = !ferryTalkOn;
   try { localStorage.setItem(FERRY_TALK_KEY, ferryTalkOn ? '1' : '0'); } catch { /* รอบนี้ยังใช้ได้ */ }
-  if (!ferryTalkOn) ferryTalk = null;   // ปิด = ฟองที่ค้างอยู่หายทันที
+  if (!ferryTalkOn) for (const b of boats) b.talk = null;   // ปิด = ฟองที่ค้างอยู่หายทันที
   paintFerryTalk();
 });
 paintFerryTalk();
@@ -3302,14 +3526,18 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (paused) return;
+  if (picnicSkip()) return;   // กล้องไปดูหุ่นทำขนมอยู่: แตะครั้งแรก = พากล้องกลับมาหาน้องก่อน
   const r = cv.getBoundingClientRect();
   const sx = ((e.clientX - r.left) / r.width) * cv.width / k;
   const sy = ((e.clientY - r.top) / r.height) * cv.height / k;
   const wx = sx + camX, wy = sy - camY;
-  // แตะตัวตึก (เหนือเส้นถนน) = ไปเข้าร้าน · แตะถนนหน้าร้าน = แค่เดินไปตรงนั้น (ไม่เปิดร้านเอง)
-  const hit = WD.places.find((p) => {
+  // ก้อนเมฆ/ไอแพดในเลานจ์ = ปุ่มจริง กดได้ทุกระยะ (ไม่ขึ้นกับตั้งค่าแตะพื้นให้เดิน)
+  if (WD === TOWN && !ride && onUpgradePad(SHOP_UP, wx, wy)) { mark = null; sfx('click'); useShowpad(SHOWPAD); return; }
+  // แตะตัวตึก (เหนือเส้นถนน) = ไปเข้าร้าน · แตะถนนหน้าร้าน = แค่เดินไปตรงนั้น (ไม่เปิดร้านเอง) · แตะเรือที่จอดอยู่ = ไปขึ้นลำนั้น
+  const tapBoat = WD === TOWN && !ride && boats.find((b) => b.st === 'home' && Math.abs(wx - b.x) < 86 && wy > GY - 16);
+  const hit = tapBoat ? dockOf(tapBoat) : WD.places.find((p) => {
     const gy = p.gy ?? GY;
-    return p.kind !== 'deco' && wx >= p.x && wx <= p.x + p.w && wy >= gy - p.h - 20 && wy <= gy - 4;
+    return p.kind !== 'deco' && p.kind !== 'pier' && wx >= p.x && wx <= p.x + p.w && wy >= gy - p.h - 20 && wy <= gy + (p.tapDy ?? -4);
   });
   if (hit) {
     mark = null;
@@ -3363,10 +3591,13 @@ window.addEventListener('keydown', (e) => {
   toast(toggleLightFx() ? '✨ เอฟเฟกต์แสง: เปิด' : 'เอฟเฟกต์แสง: ปิด');
 });
 if (import.meta.env.DEV) window.__lightfx = { on: lightFxOn, toggle: toggleLightFx };
-if (import.meta.env.DEV) window.__addPeer = (dx = 120, look = {}) => { const q = newPeer('t' + Math.random().toString(36).slice(2, 6)); Object.assign(q, { w: WD.id, x: cat.x + dx, y: WD.ground(cat.x + dx), name: 'เพื่อนทดสอบ' }, look); q.P.y = q.y; peers.set(q.id, q); return q.id; };   // ทดสอบแสง/เงากับแมวตัวอื่น (dev)
-if (import.meta.env.DEV) window.__ride = () => { const from = PIERS.find((p) => p.id === boat.at) || PIERS[0]; startRide(from, [PIERS.find((p) => p !== from)]); return from.id; };   // ทดสอบ: ล่องเรือทันที (dev)
+if (import.meta.env.DEV) window.__addPeer = (dx = 120, look = {}) => { const q = newPeer('t' + Math.random().toString(36).slice(2, 6)); Object.assign(q, { w: WD.id, x: cat.x + dx, y: WD.ground(cat.x + dx), name: 'เพื่อนทดสอบ' }, look); q.P.y = q.y; peers.set(q.id, q); return q.id; };
+if (import.meta.env.DEV) window.__peers = peers;   // ทดสอบแสง/เงากับแมวตัวอื่น (dev)
+if (import.meta.env.DEV) window.__ride = (i = 0, ...ids) => { startRide(boats[i], (ids.length ? ids : ['food']).map((id) => BOAT_STOPS.find((s) => s.id === id))); return boats[i].name; };   // ทดสอบ: ล่องเรือทันที (dev)
+if (import.meta.env.DEV) window.__boats = boats;
 if (import.meta.env.DEV) window.__lamp = () => toggleLamp(tick);   // ทดสอบ: เปิด/ปิดโคมชั้น 2 (dev)
-if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
+if (import.meta.env.DEV) window.__tp = (x, y = null) => { cat.x = x; cat.y = y ?? WD.ground(x); cat.target = null; if (y != null) { cat.P.onGround = false; cat.P.vy = 0; cat.on = null; cat.deck = y <= MILL_DECK; } return x; };   // ทดสอบ: วาร์ปไปจุด x (y = ปล่อยตกจากความสูงนั้น) (dev)
+if (import.meta.env.DEV) window.__lift = (up, hold) => { lift = liftFor(up); lift.hold = hold; paused = true; cat.x = lift.x0; cat.y = lift.y0; cat.on = up ? null : DECK; cat.deck = !up; return hold; };   // ทดสอบ: ออร่ากังหันค้างที่เฟรม hold
 if (import.meta.env.DEV) window.__catScr = () => { const r = cv.getBoundingClientRect(); return { x: r.left + (cat.x - camX) * k * r.width / cv.width, y: r.top + (cat.y + camY) * k * r.height / cv.height }; };   // ทดสอบแสงขอบ: จุดเท้าน้องบนจอ
 // แผงเทสของเมืองและปราสาท (เวลา · เสกเงิน · แสงเงา) — เครื่องพัฒนา + เว็บทดสอบเท่านั้น · ซ่อนได้ในตั้งค่า
 if (import.meta.env.DEV || ON_TEST_SITE) import('./light-fx-panel.js').then((m) => {
@@ -3423,9 +3654,9 @@ function toast(msg, pics = null) {
 // แผง: สร้างการ์ดครั้งเดียวต่อการเข้าร้าน · ซื้อแล้วอัปเดตแค่สถานะ (refreshShop) · ไอคอนวาดครั้งเดียวเก็บเป็นภาพ (iconSrc)
 // คลิกการ์ดใช้ตัวรับตัวเดียวทั้งตาราง (ไม่ผูก listener ต่อการ์ด)
 const SAY = {
-  food: ['ยินดีต้อนรับสู่ร้านขนมเหมียว! วันนี้อบสด ๆ เลยนะ', 'ขอบคุณที่อุดหนุนนะเหมียว อร่อยแน่นอน!'],
+  food: ['ร้านอาหารเหมียวยินดีต้อนรับ! วันนี้ทำสด ๆ เลยนะ', 'ขอบคุณที่อุดหนุนนะเหมียว อร่อยแน่นอน!'],
   care: ['เข้ามาเลยเหมียว ยาดี ๆ ปรุงใหม่ทุกวัน', 'รับไปแล้วนะ ดูแลน้องดี ๆ น้า'],
-  home: ['โรงช่างเหมียวยินดีต้อนรับ! อยากอัปเกรดอะไรดี?', 'เรียบร้อย! แข็งแรงทนทานแน่นอนเหมียว'],
+  home: ['ร้านอัปเกรดอุปกรณ์ยินดีต้อนรับเหมียว! อยากอัปเกรดอะไรดี?', 'เรียบร้อย! แข็งแรงทนทานแน่นอนเหมียว'],
   toy: ['ว้าว มีลูกค้า! ของเล่นใหม่เพียบเลยเหมียว', 'ขอให้สนุกกับของเล่นนะเหมียว!'],
   exchange: ['ร้านแลกของรางวัลยินดีต้อนรับเหมียว', 'แลกสำเร็จ! เก็บทองไว้ดี ๆ นะ'],
 };
@@ -3540,6 +3771,7 @@ function say(text) {
 
 function openShop(p) {
   if (fadeDir) return;
+  preloadSong(SHOP_SONG[p.tab]);
   shopPlace = p;
   paused = true;
   sfx('meow');      // เจ้าของร้านทักตอนเข้าร้าน
@@ -3550,6 +3782,7 @@ function openShop(p) {
   mark = null;
   if (p.id === 'food') { openRestaurantDoor(1400); fadeWait = 20; }   // ประตูบานคู่เปิดรับก่อน
   else if (p.id === 'care') { openCareDoor(1400); fadeWait = 20; }
+  else if (p.id === 'home') { openUpgradeDoor(1400); fadeWait = 20; }
   fadeDir = 1;
   fadeThen = () => {
     scene = 'shop';
@@ -3574,6 +3807,7 @@ function leaveShop() {
     clearInterior();
     if (shopPlace?.id === 'food') openRestaurantDoor(700);
     else if (shopPlace?.id === 'care') openCareDoor(700);
+    else if (shopPlace?.id === 'home') openUpgradeDoor(700);
     paused = false;
     fadeDir = -1;
   };
@@ -3652,7 +3886,8 @@ mirrorOv.addEventListener('click', (e) => {
   } else if (to === 'town') {
     closeMirror(true);
     paused = false;
-    warp(TOWN, FOUNTAIN_X + 120, 'วาปมาที่ลานน้ำพุกลางเมืองแล้ว');
+    if (FOUNTAIN_X == null) warp(TOWN, placeById('picMat').door - 60, 'วาปมาที่ลานปิกนิกกลางเมืองแล้ว');   // ลานน้ำพุซ่อนอยู่
+    else warp(TOWN, FOUNTAIN_X + 120, 'วาปมาที่ลานน้ำพุกลางเมืองแล้ว');
   }
 });
 $('shopX').addEventListener('click', leaveShop);
@@ -3684,7 +3919,7 @@ function iconSrc(icon) {
   if (!u) {
     const c = document.createElement('canvas');
     c.width = c.height = 120;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });   // วาดเสร็จอ่านกลับเป็นไฟล์ภาพทันที — ใช้แรงซีพียู ไม่ต้องยืนรอการ์ดจอ
     g.scale(3, 3);
     drawItemIcon(g, icon);
     u = c.toDataURL();
@@ -4049,7 +4284,10 @@ const openPlayNow = () => {
     onClose: () => { paused = false; paintHud(); },
     // เกมดนตรี (ท่วงทำนองเจ้าเหมียว): เสียงเพลงออกช่องเอฟเฟกต์ของเมือง · ระหว่างเล่นพักเพลงพื้นหลัง
     audio: () => { wakeAudio(); return { ctx: audioCtx(), out: sfxOut() }; },
-    bgm: (on) => { musicHush = !on; syncMusic(); },
+    bgm: (on) => { musicHush = !on; syncMusic(on ? 'soft' : undefined); },
+    // เพลงประจำเกม (ผู้ใช้ 23 ธ.ค. 2026): เข้าหน้าเล่นเกม = ดังเต็มทันที ไม่จาง · กดออก = จางเป็นเพลงห้องเลี้ยงแมว
+    song: (id) => { playSong = id; syncMusic(id ? 'cut' : 'soft'); },
+    preSong: (id) => { if (musicWanted()) preloadSong(id); },
   });
 };
 const RB_ACT = {
@@ -4455,4 +4693,4 @@ new MutationObserver(() => document.body.classList.toggle('chat-open', !$('chatP
 $('gemPlus').addEventListener('click', () => toast('หาเพชรเพิ่มได้จากภารกิจในหน้ากิจกรรมของหน้าแรก'));
 $('goldPlus').addEventListener('click', () => toast(WD === TOWN ? 'แลกทองเพิ่มได้ที่ร้านแลกของในเมือง หรือร้านเหมียวในหน้าแรก' : 'แลกทองเพิ่มได้ที่ร้านเหมียวในหน้าแรก หรือร้านแลกของในเมือง'));
 
-if (import.meta.env.DEV) window.__town = { kits: () => kits, cat, wallet, PLACES, song: () => song, gardenSong: () => gardenSong, emote: () => emoteId(), ride: () => ride, cam: () => ({ camX, camY }), use: (id) => use(WD.places.find((p) => p.id === id) || placeById(id) || G_PLACES.find((p) => p.id === id)), world: () => WD.id, photo: () => photo };
+if (import.meta.env.DEV) window.__town = { kits: () => kits, cat, wallet, PLACES, song: () => song, gardenSong: () => gardenSong, music: () => ({ want: placeNow, street: !!song?.isPlaying, garden: !!gardenSong?.isPlaying, file: places?.playing }), emote: () => emoteId(), ride: () => ride, cam: () => ({ camX, camY }), use: (id) => use(WD.places.find((p) => p.id === id) || placeById(id) || G_PLACES.find((p) => p.id === id)), world: () => WD.id, photo: () => photo };

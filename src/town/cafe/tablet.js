@@ -4,15 +4,16 @@
 //   เมนูแยกหมวด อาหาร / เครื่องดื่ม / ของกินเล่น → เลือก (หมวดละ 1) → เช็คบิล → จ่ายเงิน → หุ่นยนต์มาเสิร์ฟ
 //   นั่งสองคน: "เลี้ยงเพื่อน" → เพื่อนกดยอมรับในจอของเขา → เลือกสองรายการ (ของฉัน / ของเพื่อน) จ่ายทีเดียว
 //   + แถบเล็กบนจอระหว่างนั่ง (เปิดเมนู / จานที่กำลังกิน แตะสลับจาน)
-// วาดจาก model ก้อนเดียวที่ index.js ส่งมา ไม่ถือสถานะของลานเอง (ถือแค่ของที่กำลังเลือกในจอนี้)
+//   ใช้ร่วมกันสองร้าน (24 ธ.ค.): model.venue = { id, title, cats, menu, first (หมวดแรก), colors (สีโต๊ะ), bot (รูปหุ่น: ชื่อใน BOT หรือฟังก์ชันคืนผ้าใบ), icon, paid }
+// วาดจาก model ก้อนเดียวที่ diner.js ส่งมา ไม่ถือสถานะของลานเอง (ถือแค่ของที่กำลังเลือกในจอนี้)
 // ─────────────────────────────────────────────────────────────
 import './cafe.css';
-import { CATS, MENU, dish, priceOf } from './menu.js';
+import { dish, priceOf } from './menu.js';
 import { dishCanvas } from './food-art.js';
 import { gemCost, GEM_RATE } from '../wallet.js';
 
-const CLOSE = '<svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-const COIN = '<svg class="ct-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#FFD25E"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#E0A232" stroke-width="1.4"/><circle cx="12" cy="13.4" r="3.1" fill="#D98F1C"/><g fill="#D98F1C"><circle cx="7.6" cy="10.6" r="1.6"/><circle cx="10.3" cy="7.9" r="1.6"/><circle cx="13.7" cy="7.9" r="1.6"/><circle cx="16.4" cy="10.6" r="1.6"/></g></svg>';
+export const CLOSE = '<svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+export const COIN = '<svg class="ct-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#FFD25E"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#E0A232" stroke-width="1.4"/><circle cx="12" cy="13.4" r="3.1" fill="#D98F1C"/><g fill="#D98F1C"><circle cx="7.6" cy="10.6" r="1.6"/><circle cx="10.3" cy="7.9" r="1.6"/><circle cx="13.7" cy="7.9" r="1.6"/><circle cx="16.4" cy="10.6" r="1.6"/></g></svg>';
 const GEM = '<span class="gem ct-gem" aria-hidden="true"></span>';
 export const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2h14.4M14.6 4.6 18.4 8.2 14.6 11.8" fill="none" stroke="#F27FC8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.8H5.6M9.4 12.2 5.6 15.8 9.4 19.4" fill="none" stroke="#B98BF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M12 11.4c3 0 5.6 3 5.2 5.6-.4 2.3-2.9 2-5.2 2s-4.8.3-5.2-2c-.4-2.6 2.2-5.6 5.2-5.6Z"/><ellipse cx="5.2" cy="10.6" rx="1.9" ry="2.5"/><ellipse cx="9.3" cy="6.9" rx="1.9" ry="2.6"/><ellipse cx="14.7" cy="6.9" rx="1.9" ry="2.6"/><ellipse cx="18.8" cy="10.6" rx="1.9" ry="2.5"/></g></svg>';
@@ -20,23 +21,24 @@ const CAT_ICO = {
   main: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5h18c0 4.6-3.6 7.5-9 7.5s-9-2.9-9-7.5Z" fill="currentColor"/><path d="M6 11c.4-3.6 2.9-5.6 6-5.6s5.6 2 6 5.6Z" fill="currentColor" opacity=".55"/></svg>',
   drink: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.5 11.2c-.1.9-.8 1.5-1.7 1.5H9.2c-.9 0-1.6-.6-1.7-1.5Z" fill="currentColor"/><path d="M12.5 7.5 14.2 3l3 .8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>',
   snack: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 20 9.5V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19Z" fill="currentColor"/><path d="M4.2 11.3C7 6.3 13 4.8 19.8 7.9Z" fill="currentColor" opacity=".55"/></svg>',
+  bread: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.4c-.6-2.6-.4-5.4.5-7.8l4.1 2.5c2.2-.6 4.6-.6 6.8 0l4.1-2.5c.9 2.4 1.1 5.2.5 7.8Z" fill="currentColor"/><path d="M3 12.8h18v.9c0 .9-.8 1.5-1.6 1.2l-1.9-.7-2.6 1.1a2 2 0 0 1-1.5 0L12 14.6l-1.4.7a2 2 0 0 1-1.5 0l-2.6-1.1-1.9.7c-.8.3-1.6-.3-1.6-1.2Z" fill="currentColor" opacity=".55"/><path d="M4 16.9h16v1.3a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 18.2Z" fill="currentColor"/></svg>',
 };
+const ico = (c) => CAT_ICO[c.ico || c.id];
 // หน้าหุ่นยนต์ยิ้มเล็ก ๆ ใช้ในหน้ารอ/จ่ายเสร็จ
-const BOT = '<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M22 48 18 12c0-5 4-6 7-3l20 17h30l20-17c3-3 7-2 7 3l-4 36Z" fill="var(--c1)"/><path d="m28 34-3-18 14 12ZM92 34l3-18-14 12Z" fill="#FFF0DC"/><rect x="12" y="26" width="96" height="78" rx="32" fill="var(--c1)"/><rect x="20" y="36" width="80" height="56" rx="25" fill="#FFFDF9"/><g fill="none" stroke="#6B4552" stroke-width="4" stroke-linecap="round"><path d="M36 62q7-10 14 0M70 62q7-10 14 0"/><path d="M53 70q3.5 5 7 1 3.5 4 7-1" stroke-width="3"/></g><path d="M55 74q5 3 10 0 0 9-5 9t-5-9Z" fill="#F0808F"/><ellipse cx="32" cy="72" rx="6" ry="3.6" fill="#FFB9C6"/><ellipse cx="88" cy="72" rx="6" ry="3.6" fill="#FFB9C6"/></svg>';
-const TABLE_COL = ['#F9A9B8', '#9FD6AA', '#CBB1E9'];
+const BOT = { cafe: '<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M22 48 18 12c0-5 4-6 7-3l20 17h30l20-17c3-3 7-2 7 3l-4 36Z" fill="var(--c1)"/><path d="m28 34-3-18 14 12ZM92 34l3-18-14 12Z" fill="#FFF0DC"/><rect x="12" y="26" width="96" height="78" rx="32" fill="var(--c1)"/><rect x="20" y="36" width="80" height="56" rx="25" fill="#FFFDF9"/><g fill="none" stroke="#6B4552" stroke-width="4" stroke-linecap="round"><path d="M36 62q7-10 14 0M70 62q7-10 14 0"/><path d="M53 70q3.5 5 7 1 3.5 4 7-1" stroke-width="3"/></g><path d="M55 74q5 3 10 0 0 9-5 9t-5-9Z" fill="#F0808F"/><ellipse cx="32" cy="72" rx="6" ry="3.6" fill="#FFB9C6"/><ellipse cx="88" cy="72" rx="6" ry="3.6" fill="#FFB9C6"/></svg>' };
 // คำที่ห้ามโดนตัดกลางคำตอนขึ้นบรรทัดใหม่ (เบราว์เซอร์ตัดคำไทยทับศัพท์พลาด)
-const GLUE = /สตรอว์เบอร์รี|มาร์ชเมลโลว์|แซลมอน|พระอาทิตย์|พระจันทร์|แกงกะหรี่|คัสตาร์ด|เหมียวหลับ|เหมียวฟู|เหมียวสามสี|ดวงดาว|ข้าวปั้น|รูปหัวใจ|หัวแมว|ชาพีช|มันฝรั่ง|แพนเค้ก|อุ้งเท้า|[^\s]{2,8} ๆ/g;
+const GLUE = /แซนด์วิช|ทาร์ตผลไม้|รูปหัวแมว|ไส้ไข่|เนื้อลิ้นจี่|พาสเทล|ลาเต้|ทรงหางแมว|ครีมน้ำผึ้ง|เยลลีดอกไม้|ครัวซองต์|สวนดอกไม้|ดอกไม้บาน|น้ำผึ้ง|แสงตะวัน|ชมพูหวาน|มัทฉะ|ลิ้นจี่|หางเหมียว|หางแมว|อุ้งเหมียว|เหมียวสวน|รูปดอกไม้|เยลลี|ผักสด|สตรอว์เบอร์รี|มาร์ชเมลโลว์|แซลมอน|พระอาทิตย์|พระจันทร์|แกงกะหรี่|คัสตาร์ด|เหมียวหลับ|เหมียวฟู|เหมียวสามสี|ดวงดาว|ข้าวปั้น|รูปหัวใจ|หัวแมว|ชาพีช|มันฝรั่ง|แพนเค้ก|อุ้งเท้า|[^\s]{2,8} ๆ/g;
 const nb = (s) => s.replace(GLUE, (w) => `<span class="nb">${w}</span>`);
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
-let ov = null, el = null, bar = null, hooks = {}, M = null;
+let ov = null, el = null, bar = null, hooks = {}, M = null, VN = null;
 let payGem = false;   // จ่ายด้วยอัญมณีชมพู (ปุ่มลูกศรสลับข้างยอดรวม แบบเดียวกับร้านออนไลน์ · ผู้ใช้ 22 ธ.ค.)
 const amt = (gold) => (payGem ? gemCost(gold) : gold), IC = () => (payGem ? GEM : COIN), money = (gold) => IC() + fmt(amt(gold));
 const swapBtn = `<button type="button" class="ct-swap" title="ทอง ${GEM_RATE} = อัญมณี 1">${SWAP}</button>`;
-let page = 'menu', cat = 'main', who = 'mine', pick = { mine: {}, gift: {} }, busy = false, note = '', doneT = 0, opener = null;
+let page = 'menu', cat = '', who = 'mine', pick = { mine: {}, gift: {} }, busy = false, note = '', doneT = 0, opener = null;
 const $ = (s) => el.querySelector(s);
-const list = (side) => CATS.map((c) => pick[side][c.id]).filter(Boolean);
+const list = (side) => VN.cats.map((c) => pick[side][c.id]).filter(Boolean);
 export const tabletOpen = () => !!ov && !ov.classList.contains('hidden');
 /** กำลังโชว์หน้า "จ่ายเงินแล้ว" อยู่ (ปิดเองในครู่เดียว) */
 export const tabletDone = () => page === 'done' || busy;
@@ -51,12 +53,12 @@ function build() {
     <div class="ct-scr">
       <header class="ct-head">
         <span class="ct-logo" aria-hidden="true">${PAW}</span>
-        <div><h2 id="ctTitle">ลานอาหารเหมียว</h2><small class="ct-table"></small></div>
+        <div><h2 id="ctTitle"></h2><small class="ct-table"></small></div>
         <span class="ct-gold"><i></i><b></b></span>
       </header>
       <section class="ct-menu">
         <div class="ct-main">
-          <nav class="ct-cats" role="tablist" aria-label="หมวดเมนู">${CATS.map((c) => `<button type="button" role="tab" data-cat="${c.id}">${CAT_ICO[c.id]}<span>${c.name}</span><i aria-hidden="true"></i></button>`).join('')}</nav>
+          <nav class="ct-cats" role="tablist" aria-label="หมวดเมนู"></nav>
           <div class="ct-grid" role="tabpanel"></div>
         </div>
         <aside class="ct-tray" aria-label="รายการที่เลือก">
@@ -80,7 +82,7 @@ function build() {
         <div class="ct-row"><button type="button" class="ct-btn plum ct-back">กลับไปแก้</button><button type="button" class="ct-btn gold ct-pay"></button></div>
       </section>
       <section class="ct-info">
-        <span class="ct-bot">${BOT}</span>
+        <span class="ct-bot"></span>
         <h3></h3><p></p>
         <div class="ct-row"></div>
       </section>
@@ -96,6 +98,16 @@ function build() {
     if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (page === 'bill') go('menu'); else closeTablet(); }
     else if (e.code === 'Tab') trap(e);
   }, true);
+}
+/** แต่งแท็บเล็ตเป็นของร้าน v (ชื่อร้าน หมวด รูปหุ่น) */
+function dress(v) {
+  if (VN === v) return;
+  VN = v; painted.cat = '';
+  el.dataset.venue = v.id;
+  $('#ctTitle').textContent = v.title;
+  $('.ct-cats').innerHTML = v.cats.map((c) => `<button type="button" role="tab" data-cat="${c.id}">${ico(c)}<span>${c.name}</span><i aria-hidden="true"></i></button>`).join('');
+  $('.ct-cats').style.setProperty('--n', v.cats.length);
+  if (typeof v.bot === 'function') $('.ct-bot').replaceChildren(v.bot()); else $('.ct-bot').innerHTML = BOT[v.bot];
 }
 /** Tab วนอยู่ในแท็บเล็ต ไม่หลุดไปปุ่มข้างหลัง */
 function trap(e) {
@@ -145,9 +157,10 @@ async function pay() {
 export function openTablet(model, h) {
   hooks = h; M = model;
   if (!ov) build();
+  dress(M.venue);
   if (tabletOpen()) { paint(); return; }
   clearTimeout(doneT);
-  page = 'menu'; cat = 'main'; who = 'mine'; note = ''; busy = false; pick = { mine: {}, gift: {} };
+  page = 'menu'; cat = VN.first; who = 'mine'; note = ''; busy = false; pick = { mine: {}, gift: {} };
   opener = document.activeElement;
   hooks.onOpen();
   hooks.sfx('tabletOn');
@@ -188,7 +201,7 @@ function paint() {
   const f = M.friend, wait = page !== 'done' && !busy && (M.inv === 'asked' || M.inv === 'host'), pg = wait ? 'info' : page === 'done' ? 'info' : page;
   el.dataset.page = pg;
   el.dataset.t = M.ti;
-  el.style.setProperty('--c1', TABLE_COL[M.ti]);
+  el.style.setProperty('--c1', VN.colors[M.ti]);
   $('.ct-table').textContent = M.table;
   el.classList.toggle('pay-gem', payGem);
   $('.ct-gold').setAttribute('aria-label', payGem ? 'อัญมณีที่มี' : 'ทองที่มี');
@@ -202,7 +215,7 @@ function paint() {
 }
 function paintInfo(f) {
   const nm = esc(f?.name || 'เพื่อน'), S = page === 'done'
-    ? ['จ่ายเงินเรียบร้อย!', note ? esc(note) : 'หุ่นยนต์กำลังไปรับอาหาร รอที่โต๊ะแป๊บเดียวนะ', '']
+    ? ['จ่ายเงินเรียบร้อย!', note ? esc(note) : VN.paid, '']
     : M.inv === 'asked'
       ? [`${nm} อยากเลี้ยงอาหารคุณ`, 'ให้เพื่อนเลือกเมนูและจ่ายเงินให้ไหม?', '<button type="button" class="ct-btn plum" data-go="no">ขอสั่งเอง</button><button type="button" class="ct-btn pink" data-go="yes">ยอมรับ</button>']
       : ['เพื่อนของคุณกำลังจะสั่งอาหารให้', `รอ ${nm} เลือกเมนูสักครู่นะ`, '<button type="button" class="ct-btn plum" data-go="off">เปลี่ยนใจ ขอสั่งเอง</button>'];
@@ -217,7 +230,9 @@ function paintMenu(f) {
   const grid = $('.ct-grid');
   if (painted.cat !== cat || !grid.firstChild) {
     painted.cat = cat;
-    grid.replaceChildren(...MENU.filter((m) => m.cat === cat).map((m) => {
+    const cards = VN.menu.filter((m) => m.cat === cat);
+    grid.classList.toggle('few', cards.length < 4);
+    grid.replaceChildren(...cards.map((m) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'ct-card'; b.dataset.dish = m.id;
       b.innerHTML = `<span class="pic"></span><b>${nb(m.name)}</b><small>${nb(m.desc)}</small><em>${money(m.price)}</em><i class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`;
@@ -233,9 +248,9 @@ function paintMenu(f) {
     b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
     b.textContent = (b.dataset.who === 'mine' ? 'ของฉัน' : 'ของเพื่อน') + (n ? ` (${n})` : '');
   }
-  const slots = CATS.map((c) => { const m = dish(mine[c.id]); return m
+  const slots = VN.cats.map((c) => { const m = dish(mine[c.id]); return m
     ? `<li class="full"><span class="th" data-art="${m.id}"></span><span class="nm"><b>${m.name}</b><em>${money(m.price)}</em></span><button type="button" class="ct-del" data-drop="${c.id}" aria-label="เอา${m.name}ออก">${CLOSE}</button></li>`
-    : `<li><button type="button" data-slot="${c.id}"><span class="ic">${CAT_ICO[c.id]}</span><span>เลือก${c.name}</span></button></li>`; }).join('');
+    : `<li><button type="button" data-slot="${c.id}"><span class="ic">${ico(c)}</span><span>เลือก${c.name}</span></button></li>`; }).join('');
   if (setHTML($('.ct-slots'), slots)) for (const n of el.querySelectorAll('.ct-slots [data-art]')) n.append(art(n.dataset.art, 84));
   // เลี้ยงเพื่อน
   const all = [...list('mine'), ...(two ? list('gift') : [])], short = two && !list('gift').length;
@@ -261,8 +276,11 @@ function paintBill(f) {
 }
 
 // ── แถบเล็กบนจอระหว่างนั่งโต๊ะ ─────────────────────────────────────
-let barKey = '';
-export function paintBar(m, h) {
+let barKey = '', barOwner = '';
+/** owner = ร้านที่เรียก — ร้านที่น้องไม่ได้นั่งอยู่ (m ว่าง) ต้องไม่ไปซ่อนแถบของอีกร้าน */
+export function paintBar(m, h, owner = '') {
+  if (!m && owner !== barOwner) return;
+  barOwner = owner; barH = h;
   if (!m) { if (bar && barKey) { barKey = ''; bar.classList.add('hidden'); document.body.classList.remove('cafe-bar-on'); } return; }
   if (!bar) {
     bar = document.createElement('div');
@@ -271,17 +289,17 @@ export function paintBar(m, h) {
     bar.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
-      if (b.dataset.open) { h.sfx('click'); openTablet(barM, h); }
-      else if (b.dataset.i != null) { h.sfx('pop'); h.send({ a: 'pick', i: +b.dataset.i }); }
+      if (b.dataset.open) { barH.sfx('click'); openTablet(barM, barH); }
+      else if (b.dataset.i != null) { barH.sfx('pop'); barH.send({ a: 'pick', i: +b.dataset.i }); }
     });
   }
   barM = m;
-  const key = m.ti + m.phase + m.food.map((f) => f.id + +f.on).join();
+  const key = m.venue.id + m.ti + m.phase + m.say + m.food.map((f) => f.id + +f.on).join();
   if (key !== barKey) {
     barKey = key;
     bar.classList.remove('hidden'); document.body.classList.add('cafe-bar-on');
-    bar.innerHTML = m.phase === 'menu' ? `<button type="button" class="ct-btn mint cb-open" data-open="1">${CAT_ICO.main}สั่งอาหาร</button>`
-      : `<span class="cb-say">${m.phase === 'serve' ? 'หุ่นยนต์กำลังมาเสิร์ฟ' : m.phase === 'eat' ? (m.food.length > 1 ? 'แตะเพื่อเลือกจานที่จะกิน' : 'กำลังทาน') : 'อิ่มแล้ว! หุ่นยนต์จะมาเก็บโต๊ะ'}</span>${m.food.map((f) => `<button type="button" class="cb-dish" data-i="${f.i}" aria-label="กิน${dish(f.id).name}"><span></span></button>`).join('')}`;
+    bar.innerHTML = m.phase === 'menu' ? `<button type="button" class="ct-btn mint cb-open" data-open="1">${ico(m.venue.cats.find((c) => c.id === m.venue.first))}สั่งอาหาร</button>`
+      : `<span class="cb-say">${m.phase === 'serve' ? m.say || 'หุ่นยนต์กำลังมาเสิร์ฟ' : m.phase === 'eat' ? (m.food.length > 1 ? 'แตะเพื่อเลือกจานที่จะกิน' : 'กำลังทาน') : 'อิ่มแล้ว! หุ่นยนต์จะมาเก็บโต๊ะ'}</span>${m.food.map((f) => `<button type="button" class="cb-dish" data-i="${f.i}" aria-label="กิน${dish(f.id).name}"><span></span></button>`).join('')}`;
     m.food.forEach((f, i) => bar.querySelectorAll('.cb-dish span')[i]?.append(art(f.id, 64)));
   }
   bar.querySelectorAll('.cb-dish').forEach((b, i) => {
@@ -291,4 +309,4 @@ export function paintBar(m, h) {
     b.disabled = m.phase !== 'eat' || !f.on || f.cur || f.e >= 1;
   });
 }
-let barM = null;
+let barM = null, barH = null;

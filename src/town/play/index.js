@@ -34,12 +34,12 @@ const MILE = '<svg viewBox="-17 -16 34 31" aria-hidden="true"><g stroke="#FFF8F0
 const MILES = [32, 62, 91];   // ตำแหน่งอุ้งเท้า (% ของเพลง)
 const NOTE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 34V10l22-5v24" fill="none" stroke="#C0569A" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 15l22-5" stroke="#C0569A" stroke-width="7"/><ellipse cx="12.5" cy="35" rx="7.5" ry="6" fill="#FF8FC0" transform="rotate(-20 12.5 35)"/><ellipse cx="34.5" cy="30" rx="7.5" ry="6" fill="#C9A4F4" transform="rotate(-20 34.5 30)"/><ellipse cx="10" cy="33" rx="2.4" ry="1.6" fill="#FFF" opacity=".8"/><ellipse cx="32" cy="28" rx="2.4" ry="1.6" fill="#FFF" opacity=".8"/></svg>';
 
-/** มินิเกมทั้งหมด (เพิ่มเกมใหม่ = เพิ่มแถว + ตัวเกม + การ์ดในหน้าแรก) */
+/** มินิเกมทั้งหมด (เพิ่มเกมใหม่ = เพิ่มแถว + ตัวเกม + การ์ดในหน้าแรก) · song = เพลงประจำเกมใน src/page-songs.js ดังเฉพาะหน้าเล่นเกมถึงสรุปผล (ผู้ใช้ 23 ธ.ค. 2026: หน้าเลือกตัวให้เป็นเพลงห้องเลี้ยงแมวอยู่) */
 const GAMES = {
   peek: {
     en: 'Peek-a-Meow', th: 'จ๊ะเอ๋เจ้าเหมียว', ready: true, art: PEEK_ART,
     how: ['น้องที่ลงเล่นจะผลัดกันแอบโผล่ออกมาจากที่ซ่อน 6 จุด', 'แตะตัวน้องให้ทันก่อนน้องหลบกลับเข้าไป ได้ 10 คะแนน', 'แตะโดนติดกันได้คอมโบ ทุก 5 คอมโบได้คะแนนเพิ่ม', 'ระวังอึแมวหลอก! แตะโดนถูกหัก 10 คะแนนและคอมโบหาย ปล่อยไว้เฉย ๆ ไม่เป็นไร', 'ยิ่งใกล้หมดเวลา น้องยิ่งโผล่เร็วและโผล่พร้อมกันหลายจุด', 'แตะน้องไม่ทันไม่ถูกหักคะแนน แต่คอมโบจะเริ่มนับใหม่'],
-    time: `${PEEK_TIME} วินาที`, make: createPeek, room: 'peek-room',
+    time: `${PEEK_TIME} วินาที`, make: createPeek, room: 'peek-room', song: 'peek',
     title: (r) => (r.score >= 300 ? 'เก่งสุด ๆ เลย!' : r.score >= 120 ? 'เก่งมาก!' : 'สนุกจังเลย!'),
     lines: (r) => [['แตะโดน', `${r.hits} ครั้ง`], ['คอมโบสูงสุด', r.best], ...(r.poops ? [['โดนอึหลอก', `${r.poops} ครั้ง`, 'poop']] : [])],
   },
@@ -49,7 +49,7 @@ const GAMES = {
     time: 'ตามความยาวเพลง (ประมาณ 1–2 นาที)',
   },
   claw: {
-    en: 'Meow Claw', th: 'คีบของให้เจ้าเหมียว', ready: true, art: CLAW_ART, make: createClaw, room: 'claw-room',
+    en: 'Meow Claw', th: 'คีบของให้เจ้าเหมียว', ready: true, art: CLAW_ART, make: createClaw, room: 'claw-room', song: 'claw',
     how: ['น้องแต่ละตัวที่ลงเล่นจะขอของคนละ 1 อย่าง ดูได้ที่รายการเควสด้านขวา', 'เลื่อนที่คีบด้วยคันโยกหรือลูกศร (คอมพิวเตอร์ใช้ ← → หรือ A D)', 'กด GRAB (หรือ Space) ที่คีบจะลงไปคีบ แล้วพาไปปล่อยที่ช่องรับของมุมซ้าย', 'ที่คีบห้อยสายเหมือนตู้จริง เลื่อนแล้วหยุดจะแกว่งไปมาและบิดหมุนได้ รอให้นิ่งหรือกะจังหวะก่อนกด GRAB', 'เล็งให้ตรงกลางชิ้นตอนขาที่คีบหันตรงจะคีบได้แน่น ถ้าเล็งเบี้ยว ขาหันเฉียง หรือมีของทับอยู่ ของอาจหลุดกลางทาง', 'คีบผิดชิ้นไม่เป็นไร ของจะกลับลงตู้ ลองใหม่ได้จนหมดเวลา', 'น้องที่ได้ของที่ขอจะได้ความสุขเต็ม ๆ ตัวที่ยังไม่ได้ก็ได้กำลังใจนิดหน่อย'],
     time: 'ตามจำนวนน้อง 1 ตัว 20 วินาที เพิ่มตัวละ 15 วินาที',
   },
@@ -70,7 +70,7 @@ const SKY_ART = ['sky-hub', 'sky-peek', 'sky-melody', 'sky-claw', 'cloud-far', '
 const TWINKLE = [[8, 14, 0], [23, 31, 1.4], [37, 9, 2.6], [61, 22, 0.7], [76, 12, 2], [91, 27, 3.2], [52, 40, 1.8], [14, 46, 3.6]];
 
 let root = null, $ = null, O = null, raf = 0, last = 0, page = 'hub', game = null, opened = 0, closing = false, covering = false;
-let picks = {}, G = null, phase = 'idle', paused = false, playIds = [], endT = 0, hudKey = '', resRows = null, playOpts = {}, hushed = false;
+let picks = {}, G = null, phase = 'idle', paused = false, playIds = [], endT = 0, hudKey = '', resRows = null, playOpts = {}, hushed = false, tune = null;
 const games = {};   // ตัวเกมที่สร้างแล้ว (ใช้ซ้ำทุกรอบ)
 const pace = framePacer();
 const sfx = (n, ...a) => O?.sfx?.(n, ...a);
@@ -257,7 +257,7 @@ function openLobby(id) {
   $('.pl-banner .t').textContent = loadPref('lang', 'th') === 'en' ? G0.en : G0.th;
   const skin = menuSkin(id); for (const el of root.querySelectorAll('.pl-mb .skin')) el.innerHTML = skin;
   buildKits(); setPage('lobby');
-  load(G0.art);   // โหลดฉากเกมรอไว้ระหว่างเลือกน้อง
+  load(G0.art); if (G0.song) O.preSong?.(G0.song);   // โหลดฉากเกม + เพลงรอไว้ระหว่างเลือกน้อง
 }
 function buildKits() {
   const box = $('.pl-kits'), list = O.cats(), sel = picks[game], dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -391,6 +391,8 @@ async function startGame(ids, opts = playOpts) {
 }
 /** พัก/เปิดเพลงพื้นหลังของเมือง (เกมที่มีดนตรีของตัวเอง) */
 function hush(on) { if (hushed === on) return; hushed = on; O?.bgm?.(!on); }
+/** เพลงประจำเกม: เล่น → พัก → สรุปผล → เล่นอีกครั้ง เป็นเพลงเดียวต่อเนื่อง · null = กลับไปเพลงของที่ที่อยู่ */
+function setTune(id) { if (tune === id) return; tune = id; O?.song?.(id); }
 async function countdown() {
   phase = 'count'; paused = false; const my = opened, el = $('.pl-count');
   for (const t of ['3', '2', '1', 'เริ่ม!']) {
@@ -465,6 +467,7 @@ function hud(force = false) {
 function setPage(p) {
   page = p; root.dataset.page = p;
   if (p !== 'game') { phase = 'idle'; paused = false; G?.stop?.(); hush(false); }
+  setTune(p === 'game' ? GAMES[game]?.song ?? null : null);
   if (p === 'hub') { paintToys(); paintCards(); }
   if (p === 'lobby' && game) paintPicks();
 }
@@ -492,7 +495,8 @@ function iris(open) {
 /**
  * เปิดหน้าเวลาเล่น
  * opts: { src (source.js), cats() → น้องในห้อง [{ id, name, look }], toast(msg), sfx(name,…), onToy(id) เล่นของเล่นในห้อง, onPlayed(ids, game), onClose(), sound() / setSound(on)
- *         audio() → { ctx, out } ช่องเสียงสำหรับเกมดนตรี · bgm(on) พัก/เล่นเพลงพื้นหลังของเมือง }
+ *         audio() → { ctx, out } ช่องเสียงสำหรับเกมดนตรี · bgm(on) พัก/เล่นเพลงพื้นหลังของเมือง
+ *         song(id | null) เปลี่ยนเพลงพื้นหลังเป็นเพลงของเกม / กลับเพลงเดิม · preSong(id) โหลดรอไว้ก่อน (ระหว่างเลือกน้อง — กดเล่นแล้วดังทันที) }
  */
 export async function openPlay(opts) {
   if (root && playOpen()) return;
@@ -510,7 +514,7 @@ function shut(after) {
   if (closing || !playOpen()) return;
   closing = true; covering = false; phase = 'idle';
   for (const k in games) games[k].close?.();
-  hush(false);
+  hush(false); setTune(null);
   root.classList.add('leaving'); O.onClose?.();
   iris(false).finished.catch(() => {}).then(() => { root.classList.add('hidden'); root.classList.remove('leaving'); root.getAnimations().forEach((a) => a.cancel()); closing = false; clearSprites(); after?.(); });
 }

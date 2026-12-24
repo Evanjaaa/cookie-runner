@@ -11,25 +11,25 @@
 import { catOf } from './menu.js';
 
 const TAU = Math.PI * 2, INK = '#6E4350';
-function G(c, x0, y0, x1, y1, ...s) {
+export function G(c, x0, y0, x1, y1, ...s) {
   const g = c.createLinearGradient(x0, y0, x1, y1);
   s.forEach((v, i) => (Array.isArray(v) ? g.addColorStop(v[0], v[1]) : g.addColorStop(i / (s.length - 1), v)));
   return g;
 }
-function P(c, d, fill, stroke, w = 2.2) {
+export function P(c, d, fill, stroke, w = 2.2) {
   const p = typeof d === 'string' ? new Path2D(d) : d;
   if (fill) { c.fillStyle = fill; c.fill(p); }
   if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.stroke(p); }
   return p;
 }
-function E(c, x, y, rx, ry, fill, stroke, w = 2.2, rot = 0) {
+export function E(c, x, y, rx, ry, fill, stroke, w = 2.2, rot = 0) {
   c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU);
   if (fill) { c.fillStyle = fill; c.fill(); }
   if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.stroke(); }
 }
 /** วาดข้างในรูปทรง p เท่านั้น (ลาย เงา แสง ไม่ล้นขอบ) */
-function inside(c, p, fn) { c.save(); c.clip(p); fn(); c.restore(); }
-function at(c, x, y, s, r, fn) { c.save(); c.translate(x, y); if (r) c.rotate(r); c.scale(s, s); fn(); c.restore(); }
+export function inside(c, p, fn) { c.save(); c.clip(p); fn(); c.restore(); }
+export function at(c, x, y, s, r, fn) { c.save(); c.translate(x, y); if (r) c.rotate(r); c.scale(s, s); fn(); c.restore(); }
 /** ก้อนหยักนุ่ม (ข้าว ผัก ฟองนม) รอบวงรี */
 function puff(x, y, rx, ry, n, r, wob = 0.12, seed = 1) {
   const p = new Path2D();
@@ -78,7 +78,7 @@ function tomato(c, x, y, s) {
     c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 18.2, 3.5, 4.5); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.stroke();
   });
 }
-function berry(c, x, y, s, r = 0, half = false) {
+export function berry(c, x, y, s, r = 0, half = false) {
   at(c, x, y, s, r, () => {
     const p = P(c, 'M0 -17 C15 -20 23 -9 20 3 C17 15 7 24 0 25 C-7 24 -17 15 -20 3 C-23 -9 -15 -20 0 -17Z', G(c, -14, -18, 12, 24, '#FF8E92', '#F0505F', '#C93350'), '#C43B52', 2);
     if (half) inside(c, p, () => {
@@ -340,7 +340,7 @@ function straw(c, L, col = '#FF9DB8') {
   P(c, `M10 ${-30 - 40 * L} L31 -150 L52 -158`, null, '#FFFFFF', 9); P(c, `M10 ${-30 - 40 * L} L31 -150 L52 -158`, null, col, 9);
   c.setLineDash([7, 9]); c.lineCap = 'butt'; P(c, `M14 -90 L31 -150 L52 -158`, null, 'rgba(255,255,255,.85)', 9); c.restore();
 }
-const bubbles = (c, list, col = 'rgba(255,255,255,.75)') => { for (const [x, y, r] of list) { E(c, x, y, r, r, 'rgba(255,255,255,.35)', col, 1.6); E(c, x - r * 0.35, y - r * 0.35, r * 0.3, r * 0.3, '#fff'); } };
+export const bubbles = (c, list, col = 'rgba(255,255,255,.75)') => { for (const [x, y, r] of list) { E(c, x, y, r, r, 'rgba(255,255,255,.35)', col, 1.6); E(c, x - r * 0.35, y - r * 0.35, r * 0.3, r * 0.3, '#fff'); } };
 const ice = (c, x, y, s, r) => at(c, x, y, s, r, () => { const p = new Path2D(); p.roundRect(-14, -13, 28, 26, 7); P(c, p, G(c, -12, -12, 12, 14, 'rgba(255,255,255,.95)', 'rgba(214,242,255,.75)', 'rgba(168,220,250,.75)'), 'rgba(140,200,236,.9)', 1.8); P(c, 'M-8 -2 L-6 -8 L2 -9', null, '#fff', 3); });
 const DRINK = {
   strawmilk: (c, L) => glass(c, L, {
@@ -404,6 +404,10 @@ const DRINK = {
   },
 };
 
+// ── เมนูของร้านอื่น (ลานปิกนิก) ลงทะเบียนเข้ามาใช้เครื่องมือชุดเดียวกัน ──────────
+const PLATE = {};
+export function addDishes(o) { Object.assign(SNACK, o.food); Object.assign(DRINK, o.drink); Object.assign(PLATE, o.plate); Object.assign(SMEAR, o.smear); Object.assign(STRAW, o.straw); }
+
 // ── รวมเป็นภาพเดียว ─────────────────────────────────────────────
 const isDrink = (id) => catOf(id)?.id === 'drink';
 /** รอยกัด: ขอบหยักกินเข้ามาจากฝั่งขวา (ฝั่งน้อง) ตามที่กินไป e 0..1 */
@@ -417,7 +421,7 @@ function biteClip(e) {
 function paint(c, id, e) {
   c.lineJoin = c.lineCap = 'round';
   if (isDrink(id)) { const L = Math.max(0, 1 - e); if (id === 'cocoa') DRINK.cocoa(c, L); else { DRINK[id](c, L); } return; }
-  if (id === 'curry') bowl(c); else plate(c);
+  if (id === 'curry') bowl(c); else (PLATE[id] || plate)(c);
   if (e > 0) SMEAR[id]?.(c);
   if (e >= 1) return;
   c.save();

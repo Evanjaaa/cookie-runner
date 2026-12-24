@@ -37,9 +37,10 @@ import MOJI_EMO9_SVG from './cat2/cat-orange-emotion-v9.svg?raw';
 // ด้านหลังแบบใหม่ V.2 (คุณโมจิ · ผู้ใช้ 22 ธ.ค. "สามารถเอาไปใส่ในเกมได้เลย"): ลายหลังหัวสามขีด · ไหล่ลาดต่อแขน · สะโพกเรืองครีม · หางอยู่หน้าตัว · ไม่มีหนวด
 import MOJI_BACK2_SVG from './cat2/cat-orange-back-v2.svg?raw';
 import MOJI_EMOQ_SVG from './cat2/cat-orange-emotion-perspective-v2.svg?raw';
-// มุมเฉียง V.3 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-orange-emotion-perspective V.3.svg): ตาครึ่งดวงแบบใหม่ (มีจุดขาว) + ปากเบ้แก้สีขอบ
-//   ในไฟล์มีสองหัว — หัวหันขวาจอขาดแผ่นเปลือกตา (ตาครึ่งดวงเห็นลูกตาทั้งลูก) จึงใช้หัวหันซ้าย (ครบ) อ่านแบบกลับด้าน · สำเนาเก็บเฉพาะหัว จมูก ตา ปาก
+// มุมเฉียง V.3 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-orange-emotion-perspective V.3.svg): ปากเบ้แก้สีขอบ (อ่านแบบกลับด้าน · สำเนาเก็บเฉพาะปาก — ตาใช้ V.4)
 import MOJI_EMOQ3_SVG from './cat2/cat-orange-emotion-perspective-v3.svg?raw';
+// มุมเฉียง V.4 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-orange-emotion-perspective V.4.svg): ตาครึ่งดวง เปลือกตาเข้ารูปกับเบ้าหน้า · สำเนาเก็บเฉพาะตาของหัวหันขวาจอ
+import MOJI_EMOQ4_SVG from './cat2/cat-orange-emotion-perspective-v4.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
@@ -71,6 +72,11 @@ import MANEE_BACK_SVG from './cat2/cat-khaomanee-back.svg?raw';
 import MANEE_Q3_SVG from './cat2/cat-khaomanee-perspective.svg?raw';
 // ชุดหน้าตรงของแมวขาวมณี (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-White-Khaomanee-emotion.svg): ตา 11 แบบ × ปาก 11 แบบ (ตาสองสี + ขนตาของแมวขาวเอง) — สำเนาตัดชุดแยกชิ้นข้างนอกหน้าออก
 import MANEE_EMO_SVG from './cat2/cat-khaomanee-emotion.svg?raw';
+// ชุดหน้าตรง V.2 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-White-Khaomanee-emotion V.2.svg): ตาหัวใจแบบมีวงตา + แก้มฟุ้งแบบใหม่ — สำเนาเก็บเฉพาะตา (แก้มในไฟล์เป็นภาพเบลอ วัดค่าไปทำเป็นสีไล่ BLUSH ใน cat2.js)
+import MANEE_EMO2_SVG from './cat2/cat-khaomanee-emotion-v2.svg?raw';
+// ชุดหน้าหันข้างของแมวขาว (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-White-Khaomanee-emotion-perspective.svg): ตา 12 แบบ × ปาก 11 แบบ
+//   หัวหันซ้ายกับหันขวาในไฟล์ = ภาพกลับด้านกันพอดี ต่างแค่สีวงตา (เทียบพิกเซลแล้ว) → สำเนาเก็บหัวเดียว (หันขวาจอ) สลับสีวงตาตอนหันซ้าย (maneeQ ใน cat2.js)
+import MANEE_EMOQ_SVG from './cat2/cat-khaomanee-emotion-perspective.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -110,6 +116,8 @@ FILES.heartEl = { text: MOJI_HEART_SVG, ox: 0, oy: 0, root: 'Element', keepAll: 
 FILES.emoQ = { text: MOJI_EMOQ_SVG, ox: 0, oy: 0, root: 'cat-head-left', xfGrad: true };
 // V.3: กลับด้านแล้วทับหัวชุด V.2 พอดี (จุดแรกของปากเบ้ตรงกัน: 2919.657 − 1627.8 = 1291.857)
 FILES.emoQ3 = { text: MOJI_EMOQ3_SVG, ox: 0, oy: 0, root: 'cat-head-Right', flip: 2919.657, xfGrad: true };
+// V.4: เลื่อนให้จมูกทับจมูกชุด V.2 (1197.5,1143.1 → 1268.3,1280.7 · ขนาดหัวเท่ากัน)
+FILES.emoQ4 = { text: MOJI_EMOQ4_SVG, ox: 70.8, oy: 137.6, root: 'cat-head-left', xfGrad: true };
 FILES.emo9 = { text: MOJI_EMO9_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY + 0.626, root: 'emotion' };
 FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
@@ -123,6 +131,9 @@ FILES.maneeBack = { text: MANEE_BACK_SVG, ox: 51.361, oy: 41.074, root: 'cat-Whi
 FILES.maneeQ3 = { text: MANEE_Q3_SVG, ox: -1017.57, oy: 46, root: 'cat-orange-perspective-2', flip: 1514.621 };
 // ชุดหน้าแมวขาว: หัวจุดต่อจุดกับไฟล์ด้านหน้า (วัดจาก fill_8 + line_1)
 FILES.maneeEmo = { text: MANEE_EMO_SVG, ox: 102.135, oy: 15.341, root: 'cat-front' };
+FILES.maneeEmo2 = { text: MANEE_EMO2_SVG, ox: -1.666, oy: 0, root: 'cat-front' };   // วัดจาก fill_8 (ก่อนตัดหัวออก)
+// หันข้าง: ขนาดหัวเท่าชุดหน้าน้องส้ม (emoQ) เลื่อนอย่างเดียว — วัดจากเส้นเนื้อหัว
+FILES.maneeEmoQ = { text: MANEE_EMOQ_SVG, ox: 999.7, oy: 1016.6, root: 'cat-orange-perspective-Left', xfGrad: true };
 /** สีไล่นัยตาแบบใหม่ (ด้านหน้า V.3 radial-gradient-52): ขาวทึบกลาง → ใสที่ขอบ — ทาด้วยความจาง .38 ตามไฟล์ */
 const REFLECT_STOPS = [[0, 'rgba(255,255,255,1)'], [0.193, 'rgba(255,255,255,1)'], [0.801, 'rgba(255,255,255,0)'], [0.997, 'rgba(255,255,255,0)']];
 // ระยะเลื่อนของไฟล์ที่กำลังอ่าน (buildModel ตั้งค่าก่อนอ่าน — อ่านทีละไฟล์ ไม่ซ้อนกัน)

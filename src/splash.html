@@ -1,0 +1,195 @@
+<!-- ══════════════════════════════════════════════════════════════════
+     หน้าโหลด (ผู้ใช้ 23 ธ.ค. 2026: "ทำหน้าโหลดใหม่เป็นสไตล์ใหม่ให้เข้ากับเกมเรา" + เข้าเมืองต้องมีหน้าโหลดด้วย)
+     ไฟล์เดียวใช้ทั้ง index.html และ town.html — vite.config.js (splashHtml) แปะแทนบรรทัดคอมเมนต์ @splash ในสองหน้านั้นให้ แก้ที่นี่ที่เดียว
+
+     ภาพ: ท้องฟ้าพาสเทลตามเวลาจริง (กลางวัน / เย็น / กลางคืน) · เมืองกับปราสาทของเกมในหมอกไกล ๆ · ทะเลเมฆสามชั้นเลื่อนคนละความเร็ว
+           โลโก้เกม · น้องเหมียวตัวที่เล่นอยู่ (ส้ม/ขาว) วิ่งบนหลอดวุ้น ลากดาวหัวใจตามหลัง · ชื่อที่ที่กำลังจะไป
+     ภาพน้องวิ่ง + เมือง อบจาก tools/bake-splash.mjs · เมฆ = ไฟล์เดียวกับมินิเกม (public/play/cloud-*.webp)
+
+     กติกา
+       · ขยับแค่ transform / opacity — การ์ดจอทำเอง จึงลื่นแม้ตอนเครื่องกำลังอ่านโค้ดเกมก้อนใหญ่ (ห้ามขยับ width/left/background-position)
+       · CSS + สคริปต์อยู่ในหน้าเลย ต้องขึ้นตั้งแต่เฟรมแรกโดยไม่รอไฟล์ไหน (รูปค่อย ๆ จางเข้ามา)
+       · หลอดไต่เองช้าลงเรื่อย ๆ ไม่ถึงสุดจนกว่าเกมจะพร้อมจริง — พร้อมแล้วเรียก window.meowSplash.done()
+       · นานเกิน 25 วิ มีปุ่ม "ลองใหม่" ให้เสมอ จะไม่มีวันค้างแบบกดอะไรไม่ได้
+     ══════════════════════════════════════════════════════════════════ -->
+<style>
+  #splash {
+    --s0: #A9C0FF; --s1: #CFC4FF; --s2: #FFD0E8; --s3: #FFE8D8;      /* ท้องฟ้าบน → ล่าง */
+    --ink: #7B4A9C; --ink2: #9A6DB4; --halo: rgba(255,255,255,.92);
+    --nh: 25vh; --mh: 37vh; --fh: 72vh; --lh: 44vh; --ch: clamp(74px, 25vh, 178px);
+    position: fixed; inset: 0; z-index: 9999; overflow: hidden; isolation: isolate;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 7vh) env(safe-area-inset-left); box-sizing: border-box;
+    background: linear-gradient(180deg, var(--s0) 0%, var(--s1) 36%, var(--s2) 68%, var(--s3) 100%);
+    font-family: "Mali", system-ui, sans-serif; color: var(--ink); text-align: center; text-wrap: balance;
+    -webkit-user-select: none; user-select: none; touch-action: none;
+    transition: opacity .42s ease, transform .5s ease;
+  }
+  @supports (height: 1dvh) { #splash { --nh: 25dvh; --mh: 37dvh; --fh: 72dvh; --lh: 44dvh; --ch: clamp(74px, 25dvh, 178px); } }
+  #splash[data-sky="eve"] { --s0: #8FA0EC; --s1: #D3A8E6; --s2: #FFB9C6; --s3: #FFDCB4; --ink: #8A4488; --ink2: #A8609C; }
+  #splash[data-sky="night"] { --s0: #2B2768; --s1: #54469C; --s2: #A074BE; --s3: #E9AFCB; --ink: #FFF6FD; --ink2: #FBEBFF; --halo: rgba(58,30,108,.95); }
+  #splash.gone { opacity: 0; transform: scale(1.035); pointer-events: none; }
+  body:has(#splash) { overflow: hidden; }   /* กันสกอลบาร์ของหน้าข้างหลังโผล่ */
+
+  /* ── ฉาก ── */
+  .ld-scene, .ld-scene > * { position: absolute; pointer-events: none; }
+  .ld-scene { inset: 0; z-index: -1; }
+  .ld-sun { left: 50%; top: 34%; width: 96vmin; height: 96vmin; margin: -48vmin 0 0 -48vmin; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.86) 0%, rgba(255,246,226,.5) 26%, rgba(255,232,240,.2) 48%, transparent 68%); animation: ldBreath 4.6s ease-in-out infinite; }
+  [data-sky="night"] .ld-sun { background: radial-gradient(circle, rgba(255,236,250,.5) 0%, rgba(214,176,255,.26) 32%, transparent 66%); }
+  @keyframes ldBreath { 0%, 100% { opacity: .72; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
+  .ld-star { width: var(--w); height: var(--w); left: var(--x); top: var(--y); opacity: 0; animation: ldStar var(--t) ease-in-out var(--d) infinite;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c.9 7.4 3.7 10.6 12 12-8.300 1.400-11.100 4.600-12 12-.9-7.400-3.700-10.600-12-12C8.300 10.600 11.100 7.400 12 0z' fill='%23fff'/%3E%3C/svg%3E"); }
+  @keyframes ldStar { 0%, 100% { opacity: .12; transform: scale(.55) rotate(0); } 50% { opacity: .95; transform: scale(1) rotate(28deg); } }
+  /* แถบภาพเลื่อนวนไม่มีรอยต่อ: เลื่อนไปเท่าความกว้างหนึ่งลายพอดี (--tile = สูง × สัดส่วนไฟล์) */
+  .ld-belt { left: 0; width: calc(100% + var(--tile)); background-repeat: repeat-x; background-size: auto 100%; animation: ldBelt var(--t) linear infinite; }
+  @keyframes ldBelt { to { transform: translateX(calc(var(--tile) * -1)); } }
+  .ld-far { --tile: calc(var(--fh) * 2.6667); --t: 110s; top: 0; height: var(--fh); background-image: url(/play/cloud-far.webp); opacity: .9; }
+  .ld-mid { --tile: calc(var(--mh) * 4.6154); --t: 64s; bottom: 0; height: var(--mh); background-image: url(/play/cloud-mid.webp); }
+  .ld-near { --tile: calc(var(--nh) * 6.6667); --t: 30s; bottom: 0; height: var(--nh); background-image: url(/play/cloud-near.webp); }
+  .ld-land { left: 50%; bottom: calc(var(--mh) * .7 - var(--lh) * .2); height: var(--lh); width: calc(var(--lh) * 5.5814); margin-left: calc(var(--lh) * -2.7907);
+    background: center / 100% 100% no-repeat url(/ui/load-land.webp); animation: ldLand 46s ease-out forwards; }
+  @keyframes ldLand { from { transform: translateX(1.6%); } to { transform: translateX(-3.4%); } }
+  .ld-tint { inset: 0; }
+  [data-sky="eve"] .ld-tint { background: linear-gradient(180deg, rgba(255,150,150,.1) 0%, rgba(255,176,130,.22) 100%); }
+  [data-sky="night"] .ld-tint { background: linear-gradient(180deg, rgba(44,34,112,.3) 0%, rgba(62,40,126,.48) 55%, rgba(78,44,136,.5) 100%); }
+
+  /* ── โลโก้ ── */
+  .ld-logo { display: block; width: min(76vw, 84vh, 600px); height: auto; aspect-ratio: 1100 / 313; animation: ldFloat 3.8s ease-in-out infinite; }
+  @supports (height: 1dvh) { .ld-logo { width: min(76vw, 84dvh, 600px); } }
+  @keyframes ldFloat { 0%, 100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-1.6vh) rotate(.6deg); } }
+
+  /* ── น้องวิ่งบนหลอด: .ld-run กว้างเท่าหลอด → เลื่อน % = เลื่อนตามความคืบหน้า ── */
+  .ld-road { position: relative; width: min(66vw, 600px); margin-top: 1vh; padding-top: var(--ch); }
+  .ld-run { position: absolute; left: 0; right: 0; top: 0; height: var(--ch); animation: ldGo 16s linear forwards; }
+  .ld-cat { position: absolute; left: 0; bottom: -2px; height: 100%; aspect-ratio: var(--ar, 279 / 264); overflow: hidden; transform: translateX(-62%); }
+  .ld-cat img { display: block; height: 100%; width: 1200%; max-width: none; opacity: 0; transition: opacity .3s; animation: ldRun .54s steps(12) infinite; }
+  .ld-cat img.on { opacity: 1; }
+  @keyframes ldRun { to { transform: translateX(-100%); } }
+  .ld-shade { position: absolute; left: 0; bottom: -5px; width: calc(var(--ch) * .62); height: calc(var(--ch) * .09); margin-left: calc(var(--ch) * -.42); border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(122,60,140,.42), transparent); }
+  .ld-puff { position: absolute; left: calc(var(--ch) * -.62); bottom: var(--b); width: calc(var(--ch) * var(--k)); height: calc(var(--ch) * var(--k)); opacity: 0;
+    background: center / contain no-repeat var(--art); animation: ldPuff 1.5s linear var(--d) infinite; }
+  @keyframes ldPuff { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 14% { opacity: 1; transform: translate(-30%, -20%) scale(1); } 100% { opacity: 0; transform: translate(-330%, -130%) scale(.45) rotate(-70deg); } }
+
+  /* ── หลอดวุ้นแก้วใส ── */
+  .ld-tube { position: relative; height: clamp(15px, 3.7vh, 26px); border-radius: 99px; overflow: hidden; box-sizing: border-box; border: 2px solid rgba(255,255,255,.9);
+    background: linear-gradient(180deg, rgba(190,140,214,.42) 0%, rgba(255,255,255,.44) 100%); box-shadow: 0 6px 20px rgba(170,96,184,.3); }
+  .ld-fill { position: absolute; inset: 0; border-radius: 99px; overflow: hidden; background: linear-gradient(90deg, #C9A2FF 0%, #FF9FCF 42%, #FFB98F 76%, #FFDF86 100%); animation: ldFill 16s linear forwards; }
+  .ld-fill::before { content: ''; position: absolute; inset: 0 -44px 0 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.34) 0 9px, transparent 9px 20px); animation: ldStripe .9s linear infinite; }
+  .ld-tube::after { content: ''; position: absolute; left: 1.2%; right: 1.2%; top: 12%; height: 34%; border-radius: 99px; background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.12)); }
+  @keyframes ldStripe { to { transform: translateX(-22.07px); } }
+  /* ความคืบหน้า (ตัวน้องกับเนื้อวุ้นต้องใช้ชุดเดียวกัน: เนื้อวุ้น = ตัวน้อง − 100%) */
+  @keyframes ldGo { 0% { transform: translateX(7%); } 7% { transform: translateX(30%); } 20% { transform: translateX(52%); } 45% { transform: translateX(74%); } 100% { transform: translateX(93%); } }
+  @keyframes ldFill { 0% { transform: translateX(-93%); } 7% { transform: translateX(-70%); } 20% { transform: translateX(-48%); } 45% { transform: translateX(-26%); } 100% { transform: translateX(-7%); } }
+
+  /* ── ข้อความ ── */
+  .ld-to { margin: clamp(7px, 1.7vh, 14px) 0 0; padding: 0 16px; font-weight: 700; font-size: clamp(15px, 3.7vh, 25px); line-height: 1.7; }
+  .ld-to, .ld-tips { text-shadow: 0 0 6px var(--halo), 0 0 14px var(--halo), 0 1px 0 var(--halo); }
+  .ld-to i { display: inline-block; width: .3em; font-style: normal; opacity: .2; animation: ldDot 1.2s ease-in-out infinite; }
+  .ld-to i:nth-of-type(2) { animation-delay: .18s; } .ld-to i:nth-of-type(3) { animation-delay: .36s; }
+  @keyframes ldDot { 0%, 60%, 100% { opacity: .2; transform: translateY(0); } 25% { opacity: 1; transform: translateY(-.14em); } }
+  .ld-tips { position: relative; width: 100%; height: 1.8em; font-weight: 500; font-size: clamp(12px, 2.5vh, 17px); line-height: 1.8; color: var(--ink2); }
+  .ld-tips span { position: absolute; inset: 0; opacity: 0; animation: ldTip 9s ease-in-out infinite; }
+  .ld-tips span:nth-child(2) { animation-delay: 3s; } .ld-tips span:nth-child(3) { animation-delay: 6s; }
+  @keyframes ldTip { 0%, 36%, 100% { opacity: 0; transform: translateY(5px); } 5%, 31% { opacity: 1; transform: translateY(0); } }
+
+  /* ── นานผิดปกติ: ปุ่มวุ้นมิ้นต์/ม่วงแบบเดียวกับในเกม ── */
+  .ld-slow { display: none; gap: 12px; margin-top: 6px; }
+  #splash.slow .ld-slow { display: flex; } #splash.slow .ld-tips { display: none; }
+  .ld-slow button { font: 700 clamp(14px, 2.9vh, 18px)/1.6 "Mali", system-ui, sans-serif; color: #fff; border: 1.5px solid rgba(255,255,255,.85); border-radius: 99px; padding: 5px 20px; cursor: pointer;
+    background: linear-gradient(180deg, #8CEBD0, #4CC9AC); text-shadow: 0 1px 3px rgba(20,110,90,.55); box-shadow: inset 0 2px 4px rgba(255,255,255,.6), 0 6px 16px rgba(60,170,150,.35); }
+  .ld-slow button + button { background: linear-gradient(180deg, #CDA8F2, #A277DA); text-shadow: 0 1px 3px rgba(90,40,140,.55); box-shadow: inset 0 2px 4px rgba(255,255,255,.55), 0 6px 16px rgba(140,90,200,.35); }
+  .ld-slow button:active { filter: brightness(.93); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ld-belt, .ld-land, .ld-logo, .ld-sun, .ld-star, .ld-puff, .ld-fill::before { animation: none; }
+    .ld-star { opacity: .7; }
+  }
+</style>
+<div id="splash" role="status" aria-label="กำลังโหลด">
+  <div class="ld-scene" aria-hidden="true">
+    <i class="ld-sun"></i>
+    <i class="ld-star" style="--x:9%;--y:16%;--w:18px;--t:3.4s;--d:0s"></i><i class="ld-star" style="--x:21%;--y:33%;--w:11px;--t:2.8s;--d:-1.2s"></i>
+    <i class="ld-star" style="--x:31%;--y:9%;--w:13px;--t:3.9s;--d:-2.1s"></i><i class="ld-star" style="--x:66%;--y:7%;--w:12px;--t:3.1s;--d:-.6s"></i>
+    <i class="ld-star" style="--x:78%;--y:24%;--w:20px;--t:3.7s;--d:-1.7s"></i><i class="ld-star" style="--x:91%;--y:12%;--w:13px;--t:2.9s;--d:-2.6s"></i>
+    <i class="ld-star" style="--x:4%;--y:44%;--w:12px;--t:3.3s;--d:-.9s"></i><i class="ld-star" style="--x:95%;--y:42%;--w:15px;--t:4.1s;--d:-3s"></i>
+    <div class="ld-belt ld-far"></div>
+    <div class="ld-land"></div>
+    <div class="ld-belt ld-mid"></div>
+    <div class="ld-belt ld-near"></div>
+    <div class="ld-tint"></div>
+  </div>
+  <img class="ld-logo" src="/logo-meowzing.webp" width="1100" height="313" alt="MeowZing เหมียวซิ่ง" decoding="async" fetchpriority="high">
+  <div class="ld-road" aria-hidden="true">
+    <div class="ld-run" id="ldRun">
+      <i class="ld-puff" style="--art:var(--heart);--b:12%;--k:.15;--d:0s"></i><i class="ld-puff" style="--art:var(--spark);--b:30%;--k:.13;--d:-.42s"></i>
+      <i class="ld-puff" style="--art:var(--spark);--b:4%;--k:.1;--d:-.8s"></i><i class="ld-puff" style="--art:var(--heart);--b:24%;--k:.11;--d:-1.15s"></i>
+      <i class="ld-shade"></i>
+      <div class="ld-cat" id="ldCat"></div>
+    </div>
+    <div class="ld-tube"><div class="ld-fill" id="ldFill"></div></div>
+  </div>
+  <p class="ld-to"><span id="ldTo">กำลังโหลด</span> <i>.</i><i>.</i><i>.</i></p>
+  <div class="ld-tips" id="ldTips" aria-hidden="true"></div>
+  <div class="ld-slow"><button type="button" id="ldAgain">ลองใหม่</button><button type="button" id="ldHome">กลับหน้าแรก</button></div>
+</div>
+<style>
+  #splash {
+    --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C5 15.600 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.600-10 13z' fill='%23FF8FBE'/%3E%3Cellipse cx='7.600' cy='7.800' rx='2.300' ry='1.600' transform='rotate(-34 7.600 7.800)' fill='%23fff' fill-opacity='.8'/%3E%3C/svg%3E");
+    --spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3 7.200 7.800.6-5.900 5.100 1.800 7.600L12 17.400 5.300 21.500l1.800-7.600L1.200 8.800 9 8.200z' fill='%23FFD76B' stroke='%23FFD76B' stroke-width='1.600' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+</style>
+<script>
+(function () {
+  var S = document.getElementById('splash'), $ = function (id) { return document.getElementById(id); }, q = new URLSearchParams(location.search), town = /town\.html/.test(location.pathname);
+  // ── กำลังจะไปไหน ──
+  var spot = q.get('spot') || '', room = q.get('room'), W = {
+    start: ['กำลังปลุกน้องเหมียว', 'กำลังเตรียมขนมปลาให้เต็มทาง', 'กำลังปัดฝุ่นเส้นทางวิ่ง', 'กำลังผูกโบว์ให้น้องเหมียว'],
+    home: ['กำลังกลับหน้าแรก', 'กำลังปูพรมรอน้องเหมียว', 'กำลังเก็บของที่ช้อปมา', 'กำลังชงนมอุ่น ๆ รอไว้'],
+    gacha: ['กำลังไปตู้กาช่า', 'กำลังขัดลูกแก้วให้วิบวับ', 'กำลังหยอดเหรียญนำโชค', 'กำลังเติมชุดน่ารักลงตู้'],
+    bless: ['กำลังเปิดหน้าพรติดตัว', 'กำลังเรียกดวงดาวมารวมกัน', 'กำลังปัดฝุ่นการ์ดพร', 'กำลังจุดแสงให้ท้องฟ้า'],
+    town: ['กำลังพาน้องเหมียวไปเมืองแมว', 'กำลังเปิดไฟหน้าร้านทีละร้าน', 'กำลังเติมน้ำให้น้ำพุกลางเมือง', 'กำลังกวาดถนนรอน้องมาเดินเล่น'],
+    castle: ['กำลังพาน้องเหมียวไปปราสาท', 'กำลังจุดเทียนในโถงปราสาท', 'กำลังปูพรมแดงต้อนรับ', 'กำลังจัดชานมกับขนมบนโต๊ะ'],
+    garden: ['กำลังพาน้องเหมียวไปสวนดอกไม้', 'กำลังรดน้ำให้ดอกไม้บาน', 'กำลังชวนผีเสื้อมาเล่นด้วย', 'กำลังผูกชิงช้าให้แน่น'],
+    room: ['กำลังกลับห้องของน้องเหมียว', 'กำลังตบหมอนให้ฟูนุ่ม', 'กำลังเปิดโคมไฟอุ่น ๆ', 'กำลังเลือกแผ่นเสียงให้ฟัง'],
+    nursery: ['กำลังไปห้องเลี้ยงแมว', 'กำลังปลุกเจ้าก้อนขนตัวจิ๋ว', 'กำลังล้างชามข้าวให้สะอาด', 'กำลังเตรียมของเล่นใส่หีบ'],
+  };
+  var to = !town ? (q.get('from') === 'town' ? W[q.get('open')] || W.home : W.start)
+    : /^(castle|hall|lounge|roof|members)$/.test(spot) ? W.castle : spot === 'home' ? W.room : spot === 'nursery' ? W.nursery : spot === 'garden' ? W.garden : W.town;
+  $('ldTo').textContent = to[0] + (town && room && /^\d{4}$/.test(room) ? ' · ห้อง ' + room : '');
+  to.slice(1).forEach(function (t) { var s = document.createElement('span'); s.textContent = t; $('ldTips').appendChild(s); });
+  // ── ท้องฟ้าตามเวลาจริง (?hour= ของหน้าเมืองมีผลด้วย) ──
+  var h = parseFloat(q.get('hour')); if (!(h >= 0 && h < 24)) h = new Date().getHours();
+  S.dataset.sky = h >= 19 || h < 5 ? 'night' : h >= 17 || h < 6.5 ? 'eve' : 'day';
+  // ── น้องตัวที่เล่นอยู่ ──
+  var skin = ''; try { skin = localStorage.getItem('cookie-runner:skin') || ''; } catch (e) { /* โหมดส่วนตัว */ }
+  var cat = new Image(); cat.alt = ''; cat.decoding = 'async'; cat.onload = function () { cat.className = 'on'; };
+  cat.src = 'ui/load-run-' + (/pearl/.test(skin) ? 'white' : 'orange') + '.webp'; $('ldCat').appendChild(cat);
+
+  // ── พร้อมแล้ว: หลอดเต็ม น้องวิ่งถึงเส้นชัย → ม่านจาง ──
+  var over = false, slow = setTimeout(function () { S.classList.add('slow'); $('ldHome').hidden = !town; }, 25000);
+  function finish(el, at) {
+    var was = getComputedStyle(el).transform;   // ค้างตำแหน่งปัจจุบันไว้ก่อน แล้วค่อยวิ่งต่อจากตรงนั้น
+    el.style.animation = 'none'; el.style.transform = was; void el.offsetWidth;
+    el.style.transition = 'transform .3s cubic-bezier(.3,.6,.4,1)'; el.style.transform = at;
+  }
+  window.meowSplash = {
+    get open() { return !over; },
+    done: function (then) {
+      if (over) return; over = true; clearTimeout(slow); S.classList.remove('slow');
+      finish($('ldRun'), 'translateX(100%)'); finish($('ldFill'), 'translateX(0)');
+      setTimeout(function () { S.classList.add('gone'); if (then) then(); setTimeout(function () { S.remove(); }, 560); }, 330);
+    },
+  };
+  // หน้าเมือง: ไฟล์โค้ดโหลดไม่ครบ (เน็ตสะดุด) → โหลดหน้าใหม่ให้เองไม่เกินสองครั้ง (หน้าแรกมี boot.js ทำให้อยู่แล้ว)
+  window.meowSplash.fail = function () {
+    if (over) return;
+    try { var n = +(sessionStorage.getItem('town-retry') || 0); if (n < 2) { sessionStorage.setItem('town-retry', n + 1); setTimeout(function () { location.reload(); }, 600 + n * 1500); return; } } catch (x) { /* ไม่มี sessionStorage */ }
+    S.classList.add('slow');
+  };
+  $('ldAgain').addEventListener('click', function () { location.reload(); });
+  $('ldHome').addEventListener('click', function () { location.href = './index.html?from=town'; });
+  if (town) window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') window.meowSplash.fail(); }, true);
+})();
+</script>

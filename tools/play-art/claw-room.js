@@ -87,6 +87,29 @@ function fluff(c) {
     inside(c, p, () => { for (const [a, b, k] of B) { soft(c, k * 0.3, 0.42, d, (g) => g.fill(el(a + k * 0.5, b + k * 0.42, k * 0.5, k * 0.42))); soft(c, k * 0.24, 0.85, WHITE, (g) => g.fill(el(a - k * 0.16, b - k * 0.4, k * 0.6, k * 0.4))); } });
   }
 }
+/** สายไฟดาวในตู้: สองช่วงห้อยท้องช้างจากเพดาน (ปลายอยู่เหนือขอบกระจก = ซ่อนหลังรางและชายคา) */
+function garland(c) {
+  const top = win.y - 14, ends = [win.x - 10, win.x + win.w / 2, win.x + win.w + 10], dip = 112, CORD = '#FFD9E8';
+  const sag = (x) => { const i = x < ends[1] ? 0 : 1, k = (x - ends[i]) / (ends[i + 1] - ends[i]); return top + dip * 4 * k * (1 - k); };
+  // [x, ความยาวสายที่ห้อยลงมา, ขนาดดาว] — ช่วงซ้าย-ขวาสมมาตร ดาวกลางช่วงห้อยต่ำสุด
+  const drops = [[314, 44, 18], [396, 70, 22], [490, 40, 17], [582, 60, 20]].flatMap(([x, l, r]) => [[x, l, r], [2 * ends[1] - x, l, r]]);
+  const cords = (g) => { for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(ends[i], top); g.quadraticCurveTo((ends[i] + ends[i + 1]) / 2, top + dip * 2, ends[i + 1], top); g.stroke(); } };
+  const lines = (g) => { for (const [x, l, r] of drops) { g.beginPath(); g.moveTo(x, sag(x)); g.lineTo(x, sag(x) + l); g.stroke(); void r; } };
+  // เงาบนผนังหลัง (เยื้องลงขวา) — บอกว่าสายห้อยอยู่หน้าผนัง
+  soft(c, 4, 0.34, '#3E2A8E', (g) => { g.save(); g.translate(9, 13); g.lineCap = 'round'; g.lineWidth = 6; cords(g); g.lineWidth = 4; lines(g); for (const [x, l, r] of drops) g.fill(star(x, sag(x) + l + r + 3, r)); g.restore(); });
+  c.save(); c.lineCap = 'round';
+  // สายหลัก: เชือกชมพูอ่อน ขอบล่างเข้ม ไฮไลต์บน
+  c.strokeStyle = '#B66AA6'; c.lineWidth = 6; cords(c); c.strokeStyle = CORD; c.lineWidth = 4.2; c.translate(0, -0.7); cords(c); c.translate(0, 0.7);
+  c.strokeStyle = '#B66AA6'; c.lineWidth = 3.8; lines(c); c.strokeStyle = CORD; c.lineWidth = 2.4; lines(c);
+  c.restore();
+  for (const [x, l, r] of drops) {
+    const y = sag(x), sy = y + l + r + 3;
+    mat(c, el(x, y + 1, 6.2, 5.4), [x - 6.2, y - 4.4, 12.4, 10.8], '#FF9BC5', { d: PKD, sh: 0.5, k: 0.25 });   // ปมผูก
+    soft(c, 14, 0.42, '#FFE59A', (g) => g.fill(el(x, sy, r * 1.5)));
+    c.strokeStyle = '#D98E36'; c.lineWidth = 3; c.stroke(el(x, sy - r - 1, 4.4)); c.strokeStyle = '#FFE08A'; c.lineWidth = 1.6; c.stroke(el(x, sy - r - 1, 4.4));   // ห่วงทอง
+    gold(c, x, sy, r);
+  }
+}
 /** ข้างในตู้: ผนังม่วงเข้ม ลายอุ้งเท้าจาง สายไฟดาว ราง กองเมฆ ช่องรับของ */
 function interior(c) {
   const { chute } = M, g0 = rr(win.x, win.y, win.w, win.h, 26);
@@ -96,10 +119,9 @@ function interior(c) {
   c.fillStyle = lin(c, 0, win.y, 0, win.y + win.h, [[0, '#6C5CC2'], [0.5, '#8F7BDA'], [1, '#B79FEC']]); c.fillRect(win.x, win.y, win.w, win.h);
   soft(c, 90, 0.42, '#C7B6FF', (g) => g.fill(el(win.x + win.w * 0.56, win.y + 330, 330, 170)));
   const r = rng(12); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) paw(c, win.x + 96 + i * 158 + (j % 2) * 79, win.y + 130 + j * 122, 2.1, '#FFFFFF', 0.13, (r() - 0.5) * 0.4);
-  // สายไฟดาว
-  const gy = win.y + 50, half = win.w / 2, sag = (x) => { const a = x < win.x + half ? win.x + 40 : win.x + half + 40, k = (x - a) / (half - 80); return gy + 140 * k * (1 - k); };
-  for (const [a, b] of [[win.x + 40, win.x + half - 40], [win.x + half + 40, win.x + win.w - 40]]) soft(c, 0.5, 0.85, '#FFE9B8', (g) => { g.lineWidth = 3; g.beginPath(); g.moveTo(a, gy); g.quadraticCurveTo((a + b) / 2, gy + 70, b, gy); g.stroke(); });
-  for (const [sx, len] of [[330, 74], [430, 116], [560, 66], [840, 66], [960, 116], [1070, 74]]) { const sy = sag(sx); soft(c, 0.4, 0.75, '#FFE9B8', (g) => { g.lineWidth = 2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx, sy + len - 16); g.stroke(); }); soft(c, 16, 0.45, '#FFE59A', (g) => g.fill(el(sx, sy + len, 32))); gold(c, sx, sy + len, 21); }
+  // สายไฟดาว (วาดใหม่ 23 ธ.ค. ผู้ใช้: "เส้นมันเหมือนลอยอยู่"): สายห้อยจากเพดานตู้ ปลายทุกเส้นหายไปหลังราง/ชายคา ไม่มีปลายลอยกลางผนัง
+  //   มีเงาทอดบนผนังหลัง · ปมผูกตรงที่แขวนดาว · ห่วงทองบนหัวดาว
+  garland(c);
   // เงาใต้เพดาน + ราง
   c.fillStyle = lin(c, 0, win.y, 0, win.y + 84, [[0, 'rgba(58,36,132,.5)'], [1, 'rgba(58,36,132,0)']]); c.fillRect(win.x, win.y, win.w, 84);
   mat(c, rr(win.x + 20, M.rail - 15, win.w - 40, 28, 14), [win.x + 20, M.rail - 15, win.w - 40, 28], '#FFB4D2', { d: PKD, ang: Math.PI / 2, sh: 0.5, k: 0.6 }); for (const sx of [win.x + 40, win.x + win.w - 40]) mat(c, el(sx, M.rail - 1, 11), [sx - 11, M.rail - 12, 22, 22], GOLD, { d: GD, k: 0.4 });

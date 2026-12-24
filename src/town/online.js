@@ -23,7 +23,7 @@ export const onlineRoom = () => code;
 let myId = null;
 let me = { m: 0, name: '', u: '' };   // ห้องบอกว่าเราเป็นใคร: m = 1 สมาชิก (ผูกอีเมล · พิมพ์คุยได้) · 0 ผู้มาเยือน
 let hello = () => ({});
-let on = { reset() {}, join() {}, state() {}, look() {}, leave() {}, nosit() {}, say() {}, sayno() {}, room() {}, lamp() {}, full() {}, cafe() {}, cafeno() {} };
+let on = { reset() {}, join() {}, state() {}, look() {}, leave() {}, nosit() {}, say() {}, sayno() {}, room() {}, lamp() {}, full() {}, cafe() {}, cafeno() {}, picnic() {}, picnicno() {} };
 
 /**
  * ตัวรับเหตุการณ์จาก main.js: reset() · join(p, isNew) · state(id, st) · look(id, look) · leave(id) · nosit({ w, sit, x })
@@ -105,10 +105,13 @@ function connect() {
       for (const p of m.peers || []) on.join(p, false);
       if (m.room) on.room(m.room);
       if (m.cafe) on.cafe(m);
+      if (m.picnic) on.picnic(m);   // เซิร์ฟเวอร์รุ่นเก่าไม่มีก้อนนี้ = ลานปิกนิกเล่นในเครื่อง
     }
     else if (m.t === 'lamp') on.lamp(m);
     else if (m.t === 'cafe') on.cafe(m);
     else if (m.t === 'cafeno') on.cafeno(m);
+    else if (m.t === 'picnic') on.picnic(m);
+    else if (m.t === 'picnicno') on.picnicno(m);
     else if (m.t === 'nosit') on.nosit(m);
     else if (m.t === 'say') on.say(m);
     else if (m.t === 'sayno') on.sayno(m.why);
@@ -141,5 +144,7 @@ export const sendLook = (look) => send({ t: 'look', ...look });
 export const sendSay = (k, v) => send({ t: 'say', k, v });
 /** โต๊ะอาหาร: { a: 'sit'|'stand'|'pick'|'ask'|'yes'|'no'|'off'|'order', ... } — กติกาอยู่ใน cafe/rules.js ห้องเป็นคนตัดสิน */
 export const sendCafe = (m) => send({ ...m, t: 'cafe' });
+/** ลานปิกนิก: คำสั่งแบบเดียวกับโต๊ะอาหาร (กติกา picnic/rules.js) */
+export const sendPicnic = (m) => send({ ...m, t: 'picnic' });
 /** กดโคมไฟชั้น 2 — ทุกคนในห้องเห็นเปิด/ปิดตาม */
 export const sendLamp = (lampOn) => send({ t: 'lamp', on: !!lampOn });

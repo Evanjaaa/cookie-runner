@@ -6,6 +6,7 @@
 import { fetchOutfitCards } from './net/cloud.js';
 import { cropRect, cropStyle } from './crop.js';
 import { OC_W, OC_H, drawOutfitArt } from './render/outfit-art.js';
+import { s2Ready } from './render/cat2.js';
 /**
  * รูปบนการ์ดชุด — ตอนนี้ใช้ตัววาดจากหน้าทดสอบ (cat-lab) ไปก่อน ผู้ใช้จะทำรูปจริงมาแปะทีหลัง
  *
@@ -16,6 +17,8 @@ import { OC_W, OC_H, drawOutfitArt } from './render/outfit-art.js';
  * กดเรียง/กรอง) วาดน้อง 18 ตัวใหม่ทุกรอบเปลืองเครื่องโดยไม่ได้อะไร
  */
 const ocCache = new Map();
+/** ชุดขนมหวานเป็นภาพทีละชั้นที่ต้องโหลดก่อน — ยังไม่ครบ = รอ (กรอบโหลดน่ารัก) แล้ววาดใหม่เองตอนครบ ไม่จำภาพน้องไม่ใส่ชุดไว้ */
+const artPending = (o) => o.id === 'sweet' && !s2Ready(repaintOutfitCards);
 
 // ── รูปการ์ดที่แอดมินอัปโหลดเอง (หลังบ้าน แท็บ "รูปการ์ดชุด" · supabase/outfit-cards.sql — ผู้ใช้ขอ 18 ต.ค.) ──
 // สกินละหนึ่งรูป ครอบตัดตามที่จัดไว้ (src/crop.js) · ไม่มีรูป / อ่านไม่ได้ = ภาพเดิมที่วาดเอง
@@ -57,7 +60,7 @@ function ocUrlImg(url) {
 //   รูปโหลดตอนการ์ดใบนั้นถูกวาดจริง (ocUrlImg ใน paintOutfitArt/paintOutfitImg) ระหว่างรอ = กรอบโหลดน่ารักเดิม
 /** วาดรูปการ์ดทุกใบที่อยู่บนจอใหม่ (ไม่สร้างกริดใหม่ — ตำแหน่งเลื่อนไม่หาย) */
 function repaintOutfitCards() {
-  for (const cv of document.querySelectorAll('.oc-card canvas, .got-oc canvas')) if (cv.__oc) paintOutfitArt(cv, ...cv.__oc);
+  for (const cv of document.querySelectorAll('canvas')) if (cv.__oc) paintOutfitArt(cv, ...cv.__oc);   // ทุกหน้าที่วาดรูปการ์ดชุด (คลัง ร้าน ตู้กาช่า แลกโทเคน)
   for (const im of document.querySelectorAll('img.oc-img')) if (im.__oc) paintOutfitImg(im, ...im.__oc);
 }
 setTimeout(() => { syncOutfitCards(); }, 4000);
@@ -78,7 +81,7 @@ export function paintOutfitArt(canvas, s, o) {
   const pic = im && im.complete && im.naturalWidth ? im : null;
   // มีรูปจากหลังบ้านแต่ยังโหลดไม่เสร็จ = กรอบโหลดน่ารัก (ไม่วาดภาพเก่าแทน) — โหลดเสร็จ repaintOutfitCards วาดทับเอง
   const box = canvas.parentElement;
-  const waiting = Boolean(im && !pic && !im.failed);
+  const waiting = Boolean(im && !pic && !im.failed) || (!pic && artPending(o));
   box?.classList.toggle('loading', waiting);
   if (waiting) {
     canvas.width = OC_W * dpr;
@@ -124,7 +127,7 @@ export function paintOutfitImg(im, s, o) {
   const cus = ocCustom[o.id];
   const u = cus ? ocUrlImg(cus.image) : null;
   const ready = Boolean(u && u.complete && u.naturalWidth);
-  const waiting = Boolean(u && !ready && !u.failed);
+  const waiting = Boolean(u && !ready && !u.failed) || (!ready && artPending(o));
   im.parentElement?.classList.toggle('loading', waiting);
   if (waiting) { im.removeAttribute('src'); return; }
   if (ready) {

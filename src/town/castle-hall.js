@@ -1163,7 +1163,7 @@ function drawBenchArt(c, x) {
 }
 /**
  * 4. น้ำพุสามชั้นแมวหินสวมมงกุฎ — แบบเดียวกับลานกลางเมือง (ผู้ใช้ 8 พ.ย. "ใหญ่ขึ้น สวยเหมือนในเมือง เหยียบเล่นได้")
- *   ตัวน้ำพุ/สายน้ำใช้ชุดเดียวกับเมือง (world.js drawFountainBody · fountainWaterAt) · ขนาดอ่าง FNT (layout.js) ชุดเดียวกับผิวยืน hfnt:*
+ *   น้ำพุแบบเดิม เหลือใช้ในปราสาทที่เดียว ในเมืองเปลี่ยนเป็น town-fountain.js แล้ว (world.js drawFountainBody · fountainWaterAt) · ขนาดอ่าง FNT (layout.js) ชุดเดียวกับผิวยืน hfnt:*
  *   กระโดดลงอ่าง = น้ำกระเซ็น + เสียงจ๋อม · เดินลุยน้ำ = แจ๋บ ๆ · เดินเข้าใกล้ = ได้ยินเสียงน้ำพุ (main.js)
  */
 // Mirror the lower silhouette once, within the same prop cache.
@@ -1189,7 +1189,7 @@ function polishedHall(c,key,x,y,w,draw,ground=GY,wx=x+w/2) {
 
 function drawFountain(c, t) {
   const cx = X.fount;
-  polishedHall(c, 'hall:fount', cx - 172, GY - 222, 344, (g) => { drawFountainBody(g, cx, true); decor.crystalFountain(g,cx); });
+  polishedHall(c, 'hall:fount', cx - 172, GY - 222, 344, (g) => { drawFountainBody(g, cx); decor.crystalFountain(g,cx); });
   const S = sky();
   c.save();
   c.translate(cx,GY);

@@ -26,14 +26,23 @@ export const MENU = [
   { id: 'cake', cat: 'snack', name: 'เค้กสตรอว์เบอร์รีเหมียวฟู', desc: 'เค้กสตรอว์เบอร์รีแต่งครีมรูปหน้าแมว', price: 240 },
   { id: 'mochi', cat: 'snack', name: 'โมจิเหมียวสามสี', desc: 'รสสตรอว์เบอร์รี นมสด และมัทฉะ', price: 200 },
 ];
-const BY_ID = Object.fromEntries(MENU.map((m) => [m.id, m]));
+/** เมนูลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026) — ของทานเล่น 1 + เครื่องดื่ม 1 ต่อคนต่อรอบ · ราคาตั้งต้น ยังรอยืนยัน */
+export const PICNIC = [
+  { id: 'nekosand', cat: 'snack', name: 'แซนด์วิชเหมียวสวนดอกไม้', desc: 'แซนด์วิชรูปหัวแมว ไส้ไข่และผักสด', price: 240 },
+  { id: 'tailcroissant', cat: 'snack', name: 'ครัวซองต์หางเหมียว', desc: 'ครัวซองต์ทรงหางแมว สอดไส้ครีมน้ำผึ้ง', price: 200 },
+  { id: 'flowertart', cat: 'snack', name: 'ทาร์ตผลไม้ดอกไม้บาน', desc: 'ทาร์ตรูปดอกไม้ แต่งสตรอว์เบอร์รีและมะม่วง', price: 220 },
+  { id: 'honeylemon', cat: 'drink', name: 'น้ำผึ้งมะนาวแสงตะวัน', desc: 'น้ำผึ้งสีเหลืองทอง แต่งมะนาวรูปดอกไม้', price: 130 },
+  { id: 'lychee', cat: 'drink', name: 'ลิ้นจี่โซดาชมพูหวาน', desc: 'โซดาสีชมพูใส เนื้อลิ้นจี่และเยลลีดอกไม้', price: 140 },
+  { id: 'matcha', cat: 'drink', name: 'มัทฉะนมสดอุ้งเหมียว', desc: 'มัทฉะลาเต้สีเขียวพาสเทล ฟองนมรูปอุ้งเท้า', price: 150 },
+];
+const BY_ID = Object.fromEntries([...MENU, ...PICNIC].map((m) => [m.id, m]));
 const CAT_BY = Object.fromEntries(CATS.map((c) => [c.id, c]));
 export const dish = (id) => (Object.hasOwn(BY_ID, id) ? BY_ID[id] : null);
 export const catOf = (id) => CAT_BY[dish(id)?.cat] || null;
 export const priceOf = (ids) => (ids || []).reduce((a, id) => a + (dish(id)?.price || 0), 0);
-/** รายการที่สั่งได้จริง: รู้จักทุกอย่าง · หมวดละไม่เกิน 1 · เรียง อาหาร → เครื่องดื่ม → ของกินเล่น · ไม่ผ่าน = null */
-export function cleanOrder(ids) {
-  if (!Array.isArray(ids) || ids.length > CATS.length) return null;
+/** รายการที่สั่งได้จริง: อยู่ในเมนูของร้านนั้น (list) ทุกอย่าง · หมวดละไม่เกิน 1 · เรียง อาหาร → เครื่องดื่ม → ของกินเล่น · ไม่ผ่าน = null */
+export function cleanOrder(ids, list = MENU) {
+  if (!Array.isArray(ids) || ids.length > CATS.length || !ids.every((id) => list.includes(dish(id)))) return null;
   const out = [];
   for (const c of CATS) {
     const hit = ids.filter((id) => dish(id)?.cat === c.id);

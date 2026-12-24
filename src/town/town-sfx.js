@@ -128,6 +128,31 @@ export class TownSfx extends GameSfx {
     src.stop(t + 0.75);
   }
 
+  /** ประตูกังหัน: กลอนคลิก → บานไม้เปิดนุ่ม ๆ */
+  millDoor() {
+    const t = this._now();
+    this._tone(980, t, 0.03, 'triangle', 0.14, 620);
+    this._noiseHit(t + 0.05, 0.05, 'bandpass', 1500, 0.12);
+    this._tone(210, t + 0.09, 0.3, 'triangle', 0.08, 300);
+    this._noiseHit(t + 0.1, 0.3, 'lowpass', 700, 0.1);
+  }
+  /** ออร่าพาบิน: พิณแก้วไต่ขึ้นสองช่วง + ลมระยิบตามดวงแสง */
+  millAura() {
+    const t = this._now();
+    [72, 76, 79, 84, 86, 88, 91, 96].forEach((m, i) => this._bell(this._midi(m), t + i * 0.075, 0.7, 0.13));
+    [79, 83, 86, 91, 95, 98].forEach((m, i) => this._bell(this._midi(m), t + 0.72 + i * 0.1, 0.6, 0.1));
+    const src = this.ctx.createBufferSource(), bp = this.ctx.createBiquadFilter();
+    src.buffer = this.noise; src.loop = true; bp.type = 'bandpass'; bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(900, t + 0.3); bp.frequency.exponentialRampToValueAtTime(5200, t + 1.5);
+    src.connect(bp).connect(this._env(t + 0.3, 0.4, 1.3, 0.08));
+    src.start(t + 0.3); src.stop(t + 1.75);
+  }
+  /** ถึงแล้ว: คอร์ดระฆังนุ่มคลี่ออก */
+  millArrive() {
+    const t = this._now();
+    [72, 79, 84, 88].forEach((m) => this._bell(this._midi(m), t, 1.1, 0.12));
+    [96, 100, 103].forEach((m, i) => this._bell(this._midi(m), t + 0.14 + i * 0.09, 0.6, 0.08));
+  }
   /** ลงเรือ: จ๋อม */
   splash() {
     const t = this._now();
@@ -584,5 +609,81 @@ export class TownSfx extends GameSfx {
     const t = this._now(), f = this._vary(1150, 0.12);
     this._noiseHit(t, 0.17, 'bandpass', this._vary(2300, 0.2), 0.1);
     this._tone(f, t + 0.05, 0.09, 'sine', 0.035, f * 1.35);
+  }
+  // ── ลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026 — town/picnic/) · หุ่นตัวนี้เดินสองขา แข็งแรง ยืดหดตัวได้ ──
+  /** ก้าวเดินของหุ่น "ตุ้บ ๆ" นุ่ม ๆ + เสียงข้อต่อเบา ๆ · v = ความเร็ว 0..1 */
+  pkStep(v = 1) {
+    const t = this._now(), f = this._vary(172, 0.08);
+    this._noiseHit(t, 0.055, 'lowpass', 520, 0.08 + 0.07 * v);
+    this._tone(f, t, 0.07, 'sine', 0.09 + 0.05 * v, f * 0.62);
+    this._tone(this._vary(1180, 0.05), t + 0.03, 0.035, 'triangle', 0.018, 1420);
+  }
+  /** ยืด/หดตัว "ฟี้~ว" · d = 1 ยืดขึ้น, −1 หดลง */
+  pkSlide(d = 1) {
+    const t = this._now(), a = d > 0 ? 330 : 720, b = d > 0 ? 760 : 300;
+    this._tone(a, t, 0.42, 'sine', 0.075, b);
+    this._tone(a * 1.5, t, 0.42, 'triangle', 0.02, b * 1.5);
+    for (let i = 0; i < 4; i++) this._noiseHit(t + 0.06 + i * 0.085, 0.02, 'bandpass', 1900 + (d > 0 ? i : 3 - i) * 260, 0.05);
+    this._bell(this._midi(d > 0 ? 91 : 84), t + 0.42, 0.18, 0.05);
+  }
+  /** ยกถาดชูเหนือหัว "ฮึบ!" */
+  pkHup() {
+    const t = this._now(), k = this._vary(1, 0.05);
+    this._noiseHit(t, 0.09, 'bandpass', 1500, 0.09);
+    this._tone(300 * k, t + 0.03, 0.17, 'triangle', 0.2, 560 * k);
+    this._tone(604 * k, t + 0.03, 0.15, 'square', 0.022, 1120 * k);
+    [84, 88, 91].forEach((m, i) => this._bell(this._midi(m), t + 0.2 + i * 0.055, 0.3, 0.07));
+  }
+  /** บานกระจกตู้ขนมเลื่อน "ครืด" · open = 1 เปิด, 0 ปิด */
+  pkDoor(open = 1) {
+    const t = this._now();
+    this._noiseHit(t, 0.2, 'bandpass', open ? 1100 : 900, 0.075);
+    this._tone(open ? 420 : 520, t, 0.18, 'sine', 0.03, open ? 560 : 400);
+    this._bell(this._midi(open ? 98 : 93), t + 0.19, 0.16, 0.05);
+  }
+  /** แก้วกระทบเบา ๆ "กิ๊ง" · up = 1 หยิบจากชั้น, 0 วางใต้หัวกด */
+  pkGlass(up = 1) {
+    const t = this._now();
+    this._bell(this._midi(up ? 105 : 100), t, 0.24, 0.07);
+    this._bell(this._midi(up ? 109 : 103), t + 0.03, 0.18, 0.035);
+  }
+  /** กดหัวน้ำ "แกร๊ก" แล้วน้ำไหลลงแก้ว เสียงสูงขึ้นตามน้ำที่เต็ม · dur = วินาที */
+  pkPour(dur = 1.1) {
+    const t = this._now();
+    this._noiseHit(t, 0.03, 'highpass', 2600, 0.12);
+    this._tone(1300, t, 0.025, 'square', 0.03, 900);
+    const n = Math.max(4, Math.round(dur / 0.085));
+    for (let i = 0; i < n; i++) {
+      const u = i / n, at = t + 0.05 + u * dur;
+      this._noiseHit(at, 0.11, 'bandpass', 900 + u * 1500, 0.05);
+      const f = this._vary(420 + u * 620, 0.12);
+      this._tone(f, at + Math.random() * 0.03, 0.05, 'sine', 0.035, f * 1.5);
+    }
+  }
+  /** แต่งหน้าแก้ว/ทำเสร็จ "ป๊อบ ติ๊ง" */
+  pkPop() {
+    const t = this._now(), f = this._vary(420, 0.06);
+    this._tone(f, t, 0.07, 'sine', 0.2, f * 2.1);
+    [93, 100].forEach((m, i) => this._bell(this._midi(m), t + 0.06 + i * 0.07, 0.35, 0.08));
+  }
+  /** ไม้กวาดเล็กปัดโต๊ะ "แซ่ก" */
+  pkSweep() {
+    const t = this._now();
+    this._noiseHit(t, 0.13, 'bandpass', this._vary(3600, 0.18), 0.07);
+    this._noiseHit(t + 0.05, 0.09, 'highpass', 6200, 0.03);
+  }
+  /** ล้างจานฟองฟู "บุ๋ง ๆ" */
+  pkScrub() {
+    const t = this._now(), f = this._vary(640, 0.25);
+    this._noiseHit(t, 0.12, 'bandpass', this._vary(1700, 0.2), 0.05);
+    this._tone(f, t + 0.02, 0.05, 'sine', 0.06, f * 1.7);
+    this._tone(f * 1.3, t + 0.09, 0.04, 'sine', 0.04, f * 2.1);
+  }
+  /** หุ่นงีบ: กรนเบา ๆ "ครอก~ ฟี้" · k = ความดังตามระยะ 0..1 */
+  pkSnore(k = 1) {
+    const t = this._now(), f = this._vary(118, 0.05);
+    this._tone(f, t, 0.55, 'triangle', 0.055 * k, f * 1.35);
+    this._noiseHit(t + 0.05, 0.5, 'lowpass', 420, 0.035 * k);
+    this._tone(620, t + 0.95, 0.5, 'sine', 0.028 * k, 980);
   }
 }

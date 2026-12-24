@@ -1179,7 +1179,7 @@
       ['sparkling', 'ตาดาวประกาย', 'eye-sparkling', 6, '🤩'],
       ['dizzy', 'ตามึน (ก้นหอย)', 'eye-dizzy', 3, '😵'],
       ['heart', 'ตาหัวใจ', 'eye-heart', 3, '😍'],
-      ['heartFull', 'ตาหัวใจเต็มดวง (V.6)', 'eye-heart', 6, '💖'],
+      ['heartFull', 'ตาหัวใจเต็มดวง', 'eye-heart', 6, '💖'],
       ['pain', 'ตาเจ็บ ><', 'eye-pain', 3, '😣'],
       ['mischievous', 'ตาเจ้าเล่ห์', 'eye-mischievous', 3, '😏'],
     ];
@@ -1198,14 +1198,17 @@
       ['mischievous', 'ยิ้มเจ้าเล่ห์', 'mouth-mischievous', 3, '😼'],
     ];
     const faceOf = (list, id) => list.find((x) => x[0] === id) || list[0];
+    // น้องไข่มุก (แมวขาว) มีไฟล์ชุดหน้าของตัวเอง (ผู้ใช้ 23 ธ.ค.): หน้าตรง V.1 · V.2 = ตาหัวใจแบบมีวงตา + แก้มฟุ้ง · หันข้างใช้ cat-khaomanee-emotion-perspective.svg
+    const MANEE_FILE = 'cat-khaomanee-emotion.svg', isManee = () => st.skin.id === 'pearl';
+    const fileOf = (x) => (!isManee() ? FACE_FILE[x[3]] : x[0] === 'heart' ? 'cat-khaomanee-emotion-v2.svg' : MANEE_FILE), layerOf = (x) => (isManee() && x[0] === 'heart' ? 'eye-heartV.1' : x[2]);
     function faceChips(box, list, key) {
-      for (const [id, th, layer, file, em] of list) {
+      for (const [id, th, layer, , em] of list) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'chip';
         b.dataset.id = id;
-        b.title = layer ? `${layer} · ${FACE_FILE[file]}` : 'ใช้หน้าที่ท่านั้นตั้งไว้';
-        b.innerHTML = `<span class="em">${em}</span><span class="tx">${th}<small>${layer ? `<code>${layer}</code><br>${FACE_FILE[file]}` : 'หน้าตามท่าที่เล่น'}</small></span>`;
+        b.innerHTML = `<span class="em">${em}</span><span class="tx">${th}<small>${layer ? '<code></code><br><span class="ff"></span>' : 'หน้าตามท่าที่เล่น'}</small></span>`;   // ชื่อชั้น/ไฟล์เติมใน paintFace ตามน้องที่เลือก
+        if (!layer) b.title = 'ใช้หน้าที่ท่านั้นตั้งไว้';
         b.onclick = () => { st[key] = id; paintFace(); };
         $(box).append(b);
       }
@@ -1214,14 +1217,18 @@
     faceChips('faceMouths', FACE_MOUTHS, 'faceMouth');
     function faceText() {
       const e = faceOf(FACE_EYES, st.faceEye), m = faceOf(FACE_MOUTHS, st.faceMouth);
-      const line = (k, x) => (x[2] ? `${k}: ${x[1]} — ${x[2]} (${FACE_FILE[x[3]]})` : `${k}: ตามท่า`);
+      const line = (k, x) => (x[2] ? `${k}: ${x[1]} — ${layerOf(x)} (${fileOf(x)})` : `${k}: ตามท่า`);
       const cl = (k, v) => `${k}: ${v || 'สีเดิม'}`;
       return [line('ตา', e), line('ปาก', m), cl('สีตา', st.eyeColor), cl('สีแก้ม', st.cheekColor), cl('สีจมูก', st.noseColor), `แมว: ${st.skin.name || st.skin.id}`].join('\n');
     }
     function paintFace() {
       for (const b of $('faceEyes').children) b.classList.toggle('on', b.dataset.id === st.faceEye);
       for (const b of $('faceMouths').children) b.classList.toggle('on', b.dataset.id === st.faceMouth);
-      const row = (k, x) => `<div class="fr"><span class="k">${k}</span><span>${x[4]} <b>${x[1]}</b>${x[2] ? `<span class="sub"><code>${x[2]}</code></span><span class="sub file">${FACE_FILE[x[3]]}</span>` : ''}</span></div>`;
+      for (const [box, list] of [['faceEyes', FACE_EYES], ['faceMouths', FACE_MOUTHS]]) for (const b of $(box).children) {
+        const x = faceOf(list, b.dataset.id);
+        if (x[2]) { b.querySelector('code').textContent = layerOf(x); b.querySelector('.ff').textContent = fileOf(x); b.title = `${layerOf(x)} · ${fileOf(x)}`; }
+      }
+      const row = (k, x) => `<div class="fr"><span class="k">${k}</span><span>${x[4]} <b>${x[1]}</b>${x[2] ? `<span class="sub"><code>${layerOf(x)}</code></span><span class="sub file">${fileOf(x)}</span>` : ''}</span></div>`;
       $('faceNow').innerHTML = row('ตา', faceOf(FACE_EYES, st.faceEye)) + row('ปาก', faceOf(FACE_MOUTHS, st.faceMouth))
         + `<div class="fr"><span class="k">สี</span><span>${[['ตา', st.eyeColor], ['แก้ม', st.cheekColor], ['จมูก', st.noseColor]].map(([k, v]) => `${k} <i style="display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;border:1px solid rgba(255,244,220,.4);background:${v || 'transparent'}"></i>${v ? '' : ' เดิม'}`).join(' · ')}</span></div>`
         + `<div class="fr"><span class="k">แมว</span><span>${st.skin.name || st.skin.id}</span></div>`;

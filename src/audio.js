@@ -44,6 +44,7 @@ let roomMode = false;
 // หน้าเมืองแมวเหมียว (town.html) มีระดับเสียงของตัวเองอีกชุด — ตั้งในหน้าตั้งค่าของเมือง ไม่แตะค่าของเกม
 const TOWN_KEY = { music: 'cookie-runner:vol:town:music', sfx: 'cookie-runner:vol:town:sfx' };
 let townMode = false;
+let labVol = null;   // หน้าแล็บมิวสิคเท่านั้น (setLabVolume) · null = เกมปกติ
 const level = {
   music: readVol(MIX_KEY.music, legacyVol),
   sfx: readVol(MIX_KEY.sfx, legacyVol),
@@ -175,6 +176,7 @@ export function audioOut() {
 /** ปมของช่องหนึ่ง — ทุกเสียงต้องต่อผ่านช่องของตัวเอง ไม่ต่อปมรวมตรง ๆ */
 /** ระดับที่ใช้จริงตอนนี้ (ในห้อง = ค่าห้อง) */
 function eff(ch) {
+  if (labVol !== null) return labVol;
   if (townMode && ch in townLevel) return townLevel[ch];
   return roomMode && ch in roomLevel ? roomLevel[ch] : level[ch];
 }
@@ -188,6 +190,12 @@ function chanOut(ch) {
     subBus[ch] = g;
   }
   return subBus[ch];
+}
+
+/** หน้าแล็บมิวสิค (music-lab.html): ความดังของหน้านั้นเอง ไม่อ่าน/ไม่บันทึกทับค่าที่ผู้เล่นตั้งในเกม */
+export function setLabVolume(v) {
+  labVol = Math.max(0, Math.min(1, v));
+  for (const g of Object.values(subBus)) if (g) g.gain.setTargetAtTime(labVol, ctx().currentTime, 0.03);
 }
 
 export function musicOut() { return chanOut('music'); }
@@ -413,25 +421,55 @@ export function audioCtx() {
 let liveSfx = [];
 /** ตัวจับเวลาของเสียงชุดที่ยังไม่ออก */
 let sfxTimers = [];
+/** ป้ายของเสียงที่กำลังสั่งอยู่ (ดู tagged) — null = เสียงทั่วไป */
+let sfxTag = null;
+
+/**
+ * สั่งเสียงแบบติดป้ายไว้ เพื่อให้ hushTag() ตัดเฉพาะกลุ่มนี้ได้ทีหลัง
+ * ใช้กับเสียงร้องของน้องที่ยืนหน้าแรก: เปิดหน้าอื่นทับแล้วเสียงน้องต้องหาย แต่เสียงปุ่มที่เพิ่งกดต้องดังครบ (ผู้ใช้ 23 ธ.ค. 2026)
+ */
+export function tagged(tag, fn) {
+  const old = sfxTag;
+  sfxTag = tag;
+  try { fn(); } finally { sfxTag = old; }
+}
+
+/** หรี่เสียงที่ติดป้ายนี้ลงนุ่ม ๆ + ทิ้งส่วนที่ยังรอคิว — เสียงอื่นไม่แตะ */
+export function hushTag(tag, sec = 0.2) {
+  sfxTimers = sfxTimers.filter((x) => { if (x.tag !== tag) return true; clearTimeout(x.id); return false; });
+  if (!ac) return;
+  const t = ac.currentTime;
+  liveSfx = liveSfx.filter((s) => {
+    if (s.tag !== tag) return true;
+    try {
+      const g = s.gain.gain, v = Math.max(0.0001, g.value);
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(v, t);
+      g.exponentialRampToValueAtTime(0.0001, t + sec);
+    } catch { /* ปมถูกเก็บคืนไปแล้ว */ }
+    return false;
+  });
+}
 
 /**
  * ตั้งเวลายิงเสียงส่วนถัดไปของชุดเดียวกัน — ใช้แทน setTimeout ทุกที่ในไฟล์นี้
  * จำ id ไว้เพื่อให้ killSfx() ล้างได้ ถ้าใช้ setTimeout ตรง ๆ จะล้างไม่ได้เลย
  */
 function later(fn, ms) {
-  const id = setTimeout(() => {
-    sfxTimers = sfxTimers.filter((t) => t !== id);
-    fn();
+  const x = { id: 0, tag: sfxTag };
+  x.id = setTimeout(() => {
+    sfxTimers = sfxTimers.filter((t) => t !== x);
+    if (x.tag) tagged(x.tag, fn); else fn();   // ส่วนหลังของเสียงชุดอยู่กลุ่มเดียวกับส่วนแรก
   }, ms);
-  sfxTimers.push(id);
-  return id;
+  sfxTimers.push(x);
+  return x.id;
 }
 
 /** จำปมขาออกไว้ตัดทีหลัง พร้อมทิ้งตัวที่เล่นจบไปแล้วออกจากรายการ */
 function trackSfx(gain, endAt) {
   const now = ctx().currentTime;
   liveSfx = liveSfx.filter((s) => s.endAt > now);
-  liveSfx.push({ gain, endAt });
+  liveSfx.push({ gain, endAt, tag: sfxTag });
 }
 
 /**
@@ -441,7 +479,7 @@ function trackSfx(gain, endAt) {
  * ซึ่งจำเป็น เพราะเสียงปุ่มหยุดเองก็ออกหลังการตัด (ดู setPaused ใน main.js)
  */
 export function killSfx() {
-  for (const id of sfxTimers) clearTimeout(id);
+  for (const x of sfxTimers) clearTimeout(x.id);
   sfxTimers = [];
   if (!ac) return;
 
@@ -468,7 +506,7 @@ export function killSfx() {
  * (killSfx ตัดใน 25ms เหมาะกับหยุดเกม แต่ข้ามท่าต้องค่อย ๆ เบาลงไม่ให้สะดุดหู)
  */
 export function fadeSfx(sec = 0.3) {
-  for (const id of sfxTimers) clearTimeout(id);
+  for (const x of sfxTimers) clearTimeout(x.id);
   sfxTimers = [];
   if (!ac) return;
   const t = ac.currentTime;

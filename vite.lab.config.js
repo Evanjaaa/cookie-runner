@@ -26,6 +26,12 @@ export default defineConfig({
         itemLab: resolve(__dirname, 'item-lab.html'),
         // แสงเงา shader หน้าเปิดตัวสกิน (12 ธ.ค. 2026) · ชุดขนมหวานใช้ภาพ public/skins/ — deploy-lab.mjs คัดลอกให้
         shadeLab: resolve(__dirname, 'shade-lab.html'),
+        // เพิ่ม 23 ธ.ค. 2026 — เพลง + หน้าในเมือง/รางวัลเลเวล (ภาพและเพลงคัดลอกใน tools/deploy-lab.mjs)
+        musicLab: resolve(__dirname, 'music-lab.html'),
+        bathLab: resolve(__dirname, 'bath-lab.html'),
+        feedLab: resolve(__dirname, 'feed-lab.html'),
+        playLab: resolve(__dirname, 'play-lab.html'),
+        levelLab: resolve(__dirname, 'level-lab.html'),
       },
     },
   },

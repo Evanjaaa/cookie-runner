@@ -28,7 +28,8 @@
 // ─────────────────────────────────────────────────────────────
 import { drawShopAt, drawTownPieceAt, bush, flowers, heart, star, lg } from '../town/world.js';
 import { drawCastleAt, drawFenceAt, drawRoyalLampAt, drawGuardAt, drawRealmGateAt } from '../town/castle.js';
-import { drawBoat, BOAT_Y, drawPlayPieceAt } from '../town/play.js';
+import { drawPlayPieceAt } from '../town/play.js';
+import { drawBoat, BOAT_Y } from '../town/boat-art.js';
 import { drawSalaBridgeAt } from '../town/bridge.js';
 import { drawHomeBox } from './catbox.js';
 
@@ -57,11 +58,11 @@ const CAT = { x: BRIDGE_X, y: 698 };
 export const HOME_X = CAT.x;
 /** ของบนถนนเมือง (ภาพจริงจากเมือง เรียงตามลำดับในเมือง) — x = กลาง · ฐานที่ ST_B */
 const TOWN = [
-  ['welcome', 90], ['food', 196], ['care', 314], ['home', 429], ['pierA', 530], ['plaza', 680],
-  ['tower', 800], ['swing', 862], ['arch', 1180], ['toy', 1290], ['exchange', 1410], ['pierB', 1530],
+  ['welcome', 80], ['care', 190], ['food', 346], ['picnic', 506], ['pierA', 651], ['home', 808],   // ลานน้ำพุ ('plaza') ซ่อนไว้ก่อนตามในเมือง (FOUNTAIN_X ใน layout.js)
+  ['arch', 1180], ['toy', 1290], ['exchange', 1410], ['pierB', 1530],
 ];
 const SHOP_IDS = new Set(['food', 'care', 'home', 'toy', 'exchange']);
-const LAMPS = [133, 254, 373, 481, 1222, 1350, 1477];
+const LAMPS = [120, 265, 428, 720, 1222, 1350, 1467];
 
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 /** 0 = อยู่ในช่วง [a, b] · ไล่ขึ้นเป็น 1 เมื่อออกนอกช่วงไป w */
@@ -77,7 +78,7 @@ const streamX = (y) => STREAM_X + Math.sin(y / 70) * 10 * smooth((ST_B - 30 - y)
  * act: 'town' ไปเมือง · 'soon' ขึ้นข้อความ msg (เร็ว ๆ นี้) · 'wild' วาปไปหน้ารอ (ดินแดนใหม่) · 'home' อยู่ที่นี่ (ปิดแผนที่)
  */
 export const ZONES = [
-  { id: 'town', act: 'town', name: 'เมืองแมวเหมียว', sub: 'ร้านค้า · ลานน้ำพุ · ท่าเรือ', rect: [30, 66, 1560, 386], label: [760, 150] },
+  { id: 'town', act: 'town', name: 'เมืองแมวเหมียว', sub: 'ร้านค้า · ลานปิกนิก · ท่าเรือ', rect: [30, 66, 1560, 386], label: [760, 150] },
   { id: 'castle', act: 'castle', name: 'ปราสาทแมวเหมียว', sub: 'จุดนัดเจอเพื่อน · ชั้น 1 เปิดแล้ว', rect: [1700, 30, 800, 422], label: [BRIDGE_X, 92] },
   { id: 'mist', act: 'soon', name: 'ดินแดนปริศนา', sub: 'เร็ว ๆ นี้', rect: [2590, 66, 320, 386], label: [2750, 150],
     msg: 'ดินแดนปริศนายังปิดอยู่ เร็ว ๆ นี้นะ' },
@@ -347,7 +348,7 @@ function streamCrossing(c) {
 }
 /** ท่าเรือ: พื้นกระดานต่อจากหลังถนนลงน้ำ + เสาเข็มคาดขาว (ศาลาท่าเรือวาดจากภาพจริงในเมือง) */
 function pierDeck(c, x) {
-  const y0 = ST_F - 5, y1 = N_EDGE + 10, hw = 17;
+  const y0 = ST_B + 3, y1 = N_EDGE + 10, hw = 15;   // ต่อจากพื้นไม้ของศาลา พาดข้ามถนนลงไปถึงน้ำ
   c.fillStyle = 'rgba(40,70,130,.2)';
   c.fillRect(x - hw + 4, N_EDGE, hw * 2, y1 - N_EDGE + 6);
   for (const px of [x - hw + 3, x + hw - 3]) {
@@ -598,8 +599,7 @@ export function drawWorldStatic(c, e) {
 
   // ── เมืองแมวเหมียว: ของบนถนน (ภาพจริงจากเมือง) ──
   // (ร้าน ลาน ของเล่น ตะเกียง = ของเด้ง วาดในชั้นสด · ท่าเรืออยู่กับที่)
-  for (const [k, x] of TOWN) if (k === 'pierA' || k === 'pierB') drawPlayPieceAt(c, k, x, ST_B, SHOP_S);
-  for (const [, x] of TOWN.filter(([k]) => k === 'pierA' || k === 'pierB')) pierDeck(c, x);
+  for (const [k, x] of TOWN) if (k === 'pierA' || k === 'pierB') { pierDeck(c, x); drawPlayPieceAt(c, k, x, ST_B, SHOP_S); }
   drawSalaBridgeAt(c, STREAM_X, ST_F, SALA_S);
 
   // ── ดินแดนปริศนา (ยังไม่มีอะไร — หมอกคลุม) ──
@@ -655,12 +655,12 @@ function popItems() {
   // เมือง: ร้าน ลานน้ำพุ ของเล่น ซุ้ม + ตะเกียงริมถนน
   for (const [k, x] of TOWN) {
     if (k === 'pierA' || k === 'pierB') continue;
-    const hw = k === 'plaza' ? 132 : 84;
+    const hw = k === 'plaza' ? 132 : k === 'home' ? 98 : 84;   // โชว์รูมยาวกว่าร้านอื่น
     if (SHOP_IDS.has(k)) add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawShopAt(c, k, x, ST_B, SHOP_S), (c, t) => drawShopAt(c, k, x, ST_B, SHOP_S, t, true));
     else if (k === 'welcome' || k === 'plaza') add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawTownPieceAt(c, k, x, ST_B, SHOP_S));
     else add('town', x, ST_B, [x - hw, ST_B - 180, x + hw, ST_B + 14], (c) => drawPlayPieceAt(c, k, x, ST_B, SHOP_S));
   }
-  for (const [i, x] of LAMPS.entries()) add('town', x, ST_B + 2, [x - 22, ST_B - 62, x + 22, ST_B + 8], (c) => drawTownPieceAt(c, i < 2 ? 'cafeLamp' : i % 2 ? 'lamp' : 'lampFlag', x, ST_B + 2, SHOP_S));
+  for (const [i, x] of LAMPS.entries()) add('town', x, ST_B + 2, [x - 22, ST_B - 62, x + 22, ST_B + 8], (c) => drawTownPieceAt(c, ['careLamp', 'cafeLamp', 'cafeLamp', 'homeLamp'][i] || (i % 2 ? 'lamp' : 'lampFlag'), x, ST_B + 2, SHOP_S));
   // ดินแดนปริศนา: ต้นไม้ + ป้าย ?
   for (const [x, y, r, k] of MIST_TREES) add('mist', x, y, [x - r * 1.3, y - r * 2.6, x + r * 1.4, y + r * 0.5], (c) => tree(c, x, y, r, k));
   add('mist', 2750, 340, [2728, 302, 2772, 344], (c) => signPost(c, 2750, 340));
@@ -801,7 +801,7 @@ export function drawWorldLive(c, t, e, o = {}) {
   const x0 = 160, span = BRIDGE_X - 230 - x0, ph = (t * 0.4) % (span * 2);
   const bx = x0 + (ph < span ? ph : span * 2 - ph), dir = ph < span ? 1 : -1;
   c.save(); c.translate(bx, 532); c.scale(0.36, 0.36); c.translate(0, -BOAT_Y);
-  drawBoat(c, 0, dir, t, null, true);
+  drawBoat(c, { x: 0, dir }, t, null, true);
   c.restore();
   // ของเด่นทุกโซน (ปราสาท+ธงโบก ร้าน+ควัน/ลูกโป่ง บ้านลูกเหมียว ฯลฯ) — เด้งตามเมาส์
   drawPopItems(c, t, o.pop);

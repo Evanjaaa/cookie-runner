@@ -1,10 +1,10 @@
--- ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 · src/town/cafe/) — จ่ายค่าอาหารด้วยทองหรืออัญมณีชมพู
+-- ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 · src/town/cafe/) + ลานปิกนิก (24 ธ.ค. 2026 · src/town/picnic/) — จ่ายค่าอาหารด้วยทองหรืออัญมณีชมพู
 -- รันหลัง town.sql (ใช้ town_state ของไฟล์นั้น) · รันซ้ำได้ ไม่ลบข้อมูลอะไร
--- เคยรันรอบแรก (จ่ายทองอย่างเดียว) แล้ว = รันไฟล์นี้ซ้ำอีกครั้ง จะได้จ่ายด้วยอัญมณีได้
+-- เคยรันแล้ว = รันไฟล์นี้ซ้ำอีกครั้งเมื่อเมนู/ราคาเปลี่ยน (24 ธ.ค. เพิ่ม 6 เมนูลานปิกนิก)
 -- ยังไม่รัน = เกมให้ทานฟรีไปก่อน (payMeal ใน src/town/wallet.js)
 --
 -- p_items = รายการที่สั่งทั้งหมดในบิล (ของตัวเอง + ที่เลี้ยงเพื่อน) — ราคาอยู่ในนี้ที่เดียว เกมส่งราคาเองไม่ได้
--- ราคาต้องตรงกับ MENU ใน src/town/cafe/menu.js (มีเทสเทียบใน tools/perf/town-cafe-rules.test.mjs)
+-- ราคาต้องตรงกับ MENU + PICNIC ใน src/town/cafe/menu.js (มีเทสเทียบใน tools/perf/town-cafe-rules.test.mjs)
 -- p_pay = 'gold' (ค่าเริ่ม) | 'gems' → จ่ายอัญมณีชมพู = ยอดทองรวม ÷ v_rate ปัดขึ้น (ต้องตรงกับ GEM_RATE ใน wallet.js และ town_order ใน town.sql)
 drop function if exists public.town_cafe_pay(text[]);
 create or replace function public.town_cafe_pay(p_items text[], p_pay text default 'gold')
@@ -29,7 +29,9 @@ begin
   with menu(id, cat, price) as (values
     ('omurice',   'main',  280), ('salmon', 'main',  380), ('curry',   'main',  320), ('ebi',   'main',  350), ('steak', 'main',  450),
     ('strawmilk', 'drink', 150), ('soda',   'drink', 120), ('cocoa',   'drink', 160), ('peach', 'drink', 140), ('moon',  'drink', 150),
-    ('pancake',   'snack', 220), ('fries',  'snack', 160), ('taiyaki', 'snack', 180), ('cake',  'snack', 240), ('mochi', 'snack', 200)
+    ('pancake',   'snack', 220), ('fries',  'snack', 160), ('taiyaki', 'snack', 180), ('cake',  'snack', 240), ('mochi', 'snack', 200),
+    ('nekosand',   'snack', 240), ('tailcroissant', 'snack', 200), ('flowertart', 'snack', 220),
+    ('honeylemon', 'drink', 130), ('lychee',        'drink', 140), ('matcha',     'drink', 150)
   ), pick as (
     select m.cat, m.price from unnest(p_items) as i(id) join menu m on m.id = i.id
   )

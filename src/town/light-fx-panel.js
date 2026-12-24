@@ -8,7 +8,7 @@ import { setForcedHour, forcedHour } from './castle-sky.js';
 import { SUN_LIGHT, setSunLight } from './sun-light.js';
 
 const CSS = `
-.fxp { position: fixed; width: max-content; max-width: 94vw; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); transform: translateX(-50%); z-index: 6;
+.fxp { position: fixed; width: max-content; max-width: 94vw; left: 50%; top: calc(env(safe-area-inset-top, 0px) + max(48px, var(--ht, 0px) + var(--hs, 0px)) + 10px); transform: translateX(-50%); z-index: 6;   /* ใต้แถวปุ่มบนเสมอ (คอม/iPad ปุ่มสูงกว่ามือถือ เคยทับกัน) */
   display: flex; flex-direction: column; gap: 5px; padding: 7px 9px; border-radius: 16px;
   background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 6px 18px -8px rgba(80,40,140,.45), inset 0 1px 1px rgba(255,255,255,.9); font-family: Mali, sans-serif; }
@@ -16,9 +16,9 @@ const CSS = `
   body.scope .fxp, .fxp.at-plaza { left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); padding: 9px; }
   body.scope .fxp-row, .fxp.at-plaza .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
 }
-.fxp.off { display: none; }
-body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: 72px; }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
-@media (max-width: 1150px) { body.fxp-on .online { margin-top: 66px; } }   /* จอแคบ: กล่องแชตหลบลงใต้แผงเทส */
+.fxp.off, body.photo .fxp { display: none; }   /* โหมดถ่ายรูป = จอโล่ง */
+body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: calc(72px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 48px)); }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
+@media (max-width: 1150px) { body.fxp-on .online { margin-top: calc(66px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 70px)); } }   /* จอแคบ: กล่องแชตหลบลงใต้แผงเทส */
 .fxp-row { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .fxp-row > b { min-width: 3.4em; color: #6B4FA0; font-size: 12px; font-weight: 700; }
 .fxp button { border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 4px 10px; cursor: pointer;

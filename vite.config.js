@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { mojiFitSave } from './tools/moji-fit-save.mjs';   // หน้า fit-lab (จัดชุดบนท่าวิ่ง) กดบันทึก → เขียน src/render/moji-run-fit.js (dev เท่านั้น)
 import { mojiEditSave } from './tools/moji-edit-save.mjs';   // หน้า fit-lab ➰ แลสโซ่ กดบันทึก → เขียน src/render/moji-run-edit.js (dev เท่านั้น)
 
@@ -22,8 +23,41 @@ function stripHtmlComments() {
   };
 }
 
+/** หน้าโหลดชุดเดียวของ index.html กับ town.html (src/splash.html) — แปะแทน <!--@splash--> ก่อน Vite จัดการ CSS/รูปในหน้า */
+function splashHtml() {
+  const file = resolve(__dirname, 'src/splash.html');
+  return {
+    name: 'splash-html',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html.replace('<!--@splash-->', () => readFileSync(file, 'utf8').replace(/^<!--[\s\S]*?-->\s*/, '')),
+    },
+  };
+}
+
+/**
+ * หน้าเกมกับหน้าเมืองเริ่มจากไฟล์จิ๋ว (boot.js) ที่รอหน้าโหลดขึ้นจอก่อนถึง import ตัวเกม (src/painted.js)
+ * → บอกเบราว์เซอร์ให้ดาวน์โหลดไฟล์ตัวเกมรอไว้ตั้งแต่อ่านหน้า จะได้ไม่เสียเวลารอสองต่อ (ชื่อไฟล์มีรหัสต่อท้าย เลยต้องใส่ตอน build)
+ */
+function preloadGame() {
+  return {
+    name: 'preload-game',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html, ctx) => {
+        if (!/^\/?(index|town)\.html$/.test(ctx.path) || !ctx.bundle || !ctx.chunk) return html;
+        const main = Object.values(ctx.bundle).find((c) => c.type === 'chunk' && ctx.chunk.dynamicImports.includes(c.fileName) && c.moduleIds.some((m) => /[\\/]src[\\/](town[\\/])?main\.js$/.test(m)));
+        if (!main) return html;
+        const files = [main.fileName, ...main.imports].filter((f) => !html.includes(f));
+        return { html, tags: files.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './' + f }, injectTo: 'head' })) };
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [stripHtmlComments(), mojiFitSave(), mojiEditSave()],
+  plugins: [splashHtml(), preloadGame(), stripHtmlComments(), mojiFitSave(), mojiEditSave()],
   base: './',        // ทำให้ build แล้วเปิดจากโฟลเดอร์ไหนก็ได้
   // host: true = เปิดให้เครื่องอื่นใน WiFi เดียวกันเข้าได้ ไว้ทดสอบบนมือถือ
   // warmup = แปลงไฟล์เกมรอไว้ตั้งแต่เปิดเซิร์ฟเวอร์ — มือถือเปิดครั้งแรกไม่ต้องรอแปลงไฟล์ใหญ่ (style.css cat2.js) จนโหลดไม่ทัน
@@ -47,6 +81,8 @@ export default defineConfig({
         bless: resolve(__dirname, 'bless.html'),
         // ห้องสร้างของใช้ในเกม — ตั๋วกาช่าแจกวันกิจกรรม ฯลฯ (ผู้ใช้ 7 ธ.ค. 2026 · ภาพ = src/render/item-art.js)
         itemLab: resolve(__dirname, 'item-lab.html'),
+        // แล็บมิวสิค — ฟังเพลงทุกเพลงของเกม (ผู้ใช้ 23 ธ.ค. 2026) · ไม่มีลิงก์จากเกม · เว็บจริง (production) ไม่ต้องมีหน้านี้
+        ...(process.env.VERCEL_ENV === 'production' ? {} : { musicLab: resolve(__dirname, 'music-lab.html') }),
       },
     },
   },

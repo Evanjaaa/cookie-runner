@@ -17,11 +17,12 @@
 // ข้ามไปโหลดเกมทันที เกมจึงยังเล่นได้เหมือนก่อนมีระบบคลาวด์ทุกประการ
 // ─────────────────────────────────────────────────────────────
 import { cloudReady } from './net/cloud.js';
+import { painted } from './painted.js';
 
 /**
  * ปิดหน้าโหลด
  *
- * หน้าโหลด (#splash) ฝังอยู่ใน index.html พร้อม CSS ของตัวเอง จึงขึ้นตั้งแต่
+ * หน้าโหลด (#splash · src/splash.html) ฝังอยู่ในหน้าพร้อม CSS ของตัวเอง จึงขึ้นตั้งแต่
  * เฟรมแรกโดยไม่ต้องรอไฟล์ไหนเลย — ไฟล์นี้มีหน้าที่แค่เอามันออกตอนเกมพร้อม
  *
  * ── ทำไมต้องรอ raf สองชั้นก่อนซ่อน ──
@@ -32,19 +33,8 @@ import { cloudReady } from './net/cloud.js';
  * เรียกซ้ำได้ไม่มีผลข้างเคียง (ตัวกันเวลาข้างล่างอาจเรียกชนกับทางปกติ)
  */
 function hideSplash() {
-  const el = document.getElementById('splash');
-  if (!el || el.classList.contains('gone')) return;
-
-  el.classList.add('ready');   // หลอดวิ่งไปสุดก่อน แล้วค่อยจางหาย
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    setTimeout(() => {
-      el.classList.add('gone');
-      // ถอดออกจากหน้าเลยหลังจางจบ ไม่ปล่อยให้ค้างเป็นชั้นโปร่งใสคลุมทั้งจอ
-      // ซึ่งจะกินการแตะของเกมทั้งหมดถ้าวันหนึ่งมีใครไปแก้ pointer-events
-      el.addEventListener('transitionend', () => el.remove(), { once: true });
-      setTimeout(() => el.remove(), 900);   // เผื่อ transitionend ไม่ยิง
-    }, 260);
-  }));
+  // น้องวิ่งถึงปลายหลอดก่อนแล้วม่านค่อยจาง + ถอดออกจากหน้าเลย (ตัวสั่งอยู่ในไฟล์หน้าโหลด src/splash.html)
+  requestAnimationFrame(() => requestAnimationFrame(() => window.meowSplash?.done()));
 }
 
 /**
@@ -71,6 +61,7 @@ function retryBoot() {
 }
 
 async function boot() {
+  await painted();   // หน้าโหลดต้องขึ้นจอก่อนโค้ดก้อนใหญ่จะยึดเธรดหลัก
   if (cloudReady) {
     try {
       const { resume } = await import('./net/sync.js');

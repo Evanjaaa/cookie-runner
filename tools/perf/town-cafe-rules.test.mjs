@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newCafe, act, advance, plan, botAt, clearing, eaten, eatingNow, holdLeft, sitBlock, onTable, seatOf, T, BOT_HOME, TABLES } from '../../src/town/cafe/rules.js';
-import { MENU, CATS, cleanOrder } from '../../src/town/cafe/menu.js';
+import { MENU, PICNIC, CATS, cleanOrder } from '../../src/town/cafe/menu.js';
 
 const FULL = ['omurice', 'soda', 'cake'], ok = (r) => assert.deepEqual(r, { ok: 1 });
 /** เดินเวลาทีละ 50 มิลลิวินาทีแบบในเกม จนเงื่อนไขเป็นจริง */
@@ -14,6 +14,7 @@ test('เมนูครบ 15 หมวดละ 5 และสั่งได�
   assert.deepEqual(cleanOrder(['cake', 'omurice']), ['omurice', 'cake']);
   assert.equal(cleanOrder(['omurice', 'curry']), null);
   assert.equal(cleanOrder(['constructor']), null);
+  assert.equal(cleanOrder(['matcha']), null, 'เมนูปิกนิกสั่งที่ลานอาหารไม่ได้');
 });
 test('สั่งครบสามอย่าง: รอ 3 วิ หุ่นออกจากร้าน วางครบ กินหมด เก็บเสร็จ สั่งใหม่ได้', () => {
   const c = newCafe(); let t = 1e6;
@@ -120,9 +121,10 @@ test('ราคาใน supabase/town-cafe.sql ตรงกับเมนู�
   const js = await (await import('node:fs/promises')).readFile(new URL('../../src/town/wallet.js', import.meta.url), 'utf8');
   assert.equal(sql.match(/v_rate\s+constant bigint := (\d+)/)[1], js.match(/GEM_RATE = (\d+)/)[1]);   // อัตราอัญมณีตรงกัน
   const rows = [...sql.matchAll(/\('(\w+)',\s*'(\w+)',\s*(\d+)\)/g)].map((m) => `${m[1]} ${m[2]} ${m[3]}`).sort();
-  assert.deepEqual(rows, MENU.map((m) => `${m.id} ${m.cat} ${m.price}`).sort());
+  assert.deepEqual(rows, [...MENU, ...PICNIC].map((m) => `${m.id} ${m.cat} ${m.price}`).sort());
 });
 test('ประตูร้านตรงกับจุดที่หุ่นออก (layout.js)', async () => {
-  const { placeById } = await import('../../src/town/layout.js');
-  assert.equal(placeById('food').door, BOT_HOME);
+  const { placeById, CAFE_DX } = await import('../../src/town/layout.js');
+  assert.equal(placeById('food').door, BOT_HOME + CAFE_DX);
+  assert.deepEqual([0, 1, 2].map((i) => placeById('cafe' + i).door), TABLES.map((t) => t.x + CAFE_DX));
 });

@@ -1041,9 +1041,10 @@ canvas[hidden] { display: none; }
   line-height: 1.15;
   /* overflow: hidden (ไว้ตัดชื่อยาวเป็น …) ตัดที่ขอบกล่องบรรทัด ซึ่ง line-height 1.15 เตี้ยกว่าสระล่าง/บนของ Mali
      "ตู้กาช่า" เลยเหลือ "ต้กาช่า" และ "อันดับ" ขาดขอบล่าง — ขยายกล่องตัดออกด้วย padding
-     แล้วดึงคืนด้วย margin ติดลบเท่ากัน ตำแหน่งตัวหนังสือกับความสูงปุ่มจึงเท่าเดิมทุกพิกเซล */
-  padding-block: .3em;
-  margin-block: -.3em;
+     แล้วดึงคืนด้วย margin ติดลบเท่ากัน ตำแหน่งตัวหนังสือกับความสูงปุ่มจึงเท่าเดิมทุกพิกเซล
+     ด้านบนเผื่อมากกว่า: ไม้เอกบนสระอี ("แผนที่") สูงเกิน .3em — บน Windows เลยเหลือ "แผนที" (23 ธ.ค. 2026) */
+  padding-block: .62em .3em;
+  margin-block: -.62em -.3em;
   /* ชื่อยาวเกินปุ่มต้องหด ไม่ใช่ดันปุ่มให้กว้างขึ้นจนไม่เท่าใบอื่น
      เผื่อยื่นพ้นขอบปุ่มได้ข้างละนิด (พื้นปุ่มโปร่งอยู่แล้ว) — Mali ตัวกว้างกว่าฟอนต์เดิม
      "สร้างสรรค์" เกินปุ่มไปราว 5px ถ้าบีบไว้แค่ 100% จะโดนตัดเป็น … */
@@ -3575,12 +3576,12 @@ canvas[hidden] { display: none; }
   }
 }
 /* ── ปุ่มหน้าแรกบน iPad: ใหญ่ขึ้นตามจอ ──
-   --home-ui โตตามความสูงจอ (768 → 1.3 เท่า, 1024 → ~1.6 เท่า; main.js placeHomeOverlays) ปุ่มจึงได้สัดส่วนเดิมกับจอทุกขนาด
+   --home-ui โตตามขนาดจอ (1080×778 → 1.1 เท่า, 1366×1024 → ~1.4 เท่า; main.js placeHomeOverlays) ปุ่มจึงได้สัดส่วนเดิมกับจอทุกขนาด
    ใช้ zoom ที่ตัวปุ่ม (ไม่ใช่ทั้งแถว) แถวยังกินกรอบเดิม ปุ่มโตแล้วจัดเรียงใหม่ในแถวเอง ไม่ล้นจอ
    ช่องไฟแถวซ้าย-ขวาคิดจากความสูงจอ ระยะห่างจึงพอดีกับจอทุกขนาด
    ปุ่มเล่น/หัวใจใช้ property `scale` (ไม่ชนท่ากดของปุ่ม) จุดยึดอยู่มุมที่ปุ่มเกาะ */
 @media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
-  .stage:is(.home-cover, .hud-keep) { --home-ui: var(--home-ui-js, 1.3); }   /* ค่าจริง main.js คิดจากความสูงจอ */
+  .stage:is(.home-cover, .hud-keep) { --home-ui: var(--home-ui-js, 1.1); }   /* ค่าจริง main.js คิดจากความกว้าง/สูงจอ */
   .stage.home-cover #startPanel .pf-row > *,
   :is(.stage.home-cover, .stage.hud-keep) .hud-top > * { zoom: var(--home-ui); }
   .stage.home-cover #startPanel .lobby { gap: calc(var(--app-h, 100dvh) * .022); }
@@ -14450,31 +14451,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .wallet-plus { width: calc(var(--hud-h) * .86); height: calc(var(--hud-h) * .86); }
 }
 
-/* ── iPad (หน้าแรกเต็มจอ): แถบเพชร/ทองใหญ่ขึ้น ~15% + ปุ่มกลมสี่ปุ่มลงแถวที่สอง (ผู้ใช้ 2 พ.ย.) ──
-   "เพิ่มขนาดให้ใหญ่ขึ้นหน่อย — ปรับแค่ในไอแพด มือถือไม่ต้อง" → มือถือ/คอมขนาดเดิมทุกอย่าง
-   แถวบนของจอ 4:3 แน่นเกิน (การ์ดโปรไฟล์ + ปุ่มรางวัล/เช็คอิน + แถบเงินสองแถบ + ปุ่มกลมสี่ปุ่ม ขยายตามจอทั้งหมด)
-   แถบเงินเลยโดนย่อจนเหลือ 72–78% (fitTopBar) ตัวเลขเล็กอ่านยาก → ย้ายปุ่มกลมลงไปแถวสอง (ชิดขวา) แถบเงินได้ขนาดเต็ม
-   แถวสองอยู่เหนือแถวปุ่มเมนูขวา (กิจกรรม) พอดี ไม่ชนกัน · กึ่งกลางแถบเงินยังตรงกับการ์ดโปรไฟล์ (main.js fitTopBar)
-   ขนาด = ค่าของจอสัมผัส × 1.15 ทั้งชุด (ความสูง ไอคอน ตัวเลข ปุ่มบวก) · --ic ใช้ร่วมกับวงขาวรองหลังไอคอนและประกายวิบ */
+/* ── iPad (หน้าแรกเต็มจอ): แถวบนบรรทัดเดียวเหมือนมือถือ/คอม (ผู้ใช้ 23 ธ.ค. 2026) ──
+   เดิม (2 พ.ย.) แถบเพชร/ทองใหญ่กว่าปกติ 15% แล้วปุ่มกลมตกไปแถวสอง — ดูใหญ่และรก
+   ตอนนี้ --home-ui บน iPad ดูความกว้างจอด้วย (main.js placeHomeOverlays) ทุกชิ้นลงแถวเดียวได้พอดี แถบเงินไม่โดนย่อ
+   การ์ดโปรไฟล์ + ปุ่มรางวัล/เช็คอินเล็กลงอีกนิด ให้เหลือช่องไฟกลางแถว
+   แถวปุ่มล่าง + ปุ่มอุ้งเท้า (--dock) ดูความกว้างจอด้วยเหมือนกัน */
 @media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: clamp(8px, 1.4dvh, 14px);
-  }
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .gembar,
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .goldbar {
-    --ic: calc(var(--hud-h) * .93);
-    height: calc(var(--hud-h) * 1.39);
-    gap: 10px;
-  }
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .gembar b,
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .goldbar b { font-size: clamp(17px, 2.96dvh, 21.7px); }
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .gem,
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .coin { width: var(--ic); height: var(--ic); }
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .gembar::before,
-  :is(.stage.home-cover, .stage.hud-keep) .hud-top .wallet .goldbar::before { left: calc(var(--pl) + var(--ic) * .8); }
-  .stage:is(.home-cover, .hud-keep) .wallet-plus { width: calc(var(--hud-h) * .99); height: calc(var(--hud-h) * .99); }
+  .stage.home-cover #startPanel { --dock: clamp(104px, min(22dvh, 14.4vw), 190px); }
+  .stage.home-cover #startPanel .pf-row > * { zoom: calc(var(--home-ui) * .92); }
 }
 
 /* ══ การ์ดโปรไฟล์ + ปุ่มรางวัลเลเวล + ปุ่มเช็คอิน: วุ้นใสเด้งดึ๋ง ชุดเดียวกับปุ่มเมนู (ผู้ใช้ 3 พ.ย. 2026) ══════════
@@ -16965,7 +16949,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   font-weight: 800;
   color: #FFFFFF;
   text-shadow: 1.5px 0 0 #A23F94, -1.5px 0 0 #A23F94, 0 1.5px 0 #A23F94, 0 -1.5px 0 #A23F94, 0 3px 6px rgba(90,20,110,.35);
+  transition: opacity .3s ease;
 }
+.ev-body:has(.ev-bonus-wrap.open) .ev-art-name { opacity: 0; }   /* แถบรางวัลใหญ่ยืดออกมาทับชื่อ — ซ่อนชื่อไว้ก่อน ไม่ให้โผล่ครึ่งตัวใต้แถบ */
 .ev-panel {
   position: absolute;
   top: clamp(8px, 3dvh, 30px);
@@ -17046,6 +17032,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   position: relative;
   flex: 1 1 0;
   min-width: 0;
+  container-type: inline-size;
   height: clamp(16px, 3.1dvh, 26px);
   margin: 0;
   border-radius: 999px;
@@ -17061,6 +17048,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   justify-content: center;
   color: #FFFFFF;
   font: 800 clamp(9.5px, 1.8dvh, 14px)/1 "Mali", sans-serif;
+  font-size: min(clamp(9.5px, 1.8dvh, 14px), calc((100cqw - var(--ev-star) - 5px) / var(--n, 1)));   /* --n = ความยาวข้อความ (main.js) — ยาวเกินหลอดแล้วหดเอง */
   font-style: normal;
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(70,30,90,.65);
@@ -20797,6 +20785,32 @@ button.wkl-card:active { filter: brightness(.93); }
 #stage #blessPanel .bl-filter .fonly input::after { border-left-color: #B02D84; border-bottom-color: #B02D84; }
 #stage #blessPanel .bl-card > b { font-size: clamp(11px, 2.7dvh, 24px); white-space: nowrap; }   /* การ์ดเล็กลง: ชื่อพรยาว (คอมโบเหนียว นักล่าเลเซอร์) อยู่บรรทัดเดียว */
 
+/* จอทรงเหลี่ยม (iPad · คอม 16:10): 6 ใบต่อแถวคิดจากความสูงจอ = กว้าง 173dvh ล้นสองข้าง การ์ดซ้ายสุดโดนตัดเลื่อนไปดูไม่ได้
+   → ย่อทั้งตารางตามความกว้างจอ (--bu แทน dvh) ยัง 6 ใบต่อแถวเหมือนเดิม (23 ธ.ค. 2026) */
+@media (max-aspect-ratio: 17/10) and (min-aspect-ratio: 1/1) {
+  #blessPanel .bl-grid {
+    --bu: .52vw;
+    grid-template-columns: repeat(6, calc(var(--bu) * 25.5));
+    gap: calc(var(--bu) * 4.4) calc(var(--bu) * 4);
+    padding-inline: 4vw;
+  }
+  #blessPanel .bl-card {
+    width: calc(var(--bu) * 25.5);
+    padding: calc(var(--bu) * 2.6) calc(var(--bu) * 2.6) calc(var(--bu) * 1.8);
+    border-radius: calc(var(--bu) * 3); gap: var(--bu);
+  }
+  #stage #blessPanel .bl-card > b { font-size: clamp(11px, calc(var(--bu) * 2.7), 24px); }
+}
+/* iPad: แถบหัวชมพูเตี้ยลง (17dvh บนจอสูง = หนาเกิน) · ตัวกรองตัวหนังสือโตขึ้นให้กดง่าย */
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
+  #blessPanel :is(.bl-head, .rt-head) { height: 12.4dvh; }
+  #stage #blessPanel :is(.bl-title, .rt-head h3) { font-size: 4.6dvh; }
+  #blessPanel .backbtn { top: calc((12.4dvh - var(--backbtn)) / 2); }
+  #blessPanel .bl-grid { height: calc(100% - 12.4dvh); padding-top: 3dvh; }
+  #blessPanel .bl-book { width: 8.4dvh; height: 8.4dvh; }
+  #stage #blessPanel .bl-filter :is(.fchip, .fonly) { font-size: 1.9dvh; }
+}
+
 /* มือถือ/จอเตี้ย (ผู้ใช้ 2 ธ.ค.): ป้ายน้องแมว/ชุดแมวสูงเต็มช่องระหว่างชั้น กว้างเกือบเต็มแผ่นชั้น กดง่าย */
 @media (max-height: 520px) {
   #stashPanel :is(.sc-skin, .sc-outfit) .sc-label { top: -3.3dvh; height: 7.6dvh; right: 0; min-width: 19dvh; border-radius: 1.6dvh; }   /* ตัวอักษรขนาดเดิม (ผู้ใช้ 2 ธ.ค.) */
@@ -21531,6 +21545,10 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
    ตู้ยื่นพ้นขอบขวาป้ายราว --ms · หัวแมวเริ่มที่ ~15% ของความกว้างตู้ → ขวาของปุ่ม = ระยะถึงหัวแมว + ช่องไฟ · มือถือใช้กฎเดิม */
 #gachaPanel.skin-mode .gp-more { right: calc(var(--mw) * .85 - var(--ms) + 14px); }
 @media (pointer: coarse) and (max-height: 520px) { #gachaPanel.skin-mode .gp-more { right: calc(var(--mo) * .62); } }
+/* iPad: ป้ายสูงกว่าตู้มาก หัวแมวไม่ถึงขอบบน — ปุ่มอยู่มุมขวาบนของป้ายได้เลย และใหญ่ขึ้นให้กดง่าย (ผู้ใช้ 23 ธ.ค. 2026: จัดให้เป็นระเบียบ) */
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
+  #gachaPanel.skin-mode .gp-more { top: 18px; right: 18px; padding: 4px 15px; font-size: 14.5px; }
+}
 
 /* ปุ่มใหญ่แถวล่าง (ปราสาทออนไลน์ · บ้านของฉัน): ไม่มีกรอบวุ้นม่วง เหลือภาพประกอบ + ชื่อ (ผู้ใช้ 6 ธ.ค. 2026 — ชอบตอนลองถอดกรอบ เฉพาะสองปุ่มนี้)
    อยากได้กรอบคืน = ลบกฎชุดนี้ · ท่าเด้งตอนกดยังอยู่ */
@@ -21861,6 +21879,37 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 /* ── คลังของ ── ย้ายเป็นกระเป๋าห้องน้องเหมียว #hbagPanel (ท้ายไฟล์ · ผู้ใช้ 7 ธ.ค. 2026) · รถเด้งเบา ๆ ตอนกำลังส่ง ใช้ที่ท้ายกระเป๋า */
 @keyframes soTruck { from { transform: translateY(0); } to { transform: translateY(-2px); } }
 
+/* iPad (ผู้ใช้ 23 ธ.ค. 2026: จัดให้เรียบร้อยเหมือนมือถือ): การ์ดสินค้าสองแถวเต็มความสูงพอดีกับตะกร้า รูป/ตัวหนังสือโตตามการ์ด · ปุ่มสั่งซื้อบรรทัดเดียว */
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
+  #shopPanel .so-grid { grid-auto-rows: minmax(calc(50% - 6px), auto); }
+  #shopPanel .so-card { gap: .3dvh; padding: 2.4dvh 8px 2dvh; }   /* รูปอยู่บนเท่ากัน ราคากับปุ่มอยู่ล่างเท่ากัน แม้ชื่อยาวไม่เท่ากัน */
+  #shopPanel .so-card .ic { flex: none; width: 10.8dvh; height: 10.8dvh; border-radius: 18px; margin-bottom: .4dvh; }
+  #shopPanel .so-card .pack { font-size: 12.5px; padding: 0 7px; }
+  #shopPanel .so-card .tag { top: 8px; left: 8px; font-size: 12.5px; padding: 0 9px; }
+  #shopPanel .so-card .nm { font-size: 2.15dvh; }
+  #shopPanel .so-card .ds { font-size: 1.7dvh; }
+  #shopPanel .so-card .pr { margin-top: auto; font-size: 2.3dvh; }
+  #shopPanel .so-card .have { margin-block: 5px; font-size: 1.8dvh; }
+  #shopPanel .so-card .qty button { width: 4.2dvh; height: 4.2dvh; font-size: 2.5dvh; }
+  #shopPanel .so-card .qty i { font-size: 2.1dvh; }
+  /* ตะกร้า: ตัวหนังสือโตตามจอ · บรรทัดของกระชับพอให้ราคาหลักหมื่นไม่โดนตัดขอบ */
+  #shopPanel .so-cart h3 { font-size: 2.2dvh; }
+  #shopPanel .so-lines { overflow-x: hidden; }
+  #shopPanel .so-lines li { column-gap: 4px; padding: 5px 7px 5px 6px; }
+  #shopPanel .so-lines li .ic { width: 3.7dvh; height: 3.7dvh; }
+  #shopPanel .so-lines li .nm { text-align: left; font-size: 1.7dvh; }
+  #shopPanel .so-lines li > b { font-size: 1.7dvh; }
+  #shopPanel .so-lines .qty.sm { gap: 0; }
+  #shopPanel .so-lines .qty.sm button { width: 3.2dvh; height: 3.2dvh; font-size: 1.9dvh; }
+  #shopPanel .so-lines .qty.sm i { min-width: 1.6em; font-size: 1.9dvh; }
+  #shopPanel :is(.so-sum, .so-empty) { font-size: 1.8dvh; }
+  #shopPanel .so-note { font-size: 1.5dvh; }
+  #shopPanel .so-pay { white-space: nowrap; padding-inline: 8px; font-size: 2.2dvh; }
+}
+/* iPad: ปุ่ม "รับทั้งหมด" ในหน้ากิจกรรมตัวหนังสือเท่าบรรทัดข้าง ๆ */
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
+  #stage #questPanel .ev-foot .quest-all { font-size: 1.9dvh; padding: .7dvh 2dvh; }
+}
 /* มือถือแนวนอน (จอเตี้ย): ตัดคำอธิบายสินค้า · การ์ดเตี้ยลง ตะกร้าแคบลง */
 @media (max-height: 460px) {
   #shopPanel .so-card .ds { display: none; }
@@ -22306,6 +22355,17 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 }
 @media (prefers-reduced-motion: reduce) { #stashPanel .sc-pack-ico { transition: none; } }
 #stashPanel .sc-pack > .new-dot { top: 8%; right: 6%; }   /* การ์ดใหม่ที่ยังไม่ได้ดู — เกาะมุมการ์ดใบหน้า */
+/* iPad (ผู้ใช้ 23 ธ.ค. 2026: อันใหญ่เกินให้เล็กลง จัดให้เป็นระเบียบ): ราวป้ายซ้ายย่อ ×.8 และแคบลงเท่าที่ป้ายใช้จริง ·
+   ดาวพรติดตัว + แพคเกจพุงอิ่มเล็กลง แล้วเว้นช่องขวาให้ทั้งคู่ — ไม่ทับการ์ดคอลัมน์สุดท้าย */
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
+  #stashPanel .stash-tabs.sr-rack { --srk: .8; --srw: 17.5; flex-basis: 17.5dvh; width: 17.5dvh; }
+  #stashPanel .sc-bless { width: 15.6dvh; height: 15dvh; right: 2.2dvh; bottom: 2.6dvh; }
+  #stashPanel .sc-bless-t b { font-size: 4dvh; }
+  #stashPanel .sc-bless-t small { font-size: 1.9dvh; }
+  #stashPanel .sc-pack { --pk: 8dvh; right: calc(2.2dvh + (15.6dvh - var(--pk)) / 2); bottom: calc(2.6dvh + 15dvh + .6dvh); }
+  #stashPanel .sc-pack-t { font-size: 1.95dvh; }
+  #stashPanel .stash-pop:has(> .sc-bless:not([hidden])) .stash-cols { margin-right: calc(18.6dvh - 6.9vw); }
+}
 /* ══ ปุ่มดาวสายรุ้ง "ไปที่อื่นกัน" (#btnWarp — ผู้ใช้ 7 ธ.ค. 2026) แทนบ้านของฉัน + ห้องเลี้ยงลูกแมว ══
    ทรง/ชื่อ/ไม่มีกรอบวุ้น = กฎ :is(#btnCatStore, #btnMyHome, #btnWarp) ข้างบน · จุดแดง (รวมจากปลายทาง) เกาะมุมขวาบนของภาพ */
 #startPanel #btnWarp { margin-left: calc(var(--dock) * .14); }   /* ขยับห่างปราสาทไปทางขวา (ผู้ใช้ 7 ธ.ค. 2026) · แผ่นกระจกรองแถวยืดตามเอง */
@@ -23417,10 +23477,6 @@ html.bl-asleep *, html.bl-asleep *::before, html.bl-asleep *::after { animation-
 @media (hover: none) and (pointer: coarse) {
   .hud-top .wallet .tktbar { height: calc(var(--hud-h) * 1.206); }
   .hud-top .wallet .tktbar b { font-size: clamp(14.85px, 2.574dvh, 18.9px); }
-}
-@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px) {
-  .stage.hud-keep .hud-top .wallet .tktbar { height: calc(var(--hud-h) * 1.39); }
-  .stage.hud-keep .hud-top .wallet .tktbar b { font-size: clamp(17px, 2.96dvh, 21.7px); }
 }
 
 /* ══ ปุ่มสุ่มฟ้า/ทอง รอบ 3 (ผู้ใช้ 8 ธ.ค. 2026: "คงสีฟ้า-เหลือง แต่ใช้สีผสม ให้สวย ใส น่ากด") ══
