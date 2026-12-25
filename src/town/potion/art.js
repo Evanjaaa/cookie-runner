@@ -317,14 +317,14 @@ export function shroom(c, col, h, w) {
     E(c, -w * 0.4, y - ch * 0.76, w * 0.24, ch * 0.09, 'rgba(255,255,255,.6)', -0.42);
   });
 }
-// ตำแหน่ง (พิกัดของโซน) · สี · สูงก้าน · ครึ่งหมวก — กลุ่มเล็ก ๆ คั่นระหว่างหม้อ ไม่บังลายหม้อ
+// ข้างหม้อใบที่เท่าไร · ห่างกลางหม้อ · สี · สูงก้าน · ครึ่งหมวก — กลุ่มเล็ก ๆ คั่นระหว่างหม้อ ไม่บังลายหม้อ
 export const SHROOMS = [
-  [2744, 'purple', 9, 13], [2766, 'pink', 21, 16],
-  [2925, 'green', 9, 12], [2946, 'purple', 19, 15], [2967, 'orange', 8, 11],
-  [3155, 'blue', 24, 16], [3179, 'pink', 10, 13],
-  [3345, 'green', 8, 11], [3365, 'orange', 17, 14], [3388, 'purple', 9, 12],
-  [3536, 'pink', 20, 15], [3516, 'blue', 8, 11],
-];
+  [0, -94, 'purple', 9, 13], [0, -72, 'pink', 21, 16],
+  [0, 87, 'green', 9, 12], [1, -112, 'purple', 19, 15], [1, -91, 'orange', 8, 11],
+  [1, 97, 'blue', 24, 16], [2, -87, 'pink', 10, 13],
+  [2, 79, 'green', 8, 11], [2, 99, 'orange', 17, 14], [3, -74, 'purple', 9, 12],
+  [3, 74, 'pink', 20, 15], [3, 54, 'blue', 8, 11],
+].map(([i, d, ...q]) => [POTIONS[i].x + d, ...q]);
 const bend = SHROOMS.map(() => [0, 0]);   // [ยุบ, ความเร็ว] ของแต่ละดอก — แมวเดินผ่าน = หมวกเด้งดึ๋ง
 /** แมวเดินผ่าน (x) เร็วพอ = เห็ดใกล้ ๆ เด้ง · เรียกทุกเฟรมที่ลานอยู่ในจอ */
 export function stepShrooms(dt, at, moving) {
@@ -353,7 +353,7 @@ function dais(c, id) {
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; E(c, Math.cos(a) * w * 0.93, 2 + Math.sin(a) * 6.6, 1.7, 0.9, i % 2 ? '#FFE9A8' : '#FFFFFF'); }
 }
 
-const X0 = POTIONS[0].x - 130, X1 = POTIONS[3].x + 110;
+const X0 = Math.min(...POTIONS.map((p) => p.x)) - 130, X1 = Math.max(...POTIONS.map((p) => p.x)) + 130;
 /** ชั้นนิ่งทั้งลาน (แคชทีละหม้อ) + เห็ด — วาดหลังตัวน้อง */
 export const drawBrewStill = zoneDraw(BREW_DX, (c, camX, vw) => brewStill(c, camX, vw)), drawBrewLive = zoneDraw(BREW_DX, (c, camX, vw, t, still) => brewLive(c, camX, vw, t, still)),
   drawBrewLights = zoneDraw(BREW_DX, (...a) => brewLights(...a));

@@ -818,10 +818,10 @@ export function drawMidTrees(c, camX, vw, gap = null) {
 }
 
 /** ถนน + ขอบถนน + คันหิน + แม่น้ำ (พิกัดโลก — ผู้เรียก translate กล้องแล้ว) · ช่วงแม่น้ำกลางเมืองลอดใต้สะพาน = ถนนขาด เห็นน้ำ */
-export function drawGround(c, camX, vw, t = 0) {
+export function drawGround(c, camX, vw, t = 0, royal) {
   c.fillStyle = '#B7E3A8';
   c.fillRect(camX - 10, GY - 8, vw + 20, 10);
-  drawPaving(c, camX, vw);
+  drawPaving(c, camX, vw, royal);
   c.fillStyle = lg(c, 0, ROAD_B + 16, 0, H, [[0, '#8FD0F5'], [1, '#6AB4EA']]);
   c.fillRect(camX - 10, ROAD_B + 16, vw + 20, H - ROAD_B - 16);
   c.strokeStyle = 'rgba(255,255,255,.55)';

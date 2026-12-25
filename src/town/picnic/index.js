@@ -9,8 +9,9 @@ import { catOf, CATS, PICNIC } from '../cafe/menu.js';
 import { createDiner, shade, onLayer, clamp } from '../cafe/diner.js';
 import { GY, PICNIC_DX } from '../layout.js';
 import { zoneDraw, zoneVeil } from '../zone-shift.js';
-import { STALL, BOT_HOME } from './spots.js';
-import { drawDish } from './food.js';
+import { STALL, BIN, BOT_HOME } from './spots.js';
+import { drawDish, CRUMB } from './food.js';
+import { BIN_LID, drawBins } from './props.js';
 import { drawBot, STRIDE } from './bot-art.js';
 import { botPose, slotAt, drawCounter, drawSnot, drawBotFx, posterPose } from './bot.js';
 import { stepSwings, drawPicnicMid, drawPicnicTables, drawPicnicAir, drawEggLip, picnicSeen, sceneK } from './scene.js';
@@ -35,10 +36,7 @@ const D = createDiner({
   mouth: (_, si, near) => ({ x: of(si).x + side(si) * (of(si).dx - 1 - near * 4), y: GY - of(si).sit - 37 }),
   slot: (_, si, id) => { const q = slotAt(si, id); return { x: q.x + side(si) * 5, y: q.y - 9 }; },
   pill: (_, si, both) => ({ x: of(si).x + side(si) * 16, y: GY - (both ? 116 : 92) }),
-  crumb: {
-    nekosand: ['#FFF3DC', '#FFD84E', '#8CC860'], tailcroissant: ['#E5A14E', '#FFF0B8', '#C97F35'], flowertart: ['#F2C078', '#FF6F86', '#FFC53D'],
-    honeylemon: ['#FFD84E'], lychee: ['#FFB9CB'], matcha: ['#A9CF7E'],
-  },
+  crumb: CRUMB,
 });
 const { C, ME, now, biteOf, drop, lift } = D;
 export const { onNet: picnicNet, onReply: picnicReply, offline: picnicOffline, pose: picnicPose } = D;
@@ -62,6 +60,7 @@ export function picnicStep(dt, view) {
     const b = botAt(tb, 0, t), near = picnicSeen(v.camX, v.vw, 260);
     follow(tb, b, v, t);
     P = near ? botPose(tb, b, t, performance.now()) : null;
+    BIN_LID.food = P?.lid?.food || 0; BIN_LID.wet = P?.lid?.wet || 0;
     if (!P) { last.key = ''; return; }
     P.ti = b ? tableOf(b.job.s[0]) : -1;
     sounds(b, dt, P.x > v.camX - 70 && P.x < v.camX + v.vw + 70, v, t);
@@ -76,6 +75,10 @@ const CUES = {
   tap: [[0.13, 'pkGlass', 1], [0.29, 'pkGlass', 0], [0.37, 'pkPour', (T.tap * 0.33) / 1000], [0.73, 'pkPop'], [0.94, 'dish']],
   lift: [[0.3, 'pkHup']], greet: [[0, 'botMeow', 1.06]], down: [[0, 'pkSlide', -1]], up: [[0, 'pkSlide', 1]],
   place: [[T.land, 'dish']], pick: [[T.grab, 'dishUp']], bye: [[0, 'botHappy']], wash: [[0.8, 'pkPop']],
+  toBin: [[0, 'botMeow', 0.94]],
+  toss: (s) => { const wet = s.items.some((q) => catOf(q.id).id === 'drink'), food = s.items.length > (wet ? 1 : 0); return [[0.15, food ? 'dishUp' : 'pkGlass', 1], [0.22, 'pkDoor', 1], ...(wet ? [[0.5, 'pkPour', (T.toss * 0.2) / 1000]] : []), ...(food ? [[0.64, 'pkPlop']] : []), [0.88, 'pkDoor', 0], [0.91, 'dish']]; },
+  nom: [[0.14, 'dishUp'], [0.44, 'nom'], [0.56, 'nom'], [0.68, 'nom'], [0.84, 'yum'], [0.9, 'dish']],
+  sip: [[0.14, 'pkGlass', 1], [0.4, 'sip'], [0.52, 'sip'], [0.64, 'sip'], [0.84, 'yum'], [0.9, 'dish']],
 };
 const last = { key: '', n: 0, foot: 0, beat: 0, idle: '', snore: 0 };
 function sounds(b, dt, on, v, t) {
@@ -89,8 +92,9 @@ function sounds(b, dt, on, v, t) {
     return;
   }
   last.idle = '';
-  const s = b.step, key = b.job.t0 + ':' + b.steps.indexOf(s), len = s.t1 - s.t0, list = CUES[s.k];
-  if (key !== last.key) { last.key = key; last.n = 0; last.foot = Math.floor(P.x / (STRIDE / 2)); }
+  const s = b.step, key = b.job.t0 + ':' + b.steps.indexOf(s), len = s.t1 - s.t0;
+  if (key !== last.key) { last.key = key; const q = CUES[s.k]; last.list = typeof q === 'function' ? q(s) : q; last.n = 0; last.foot = Math.floor(P.x / (STRIDE / 2)); }
+  const list = last.list;
   while (list && last.n < list.length && b.u >= list[last.n][0]) { const [u, name, a] = list[last.n++]; if (on && (b.u - u) * len < 420) sfx(name, a); }   // เพิ่งเลื่อนเข้าจอ = ไม่เล่นเสียงย้อนหลัง
   if (!on) return;
   if (P.moving) { const f = Math.floor(P.x / (STRIDE / 2)); if (f !== last.foot) { last.foot = f; if (P.moving > 0.12) sfx('pkStep', P.moving); } }
@@ -147,10 +151,16 @@ function night(c, camX, vw, veil) {
     if (TABLES.some((q) => Math.abs(q.x - P.x) < 190)) { g.save(); g.globalCompositeOperation = 'destination-out'; drawPicnicTables(g, P.x - 190, 380); g.restore(); }
   });
 }
-/** หุ่นฝั่งซุ้ม (หน้าคนที่นั่งชิงช้า/เก้าอี้ไข่) + แก้วใต้หัวกดน้ำ */
+/** หุ่นฝั่งซุ้ม (หน้าคนที่นั่งชิงช้า/เก้าอี้ไข่) + แก้วใต้หัวกดน้ำ · ยืนหลังถังขยะ = ถังบังตัว แขนกับของที่เทอยู่หน้าถัง */
 function late(c, camX, vw, veil) {
   if (!P || P.x <= LATE || P.x < camX - 150 || P.x > camX + vw + 90) return;
-  const draw = (g) => { drawCounter(g, P, now()); bot(g, P); };
+  const draw = (g) => {
+    drawCounter(g, P, now());
+    if (P.x < BIN.food - 50) { bot(g, P); return; }
+    bot(g, P, 'body');
+    g.save(); if (veil) g.globalCompositeOperation = 'destination-out'; drawBins(g, camX, vw, true); g.restore();   // กลางคืน: เจาะให้เห็นถังในฉากที่มืดแล้ว
+    bot(g, P, 'arms');
+  };
   if (veil) boxed(c, P, (g) => { draw(g); shade(g, veil, 0.34); }); else draw(c);
 }
 /** ขอบหน้าเก้าอี้ไข่ทับตัวคนนั่ง */

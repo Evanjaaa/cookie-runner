@@ -748,6 +748,13 @@ export class TownSfx extends GameSfx {
     this._tone(f, t, 0.07, 'sine', 0.2, f * 2.1);
     [93, 100].forEach((m, i) => this._bell(this._midi(m), t + 0.06 + i * 0.07, 0.35, 0.08));
   }
+  /** เศษอาหารหล่นลงถัง "ตุ้บ แซ่ก" นุ่ม ๆ */
+  pkPlop() {
+    const t = this._now(), f = this._vary(210, 0.08);
+    this._tone(f, t, 0.11, 'sine', 0.2, f * 0.55);
+    this._noiseHit(t, 0.07, 'lowpass', 620, 0.12);
+    this._noiseHit(t + 0.07, 0.12, 'bandpass', this._vary(2300, 0.15), 0.04);
+  }
   /** ไม้กวาดเล็กปัดโต๊ะ "แซ่ก" */
   pkSweep() {
     const t = this._now();

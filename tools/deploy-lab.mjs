@@ -31,7 +31,7 @@ function run(cmd, cwd, keep = false) {
 // ไม่งั้นรอบถัดไป vercel จะถามสร้าง/ผูกโปรเจกต์ใหม่ทุกครั้ง
 const LINK = resolve(OUT, '.vercel'), KEEP = resolve(ROOT, '.lab-build/.vercel-keep');
 if (existsSync(LINK)) cpSync(LINK, KEEP, { recursive: true });
-console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · fit-lab · monster-lab · gameplay-lab · item-lab · shade-lab · music-lab · bath-lab · feed-lab · play-lab · level-lab)…');
+console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · fit-lab · monster-lab · gameplay-lab · item-lab · shade-lab · music-lab · bath-lab · feed-lab · play-lab · level-lab · town-lab)…');
 run('npx vite build --config vite.lab.config.js', ROOT);
 if (existsSync(KEEP)) { cpSync(KEEP, LINK, { recursive: true }); rmSync(KEEP, { recursive: true, force: true }); }
 if (!existsSync(resolve(OUT, 'cat-lab.html'))) { console.error('✗ build ไม่มี cat-lab.html'); process.exit(1); }
@@ -69,6 +69,7 @@ writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
   <a href="./monster-lab.html"><i>👾</i><span>Monster Lab<small>บอส: ท่าลอย เตรียมโจมตี เหนื่อย แพ้</small></span></a>
   <a href="./item-lab.html"><i>🎟️</i><span>Item Lab<small>ของใช้ในเกม: ตั๋วกาช่าสกินขนมหวาน · องค์หญิงหิมะ · พี่ชาวี · ลูกคุณหนูจอมซน · ตั๋วรุ้ง (ทุกตู้) · โทเคนแลกสกิน 4 ชุด · กรอบโปรไฟล์ 4 แบบ · พื้นหลังโปรไฟล์ 4 แบบ · บันทึกเป็นภาพได้</small></span></a>
   <a href="./shade-lab.html"><i>✨</i><span>Shade Lab<small>แสงเงา shader หน้าเปิดตัวสกิน S · ลากเส้นเทียบก่อน/หลัง · ปรับเอฟเฟกต์ทีละตัว</small></span></a>
+  <a href="./town-lab.html"><i>🏘️</i><span>จัดเมือง<small>ลากร้าน โซน เสาไฟ ต้นไม้ มาจัดเมืองเอง · เก็บได้หลายแบบ · เปลี่ยนเวลา ซูมดูทั้งเมือง</small></span></a>
   <a href="./music-lab.html"><i>🎵</i><span>Music Lab<small>ฟังเพลงทุกเพลงของเกม ทั้งที่ใช้อยู่และที่เก็บไว้ · กดหัวใจเก็บเพลงที่ชอบ</small></span></a>
   <a href="./play-lab.html"><i>🎹</i><span>Play Lab<small>หน้าเวลาเล่นของน้อง ๆ + มินิเกม</small></span></a>
   <a href="./bath-lab.html"><i>🫧</i><span>Bath Lab<small>หน้าอาบน้ำน้อง เลือกสบู่ กลิ่น และเวลาในห้อง</small></span></a>

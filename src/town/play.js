@@ -8,7 +8,7 @@
 // ท่าเรือ = town-pier.js · เรือ = boat-art.js + ferries.js
 // เป็ดในแม่น้ำหน้าเมือง · ผีเสื้อบินรอบแปลงดอกไม้
 // ─────────────────────────────────────────────────────────────
-import { H, GY, PROPS, BLOCKS, ARCH, TRAMPS, YARN } from './layout.js';
+import { H, GY, PROPS, BLOCKS, ARCH, TRAMPS, YARN, WORLD_W } from './layout.js';
 import { drawFlowerCart, drawMeowBlocks } from './street-toys.js';
 import { cached, lg, ears, plaque } from './world.js';
 import { drawGardenArch, drawMailbox } from './street-set.js';
@@ -93,8 +93,8 @@ function drawDeco(c, k, x) {
   }
 }
 
-/** กองตัวต่อ MEOW (ภาพ street-toys.js · ผิวเหยียบ blk:* ใน layout.js ใช้ CUBES ชุดเดียวกัน) */
-const drawBlocks = (c) => { c.save(); c.translate(BLOCKS.x, GY); drawMeowBlocks(c); c.restore(); };
+/** กองตัวต่อ MEOW (ภาพ street-toys.js · ผิวเหยียบ blk:* ใน layout.js ใช้ CUBES ชุดเดียวกัน) — c อยู่ที่กลางฐาน */
+const drawBlocks = (c) => cached(c, 'blocks', -56, -96, 112, 100, drawMeowBlocks);
 
 /** ซุ้มดอกไม้ทางเข้าสวน (ภาพ street-set.js · โค้งตรงกับ SURFACES arch) */
 const ARCH_X = ARCH.x + ARCH.w / 2;
@@ -125,7 +125,7 @@ function drawTramp(c, tr) {
 }
 
 // ── เป็ด / ผีเสื้อ ────────────────────────────────────────────
-const DUCKS = [1240,2650,3950,5900,7860,10020,11600,12950,14100,15260,16760,18210].map((x,i) => ({x,r:145+30*(i%3),v:.18+.02*(i%4)}));
+const DUCKS = Array.from({length:14}, (_,i) => WORLD_W*(i+.62+.24*Math.sin(i*5.1))/14.4).map((x,i) => ({x,r:145+30*(i%3),v:.18+.02*(i%4)}));
 function drawDuck(c, d, t, camX, vw) {
   const ph = (t * d.v) / d.r;
   const x = d.x + Math.sin(ph) * d.r;
@@ -149,7 +149,7 @@ function drawDuck(c, d, t, camX, vw) {
   c.beginPath(); c.arc(9, -6.8, 1.4, 0, TAU); c.fill();
   c.restore();
 }
-const FLIES = [[2327,250,'#FF9CC0'],[3247,236,'#FBC45A'],[900,232,'#C8A8F5'],[3850,250,'#9FD3FF'],[6326,260,'#FFD45A'],[4573,186,'#EB92CB'],[5337,176,'#FF9CC0'],[10190,262,'#9FD3FF'],[10330,244,'#E999FA'],[10846,250,'#FF9CC0'],[12330,254,'#C8A8F5'],[13420,248,'#FFD45A'],[14080,256,'#9FD3FF'],[14900,252,'#FFD45A'],[16700,252,'#FFCE89']];
+const FLIES = ['#FF9CC0','#FBC45A','#C8A8F5','#9FD3FF','#FFD45A','#EB92CB','#FF9CC0','#9FD3FF','#E999FA','#FF9CC0','#C8A8F5','#FFD45A','#9FD3FF','#FFD45A','#FFCE89'].map((col,i) => [WORLD_W*(i+.55+.3*Math.sin(i*3.7))/15.2, 250+10*Math.sin(i*2.3), col]);
 function drawButterflies(c, t, camX, vw) {
   FLIES.forEach(([bx, by, col], i) => {
     const x = bx + Math.sin(t * 0.013 + i * 2) * 46 + Math.sin(t * 0.031 + i) * 12;
@@ -197,7 +197,7 @@ export function drawDucks(c, camX, vw, t) { for (const d of DUCKS) drawDuck(c, d
 /** บนถนน (หลังร้าน ก่อนตัวน้อง): ของเล่น ของตกแต่ง */
 export function drawPlay(c, camX, vw, t) {
   for (const [k, x] of PROPS) if (vis(camX, vw, x - 60, 120) && k !== 'pot' && k !== 'bush' && k !== 'sign' && k !== 'barrel') cached(c, 'deco:' + k + x, x - 60, GY - 150, 120, 154, (cc) => drawDeco(cc, k, x));
-  if (vis(camX, vw, BLOCKS.x - 60, 120)) cached(c, 'blocks', BLOCKS.x - 56, GY - 96, 112, 100, drawBlocks);
+  for (const { x } of BLOCKS) if (vis(camX, vw, x - 60, 120)) { c.save(); c.translate(x, GY); drawBlocks(c); c.restore(); }
   if (vis(camX, vw, ARCH_X - 100, 200)) {
     const S = sky(); gardenAura(c, t, Math.min(1, S.night + 0.5 * S.dusk));   // ประตูวาปไปสวนดอกไม้ (garden.js)
     stillArch(c);
@@ -220,8 +220,8 @@ export function drawPlayPieceAt(c, kind, cx, baseY, s) {
     drawPierAt(c, kind, 0, 0, 0.36, true);   // ท่าเรือใหม่กว้างกว่าเดิมเกือบสามเท่า — บนแผนที่ใช้กรอบเท่าเดิม (ทางไม้ลงน้ำวาดต่อใน world-map.js pierDeck)
   } else if (kind === 'arch') { at(ARCH_X); gardenAura(c, 0); stillArch(c); }
   else if (kind === 'picnic') drawPicnicMini(c);
-  else if (kind === 'blocks') { at(BLOCKS.x); cached(c, 'blocks', BLOCKS.x - 56, GY - 96, 112, 100, drawBlocks); }
-  else if (kind === 'tramp') { at(TRAMPS[0].x); drawTramp(c, TRAMPS[0]); }
+  else if (kind === 'blocks') drawBlocks(c);
+  else if (kind === 'tramp') { at(0); drawTramp(c, { id: 'map', x: 0 }); }
   c.restore();
 }
 

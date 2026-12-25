@@ -24,8 +24,9 @@ const has = (s, i) => (s.slots ? s.slots.includes(i) : s.slot === i);
  *   units  กี่สถานี (หุ่นหนึ่งตัวต่อสถานี) · seats ที่นั่งต่อสถานี (คู่กันทีละสอง: si กับ si^1 คือเพื่อนร่วมโต๊ะ)
  *   T      เวลาทั้งหมด (wait hold invite land grab door settle done …) · home จุดที่หุ่นอยู่ประจำ · menu รายการที่สั่งได้
  *   plan(job, ti) → ขั้นตอนของงานหนึ่งเที่ยว [{ k, t0, t1, x หรือ a+b, si, slot|slots, id|ids }] ต้องมี place/pick, bye, back
+ *   ขั้นที่ใส่ cut: 1 (หรือ back) = ถูกเรียกไปเก็บโต๊ะอื่นต่อได้เลยตรงนั้น · left = จดไว้ในงานว่าแต่ละจานถูกกินไปแค่ไหน (job.e[ที่นั่ง][จาน] 0..1)
  *   merge ออเดอร์ของโต๊ะเดียวกันที่ยังรอคิวอยู่ รวมไปเที่ยวเดียวกัน (ถาดยาว)
- *   inv(si) ชื่อช่องคำชวนของโต๊ะที่ si อยู่ · invs ชื่อช่องทั้งหมด · extra() ช่องเสริมของสถานี · chain(งานใหม่, งานก่อน) ตอนรับช่วงกลางทาง
+ *   inv(si) ชื่อช่องคำชวนของโต๊ะที่ si อยู่ · invs ชื่อช่องทั้งหมด · extra() ช่องเสริมของสถานี · chain(งานใหม่, งานก่อน, เวลา) ตอนรับช่วงกลางทาง
  * }
  */
 export function makeRules(V) {
@@ -46,18 +47,18 @@ export function makeRules(V) {
     return null;
   }
   /** ต่องานใหม่เข้าคิว: เก็บจานต่อจากที่ยืนอยู่ได้เลย (ไม่ต้องกลับร้านก่อน) · เสิร์ฟต้องเริ่มจากร้านเสมอ (ไปหยิบอาหาร) */
-  function addJob(tb, ti, k, when, s, f) {
+  function addJob(tb, ti, k, when, s, f, e) {
     const prev = tb.jobs.at(-1);
-    const job = { k, t0: when + (k === 'clear' ? T.door : 0), x0: home, s, f };
+    const job = { k, t0: when + (k === 'clear' ? T.door : 0), x0: home, s, f, ...(e && { e }) };
     if (prev) {
-      const ps = plan(prev, ti), back = ps.find((q) => q.k === 'back'), end = prev.cut || ps.at(-1).t1;
+      const ps = plan(prev, ti), at = ps.find((q) => (q.cut || q.k === 'back') && when < q.t1), end = prev.cut || ps.at(-1).t1;
       if (k === 'serve') job.t0 = Math.max(when, end);
-      else if (when >= back.t1) job.t0 = Math.max(job.t0, end);   // กำลังเข้าประตู = เข้าให้เสร็จก่อนค่อยออกมาใหม่
+      else if (!at) job.t0 = Math.max(job.t0, end);   // กำลังเข้าประตู = เข้าให้เสร็จก่อนค่อยออกมาใหม่
       else if (when < end) {
-        job.t0 = Math.max(when, back.t0);
-        job.x0 = stepX(back, job.t0);
+        job.t0 = Math.max(when, at.t0);
+        job.x0 = stepX(at, job.t0);
         prev.cut = job.t0;
-        V.chain?.(job, prev);
+        V.chain?.(job, prev, job.t0);
       }
     }
     tb.jobs.push(job);
@@ -71,7 +72,8 @@ export function makeRules(V) {
   function clearSeat(tb, ti, si, when) {
     const st = tb.s[si], f = tb.s.map(() => []);
     f[si] = st.food.map((x) => x.id);
-    const job = addJob(tb, ti, 'clear', when, [si], f);
+    const e = V.left && tb.s.map((_, i) => (i === si ? st.food.map((x) => Math.round(Math.min(1, x.p / eatMs(x.id)) * 1000) / 1000) : []));
+    const job = addJob(tb, ti, 'clear', when, [si], f, e);
     st.free = plan(job, ti).find((x) => x.k === 'bye').t0;
   }
   /** กินต่อจนถึง now (จานหมด = ขึ้นจานถัดไปเอง) */

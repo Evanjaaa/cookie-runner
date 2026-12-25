@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { mojiFitSave } from './tools/moji-fit-save.mjs';   // หน้า fit-lab (จัดชุดบนท่าวิ่ง) กดบันทึก → เขียน src/render/moji-run-fit.js (dev เท่านั้น)
+import { townPlanSave } from './tools/town-plan-save.mjs';   // หน้าจัดเมือง town-lab เก็บผังลง src/town/plan/ (dev เท่านั้น)
 import { mojiEditSave } from './tools/moji-edit-save.mjs';   // หน้า fit-lab ➰ แลสโซ่ กดบันทึก → เขียน src/render/moji-run-edit.js (dev เท่านั้น)
 
 /**
@@ -57,7 +58,7 @@ function preloadGame() {
 }
 
 export default defineConfig({
-  plugins: [splashHtml(), preloadGame(), stripHtmlComments(), mojiFitSave(), mojiEditSave()],
+  plugins: [splashHtml(), preloadGame(), stripHtmlComments(), mojiFitSave(), mojiEditSave(), townPlanSave()],
   base: './',        // ทำให้ build แล้วเปิดจากโฟลเดอร์ไหนก็ได้
   // host: true = เปิดให้เครื่องอื่นใน WiFi เดียวกันเข้าได้ ไว้ทดสอบบนมือถือ
   // warmup = แปลงไฟล์เกมรอไว้ตั้งแต่เปิดเซิร์ฟเวอร์ — มือถือเปิดครั้งแรกไม่ต้องรอแปลงไฟล์ใหญ่ (style.css cat2.js) จนโหลดไม่ทัน
@@ -82,7 +83,7 @@ export default defineConfig({
         // ห้องสร้างของใช้ในเกม — ตั๋วกาช่าแจกวันกิจกรรม ฯลฯ (ผู้ใช้ 7 ธ.ค. 2026 · ภาพ = src/render/item-art.js)
         itemLab: resolve(__dirname, 'item-lab.html'),
         // แล็บมิวสิค — ฟังเพลงทุกเพลงของเกม (ผู้ใช้ 23 ธ.ค. 2026) · ไม่มีลิงก์จากเกม · เว็บจริง (production) ไม่ต้องมีหน้านี้
-        ...(process.env.VERCEL_ENV === 'production' ? {} : { musicLab: resolve(__dirname, 'music-lab.html') }),
+        ...(process.env.VERCEL_ENV === 'production' ? {} : { musicLab: resolve(__dirname, 'music-lab.html'), townLab: resolve(__dirname, 'town-lab.html') }),   // + หน้าจัดเมือง (26 ธ.ค. 2026)
       },
     },
   },

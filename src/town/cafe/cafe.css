@@ -53,7 +53,11 @@
 .ct-cats button i { width: max(7px, calc(var(--u) * 10)); height: max(7px, calc(var(--u) * 10)); border-radius: 50%; background: #4FC7A2; opacity: 0; }
 .ct-cats button.has i { opacity: 1; }
 .ct-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(calc(50% - var(--u) * 7), auto); gap: calc(var(--u) * 12); overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--u) * 3); margin: calc(var(--u) * -3); scrollbar-width: thin; scrollbar-color: #DCC3EA transparent; scrollbar-width: none; }
-/* ร้านที่หมวดหนึ่งมีแค่ 3 เมนู (ลานปิกนิก): แถวเดียว การ์ดสูง ภาพใหญ่ */
+/* เกินสองแถว (ลานอาหาร หมวดละ 10): แถวที่สามโผล่ขึ้นมานิดหนึ่ง + ขอบล่างจางลง ให้รู้ว่าเลื่อนดูต่อได้ · ใบสุดท้ายที่เหลือใบเดียวอยู่กลาง */
+.ct-grid.many { grid-auto-rows: minmax(calc(44% - var(--u) * 8), auto); }
+.ct-grid.many:not(.end) { -webkit-mask-image: linear-gradient(#000 calc(100% - var(--u) * 64), rgba(0,0,0,.18)); mask-image: linear-gradient(#000 calc(100% - var(--u) * 64), rgba(0,0,0,.18)); }
+.ct-grid.many .ct-card:last-child:nth-child(3n+1) { grid-column: 2; }
+/* ร้านที่หมวดหนึ่งมีแค่ 3 เมนู: แถวเดียว การ์ดสูง ภาพใหญ่ */
 .ct-grid.few { grid-auto-rows: minmax(0, 78%); align-content: center; }
 .ct-card {
   position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; cursor: pointer; border: 0; border-radius: calc(var(--u) * 26); padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 9); font-family: inherit; text-align: center; color: #7A3F76;
@@ -182,6 +186,7 @@ body:has(.fxp:not(.off)) .cafe-bar { margin-top: 40px; }   /* แผงสลั
   .ctab { width: 94vw; height: min(92dvh, 150vw); }
   .ctab[data-page="menu"] .ct-menu { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
   .ct-grid { grid-template-columns: 1fr 1fr; }
+  .ct-grid.many .ct-card:last-child:nth-child(3n+1) { grid-column: auto; }
 }
 .ct-card .nb { white-space: nowrap; }
 /* มือถือแนวนอน: ราคาย้ายไปเป็นป้ายมุมซ้ายบน (การ์ดสูงไม่พอวางบรรทัดราคาใต้คำอธิบาย) */

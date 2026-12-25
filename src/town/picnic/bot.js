@@ -6,15 +6,15 @@
 //   มือว่างทั้งสองข้าง = ถาดพักอยู่บนปลายหู (HEAD) · เปลี่ยนท่าเมื่อไรก็ไหลจากท่าเดิมให้เอง (blend) ไม่กระโดด
 // พิกัดมือ/ถาดเป็นพิกัดในตัว (0,0 = กลางเท้าบนพื้น · bx,by ของแขน = ข้อศอกห่างจากกลางแขน) · ของในตู้ หัวกดน้ำ จุดวางบนโต๊ะ แปลงจากพิกัดโลก
 // ─────────────────────────────────────────────────────────────
-import { T, MOVING, quietSince, eaten, tableOf, TABLES } from './rules.js';
+import { T, MOVING, quietSince, eaten, tableOf, trayOf, TABLES } from './rules.js';
 import { catOf } from '../cafe/menu.js';
 import { GY } from '../layout.js';
 import { G, P, E, R, inside, TAU } from '../cafe/parts.js';
 import { TRAY, STRIDE, mix, clamp } from './bot-art.js';
 import { bake, scaleOf } from './bake.js';
-import { drawDish, drawPour, JUICE } from './food.js';
+import { drawDish, drawPour, stage, JUICE, CRUMB } from './food.js';
 import { S, wx, wy, CASE, DISH_K, TAP, SPOUT, CUP_Y, RACK, RACK_Y, CUP_K } from './stall.js';
-import { BOT_HOME, BOT_AT } from './spots.js';
+import { BOT_HOME, BOT_AT, BIN } from './spots.js';
 
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ramp = (u, a, b) => ease((u - a) / (b - a));
 const spring = (u) => { u = clamp(u, 0, 1); const k = 1.9; return 1 + (k + 1) * (u - 1) ** 3 + k * (u - 1) ** 2; };   // เลยเป้านิดแล้วกลับ
@@ -27,7 +27,7 @@ export function slotAt(si, id) {
   return ti ? { x: x + d * (w ? 41 : 21), y: GY + (w ? -26 : -21), s: 0.135, z: w ? 0 : 1 } : { x: x + d * (w ? 48 : 27), y: GY + (w ? 0 : 5), s: w ? 0.145 : 0.155, z: w ? 0 : 1 };
 }
 /** เส้นเท้าของหุ่นตรง x: หน้าเคาน์เตอร์ → ทางเดินหน้าลำต้น → อ้อมหลังโต๊ะกลม → หลังเสื่อ */
-const WAY = [[7030, -17], [7136, -17], [7226, -3], [7336, -3], [7392, -12], [7508, -12], [7592, -4], [8030, -4], [8062, -1], [8104, -1], [8212, 3]];
+const WAY = [[7030, -17], [7136, -17], [7226, -3], [7336, -3], [7392, -12], [7508, -12], [7592, -4], [8030, -4], [8062, -1], [8104, -1], [8212, 3], [8398, 3], [8452, -8]];   // สุดทาง = หลังถังขยะ
 export function footY(x) {
   if (x <= WAY[0][0]) return GY + WAY[0][1];
   for (let i = 1; i < WAY.length; i++) if (x <= WAY[i][0]) { const [a, p] = WAY[i - 1], [b, q] = WAY[i]; return GY + mix(p, q, ease((x - a) / (b - a))); }
@@ -67,6 +67,11 @@ function under(a, b, u) {
   const e = ease(u), v = 1 - e, k = [v * v * v, 3 * v * v * e, 3 * v * e * e, e * e * e], p = way(a, b, u);
   return { ...p, x: k[0] * a.x + k[1] * -12 + k[2] * -78 + k[3] * b.x, y: k[0] * a.y + k[1] * -22 + k[2] * -44 + k[3] * b.y, bx: mix(a.bx, b.bx, e) - 8 * Math.sin(Math.PI * e), by: mix(a.by, b.by, e) };
 }
+/** จากถาดบนหัว (a) ลงมาหน้าอกใต้คาง (b): อ้อมออกข้างตัวฝั่ง d แล้ววกเข้าจากข้างล่าง — ของกับแขนไม่ผ่านหน้า */
+function round(a, b, u, d) {
+  const e = ease(u), v = 1 - e, k = [v * v * v, 3 * v * v * e, 3 * v * e * e, e * e * e], p = way(a, b, u);
+  return { ...p, x: k[0] * a.x + k[1] * d * 84 + k[2] * d * 42 + k[3] * b.x, y: k[0] * a.y + k[1] * -86 + k[2] * -30 + k[3] * b.y, bx: mix(a.bx, b.bx, e) + d * 7 * Math.sin(Math.PI * e) };
+}
 /** ผสมสองท่า (ตัวเลขไหลต่อกัน ของในมือ/สีหน้าใช้ของท่าใหม่) */
 function blend(A, B, k) {
   if (!A || k >= 1) return B;
@@ -75,35 +80,90 @@ function blend(A, B, k) {
 }
 
 // ── ของบนถาด ─────────────────────────────────────────────────────
-const CT = { grab: 0.42, on: 0.7 }, TT = { rack: 0.13, set: 0.3, press: 0.37, stop: 0.7, pop: 0.73, take: 0.8, on: 0.94 }, TAKE = 0.2, PUT = 0.8;
+const CT = { grab: 0.42, on: 0.7 }, BT = { get: 0.15, hold: 0.39, back: 0.8, on: 0.91, drop: 0.6 }, ET = { get: 0.14, at: 0.33, back: 0.77, on: 0.9 }, TT = { rack: 0.13, set: 0.3, press: 0.37, stop: 0.7, pop: 0.73, take: 0.8, on: 0.94 }, TAKE = 0.2, PUT = 0.8;
 /** มือไหนถือชิ้นไหน (เรียงตามจุดหมายซ้าย→ขวา) */
 function handsFor(list, x0) { const q = list.slice().sort((a, b) => a.x - b.x); return q.length > 1 ? { L: q[0], R: q[1] } : q[0] ? { [q[0].x < x0 ? 'L' : 'R']: q[0] } : {}; }
 const leftover = new Map();   // เหลือกินแค่ไหนตอนถูกเก็บ (หลังเก็บเสร็จ สถานะโต๊ะล้างแล้ว)
 /** ของทั้งหมดของงานนี้ + ตำแหน่งบนถาด + ช่วงเวลาที่อยู่บนถาด */
 function loadOf(tb, job, steps, t) {
-  const all = [], serve = job.k === 'serve', bx = BOT_AT[tableOf(job.s[0])], stepOf = (k, f) => steps.find((s) => s.k === k && f(s)), at = (s, u) => s.t0 + (s.t1 - s.t0) * u;
-  if (!serve) (job.got || []).forEach((id) => all.push({ id, e: 1, h: isDrink(id) ? 'R' : 'L', in: 0, out: Infinity }));
+  const all = [], serve = job.k === 'serve', rest = serve ? [] : trayOf(job), bx = BOT_AT[tableOf(job.s[0])], stepOf = (k, f) => steps.find((s) => s.k === k && f(s)), at = (s, u) => s.t0 + (s.t1 - s.t0) * u;
+  for (const q of rest) if (q.si == null) all.push({ ...q, h: isDrink(q.id) ? 'R' : 'L', in: 0, out: Infinity });
   for (const n of job.s) {
     const h = handsFor(job.f[n].map((id, slot) => ({ slot, x: slotAt(n, id).x })), bx);
     job.f[n].forEach((id, slot) => {
       const q = { id, si: n, slot, e: 0, h: h.L?.slot === slot ? 'L' : 'R' }, mv = stepOf(serve ? 'place' : 'pick', (s) => s.si === n);
       if (serve) { const mk = stepOf(isDrink(id) ? 'tap' : 'case', () => true); q.in = at(mk, isDrink(id) ? TT.on : CT.on); q.out = at(mv, TAKE); }
-      else { const key = job.t0 + ':' + n + ':' + slot, st = tb.s[n]; if (st.food[slot]?.id === id) leftover.set(key, eaten(st, slot, t)); q.e = leftover.get(key) ?? 1; q.in = at(mv, PUT); q.out = Infinity; }
+      else {
+        const r = rest.find((o) => o.si === n && o.slot === slot); q.n = r.n; q.in = at(mv, PUT); q.out = Infinity;
+        if (job.e) q.e = r.e;
+        else { const key = job.t0 + ':' + n + ':' + slot, st = tb.s[n]; if (st.food[slot]?.id === id) leftover.set(key, eaten(st, slot, t)); q.e = leftover.get(key) ?? 1; }   // ห้องออนไลน์รุ่นเก่าไม่ส่ง e มา
+      }
       all.push(q);
     });
   }
   if (leftover.size > 60) leftover.clear();
   all.sort((a, b) => (a.h === b.h ? 0 : a.h === 'L' ? -1 : 1));
   const N = all.length, w = N < 2 ? 0 : N === 2 ? 16 : N === 3 ? 37 : 43, s = N > 4 ? 0.13 : N > 2 ? 0.15 : 0.16;
-  all.forEach((q, i) => { q.x = N < 2 ? 0 : -w + (i / (N - 1)) * w * 2; q.s = s; });
+  const put = (i) => (N < 2 ? 0 : -w + (i / (N - 1)) * w * 2);
+  all.forEach((q, i) => { q.x = put(i); q.s = s; });
+  if (!serve) {   // เก็บครบแล้วหมุนถาดให้ขนมอยู่ซ้าย น้ำอยู่ขวา (มือซ้ายถือจาน มือขวาถือแก้ว ไม่ต้องไขว้แขน)
+    const bye = steps.find((q) => q.k === 'bye'), v = ramp(t, at(bye, 0.4), at(bye, 0.95));
+    if (v > 0) {
+      all.slice().sort((a, b) => isDrink(a.id) - isDrink(b.id) || a.n - b.n).forEach((q, i) => { const to = put(i); q.y = v < 1 && Math.abs(to - q.x) > 1 ? Math.sin(v * Math.PI) * 2.6 * Math.sign(to - q.x) : 0; q.x = mix(q.x, to, v); });
+      all.sort((a, b) => (a.y || 0) - (b.y || 0));
+    }
+    for (const z of steps) for (const it of z.items || (z.item ? [z.item] : [])) {   // อยู่ในมือ = ไม่อยู่บนถาด · เท/กินไปแล้ว = จานเปล่า
+      const q = all.find((o) => o.n === it.n), K = z.k === 'toss' ? BT : ET;
+      if (t >= at(z, K.get) && t < at(z, K.on)) q.off = 1;
+      if (t >= at(z, 0.7)) q.e = 1;
+    }
+  }
   return { all, half: N > 2 ? LONG : SHORT };
 }
 /** ถืออาหารในมือ: จานอยู่เหนือฝ่ามือ แก้วอยู่ในกำมือ (มือทับหน้าแก้ว) */
-const carry = (q, h, s) => (c, layer) => { if (layer !== 'back') return; c.save(); c.translate(h.x + (q.ox || 0), h.y + (q.oy ?? 1)); c.scale(s * (q.m || 1), s); if (q.L != null) drawPour(c, q.id, q.L); else drawDish(c, q.id, q.e || 0); c.restore(); };
+const carry = (q, h, s) => (c, layer) => { if (layer !== 'back') return; c.save(); c.translate(h.x + (q.ox || 0), h.y + (q.oy ?? 1)); if (q.r) c.rotate(q.r); c.scale(s * (q.m || 1), s); if (q.L != null) drawPour(c, q.id, q.L); else drawDish(c, q.id, q.e || 0); c.restore(); };
 
 // ── ท่าตามขั้นของงาน ──────────────────────────────────────────────
 const look = (x) => clamp(x, -1, 1), blink = (t) => t % 3700 < 130 || t % 9100 < 120;
-const SAY = { got: ['จัดให้เลย!', 'รับทราบเหมียว!'], up: ['ฮึบ!'], hi: ['มาส่งแล้ว!', 'เบา ๆ สบายมาก'], eat: ['ทานให้อร่อยน้า', 'เติมพลังให้เต็มที่!'], clear: ['ขอเก็บจานน้า', 'เดี๋ยวจัดการเอง'], clean: ['สะอาดวิ้ง!', 'แวะมาใหม่น้า'] };
+/** ปากถังขยะ (พิกัดในตัว): ของที่หล่นเห็นเฉพาะเหนือขอบหน้า */
+function mouthClip(c, x, y) { c.beginPath(); c.moveTo(x - 90, y - 240); c.lineTo(x - 90, y); c.lineTo(x - BIN.rx, y); c.ellipse(x, y, BIN.rx, BIN.ry, 0, Math.PI, 0, true); c.lineTo(x + 90, y); c.lineTo(x + 90, y - 240); c.closePath(); c.clip(); }
+const turn = (h, r, x, y) => ({ x: h.x + x * Math.cos(r) - y * Math.sin(r), y: h.y + x * Math.sin(r) + y * Math.cos(r) });
+/** จานในมือซ้ายเอียงเทเศษลงถัง: จานหมุนตามมือ ของกินไถลลงขอบจานแล้วหล่น */
+const tipPlate = (q, h, s, r, u, bx, my) => (c, layer) => {
+  if (layer !== 'back') return;
+  const v = clamp((u - 0.47) / 0.08, 0, 1), f = clamp((u - 0.55) / 0.1, 0, 1), gone = f >= 1;
+  c.save(); c.translate(h.x, h.y); c.rotate(r); c.translate(10, 1); c.scale(s, s); drawDish(c, q.id, v > 0 ? 1 : q.e); c.restore();
+  if (v > 0 && !gone) {
+    const a = turn(h, r, 10 + 15 * v * v, 1), k = 1 - 0.16 * f;
+    c.save(); mouthClip(c, bx, my); c.translate(mix(a.x, bx, f), mix(a.y, my + 17, f * f)); c.rotate(r + f * 0.7); c.scale(s * k, s * k); drawDish(c, q.id, q.e, true); c.restore();
+  }
+  const n = clamp((u - 0.62) / 0.13, 0, 1);   // เศษเล็กกระเด็นขึ้นจากปากถังนิดเดียว
+  if (n > 0 && n < 1) { c.save(); mouthClip(c, bx, my); c.globalAlpha *= 1 - n * n; const col = CRUMB[q.id] || ['#E9B872']; for (let i = 0; i < 6; i++) E(c, bx + (i - 2.5) * (2.4 + n * 3.4), my - Math.sin(Math.min(1, n * 1.25) * Math.PI) * (7 + (i % 3) * 4), 1.35, 1, col[i % col.length], i); c.restore(); }
+};
+/** แก้วในมือขวาเอียงเทน้ำ: ผิวน้ำอยู่ระดับเสมอ ไหลออกตรงขอบแก้วเป็นสาย */
+const LIP = [-41, -104], IN = new Path2D('M-41 -104 L41 -104 L33 -10 Q0 -2 -33 -10Z');
+const tipGlass = (q, h, s, r, u, bx, my) => (c, layer) => {
+  if (layer !== 'back') return;
+  const L = (1 - q.e) * (1 - clamp((u - 0.5) / 0.2, 0, 1)), tilt = r < -0.03, [j0, j1] = JUICE[q.id];
+  if (tilt && u > 0.49 && u < 0.75) {   // สายน้ำ (หลังแก้ว)
+    const a = turn(h, r, -5 + LIP[0] * s, 6 + LIP[1] * s), y0 = mix(a.y, my + 3, clamp((u - 0.705) / 0.045, 0, 1)), y1 = mix(a.y, my + 3, clamp((u - 0.49) / 0.045, 0, 1)), sway = Math.sin(u * 140) * 0.4;
+    c.save(); mouthClip(c, bx, my); c.lineCap = 'round'; P(c, `M${a.x} ${y0} Q${a.x - 0.6 + sway} ${(y0 + y1) / 2} ${mix(a.x, bx, 0.3)} ${y1}`, null, j1, 3.1); P(c, `M${a.x - 0.5} ${y0} Q${a.x - 1 + sway} ${(y0 + y1) / 2} ${mix(a.x, bx, 0.3) - 0.5} ${y1}`, null, 'rgba(255,255,255,.62)', 0.9);
+    if (u > 0.54) for (let i = 0; i < 5; i++) { const n = (u * 16 + i * 0.37) % 1; c.globalAlpha = (1 - n) * 0.9; E(c, bx + (i - 2) * (2 + n * 4), my - Math.sin(n * Math.PI) * (4 + (i % 2) * 3), 1.1, 1.3, i % 2 ? j0 : j1); }
+    c.restore();
+  }
+  c.save(); c.translate(h.x, h.y); c.rotate(r); c.translate(-5, 6); c.scale(s, s);
+  if (!tilt) drawDish(c, q.id, u < 0.45 ? q.e : 1);
+  else {
+    drawDish(c, q.id, 1);
+    if (L > 0.015) {
+      const top = Math.max(LIP[0] * Math.sin(r) + LIP[1] * Math.cos(r) + 2, (-11 - 83 * L) * Math.cos(r));
+      c.save(); c.clip(IN); c.rotate(-r); c.fillStyle = G(c, 0, top, 0, top + 90, j0, j1); c.fillRect(-190, top, 380, 320); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(-190, top, 380, 5); c.restore();
+      c.globalAlpha *= 0.4; drawDish(c, q.id, 1);
+    }
+  }
+  c.restore();
+};
+const SAY = { got: ['จัดให้เลย!', 'รับทราบเหมียว!'], up: ['ฮึบ!'], hi: ['มาส่งแล้ว!', 'เบา ๆ สบายมาก'], eat: ['ทานให้อร่อยน้า', 'เติมพลังให้เต็มที่!'], clear: ['ขอเก็บจานน้า', 'เดี๋ยวจัดการเอง'], clean: ['สะอาดวิ้ง!', 'แวะมาใหม่น้า'], bin: ['เอาเศษไปทิ้งก่อนน้า', 'แยกขยะก่อนเหมียว'], mine: ['ยังไม่มีใครแตะ ขอน้า!', 'เสียดาย น้องกินเอง!'] };
 const line = (k, job) => SAY[k][Math.floor(job.t0 / 1000) % SAY[k].length];
 const DO = {
   ready({ u, L, job, t }) {   // ทำความเคารพรับออเดอร์ → วางถาดบนหัว (ของเยอะ = ดึงถาดยืด)
@@ -176,6 +236,49 @@ const DO = {
     if (job.k === 'clear') return { ...DO.go(o), face: face('content', { eyes: 'open', look: 0.7 }) };
     return { ...SPIN(t), f: 0.7, lean: 0.03 * v, face: face('happy') };
   },
+  toBin: (o) => ({ ...DO.go(o), face: face('smile', { look: 0.8, brow: 0.5 }), say: o.u < 0.62 ? line('bin', o.job) : '' }),
+  toss({ s, u, x, y, L }) {   // ยืนหลังถัง: มือซ้ายเทเศษอาหาร มือขวาเทน้ำ พร้อมกัน จานกับแก้วกลับขึ้นถาด
+    const Z = HEAD(0, L.half), food = s.items.find((q) => !isDrink(q.id)), wet = s.items.find((q) => isDrink(q.id)), my = GY - BIN.mouth - y, lid = ramp(u, 0.2, 0.34) * (1 - ramp(u, 0.84, 0.95));
+    const p = { ...Z, f: food && wet ? 0 : food ? -0.3 : 0.3, face: face(u > 0.76 ? 'happy' : 'smile', { look: food && wet ? 0 : food ? -0.6 : 0.6, lookY: u > 0.2 && u < 0.76 ? 0.95 : -0.2 }), lid: { food: food ? lid : 0, wet: wet ? lid : 0 }, say: u > 0.3 && u < 0.8 ? (food && wet ? 'แยกขยะกันน้า' : food ? 'เศษอาหารลงถังนี้' : 'น้ำลงถังเปียก') : '' };
+    for (const h of ['L', 'R']) {
+      const q = h === 'L' ? food : wet, d = side(h), w = h === 'R';
+      if (!q) { p[h] = way(Z[h], H(d * 30, Z.tray.y + 5, d * 9, -4, { grip: 1 }), ramp(u, 0.03, 0.15) * (1 - ramp(u, 0.86, 0.98))); continue; }   // มือว่างช่วยประคองถาด
+      const on = L.all.find((o) => o.n === q.n), bx = (w ? BIN.wet : BIN.food) - x, ox = w ? -5 : 10, oy = w ? 6 : 1;
+      const a = H(on.x - ox, Z.tray.y + 1 - oy, d * 15, -5, { grip: 1 }), b = H(bx + (w ? 12 : -20), w ? -65 : -68, d * 9, 9, { grip: 1 }), out = d * 24;
+      const r = w ? -(1.2 * ramp(u, 0.42, 0.51) + 0.78 * ramp(u, 0.51, 0.7)) * (1 - ramp(u, 0.73, 0.8)) : 1.05 * ramp(u, 0.41, 0.53) * (1 - ramp(u, 0.73, 0.8)), k = mix(on.s, on.s * 1.12, ramp(u, BT.get, BT.hold));
+      p[h] = u < BT.get ? way(Z[h], a, u / (BT.get - 0.01), { out: d * 14 }) : u < BT.back ? way(a, b, (u - BT.get - 0.01) / (BT.hold - BT.get - 0.01), { out }) : u < BT.on ? way(b, a, (u - BT.back) / (BT.on - BT.back - 0.01), { out }) : way(a, Z[h], (u - BT.on) / 0.08, { out: d * 14 });
+      p[h].rot = (p[h].rot || 0) + r * 0.45;
+      if (r && !w && u > 0.5 && u < 0.72) p[h].y += Math.sin(u * 150) * 0.7;   // เขย่าจานนิด ๆ ให้หมดเกลี้ยง
+      if (u >= BT.get && u < BT.on) p[h].held = (w ? tipGlass : tipPlate)(q, p[h], u > BT.back ? mix(on.s * 1.12, on.s, ramp(u, BT.back, BT.on)) : k, r, u, bx, my);
+    }
+    return { ...p, drop: 2.4 * lid, tilt: food && !wet ? -0.05 * lid : wet && !food ? 0.05 * lid : 0 };
+  },
+  nom({ s, u, L, job, t }) {   // อ้าปากกินขนมที่ยังไม่มีใครแตะ สามคำหมด จานเปล่ากลับขึ้นถาด
+    const Z = HEAD(0, L.half), q = s.item, on = L.all.find((o) => o.n === q.n), B = [0.44, 0.56, 0.68], n = B.filter((b) => u >= b).length, px = (i) => 18 - 32 * (i > 2 ? 0.58 : stage(q.id, i / 3)), last = n ? B[n - 1] : 0;
+    const near = Math.max(0, ...B.map((b) => 1 - ((u - b) / 0.055) ** 2)), open = Math.max(0, ...B.map((b) => ramp(u, b - 0.085, b - 0.03) * (1 - ramp(u, b - 0.004, b + 0.02)))), chew = n && u < 0.8 && open < 0.05 ? 0.1 + 0.16 * Math.abs(Math.sin(u * 95)) : 0;
+    const k = ramp(u, ET.get, ET.at) * (1 - ramp(u, ET.back, ET.on)), cx = n ? mix(px(n - 1), px(n), ramp(u, last, last + 0.05)) : px(0), cy = -55 - 9.5 * near, half = 12.5;
+    const a = H(on.x - 10, Z.tray.y, -15, -5, { grip: 1 }), b = H(cx - half, cy + 1.6, -9, 11, { grip: 1 });
+    const p = { ...Z, f: 0.16, tilt: 0.05 * near, bob: -1.2 * near, face: face(open > 0.05 ? 'open' : 'happy', { eyes: open > 0.05 ? 'open' : 'happy', mouth: open > 0.05 || chew ? 'open' : u > 0.8 ? 'open' : 'smile', open: open > 0.05 ? 0.25 + open * 0.95 : chew || 0.7, look: 0.2, lookY: open > 0.05 ? 0.6 : 0, blush: n ? 0.6 : 0.3 }) };
+    p.L = u < ET.get ? way(Z.L, a, u / (ET.get - 0.01), { out: -14 }) : u < ET.back ? round(a, b, (u - ET.get - 0.01) / (ET.at - ET.get - 0.01), -1) : u < ET.on ? round(a, b, 1 - (u - ET.back) / (ET.on - ET.back - 0.01), -1) : way(a, Z.L, (u - ET.on) / 0.09, { out: -14 });
+    p.R = way(Z.R, H(cx + half, cy + 1.6, 9, 11, { grip: 1 }), ramp(u, 0.24, 0.37) * (1 - ramp(u, ET.back - 0.02, ET.back + 0.08)));
+    if (u >= ET.get && u < ET.on) p.L.held = carry({ id: q.id, ox: mix(10, half, k), oy: mix(1, -1.6, k), e: n > 2 ? 1 : n / 3, m: -1 }, p.L, on.s);
+    if (n && u - last < 0.11) p.nibble = { dx: 4, dy: -78, u: (u - last) / 0.11, id: q.id };
+    if (u > 0.82) p.sparks = [{ dx: 0, dy: -84, u: (u - 0.82) / 0.18, big: 1 }];
+    p.say = u < 0.33 ? line('mine', job) : u > 0.4 && u < 0.76 ? 'งั่ม งั่ม' : u > 0.8 ? 'อร่อย!' : '';
+    return p;
+  },
+  sip({ s, u, L, job, t }) {   // ยกแก้วดื่มสามอึกจนเกลี้ยง
+    const Z = HEAD(0, L.half), q = s.item, on = L.all.find((o) => o.n === q.n), B = [0.4, 0.52, 0.64], e = B.reduce((v, b) => v + ramp(u, b, b + 0.09) / 3, 0), gulp = Math.max(0, ...B.map((b) => 1 - Math.abs(u - b - 0.045) / 0.05));
+    const k = ramp(u, ET.get + 0.02, ET.at) * (1 - ramp(u, ET.back, ET.back + 0.06)), r = -(0.16 + 0.5 * e) * k, sc = on.s * mix(1, 1.1, k), lip = turn({ x: 0, y: 0 }, r, -5 - 30 * sc, 6 - 104 * sc), at = { x: 4.4 - lip.x, y: -79.4 - lip.y - 0.8 * gulp };
+    const a = H(on.x + 5, Z.tray.y - 5, 15, -5, { grip: 1 }), b = H(at.x, at.y, 10, 11, { grip: 1 }), foot = turn(at, r, -5, 6);
+    const p = { ...Z, f: 0.16, tilt: -0.05 * k * (0.5 + e), bob: -0.9 * gulp, face: face('happy', { mouth: k > 0.8 ? 'o' : u > 0.8 ? 'open' : 'smile', open: k > 0.8 ? 0.12 + 0.3 * gulp : 0.9, blush: 0.55 }) };
+    p.R = u < ET.get ? way(Z.R, a, u / (ET.get - 0.01), { out: 14 }) : u < ET.back ? round(a, b, (u - ET.get - 0.01) / (ET.at - ET.get - 0.01), 1) : u < ET.on ? round(a, b, 1 - (u - ET.back) / (ET.on - ET.back - 0.01), 1) : way(a, Z.R, (u - ET.on) / 0.09, { out: 14 });
+    p.L = way(Z.L, H(foot.x - 5, foot.y + 2.6, -8, 9, { grip: 1 }), ramp(u, 0.24, 0.37) * (1 - ramp(u, ET.back - 0.02, ET.back + 0.08)));
+    if (u >= ET.get && u < ET.on) p.R.held = carry({ id: q.id, ox: -5, oy: 6, e, r }, p.R, sc);
+    if (u > 0.82) p.sparks = [{ dx: 0, dy: -84, u: (u - 0.82) / 0.18, big: 1 }];
+    p.say = u < 0.33 ? line('mine', job) : u > 0.38 && u < 0.75 ? 'อึก อึก' : u > 0.8 ? 'อ่าห์~ ชื่นใจ' : '';
+    return p;
+  },
   greet({ u, L, job, t }) {   // มือเดียวชูถาด อีกมือโบก
     const e = ramp(u, 0, 0.28), p = UP(L.half, 7 * e), w = Math.sin(t * 0.016) * Math.sin(u * Math.PI);
     p.R = way(UP(L.half, 7 * e).R, H(9, -129.5, 26, 3, { grip: 1 }), e); p.L = way(p.L, H(-43 + w * 6, -91 - Math.abs(w) * 3, -7, 6, { rot: -0.25 + w * 0.35 }), u / 0.32);
@@ -221,10 +324,11 @@ const DO = {
     return { ...(u < 0.72 ? FLEX(t) : SPIN(t)), f: 0, face: face(u < 0.34 ? 'fierce' : 'wink', { blush: 0.5 }), say: line('eat', job), sparks: u > 0.1 && u < 0.5 ? [-1, 1].map((d) => ({ dx: d * 47, dy: -98, u: (u - 0.1) / 0.4 })) : null };
   },
   home: ({ u }) => ({ ...HOLD(), f: 0.2 * (1 - u), face: face('happy') }),
-  wash({ u, t, L }) {   // ล้างจานฟองฟูบนถาดของตัวเอง
-    const a = ramp(u, 0, 0.16), p = blend(UP(L.half), HOLD(-3, L.half), a), foam = ramp(u, 0.14, 0.4) * (1 - ramp(u, 0.76, 0.82)), scrub = u > 0.18 && u < 0.74;
+  wash({ u, t, L, steps }) {   // ล้างจานฟองฟูบนถาดของตัวเอง (เพิ่งกินเอง = ถาดยังอยู่บนหัว)
+    const a = ramp(u, 0, 0.16), p = blend((steps.at(-2).item ? HEAD(0, L.half) : UP(L.half)), HOLD(-3, L.half), a), foam = ramp(u, 0.14, 0.4) * (1 - ramp(u, 0.76, 0.82)), scrub = u > 0.18 && u < 0.74;
     p.tray.layer = a > 0.6 ? undefined : 'over'; p.tray.half = mix(L.half, SHORT, ramp(u, 0.76, 0.86));
-    if (scrub) { const k = t * 0.013; p.R = H(10 + Math.cos(k) * 13, -52 + Math.sin(k) * 4, 12, 7, { grip: 1 }); p.L = H(-p.tray.half - 2.4 + Math.cos(k * 0.5) * 1.6, -43.4, -6, 2, { grip: 1 }); }
+    const rub = ramp(u, 0.15, 0.25) * (1 - ramp(u, 0.7, 0.79)), k = t * 0.013;   // มือค่อย ๆ เข้าไปถู ไม่กระโดด
+    if (rub) { p.R = way(p.R, H(10 + Math.cos(k) * 13, -52 + Math.sin(k) * 4, 12, 7, { grip: 1 }), rub); p.L = way(p.L, H(-p.tray.half - 2.4 + Math.cos(k * 0.5) * 1.6, -43.4, -6, 2, { grip: 1 }), rub); }
     p.tray.over = foam > 0.02 ? (c) => suds(c, p.tray.half, foam, t) : null;
     return { ...p, drop: 4 * foam, lean: scrub ? Math.sin(t * 0.013) * 0.02 : 0, f: 0, face: face(scrub ? 'content' : 'happy'), foam, say: u > 0.8 ? 'เอี่ยมเลย!' : '', sparks: u > 0.78 ? [{ dx: 14, dy: -52, u: (u - 0.78) / 0.22, big: 1 }] : null };
   },
@@ -297,8 +401,12 @@ export function botPose(tb, b, t, wall) {
       if (c && t > c.t1) for (const q of c.items) { const i = used[q.id] = (used[q.id] ?? -1) + 1, r = (t - at.t0 - 700 - 120 * Object.keys(st.back).length) / 420; st.gone.add(q.id + i); if (r > 0) { st.back[q.id + i] = Math.min(1, r); } }
       if (g && t > g.t1 && t < at.t0 + 900) for (const q of g.items) st.cups.add(q.id);
     }
-    p = DO[s.k]({ s, u, x, y, L, job, t, st, v, D: DROP[ti], d: s.si & 1 ? 1 : -1 });
-    p.tray.items = L.all.filter((q) => t >= q.in && t < q.out && !(s.k === 'wash' && u > 0.6)).map((q) => ({ ...q, y: 0, rot: v ? Math.sin(t * 0.021 + q.x) * 0.035 * Math.abs(v) : 0 }));
+    p = DO[s.k]({ s, u, x, y, L, job, steps, t, st, v, D: DROP[ti], d: s.si & 1 ? 1 : -1 });
+    p.tray.items = L.all.filter((q) => t >= q.in && t < q.out && !q.off && !(s.k === 'wash' && u > 0.6)).map((q) => ({ ...q, y: q.y || 0, rot: v ? Math.sin(t * 0.021 + q.x) * 0.035 * Math.abs(v) : 0 }));
+    if (job.k === 'clear') {   // ของบนถาดขยับที่ (เก็บโต๊ะต่อไป ถาดยาวขึ้น) = เลื่อนไปหาที่ใหม่ ไม่กระโดด
+      const e = mem.wall && wall - mem.wall < 400 ? 1 - Math.exp((mem.wall - wall) / 80) : 1, was = mem.tx || {}; mem.tx = {};
+      for (const q of p.tray.items) { if (was[q.n] != null) q.x = mix(was[q.n], q.x, e); mem.tx[q.n] = q.x; }
+    } else mem.tx = null;
     if (s.k === 'toCase' || s.k === 'toTap') { const a = Math.sin((x / STRIDE) * TAU) * 9 * Math.min(1, Math.abs(v) * 1.7); p.L = { ...p.L, x: p.L.x + a, y: p.L.y - Math.abs(a) * 0.4 }; p.R = { ...p.R, x: p.R.x - a, y: p.R.y - Math.abs(a) * 0.4 }; }
     key = job.t0 + s.k + s.si; p.step = s.k; p.u = u; p.moving = Math.abs(v); p.dir = Math.sign(v) || 1;
     if (s.k === 'go') ms = 420;
@@ -353,6 +461,11 @@ export function drawBotFx(c, p, t) {
   if (p.burst) { c.save(); c.globalAlpha = 1 - p.burst; c.lineCap = 'round'; for (const a of [-2.5, -2.1, -1, -0.6]) { const r0 = 52 + 16 * p.burst, r1 = r0 + 9 * (1 - p.burst); P(c, `M${p.x + Math.cos(a) * r0} ${p.y - 104 + Math.sin(a) * r0 * 0.8} L${p.x + Math.cos(a) * r1} ${p.y - 104 + Math.sin(a) * r1 * 0.8}`, null, '#FFFFFF', 2.6); } c.restore(); }
   if (p.bits) {   // เศษกับกลีบถูกปัดเข้าที่ตัก
     const { x, y, d, u } = p.bits; for (let i = 0; i < 7; i++) { const s = i * 0.11, k = clamp((u - s) * 2.6, 0, 1); if (k >= 1) continue; const x0 = x + d * (12 - i * 2.2), x1 = x - d * 16; c.save(); c.translate(mix(x0, x1, k), y + 1 + (i % 3) - Math.sin(k * Math.PI) * 5); c.rotate(i + k * 5); E(c, 0, 0, 1.8, 1, i % 2 ? '#FFDF4C' : '#E9B872'); c.restore(); }
+  }
+  if (p.nibble) {   // เศษขนมร่วงจากปากตอนน้องหุ่นกัด
+    const { dx, dy, u, id } = p.nibble, col = CRUMB[id] || ['#E9B872']; c.save(); c.globalAlpha = 1 - u * u;
+    for (let i = 0; i < 7; i++) E(c, p.x + dx + (i - 3) * (1.4 + u * 4.4), p.y + dy - Math.sin(Math.min(1, u * 1.6) * Math.PI) * (3 + (i % 3) * 2) + u * u * 24, 1.4, 1.05, col[i % col.length], i + u * 4);
+    c.restore();
   }
   if (p.foam > 0.2) for (let i = 0; i < 7; i++) { const u = (t * 0.00042 + i * 0.143) % 1, x = p.x + Math.sin(i * 2.4) * 30 + Math.sin(t * 0.003 + i) * 4, y = p.y - 58 - u * 44, r = 2 + (i % 3); c.save(); c.globalAlpha = Math.min(1, u * 6) * (1 - u) * p.foam; E(c, x, y, r, r, 'rgba(214,236,252,.7)'); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.8; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); E(c, x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.2, '#fff'); c.restore(); }
   if (p.zz) {

@@ -27,7 +27,7 @@ const ico = (c) => CAT_ICO[c.ico || c.id];
 // หน้าหุ่นยนต์ยิ้มเล็ก ๆ ใช้ในหน้ารอ/จ่ายเสร็จ
 const BOT = { cafe: '<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M22 48 18 12c0-5 4-6 7-3l20 17h30l20-17c3-3 7-2 7 3l-4 36Z" fill="var(--c1)"/><path d="m28 34-3-18 14 12ZM92 34l3-18-14 12Z" fill="#FFF0DC"/><rect x="12" y="26" width="96" height="78" rx="32" fill="var(--c1)"/><rect x="20" y="36" width="80" height="56" rx="25" fill="#FFFDF9"/><g fill="none" stroke="#6B4552" stroke-width="4" stroke-linecap="round"><path d="M36 62q7-10 14 0M70 62q7-10 14 0"/><path d="M53 70q3.5 5 7 1 3.5 4 7-1" stroke-width="3"/></g><path d="M55 74q5 3 10 0 0 9-5 9t-5-9Z" fill="#F0808F"/><ellipse cx="32" cy="72" rx="6" ry="3.6" fill="#FFB9C6"/><ellipse cx="88" cy="72" rx="6" ry="3.6" fill="#FFB9C6"/></svg>' };
 // คำที่ห้ามโดนตัดกลางคำตอนขึ้นบรรทัดใหม่ (เบราว์เซอร์ตัดคำไทยทับศัพท์พลาด)
-const GLUE = /แซนด์วิช|ทาร์ตผลไม้|รูปหัวแมว|ไส้ไข่|เนื้อลิ้นจี่|พาสเทล|ลาเต้|ทรงหางแมว|ครีมน้ำผึ้ง|เยลลีดอกไม้|ครัวซองต์|สวนดอกไม้|ดอกไม้บาน|น้ำผึ้ง|แสงตะวัน|ชมพูหวาน|มัทฉะ|ลิ้นจี่|หางเหมียว|หางแมว|อุ้งเหมียว|เหมียวสวน|รูปดอกไม้|เยลลี|ผักสด|สตรอว์เบอร์รี|มาร์ชเมลโลว์|แซลมอน|พระอาทิตย์|พระจันทร์|แกงกะหรี่|คัสตาร์ด|เหมียวหลับ|เหมียวฟู|เหมียวสามสี|ดวงดาว|ข้าวปั้น|รูปหัวใจ|หัวแมว|ชาพีช|มันฝรั่ง|แพนเค้ก|อุ้งเท้า|[^\s]{2,8} ๆ/g;
+const GLUE = /ข้าวเหนียวมะม่วง|ข้าวเหนียวมูน|หัวแมวสามลูก|หัวแมวสามชิ้น|แครอตรูปปลา|รูปหน้าแมว|รูปหูแมว|ลูกชิ้น|ชีสเยิ้ม|จัดเส้น|แตงกวา|วิปครีม|ฟองนม|ครีมสด|บลูเบอร์รี|วาฟเฟิล|สมูทตี้|มิลก์เชก|เนบิวลา|อัญชัน|มะนาว|คาราเมล|มะม่วงทอง|มะเขือเทศ|พุดดิ้ง|ไอศกรีม|สปาเกตตี|จอมซน|ออนเซ็น|สายรุ้ง|สามสหาย|เด้งดึ๋ง|อิ่มสุข|เหมียวส้ม|เหมียวทอง|เหมียวหิมะ|เหมียวละมุน|เหมียวสดชื่น|แสนสุข|คาโมมายล์|หยดน้ำค้าง|ผลไม้|น้ำแข็งดอกไม้|สาหร่าย|ลูกองุ่น|แตงโม|อุ้งเท้าแมว|อุ้งม่วง|แซนด์วิช|ทาร์ตผลไม้|รูปหัวแมว|ไส้ไข่|เนื้อลิ้นจี่|พาสเทล|ลาเต้|ทรงหางแมว|ครีมน้ำผึ้ง|เยลลีดอกไม้|ครัวซองต์|สวนดอกไม้|ดอกไม้บาน|น้ำผึ้ง|แสงตะวัน|ชมพูหวาน|มัทฉะ|ลิ้นจี่|หางเหมียว|หางแมว|อุ้งเหมียว|เหมียวสวน|รูปดอกไม้|เยลลี|ผักสด|สตรอว์เบอร์รี|มาร์ชเมลโลว์|แซลมอน|พระอาทิตย์|พระจันทร์|แกงกะหรี่|คัสตาร์ด|เหมียวหลับ|เหมียวฟู|เหมียวสามสี|ดวงดาว|ข้าวปั้น|รูปหัวใจ|หัวแมว|ชาพีช|มันฝรั่ง|แพนเค้ก|อุ้งเท้า|ดอกไม้|[^\s]{2,8} ๆ/g;
 const nb = (s) => s.replace(GLUE, (w) => `<span class="nb">${w}</span>`);
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -91,6 +91,7 @@ function build() {
   document.body.appendChild(ov);
   el = ov.querySelector('.ctab');
   ov.addEventListener('click', (e) => { if (e.target === ov && page !== 'done') closeTablet(); });
+  const g = $('.ct-grid'); g.addEventListener('scroll', () => g.classList.toggle('end', g.scrollTop + g.clientHeight > g.scrollHeight - 8), { passive: true });
   $('.ct-x').addEventListener('click', () => { hooks.sfx('click'); closeTablet(); });
   el.addEventListener('click', onClick);
   window.addEventListener('keydown', (e) => {
@@ -120,7 +121,7 @@ function onClick(e) {
   const b = e.target.closest('button');
   if (!b || b.disabled || busy) return;
   const d = b.dataset;
-  if (d.cat) { hooks.sfx('click'); cat = d.cat; $('.ct-grid').scrollTop = 0; paint(); }
+  if (d.cat) { hooks.sfx('click'); cat = d.cat; $('.ct-grid').scrollTop = 0; $('.ct-grid').classList.remove('end'); paint(); }
   else if (d.who) { hooks.sfx('click'); who = d.who; paint(); }
   else if (d.dish) toggle(d.dish);
   else if (d.drop) { hooks.sfx('click'); delete pick[who][d.drop]; note = ''; paint(); }
@@ -231,7 +232,7 @@ function paintMenu(f) {
   if (painted.cat !== cat || !grid.firstChild) {
     painted.cat = cat;
     const cards = VN.menu.filter((m) => m.cat === cat);
-    grid.classList.toggle('few', cards.length < 4);
+    grid.classList.toggle('few', cards.length < 4); grid.classList.toggle('many', cards.length > 6);
     grid.replaceChildren(...cards.map((m) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'ct-card'; b.dataset.dish = m.id;

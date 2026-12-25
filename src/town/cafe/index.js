@@ -13,7 +13,7 @@ import { drawSetBack, drawSetRoof, drawSetTop, drawSetPole, SEAT_H } from './tab
 import { slotPos, botPose, drawBot, drawBotFront, drawBotFx, SQUIRT, dishesOn, drawDishes } from './robot-art.js';
 import { THEMES } from './parts.js';
 import { createDiner, shade, onLayer } from './diner.js';
-import { GY, CAFE_DX } from '../layout.js';
+import { GY, CAFE_DX, FOOD_X } from '../layout.js';
 import { zoneDraw, zoneVeil } from '../zone-shift.js';
 import { openRestaurantDoor } from '../town-restaurant.js';
 
@@ -30,6 +30,8 @@ const D = createDiner({
   crumb: {
     omurice: ['#FFD24E', '#FFF6E4', '#E2503C'], salmon: ['#F98F5C', '#FFF6E4'], curry: ['#B06A32', '#FFF6E4', '#F2A33A'], ebi: ['#F2B04A', '#FFE3A0'], steak: ['#A5563C', '#FFF1C8'],
     pancake: ['#F2C878', '#F6A52E', '#EF5A6C'], fries: ['#FFD352', '#F0B030'], taiyaki: ['#E5A358', '#FFF0B8'], cake: ['#FFF6EE', '#F5C86A', '#EF5A6C'], mochi: ['#FFB9CB', '#FFFFFF', '#A9CF7E'],
+    friedrice: ['#FBDD92', '#F78A34', '#86C052'], ramen: ['#FFDD8C', '#C07C35', '#86C052'], spaghetti: ['#FFCE6C', '#DB4334', '#FFF3C4'], pizza: ['#F7AE54', '#FFE58A', '#E04A42'], chickenrice: ['#FFFDF4', '#FBE2C2', '#94401C'],
+    donut: ['#FF9CC0', '#FFDF6C', '#C6A6F6'], pudding: ['#FFE592', '#C8702A'], nugget: ['#FBB94C', '#FFDC8A', '#E8483A'], icecream: ['#FFABC4', '#FFF3DC', '#AEE4D6'], mangorice: ['#FFFFFF', '#FFCF36'],
   },
 });
 const { C, now, biteOf, drop, lift } = D;
@@ -44,6 +46,20 @@ export function cafeSeat(p, x) {
 export const cafeBlock = (p, x) => { const s = cafeSeat(p, x); return D.block(s.ti, s.si); };
 export const cafeLabel = (p, x) => { const s = cafeSeat(p, x); return D.label(s.ti, s.si); };
 
+// ── ร้านกับลานวางแยกกันได้ (ผังเมือง ผู้ใช้ 26 ธ.ค. 2026) ──
+// ห้องออนไลน์คิดเส้นทางหุ่นจากประตูที่ BOT_HOME เสมอ → ฝั่งเกมยืด/กลับทิศทางเดินให้เริ่มที่ประตูร้านจริง (เวลาเท่าเดิม ไม่ต้องอัปห้อง)
+//   ร้านอยู่ไกลเกิน FAR = หุ่นโผล่ที่ขอบลานฝั่งที่ร้านอยู่แทน
+const FAR = 1150, DOOR = FOOD_X - CAFE_DX, NEAR = Math.abs(DOOR - TABLES[1].x) < FAR;
+const HOME = NEAR ? DOOR : DOOR < TABLES[1].x ? TABLES[0].x - 300 : TABLES[2].x + 300;
+function fromDoor(b) {
+  const s = b?.step;
+  if (HOME === BOT_HOME || !s || s.k === 'shift' || !MOVING.has(s.k)) return b;
+  const stand = s.k === 'go' ? s.b : s.k === 'back' ? s.a : BOT_HOME + 1, to = (x) => HOME + ((x - BOT_HOME) * (stand - HOME)) / (stand - BOT_HOME);
+  if (s.a === BOT_HOME) s.home = true;
+  b.x = to(b.x); s.a = to(s.a); s.b = to(s.b);
+  return b;
+}
+
 // ── ทุกเฟรม ─────────────────────────────────────────────────────
 const poses = TABLES.map(() => null), last = TABLES.map(() => ({ key: '', land: '', roll: 0, wipe: 0 }));
 /** v = { sit, here, camX, vw, busy } (diner.js) */
@@ -51,8 +67,8 @@ export function cafeStep(dt, view) {
   const v = { ...view, camX: view.camX - CAFE_DX };   // ในไฟล์นี้ทุกตำแหน่งเป็นพิกัดของโซน (zone-shift.js)
   const seen = (x) => x > v.camX - 70 && x < v.camX + v.vw + 70;
   if (!D.step(dt, v, (tb, ti, t) => {
-    const b = botAt(tb, ti, t), L = last[ti];
-    if (tb.jobs.length) botDoor(tb, ti, t, L, seen(BOT_HOME));
+    const b = fromDoor(botAt(tb, ti, t)), L = last[ti];
+    if (tb.jobs.length && NEAR) botDoor(tb, ti, t, L, seen(HOME));
     poses[ti] = b ? botPose(b, ti, t) : null;
     if (b) botSound(b, poses[ti], L, dt, seen(b.x), t); else L.key = '';
   })) poses.fill(null);
@@ -118,7 +134,7 @@ export const drawCafeNight = zoneDraw(CAFE_DX, (c, camX, vw, veil) => night(c, c
 function night(c, camX, vw, veil) {
   poses.forEach((p, ti) => {
     if (!p || p.x < camX - 60 || p.x > camX + vw + 60) return;
-    const near = Math.max(0, 1 - Math.abs(p.x - BOT_HOME) / 110);   // ตรงประตูร้าน = แสงในร้านส่องเต็มตัว
+    const near = Math.max(0, 1 - Math.abs(p.x - HOME) / 110);   // ตรงประตูร้าน = แสงในร้านส่องเต็มตัว
     onLayer(c, p.x - 62, GY - 138, 124, 146, p.a, (g) => {
       drawBot(g, { ...p, a: 1 }, ti, GY);
       if (veil) shade(g, veil, 0.34 * (1 - near));

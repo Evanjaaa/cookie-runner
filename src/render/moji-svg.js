@@ -47,10 +47,16 @@ import MOJI_EMOQ6_SVG from './cat2/cat-orange-emotion-perspective-v6.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
+// V.3 (คุณโมจิ · ผู้ใช้ 26 ธ.ค. "เปลี่ยนแค่ค่าสีตัวทั้งหมดและค่าเส้นขอบตัด · น้องแมวส้ม"): โครง ชื่อชิ้น พิกัดเท่าเดิม · เนื้อตัว/แขน/ขาเป็นภาพไล่สีฝังในไฟล์ · เส้นขอบบางลงและปลายจาง
+//   ใช้กับน้องส้มเท่านั้น (run1–4) · น้องขาวเปลี่ยนสีจากไฟล์เดิม (runOld1–4) สีขนจึงคงเดิม
+import MOJI_RUN3_SVG from './cat2/cat-orange-run-1-4-v3.svg?raw';
 // ท่าลอยฟ้าใหม่ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-float.svg) — ทั้งตัวในไฟล์เดียว ไม่มีกลุ่มราก (ชิ้นอยู่ใต้ <svg> ตรง ๆ)
 import MOJI_FLOAT_SVG from './cat2/cat-orange-float.svg?raw';
 // ท่ากระโดดชั้นแรกของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-jump.svg) — ไฟล์เดียว 4 กลุ่ม cat-orange-jump-1 … 4 เรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1072
 import MOJI_JUMP_SVG from './cat2/cat-orange-jump.svg?raw';
+// V.2 (คุณโมจิ · ผู้ใช้ 26 ธ.ค. "ปรับสีตัวและสีขอบตัดของท่ากระโดด เหมือนท่าวิ่ง"): ใช้กับน้องส้ม (jump1–4) · น้องขาวเปลี่ยนสีจากไฟล์เดิม (jumpOld1–4)
+//   ตำแหน่งเท่าไฟล์เดิม ยกเว้นจังหวะ 4 ที่ทั้งตัวเลื่อนบนกระดาษไป (+14.65, −4.9) → หักคืนตรง ox/oy
+import MOJI_JUMP2_SVG from './cat2/cat-orange-jump-v2.svg?raw';
 // ท่ากระโดดชั้นสอง (ตีลังกา) ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-double-jump.svg) — 3 กลุ่ม cat-orange-double-jump-1 … 3 · ขนาดเดียวกับไฟล์กระโดด
 import MOJI_DJUMP_SVG from './cat2/cat-orange-double-jump.svg?raw';
 // ด้านหน้า V.2 ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-front V.2.svg) — ใช้เฉพาะกลุ่ม tail (หางใหม่ทุกท่า) · ชิ้นอื่นเหมือนไฟล์ด้านหน้าเดิม
@@ -131,8 +137,12 @@ FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root:
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
 // ตีลังกา: (0,0) = กลางกรอบภาพของจังหวะนั้น (วัดจากภาพ) — โค้ดหมุนรอบจุดนี้ · 1 กลับหัว (ม้วน) · 2 ม้วนกลม (หัวขึ้น) · 3 คลายตัวกางแขนขา
 [[216, 824], [853, 794], [1463, 777]].forEach(([cx, cy], i) => { FILES['djump' + (i + 1)] = { text: MOJI_DJUMP_SVG, ox: -cx, oy: -cy, root: 'cat-orange-double-jump-' + (i + 1) }; });
-[639, 1286, 1873, 2489.5].forEach((hx, i) => { FILES['jump' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root: 'cat-orange-jump-' + (i + 1) }; });
-[756.5, 1414, 2009, 2656].forEach((hx, i) => { FILES['run' + (i + 1)] = { text: MOJI_RUN_SVG, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
+[639, 1286, 1873, 2489.5].forEach((hx, i) => {
+  const root = 'cat-orange-jump-' + (i + 1), [mx, my] = i === 3 ? [14.65, -4.9] : [0, 0];
+  FILES['jumpOld' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root };
+  FILES['jump' + (i + 1)] = { text: MOJI_JUMP2_SVG, ox: -hx - mx, oy: -1072 - my, root };
+});
+[756.5, 1414, 2009, 2656].forEach((hx, i) => { for (const [k, text] of [['run', MOJI_RUN3_SVG], ['runOld', MOJI_RUN_SVG]]) FILES[k + (i + 1)] = { text, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
 // แมวขาวมณี: ทรงทุกชิ้นตรงกับไฟล์น้องส้มจุดต่อจุดหลังเลื่อนเท่านี้ (วัดจากหัว/จมูก/ลำตัว) · มุมเฉียงกลับด้านให้หันขวาจอแบบไฟล์น้องส้ม
 FILES.manee = { text: MANEE_SVG, ox: 51.767, oy: 26.344, root: 'cat-front' };
 FILES.maneeBack = { text: MANEE_BACK_SVG, ox: 51.361, oy: 41.074, root: 'cat-White-khaomanee-Back-2' };

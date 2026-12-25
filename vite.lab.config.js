@@ -32,6 +32,8 @@ export default defineConfig({
         feedLab: resolve(__dirname, 'feed-lab.html'),
         playLab: resolve(__dirname, 'play-lab.html'),
         levelLab: resolve(__dirname, 'level-lab.html'),
+        // จัดเมืองเอง (26 ธ.ค. 2026) · บนเว็บแล็บเก็บผังไว้ในเครื่องที่เปิด ส่งออกเป็นไฟล์ได้
+        townLab: resolve(__dirname, 'town-lab.html'),
       },
     },
   },

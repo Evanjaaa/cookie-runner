@@ -19,6 +19,8 @@ import { drawFestoon, drawFestoonGlow } from './art-lights.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u);
 const inView = (camX, vw, x0, x1) => x1 > camX - 20 && x0 < camX + vw + 20;
+/** ช่วงที่มีเครื่องเล่น (แต่ละชิ้นวางแยกกันได้ในผังเมือง) */
+const SPAN = (() => { const q = [GACHA.x, SEESAW.x, SWINGS.x, CONDO.left, CONDO.left + 830, SHROOMS[0].x, SHROOMS[3].x, TUNNEL.x]; return [Math.min(...q) - 170, Math.max(...q) + 170]; })();
 
 // ── สถานะ ─────────────────────────────────────────────────────
 const see = { a: 0.05, v: 0, ph: 0, l: 0, r: 0, side: 1 }, sw = [{ amp: 0, n: 0 }, { amp: 0, n: 0 }];
@@ -197,10 +199,8 @@ function drawTunnel(c, t) {
 
 /** ทั้งลาน (ก่อนม่านแสง หลังตัวน้อง) */
 export function drawPlayland(c, camX, vw, t) {
-  const here = inView(camX, vw, LAND[0] - 40, LAND[1] + 40);
-  if (here) { drawLandGround(c, camX, vw); drawLandFence(c, camX, vw); }
+  if (inView(camX, vw, LAND[0] - 40, LAND[1] + 40)) { drawLandGround(c, camX, vw); drawLandFence(c, camX, vw); }
   drawFestoon(c, camX, vw, t);   // เริ่มตั้งแต่ร้านของเล่น
-  if (!here) return;
   if (inView(camX, vw, GACHA.x - 70, GACHA.x + 70)) gacha(c, t);
   if (inView(camX, vw, SEESAW.x - 150, SEESAW.x + 150)) drawSeesaw(c);
   if (inView(camX, vw, SWINGS.x - 160, SWINGS.x + 160)) drawSwings(c, t);
@@ -238,7 +238,7 @@ export function drawRoomFront(c, which, camX, vw, veil) {
 /** ไฟกลางคืน (หลังม่านแสง · c อยู่ในพิกัดเมือง): ในหอคอนโด ปากอุโมงค์ ตู้กาช่า · หมวกเห็ดเรืองแสงตามสี */
 export function drawPlaylandLights(c, camX, vw, t, a, level, glow) {
   drawFestoonGlow(c, camX, vw, t, a, level, glow);
-  if (!inView(camX, vw, LAND[0], LAND[1])) return;
+  if (!inView(camX, vw, ...SPAN)) return;
   const amber = '255,190,110', pearl = '255,244,200', pink = '255,160,198', spill = a * (0.25 + 0.24 * level), Y = (py) => GY + (py - CONDO.oy) * CONDO.k;
   glow(c, GACHA.x, GY - 92, 62, 74, pink, 0.4 * a); if (level) glow(c, GACHA.x, GY + 4, 74, 16, pink, spill);
   for (const [px, py, r] of [[314, 226, 62], [789, 186, 62]]) { glow(c, condoX(px), Y(py), r, r * 0.8, amber, 0.5 * a); glow(c, condoX(px), Y(py - 34), 9, 9, pearl, 0.95 * a); }

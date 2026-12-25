@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>จัดเมืองแมวเหมียว</title>
+  <!-- หน้าจัดเมือง (ผู้ใช้ 26 ธ.ค. 2026): ลากร้าน โซน โคมไฟ ต้นไม้ มาจัดเมืองเอง เก็บได้หลายแบบ
+       ภาพทุกชิ้นมาจากตัววาดของเกม · รายชื่อชิ้นอยู่ใน src/town/plan/pieces.js · ไม่อ่าน/ไม่เขียนเซฟผู้เล่น -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/town-lab/lab.css">
+</head>
+<body>
+  <header id="top">
+    <h1>จัดเมืองเหมียว</h1>
+    <nav id="tabs" aria-label="แบบผังเมือง"></nav>
+    <span id="saved" role="status"></span>
+    <button type="button" class="issue" id="issue"></button>
+    <button type="button" class="tool" id="help" aria-label="วิธีใช้"></button>
+    <button type="button" class="btn ghost" id="walk">ลองเดินในเมือง</button>
+    <button type="button" class="btn" id="use">ใช้ในเกม</button>
+  </header>
+  <aside id="shelf" aria-label="คลังสถานที่">
+    <div class="shelf-top">
+      <input id="find" type="search" placeholder="ค้นหาสถานที่" autocomplete="off" aria-label="ค้นหา">
+      <div id="filters" role="group" aria-label="ตัวกรอง"></div>
+      <p id="note"></p>
+    </div>
+    <div id="cards"></div>
+  </aside>
+  <main id="work">
+    <div id="tools" role="toolbar" aria-label="เครื่องมือ"></div>
+    <div id="field"><canvas id="stage" aria-label="พื้นที่จัดวาง"></canvas><div id="hint"></div><div id="toast" role="status"></div></div>
+    <div id="inspect"></div>
+    <div id="bottom">
+      <button type="button" class="tool" id="allmap"></button>
+      <canvas id="mini" aria-label="แผนที่ย่อทั้งเมือง"></canvas>
+      <div id="zoom"><button type="button" class="tool" data-z="-1" aria-label="ซูมออก"></button><input type="range" min="0" max="100" step="0.5" id="zoombar" aria-label="ซูม"><button type="button" class="tool" data-z="1" aria-label="ซูมเข้า"></button></div>
+    </div>
+  </main>
+  <div id="ghost" hidden></div>
+  <div id="pop" hidden></div>
+  <dialog id="dlg"></dialog>
+  <div id="load"><div><b>กำลังเตรียมสถานที่ในเมือง</b><i><s></s></i><p>รอแป๊บเดียวนะคะ</p></div></div>
+  <script type="module" src="/src/town-lab/boot.js"></script>
+</body>
+</html>

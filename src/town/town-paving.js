@@ -4,6 +4,8 @@ import { GY, ROAD_B, REALM } from './layout.js';
 const PERIOD = 384, CURB = ROAD_B - GY - 4, END = ROAD_B - GY + 16;
 const patterns = new WeakMap();
 const TAU = Math.PI * 2;
+export const royalSpan = gate => [gate-143,gate+1610];   // ขอบนอกเสาซ้ายของซุ้ม → สุดเขตปราสาท (REALM.end)
+const ROYAL = royalSpan(REALM.gate);
 
 function stonework(royal) {
   const tile = document.createElement('canvas');
@@ -81,18 +83,17 @@ function stonework(royal) {
   return tile;
 }
 
-export function drawPaving(c, camX, vw) {
+/** royal = [ต้น, ปลาย] ของช่วงถนนหลวง (หน้าจัดเมืองส่งตำแหน่งปราสาทที่กำลังลากมา) */
+export function drawPaving(c, camX, vw, royal = ROYAL) {
   // Patterns follow the canvas transform as the camera pans; no per-tile draws.
   let pair = patterns.get(c);
   if (!pair) { pair = []; patterns.set(c,pair); }
-  const boundary = REALM.gate - 143;
   const start = camX - 10, end = camX + vw + 10;
   c.save(); c.translate(0,GY); c.scale(1/3,1/3);
-  for(let royal=0;royal<2;royal++){
-    const x0 = royal ? Math.max(start,boundary) : start;
-    const x1 = royal ? end : Math.min(end,boundary);
+  const cut = x => Math.max(start,Math.min(end,x)), [a,b] = [cut(royal[0]),cut(royal[1])];
+  for(const [kind,x0,x1] of [[0,start,a],[1,a,b],[0,b,end]]){
     if(x1<=x0) continue;
-    c.fillStyle = pair[royal] ??= c.createPattern(stonework(royal),'repeat-x');
+    c.fillStyle = pair[kind] ??= c.createPattern(stonework(kind),'repeat-x');
     c.fillRect(x0*3,0,(x1-x0)*3,END*3);
   }
   c.restore();

@@ -1,18 +1,19 @@
 // src/town/picnic/food.js
 // ─────────────────────────────────────────────────────────────
-// ภาพของกิน 6 เมนูลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026 · แบบ "เซ็ตปิกนิกพาสเทลหกเมนูน่ารัก")
+// ภาพของกินลานปิกนิก: 6 เมนูแรก (ผู้ใช้ 24 ธ.ค. 2026 · แบบ "เซ็ตปิกนิกพาสเทลหกเมนูน่ารัก") · อีก 6 อยู่ใน food2.js
 //   ลงทะเบียนเข้า cafe/food-art.js (addDishes) → แท็บเล็ต บนโต๊ะ ในตู้โชว์ ในมือหุ่น ใช้ภาพเดียวกันหมด
 // พิกัดเดียวกับลานอาหาร: กว้าง ±100 · ก้นจาน/แก้วที่ y = 0 · ไม่มีเส้นขอบดำตัด · แสงขาวอยู่ในรูปทรง
 // ขนมวาดด้วยพิกเซลของแผ่นแบบ (1536×1024) แล้วย่อด้วย ref()
 // ─────────────────────────────────────────────────────────────
 import { G, P, E, inside, at, berry, bubbles, addDishes } from '../cafe/food-art.js';
+import { dishes } from './food2.js';
 
-export { drawDish, dishCanvas } from '../cafe/food-art.js';   // เรียกผ่านไฟล์นี้ = ลงทะเบียนเมนูแล้วแน่นอน
+export { drawDish, dishCanvas, stage } from '../cafe/food-art.js';   // เรียกผ่านไฟล์นี้ = ลงทะเบียนเมนูแล้วแน่นอน
 
 const TAU = Math.PI * 2;
-function ref(c, px, py, s, fn) { c.save(); c.scale(s, s); c.translate(-px, -py); fn(); c.restore(); }
+export function ref(c, px, py, s, fn) { c.save(); c.scale(s, s); c.translate(-px, -py); fn(); c.restore(); }
 /** จานครีมเรียบ (แบบแผ่นอ้างอิงปิกนิก) */
-function plate(c) {
+export function plate(c) {
   E(c, 0, 1, 72, 7, 'rgba(96,70,40,.18)');
   P(c, 'M-98 -29 C-98 -6 -60 2.4 0 2.4 C60 2.4 98 -6 98 -29Z', G(c, 0, -29, 0, 3, '#F6E9DA', '#DCC3AC'));
   E(c, 0, -29, 98, 33, G(c, -90, -60, 60, 4, '#FFFFFF', '#FFFBF3', '#F3E6D6'), '#E4CFB8', 1.8);
@@ -107,7 +108,7 @@ function tart(c) {
 
 // ── แก้วสามทรง ─ L = ระดับน้ำ 1 → 0 · bare = ยังไม่แต่งหน้า (ตอนกำลังกดจากหัวกด) ───────────
 /** แก้วใส: hw(y) ครึ่งกว้าง · T = ปากแก้ว · ก้น = 0 */
-function tumbler(c, L, o, bare) {
+export function tumbler(c, L, o, bare) {
   const T = o.T, hw = o.hw, B = -11, side = (y0, y1, k, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const y = y0 + ((y1 - y0) * i) / n; return [hw(y) * k, y]; });
   E(c, 0, 0.6, hw(0) * 1.15, 6, 'rgba(96,60,70,.18)');
   const outline = () => { const p = new Path2D(), r = side(T, -5, 1), rb = hw(-5); p.moveTo(-r[0][0], T); for (const [x, y] of r) p.lineTo(-x, y); p.quadraticCurveTo(-rb + 1.6, 1.6, 0, 2); p.quadraticCurveTo(rb - 1.6, 1.6, rb, -5); for (const [x, y] of r.slice().reverse()) p.lineTo(x, y); p.closePath(); return p; };
@@ -128,7 +129,7 @@ function tumbler(c, L, o, bare) {
   c.beginPath(); c.ellipse(0, T, hw(T) - 1.6, ry - 1.2, 0, 0.3, Math.PI - 0.3); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.6; c.stroke();
   const a = side(T + 14, T + 54, 0.84, 6), b = side(T + 64, T + 72, 0.84, 2); c.lineCap = 'round'; for (const q of [a, b]) { c.beginPath(); q.forEach(([x, v], i) => c[i ? 'lineTo' : 'moveTo'](-x, v)); c.strokeStyle = 'rgba(255,255,255,.88)'; c.lineWidth = 4.6; c.stroke(); }
 }
-const cube = (c, x, y, s, r, tint = '255,255,255') => at(c, x, y, s, r, () => { P(c, 'M-14 -6 L1 -14 L15 -7 L14 9 L0 16 L-14 9Z', G(c, -12, -14, 12, 16, `rgba(${tint},.92)`, `rgba(${tint},.42)`, `rgba(${tint},.62)`), 'rgba(255,255,255,.8)', 1.4); P(c, 'M-14 -6 L0 1 L15 -7 M0 1 L0 16', null, 'rgba(255,255,255,.75)', 1.3); P(c, 'M-9 -6.4 L1 -11', null, '#fff', 2.4); });
+export const cube = (c, x, y, s, r, tint = '255,255,255') => at(c, x, y, s, r, () => { P(c, 'M-14 -6 L1 -14 L15 -7 L14 9 L0 16 L-14 9Z', G(c, -12, -14, 12, 16, `rgba(${tint},.92)`, `rgba(${tint},.42)`, `rgba(${tint},.62)`), 'rgba(255,255,255,.8)', 1.4); P(c, 'M-14 -6 L0 1 L15 -7 M0 1 L0 16', null, 'rgba(255,255,255,.75)', 1.3); P(c, 'M-9 -6.4 L1 -11', null, '#fff', 2.4); });
 const leaf2 = (c, x, y, s, r) => at(c, x, y, s, r, () => { P(c, 'M0 0 C-12 -8 -14 -26 0 -40 C14 -26 12 -8 0 0Z', G(c, -10, -30, 10, 0, '#B2DD6C', '#6DAF44', '#4E8F38')); P(c, 'M0 -2 L0 -34 M0 -12 L-6 -20 M0 -12 L6 -20 M0 -20 L-5 -27 M0 -20 L5 -27', null, 'rgba(230,248,190,.7)', 1.6); });
 /** มะนาวฝาน: flower = ขอบกลีบดอกไม้ */
 function lemon(c, x, y, r, flower, rot = 0) {
@@ -201,7 +202,15 @@ addDishes({
     flowertart(c) { for (const [x, y] of [[-36, -24], [-8, -18], [26, -32], [42, -20]]) E(c, x, y, 3.2, 2, '#DDA050'); E(c, 4, -30, 12, 3.6, '#FFF1BE'); E(c, -20, -34, 4, 2, '#F0697A'); },
   },
 });
+const MORE = dishes();   // ชุดที่สอง (food2.js)
+addDishes(MORE); Object.assign(DRINKS, MORE.drink);
+/** สีเศษที่ร่วงตอนกัด/เททิ้ง */
+export const CRUMB = {
+  nekosand: ['#FFF3DC', '#FFD84E', '#8CC860'], tailcroissant: ['#E5A14E', '#FFF0B8', '#C97F35'], flowertart: ['#F2C078', '#FF6F86', '#FFC53D'],
+  onigiri: ['#FFFFFF', '#FFC2CE', '#FFE88C'], flowerwaffle: ['#EBA84C', '#FFFDF6', '#545CB4'], fruitsand: ['#FDE8BE', '#F0697A', '#97CC44'],
+  honeylemon: ['#FFD84E'], lychee: ['#FFB9CB'], matcha: ['#A9CF7E'],
+};
 /** แก้วที่กำลังกดน้ำใส่ (ยังไม่แต่งหน้า) — L 0..1 */
 export function drawPour(c, id, L) { c.save(); c.lineCap = c.lineJoin = 'round'; DRINKS[id](c, L, true); c.restore(); }
 /** สีน้ำของแต่ละเมนู (สายน้ำจากหัวกด · โถบนซุ้ม) */
-export const JUICE = { honeylemon: ['#FFE270', '#FFC42E'], lychee: ['#FFC4D2', '#F98BA6'], matcha: ['#A9C763', '#7FA73E'] };
+export const JUICE = { honeylemon: ['#FFE270', '#FFC42E'], lychee: ['#FFC4D2', '#F98BA6'], matcha: ['#A9C763', '#7FA73E'], chamomile: ['#FFDC6A', '#F7B128'], grapesoda: ['#E0A8F0', '#B066D0'], watermelon: ['#FF9C92', '#FF8078'] };

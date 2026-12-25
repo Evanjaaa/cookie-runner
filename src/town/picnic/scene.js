@@ -9,7 +9,7 @@ import { zoneDraw } from '../zone-shift.js';
 import { bake, scaleOf } from './bake.js';
 import { X0, X1, TREES, SWING, EGG, STALL, LANTERNS, TABLE } from './spots.js';
 import { wind, drawTree, drawPetals, treeParts, tuftParts, petalParts, TZ } from './trees.js';
-import { drawLawn, drawTreeFeet, drawPropsBack, drawTables, drawVases, drawLanterns, eachLamp, drawSwing, drawEgg, drawEggFront, rock, landAt, LAMP, LAMP_H, _art } from './props.js';
+import { SOIL, drawSoil, drawLawn, drawTreeFeet, drawPropsBack, drawTables, drawVases, drawLanterns, eachLamp, drawSwing, drawEgg, drawEggFront, rock, landAt, LAMP, LAMP_H, _art } from './props.js';
 import { drawStall, wx, wy } from './stall.js';
 import { botParts } from './bot-art.js';
 
@@ -51,7 +51,7 @@ function lampHalos(c, camX, vw, t) {
   c.restore();
 }
 /** จุดไฟคงที่ของลานนี้ ไว้ทาแสงขอบตัวน้อง (town-daylight.js) */
-export const PICNIC_LIGHTS = [...LANTERNS.map(([x, bottom]) => ({ x: x + PICNIC_DX, y: GY - bottom - LAMP_H + 24, r: 74, w: 0.8 })), { x: STALL.x + PICNIC_DX, y: wy(600), r: 120, w: 0.8 }];   // พิกัดเมือง
+export const PICNIC_LIGHTS = [...LANTERNS.map(([x, bottom]) => ({ x: x + PICNIC_DX, y: GY - bottom - LAMP_H + 24, r: 74, w: 0.8 })), { x: STALL.mid + PICNIC_DX, y: wy(600), r: 140, w: 0.8 }];   // พิกัดเมือง
 const PEARL = '255,248,214', WARM = '255,196,120';
 /** เย็น/กลางคืน หลังม่านแสง (พิกัดโลก): โคมแต่ละดวงส่องสีของตัวเองลงใบไม้กับหญ้า · ไฟในซุ้ม · glow ของ town-daylight.js */
 export const drawPicnicLights = zoneDraw(PICNIC_DX, (...a) => lights(...a)), drawPicnicGround = zoneDraw(PICNIC_DX, (...a) => ground(...a));   // เรียกด้วยพิกัดเมือง (town-districts.js)
@@ -63,21 +63,21 @@ function lights(c, camX, vw, t, a, level, glow) {
     glow(c, x, y, 84, 78, rgb, 0.44 * a * f); glow(c, x, y, 34, 34, rgb, 0.8 * a * f); glow(c, x, y, 10, 12, PEARL, a * f);
     if (level) { glow(c, x, GY + 3, 88, 21, rgb, 0.95 * spill * f); glow(c, x, GY + 3, 42, 11, PEARL, 0.36 * spill * f); }
   });
-  if (!inside(camX, vw, STALL.x - 220, STALL.x + 220)) return;
+  if (!inside(camX, vw, STALL.x - 220, STALL.right + 90)) return;
   // ซุ้มขนม: ไฟในตู้ หัวกดน้ำ ชั้นวางแก้ว · แสงอุ่นตกหน้าเคาน์เตอร์
   glow(c, wx(515), wy(585), 74, 50, WARM, 0.62 * a); glow(c, wx(515), wy(470), 60, 12, PEARL, 0.6 * a);
-  glow(c, wx(940), wy(610), 62, 52, WARM, 0.5 * a); glow(c, wx(1049), wy(430), 40, 26, WARM, 0.5 * a);
-  glow(c, STALL.x, wy(250), 118, 34, LAMP.pink.glow, 0.34 * a);
-  if (level) { glow(c, STALL.x, GY + 6, 168, 25, WARM, 0.9 * spill); glow(c, STALL.x, GY + 6, 90, 13, PEARL, 0.4 * spill); }
+  glow(c, wx(1053), wy(610), 88, 54, WARM, 0.5 * a); glow(c, wx(1146), wy(430), 62, 26, WARM, 0.5 * a);
+  glow(c, STALL.mid, wy(250), 142, 34, LAMP.pink.glow, 0.34 * a);
+  if (level) { glow(c, STALL.mid, GY + 6, 194, 25, WARM, 0.9 * spill); glow(c, STALL.mid, GY + 6, 110, 13, PEARL, 0.4 * spill); }
 }
 
 // ── ชั้นภาพ ───────────────────────────────────────────────────────
-export const picnicSeen = (camX, vw, pad = 0) => inside(camX, vw, X0 - 200 - pad, X1 + 60 + pad);
-/** ชั้นพื้น (ก่อนของริมถนน): หญ้า → ลำต้นกับดอกในเงา → หญ้าโคนต้น → ม้านั่ง ตะกร้า ป้าย ถัง */
+export const picnicSeen = (camX, vw, pad = 0) => inside(camX, vw, X0 - 200 - pad, X1 + 96 + pad);
+/** ชั้นพื้น (ก่อนของริมถนน): ดิน → หญ้า → ลำต้นกับดอกในเงา → หญ้าโคนต้น → ม้านั่ง ตะกร้า ป้าย ถัง */
 function ground(c, camX, vw, t) {
   K = scaleOf(c, 9);
   if (!picnicSeen(camX, vw)) { if (X0 - camX - vw < 1700 && camX - X1 < 1700) warm(); return; }
-  drawLawn(c, camX, vw); trees(c, camX, vw, t, 'back'); drawTreeFeet(c, camX, vw); drawPropsBack(c, camX, vw);
+  drawSoil(c, camX, vw); drawLawn(c, camX, vw); trees(c, camX, vw, t, 'back'); drawTreeFeet(c, camX, vw); drawPropsBack(c, camX, vw);
 }
 /** ชั้นกลาง (หลังหุ่นกับน้อง): ซุ้ม → ชิงช้า เก้าอี้ไข่ → กิ่งหน้ากับช่อที่แกว่ง → แสงโคม โคม → กลีบที่ร่วงหลังตัวน้อง */
 export function drawPicnicMid(c, camX, vw, t, ms, st) {
@@ -107,11 +107,12 @@ function sceneParts(k) {
   const at = (x0, x1, fn) => () => { g.canvas.width = g.canvas.height = 1; g.setTransform(k, 0, 0, k, 0, 0); fn(g, x0, x1 - x0); };
   const out = [...TREES.flatMap((_, i) => treeParts(i, k)), ...tuftParts(k), ...petalParts(k)];
   for (let x = X0; x < X1; x += 214) out.push(at(x + 30, x + 180, drawLawn));
+  for (let x = SOIL[0]; x < SOIL[1]; x += 214) out.push(at(x + 30, x + 180, drawSoil));
   for (const { x } of TREES) out.push(at(x - 10, x + 10, drawTreeFeet));
   for (let x = X0; x < X1; x += 90) out.push(at(x, x + 90, drawPropsBack));
   for (const x of [7072, TABLE.x]) out.push(at(x - 8, x + 8, drawPicnicTables));
   for (const id in HANG) out.push(() => { g.canvas.width = 1; HANG[id].draw(g, Math.min(3.2, k)); if (id === 'picEgg') drawEggFront(g, Math.min(3.2, k)); });
-  out.push(at(X0, X1, (q, a, w) => drawLanterns(q, a, w, 0)), at(STALL.x - 100, STALL.x + 100, (q, a, w) => drawStall(q, a, w, 0)));
+  out.push(at(X0, X1, (q, a, w) => drawLanterns(q, a, w, 0)), at(STALL.x - 100, STALL.right, (q, a, w) => drawStall(q, a, w, 0)));
   return out;
 }
 

@@ -5,13 +5,13 @@
 //   เส้นบน = หลอดใหญ่ทรงหยดน้ำ/กลมตามแบบ · เส้นล่าง = ไฟดวงเล็กหลายทรง เว้นห่างกันพอ ๆ กับหลอดใหญ่ (ผู้ใช้ 24–25 ธ.ค.) · แต่ละดวงค่อย ๆ เปลี่ยนสีไล่กันไปตามสาย (ผู้ใช้ 25 ธ.ค.)
 //   สายกับหลอดไหวตามลมเบา ๆ · กลางคืนหลอดเรืองแสงตามสี มีแสงสีตกบนพื้น · ไม่มีเส้นขอบตัด
 // ─────────────────────────────────────────────────────────────
-import { GY, CANDY } from '../layout.js';
+import { GY, CANDY, placeById } from '../layout.js';
 import { cached } from '../world.js';
 import { bake, put, scaleOf } from '../picnic/bake.js';
 import { G, P, E, inside } from '../cafe/parts.js';
 import { solid, box } from '../town-upgrade.js';
 import { feather, blob } from '../sala-bridge.js';
-import { POLES, GACHA, SWINGS, TUNNEL, condoX, CONDO } from './spots.js';
+import { POLES, GACHA, SWINGS, TUNNEL, SEESAW, CONDO } from './spots.js';
 
 const WH = (a) => 'rgba(255,255,255,' + a + ')', SP = (a) => 'rgba(92,46,142,' + a + ')', SG = (a) => 'rgba(168,92,20,' + a + ')', SC = (a) => 'rgba(160,98,52,' + a + ')';
 const GOLD = ['#FFEFA8', '#FFD25A', '#E9A93A'], LILAC = ['#EAD8FA', '#DCBFF3', '#B791DB'], CREAM = ['#FFFBEE', '#FEEFD2', '#EFD3A6'], ROPE = '#C4986C', ROPE_HI = '#EFD3AC';   // สายไฟน้ำตาลอ่อน (ผู้ใช้ 25 ธ.ค. 2026)
@@ -125,25 +125,46 @@ export function mini(c, hue, kind) {
   c.restore();
   solid(c, 'M-1.600 -.8 C-1.600 -2 1.600 -2 1.600 -.8 L2.500 5 C2.500 6 -2.500 6 -2.500 5Z', GOLD, -2, 6, { across: [-2.5, 2.5], w: 1, ink: SG, hi: 0.5, lo: 0.3 });
 }
-const roof = (px, py) => [condoX(px), GY + (py - CONDO.oy) * CONDO.k], A = POLES.x, hook = (i, d, low) => { const [dx, h] = low ? POLES.low : POLES.up; return [A[i] + d * dx, GY - h]; };
-/** ห่วงทองบนหลังคาร้านของเล่น (พิกัดเมือง): กล่องซ้าย หลังคาลายซ้าย กล่องขวา หลังคาชมพูขวา */
-const TOY_HOOK = [[11241, 104], [11163, 172], [11704, 101], [11774, 164]];
-/** ห่วงทองบนหลังคาก้อนสายไหมฝั่งขวา (candy/) */
-const CANDY_HOOK = [[CANDY.x + 243, GY - 246], [CANDY.x + 251, GY - 205]];
-/** สายแต่ละเส้น [จากจุด, ถึงจุด, หย่อน, สีเริ่ม] — ช่วงคอนโดแมวผูกกับชายหลังคาทั้งสองหลัง */
-const STRINGS = [
-  ...[[1, 2], [2, 3], [4, 5], [5, 6]].flatMap(([i, j], n) => { const L = A[j] - A[i], up = [hook(i, 1), hook(j, -1), L * (i === 5 ? 0.06 : 0.097), n]; return i === 2 ? [up] : [up, [hook(i, 1, 1), hook(j, -1, 1), Math.min(L * 0.17, i > 1 ? 70 : 60), n + 3, 1]]; }),
-  [hook(0, 1), TOY_HOOK[0], 26, 3], [hook(0, 1, 1), TOY_HOOK[1], 34, 2, 1], [TOY_HOOK[2], hook(1, -1), 13, 4], [TOY_HOOK[3], hook(1, -1, 1), 7, 5, 1],   // ร้านของเล่น: เสา → หลังคาร้าน → เสาหัวลาน
-  [hook(2, 1, 1), [SWINGS.x - 90, 168], 5, 4, 1], [[SWINGS.x + 90, 168], hook(3, -1, 1), 5, 0, 1],   // เส้นล่างช่วงชิงช้าผูกกับหัวคานหูแมว (ไม่ห้อยหลังเชือกชิงช้า)
-  [CANDY_HOOK[0], hook(7, -1), 15, 1], [CANDY_HOOK[1], hook(7, -1, 1), 24, 3, 1],   // หลังร้านสายไหม: ชายหลังคา → เสาท้ายแถว
-  [hook(3, 1), roof(190, 138), 13, 2], [roof(440, 138), roof(657, 90), 16, 0], [roof(920, 90), hook(4, -1), 20, 1], [roof(905, 96), hook(4, -1, 1), 34, 4, 1],
-].map(([[x0, y0], [x1, y1], sag, hue, tiny]) => {
-  const n = Math.max(2, Math.round((x1 - x0) / (tiny ? 36 : 38))), at = Array.from({ length: n }, (_, j) => (j + 0.76) / (n + 0.52)).filter((u) => {   // เว้นหลอดที่จะโดนบังมิด: หลังป้ายอุ้งเท้าบนซุ้มสไลเดอร์ · หลังลูกไหมพรม
-    const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + 4 * sag * u * (1 - u) + (tiny ? 12 : 20);
-    return Math.abs(x - condoX(1010)) > 52 && Math.hypot(x - TUNNEL.x - 8, y - GY + 98) > 112 && !(tiny && Math.abs(x - SWINGS.x) < 106);
+const hook = (x, d, low) => { const [dx, h] = low ? POLES.low : POLES.up; return [x + d * dx, GY - h]; }, FAR = 500, WIDE = 760;   // สายยาวสุด: เสากับหลังคา · เสากับเสา
+/**
+ * สายไฟทุกเส้นจากตำแหน่งของที่วางอยู่ (ผู้ใช้ 26 ธ.ค. 2026 ย้ายเสาได้อิสระ): เสาสองต้นที่อยู่ติดกันผูกถึงกันเอง ห่างเกินไป = ไม่ผูก
+ *   มีร้านของเล่น / ร้านสายไหม / คอนโดแมว คั่นอยู่ = ผูกกับห่วงทองบนหลังคาแทน · มีชิงช้าคั่น = เส้นล่างผูกกับหัวคานหูแมว
+ * q = { poles: [x เรียงซ้ายไปขวา], toy, candy, condo, swings, tunnel, seesaw } จุดยึดของแต่ละชิ้น
+ */
+export function stringsFor(q) {
+  const A = q.poles, out = [], l = new Set(), r = new Set(); let n = 0;
+  const roof = (px, py) => [q.condo + (px - 12) * CONDO.k, GY + (py - CONDO.oy) * CONDO.k];
+  const toy = [[91, 104], [13, 172], [554, 101], [624, 164]].map(([d, y]) => [q.toy + d, y]), candy = [[243, 246], [251, 205]].map(([d, h]) => [q.candy + d, GY - h]);   // ห่วงทอง: กล่องซ้าย หลังคาลายซ้าย กล่องขวา หลังคาชมพูขวา · ก้อนสายไหมฝั่งขวา
+  for (let i = 0; i + 1 < A.length; i++) {
+    const a = A[i], b = A[i + 1], has = (x0, x1 = x0) => x0 > a && x1 < b, add = (...s) => out.push(s), L = b - a;
+    if (has(q.toy + 13, q.toy + 624)) {
+      if (toy[0][0] - a < FAR) { add(hook(a, 1), toy[0], 26, 3); add(hook(a, 1, 1), toy[1], 34, 2, 1); r.add(i); }
+      if (b - toy[3][0] < FAR) { add(toy[2], hook(b, -1), 13, 4); add(toy[3], hook(b, -1, 1), 7, 5, 1); l.add(i + 1); }
+    } else if (has(q.candy - 260, q.candy + 251)) {
+      if (b - candy[1][0] < FAR) { add(candy[0], hook(b, -1), 15, 1); add(candy[1], hook(b, -1, 1), 24, 3, 1); l.add(i + 1); }
+    } else if (has(q.condo, q.condo + 780)) {
+      if (roof(190, 0)[0] - a < FAR) { add(hook(a, 1), roof(190, 138), 13, 2); r.add(i); }
+      add(roof(440, 138), roof(657, 90), 16, 0);
+      if (b - roof(920, 0)[0] < FAR) { add(roof(920, 90), hook(b, -1), 20, 1); add(roof(905, 96), hook(b, -1, 1), 34, 4, 1); l.add(i + 1); }
+    } else if (L > 90 && L < WIDE) {
+      add(hook(a, 1), hook(b, -1), L * (has(q.tunnel) ? 0.06 : 0.097), n);
+      if (has(q.swings - 90, q.swings + 90)) { add(hook(a, 1, 1), [q.swings - 90, 168], 5, 4, 1); add([q.swings + 90, 168], hook(b, -1, 1), 5, 0, 1); }
+      else add(hook(a, 1, 1), hook(b, -1, 1), Math.min(L * 0.17, has(q.seesaw) ? 60 : 70), n + 3, 1);
+      n++; r.add(i); l.add(i + 1);
+    }
+  }
+  const strings = out.map(([[x0, y0], [x1, y1], sag, hue, tiny]) => {
+    hue %= HUES.length;
+    const n = Math.max(2, Math.round((x1 - x0) / (tiny ? 36 : 38))), at = Array.from({ length: n }, (_, j) => (j + 0.76) / (n + 0.52)).filter((u) => {   // เว้นหลอดที่จะโดนบังมิด: หลังป้ายอุ้งเท้าบนซุ้มสไลเดอร์ · หลังลูกไหมพรม
+      const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + 4 * sag * u * (1 - u) + (tiny ? 12 : 20);
+      return Math.abs(x - roof(1010, 0)[0]) > 52 && Math.hypot(x - q.tunnel - 8, y - GY + 98) > 112 && !(tiny && Math.abs(x - q.swings) < 106);
+    });
+    return { x0, y0, x1, y1, sag, hue, at, tiny };
   });
-  return { x0, y0, x1, y1, sag, hue, at, tiny };
-});
+  const rings = strings.flatMap((s) => [[s.x0, s.y0], [s.x1, s.y1]]).filter(([x, y]) => [...toy, ...candy].some(([a, b]) => a === x && b === y));
+  return { strings, rings, poles: A.map((x, i) => [x, l.has(i), r.has(i)]) };
+}
+const FEST = stringsFor({ poles: POLES.x, toy: placeById('toy').x, candy: CANDY.x, condo: CONDO.left, swings: SWINGS.x, tunnel: TUNNEL.x, seesaw: SEESAW.x }), A = POLES.x, STRINGS = FEST.strings;
 const miniOf = (c, hue, kind) => bake('land:mini' + hue + kind, [-10, -4, 20, 26], scaleOf(c), (g) => mini(g, hue, kind));
 /** ดวงเล็กสี hue ที่กำลังจางเป็นสี next */
 const blend = (c, hue, next, f, kind) => { put(c, miniOf(c, hue, kind)); if (f > 0.01) { const a = c.globalAlpha; c.globalAlpha = a * f; put(c, miniOf(c, next, kind)); c.globalAlpha = a; } };
@@ -152,8 +173,8 @@ const breeze = (s, t) => Math.sin(t * 0.013 + s.x0 * 0.004);
 const HOLD = 92;   // เปลี่ยนหนึ่งสีทุก ~1.5 วิ (60 = 1 วิ)
 const swap = (t, j) => { const p = t / HOLD + j * 0.21, n = Math.floor(p), u = Math.max(0, (p - n - 0.5) / 0.5); return [n * 2, u * u * (3 - 2 * u)]; };
 /** ทุกหลอดในจอ: fn(x, y, มุมแกว่ง, สี, กลม?, ลำดับ, สาย, สีถัดไป, f) */
-function eachBulb(camX, vw, t, fn) {
-  for (const s of STRINGS) {
+function eachBulb(camX, vw, t, fn, list = STRINGS) {
+  for (const s of list) {
     if (s.x1 < camX - 30 || s.x0 > camX + vw + 30) continue;
     const w = breeze(s, t), sag = s.sag * (1 + w * 0.025);
     s.at.forEach((u, j) => { const x = s.x0 + (s.x1 - s.x0) * u, [n, f] = s.tiny ? swap(t, j) : [0, 0]; if (x > camX - 30 && x < camX + vw + 30) fn(x, s.y0 + (s.y1 - s.y0) * u + 4 * sag * u * (1 - u), w * 0.035 + Math.sin(t * 0.031 + j * 0.8 + s.x0) * 0.04, (s.hue + (s.tiny ? j * 2 + n : j)) % 5, s.tiny ? (s.hue + j * 3) % 8 : (s.hue + j) % 2, j, s, (s.hue + j * 2 + n + 2) % 5, f); });
@@ -161,9 +182,9 @@ function eachBulb(camX, vw, t, fn) {
 }
 
 /** เสา สาย หลอด (หลังเครื่องเล่น) */
-export function drawFestoon(c, camX, vw, t) {
+export function drawFestoon(c, camX, vw, t, { strings, rings, poles } = FEST) {
   c.save(); c.lineCap = c.lineJoin = 'round';
-  for (const s of STRINGS) {
+  for (const s of strings) {
     if (s.x1 < camX - 10 || s.x0 > camX + vw + 10) continue;
     const sag = s.sag * (1 + breeze(s, t) * 0.025), mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2 + 2 * sag;
     for (const [w, col, dy] of s.tiny ? [[1.15, ROPE, 0], [0.38, ROPE_HI, -0.25]] : [[1.6, ROPE, 0], [0.5, ROPE_HI, -0.4]]) { c.beginPath(); c.moveTo(s.x0, s.y0 + dy); c.quadraticCurveTo(mx, my + dy, s.x1, s.y1 + dy); c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
@@ -171,18 +192,17 @@ export function drawFestoon(c, camX, vw, t) {
   eachBulb(camX, vw, t, (x, y, a, hue, kind, j, s, next, f) => {
     c.save(); c.translate(x, y); c.rotate(s.tiny ? a * 1.8 : a);
     if (s.tiny) blend(c, hue, next, f, kind); else put(c, bake('land:bulb' + hue + kind, [-12, -4, 24, 38], scaleOf(c), (g) => bulb(g, hue, kind))); c.restore();
-  });
-  for (const [x, y] of [...TOY_HOOK, ...CANDY_HOOK]) if (x > camX - 10 && x < camX + vw + 10) { c.lineWidth = 2.2; c.strokeStyle = '#E2A33C'; c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.stroke(); c.lineWidth = 0.8; c.strokeStyle = 'rgba(255,248,210,.9)'; c.beginPath(); c.arc(x, y, 3.4, 3.4, 4.9); c.stroke(); }
-  A.forEach((x, i) => {
+  }, strings);
+  for (const [x, y] of rings) if (x > camX - 10 && x < camX + vw + 10) { c.lineWidth = 2.2; c.strokeStyle = '#E2A33C'; c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.stroke(); c.lineWidth = 0.8; c.strokeStyle = 'rgba(255,248,210,.9)'; c.beginPath(); c.arc(x, y, 3.4, 3.4, 4.9); c.stroke(); }
+  poles.forEach(([x, l, r]) => {   // l, r = มีสายผูกข้างซ้าย/ขวา
     if (x < camX - 45 || x > camX + vw + 45) return;
-    const l = i > 0, r = i < A.length - 2;   // เสาหัว/ท้ายแถว + เสาก่อนร้านสายไหม ผูกสายข้างเดียว
     c.save(); c.translate(x, GY); c.scale(POLES.k, POLES.k); cached(c, 'land:pole' + +l + +r, -120, -935 - POLES.rise, 240, 952 + POLES.rise, (g) => { g.lineCap = g.lineJoin = 'round'; pole(g, l, r); }); c.restore();
   });
   c.restore();
 }
 
 /** กลางคืน: หลอดเรืองแสงตามสี กะพริบนุ่ม ๆ + แสงสีตกบนพื้น · ดาวหัวเสาเรืองทอง */
-export function drawFestoonGlow(c, camX, vw, t, a, level, glow) {
+export function drawFestoonGlow(c, camX, vw, t, a, level, glow, list = STRINGS, posts = A) {
   const lit = level ? a * (0.25 + 0.2 * level) : 0;
   eachBulb(camX, vw, t, (x, y, ang, hue, kind, j, s, next, f) => {
     const tint = (gx, gy, rx, ry, v) => { glow(c, gx, gy, rx, ry, HUES[hue][3], v * (1 - f)); if (f > 0.01) glow(c, gx, gy, rx, ry, HUES[next][3], v * f); };   // แสงฟุ้งเปลี่ยนสีตามดวง
@@ -195,8 +215,8 @@ export function drawFestoonGlow(c, camX, vw, t, a, level, glow) {
     }
     else { glow(c, cx, cy, 30, 30, HUES[hue][3], 0.72 * a * b); glow(c, cx, cy, 8, 10, '255,250,228', 0.92 * a * b); }
     if (lit && s.sag > 30 && j % (s.tiny ? 4 : 2) === 1) tint(x, GY + 10, 50, 13, 0.6 * lit * b);
-  });
-  for (const x of A) if (x > camX - 60 && x < camX + vw + 60) { glow(c, x, GY - 290 - POLES.rise * POLES.k, 24, 26, '255,214,110', 0.6 * a); if (lit) glow(c, x, GY + 7, 52, 14, '255,206,120', 0.6 * lit); }
+  }, list);
+  for (const x of posts) if (x > camX - 60 && x < camX + vw + 60) { glow(c, x, GY - 290 - POLES.rise * POLES.k, 24, 26, '255,214,110', 0.6 * a); if (lit) glow(c, x, GY + 7, 52, 14, '255,206,120', 0.6 * lit); }
 }
 /** แสงที่ทาตัวน้องเวลาเดินใต้สายไฟ */
 export const FESTOON_LIGHTS = STRINGS.filter((s) => s.sag > 30).flatMap((s) => [0.25, 0.75].map((u) => ({ x: s.x0 + (s.x1 - s.x0) * u, y: s.y0 + s.sag * 0.75 + 20, r: 120, w: 0.6 })));

@@ -8,9 +8,9 @@ const FULL = ['omurice', 'soda', 'cake'], ok = (r) => assert.deepEqual(r, { ok: 
 /** เดินเวลาทีละ 50 มิลลิวินาทีแบบในเกม จนเงื่อนไขเป็นจริง */
 function until(c, t, f, max = 180000) { for (const end = t + max; t < end; t += 50) { advance(c, t); if (f(t)) return t; } assert.fail('ไม่ถึงเงื่อนไขในเวลา'); }
 
-test('เมนูครบ 15 หมวดละ 5 และสั่งได้หมวดละ 1', () => {
-  assert.equal(MENU.length, 15);
-  for (const c of CATS) assert.equal(MENU.filter((m) => m.cat === c.id).length, 5);
+test('เมนูครบ 30 หมวดละ 10 และสั่งได้หมวดละ 1', () => {
+  assert.equal(MENU.length, 30);
+  for (const c of CATS) assert.equal(MENU.filter((m) => m.cat === c.id).length, 10);
   assert.deepEqual(cleanOrder(['cake', 'omurice']), ['omurice', 'cake']);
   assert.equal(cleanOrder(['omurice', 'curry']), null);
   assert.equal(cleanOrder(['constructor']), null);
@@ -34,19 +34,19 @@ test('สั่งครบสามอย่าง: รอ 3 วิ หุ่�
   assert.equal(c[1].s[0].on, 1, 'ยังนั่งอยู่ได้ระหว่างเก็บ');
   ok(act(c, { a: 'order', mine: ['mochi'] }, 'me', t));
 });
-test('ลุกกลางคัน: นับ 20 วิ กลับมาทันกินต่อจากเดิม · ไม่ทันหุ่นมาเก็บและนั่งไม่ได้จนเสร็จ', () => {
+test('ลุกกลางคัน: นับ 10 วิ กลับมาทันกินต่อจากเดิม · ไม่ทันหุ่นมาเก็บและนั่งไม่ได้จนเสร็จ', () => {
   const c = newCafe(); let t = 5e6;
   act(c, { a: 'sit', ti: 0, si: 1 }, 'me', t); act(c, { a: 'order', mine: ['steak'] }, 'me', t);
   t = until(c, t, (n) => eaten(c[0].s[1], 0, n) > 0.4);
   const had = eaten(c[0].s[1], 0, t);
   act(c, { a: 'stand' }, 'me', t);
-  assert.equal(holdLeft(c[0].s[1], t), 20000);
+  assert.equal(holdLeft(c[0].s[1], t), 10000);
   assert.equal(sitBlock(c, 0, 1, 'other', t + 100), 'hold');
-  assert.ok(Math.abs(eaten(c[0].s[1], 0, t + 15000) - had) < 1e-9);
-  ok(act(c, { a: 'sit', ti: 0, si: 1 }, 'me', t + 19900));
-  t = until(c, t + 19900, (n) => eaten(c[0].s[1], 0, n) > had + 0.05);
+  assert.ok(Math.abs(eaten(c[0].s[1], 0, t + 8000) - had) < 1e-9);
+  ok(act(c, { a: 'sit', ti: 0, si: 1 }, 'me', t + 9900));
+  t = until(c, t + 9900, (n) => eaten(c[0].s[1], 0, n) > had + 0.05);
   act(c, { a: 'stand' }, 'me', t);
-  t += 20000; advance(c, t);
+  t += 10000; advance(c, t);
   assert.equal(sitBlock(c, 0, 1, 'me', t), 'clean');
   assert.equal(sitBlock(c, 0, 0, 'other', t), 'clean');
   t = until(c, t, (n) => !clearing(c[0], 0, n));
@@ -54,12 +54,12 @@ test('ลุกกลางคัน: นับ 20 วิ กลับมาท�
   t = until(c, t, () => !c[0].jobs.length);
   assert.equal(botAt(c[0], 0, t), null);
 });
-test('ลุกก่อนอาหารมา: หุ่นยังมาเสิร์ฟ แล้วค่อยเริ่มนับ 20 วิจากตอนวางครบ', () => {
+test('ลุกก่อนอาหารมา: หุ่นยังมาเสิร์ฟ แล้วค่อยเริ่มนับ 10 วิจากตอนวางครบ', () => {
   const c = newCafe(); let t = 1000;
   act(c, { a: 'sit', ti: 2, si: 0 }, 'me', t); act(c, { a: 'order', mine: FULL }, 'me', t); act(c, { a: 'stand' }, 'me', t + 500);
   assert.equal(holdLeft(c[2].s[0], t + 1000), null);
   t = until(c, t, (n) => holdLeft(c[2].s[0], n) != null);
-  assert.ok(holdLeft(c[2].s[0], t) > 19900);
+  assert.ok(holdLeft(c[2].s[0], t) > 9900);
 });
 test('เลี้ยงเพื่อน: ไม่ยอมรับ = สั่งให้ไม่ได้ · ยอมแล้วสั่งแยกสองชุดได้ · ชุดเพื่อนอย่างเดียวก็ได้', () => {
   const c = newCafe(), t = 100;

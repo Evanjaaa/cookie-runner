@@ -5,16 +5,19 @@
 //   เครื่องเล่นแต่ละชิ้นวัดจากกลางฐาน/ระดับถนน (0, 0) ขึ้นไปเป็นลบ · คอนโดใช้พิกเซลของภาพแบบตรง ๆ (ซ้ายสุด = left, พื้น = oy)
 // ─────────────────────────────────────────────────────────────
 
-/** ขอบซ้าย–ขวาของลาน (พื้นนุ่มสีพาสเทล) */
-export const LAND = [11898, 14352];
+import { at, all } from '../plan/index.js';
+
+/** ขอบซ้าย–ขวาของลาน (พื้นนุ่มสีพาสเทล · ช่วงละ TILE) */
+export const TILE = 409;
+export const LAND = [at('land'), at('land') + (all('land')[0]?.n ?? 6) * TILE];
 /** ตู้กาช่าเล็ก (ภาพ render/gumball.js 300 × 416 ย่อ k) */
-export const GACHA = { x: 11976, k: 0.4 };
+export const GACHA = { x: at('gacha'), k: 0.4 };
 /** กระดานหกปลาน้อย: จุดหมุนสูง piv · seat = เบาะห่างจุดหมุน · top = ผิวเบาะสูงจากแนวไม้ */
-export const SEESAW = { x: 12232, k: 0.64, piv: 82, half: 211, seat: 173, top: 32, max: 0.2 };
+export const SEESAW = { x: at('seesaw'), k: 0.64, piv: 82, half: 211, seat: 173, top: 32, max: 0.2 };
 /** ชิงช้าหูเหมียว: ห่วงแขวนสูง ring · เชือกยาว L (ถึงผิวเบาะ) · seats = กลางชิงช้าแต่ละตัว */
-export const SWINGS = { x: 12578, k: 0.64, ring: 213, L: 137, seats: [-67, 67], rope: 38 };
+export const SWINGS = { x: at('swingset'), k: 0.64, ring: 213, L: 137, seats: [-67, 67], rope: 38 };
 /** คอนโดแมวยักษ์ + สไลเดอร์ */
-export const CONDO = { left: 12800, k: 0.6, oy: 555 };
+export const CONDO = { left: at('condo'), k: 0.6, oy: 555 };
 export const condoX = (px) => CONDO.left + (px - 12) * CONDO.k;
 /** เส้นที่น้องเดิน/ยืนบนคอนโด (พิกเซลของภาพแบบ) */
 export const CONDO_LINES = {
@@ -48,11 +51,11 @@ export const slideRims = (n) => {
 export const SLIDE = slideRims(24).filter((_, i) => i % 2 || i === 24).map(([a, b, c, d], i) => [Math.round((a + c) / 2), Math.round((b + d) / 2 + 13 - i * 0.6)]);
 /** เห็ดกระโดด: h = ผิวหมวกสูงจากพื้น · r = ครึ่งความกว้างหมวก · v = แรงเด้ง */
 export const SHROOMS = [
-  { id: 'shroom1', x: 13702, h: 89, r: 50, v: 11.5, col: 'pink' }, { id: 'shroom2', x: 13784, h: 119, r: 52, v: 12.4, col: 'yellow' },
-  { id: 'shroom3', x: 13870, h: 153, r: 56, v: 13.4, col: 'mint' }, { id: 'shroom4', x: 13960, h: 192, r: 59, v: 15, col: 'lilac' },
+  { id: 'shroom1', x: at('shrooms'), h: 89, r: 50, v: 11.5, col: 'pink' }, { id: 'shroom2', x: at('shrooms') + 82, h: 119, r: 52, v: 12.4, col: 'yellow' },
+  { id: 'shroom3', x: at('shrooms') + 168, h: 153, r: 56, v: 13.4, col: 'mint' }, { id: 'shroom4', x: at('shrooms') + 258, h: 192, r: 59, v: 15, col: 'lilac' },
 ];
 export const SHROOM_K = 0.64;
 /** เสาไฟงานวัด: x = กลางเสา · k = ย่อจากภาพแบบ · up/low = จุดผูกสายเส้นบน/ล่าง [ห่างกลางเสา, สูงจากพื้น] */
-export const POLES = { x: [10916, 11860, 12404, 12758, 13651, 14036, 14382, 15096], k: 0.325, rise: 74, up: [25, 249 + 74 * 0.325], low: [20.5, 206] };
+export const POLES = { x: all('pole').map((q) => q.x).sort((a, b) => a - b), k: 0.325, rise: 74, up: [25, 249 + 74 * 0.325], low: [20.5, 206] };
 /** อุโมงค์ไหมพรม */
-export const TUNNEL = { x: 14186, k: 0.74 };
+export const TUNNEL = { x: at('tunnel'), k: 0.74 };

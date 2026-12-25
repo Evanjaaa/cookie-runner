@@ -15,6 +15,8 @@ export function bake(key, box, k, draw) {
   }
   return e;
 }
+/** ทิ้งภาพที่อบไว้ทั้งหมด (หน้าจัดเมืองถ่ายภาพหลายขนาด) */
+export const clearBakes = () => { for (const e of store.values()) e.cv.width = 0; store.clear(); };
 export const baked = (key, k) => { const e = store.get(key); return !!e && Math.abs(e.k - k) <= 0.01; };
 export const put = (c, e) => c.drawImage(e.cv, e.box[0], e.box[1], e.box[2], e.box[3]);
 /** จุดจอต่อหน่วยวาดตอนนี้ (หมุนอยู่ก็อ่านถูก) ไม่เกิน max */

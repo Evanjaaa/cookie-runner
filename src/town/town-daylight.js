@@ -16,6 +16,7 @@ import { PICNIC_LIGHTS } from './picnic/scene.js';
 import { ROSE_LIGHTS } from './rose-pavilion.js';
 import { GROVE_LIGHTS } from './grove/index.js';
 import { FESTOON_LIGHTS } from './playland/art-lights.js';
+import { DECOR_LIGHTS } from './plan/decor.js';
 import { drawArchNight } from './play.js';
 
 const bakery = placeById('food'), castle = placeById('castle'), care = placeById('care'), upgrade = placeById('home'), toyshop = placeById('toy'), xshop = placeById('exchange');
@@ -38,6 +39,8 @@ const lamps = [
   ...exchangeLamps(xshop).map(q => ({...q, r:46, w:.62})),
   // ไฟทองข้างประตูร้านอัปเกรดอุปกรณ์
   ...[895,1198].map(a => { const [x,y]=upAt(a,511-36); return {x, y, r:46, w:.62}; }),
+  // โคมของของตกแต่งที่วางจากหน้าจัดเมือง
+  ...DECOR_LIGHTS,
 ];
 // ท่าเรือ (town-pier.js): โคมทองกลางซุ้ม + ไฟฝังฝ้าสามดวง — ใช้ทาแสงขอบตัวน้อง · ภาพดวงไฟวาดใน drawPierNight
 const piers = PLACES.filter((p) => p.kind === 'pier');
@@ -58,6 +61,9 @@ export function townLight(vw) {
 }
 
 const halos = new Map();
+/** ดวงไฟของโคมที่วาดหลังม่านกลางคืน (ของตกแต่งหน้าทางเดิน) */
+export function lampSpark(c,L,t,x,y,w=1) { const S = L.env.S, i = (S.night+.55*S.dusk)*w*(.95+.05*Math.sin(t*.05+x*.01)); glow(c,x,y,21,25,amber,.87*i); glow(c,x,y,8,11,pearl,i); }
+export { glow as lampGlow };   // หน้าจัดเมืองใช้ดวงไฟแบบเดียวกัน
 function glow(c,x,y,w,h,rgb,alpha) {
   if (alpha < .004) return;
   let cv = halos.get(rgb);
@@ -161,7 +167,10 @@ export function boothLights(c,L,t,level) {
   if(level) { c.save(); exchangeGlows(xshop,n+.55*d,.32+.22*level,(...q) => glow(c,...q),amber,pearl); c.restore(); }
 }
 export function townDusk(c,camX,camY,vw,L,t,level) {
-  if(!townVeil(c,camX,camY,vw,L)) return;
+  if(townVeil(c,camX,camY,vw,L)) townLights(c,camX,camY,vw,L,t,level);
+}
+/** ไฟทั้งเมืองที่ติดหลังม่าน (หน้าจัดเมืองถ่ายไฟของแต่ละชิ้นจากตัวนี้) */
+export function townLights(c,camX,camY,vw,L,t,level) {
   const S = L.env.S, n = S.night, d = S.dusk;
 
   const a = n+.55*d;

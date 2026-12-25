@@ -1,6 +1,6 @@
 // src/town/cafe/food-art.js
 // ─────────────────────────────────────────────────────────────
-// ภาพของกิน 15 เมนูลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026) — วาดตามแผ่นอ้างอิงของผู้ใช้
+// ภาพของกินลานอาหารเหมียว: 15 เมนูแรก (ผู้ใช้ 22 ธ.ค. 2026 · อีก 15 อยู่ใน food-art2.js) — วาดตามแผ่นอ้างอิงของผู้ใช้
 //   (แผ่นอ้างอิงเมนูอาหารแมวพาสเทล · ชุดเครื่องดื่มพาสเทลห้าเมนู · ชุดขนมแมวเหมียวโทนพาสเทล)
 // ภาพเดียวใช้ทุกที่: การ์ดในแท็บเล็ต ใบเสร็จ บนโต๊ะ ในตู้หุ่นยนต์ ในมือหุ่น
 //
@@ -9,6 +9,7 @@
 // กินแล้วพร่องจริง: จาน = แหว่งเข้ามาทีละคำ (รอยกัดหยัก) · แก้ว = ระดับน้ำลดลง
 // ─────────────────────────────────────────────────────────────
 import { catOf } from './menu.js';
+import { dishes } from './food-art2.js';
 
 const TAU = Math.PI * 2, INK = '#6E4350';
 export function G(c, x0, y0, x1, y1, ...s) {
@@ -31,7 +32,7 @@ export function E(c, x, y, rx, ry, fill, stroke, w = 2.2, rot = 0) {
 export function inside(c, p, fn) { c.save(); c.clip(p); fn(); c.restore(); }
 export function at(c, x, y, s, r, fn) { c.save(); c.translate(x, y); if (r) c.rotate(r); c.scale(s, s); fn(); c.restore(); }
 /** ก้อนหยักนุ่ม (ข้าว ผัก ฟองนม) รอบวงรี */
-function puff(x, y, rx, ry, n, r, wob = 0.12, seed = 1) {
+export function puff(x, y, rx, ry, n, r, wob = 0.12, seed = 1) {
   const p = new Path2D();
   p.ellipse(x, y, rx, ry, 0, 0, TAU);
   for (let i = 0; i < n; i++) {
@@ -42,10 +43,10 @@ function puff(x, y, rx, ry, n, r, wob = 0.12, seed = 1) {
   return p;
 }
 /** ก้อนหยักพร้อมขอบเข้ม: ทาขอบก่อนแล้วทาเนื้อทับ (ไม่มีเส้นวงกลมข้างใน) */
-function blob(c, p, fill, edge, w = 4) { c.strokeStyle = edge; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(p); c.fillStyle = fill; c.fill(p); }
+export function blob(c, p, fill, edge, w = 4) { c.strokeStyle = edge; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(p); c.fillStyle = fill; c.fill(p); }
 
 // ── ภาชนะ ─────────────────────────────────────────────────────
-function plate(c, rx = 98) {
+export function plate(c, rx = 98) {
   const ry = rx * 0.335, y = -rx * 0.3;
   E(c, 0, 1, rx * 0.72, 7, 'rgba(110,60,100,.16)');
   const rim = new Path2D(`M${-rx} ${y} C${-rx} ${y + ry * 0.7} ${-rx * 0.62} 2 0 2 C${rx * 0.62} 2 ${rx} ${y + ry * 0.7} ${rx} ${y} Z`);
@@ -120,7 +121,7 @@ function catHead(c, x, y, s, cols, edge, earIn, mode, o = {}) {
   });
 }
 const grains = (c, list, col = 'rgba(214,190,196,.75)') => { for (const [x, y, r] of list) E(c, x, y, 4.2, 2.1, col, null, 0, r); };
-const riceSpots = (x0, x1, y0, y1, n, seed) => Array.from({ length: n }, (_, i) => { const a = Math.sin(i * 12.9 + seed) * 43758.5, b = Math.sin(i * 78.2 + seed) * 12543.1; return [x0 + (x1 - x0) * (a - Math.floor(a)), y0 + (y1 - y0) * (b - Math.floor(b)), i * 1.7]; });
+export const riceSpots = (x0, x1, y0, y1, n, seed) => Array.from({ length: n }, (_, i) => { const a = Math.sin(i * 12.9 + seed) * 43758.5, b = Math.sin(i * 78.2 + seed) * 12543.1; return [x0 + (x1 - x0) * (a - Math.floor(a)), y0 + (y1 - y0) * (b - Math.floor(b)), i * 1.7]; });
 
 // ── อาหารหลัก ──────────────────────────────────────────────────
 const MAIN = {
@@ -230,7 +231,7 @@ const SMEAR = {
 };
 
 // ── ของกินเล่น ─────────────────────────────────────────────────
-const starPath = (R, r, sy = 1) => { const d = new Path2D(), pt = (i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q * sy]; }, m = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+export const starPath = (R, r, sy = 1) => { const d = new Path2D(), pt = (i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q * sy]; }, m = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   d.moveTo(...m(pt(0), pt(1), 0.28)); for (let i = 1; i <= 10; i++) { const p = pt(i % 10), a = pt(i - 1), b = pt((i + 1) % 10), k = i % 2 ? 0.2 : 0.28; d.lineTo(...m(p, a, k)); d.quadraticCurveTo(...p, ...m(p, b, k)); } d.closePath(); return d; };
 const SNACK = {
   pancake(c) {
@@ -313,7 +314,7 @@ const SNACK = {
 // ── เครื่องดื่ม ─ L = ระดับน้ำ 1 (เต็ม) → 0 (หมด) ─────────────────
 const GT = -118, GB = -8, RT = 47, RB = 34;       // แก้ว: ปาก/ก้น · ครึ่งความกว้าง
 const gw = (y) => RB + ((RT - RB) * (GB - y)) / (GB - GT);
-function glass(c, L, o) {
+export function glass(c, L, o) {
   E(c, 0, 0, 40, 6, 'rgba(110,60,100,.16)');
   const body = new Path2D(`M${-RT} ${GT} L${-RB} ${GB} C${-RB} 2 ${RB} 2 ${RB} ${GB} L${RT} ${GT} Z`);
   P(c, body, 'rgba(255,255,255,.34)');
@@ -418,11 +419,13 @@ function biteClip(e) {
   p.lineTo(-130, 12); p.closePath();
   return p;
 }
-function paint(c, id, e) {
+function paint(c, id, e, bare) {
   c.lineJoin = c.lineCap = 'round';
   if (isDrink(id)) { const L = Math.max(0, 1 - e); if (id === 'cocoa') DRINK.cocoa(c, L); else { DRINK[id](c, L); } return; }
-  if (id === 'curry') bowl(c); else (PLATE[id] || plate)(c);
-  if (e > 0) SMEAR[id]?.(c);
+  if (!bare) {
+    if (id === 'curry') bowl(c); else (PLATE[id] || plate)(c);
+    if (e > 0) SMEAR[id]?.(c);
+  }
   if (e >= 1) return;
   c.save();
   if (e > 0) c.clip(biteClip(e));
@@ -431,6 +434,7 @@ function paint(c, id, e) {
 }
 /** หลอดวาดแยก (อยู่หลังขอบแก้วด้านหน้า แต่ขยับตอนน้องดูด) — คืน false = เมนูนี้ไม่มีหลอด */
 const STRAW = { strawmilk: '#FF9DB8', soda: '#FFD65C', peach: '#FFB46E', moon: '#C9A2F0' };
+addDishes(dishes());   // เมนูชุดที่สอง 15 อย่าง (food-art2.js)
 
 /** ขั้นของการพร่อง: จาน = ทีละคำ · แก้ว = ทีละ 1/12 (ลดนุ่ม) — ภาพที่อบไว้จึงมีไม่กี่แบบต่อเมนู */
 export function stage(id, e) {
@@ -438,14 +442,14 @@ export function stage(id, e) {
   return e >= 1 ? 1 : Math.floor(e * n + 1e-6) / n;
 }
 const BX = -112, BY = -176, BW = 224, BH = 192, cache = new Map();
-function sprite(id, st, px) {
-  const key = id + st + '@' + px;
+function sprite(id, st, px, bare) {
+  const key = (bare ? '-' : '') + id + st + '@' + px;
   let cv = cache.get(key);
   if (!cv) {
     cv = document.createElement('canvas'); cv.width = Math.ceil(BW * px); cv.height = Math.ceil(BH * px);
     const c = cv.getContext('2d'); c.scale(px, px); c.translate(-BX, -BY);
     if (STRAW[id]) straw(c, Math.max(0.05, 1 - st), STRAW[id]);
-    paint(c, id, st);
+    paint(c, id, st, bare);
     if (cache.size > 160) cache.clear();
     cache.set(key, cv);
   }
@@ -453,12 +457,12 @@ function sprite(id, st, px) {
 }
 /**
  * วาดเมนูลงผ้าใบ: ก้นจานที่ 0,0 · e = กินไปแล้ว 0..1 · ใช้ภาพอบตามสเกลจริงของผ้าใบ (คมทุกขนาด)
- * เรียกหลัง c.scale(...) แล้ว — กว้าง 200 หน่วย
+ * เรียกหลัง c.scale(...) แล้ว — กว้าง 200 หน่วย · bare = เฉพาะของกิน ไม่มีจาน (หุ่นปิกนิกเททิ้ง)
  */
-export function drawDish(c, id, e = 0) {
+export function drawDish(c, id, e = 0, bare = false) {
   const m = c.getTransform(), k = Math.hypot(m.a, m.b), px = k > 1.2 ? Math.ceil(k * 2) / 2 : k > 0.6 ? 1.2 : 0.6;
   c.imageSmoothingQuality = 'high';
-  c.drawImage(sprite(id, stage(id, e), px), BX, BY, BW, BH);
+  c.drawImage(sprite(id, stage(id, e), px, bare), BX, BY, BW, BH);
 }
 /** ภาพสำหรับแท็บเล็ต (canvas ใหม่ กว้าง w พิกเซลจอ · คมตามจอ) */
 export function dishCanvas(id, w) {

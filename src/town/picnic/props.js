@@ -77,6 +77,42 @@ export function drawLawn(c, camX, vw) {
   }
 }
 
+// ── ดินใต้สนามหญ้า (ผู้ใช้ 26 ธ.ค. 2026: เลยขอบหญ้าออกไปสองข้าง ลงมาจนเกือบสุดทางเดิน ไว้วางก้อนหินเล็ก) ──
+export const SOIL = [X0 - 108, X1 + 84];
+const SM = 21, soilK = (x) => { const d = Math.min((x - SOIL[0]) / 100, (SOIL[1] - x) / 86); return d <= 0 ? 0 : d >= 1 ? 1 : Math.sqrt(1 - (1 - d) ** 2); };
+const soilTop = (x) => SM + (-1 + Math.sin(x * 0.031) * 1.6 - SM) * soilK(x), soilBot = (x) => SM + (45.4 + Math.sin(x * 0.023) * 1.3 + Math.sin(x * 0.071 + 2) * 0.8 - SM) * soilK(x);
+const GROUND = (() => {
+  const r = rng(2612), grain = [], clod = [], sprout = [], petals = [], span = SOIL[1] - SOIL[0], near = (x) => Math.max(0, ...TREES.map((t) => 1 - Math.abs(x - t.x) / 300));
+  const spot = () => { const x = SOIL[0] + 8 + r() * (span - 16), a = soilTop(x) + 2, b = soilBot(x) - 2; return [x, a + r() * (b - a)]; };
+  for (let i = 0; i < 1500; i++) grain.push([...spot(), 0.35 + r() ** 2 * 0.9, r()]);
+  for (let x = SOIL[0] + 6; x < SOIL[1] - 6; x += 3.4 + r() * 8) clod.push([x, soilBot(x) + (r() - 0.5) * 1.6, 1.2 + r() ** 2 * 2.6, r()]);
+  for (let i = 0; i < 190; i++) { const [x, y] = spot(), edge = x < X0 + 10 || x > X1 - 10, d = y - lawnBot(x); if (d > 0 && r() < (edge ? 0.5 : d < 9 ? 0.5 : 0.16)) sprout.push([x, y, 2.6 + r() * 3.4, r()]); }
+  for (let i = 0; i < 90; i++) { const [x, y] = spot(); if (r() < near(x) * 0.8 && y > lawnBot(x) + 2) petals.push([x, y, 1.1 + r() * 0.9, r() * TAU, r()]); }
+  sprout.sort((a, b) => a[1] - b[1]);
+  return { grain, clod, sprout, petals };
+})();
+function soilChunk(c, a, b) {
+  const x0 = Math.max(SOIL[0], a - 10), x1 = Math.min(SOIL[1], b + 10), p = new Path2D(), line = (f, dy, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = x0; x <= x1; x += 4) c[x === x0 ? 'moveTo' : 'lineTo'](x, f(x) + dy); c.stroke(); };
+  p.moveTo(x0, soilTop(x0)); for (let x = x0; x <= x1; x += 4) p.lineTo(x, soilTop(x)); p.lineTo(x1, soilTop(x1)); for (let x = x1; x >= x0; x -= 3) p.lineTo(x, soilBot(x) + Math.sin(x * 0.43) * 0.45); p.lineTo(x0, soilBot(x0)); p.closePath();
+  for (const [w, o] of [[5.6, 0.08], [3.2, 0.1]]) line(soilBot, 1.2, `rgba(104,64,70,${o})`, w);   // เงาขอบดินบนทางเดิน
+  for (const [x, y, s, q] of GROUND.clod) if (x > a - 5 && x < b + 5) { E(c, x + 0.3, y + s * 0.35, s * 1.05, s * 0.55, 'rgba(104,64,60,.22)'); E(c, x, y, s, s * 0.62, q < 0.5 ? '#AC7F57' : '#BB8D62'); E(c, x - s * 0.25, y - s * 0.22, s * 0.42, s * 0.2, 'rgba(240,208,164,.6)'); }
+  P(c, p, G(c, 0, -2, 0, 46, '#C39A6B', [0.42, '#CDA475'], [0.74, '#BE9163'], '#A3764E'));
+  inside(c, p, () => {
+    for (let x = Math.floor(x0 / 92) * 92 - 92; x < x1 + 92; x += 92) { E(c, x + 24 + Math.sin(x) * 14, 33 + Math.sin(x * 1.7) * 4, 46, 6, 'rgba(238,204,156,.3)'); E(c, x + 70, 39 + Math.cos(x) * 2.5, 40, 4.6, 'rgba(126,84,52,.16)'); }
+    for (const [x, y, s, q] of GROUND.grain) if (x > a - 3 && x < b + 3) E(c, x, y, s * 1.15, s * 0.8, q < 0.42 ? 'rgba(126,84,52,.42)' : q < 0.8 ? 'rgba(242,214,172,.6)' : 'rgba(156,112,76,.6)');
+    for (const [w, o] of [[15, 0.1], [9, 0.12], [4, 0.14]]) line(lawnBot, 1.4, `rgba(84,62,30,${o})`, w);   // หญ้าทอดเงาลงดิน
+    for (const [w, o] of [[9, 0.12], [4.4, 0.14]]) line(soilBot, -0.6, `rgba(98,62,40,${o})`, w); line(soilBot, -6.4, 'rgba(250,224,182,.26)', 2.4);
+  });
+  for (const [x, y, s, rot, q] of GROUND.petals) if (x > a - 5 && x < b + 5) E(c, x, y, s * 1.24, s * 0.6, q < 0.4 ? '#F6C62E' : '#FFDF4C', rot * 0.5 - 0.8);
+  for (const [x, y, h, q] of GROUND.sprout) if (x > a - 8 && x < b + 8) { E(c, x, y + 0.2, 2.6, 0.8, 'rgba(84,62,30,.26)'); for (const l of [-2.6, 0.2, 2.8]) blade(c, x + l * 0.45, y, h * (l === 0.2 ? 1.15 : 0.82), l, q < 0.45 ? '#75A93E' : q < 0.8 ? '#8DBE4C' : '#A6CE62', 1.3); }
+}
+export function drawSoil(c, camX, vw) {
+  for (let i = Math.max(0, Math.floor((camX - SOIL[0] - 12) / CH)); SOIL[0] + i * CH < Math.min(SOIL[1], camX + vw + 12); i++) {
+    const a = SOIL[0] + i * CH, b = Math.min(SOIL[1], a + CH), l = i ? a - 1 : a - 6, w = (b === SOIL[1] ? b + 6 : b + 1) - l;
+    cached(c, 'pk:soil' + i, l, GY - 8, w, 62, (q) => { q.save(); q.translate(0, GY); soilChunk(q, a, b); q.restore(); });
+  }
+}
+
 /** หญ้ากับกลีบที่โคนต้นไม้ (วาดทับโคนต้น รากจะได้จมในหญ้า) */
 export function drawTreeFeet(c, camX, vw) {
   TREES.forEach((t, i) => {
@@ -292,18 +328,58 @@ function signBoard(c, text) {
   for (const x of [-13.6, 13.8]) for (const y of [-39.4, -22]) { E(c, x, y, 1.1, 1.1, '#9C6334'); E(c, x - 0.3, y - 0.3, 0.45, 0.45, '#F3CE9E'); }
   c.font = '700 15.4px "Mali", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,240,206,.8)'; c.fillText(text, 0, -28.6); c.fillStyle = '#6B3F22'; c.fillText(text, 0, -29.4);
 }
-function bin(c) {
-  shadow(c, 0, 0, 27, 6, 0.3);
-  ref(c, 974, 768, 0.27, () => {
-    for (const x of [922, 1024]) R(c, x - 11, 752, 22, 16, 6, '#A86A39');
-    R(c, 903, 616, 142, 132, 8, G(c, 903, 0, 1045, 0, '#C98A4E', '#EDB374', '#D2924F'));
-    R(c, 917, 620, 114, 122, 5, G(c, 917, 620, 1031, 742, '#FFFDF4', '#FCEFD8', '#EBD2B2')); P(c, 'M917 622 L1031 622 L1031 634 Q974 628 917 634Z', 'rgba(160,108,66,.2)');
-    R(c, 899, 738, 147, 20, 9, G(c, 0, 738, 0, 758, '#F6C489', '#CF8F50'));
-    P(c, 'M904 608 C904 568 932 546 974 546 C1016 546 1045 568 1045 608Z', G(c, 904, 546, 1045, 608, '#FFFFFA', '#FBEBD0', '#E8CBA6'));
-    const m = P(c, 'M918 606 C920 580 942 566 974 566 C1006 566 1029 580 1031 606Z', G(c, 0, 566, 0, 606, '#7C4826', '#A86334')); inside(c, m, () => P(c, 'M914 608 C918 588 940 576 974 576 C1008 576 1030 588 1036 608Z', 'rgba(196,126,70,.5)'));
-    R(c, 897, 602, 154, 18, 8, G(c, 0, 602, 0, 620, '#FFFDF4', '#F2DAB8')); E(c, 930, 562, 14, 5, 'rgba(255,255,255,.8)', -0.6);
-    paw(c, 974, 682, 3.2, '#F9A3A8');
+// ถังขยะแยกสองใบ (ผู้ใช้ 26 ธ.ค. 2026): เศษอาหาร = ไม้ลายอุ้งเท้าใบเดิม · น้ำ = ถังเปียกสีฟ้าลายหยดน้ำ — ทรงเดียวกัน ฝาเปิดได้ตอนหุ่นมาเท
+const BINS = {
+  food: { text: 'เศษอาหาร', foot: '#A86A39', wood: ['#C98A4E', '#EDB374', '#D2924F'], base: ['#F6C489', '#CF8F50'], ink: '#8A5A36', hole: ['#5E351C', '#96592F'], flap: 'rgba(196,126,70,.5)', trim: 'rgba(160,108,66,.2)' },
+  wet: { text: 'น้ำ', foot: '#4C8FA3', wood: ['#5CA6BC', '#9AD8E4', '#68B2C6'], base: ['#BCE8F0', '#66AEC2'], ink: '#3B7F97', hole: ['#235468', '#4B93AA'], flap: 'rgba(126,200,220,.5)', trim: 'rgba(70,130,150,.2)' },
+};
+/** ฝาแต่ละใบเปิดแค่ไหน 0..1 (index.js ตั้งตามท่าหุ่นทุกเฟรม) */
+export const BIN_LID = { food: 0, wet: 0 };
+const binRef = (c, fn) => ref(c, 974, 768, 0.27, fn);
+function binBody(c, k) {
+  const q = BINS[k];
+  binRef(c, () => {
+    for (const x of [922, 1024]) R(c, x - 11, 752, 22, 16, 6, q.foot);
+    R(c, 903, 616, 142, 132, 8, G(c, 903, 0, 1045, 0, ...q.wood));
+    R(c, 917, 620, 114, 122, 5, G(c, 917, 620, 1031, 742, '#FFFDF4', '#FCEFD8', '#EBD2B2')); P(c, 'M917 622 L1031 622 L1031 634 Q974 628 917 634Z', q.trim);
+    R(c, 899, 738, 147, 20, 9, G(c, 0, 738, 0, 758, ...q.base));
+    if (k === 'food') paw(c, 974, 670, 2.7, '#F9A3A8');
+    else {   // หยดน้ำ
+      const d = P(c, 'M974 631 C980 644 995 655 995 668 C995 680 985 687 974 687 C963 687 953 680 953 668 C953 655 968 644 974 631Z', G(c, 954, 634, 994, 687, '#BFEBF7', '#7CCBE4', '#4FA9CB'));
+      inside(c, d, () => { E(c, 966, 663, 4.6, 8.6, 'rgba(255,255,255,.85)', 0.3); P(c, 'M956 678 Q974 692 994 672 L994 692 L954 692Z', 'rgba(40,120,160,.24)'); });
+    }
+    c.font = (k === 'food' ? '700 20.5px' : '700 24px') + ' "Mali", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = q.ink; c.fillText(q.text, 974, k === 'food' ? 723 : 725);
   });
+}
+function binLid(c, k) {   // ฝาโดมปิดอยู่
+  const q = BINS[k];
+  binRef(c, () => {
+    P(c, 'M904 608 C904 568 932 546 974 546 C1016 546 1045 568 1045 608Z', G(c, 904, 546, 1045, 608, '#FFFFFA', '#FBEBD0', '#E8CBA6'));
+    const m = P(c, 'M918 606 C920 580 942 566 974 566 C1006 566 1029 580 1031 606Z', k === 'food' ? G(c, 0, 566, 0, 606, '#7C4826', '#A86334') : G(c, 0, 566, 0, 606, '#2E6A80', '#4F97AE')); inside(c, m, () => P(c, 'M914 608 C918 588 940 576 974 576 C1008 576 1030 588 1036 608Z', q.flap));
+    R(c, 897, 602, 154, 18, 8, G(c, 0, 602, 0, 620, '#FFFDF4', '#F2DAB8')); E(c, 930, 562, 14, 5, 'rgba(255,255,255,.8)', -0.6);
+  });
+}
+/** ฝากำลังเปิด o 0..1: โดมหงายไปข้างหลังจนเห็นด้านใน แล้วเห็นปากถัง */
+function binOpen(c, k, o) {
+  const q = BINS[k];
+  binRef(c, () => {
+    if (o > 0.45) {   // ด้านในฝา ตั้งอยู่หลังปากถัง
+      const v = Math.min(1, (o - 0.45) / 0.55), h = 30 * v, y = 606 - h * 0.86;
+      E(c, 974, y, 73, h + 3, G(c, 900, y - h, 1048, y + h, '#FFFDF4', '#FBEBD0', '#E3C49C')); E(c, 974, y + 1, 63, Math.max(1, h - 3), G(c, 0, y - h, 0, y + h, '#EBD0A8', '#FFF6E4')); P(c, `M930 ${y - h * 0.5} Q950 ${y - h * 0.78} 982 ${y - h * 0.78}`, null, 'rgba(255,255,255,.75)', 5 * v);
+    }
+    E(c, 974, 613, 76, 16, G(c, 898, 0, 1050, 0, '#F4DDBB', '#FFFDF4', '#EED3AC')); E(c, 974, 614, 63, 11, G(c, 0, 603, 0, 626, ...q.hole));
+    if (k === 'wet') { E(c, 974, 619, 50, 5.6, '#8FD3E6'); E(c, 958, 618, 18, 1.8, 'rgba(255,255,255,.7)'); }
+  });
+  if (o <= 0.45) { c.save(); c.translate(0, -44 * 1); c.scale(1, 1 - 1.7 * o); c.translate(0, 44); binLid(c, k); c.restore(); }
+}
+/** ถังสองใบ · solo = ไม่มีเงา (วาดทับตัวหุ่นที่ยืนอยู่หลังถัง) */
+export function drawBins(c, camX, vw, solo) {
+  for (const k of ['food', 'wet']) {
+    const x = BIN[k], o = BIN_LID[k]; if (x + 30 < camX || x - 30 > camX + vw) continue;
+    const open = o > 0.01;
+    thing(c, `bin:${k}:${solo ? 1 : 0}${open ? 1 : 0}`, x, 60, 66, (q) => { if (!solo) shadow(q, 0, 0, 27, 6, 0.3); binBody(q, k); if (!open) binLid(q, k); });
+    if (open) { c.save(); c.translate(x, GY); c.lineCap = c.lineJoin = 'round'; binOpen(c, k, o); c.restore(); }
+  }
 }
 
 // ── โคมแขวน ────────────────────────────────────────────────────────
@@ -479,7 +555,7 @@ export function drawPropsBack(c, camX, vw) {
   if (see(MAT.x - 116, 64)) thing(c, 'bask1', MAT.x - 116, 64, 54, openBasket, GY - 17);
   if (see(MAT.x - 24, 64)) thing(c, 'bask2', MAT.x - 24, 64, 48, shutBasket, GY - 21);
   SIGNS.forEach((s, i) => { if (see(s.x, 64)) thing(c, 'sign' + i, s.x, 64, 58, (q) => signBoard(q, s.text), GY - 8); });
-  if (see(BIN.x, 60)) thing(c, 'bin', BIN.x, 60, 66, bin);
+  drawBins(c, camX, vw);
 }
 /** โต๊ะ: ผ้าปู + แจกัน / โต๊ะกลม + เบาะ (ทับทางเดินหุ่น) */
 export function drawTables(c, camX, vw) {
@@ -495,4 +571,4 @@ export function drawVases(c, camX, vw) {
   if (MAT.x + 40 > camX && MAT.x - 40 < camX + vw) thing(c, 'vase1', MAT.x + 5, 40, 44, tulipVase, GY - 13);
   if (TABLE.x + 40 > camX && TABLE.x - 40 < camX + vw) thing(c, 'vase2', TABLE.x + 2, 40, 40, cosmosVase, GY - 30);
 }
-export const _art = { openBasket, shutBasket, mat, tulipVase, cosmosVase, roundTable, cushion, bench, signBoard, bin, lantern, swingSeat, eggBack, eggFront, lawnChunk };
+export const _art = { soilChunk, openBasket, shutBasket, mat, tulipVase, cosmosVase, roundTable, cushion, bench, signBoard, lantern, swingSeat, eggBack, eggFront, lawnChunk };

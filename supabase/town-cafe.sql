@@ -1,6 +1,6 @@
 -- ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 · src/town/cafe/) + ลานปิกนิก (24 ธ.ค. 2026 · src/town/picnic/) — จ่ายค่าอาหารด้วยทองหรืออัญมณีชมพู
 -- รันหลัง town.sql (ใช้ town_state ของไฟล์นั้น) · รันซ้ำได้ ไม่ลบข้อมูลอะไร
--- เคยรันแล้ว = รันไฟล์นี้ซ้ำอีกครั้งเมื่อเมนู/ราคาเปลี่ยน (24 ธ.ค. เพิ่ม 6 เมนูลานปิกนิก)
+-- เคยรันแล้ว = รันไฟล์นี้ซ้ำอีกครั้งเมื่อเมนู/ราคาเปลี่ยน (24 ธ.ค. เพิ่ม 6 เมนูลานปิกนิก · 26 ธ.ค. เพิ่มลานอาหาร 15 + ลานปิกนิก 6)
 -- ยังไม่รัน = เกมให้ทานฟรีไปก่อน (payMeal ใน src/town/wallet.js)
 --
 -- p_items = รายการที่สั่งทั้งหมดในบิล (ของตัวเอง + ที่เลี้ยงเพื่อน) — ราคาอยู่ในนี้ที่เดียว เกมส่งราคาเองไม่ได้
@@ -30,8 +30,13 @@ begin
     ('omurice',   'main',  280), ('salmon', 'main',  380), ('curry',   'main',  320), ('ebi',   'main',  350), ('steak', 'main',  450),
     ('strawmilk', 'drink', 150), ('soda',   'drink', 120), ('cocoa',   'drink', 160), ('peach', 'drink', 140), ('moon',  'drink', 150),
     ('pancake',   'snack', 220), ('fries',  'snack', 160), ('taiyaki', 'snack', 180), ('cake',  'snack', 240), ('mochi', 'snack', 200),
+    ('friedrice', 'main',  260), ('ramen',        'main',  360), ('spaghetti',  'main',  340), ('pizza',         'main',  400), ('chickenrice',  'main',  300),
+    ('thaitea',   'drink', 130), ('butterflypea', 'drink', 150), ('bananamilk', 'drink', 140), ('berrysmoothie', 'drink', 170), ('rainbowshake', 'drink', 180),
+    ('donut',     'snack', 210), ('pudding',      'snack', 190), ('nugget',     'snack', 170), ('icecream',      'snack', 230), ('mangorice',    'snack', 250),
     ('nekosand',   'snack', 240), ('tailcroissant', 'snack', 200), ('flowertart', 'snack', 220),
-    ('honeylemon', 'drink', 130), ('lychee',        'drink', 140), ('matcha',     'drink', 150)
+    ('honeylemon', 'drink', 130), ('lychee',        'drink', 140), ('matcha',     'drink', 150),
+    ('onigiri',    'snack', 210), ('flowerwaffle',  'snack', 230), ('fruitsand',  'snack', 240),
+    ('chamomile',  'drink', 140), ('grapesoda',     'drink', 150), ('watermelon', 'drink', 160)
   ), pick as (
     select m.cat, m.price from unnest(p_items) as i(id) join menu m on m.id = i.id
   )
