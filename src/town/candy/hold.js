@@ -51,11 +51,13 @@ const kites = new WeakMap();   // held → [{x,y,vx,vy}]
 const FAN = [[0], [-0.32, 0.32], [-0.62, 0, 0.62]];
 /** จุดที่มือจับ (พิกัดโลก) · a = { x, y (ฝ่าเท้า/ก้น), dir −1..1, size, phase } */
 const paw = (a) => ({ x: a.x + a.dir * 21 * a.size, y: a.y - 24 * a.size + (a.bob || 0) });
+/** ขนาดของที่ถือ: ตัวยักษ์ = ของโตตาม · ตัวจิ๋ว = ของเท่าเดิม ไม่หด (ผู้ใช้ 25 ธ.ค.) */
+const big = (a) => Math.max(1, a.size);
 const back = (a) => ({ x: a.x - a.dir * 9 * a.size, y: a.y - 34 * a.size + (a.bob || 0) * 0.5 });
 export function stepHeld(h, a, dt, t) {
   if (!h?.balls.length) return;
   let ks = kites.get(h); if (!ks) kites.set(h, (ks = [])); ks.length = h.balls.length;
-  const p = back(a), fan = FAN[h.balls.length - 1], top = a.y - (128 + (h.balls.length > 1 ? 8 : 0)) * a.size;
+  const p = back(a), fan = FAN[h.balls.length - 1], top = a.y - 34 * a.size - (94 + (h.balls.length > 1 ? 8 : 0)) * big(a);   // เชือกยาวเท่าเดิมแม้ตัวจิ๋ว
   h.balls.forEach((b, i) => {
     const w = Math.sin(t * 0.024 + i * 2.1), tx = p.x - a.dir * 12 + Math.sin(fan[i]) * 74 + w * 4, ty = top - Math.cos(fan[i]) * 22 + Math.sin(t * 0.031 + i) * 3; let k = ks[i];
     if (!k || Math.hypot(k.x - tx, k.y - ty) > 340) k = ks[i] = b.from ? { x: b.from.x, y: b.from.y, vx: 0, vy: 0 } : { x: tx, y: ty, vx: 0, vy: 0 };
@@ -74,7 +76,7 @@ export function drawHeld(c, h, a, t, eating) {
     for (const { b, k, r } of at) { c.save(); c.translate(k.x, k.y); c.rotate(r); c.scale(BK, BK); drawBalloon(c, b.shape, b.hue); c.restore(); }
   }
   if (h.floss && !eating) {
-    const q = paw(a), s = a.size * FK, w = a.moving ? Math.sin((a.phase || t * 0.2) * 2) * 0.09 : Math.sin(t * 0.04) * 0.03;
+    const q = paw(a), s = big(a) * FK, w = a.moving ? Math.sin((a.phase || t * 0.2) * 2) * 0.09 : Math.sin(t * 0.04) * 0.03;
     c.save(); c.translate(q.x, q.y); c.rotate(a.dir * 0.86 + w); c.scale(s, s); c.translate(0, -66); drawFlossBit(c, h.floss.shape, h.floss.hue, h.bites || 0); c.restore();
   }
 }

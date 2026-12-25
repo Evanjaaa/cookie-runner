@@ -32,7 +32,7 @@ const D = createDiner({
     pancake: ['#F2C878', '#F6A52E', '#EF5A6C'], fries: ['#FFD352', '#F0B030'], taiyaki: ['#E5A358', '#FFF0B8'], cake: ['#FFF6EE', '#F5C86A', '#EF5A6C'], mochi: ['#FFB9CB', '#FFFFFF', '#A9CF7E'],
   },
 });
-const { C, now, biteOf, lift } = D;
+const { C, now, biteOf, drop, lift } = D;
 export const { init: initCafe, onNet: cafeNet, onReply: cafeReply, offline: cafeOffline, pose: cafePose } = D;
 /** เก้าอี้ของที่นี่ตรง x (place จาก layout.js) → { ti, si } · ไม่ใช่โต๊ะลานอาหาร = null */
 export function cafeSeat(p, x) {
@@ -93,7 +93,7 @@ function plates(ti, t) {
   const list = dishesOn(C()[ti], ti, t, (st, i) => eaten(st, i, t)), hand = poses[ti]?.carry;
   for (const q of list) {
     const d = q.si ? 1 : -1, k = lift[ti][q.si][q.i], b = biteOf(C()[ti].s[q.si], t), me = b?.i === q.i ? b : null;
-    if (catOf(q.id).id === 'drink') { const w = SIP[q.id] || SIP.any; q.x += d * w[0] * k; q.dy = w[1] * k; q.r = w[2] * k; }   // แก้วเลื่อนมาใต้คาง ปลายหลอด/ขอบแก้วจ่อปากพอดี ไม่บังหน้า
+    if (catOf(q.id).id === 'drink') { const w = SIP[q.id] || SIP.any; q.x += d * w[0] * k; q.dy = (w[1] + drop(ti, q.si)) * k; q.r = w[2] * k; }   // แก้วเลื่อนมาใต้คาง ปลายหลอด/ขอบแก้วจ่อปากพอดี ไม่บังหน้า
     else { q.x += d * 5 * k; q.dy = -1.6 * k - (me && me.n && me.u < 0.08 ? Math.sin((me.u / 0.08) * Math.PI) * 1.8 : 0); }
   }
   if (hand && poses[ti].k === 'pick') { const st = C()[ti].s.find((s) => s.food[hand.slot]?.id === hand.id); hand.e = st ? eaten(st, hand.slot, t) : 1; }

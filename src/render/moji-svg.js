@@ -41,6 +41,9 @@ import MOJI_EMOQ_SVG from './cat2/cat-orange-emotion-perspective-v2.svg?raw';
 import MOJI_EMOQ3_SVG from './cat2/cat-orange-emotion-perspective-v3.svg?raw';
 // มุมเฉียง V.4 (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-orange-emotion-perspective V.4.svg): ตาครึ่งดวง เปลือกตาเข้ารูปกับเบ้าหน้า · สำเนาเก็บเฉพาะตาของหัวหันขวาจอ
 import MOJI_EMOQ4_SVG from './cat2/cat-orange-emotion-perspective-v4.svg?raw';
+// มุมเฉียง V.6 (คุณโมจิ · ผู้ใช้ 25 ธ.ค. · public/cat-orange-emotion-perspective V.6.svg): ปากวาดใหม่ 4 แบบ (งอน · แลบลิ้น · เจ้าเล่ห์ · หิว) — หัว ตา จมูก แก้ม ตรงกับชุดเดิมทุกจุด
+//   ปากหันซ้ายกับหันขวาเป็นคนละภาพ (ลิ้น น้ำลาย รอยมุมปากอยู่ฝั่งเดิมบนจอ) → สำเนาเก็บปากทั้งสองหัว · emoQ6 = หันขวาจอ · emoQ6L = หันซ้ายจอ (อ่านกลับด้าน เพราะตอนวาดผ้าใบกลับด้านอยู่)
+import MOJI_EMOQ6_SVG from './cat2/cat-orange-emotion-perspective-v6.svg?raw';
 import MOJI_LOAF_SVG from './cat2/cat-orange-loaf.svg?raw';
 // ท่าวิ่ง 4 จังหวะของโมจิ (ผู้ใช้ 28 พ.ย.) — ไฟล์เดียว 4 กลุ่ม cat-orange-run-1 … 4 วางเรียงบนกระดาษ · เท้าทุกจังหวะอยู่ที่ y 1545
 import MOJI_RUN_SVG from './cat2/cat-orange-run-1-4.svg?raw';
@@ -77,6 +80,8 @@ import MANEE_EMO2_SVG from './cat2/cat-khaomanee-emotion-v2.svg?raw';
 // ชุดหน้าหันข้างของแมวขาว (คุณโมจิ · ผู้ใช้ 23 ธ.ค. · public/cat-White-Khaomanee-emotion-perspective.svg): ตา 12 แบบ × ปาก 11 แบบ
 //   หัวหันซ้ายกับหันขวาในไฟล์ = ภาพกลับด้านกันพอดี ต่างแค่สีวงตา (เทียบพิกเซลแล้ว) → สำเนาเก็บหัวเดียว (หันขวาจอ) สลับสีวงตาตอนหันซ้าย (maneeQ ใน cat2.js)
 import MANEE_EMOQ_SVG from './cat2/cat-khaomanee-emotion-perspective.svg?raw';
+// หันข้างของแมวขาว V.2 (คุณโมจิ · ผู้ใช้ 25 ธ.ค. · public/cat-White-Khaomanee-emotion-perspective V.2.svg): ปากใหม่ 4 แบบ คนละภาพซ้าย/ขวา แบบเดียวกับน้องส้ม V.6
+import MANEE_EMOQ2_SVG from './cat2/cat-khaomanee-emotion-perspective-v2.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -118,6 +123,9 @@ FILES.emoQ = { text: MOJI_EMOQ_SVG, ox: 0, oy: 0, root: 'cat-head-left', xfGrad:
 FILES.emoQ3 = { text: MOJI_EMOQ3_SVG, ox: 0, oy: 0, root: 'cat-head-Right', flip: 2919.657, xfGrad: true };
 // V.4: เลื่อนให้จมูกทับจมูกชุด V.2 (1197.5,1143.1 → 1268.3,1280.7 · ขนาดหัวเท่ากัน)
 FILES.emoQ4 = { text: MOJI_EMOQ4_SVG, ox: 70.8, oy: 137.6, root: 'cat-head-left', xfGrad: true };
+// V.6: พิกัดหัวเท่า V.4 · หัวหันซ้าย = กลับด้านด้วยความกว้างไฟล์ แล้วทับหัวหันขวาพอดี (วัดจากเส้นเนื้อหัว: 957.7 + 1816.0 = 2773.7)
+FILES.emoQ6 = { text: MOJI_EMOQ6_SVG, ox: 70.8, oy: 137.6, root: 'cat-head-left', xfGrad: true };
+FILES.emoQ6L = { text: MOJI_EMOQ6_SVG, ox: 70.8, oy: 137.6, root: 'cat-head-right', flip: 2773.708, xfGrad: true };
 FILES.emo9 = { text: MOJI_EMO9_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY + 0.626, root: 'emotion' };
 FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
@@ -134,6 +142,9 @@ FILES.maneeEmo = { text: MANEE_EMO_SVG, ox: 102.135, oy: 15.341, root: 'cat-fron
 FILES.maneeEmo2 = { text: MANEE_EMO2_SVG, ox: -1.666, oy: 0, root: 'cat-front' };   // วัดจาก fill_8 (ก่อนตัดหัวออก)
 // หันข้าง: ขนาดหัวเท่าชุดหน้าน้องส้ม (emoQ) เลื่อนอย่างเดียว — วัดจากเส้นเนื้อหัว
 FILES.maneeEmoQ = { text: MANEE_EMOQ_SVG, ox: 999.7, oy: 1016.6, root: 'cat-orange-perspective-Left', xfGrad: true };
+// V.2: พิกัดเท่าไฟล์แรกทุกจุด · หัวหันซ้ายกลับด้านด้วยความกว้างไฟล์ (28.6 + 902.6 = 931.2)
+FILES.maneeEmoQ2 = { text: MANEE_EMOQ2_SVG, ox: 999.7, oy: 1016.6, root: 'cat-orange-perspective-Left', xfGrad: true };
+FILES.maneeEmoQ2L = { text: MANEE_EMOQ2_SVG, ox: 999.7, oy: 1016.6, root: 'cat-orange-perspective-Right', flip: 931.248, xfGrad: true };
 /** สีไล่นัยตาแบบใหม่ (ด้านหน้า V.3 radial-gradient-52): ขาวทึบกลาง → ใสที่ขอบ — ทาด้วยความจาง .38 ตามไฟล์ */
 const REFLECT_STOPS = [[0, 'rgba(255,255,255,1)'], [0.193, 'rgba(255,255,255,1)'], [0.801, 'rgba(255,255,255,0)'], [0.997, 'rgba(255,255,255,0)']];
 // ระยะเลื่อนของไฟล์ที่กำลังอ่าน (buildModel ตั้งค่าก่อนอ่าน — อ่านทีละไฟล์ ไม่ซ้อนกัน)

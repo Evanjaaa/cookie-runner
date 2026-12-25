@@ -570,6 +570,22 @@
     const catById = (id) => ALL_CATS.find((c) => c.id === id) || NEW_CATS[0];
     import { sfx, unlockAudio, fadeSfx } from './src/audio.js';
 
+    // ── มุมมองซ้าย/ขวา = ภาพเดียวกับน้องในแมพเดินเล่น (ผู้ใช้ 25 ธ.ค.) ──
+    // ยืนเฉย: shape.side (ทั้งตัว + หน้าจากไฟล์หันข้างของคุณโมจิ) · ท่าอื่น: ตัววาดหันเฉียง + หน้าจากไฟล์หันข้างชุดเดียวกัน
+    // หันซ้าย = กลับภาพทั้งตัวแบบในเมือง (faceFlip) → ปาก/สีตาฝั่งซ้ายใช้ภาพของหัวหันซ้ายในไฟล์
+    const SIDE_EMO = { normal: [], blink: ['closed'], happy: ['closed', 'happy'], starry: ['sparkling', 'happy'], wink: ['wink'], sleepy: ['half', 'sad'], sad: ['crying', 'sad'], shocked: ['shocked', 'shocked'], hungry: ['sparkling', 'hungry'], talk: ['open', 'open'], shout: ['open', 'yawn'], yawn: ['closed', 'yawn'], bleh: ['wink', 'playful'], hurt: ['pain', 'pain'], dizzy: ['dizzy', 'shocked'], love: ['heartFull', 'happy'], mischievous: ['mischievous', 'mischievous'], sulky: ['half', 'sulky'] };
+    const isSide = () => st.view === 'qleft' || st.view === 'qright';
+    /** shape ของมุมที่เลือก · still = ยืนเฉย (ใช้ท่ายืนหันข้างของเมือง) */
+    function viewShape(shape, still) {
+      if (st.view === 'front') return shape;
+      if (!isSide()) return { ...(shape || {}), turn: Math.PI };
+      return still ? { turn: -0.75, armFar: 1, side: 1 } : { ...(shape || {}), turn: -0.75, armFar: 1 };
+    }
+    /** วาด f() ตามมุม: หันซ้าย = กลับภาพรอบ x */
+    function inView(x, f) {
+      if (st.view !== 'qleft') return f();
+      ctx.save(); ctx.translate(2 * x, 0); ctx.scale(-1, 1); f(); ctx.restore();
+    }
     // ── ท่าทั้งหมด (เวลาในท่าเป็นเฟรมที่ 60fps เหมือนในเกม) ──
     const NAMES = {
       idle: ['ยืนเฉย ๆ', 'หายใจ มองรอบ ๆ', '🐱'],
@@ -748,13 +764,12 @@
         // ออกแบบแล้ว: น้องตัวจริง เล่นท่า/มุมจากแท็บ 🐱 ท่า ได้ (ท่าเปิดตัว/ท่าแอ็คสกิน S = ยืนเฉย)
         const plain = !st.move.intro && st.move.id !== 'act';
         const shape = plain ? shapeAt() : null;
-        const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-        const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+        const sh = viewShape(shape, false);
         const lift = (shape?.lift || 0) * SCALE;
         ctx.globalAlpha = 0.28 * (1 - Math.min(0.42, lift / 40)); ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse((shape?.dx || 0) * SCALE, 5, 44, 8.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
-        drawCat2(ctx, 0, -lift, SCALE, d, 600 + st.f, sh ? { k: 1, shape: sh, pose: st.move.id } : null);
+        inView(0, () => drawCat2(ctx, 0, -lift, SCALE, d, 600 + st.f, sh ? { k: 1, shape: sh, pose: st.move.id } : null));
         showVals(shape);
         return;
       }
@@ -803,8 +818,7 @@
     function renderSweetV2(w, u) {
       const plain = !st.move.intro && st.move.id !== 'act';
       const shape = plain ? shapeAt() : null;
-      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const sh = viewShape(shape, st.move.id === 'idle');
       const lift = (shape?.lift || 0) * SCALE;
       const hopK = 1 - Math.min(0.42, lift / 40);
       const halfW = (w / 2) / (u / st.zoom);
@@ -820,7 +834,7 @@
         ctx.globalAlpha = 0.28 * hopK; ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse((shape?.dx || 0) * SCALE, 5, 44 * hopK, 8.5 * hopK, 0, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
-        drawCat2(ctx, 0, -lift, SCALE, { ...st.skin, outfit: sl.of, moji: true, mojiFace: st.mface }, t, arg);
+        inView(0, () => drawCat2(ctx, 0, -lift, SCALE, { ...st.skin, outfit: sl.of, moji: true, mojiFace: st.mface }, t, arg));
         if (sl.isNew && V2.ghost) {
           loadGhost();
           if (v2GhostImg.complete && !v2GhostImg.bad && v2GhostImg.naturalWidth) {
@@ -1603,7 +1617,8 @@
       // ลายเส้น (ผู้ใช้ 21 พ.ย.): ตัวที่โชว์ตามโหมด — เดิม · เดิม+สไตล์โมจิ (ตัววาดเดิมยืมรายละเอียดจากไฟล์ใหม่) · ไฟล์โมจิ (วาดตามไฟล์ตรง ๆ = เป้าหมาย)
       // เทียบ 3 ตัว = ยืนเรียงซ้าย→ขวา ท่า/เวลาเดียวกัน · ระยะห่างคิดจากจอไม่ซูม (ซูมเข้าแล้วไม่ซ้อนกัน ลากจอเลื่อนดูตัวอื่น)
       const ART_MODES = { old: ['old'], styled: ['styled'], moji: ['moji'], pair: ['styled', 'moji'], three: ['old', 'styled', 'moji'] };
-      const cats = st.tab === 'face' ? ['styled'] : ART_MODES[st.art] || ART_MODES.three;   // แต่งหน้า: ตัวเดียว
+      // แต่งหน้า / หันซ้าย-ขวา: ตัวเดียว = ตัวที่อยู่ในเกม (ไฟล์เป้าหมายมีแต่หน้าตรง/หลัง) · "เดิม" ยังดูตัวเก่าได้
+      const cats = st.tab === 'face' ? ['styled'] : isSide() ? [st.art === 'old' ? 'old' : 'styled'] : ART_MODES[st.art] || ART_MODES.three;
       const halfW = (w / 2) / (u / st.zoom);
       const gap = cats.length > 1 ? Math.min(cats.length > 2 ? 118 : 140, (halfW * 2 * 0.86) / cats.length) : 0;
       const xs = cats.map((_, i) => (i - (cats.length - 1) / 2) * gap);
@@ -1616,8 +1631,8 @@
       }
       ctx.globalAlpha = 1;
       // เวลาของจังหวะชีวิต (หายใจ กะพริบ) ผูกกับหลอดเวลาด้วย — ลากกลับมาจุดเดิมได้ภาพเดิมเป๊ะ
-      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const sideStand = isSide() && (st.move.id === 'idle' || st.move.id === 'm-stand');
+      const sh = viewShape(shape, sideStand);
       const of = outfitById(st.outfit);
       const isNew = isNewOf(st.outfit);
       // ท่าเปิดตัว: ส่งเฟรมในท่าไปด้วย (ตัววาดเล่นเอฟเฟกต์ตามจังหวะ) · ช่วงกดข้าม: เฟรมเดินต่อ + skip ไล่ 0→1 ให้เอฟเฟกต์จางออก
@@ -1631,7 +1646,8 @@
         mouth: st.faceMode === 'lock' && st.faceMouth !== 'auto' ? st.faceMouth : undefined,
         eyeColor: st.eyeColor || undefined, cheekColor: st.cheekColor || undefined, noseColor: st.noseColor || undefined,
       } : undefined;
-      const sh2 = emoSh ? { ...(sh || {}), ...emoSh } : faceSh ? { ...(sh || {}), ...faceSh } : sh;
+      const sideEmo = sideStand && emoSh && SIDE_EMO[st.emo];   // ยืนหันข้าง: อารมณ์ที่เลือก = ตา/ปากของไฟล์หันข้างตรง ๆ
+      const sh2 = sideEmo ? { ...sh, faceEye: sideEmo[0] || 'open', faceMouth: sideEmo[1] || 'closed' } : emoSh ? { ...(sh || {}), ...emoSh, ...(sideStand && { side: 0 }) } : faceSh ? { ...(sh || {}), ...faceSh } : sh;
       let idleArg = sh2 ? { k: 1, shape: sh2, pose: st.move.id } : null;
       // ท่าว่าง: ส่งเวลาในท่าแบบเดียวกับเกม (poseT/hold/ease) — ท่าที่จัดจังหวะเองในท่า (เลียอุ้งเท้า) จะเริ่ม-จบตรงกับท่า
       if (idleArg && st.move.ease != null) Object.assign(idleArg, { poseT: Math.min(st.f, st.move.dur), hold: st.move.src?.hold ?? st.move.dur, ease: st.move.ease });
@@ -1645,6 +1661,7 @@
       cats.forEach((kind, i) => {
         ctx.save();
         ctx.translate(xs[i], 0);
+        if (st.view === 'qleft') ctx.scale(-1, 1);   // หันซ้าย = กลับภาพทั้งตัวแบบในเมือง
         // สไตล์โมจิมีแค่น้องส้มตัวหลัก — สีอื่นตัววาดไม่สลับให้ (ออกมาเหมือนแบบเดิม)
         if (kind === 'old') drawCat2(ctx, 0, -lift, SCALE, { ...skinNow, moji: false }, tNow, idleArg);
         else if (kind === 'styled') drawCat2(ctx, 0, -lift, SCALE, { ...skinNow, moji: true, mojiFace: faceTab || st.mface, face: faceSkin }, tNow, idleArg);
@@ -1665,7 +1682,7 @@
         cats.forEach((kind, i) => ctx.fillText(LABEL[kind], xs[i], 18));
       }
       // เทียบแบบเดิม (ตัววาดเดิมใส่ชุดเดียวกัน) ทางขวา ย่อลง — ไม่โชว์ตอนท่าเปิดตัว/ท่าแอ็ค (ตัวเดิมไม่มีท่านี้) · โชว์เฉพาะตอนดูตัวเดียว (ไม่งั้นทับตัวที่เทียบอยู่)
-      if (cats.length === 1 && cats[0] !== 'moji' && st.compare && !isClean() && st.outfit !== 'none' && of && !st.move.intro && st.move.id !== 'act') {
+      if (cats.length === 1 && !isSide() && cats[0] !== 'moji' && st.compare && !isClean() && st.outfit !== 'none' && of && !st.move.intro && st.move.id !== 'act') {
         ctx.save();
         ctx.translate(Math.min(150, (w / 2) / u - 48), 0);
         ctx.globalAlpha = 0.95;
@@ -1688,8 +1705,7 @@
       const base = K_CATS.find((c) => c.id === st.kCat) || SKINS[0];
       const plain = !st.move.intro && st.move.id !== 'act';
       const shape = plain ? shapeAt() : null;
-      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const sh = viewShape(shape, false);
       const arg = sh ? { k: 1, shape: sh, pose: st.move.id } : null;
       const t = 600 + st.f;
       const ages = st.kAges?.length ? st.kAges : ['baby'];
@@ -1707,8 +1723,7 @@
         if (age === 'adult') {
           // ตัวโต: แบบใหม่ถ้าสายพันธุ์นี้ออกแบบแล้ว (ส้ม ไข่มุก ขนมชั้น วิเชียรมาศ) — สีอื่นตัววาดเดิม
           const nc = NEW_CATS.find((c) => c.id === base.id);
-          if (nc) drawCat2(ctx, x, -lift, SCALE, nc, t, arg);
-          else drawCatPose(ctx, x, -lift, SCALE / 0.86, base, t, arg);
+          inView(x, () => (nc ? drawCat2(ctx, x, -lift, SCALE, nc, t, arg) : drawCatPose(ctx, x, -lift, SCALE / 0.86, base, t, arg)));
         } else if (age === 'baby') {
           // ลูกแมว Lv1–2 = น้องจิบิ (ผู้ใช้ 13 พ.ย.: แทนลูกแมวตัวเก่า) — เริ่มที่ยืนนิ่ง (รวมท่า: กะพริบ หูกระดิก หางแกว่ง ร้องเหมียว/หาวเป็นพัก ๆ)
           // มุมจากปุ่มมุมมอง: หน้า / เฉียงซ้าย / เฉียงขวา (กลับด้าน) / หลัง · ท่าจากแท็บ 🐱 ยังไม่ใช้กับน้องจิบิ · สีขนยังเป็นขาวตามแบบ

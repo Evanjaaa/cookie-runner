@@ -11,7 +11,7 @@ import { payMeal, wallet, gemCost } from '../wallet.js';
 
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const ramp = (u, a, b) => { u = clamp((u - a) / (b - a)); return u * u * (3 - 2 * u); };
-const H0 = { sfx() {}, toast() {}, stand() {}, send() {}, nameOf: () => 'เพื่อน', pause() {}, paid() {} };
+const H0 = { sfx() {}, toast() {}, stand() {}, send() {}, nameOf: () => 'เพื่อน', pause() {}, paid() {}, sizeOf: () => 1 };
 const WHY = {
   busy: 'ที่นั่งนี้มีเพื่อนนั่งอยู่แล้วนะเหมียว', hold: 'เจ้าของอาหารจานนี้กำลังจะกลับมา รอแป๊บนะ', clean: 'หุ่นยนต์กำลังเก็บโต๊ะ รอให้สะอาดก่อนน้า',
   eating: 'กินของบนโต๊ะให้หมดก่อน แล้วค่อยสั่งรอบใหม่นะ', wait: 'เพื่อนกำลังสั่งอาหารให้อยู่ รออีกนิดนะ', gift: 'ตอนนี้ยังสั่งให้เพื่อนไม่ได้แล้วนะ',
@@ -120,6 +120,10 @@ export function createDiner(V) {
   // ── ท่านั่งกิน: ตัวจากไฟล์ท่านั่งใหม่ของคุณโมจิ (ผู้ใช้ 22 ธ.ค. · ชั่วคราวจนกว่าจะได้ภาพท่านั่งกิน) ────
   // turn ต้องเป็น 0 และใช้ได้เฉพาะช่องใน MOJI_SIT_OK (cat2.js) — ใส่ turn / gaze / blush = น้องส้มจะกลับไปเป็นตัววาดเดิม
   const biteOf = (st, t) => biteAt(eatingNow(st, t));
+  /** ขนาดตัวคนที่นั่งอยู่ (น้ำยาจิ๋ว = 0.5) · ปากตามขนาดตัว · drop = แก้วต้องเลื่อนลงอีกเท่าไรให้ขอบแก้วตรงปากตัวจิ๋ว */
+  const sizeAt = (ti, si) => { const w = C()[ti].s[si].who; return w ? hooks.sizeOf(w, w === ME()) : 1; };
+  const mouthAt = (ti, si, near) => { const s = V.seat(ti, si), m = V.mouth(ti, si, near), k = sizeAt(ti, si); return { x: s.x + (m.x - s.x) * k, y: s.y + (m.y - s.y) * k }; };
+  const drop = (ti, si) => V.seat(ti, si).y - V.mouth(ti, si, 1).y - (V.seat(ti, si).y - mouthAt(ti, si, 1).y);
   /** ท่าของน้องที่นั่ง (ti, si) — ใช้ทั้งตัวเราและเพื่อน (main.js ตั้ง dir) · who = เจ้าของที่นั่ง (ไม่ตรงกับสถานะ = นั่งเฉย ๆ) */
   function pose(ti, si, who = ME()) {
     const st = C()[ti].s[si], t = now(), base = { sit: 1, turn: 0, noHang: 1 };
@@ -150,12 +154,12 @@ export function createDiner(V) {
   let bits = [];
   const add = (o) => { if (bits.length < 90) bits.push({ t: 0, vx: 0, vy: 0, g: 0, r: 2, life: 46, ...o }); };
   function crumbs(ti, si, id) {
-    const col = V.crumb[id] || ['#FFE4B0'], m = V.mouth(ti, si, 1);
+    const col = V.crumb[id] || ['#FFE4B0'], m = mouthAt(ti, si, 1);
     for (let i = 0; i < 5; i++) add({ k: 'dot', x: m.x + (Math.random() - 0.5) * 8, y: m.y + 3, vx: (Math.random() - 0.5) * 1.3, vy: -0.7 - Math.random() * 0.8, g: 0.085, r: 0.9 + Math.random() * 0.9, col: col[i % col.length], life: 34 });
   }
   function hearts(ti, si, n = 1) {
-    const q = V.seat(ti, si);
-    for (let i = 0; i < n; i++) add({ k: 'heart', x: q.x + (Math.random() - 0.5) * 34, y: q.y - 62 - Math.random() * 14, vx: (Math.random() - 0.5) * 0.3, vy: -0.55 - Math.random() * 0.25, r: 3.4 + Math.random() * 2, col: i % 2 ? '#FF8FB3' : '#FFB3CC', life: 70, t: -i * 7 });
+    const q = V.seat(ti, si), z = sizeAt(ti, si);
+    for (let i = 0; i < n; i++) add({ k: 'heart', x: q.x + (Math.random() - 0.5) * 34, y: q.y - 62 * z - Math.random() * 14, vx: (Math.random() - 0.5) * 0.3, vy: -0.55 - Math.random() * 0.25, r: 3.4 + Math.random() * 2, col: i % 2 ? '#FF8FB3' : '#FFB3CC', life: 70, t: -i * 7 });
   }
   function stepBits(dt) { for (const b of bits) { b.t += dt; if (b.t < 0) continue; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; } bits = bits.filter((b) => b.t < b.life); }
 
@@ -248,7 +252,7 @@ export function createDiner(V) {
         if (!see(V.seat(ti, si).x)) return;
         const b = biteOf(st, t);
         if (b && !b.drink && b.u > 0.78) {   // ชิ้นเล็กลอยจากจานเข้าปาก
-          const v = ramp(b.u, 0.78, 0.99), d = si % 2 ? 1 : -1, q = V.slot(ti, si, b.id), m = V.mouth(ti, si, 1), x = q.x + (m.x - q.x) * v, y = q.y + (m.y - q.y) * v - Math.sin(v * Math.PI) * 9, col = V.crumb[b.id];
+          const v = ramp(b.u, 0.78, 0.99), d = si % 2 ? 1 : -1, q = V.slot(ti, si, b.id), m = mouthAt(ti, si, 1), x = q.x + (m.x - q.x) * v, y = q.y + (m.y - q.y) * v - Math.sin(v * Math.PI) * 9, col = V.crumb[b.id];
           c.save(); c.translate(x, y); c.rotate(v * 2.4 * d); c.globalAlpha = Math.min(1, v * 8);
           c.fillStyle = col[0]; c.beginPath(); c.roundRect(-3.6, -2.8, 7.2, 5.6, 2.4); c.fill();
           c.fillStyle = col[1]; c.beginPath(); c.roundRect(-3, -2.4, 6, 2, 1); c.fill(); c.restore();
@@ -267,7 +271,7 @@ export function createDiner(V) {
   }
 
   return {
-    init: (h) => { hooks = { ...H0, ...h }; }, hooks: () => hooks, C, ME, now, onNet, onReply, offline, block, label, pose, biteOf, lift, step, openMenu, canOrder, drawFx, add, hearts,
+    init: (h) => { hooks = { ...H0, ...h }; }, hooks: () => hooks, C, ME, now, onNet, onReply, offline, block, label, pose, biteOf, drop, lift, step, openMenu, canOrder, drawFx, add, hearts,
     /** ทดสอบ (dev): อ่านสถานะ/สั่งแทนอีกที่นั่ง */
     debug: { state: C, now, act: (m, who) => act(C(), m, who, now()), net: () => !!net },
   };

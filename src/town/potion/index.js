@@ -37,10 +37,10 @@ export const potionFx = () => now;
 export const bubbled = () => inBubble(now);
 export const potionBub = () => me.bub;
 export const potionOpen = () => !!ov && !ov.classList.contains('hidden');
-/** ขนาดตัวของเพื่อนในห้อง (จากรหัสฤทธิ์ที่เขาส่งมา) · นั่งอยู่ = ขนาดปกติ */
+/** ขนาดตัวของเพื่อนในห้อง (จากรหัสฤทธิ์ที่เขาส่งมา) · นั่ง/ขึ้นเรือ/เล่นเครื่องเล่น = คงขนาดเดิม ทั้งจิ๋วและยักษ์ (ผู้ใช้ 25 ธ.ค.) */
 export function peerPotion(q, dt, b) {
   const z = (q.pot ||= { s: 1, v: 0, m: {} });
-  stepSize(z, b.sit ? 1 : sizeOf(q.fx), dt);
+  stepSize(z, sizeOf(q.fx), dt);
   if (q.fx && !b.hide) emitFx(z.m, { ...b, size: z.s }, q.fx, dt);
   if (inBubble(q.fx)) z.bub ||= newBub();
   if (z.bub) stepBub(z.bub, inBubble(q.fx), { ...b, size: z.s }, dt);
@@ -54,7 +54,7 @@ export function potionStep(dt, b, w, zone) {
   if (w !== world) { world = w; clearFx(); }
   for (const x of expired()) { const p = potion(x); H.toast(`${p.name}หมดฤทธิ์แล้ว`); H.sfx('potionEnd'); if (!b.hide) poof(b.x, b.y, x, me.s, 12); if (potionOpen()) paint(); }
   const f = now = myFx();
-  stepSize(me, b.sit ? 1 : sizeOf(f), dt);
+  stepSize(me, sizeOf(f), dt);
   if (f && !b.hide) emitFx(me.m, { ...b, size: me.s }, f, dt);
   const had = me.bub.a > 0;
   stepBub(me.bub, inBubble(f), { ...b, size: me.s }, dt);

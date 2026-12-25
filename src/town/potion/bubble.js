@@ -112,8 +112,21 @@ const shine = () => sheet('shine', (c) => {
 });
 /** เตรียมภาพไว้ก่อน (ตอนเปิดหน้าซื้อ) ฟองโผล่ครั้งแรกจะได้ไม่สะดุด */
 export const warmBub = () => { shell(); film(0); film(1); shine(); };
-/** วาดฟองรอบจุด (x, y) · s = ขนาดตัว */
-export function drawBub(c, z, x, y, s) {
+/**
+ * ฟองโดนของรอบตัวบีบ (ผู้ใช้ 25 ธ.ค. "ไม่ให้ทะลุสิ่งของ ให้เหมือนโดนบีบ"): แต่ละด้านมีระยะได้ไม่เกิน lim.l/r/t/b (หน่วยโลก วัดจากกลางฟอง)
+ *   วาดฟองกลมลงผืนพักก่อน แล้ววางทีละเสี้ยวด้วยสัดส่วนของด้านนั้น (รอยต่ออยู่ตรงพิกเซลเต็ม ไม่มีเส้นคั่น) · ด้านที่ว่างป่องออกนิดหน่อยแทน
+ */
+const SIDES = ['l', 'r', 't', 'b'];
+let tmpA = null, tmpB = null;
+function squeeze(z, R, lim) {
+  const q = (z.sq ||= { l: 1, r: 1, t: 1, b: 1, at: z.t }), e = 1 - Math.pow(0.86, Math.max(0, Math.min(6, z.t - q.at))); q.at = z.t;
+  let push = 0; for (const n of SIDES) push += lim?.[n] != null ? Math.max(0, 1 - lim[n] / R) : 0;
+  const puff = 1 + Math.min(0.07, push * 0.09); let tight = false;
+  for (const n of SIDES) { const want = lim?.[n] != null ? Math.min(puff, lim[n] / R) : puff; q[n] += (want - q[n]) * e; if (Math.abs(q[n] - 1) > 0.004) tight = true; }
+  return tight ? q : null;
+}
+/** วาดฟองรอบจุด (x, y) · s = ขนาดตัว · lim = ระยะที่ของรอบตัวยอมให้ป่อง · rot = เอียงตามที่นั่ง */
+export function drawBub(c, z, x, y, s, lim = null, rot = 0) {
   const lay = (cv, k, rot, a) => { c.save(); c.globalAlpha *= a; if (rot) c.rotate(rot); const e = FULL * k; c.drawImage(cv, -e / 2, -e / 2, e, e); c.restore(); };
   if (z.pop) {   // แตก: ผิวฟองพองวูบจางหาย
     const u = Math.min(1, z.pop), r = (BUB.r * s * (z.popA || 1) * (1 + 0.22 * Math.sqrt(u))) / S;
@@ -122,8 +135,27 @@ export function drawBub(c, z, x, y, s) {
   }
   if (z.a <= 0.02) return;
   const k = (BUB.r * s * z.a) / S, w = 0.011 * Math.sin(z.t * 0.13), w2 = 0.009 * Math.sin(z.t * 0.083 + 1);
-  c.save(); c.translate(x, y);
+  const sq = squeeze(z, BUB.r * s * z.a, lim), skin = (g) => {
+    const on = (cv, k2, turn, a) => { g.save(); g.globalAlpha *= a; if (turn) g.rotate(turn); const e = FULL * k2; g.drawImage(cv, -e / 2, -e / 2, e, e); g.restore(); };
+    on(shell(), k, 0, 1); on(film(1), k, -z.t * 0.0052, 0.9); on(film(0), k, z.t * 0.0075, 0.8 + 0.12 * Math.sin(z.t * 0.05)); on(shine(), k, z.k * 0.8, 0.96);
+  };
+  c.save(); c.translate(x, y); if (rot) c.rotate(rot);
+  if (sq) {
+    const M = c.getTransform(), d = Math.hypot(M.a, M.b), h = Math.ceil((FULL * k * d) / 2) + 1, N = h * 2;
+    const L = Math.round(h * sq.l), W = Math.round(h * sq.r), T = Math.round(h * sq.t), B = Math.round(h * sq.b), wd = L + W, ht = T + B;
+    tmpA ||= document.createElement('canvas'); tmpB ||= document.createElement('canvas');
+    if (tmpA.width < N || tmpA.height < N) tmpA.width = tmpA.height = N;
+    if (tmpB.width < wd || tmpB.height < ht) { tmpB.width = Math.max(tmpB.width, wd); tmpB.height = Math.max(tmpB.height, ht); }
+    const a = tmpA.getContext('2d'), b = tmpB.getContext('2d');
+    a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, N, N); a.setTransform(d, 0, 0, d, h, h); skin(a);
+    b.clearRect(0, 0, wd, ht);
+    b.drawImage(tmpA, 0, 0, h, h, 0, 0, L, T); b.drawImage(tmpA, h, 0, h, h, L, 0, W, T); b.drawImage(tmpA, 0, h, h, h, 0, T, L, B); b.drawImage(tmpA, h, h, h, h, L, T, W, B);
+    const j = 0.35;   // โดนบีบอยู่: ผิวยังสั่นนุ่มแต่น้อยลง ไม่ดันทะลุของข้าง ๆ
+    c.transform(1 + (z.q + w) * j, 0, 0, 1 - (z.q + w) * j, 0, 0);
+    c.drawImage(tmpB, 0, 0, wd, ht, -L / d, -T / d, wd / d, ht / d);
+    c.restore(); return;
+  }
   c.transform(1 + z.q + w, w2, z.k + w2, 1 - z.q * 0.92 - w, 0, 0);   // แบน/ยืด + ลากเฉียง + สั่นนุ่มตลอด
-  lay(shell(), k, 0, 1); lay(film(1), k, -z.t * 0.0052, 0.9); lay(film(0), k, z.t * 0.0075, 0.8 + 0.12 * Math.sin(z.t * 0.05)); lay(shine(), k, z.k * 0.8, 0.96);
+  skin(c);
   c.restore();
 }

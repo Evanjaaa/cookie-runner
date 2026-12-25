@@ -33,7 +33,7 @@ import { initShowroom, openShowroom, warmPoster } from './showroom/index.js';   
 import { initCafe, cafeStep, cafeSeat, cafeBlock, cafeLabel, cafePose, cafeNet, cafeReply, cafeOffline, drawCafeBack, drawCafeNight, cafeLit, drawCafeFront, drawCafeFx, cafeDebug } from './cafe/index.js';   // ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026)
 import { initPicnic, picnicStep, picnicSeat, picnicBlock, picnicLabel, picnicPose, picnicNet, picnicReply, picnicOffline, picnicCam, picnicSkip, picnicBack, picnicNight, picnicLate, picnicEggLip, picnicPad, picnicFront, picnicFx, picnicLit, picnicDebug } from './picnic/index.js';   // ลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026)
 import { swingAt } from './picnic/scene.js';
-import { stepLand, shroomHit, gachaWiggle, landSwing, seesawSeat, tunnelPose, slideAt, slideFrom, slideDone, HOP_IN, drawRoomFront, clipBall, clipArch, condoWall } from './playland/rides.js';
+import { stepLand, shroomHit, gachaWiggle, landSwing, seesawSeat, tunnelPose, slideAt, slideFrom, slideDone, HOP_IN, drawRoomFront, clipBall, clipArch, clipPosts, condoWall } from './playland/rides.js';
 import { TUNNEL, LAND, condoX } from './playland/spots.js';
 import { openGachaHere, gachaOpen, gachaCovers } from './gacha-here.js';   // หน้าสุ่มกาช่าเปิดทับเมือง (ผู้ใช้ 24 ธ.ค. 2026)
 import { initCandy, candyReady, candyStep, openCandy, candyOpen, candyDebug } from './candy/index.js';   // ร้านสายไหม & ลูกโป่ง (ผู้ใช้ 24 ธ.ค. 2026)
@@ -55,7 +55,7 @@ import { drawBoat, boatSeat, ferryHead, setBoatLit, setBoatShade, BOAT_SEAT } fr
 import { ME, boats, dockOf, mateOf, pick, arriveLine, boatStatus, atHome, sendHome, stepBoats, sailDur, dockX, boardPath, backOff, landPath, pathAt, rideCode, isRide, backCode, backAge, seatKey, applyFerry, dropFerry, friendHop, drawFerries } from './ferries.js';
 import { drawPierRope } from './town-pier.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
-import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
+import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, runSole, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
 MOJI_RUN_SIZE.k = 0.93;   // ภาพวิ่ง/กระโดดของโมจิในแมพ ย่อลงให้ตัวเท่าท่ายืน (ผู้ใช้ 30 พ.ย.)
 import { drawCat2 as drawCat2Raw, primeCatLight, primeMojiOutfit, preloadMojiOutfit, drawTrail, CAT2_UNIT, MOJI_STYLE, mojiSkin, mojiGiveFile, MOJI_RUN_CACHE, AB_REUSE } from '../render/cat2.js';
 import '../cat-face.js';   // อ่านหน้า/สีที่ผู้เล่นแต่งไว้ (setPlayerFaces) — เมืองเป็นคนละหน้าเว็บกับหน้าแรก ไม่โหลดเอง = น้องในเมืองได้หน้าปกติเสมอ (22 ธ.ค.)
@@ -192,6 +192,11 @@ function sized(s, fn) {
   SC = a * s; U = b * s;
   try { return fn(); } finally { SC = a; U = b; }
 }
+
+/** ขนาดตอนนั่ง/ขึ้นเรือ = ขนาดเดิม ทั้งจิ๋วและยักษ์ (ผู้ใช้ 25 ธ.ค.) · q = ตัวเราหรือเพื่อน */
+const seatK = (q) => (q === cat ? potionSize() : q.pot?.s || 1);
+/** ก้นน้องอยู่สูงจากพื้นเท่าไรตอนนั่ง */
+const seatUp = (q, d = 22) => q.sit.sitDy ?? d;
 
 /** จุดเริ่มยืนในเมือง — ?spot=castle (แผนที่/แตะปราสาทในหน้าแรกของเกม · ผู้ใช้ 3 พ.ย.) = หน้าปราสาท · ไม่ส่ง = ต้นเมือง */
 function startX() {
@@ -673,7 +678,7 @@ function beginAct(kind, p) {
   else { toast('ได้' + act.snack.name + '! น่ากินจังเลย'); sfx('pop'); }
 }
 /** จุดบนตัวน้อง (พิกัดโลก) — ปล่อยหัวใจ/ประกาย/เศษขนม */
-const actAt = () => { const y = cat.y - potionBub().h; return { top: { x: cat.x, y: y - 600 * U }, head: { x: cat.x, y: y - 390 * U }, mouth: { x: cat.x, y: y - 312 * U }, chest: { x: cat.x, y: y - 230 * U } }; };
+const actAt = () => { const y = cat.y - potionBub().h, U = 0.104 * SC0 * seatK(cat); return { top: { x: cat.x, y: y - 600 * U }, head: { x: cat.x, y: y - 390 * U }, mouth: { x: cat.x, y: y - 312 * U }, chest: { x: cat.x, y: y - 230 * U } }; };
 
 // ── ขอพรกับดวงดาว ชั้น 3 (ผู้ใช้ 8 พ.ย.) ──
 // แตะพระจันทร์ → หน้าต่างพิมพ์คำอธิษฐาน → ส่ง = ดาวพาคำอธิษฐานลอยขึ้นฟ้า แล้วฝนดาวตก (castle-roof.js) · ข้อความอยู่ในเครื่องนี้เท่านั้น ไม่ส่งไปไหน
@@ -767,6 +772,13 @@ function pickFlower(p) {
   pickBurst(p.door);
   sfx('pick', !!heldFlower.rare);
   toast('ได้ดอกไม้สี' + heldFlower.name + (heldFlower.rare ? ' หายากมาก!' : ''));
+}
+/** ของกินในมือ (ถ้วยชา ขนม สายไหม): ตัวจิ๋วถือชิ้นเท่าปกติ ไม่หดตามตัว (ผู้ใช้ 25 ธ.ค.) — ขยายรอบจุดที่มือจับ */
+//   สายไหมไม้ใหญ่กว่าหน้าตัวจิ๋ว: เอียงไปข้างแก้ม กัดจากขอบ ไม่บังหน้า
+function fullProp(fn, kind) {
+  if (!fn || SC >= SC0) return fn;
+  const g = SC0 / SC;
+  return (c, x, y, ...r) => { c.save(); c.translate(x, y); if (kind === 'floss') c.rotate(0.95 * Math.min(1, 2 * (1 - SC / SC0))); c.scale(g, g); c.translate(-x, -y); fn(c, x, y, ...r); c.restore(); };
 }
 /** ช่องของที่ถือให้ตัววาดน้อง (drawCat2 idle.held) — ไม่ถืออะไร = ว่าง */
 function heldOpt() {
@@ -1507,20 +1519,20 @@ function stepRide(dt) {
   }
 }
 /** วาดคนนั่งในเรือ b (พิกัดเรือ: กลางลำที่ระดับน้ำ) — แสงขอบ + เงาในตัว ไม่มีเงาทอด อยู่บนน้ำ (ผู้ใช้ 16 พ.ย. "นั่งเรือแล้วแสงเงาหาย") */
-function seatInBoat(c, b, body, z) {
+function seatInBoat(c, b, body, z, n = 1) {   // n = ขนาดตัวคนนั่ง (seatK)
   c.save();
   if (b.dir < 0) c.scale(-1, 1);
   const E = lightFxOn() ? sceneEnv() : null, s = boatSeat(b);
-  if (E) drawWithRim(c, { x0: -80, x1: 134, y0: -142, y1: 8 }, body, { x: s.x, y: s.y - 28, lx: BOAT_SEAT.x, ly: BOAT_SEAT.y - 32, neck: BOAT_SEAT.y - 34 }, { camX, camY, vw, H, ...E });
+  if (E) drawWithRim(c, { x0: Math.min(-80, BOAT_SEAT.x - 90 * n), x1: Math.max(134, BOAT_SEAT.x + 80 * n), y0: Math.min(-142, -122 * n), y1: 8 }, body, { x: s.x, y: s.y - 28 * n, lx: BOAT_SEAT.x, ly: BOAT_SEAT.y - 32 * n, neck: BOAT_SEAT.y - 34 * n }, { camX, camY, vw, H, ...E });
   else body(c);
-  if (z?.a || z?.pop) drawBub(c, z, BOAT_SEAT.x, BOAT_SEAT.y - 37, 0.9);   // ฟองยักษ์ติดมาบนเรือด้วย
+  if (z?.a || z?.pop) drawBub(c, z, BOAT_SEAT.x, BOAT_SEAT.y - 37 * n, 0.9 * n, { b: 37 * n + 2, l: Math.max(30 * n, 32) });   // ฟองยักษ์ติดมาบนเรือด้วย
   c.restore();
 }
-const drawPassenger = (c) => seatInBoat(c, ride.b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88, townSkin(), tick, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 }, ...heldOpt() }), potionBub());
+const drawPassenger = (c) => seatInBoat(c, ride.b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * seatK(cat), townSkin(), tick, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 }, ...heldOpt() }), potionBub(), seatK(cat));
 /** เพื่อนที่นั่งเรือลำ b (ออนไลน์) */
 const friendSeat = (b) => {
   const q = peers.get(b.by);
-  return q && ((c) => seatInBoat(c, b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88, peerSkin(q), tick + q.tOff, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 } }), q.pot?.bub));
+  return q && ((c) => seatInBoat(c, b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * seatK(q), peerSkin(q), tick + q.tOff, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 } }), q.pot?.bub, seatK(q)));
 };
 /** เพื่อนที่กำลังกระโดดขึ้น/ลงเรือ + ป้ายชื่อ/ฟองแชตของเพื่อนในเรือ (วาดหลังเรือทุกลำ) */
 function drawFriendRiders(c) {
@@ -1528,12 +1540,12 @@ function drawFriendRiders(c) {
     const q = b.by && b.by !== ME ? peers.get(b.by) : null;
     if (!q || b.x < camX - 260 || b.x > camX + vw + 260) continue;
     const h = friendHop(b), s = boatSeat(b);
-    let x = s.x, head = s.y - (q.pot?.bub?.a ? 106 : 88);
+    let x = s.x, head = s.y - (q.pot?.bub?.a ? 106 : 88) * seatK(q);
     if (h) {
       const P = q.P;
       x = h.x; q.air = !h.done; q.sit = q.on = null; P.onGround = h.done; P.vy = h.vy; P.jumps = h.done ? 0 : 1;
-      head = peerBody(c, q, peerSkin(q), P, h.x, h.y, h.dir || q.dir);
-      if (bubOn(q.pot?.bub)) wrapBub(c, q, q.pot.bub, h.x, h.y, 1);
+      head = sized(seatK(q), () => peerBody(c, q, peerSkin(q), P, h.x, h.y, h.dir || q.dir));
+      if (bubOn(q.pot?.bub)) wrapBub(c, q, q.pot.bub, h.x, h.y, seatK(q));
     }
     nameTag(c, x, head, q.name, q.m);
     const say = bubbleOf(q.id);
@@ -1655,7 +1667,7 @@ function update(dt) {
   if (act && (dir || !P0.onGround || (act.kind !== 'floss' && WD !== LOUNGE))) act = null;   // กินสายไหมได้ทุกที่ (เดิน/กระโดด = หยุดกิน ที่เหลือยังถืออยู่)
   if (act && !stepAct(act, dt, { sfx, at: actAt, bite: setBites })) act = null;
   // นอนในเต็นท์: zzz ลอยจากหัวทุก ~1.2 วิ
-  if (lying(cat.sit) && Math.floor(tick / 72) !== Math.floor((tick - dt) / 72)) burst('z', cat.x + cat.dir * 70 * U, cat.y - (cat.sit.sitDy ?? 0) - 266 * U, 1);
+  if (lying(cat.sit) && Math.floor(tick / 72) !== Math.floor((tick - dt) / 72)) burst('z', cat.x + cat.dir * 70 * U * seatK(cat), cat.y - (cat.sit.sitDy ?? 0) - 266 * U * seatK(cat), 1);
   const P = cat.P;
   // ลงจากที่สูง (กด ↓ / ลากจอยลง) — ลงผ่านผิวที่ยืนอยู่ (ถนน/พื้นสะพานลงไม่ได้ · แทรมโพลีนไม่ต้อง)
   if (P.onGround) cat.deck = !!cat.on?.lift;
@@ -1702,7 +1714,7 @@ function update(dt) {
   }
   P.squash += (0 - P.squash) * CAT_ANIM.squash.decay * dt;
   P.y = cat.y;
-  stepRoom(cat, P.onGround);
+  stepRoom(cat, P.onGround, !P.onGround && P.vy > 0 && WD === TOWN && !cat.room ? floorAt(cat.x, cat.y, 0.5).s : null);
   if (WD === TOWN && condoWall(cat, dt)) { cat.vx = Math.min(0, cat.vx); cat.target = null; mark = null; }
   if (WD === TOWN && P.onGround && cat.on?.id === 'cond:deck' && cat.vx > 0 && cat.x > condoX(884)) startSlide(0);   // สุดสะพานคอนโด = ลงสไลเดอร์
   WD.step?.(dt);   // ห้องแมว: น้องเดินเล่น
@@ -1956,7 +1968,7 @@ function applyPeer(q, s, first = false) {
 const FAR = { x: -1e6, y: -1e6 };
 const FAR_ACT = { sfx() {}, at: () => ({ top: FAR, head: FAR, mouth: FAR, chest: FAR }) };   // เดินท่าโดยไม่ปล่อยหัวใจ/ประกาย (แมวอยู่ชั้นอื่น / กรอท่าตามจังหวะ)
 /** จุดบนตัวแมวตัวอื่น (พิกัดโลก) — หัวใจ/ประกาย/เศษขนมของท่าจิบชา/กินขนม */
-const peerAt = (q) => { const x = q.x + q.ox, y = q.y + q.oy; return { top: { x, y: y - 600 * U }, head: { x, y: y - 390 * U }, mouth: { x, y: y - 312 * U }, chest: { x, y: y - 230 * U } }; };
+const peerAt = (q) => { const x = q.x + q.ox, y = q.y + q.oy, U = 0.104 * SC0 * seatK(q); return { top: { x, y: y - 600 * U }, head: { x, y: y - 390 * U }, mouth: { x, y: y - 312 * U }, chest: { x, y: y - 230 * U } }; };
 /** ช่องที่แมวตัวอื่น (ชั้นนี้) นั่งอยู่ในที่ p — ให้ seatX ข้ามไป */
 function seatsTaken(p) {
   let out = null;
@@ -2047,7 +2059,7 @@ function stepPeers(dt) {
       }
       P.onGround = !q.air; P.vy = q.vy;
     }
-    stepRoom(q, !q.air);
+    stepRoom(q, !q.air, q.air && P.vy > 0 && q.w === 'town' && !q.room ? floorIn(WORLD_OF.town, q.x, q.y, 0.5, null, q.deck).s : null);
     if (q.w === 'town' && !q.slide) condoWall(q, dt);
     // ท่าจิบชา/กินขนมของเขา — อยู่ชั้นเดียวกัน = ปล่อยหัวใจ/ประกาย/เศษขนมให้เห็นด้วย (ไม่มีเสียง ไม่รบกวนเรา)
     if (q.act && !stepAct(q.act, dt, q.w === WD.id ? { sfx() {}, at: () => peerAt(q) } : FAR_ACT)) q.act = null;
@@ -2090,7 +2102,7 @@ function drawPeers(c, list) {
 /** ตัวแมวผู้เล่นอื่น (ไม่รวมเงาพื้น/ป้าย) — คืนตำแหน่งหัวสำหรับป้ายชื่อ */
 function peerBody(c, q, skin, P, x, y, D) {
   if (onRide(q) || inTunnel(q) || q.slide) return rideCat(c, q, x, D, skin, tick + q.tOff);
-  c.save(); if (q.room === 'condo' && intoArch(q)) clipArch(c);
+  c.save(); if (q.room === 'condo') { if (intoArch(q)) clipArch(c); if (!q.air && !q.slide) clipPosts(c, q.on?.id); }
   // บนบันได: ตัดตามโครงขั้นแบบตัวเรา (ขาไม่ทะลุขั้น)
   const z = q.pot?.bub, float = !!z && (z.a > 0.1 || z.h > 5) && !q.sit && !q.act && !q.emId;   // ฟองยักษ์: ท่าลอยตัวแบบตัวเรา
   if (!q.air && q.on && !(z?.h > 0) && /stairs/.test(q.on.id)) {
@@ -2107,7 +2119,7 @@ function peerBody(c, q, skin, P, x, y, D) {
   if (q.mv || q.air || P.squash > 0.05 || float) {
     q.animActive = true;
     trailMark(q.A);
-    const r = stepAnim(q.A, float ? floatPose(P, y, q.tOff) : P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !q.mv && !float });
+    const r = stepAnim(q.A, float ? floatPose(P, y, q.tOff) : P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !q.mv && !float, sole: float ? null : runSole(skin) });   // sole = เท้าแตะพื้นเท่าท่ายืน (ลอยในฟอง = เด้งแบบเดิม)
     trailWorld(q.A, r, D, x);
     if (D < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
     if (z?.tilt) { if (r.parts || r.ribbon) drawTrail(c, r.parts, x, SC, r.ribbon); r.parts = r.ribbon = null; leanIn(c, z, x, y, D); }
@@ -2127,12 +2139,12 @@ function peerBody(c, q, skin, P, x, y, D) {
     if (!q.sit) leanIn(c, z, x, y, D);
     const pose = q.emId && !q.sit && !q.act ? emoteShapeAt(q.emId, skin.outfit, tick - q.emT0, T) : null;
     if (q.sit) {
-      const sy = y - (q.sit.sitDy ?? 22);
-      head = sy - 104;
+      const sy = y - seatUp(q);
+      head = sy - 104 * seatK(q);
       drawCat2(c, x, sy, SC, skin, T, { k: 1, shape: q.sit.kind === 'tent' ? { loaf: 1, shut: 1, noHang: 1 } : q.sit.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(q.sit, x)), q.id) : q.sit.kind === 'picnic' ? picnicPose(...Object.values(picnicSeat(q.sit, x)), q.id) : { sit: 1, turn: 0, noHang: 1 } });
     } else if (q.act) {
       const ap = actPose(q.act, tick);   // จิบชา/กินขนม ท่าเดียวกับเครื่องเขา
-      drawCat2(c, x, y, SC, skin, T, { k: ap.k, shape: ap.shape, holdDraw: ap.holdDraw, holdBehind: ap.holdBehind });
+      drawCat2(c, x, y, SC, skin, T, { k: ap.k, shape: ap.shape, holdDraw: fullProp(ap.holdDraw, q.act.kind), holdBehind: ap.holdBehind });
     } else if (pose) {
       const ly = emoteLift(pose) * SC;
       head -= ly;
@@ -2165,15 +2177,15 @@ function drawPeer(c, q) {
   let head;
   c.save(); if (inTunnel(q)) clipBall(c);
   if (lit) {
-    const box = { x0: x - 95 * SC, x1: x + 95 * SC, y0: y - 140 * SC, y1: y + 16 * SC };
+    const B = Math.max(SC, SC0), box = { x0: x - 95 * B, x1: x + 95 * B, y0: y - 140 * B, y1: y + 16 * B };   // ตัวจิ๋ว: ของในมือเท่าเดิม กรอบไม่หดตาม
     const how = q.mv || q.air || P.squash > 0.05 || (z?.a > 0.1 && !q.sit && !q.act && !q.emId) ? 'run' : q.sit || q.act || q.emId || q.face < 0.98 ? 'pose' : 'stand';
-    const hug = (how === 'pose' && q.emId === 'act') || q.slide || /seesaw|tunnel/.test(q.sit?.kind) ? null : () => catBox(skin, how, x, q.sit && how !== 'run' ? y - (q.sit.sitDy ?? 22) : y, D, SC, q.A, Math.abs(z?.tilt || 0) * 70 * SC);
+    const hug = (how === 'pose' && q.emId === 'act') || (q.act && SC < SC0) || q.slide || /seesaw|tunnel/.test(q.sit?.kind) ? null : () => catBox(skin, how, x, q.sit && how !== 'run' ? y - seatUp(q) : y, D, SC, q.A, Math.abs(z?.tilt || 0) * 70 * SC);
     (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: neckY(q, y), floor: lounge ? null : floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)), ...seatAt(x, y0, q.sit) }, { camX, camY, vw, H, ...lit });
   } else head = peerBody(c, q, skin, P, x, y, D);
-  if (bubOn(z)) { wrapBub(c, q, z, x, y, q.pot.s, y - 122 * SC / SC0 - head); if (z.a) head = Math.min(head, y - (q.sit ? (q.sit.sitDy ?? 22) + 118 : 122 * q.pot.s)); }
+  if (bubOn(z)) { wrapBub(c, q, z, x, y, q.pot.s, y - 122 * SC / SC0 - head); if (z.a) head = Math.min(head, y - (q.sit ? seatUp(q) + 118 * seatK(q) : 122 * q.pot.s)); }
   c.restore();
   if (q.aura) drawAura(c, x, y, q.aura, true);   // ออร่าชั้นหน้า: วงแสง + ดาวลอยรอบตัว
-  if (q.act?.kind === 'snack' && q.w === 'lounge') drawSnackFlight(c, q.act, SNACK_POP, { x, y: y - 236 * U }, U * 1.3, tick);
+  if (q.act?.kind === 'snack' && q.w === 'lounge') drawSnackFlight(c, q.act, SNACK_POP, { x, y: y - 236 * U }, Math.max(U, 0.104 * SC0) * 1.3, tick);
   nameTag(c, x, head, q.name, q.m);
   // ป้ายกิจกรรมเหนือป้ายชื่อ (ผู้ใช้ 9 พ.ย.) · ฟองแชตอยู่เหนือสุด
   const st = peerStatus(q);
@@ -2260,7 +2272,7 @@ function drawAura(c, x, y, t0, front = false) {
 function drawMyBubble(c) {
   const b = bubbleOf(onlineMe()?.id);
   if (!b) return;
-  const z = potionBub(), top = (cat.sit ? cat.y - (cat.sit.sitDy ?? 22) - (z.a ? 116 : 108) : cat.y - (124 + emoteLift(emotePose(tick)) * SC) * potionSize()) - z.h;
+  const z = potionBub(), top = (cat.sit ? cat.y - seatUp(cat) - (z.a ? 116 : 108) * seatK(cat) : cat.y - (124 + emoteLift(emotePose(tick)) * SC) * potionSize()) - z.h;
   drawBubble(c, cat.x, top, b);
 }
 /** ป้ายชื่อเหนือหัวแมวตัวอื่น — เม็ดโปร่ง ตัวหนังสือขาว (ไม่มีเส้นขอบ) · สมาชิกที่ห้องตรวจแล้ว = ม่วงเข้ม · ผู้มาเยือน = เทาม่วงอ่อน */
@@ -2407,7 +2419,7 @@ function drawCat(c) {
     c.clip(p);
   }
   if (d) {
-    const foot = cat.sit ? cat.y - (cat.sit.sitDy ?? 22) : cat.y, q = d * 0.016;
+    const foot = cat.sit ? cat.y - seatUp(cat) : cat.y, q = d * 0.016;
     trailM = c.getTransform();
     c.translate(cat.x, foot + d); c.scale(1 + q * 0.55, 1 - q); c.translate(-cat.x, -foot);
   }
@@ -2436,7 +2448,7 @@ function drawCatBody(c) {
   // เดิน / ลอยกลางอากาศ / ยังตัวแบนจากการลงพื้น = ท่าวิ่งของเกม (มีท่าถีบ ลอย ร่วง ลงพื้นครบ)
   if (float || cat.moving || !P.onGround || P.squash > 0.05) {
     trailMark(cat.A);
-    const r = stepAnim(cat.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !cat.moving && !float });
+    const r = stepAnim(cat.A, P, { catId: skin.id, outfit: skin.outfit?.id, speed: 0, scale: SC, stand: !cat.moving && !float, sole: float ? null : runSole(skin, !!heldFlower) });   // sole = เท้าแตะพื้นเท่าท่ายืน (ลอยในฟอง = เด้งแบบเดิม)
     trailWorld(cat.A, r, cat.dir < 0 ? -1 : 1);
     c.save();
     faceFlip(c, x);   // หันซ้าย = กลับภาพท่าวิ่ง (ท่าวิ่งวาดหันขวา)
@@ -2466,16 +2478,16 @@ function drawCatBody(c) {
     // noHang = ไม่มีของประกอบฉากห้อยด้านหลัง (พวงมาลัยยาวของชุดสไบไทย) — ค่าสูงไว้ให้ยังเกิน 0.5 ตอนท่าค่อย ๆ คลาย (คูณ k)
     if (act && !cat.sit) {
       const ap = actPose(act, tick);   // ถือถ้วยชา/ขนมสองมือ (castle-acts.js)
-      drawCat2(c, x, cat.y, SC, skin, tick, { k: ap.k, shape: ap.shape, holdDraw: ap.holdDraw, holdBehind: ap.holdBehind });
+      drawCat2(c, x, cat.y, SC, skin, tick, { k: ap.k, shape: ap.shape, holdDraw: fullProp(ap.holdDraw, act.kind), holdBehind: ap.holdBehind });
     } else if (em) drawCat2(c, x, cat.y - emoteLift(em) * SC, SC, skin, tick, { k: em.k, shape: { ...em.shape, noHang: 9 }, ...heldOpt() });
     else {
       // armFar: หันเฉียงตอนยืนนิ่ง แขนฝั่งไกลไม่หดจนดูเหมือนข้อมือพับ (ผู้ใช้ 8 พ.ย.) · เต็นท์ชั้น 2 = หมอบหลับในเต็นท์
       const shape = lying(cat.sit) ? { loaf: 1, shut: 1, noHang: 1 }
         : cat.sit?.kind === 'cafe' ? cafePose(...Object.values(cafeSeat(cat.sit, cat.x)))   // นั่งโต๊ะอาหาร: หันเข้าหาโต๊ะ + ท่ากิน
         : cat.sit?.kind === 'picnic' ? picnicPose(...Object.values(picnicSeat(cat.sit, cat.x)))
-        : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, side: stance ? 0 : 1, ...stance?.lift };   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · น้องส้มโมจิไม่ใส่ชุด · ยืนคร่อมบันไดใช้ตัววาดเดิม)   // stance = ยืนคร่อมขั้นบันได
+        : cat.sit ? { sit: 1, turn: 0, noHang: 1 } : { turn: RUN_TURN * 0.6 * cat.face, noHang: 1, armFar: 1, side: stance ? 0 : 1, sideFace: 1, ...stance?.lift };   // side = ยืนนิ่งหันข้างจากไฟล์มุมเฉียง V.3 (ผู้ใช้ 19 ธ.ค. · น้องส้มโมจิไม่ใส่ชุด · ยืนคร่อมบันไดใช้ตัววาดเดิม)   // stance = ยืนคร่อมขั้นบันได
       // นั่งม้านั่ง = บนเบาะ
-      const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - (cat.sit.sitDy ?? 22) + cafeHop();   // sitDy = เบาะ/เต็นท์ในปราสาท
+      const y = !cat.sit ? (stance ? stance.y : cat.y) : cat.y - seatUp(cat) + cafeHop();   // sitDy = เบาะ/เต็นท์ในปราสาท
       drawCat2(c, x, y, SC, skin, tick, { k: 1, shape, ...heldOpt() });
     }
     c.restore();
@@ -2505,15 +2517,31 @@ function leanIn(c, z, x, y, dir) {
   const my = y - BUB.mid * SC / SC0;
   c.translate(x, my); c.rotate(dir < 0 ? -z.tilt : z.tilt); c.translate(-x, -my);
 }
+/**
+ * ฟองป่องได้แค่ไหนตอนนั่ง (จากกลางฟองที่สูงกว่าเบาะ 42·s) — ก้นฟองแบนวางบนที่นั่ง · ขอบไข่/โต๊ะ/พนัก/หัวปลากระดานหก ดันข้าง
+ *   ไม่แคบกว่าตัวน้อง (หนวด ±29·s) · ฟองใหญ่กว่าเก้าอี้ไข่มาก (ตัวปกติ/ยักษ์) = คลุมอยู่หน้าไข่ทั้งใบ ไม่บีบข้าง (ขอบไข่ไม่วาดทับ — eggOver)
+ */
+function bubRoom(q, s, gap) {
+  const S = q.sit, o = { b: 42 * s + gap }, x = q.x + (q.ox || 0), side = (d, v) => { o[d > 0 ? 'r' : 'l'] = Math.max(30 * s, v); };
+  if (!S) return o;   // ไถลสไลเดอร์
+  if (S.kind === 'cafe') side(cafeSeat(S, x).si ? -1 : 1, 24);
+  else if (S.id === 'picTable') side(picnicSeat(S, x).si & 1 ? -1 : 1, 26);
+  else if (S.id === 'picEgg') { if (!eggOver(q)) { side(-1, 34); side(1, 29); } }
+  else if (S.kind === 'armchair') { side(-1, 46); side(1, 46); }
+  else if (S.kind === 'seesaw') side(seesawSeat(x).dir, 34);
+  return o;
+}
+/** ตัว/ฟองใหญ่กว่าช่องเก้าอี้ไข่: อยู่หน้าไข่ทั้งใบ ขอบไข่ข้างใกล้ตาไม่ต้องบังตัว */
+const eggOver = (q) => seatK(q) > 1.2 || (bubOn((q === cat ? potionBub() : q.pot?.bub) || {}) && seatK(q) > 0.75);
 /** วาดฟองรอบตัว q (x, y = จุดที่วาดตัวจริง · ly = ท่าที่ยกตัวลอย) */
 function wrapBub(c, q, z, x, y, s, ly = 0) {
   if (!z.a && !z.pop) return;
   const sl = q === cat ? slide : q.slide, r = sl || onRide(q) || inTunnel(q) ? q.rideAt : null, sit = !r && q.sit;
-  const bx = r ? r.x + Math.sin(r.a) * 42 : x, by = r ? r.y - Math.cos(r.a) * 42 : sit ? y - (q.sit.sitDy ?? 22) - 42 : y - BUB.mid * s - ly;
+  const bx = r ? r.x + Math.sin(r.a) * 42 * seatK(q) : x, by = r ? r.y - Math.cos(r.a) * 42 * seatK(q) : sit ? y - seatUp(q) - 42 * seatK(q) : y - BUB.mid * s - ly;
   c.save();
   if (sl && !onBed(sl)) clipArch(c);
   c.globalAlpha *= 1 - 0.14 * sky().night;
-  drawBub(c, z, bx, by, s);
+  drawBub(c, z, bx, by, s, r || sit ? bubRoom(q, s, r ? 1 : z.h + 1) : null, r ? r.a : 0);
   c.restore();
 }
 function rideCat(c, q, x, dir, skin, T, opt, hop = 0) {
@@ -2522,7 +2550,7 @@ function rideCat(c, q, x, dir, skin, T, opt, hop = 0) {
   if (sl) {   // นั่งไถล: เอนตามความชัน หูลู่ อ้าปากดีใจ
     const s = slideAt(sl.t, sl.from), w = Math.min(1, s.v / 4);
     px = s.x; py = s.y + 4; a = s.a * 0.72; fl = 1; shape = { sit: 1, turn: 0, noHang: 1, mood: 'happy', tilt: -0.1 * w, ear: 0.1 + 0.2 * w, mouth: 0.2 + 0.35 * w };
-  } else if (q.sit.kind === 'swing') { q.rideAt = swingCat(c, q.sit, x, dir, skin, T, opt, hop); return q.y - q.sit.sitDy - 104; }
+  } else if (q.sit.kind === 'swing') { q.rideAt = swingCat(c, q.sit, x, dir, skin, T, opt, hop); return q.y - q.sit.sitDy - 104 * seatK(q); }
   else if (q.sit.kind === 'seesaw') {   // กระดานหก: ตัวเอียงตามไม้ครึ่งหนึ่ง · ลอยขึ้นสูง = หูลู่ + ยิ้มอ้าปาก
     const s = seesawSeat(x), v = Math.max(-1, Math.min(1, s.vy * 60)), up = Math.max(0, -v);
     px = s.x; py = s.y; a = s.a * 0.75; fl = s.dir; shape = { sit: 1, turn: 0, noHang: 1, mood: 'happy', tilt: -s.a * fl * 0.5 + v * 0.05, ear: 0.24 * up, mouth: Math.min(0.55, up * 0.7) };
@@ -2535,7 +2563,7 @@ function rideCat(c, q, x, dir, skin, T, opt, hop = 0) {
   drawCat2(c, 0, 0, SC, skin, T, { k: 1, shape, ...opt });
   c.restore();
   q.rideAt = { x: px, y: py + hop, a };
-  return py - 104;
+  return py - 104 * seatK(q);
 }
 function swingCat(c, seat, x, dir, skin, T, opt, hop = 0) {
   const { px, py, a, v, L, amp } = seatSwing(seat, x), fl = dir < 0 ? -1 : 1, peak = amp > 0.3 ? Math.max(0, Math.abs(a) / 0.1 - 0.78) * 4 : 0;
@@ -2568,7 +2596,7 @@ function kitLit() {
 /** เพิ่งนั่งเก้าอี้โต๊ะอาหาร/เลานจ์: กระโดดขึ้นจากพื้นโค้งนิดเดียว (ราว 0.3 วิ) */
 function cafeHop() {
   const u = hopSeat(cat.sit) ? (tick - (cat.sitT ?? -99)) / 17 : 1;
-  return u >= 1 || u < 0 ? 0 : cat.sit.sitDy * (1 - u) * (1 - u) - Math.sin(u * Math.PI) * 13;
+  return u >= 1 || u < 0 ? 0 : seatUp(cat) * (1 - u) * (1 - u) - Math.sin(u * Math.PI) * 13;
 }
 /** น้องตัวหลัก: ฉากมีชั้นแสง + แสงไม่ปิด = แสงขอบ/เงาทอด */
 function drawMe(c) {
@@ -2600,7 +2628,7 @@ function seatAt(x, y, sit) {
 }
 const surfClip = (s, floor, gy) => (s && s.pts && floor < gy - 4 ? { pts: s.pts.map(([x, y]) => [x, y + (s.dy || 0)]), depth: 14 } : null);
 /** เส้นคอของแสงขอบ (หัว = แถบบาง · ตัว = แถบหนา) — นั่งบนที่สูงต้องนับจากเบาะ ไม่งั้นเส้นแบ่งไปตัดกลางต้นขา */
-const neckY = (q, y) => (q.sit ? y - (q.sit.sitDy ?? 22) : y) - 25 * SC;
+const neckY = (q, y) => (q.sit ? y - seatUp(q) : y) - 25 * SC;
 function drawCatRim(c) {
   const gy = cat.y + hov, floor = cat.P.onGround ? gy : floorAt(cat.x, gy, 0.5).y;   // gy = ระดับจริง (ในฟองยักษ์ภาพถูกยกขึ้น)
   const surf = surfClip(cat.P.onGround ? cat.on : floorAt(cat.x, gy, 0.5).s, floor, WD.ground(cat.x));
@@ -2616,15 +2644,15 @@ function drawCatRim(c) {
     c.restore();
   }
   // ตัวน้องสูงราว 60·SC (เท้า → ปลายหู) · กรอบเผื่อท่าลอย/ของบนหัว · คอ ≈ 25·SC เหนือเท้า (หัว = แถบแสงบางกว่า)
-  const box = { x0: cat.x - 95 * SC, x1: cat.x + 95 * SC, y0: cat.y - 140 * SC, y1: cat.y + 16 * SC };
+  const B = Math.max(SC, SC0), box = { x0: cat.x - 95 * B, x1: cat.x + 95 * B, y0: cat.y - 140 * B, y1: cat.y + 16 * B };   // ตัวจิ๋ว: ของในมือเท่าเดิม กรอบไม่หดตาม
   // กรอบพอดีตัว (rim-light.js at.fit · perf 4 ธ.ค.): แสงขอบทาสีแค่ในกรอบนี้ ภาพเท่าเดิม — ใช้เฉพาะท่าที่วัดขอบเขตแล้ว
   //   น้องส้มโมจิ ไม่ใส่ชุด ไม่ถือของ ไม่นั่ง ไม่ทำท่าทาง ไม่อยู่บนบันได เท้าติดพื้น (ยืน/เดิน/วิ่ง) · วัด 1,100 เฟรม: ตัวกว้าง ±48·SC สูง 67·SC ใต้เท้า 2·SC
   //   กรอบ = ±60·SC · สูง 80·SC · ใต้เท้า 8·SC (เผื่อราว 20%) · ท่าอื่น = ทั้งกรอบแบบเดิม
   const sk = townSkin();
   //   แสงแบบใหม่ (sun-light.js) ใช้ at.hug = กรอบพอดีตัวของทุกชุดทุกท่า (cat-box.js) · ยืนคร่อมขั้นบันได/ถือดอกไม้/ท่าประจำชุด (ของพุ่งไกล) = ทั้งผืน
   const em = emotePose(tick), how = cat.moving || !cat.P.onGround || cat.P.squash > 0.05 || floaty() ? 'run' : cat.sit || act || cat.face < 0.98 || em ? 'pose' : 'stand';
-  const hug = heldFlower || em?.big || slide || /seesaw|tunnel/.test(cat.sit?.kind) || (onStairs && how !== 'run') ? null
-    : () => catBox(sk, how, cat.x, cat.sit && how !== 'run' ? cat.y - (cat.sit.sitDy ?? (cat.sit.kind === 'box' ? 2 : 22)) : cat.y, cat.dir < 0 ? -1 : 1, SC, cat.A, Math.abs(soft.dy) * 3.2 + Math.abs(potionBub().tilt) * 70 * SC);
+  const hug = heldFlower || em?.big || (act && SC < SC0) || slide || /seesaw|tunnel/.test(cat.sit?.kind) || (onStairs && how !== 'run') ? null
+    : () => catBox(sk, how, cat.x, cat.sit && how !== 'run' ? cat.y - seatUp(cat, cat.sit.kind === 'box' ? 2 : 22) : cat.y, cat.dir < 0 ? -1 : 1, SC, cat.A, Math.abs(soft.dy) * 3.2 + Math.abs(potionBub().tilt) * 70 * SC);
   const plain = !hov && !potionBub().tilt && sk.moji && sk.id === 'orange' && !sk.age && (!sk.outfit || sk.outfit.id === 'none') && !heldFlower && !act && !cat.sit && !onStairs && cat.P.onGround && !em
     && !(cat.A.parts?.length || cat.A.ribbon?.length);
   const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
@@ -2813,9 +2841,11 @@ const onFoot = (q) => !atCafe(q) && !atLounge(q) && !atPicnic(q) && !onRide(q) &
  * อยู่ "ข้างใน" คอนโดแมว/อุโมงค์ไหมพรม (q.room) = เสาหน้า หลังคา ลูกไหมต้องบังตัว
  *   คอนโด: เหยียบชั้นไหนก็ได้ข้างใน จนกว่าจะไปแตะพื้นอื่น · อุโมงค์: มุดเข้าไป จนกว่าจะเดินพ้นลูกไหม
  */
-function stepRoom(q, grounded) {
+//   กระโดดจากข้างนอกขึ้นไป: พอเริ่มร่วงลงหาชั้นข้างใน (land = ผิวที่จะลง) ถือว่าเข้าไปแล้ว — เดิมรอเท้าแตะก่อน ตัวเลยอยู่หน้าเสาแล้วเด้งไปหลังเสา (ผู้ใช้ 25 ธ.ค. "ทะลุเสา")
+function stepRoom(q, grounded, land = null) {
   if (inTunnel(q)) { q.room = 'tunnel'; return; }
   if (q.room === 'tunnel' || grounded) q.room = q.on?.room || null;
+  else if (!q.room && land?.room) q.room = land.room;
 }
 function drawRooms(visible, me, veil) {
   const all = visible ? [...visible.back, ...visible.front] : [];
@@ -2825,7 +2855,7 @@ function drawRooms(visible, me, veil) {
     // ไถลพ้นปากซุ้มแล้ว = อยู่หน้าเสา/ซุ้ม แต่ยังหลังขอบสไลเดอร์ข้างใกล้ตา
     const bed = list.filter((q) => onBed(q.slide)), rest = list.filter((q) => !onBed(q.slide)), meBed = mine && onBed(slide);
     drawPeers(ctx, rest);
-    if (mine && !meBed) { ctx.save(); if (intoArch(cat, slide)) clipArch(ctx); drawMe(ctx); ctx.restore(); }
+    if (mine && !meBed) { ctx.save(); if (intoArch(cat, slide)) clipArch(ctx); if (r === 'condo' && cat.P.onGround && !slide) clipPosts(ctx, cat.on?.id); drawMe(ctx); ctx.restore(); }
     if (rest.length || (mine && !meBed)) drawRoomFront(ctx, r, camX, vw, veil);
     if (r !== 'condo') continue;
     drawPeers(ctx, bed);
@@ -2841,7 +2871,8 @@ function drawPicnicSeats(visible, sat, veil) {
   const all = visible ? [...visible.back, ...visible.front] : [], swing = all.filter(onRide), me = !ride && cat.sit;
   drawPeers(ctx, swing);
   if (me && onRide(cat)) drawMe(ctx);
-  if ((me && cat.sit.id === 'picEgg') || swing.some((q) => q.sit.id === 'picEgg')) picnicEggLip(ctx, tick, veil);
+  const inEgg = swing.find((q) => q.sit.id === 'picEgg') || (me && cat.sit.id === 'picEgg' ? cat : null);
+  if (inEgg && !eggOver(inEgg)) picnicEggLip(ctx, tick, veil);
   picnicLate(ctx, camX, vw, veil);
   const diners = all.filter(atPicnic);
   for (const q of me ? [...diners, cat] : diners) if (q.sit.id === 'picTable') picnicPad(ctx, q.x);
@@ -2917,7 +2948,7 @@ function drawHall(lay, back = drawHallBack, world = drawHallWorld) {   // ใช
   drawMyBubble(ctx);   // ฟองแชตของเรา (ออนไลน์)
   WD.front?.(ctx, camX, vw, tick);   // ชั้น 2: ผ้าหน้าเต็นท์ทับน้องที่นอนอยู่ข้างใน (ไม่บังใครที่อยู่ข้างนอก)
   drawSplashes(ctx, tick);   // น้ำกระเซ็นในน้ำพุโถงชั้น 1
-  if (act) drawSnackFlight(ctx, act, SNACK_POP, { x: cat.x, y: cat.y - 236 * U }, U * 1.3, tick);
+  if (act) drawSnackFlight(ctx, act, SNACK_POP, { x: cat.x, y: cat.y - 236 * U * seatK(cat) }, U * 1.3, tick);
   drawFly(ctx, tick);
   drawActFx(ctx);
   drawDust(ctx, tick);
@@ -2992,9 +3023,9 @@ function drawRide() {
   g.clearRect(0, 0, rideCv.width, rideCv.height);
   g.setTransform(k, 0, 0, k, -camX * k, camY * k);
   const seated = aboard();
-  if (seated) drawRideTrail(g);
+  if (seated) sized(seatK(cat), () => drawRideTrail(g));
   if (ride.ph !== 'off') drawBoat(g, ride.b, tick, seated ? drawPassenger : null, ride.ph === 'sail');
-  if (!seated) drawCat(g);
+  if (!seated) sized(seatK(cat), () => drawCat(g));
   // ลอดใต้ซุ้มเฉพาะตอนนั่งในเรือ · กระโดดขึ้น/ลงเรือ (เช่นขึ้นศาลาสะพาน) อยู่หน้าหน้าสะพาน ไม่โดนบัง
   if (seated) {
     g.globalCompositeOperation = 'source-atop';
@@ -3093,6 +3124,7 @@ initCafe({
   stand: () => { if (cat.sit?.kind === 'cafe') cat.sit = null; },
   send: (m) => sendCafe(m),
   nameOf: (id) => peers.get(id)?.name || 'เพื่อน',
+  sizeOf: (id, mine) => (mine ? seatK(cat) : peers.get(id) ? seatK(peers.get(id)) : 1),   // ตัวจิ๋ว: ปากต่ำลง ของกินเท่าเดิม
   pause: (on) => { paused = on; if (on) { toggleEmotes(false); keys.left = keys.right = false; joyReset(); } },
   paid: () => paintHud(),
 });
@@ -3116,6 +3148,7 @@ initPicnic({
   stand: () => { if (cat.sit?.kind === 'picnic') cat.sit = null; },
   send: (m) => sendPicnic(m),
   nameOf: (id) => peers.get(id)?.name || 'เพื่อน',
+  sizeOf: (id, mine) => (mine ? seatK(cat) : peers.get(id) ? seatK(peers.get(id)) : 1),   // ตัวจิ๋ว: ปากต่ำลง ของกินเท่าเดิม
   pause: (on) => { paused = on; if (on) { toggleEmotes(false); keys.left = keys.right = false; joyReset(); } },
   paid: () => paintHud(),
 });
@@ -3172,9 +3205,9 @@ function heldAt(q, size = 1) {
   let x = q.x + (q.ox || 0), y = q.y + (q.oy || 0);
   if (q.sit?.kind === 'swing') { const s = seatSwing(q.sit, x); const dx = x - s.px; x = s.px + dx * Math.cos(s.a) - s.L * Math.sin(s.a); y = s.py + dx * Math.sin(s.a) + s.L * Math.cos(s.a); }
   else if (q.sit?.kind === 'seesaw') { const s = seesawSeat(x); x = s.x; y = s.y; }
-  else if (q.sit) y -= q.sit.sitDy ?? 22;
+  else if (q.sit) y -= seatUp(q);
   y -= me ? potionBub().h - hov : q.pot?.bub?.h || 0;   // ในฟองยักษ์: ลอยขึ้นตามตัว
-  a.x = x; a.y = y; a.feet = q.y; a.size = q.sit ? 1 : size; a.moving = me ? cat.moving : !!q.mv; a.phase = q.P.runPhase; a.want = (q.dir < 0 ? -1 : 1);
+  a.x = x; a.y = y; a.feet = q.y; a.size = size; a.moving = me ? cat.moving : !!q.mv; a.phase = q.P.runPhase; a.want = (q.dir < 0 ? -1 : 1);
   a.bob = a.moving ? -Math.abs(Math.sin(a.phase * 2)) * 3 : 0;
   return a;
 }

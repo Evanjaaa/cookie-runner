@@ -40,7 +40,7 @@ const D = createDiner({
     honeylemon: ['#FFD84E'], lychee: ['#FFB9CB'], matcha: ['#A9CF7E'],
   },
 });
-const { C, ME, now, biteOf, lift } = D;
+const { C, ME, now, biteOf, drop, lift } = D;
 export const { onNet: picnicNet, onReply: picnicReply, offline: picnicOffline, pose: picnicPose } = D;
 /** hooks เดียวกับลานอาหาร · จ่ายเงินสำเร็จ = กล้องคนสั่งเลื่อนไปดูหุ่นทำของ */
 export const initPicnic = (h) => D.init({ ...h, paid(ids) { watch = { at: now() }; h.paid?.(ids); } });
@@ -176,7 +176,7 @@ function plates(i, t) {
     st.food.forEach((f, n) => {
       if (!onTable(tb, 0, si, n, t)) return;
       const q = { ...slotAt(si, f.id), id: f.id, d, e: eaten(st, n, t), land: t - f.tb, r: 0 }, k = lift[0][si][n], me = b?.i === n ? b : null;
-      if (catOf(f.id).id === 'drink') { q.x += d * DX * k; q.y += DY[i] * k; q.r = -0.2 * k; }
+      if (catOf(f.id).id === 'drink') { q.x += d * DX * k; q.y += (DY[i] + drop(0, si)) * k; q.r = -0.2 * k; }
       else { q.x += d * 5 * k; q.y -= 1.6 * k + (me && me.n && me.u < 0.08 ? Math.sin((me.u / 0.08) * Math.PI) * 1.8 : 0); }
       out.push(q);
     });

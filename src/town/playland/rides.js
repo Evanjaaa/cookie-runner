@@ -87,6 +87,15 @@ export function clipBall(c) { const m = c.getTransform(); c.translate(TUNNEL.x, 
 const archPath = new Path2D('M-4000 -4000 H905 V235 A86 86 0 0 1 991 149 H1022 A86 86 0 0 1 1108 235 V4000 H-4000Z');
 export function clipArch(c) { const m = c.getTransform(); c.translate(condoX(0), GY - CONDO.oy * CONDO.k); c.scale(CONDO.k, CONDO.k); c.clip(archPath); c.setTransform(m); }
 
+/** ยืนบนชาน/ชั้นหอซ้ายหลังเสาหน้า: เท้าไม่โผล่ใต้ปลอกเสา (ปลอกจบเหนือเส้นเท้านิดเดียว · ผู้ใช้ 25 ธ.ค. "ขาน้องทะลุเสา") · id = ผิวที่ยืน */
+const POST_GAP = { 'cond:deck': [[668, 50], [860, 50], 256], 'cond:hut': [[202, 49], [376, 49], 290] };
+export function clipPosts(c, id) {
+  const g = POST_GAP[id]; if (!g) return;
+  const y = GY + (g[2] - CONDO.oy) * CONDO.k, p = new Path2D(); p.rect(condoX(-600), GY - 900, 3000, 1400);
+  for (const [x, w] of g.slice(0, 2)) p.rect(condoX(x), y, w * CONDO.k, 26);
+  c.clip(p, 'evenodd');
+}
+
 const WALL = [condoX(CONDO_BLOCK[0]), condoX(CONDO_BLOCK[1]), GY + (CONDO_BLOCK[2] - CONDO.oy) * CONDO.k, GY + (CONDO_BLOCK[3] - CONDO.oy) * CONDO.k];
 /** ชนพื้นที่ตันหลังเสาขวาของคอนโด (q = ตัวเราหรือเพื่อนที่อยู่ข้างใน) → true = หยุดเดิน · หล่นลงมาในช่องพอดี = ดันออกทางซ้าย */
 export function condoWall(q, dt) {
