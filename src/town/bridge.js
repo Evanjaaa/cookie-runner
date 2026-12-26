@@ -11,7 +11,8 @@ import { drawTownVista } from './roof-vista.js';
 //   ซุ้มโค้งใต้สะพานเปิดโล่ง — เห็นน้ำ/เรือลอดผ่าน · เสาหน้าวาดทับตัวน้อง (drawBridgeFront)
 // ของนิ่งวาดครั้งเดียวเก็บเป็นภาพ (cached) · น้ำ ประกาย โคม วาดสด
 // ─────────────────────────────────────────────────────────────
-import { H, GY, ROAD_B, DEPTH, BRIDGE, DECK_Y, SALA } from './layout.js';
+import { riverOn, webTile } from './river/index.js';
+import { H, RIVER_B, GY, ROAD_B, DEPTH, BRIDGE, DECK_Y, SALA } from './layout.js';
 import { cached, lg } from './world.js';
 import { ARCH, ARCH_HALF, geometry, drawBody, frontRail, drawArch, drawSalaBack, drawSalaFront, drawSalaFrontNight, drawLanterns } from './sala-bridge.js';
 
@@ -35,13 +36,25 @@ function riverPt(s, camX, vw, camY = 0) {
 
 /** ช่องแม่น้ำในชั้นฉากหลังที่เลื่อน par เท่าของกล้อง → [ซ้าย, ขวา] พิกัดจอ (ให้ชั้นนั้นเว้นบ้าน/ต้นไม้) */
 export function riverGap(camX, vw) {
-  return (par) => {
+  let path = null;
+  const gap = (par) => {
     if (par <= 0.1) return null;
     const s = Math.min(1, ((par - 0.1) / 0.9) ** (1 / 2.2));
     const r = riverPt(s, camX, vw);
     return [r.x - r.hw - 8, r.x + r.hw + 8];
   };
+  /** ของกว้าง ±hw สูง y0..y1 (พิกัดจอ) พ้นลำน้ำที่เห็นจริงแค่ไหน: 1 = วางได้ · 0 = ทับน้ำ (ไล่จางตอนน้ำเลื่อนเข้าใกล้ ไม่โผล่/หายวับ) */
+  gap.clear = (x, hw, y0, y1, soft = 60) => {
+    const fade = riverFade(camX, vw); if (fade <= 0) return 1;
+    path ??= Array.from({ length: 41 }, (_, i) => riverPt(i / 40, camX, vw));
+    let d = 1e9;
+    for (let i = 1; i <= 40; i++) if (path[i].y >= y0 && path[i - 1].y <= y1) d = Math.min(d, Math.abs(path[i].x - x) - path[i].hw - Math.abs(path[i].x - path[i - 1].x) / 2, Math.abs(path[i - 1].x - x) - path[i - 1].hw);
+    return Math.max(1 - fade * 2, Math.min(1, Math.max(0, (d - hw) / soft)));
+  };
+  return gap;
 }
+/** สะพานไกลเกินจอหนึ่งช่วง = แม่น้ำค่อย ๆ จางหาย (1 = เห็นเต็ม · 0 = ไม่เห็น) */
+const riverFade = (camX, vw) => Math.max(0, Math.min(1, 1 - (Math.abs(RX - camX - vw * 0.5) - vw * 0.85) / 520));
 
 /**
  * ภูเขาต้นน้ำ + หน้าผาน้ำตก + แอ่งน้ำ (ไกลมาก — วาดก่อนชั้นเนิน · main.js เลื่อนชั้นนี้ RIVER_SRC_P)
@@ -81,10 +94,9 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
   const yTop = pts[0].y, yBot = pts[N].y;
   const fadeK = near ? (y) => Math.min(1, (y - yTop) / ((yBot - yTop) * 0.55)) : () => 1;
   // สะพานอยู่ไกลเกินจอหนึ่งช่วง = แม่น้ำค่อย ๆ จางหาย (ไม่ให้เห็นลำน้ำพาดเฉียงข้ามฟ้าตอนอยู่ปลายเมือง)
-  const far = Math.abs(RX - camX - vw * 0.5) - vw * 0.85;
-  if (far > 520) return;
+  const base = riverFade(camX, vw);
+  if (base <= 0) return;
   c.save();
-  const base = far > 0 ? 1 - far / 520 : 1;
   c.globalAlpha = base;
   const band = (wf) => {
     c.beginPath();
@@ -109,8 +121,8 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
   c.fill();
   // ผิวน้ำ: ไกลอมหมอก → ใกล้ฟ้าใส
   c.fillStyle = near
-    ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(150,208,246,0)'], [0.55, 'rgba(140,204,245,1)'], [1, '#7EC4F0']])
-    : lg(c, 0, yTop, 0, yBot, [[0, '#ABE6DF'], [0.4, '#A4D4F6'], [1, '#86C8F2']]);
+    ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(150,208,246,0)'], [0.55, 'rgba(140,212,240,1)'], [1, '#84D2EE']])
+    : lg(c, 0, yTop, 0, yBot, [[0, '#ABE6DF'], [0.4, '#A2DAF2'], [1, '#88D2EE']]);
   c.beginPath();
   Lp.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   for (let i = N; i >= 0; i--) c.lineTo(Rp[i][0], Rp[i][1]);
@@ -137,6 +149,19 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
         c.restore();
       }
     }
+  }
+  // น้ำใส: ลายแสงถักกันแบบเดียวกับแม่น้ำหน้าเมือง ไหลลงมาหาเรา เล็กลงตามระยะ
+  const net = webTile();
+  if (net) {
+    c.save(); c.beginPath(); Lp.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); for (let i = N; i >= 0; i--) c.lineTo(Rp[i][0], Rp[i][1]); c.closePath(); c.clip();
+    let v = near ? 40 : 0;
+    for (let i = 0; i < N; i++) {
+      const a = pts[i], b = pts[i + 1], p = (a.p + b.p) / 2 + 0.05, hw = Math.max(a.hw, b.hw), dh = b.y - a.y, k = 256 / (150 * p), sw = Math.min(256, hw * 2 * k), sh = Math.min(200, (dh * k) / 0.33);
+      v += sh; if (a.y > H || b.y < 0) continue;
+      const sy = ((((v - sh - t * 0.55) % 256) + 256) % 256);
+      c.globalAlpha = base * fadeK(a.y) * Math.min(0.8, 0.34 + 0.5 * p); c.drawImage(net, 128 - sw / 2 + 128, sy, sw, sh, (a.x + b.x) / 2 - hw, a.y, hw * 2, dh + 0.6);
+    }
+    c.restore(); c.restore(); return;
   }
   // ประกายไหลลงมาหาเรา (ไกลสั้น/จาง ใกล้ยาว/ชัด)
   c.lineCap = 'round';
@@ -165,9 +190,11 @@ const still = (c, key, x, y, w, h, draw) => { c.save(); c.translate(RX, 0); cach
 export function drawBridgeWater(c, camX, vw, t) {
   if (!inView(camX, vw, -END, END)) return;
   c.save();
+  const clear = riverOn();
+  if (!clear) {   // น้ำใสใต้ซุ้มวาดไปพร้อมแม่น้ำแล้ว (river/) — ข้างล่างคือน้ำไล่สีสำรอง
   // น้ำใต้ซุ้ม: ผืนเดียวต่อกันจากใต้ท้องสะพานถึงแม่น้ำหน้าเมือง
-  c.fillStyle = lg(c, 0, 306, 0, H, [[0, '#7FB4E8'], [.8, '#8CCDF4'], [1, '#6AB4EA']]);
-  c.fillRect(RX - ARCH.rx - 8, 306, ARCH.rx * 2 + 16, H - 306);
+  c.fillStyle = lg(c, 0, 306, 0, RIVER_B, [[0, '#7FB4E8'], [(ROAD_B + 15 - 306) / (RIVER_B - 306), '#8CCDF4'], [1, '#6AB4EA']]);
+  c.fillRect(RX - ARCH.rx - 8, 306, ARCH.rx * 2 + 16, RIVER_B - 306);
   // ประกายวิบวับในร่องน้ำ
   c.strokeStyle = 'rgba(255,255,255,.6)';
   c.lineWidth = 1.5;
@@ -179,9 +206,10 @@ export function drawBridgeWater(c, camX, vw, t) {
     c.globalAlpha = 0.35 + 0.35 * Math.sin(t * 0.07 + i);
     c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.stroke();
   }
-  // เงาสะท้อนฐานทองตอม่อ + ฐานม่วงริมน้ำ
-  c.globalAlpha = 1;
-  for (const d of [-1, 1]) for (let y = ROAD_B + 28; y < H; y += 2.6) { c.fillStyle = 'rgba(246,190,70,.42)'; c.fillRect(RX + d * 173 - 21 + Math.sin(t * 0.07 + y) * 2, y, 42, 1.7); }
+  }
+  // เงาสะท้อนฐานทองตอม่อ + ฐานม่วงริมน้ำ (น้ำใส = จางลง เห็นก้นน้ำทะลุ)
+  c.globalAlpha = clear ? 0.62 : 1;
+  for (const d of [-1, 1]) for (let y = ROAD_B + 28; y < RIVER_B - 6; y += 2.6) { c.fillStyle = `rgba(246,190,70,${0.42 * Math.min(1, (RIVER_B - 6 - y) / 14)})`; c.fillRect(RX + d * 173 - 21 + Math.sin(t * 0.07 + y) * 2, y, 42, 1.7); }
   for (const [a, b] of [[BX0 + 4, CL - 14], [CR + 14, BX1 - 4]]) {
     for (let y = ROAD_B + 28; y < H; y += 3.4) {
       const wob = Math.sin(t * 0.06 + y * 0.7) * 3;

@@ -5,13 +5,14 @@
 //   เส้นบน = หลอดใหญ่ทรงหยดน้ำ/กลมตามแบบ · เส้นล่าง = ไฟดวงเล็กหลายทรง เว้นห่างกันพอ ๆ กับหลอดใหญ่ (ผู้ใช้ 24–25 ธ.ค.) · แต่ละดวงค่อย ๆ เปลี่ยนสีไล่กันไปตามสาย (ผู้ใช้ 25 ธ.ค.)
 //   สายกับหลอดไหวตามลมเบา ๆ · กลางคืนหลอดเรืองแสงตามสี มีแสงสีตกบนพื้น · ไม่มีเส้นขอบตัด
 // ─────────────────────────────────────────────────────────────
-import { GY, CANDY, placeById } from '../layout.js';
+import { GY } from '../layout.js';
+import { PLAN } from '../plan/index.js';
 import { cached } from '../world.js';
 import { bake, put, scaleOf } from '../picnic/bake.js';
 import { G, P, E, inside } from '../cafe/parts.js';
 import { solid, box } from '../town-upgrade.js';
 import { feather, blob } from '../sala-bridge.js';
-import { POLES, GACHA, SWINGS, TUNNEL, SEESAW, CONDO } from './spots.js';
+import { POLES, GACHA, CONDO } from './spots.js';
 
 const WH = (a) => 'rgba(255,255,255,' + a + ')', SP = (a) => 'rgba(92,46,142,' + a + ')', SG = (a) => 'rgba(168,92,20,' + a + ')', SC = (a) => 'rgba(160,98,52,' + a + ')';
 const GOLD = ['#FFEFA8', '#FFD25A', '#E9A93A'], LILAC = ['#EAD8FA', '#DCBFF3', '#B791DB'], CREAM = ['#FFFBEE', '#FEEFD2', '#EFD3A6'], ROPE = '#C4986C', ROPE_HI = '#EFD3AC';   // สายไฟน้ำตาลอ่อน (ผู้ใช้ 25 ธ.ค. 2026)
@@ -125,46 +126,56 @@ export function mini(c, hue, kind) {
   c.restore();
   solid(c, 'M-1.600 -.8 C-1.600 -2 1.600 -2 1.600 -.8 L2.500 5 C2.500 6 -2.500 6 -2.500 5Z', GOLD, -2, 6, { across: [-2.5, 2.5], w: 1, ink: SG, hi: 0.5, lo: 0.3 });
 }
-const hook = (x, d, low) => { const [dx, h] = low ? POLES.low : POLES.up; return [x + d * dx, GY - h]; }, FAR = 500, WIDE = 760;   // สายยาวสุด: เสากับหลังคา · เสากับเสา
+const hook = (x, d, low) => { const [dx, h] = low ? POLES.low : POLES.up; return [x + d * dx, GY - h]; }, FAR = 620, WIDE = 760, NEAR = 40, EDGE = 45;   // สายยาวสุด: เสากับหลังคา · เสากับเสา · สั้นกว่านี้ไม่ผูก · เสาที่ล้ำเข้าไปหลังร้านไม่เกินนี้ยังใช้เป็นเสาข้างร้านได้
+/** ร้านอื่นที่สายไฟห้ามพาดผ่านหน้า/หลัง */
+const WALLS = new Set(['food', 'care', 'home', 'exchange', 'mill', 'roses', 'castle', 'fountain', 'grove']);
 /**
  * สายไฟทุกเส้นจากตำแหน่งของที่วางอยู่ (ผู้ใช้ 26 ธ.ค. 2026 ย้ายเสาได้อิสระ): เสาสองต้นที่อยู่ติดกันผูกถึงกันเอง ห่างเกินไป = ไม่ผูก
- *   มีร้านของเล่น / ร้านสายไหม / คอนโดแมว คั่นอยู่ = ผูกกับห่วงทองบนหลังคาแทน · มีชิงช้าคั่น = เส้นล่างผูกกับหัวคานหูแมว
- * q = { poles: [x เรียงซ้ายไปขวา], toy, candy, condo, swings, tunnel, seesaw } จุดยึดของแต่ละชิ้น
+ *   ร้านของเล่น / ร้านสายไหม / คอนโดแมว = สายจบที่ขอบหลังคาสองข้าง ไม่พาดผ่านตัวร้าน (ผู้ใช้ 27 ธ.ค. 2026 ไฟห้อยบังหน้าร้าน) · เสาที่ตั้งอยู่หลังร้านไม่ผูกสาย
+ *   มีชิงช้าคั่น = เส้นล่างผูกกับหัวคานหูแมว · ร้านอื่นคั่นอยู่ = ไม่ผูก
+ * items = ของในผัง [{ t, x }] (เกมกับหน้าจัดเมืองใช้ตัวเดียวกัน) · คืน strings, rings, poles [x, ผูกซ้าย, ผูกขวา], hidden = x ของเสาที่ร้านบังมิด (ไม่ต้องเรืองแสง)
  */
-export function stringsFor(q) {
-  const A = q.poles, out = [], l = new Set(), r = new Set(); let n = 0;
-  const roof = (px, py) => [q.condo + (px - 12) * CONDO.k, GY + (py - CONDO.oy) * CONDO.k];
-  const toy = [[91, 104], [13, 172], [554, 101], [624, 164]].map(([d, y]) => [q.toy + d, y]), candy = [[243, 246], [251, 205]].map(([d, h]) => [q.candy + d, GY - h]);   // ห่วงทอง: กล่องซ้าย หลังคาลายซ้าย กล่องขวา หลังคาชมพูขวา · ก้อนสายไหมฝั่งขวา
-  for (let i = 0; i + 1 < A.length; i++) {
-    const a = A[i], b = A[i + 1], has = (x0, x1 = x0) => x0 > a && x1 < b, add = (...s) => out.push(s), L = b - a;
-    if (has(q.toy + 13, q.toy + 624)) {
-      if (toy[0][0] - a < FAR) { add(hook(a, 1), toy[0], 26, 3); add(hook(a, 1, 1), toy[1], 34, 2, 1); r.add(i); }
-      if (b - toy[3][0] < FAR) { add(toy[2], hook(b, -1), 13, 4); add(toy[3], hook(b, -1, 1), 7, 5, 1); l.add(i + 1); }
-    } else if (has(q.candy - 260, q.candy + 251)) {
-      if (b - candy[1][0] < FAR) { add(candy[0], hook(b, -1), 15, 1); add(candy[1], hook(b, -1, 1), 24, 3, 1); l.add(i + 1); }
-    } else if (has(q.condo, q.condo + 780)) {
-      if (roof(190, 0)[0] - a < FAR) { add(hook(a, 1), roof(190, 138), 13, 2); r.add(i); }
-      add(roof(440, 138), roof(657, 90), 16, 0);
-      if (b - roof(920, 0)[0] < FAR) { add(roof(920, 90), hook(b, -1), 20, 1); add(roof(905, 96), hook(b, -1, 1), 34, 4, 1); l.add(i + 1); }
-    } else if (L > 90 && L < WIDE) {
-      add(hook(a, 1), hook(b, -1), L * (has(q.tunnel) ? 0.06 : 0.097), n);
-      if (has(q.swings - 90, q.swings + 90)) { add(hook(a, 1, 1), [q.swings - 90, 168], 5, 4, 1); add([q.swings + 90, 168], hook(b, -1, 1), 5, 0, 1); }
-      else add(hook(a, 1, 1), hook(b, -1, 1), Math.min(L * 0.17, has(q.seesaw) ? 60 : 70), n + 3, 1);
-      n++; r.add(i); l.add(i + 1);
-    }
+export function festoonOf(items) {
+  const x = (t) => items.find((o) => o.t === t)?.x ?? 1e9;
+  return stringsFor({ poles: items.filter((o) => o.t === 'pole').map((o) => o.x).sort((a, b) => a - b), toy: x('toy'), candy: x('candy'), condo: x('condo'), swings: x('swingset'), tunnel: x('tunnel'), seesaw: x('seesaw'), tall: items.filter((o) => WALLS.has(o.t)).map((o) => o.x) });
+}
+function stringsFor(q) {
+  const A = q.poles, out = [], l = new Set(), r = new Set(), roof = (px, py) => [q.condo + (px - 12) * CONDO.k, GY + (py - CONDO.oy) * CONDO.k];
+  // ร้านที่สายไปจบที่หลังคา: x0–x1 = ตัวร้าน · L/R = ขอบหลังคาสองข้าง [จุดเส้นบน, จุดเส้นล่าง] · sag/hue = [บน, ล่าง ของข้างซ้าย, บน, ล่าง ของข้างขวา] หย่อนกี่ส่วนของความยาว · solid = ทึบ บังเสาที่อยู่ข้างหลังมิด
+  const toy = [[91, 104], [13, 172], [554, 101], [624, 164]].map(([d, y]) => [q.toy + d, y]), candy = [[-257, 246], [-259, 203], [257, 246], [259, 203]].map(([d, h]) => [q.candy + d, GY - h]);
+  const shops = [
+    { solid: true, x0: toy[1][0], x1: toy[3][0], L: [toy[0], toy[1]], R: [toy[2], toy[3]], sag: [0.09, 0.15, 0.1, 0.11], hue: [3, 2, 4, 5] },
+    { solid: true, x0: candy[1][0], x1: candy[3][0], L: [candy[0], candy[1]], R: [candy[2], candy[3]], sag: [0.1, 0.17, 0.11, 0.18], hue: [2, 0, 1, 3] },
+    { x0: roof(176, 0)[0], x1: roof(933, 0)[0], L: [roof(190, 138), roof(207, 262)], R: [roof(920, 90), roof(905, 96)], sag: [0.1, 0.1, 0.071, 0.115], hue: [2, 1, 1, 4] },
+  ].filter((o) => o.x0 < 1e8);
+  const add = (p0, p1, sag, hue, tiny) => { const d = p1[0] - p0[0]; if (d > NEAR && d < WIDE) out.push([p0, p1, sag * d, hue, tiny]); return d > NEAR && d < WIDE; };
+  // เสาเรียงกับร้านจากซ้ายไปขวา: เสาที่ล้ำหลังร้านนิดเดียวยังเป็นเสาข้างร้าน · ลึกกว่านั้น = อยู่หลังร้าน ไม่ผูก
+  const hidden = new Set(), row = shops.map((o) => ({ ...o, at: (o.x0 + o.x1) / 2 }));
+  A.forEach((x, i) => { const o = shops.find((e) => x > e.x0 + EDGE && x < e.x1 - EDGE); if (!o) row.push({ i, x, at: x }); else if (o.solid) hidden.add(x); });
+  row.sort((u, v) => u.at - v.at);
+  for (let k = 0, n = 0; k + 1 < row.length; k++) {
+    const u = row[k], v = row[k + 1], has = (x0, x1 = x0) => x0 > (u.x ?? u.x1) && x1 < (v.x ?? v.x0); if (u.L && v.L) continue;
+    const up = [u.L ? u.R[0] : hook(u.x, 1), v.L ? v.L[0] : hook(v.x, -1)], low = [u.L ? u.R[1] : hook(u.x, 1, 1), v.L ? v.L[1] : hook(v.x, -1, 1)], L = up[1][0] - up[0][0], shop = u.L ? u : v.L ? v : null, e = u.L ? 2 : 0;
+    if (L > (shop ? FAR : WIDE - 50) || q.tall.some((x) => has(x))) continue;
+    const a = add(...up, shop ? shop.sag[e] : (0.097 - 0.037 * has(q.tunnel)) * 1.07, shop ? shop.hue[e] : n);
+    let b;
+    if (has(q.swings - 90, q.swings + 90)) { b = add(low[0], [q.swings - 90, 168], 0.045, 4, 1); b = add([q.swings + 90, 168], low[1], 0.045, 0, 1) || b; }
+    else b = add(...low, shop ? shop.sag[e + 1] : Math.min(0.18, (has(q.seesaw) ? 60 : 70) / L), shop ? shop.hue[e + 1] : n + 3, 1);
+    if (!shop) n++; if (a || b) { if (!u.L) r.add(u.i); if (!v.L) l.add(v.i); }
   }
+  if (q.condo < 1e8) out.push([roof(440, 138), roof(657, 90), 16, 0]);   // ระหว่างหอสองหลังของคอนโด
   const strings = out.map(([[x0, y0], [x1, y1], sag, hue, tiny]) => {
     hue %= HUES.length;
-    const n = Math.max(2, Math.round((x1 - x0) / (tiny ? 36 : 38))), at = Array.from({ length: n }, (_, j) => (j + 0.76) / (n + 0.52)).filter((u) => {   // เว้นหลอดที่จะโดนบังมิด: หลังป้ายอุ้งเท้าบนซุ้มสไลเดอร์ · หลังลูกไหมพรม
+    const n = Math.max(x1 - x0 < 60 ? 1 : 2, Math.round((x1 - x0) / (tiny ? 36 : 38))), at = Array.from({ length: n }, (_, j) => (j + 0.76) / (n + 0.52)).filter((u) => {   // เว้นหลอดที่จะโดนบังมิด: หลังป้ายอุ้งเท้าบนซุ้มสไลเดอร์ · หลังลูกไหมพรม · หลังเสา
       const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + 4 * sag * u * (1 - u) + (tiny ? 12 : 20);
-      return Math.abs(x - roof(1010, 0)[0]) > 52 && Math.hypot(x - q.tunnel - 8, y - GY + 98) > 112 && !(tiny && Math.abs(x - q.swings) < 106);
+      return Math.abs(x - roof(1010, 0)[0]) > 52 && Math.hypot(x - q.tunnel - 8, y - GY + 98) > 112 && !(tiny && Math.abs(x - q.swings) < 106) && !A.some((p) => Math.abs(x - p) < 13);
     });
     return { x0, y0, x1, y1, sag, hue, at, tiny };
   });
   const rings = strings.flatMap((s) => [[s.x0, s.y0], [s.x1, s.y1]]).filter(([x, y]) => [...toy, ...candy].some(([a, b]) => a === x && b === y));
-  return { strings, rings, poles: A.map((x, i) => [x, l.has(i), r.has(i)]) };
+  return { strings, rings, poles: A.map((x, i) => [x, l.has(i), r.has(i)]), hidden };
 }
-const FEST = stringsFor({ poles: POLES.x, toy: placeById('toy').x, candy: CANDY.x, condo: CONDO.left, swings: SWINGS.x, tunnel: TUNNEL.x, seesaw: SEESAW.x }), A = POLES.x, STRINGS = FEST.strings;
+const FEST = festoonOf(PLAN.items), A = POLES.x.filter((x) => !FEST.hidden.has(x)), STRINGS = FEST.strings;
 const miniOf = (c, hue, kind) => bake('land:mini' + hue + kind, [-10, -4, 20, 26], scaleOf(c), (g) => mini(g, hue, kind));
 /** ดวงเล็กสี hue ที่กำลังจางเป็นสี next */
 const blend = (c, hue, next, f, kind) => { put(c, miniOf(c, hue, kind)); if (f > 0.01) { const a = c.globalAlpha; c.globalAlpha = a * f; put(c, miniOf(c, next, kind)); c.globalAlpha = a; } };

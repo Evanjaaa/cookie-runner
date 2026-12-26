@@ -3,6 +3,7 @@
 // ป่าหิ่งห้อย (ผู้ใช้ 25 ธ.ค. 2026 — ไฟล์ "ม้านั่งไม้ใต้ต้นไม้แสงหิ่งห้อย" · ต้นซ้ายสีม่วงตามต้นเดิม)
 //   ต้นไม้ไหวตามลม: ทั้งต้นเอนจากโคน (โคนอยู่กับที่) + พุ่มใบไหวทีละพุ่มรอบจุดเกาะกิ่ง + โคม/ดาวแกว่ง + สายไฟตามปลายกิ่ง
 //   หิ่งห้อยหลายสีลอยวน: ชุดหลังอยู่หลังน้อง ชุดหน้าอยู่หน้าน้อง (drawGroveFront) — กลางวันเป็นประกายจาง กลางคืนเรืองเต็ม
+//   ฝูงข้าง ๆ (ผู้ใช้ 27 ธ.ค.): หิ่งห้อยลอยต่อออกไปสองฝั่งของป่า ช่วงระหว่างต้นไม้ (GROVE.sides)
 //   ภาพทุกชิ้นอบครั้งเดียว (picnic/bake.js) · เดินเข้าใกล้ = ทยอยอบทีละชิ้นก่อนถึงจอ
 // ระยะทั้งหมดอยู่ใน GROVE (layout.js) · ที่นั่ง 2 ที่อยู่ใน PLACES
 // ─────────────────────────────────────────────────────────────
@@ -71,15 +72,18 @@ function orb(rgb) {
   for (const [p, q] of [[0, 'rgba(255,255,250,1)'], [0.07, 'rgba(255,255,244,1)'], [0.125, `rgba(${rgb},.95)`], [0.24, `rgba(${rgb},.52)`], [0.5, `rgba(${rgb},.18)`], [1, `rgba(${rgb},0)`]]) g.addColorStop(p, q);
   c.fillStyle = g; c.fillRect(0, 0, 96, 96); orbs.set(rgb, cv); return cv;
 }
-const FLIES = Array.from({ length: 66 }, (_, i) => {
-  const r = (n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
-  return { x: (r(1) - 0.5) * 2 * (HALF - 26), y: -34 - r(2) * 206, ax: 26 + r(3) * 40, ay: 12 + r(4) * 22, w: 0.0055 + r(5) * 0.0065, p: r(6) * TAU, f: 0.017 + r(7) * 0.022, s: 10 + r(8) * 10, rgb: TONES[i % TONES.length], front: i % 3 === 0 };
+/** ฝูงหนึ่ง n ตัว ลอยในช่วง x0..x1 (จากกลางป่า) สูง y0..y0+h */
+const swarm = (n, from, x0, x1, y0, h) => Array.from({ length: n }, (_, j) => {
+  const i = j + from, r = (n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+  return { x: x0 + r(1) * (x1 - x0), y: -y0 - r(2) * h, ax: 26 + r(3) * 40, ay: 12 + r(4) * 22, w: 0.0055 + r(5) * 0.0065, p: r(6) * TAU, f: 0.017 + r(7) * 0.022, s: 10 + r(8) * 10, rgb: TONES[i % TONES.length], front: i % 3 === 0 };
 });
+const MID = [-HALF, HALF, swarm(66, 0, 26 - HALF, HALF - 26, 34, 206)];
+const SIDES = GROVE.sides.map(([a, b], i) => [a, b, swarm(Math.round((b - a) / 10.5), 200 + i * 100, a + 24, b - 24, 22, 214)]);   // หนาแน่นเท่ากลางป่า · เริ่มจากยอดหญ้าขึ้นไปถึงพุ่มไม้
 const flyAt = (q, t) => [q.x + q.ax * Math.sin(t * q.w + q.p) + 9 * Math.sin(t * q.w * 3.1 + q.p * 2), q.y + q.ay * Math.sin(t * q.w * 1.7 + q.p * 1.3) + 5 * Math.cos(t * q.w * 4.3 + q.p)];
 /** a = ความสว่าง 0–1 · c อยู่ที่กลางลาน ระดับพื้น */
-function flies(c, t, a, front) {
+function flies(c, t, a, front, list) {
   c.save();
-  for (const q of FLIES) {
+  for (const q of list) {
     if (q.front !== front) continue;
     const f = 0.5 + 0.5 * Math.sin(t * q.f + q.p * 3), on = a * (0.1 + 0.9 * f * f * (3 - 2 * f)); if (on < 0.03) continue;
     const im = orb(q.rgb);
@@ -98,9 +102,14 @@ function drift(c, t, front) {
 }
 
 // ── ส่งเข้าเมือง ───────────────────────────────────────────────────
-const gapTo = (camX, vw) => Math.max(X - HALF - 20 - camX - vw, camX - X - HALF - 20);
+const gapTo = (camX, vw, a = -HALF, b = HALF) => Math.max(X + a - 20 - camX - vw, camX - X - b - 20);
+/** ฝูงข้าง ๆ ที่อยู่ในจอ (c = พิกัดเมือง) */
+function sideFlies(c, camX, vw, t, a, front) {
+  for (const [x0, x1, list] of SIDES) if (gapTo(camX, vw, x0 - 50, x1 + 50) < 0) { c.save(); c.translate(X, GY); flies(c, t, a, front, list); c.restore(); }
+}
 /** ทุกอย่างที่อยู่หลังตัวน้อง (c = พิกัดเมือง) */
 export function drawGrove(c, camX, vw, t) {
+  sideFlies(c, camX, vw, t, 0.8, false);
   const gap = gapTo(camX, vw); if (gap > 900) return;
   c.save(); c.translate(X, GY); c.lineCap = c.lineJoin = 'round';
   c.save(); c.scale(K, K); c.translate(-OX, -OY); const k = scaleOf(c, 1.6);
@@ -114,13 +123,14 @@ export function drawGrove(c, camX, vw, t) {
   wire(c, t); for (const T of TREES) { c.save(); bend(c, T, T === RIGHT ? t + 40 : t); hangs(c, T, t, k); c.restore(); }
   c.restore();
   c.save(); c.scale(BK, BK); c.translate(-GROVE.box, -GROVE.boy); put(c, benchImg(k)); c.restore();
-  drift(c, t, false); flies(c, t, 0.8, false);
+  drift(c, t, false); flies(c, t, 0.8, false, MID[2]);
   c.restore();
 }
 /** ชั้นหน้าน้อง: หิ่งห้อยกับกลีบที่ลอยผ่านหน้า */
 export function drawGroveFront(c, camX, vw, t, S) {
+  sideFlies(c, camX, vw, t, 0.72 + 0.28 * S.night, true);
   if (gapTo(camX, vw) > 0) return;
-  c.save(); c.translate(X, GY); drift(c, t, true); flies(c, t, 0.72 + 0.28 * S.night, true); c.restore();
+  c.save(); c.translate(X, GY); drift(c, t, true); flies(c, t, 0.72 + 0.28 * S.night, true, MID[2]); c.restore();
 }
 /** ไฟกลางคืน (c อยู่ที่กลางลาน ระดับถนน GY · วาดหลังม่านมืด) */
 export function drawGroveLights(c, t, a, level, glow) {
@@ -139,8 +149,10 @@ export function drawGroveLights(c, t, a, level, glow) {
   // แสงตกพื้นกับม้านั่ง
   glow(c, 0, -46, 128, 66, amber, 0.44 * a);
   if (level) { const s = a * (0.3 + 0.2 * level); glow(c, 0, 5, 190, 20, amber, 0.62 * s); glow(c, -205, 4, 110, 16, lilac, 0.56 * s); glow(c, 208, 4, 112, 16, mint, 0.46 * s); }
-  c.save(); if (level) c.globalCompositeOperation = 'lighter'; flies(c, t, a, false); c.restore();
+  c.save(); if (level) c.globalCompositeOperation = 'lighter'; flies(c, t, a, false, MID[2]); c.restore();
 }
+/** ฝูงข้าง ๆ เรืองทับม่านกลางคืน (c = พิกัดเมือง · เห็นได้แม้ตัวป่าอยู่นอกจอ) */
+export function drawGroveSides(c, camX, vw, t, a, level) { c.save(); if (level) c.globalCompositeOperation = 'lighter'; sideFlies(c, camX, vw, t, a, false); c.restore(); }
 /** ดวงไฟไว้ทาแสงขอบตัวน้อง (town-daylight.js) */
 export const GROVE_LIGHTS = [...TREES.flatMap((T) => T.hang.map((h) => ({ x: X + (h.x - OX) * K, y: GY + (h.y + hangGlow(h) - OY) * K, r: 66, w: 0.7 }))), { x: X, y: GY - 142, r: 110, w: 0.6 }];
 /** ภาพย่อ (แผนที่เรือ): ต้นม่วงกับม้านั่งและต้นเขียว — ฐานกลางที่ 0,0 หน่วยเมือง */

@@ -14,7 +14,7 @@ function pick() {
     const q = new URLSearchParams(location.search), id = q.get('plan');
     if (id && q.has('demo')) { const p = JSON.parse(localStorage.getItem(PLAN_KEY)).list.find((o) => o.id === id); if (p) return cleanPlan(p); }
   } catch { /* ไม่มีผังลอง / อยู่นอกเบราว์เซอร์ = ใช้ผังจริง */ }
-  return ACTIVE;
+  return cleanPlan(ACTIVE);
 }
 export const PLAN = pick();
 /** ของทุกชิ้นชนิดนี้ในผัง */

@@ -1,6 +1,7 @@
 // กติกาลานอาหารเหมียว (src/town/cafe/rules.js) — node --test tools/perf/town-cafe-rules.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './base-plan.mjs';   // ประตูร้าน = BOT_HOME เฉพาะผังตั้งต้น (ผังที่ผู้ใช้จัดเอง: fromDoor ใน cafe/index.js ยืดทางเดินให้เริ่มที่ประตูจริง)
 import { newCafe, act, advance, plan, botAt, clearing, eaten, eatingNow, holdLeft, sitBlock, onTable, seatOf, T, BOT_HOME, TABLES } from '../../src/town/cafe/rules.js';
 import { MENU, PICNIC, CATS, cleanOrder } from '../../src/town/cafe/menu.js';
 

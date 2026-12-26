@@ -2,8 +2,7 @@
 // The street cache holds the still layers. Only the sails, light and capsules move.
 import { GY, DISTRICTS } from './layout.js';
 import { cached } from './world.js';
-import { meadow } from './town-grove.js';
-import { drawPlayland, drawPlaylandLights } from './playland/rides.js';
+import { drawLand, drawPlayland, drawPlaylandLights } from './playland/rides.js';
 import { drawCandyShop, drawCandyLights } from './candy/stall.js';
 import { condoBack, condoFront, condoNear } from './playland/art-condo.js';
 import { drawPatio, drawCafeIcon, BULBS, PATIO_R } from './cafe/table-art.js';
@@ -12,7 +11,7 @@ import { drawBrewStill, drawBrewLive, drawBrewLights, drawBrewIcon } from './pot
 import { drawWindmill, drawMillLights, drawMillIcon } from './town-windmill.js';
 import { drawPicnicGround, drawPicnicLights, drawPicnicMini } from './picnic/scene.js';
 import { drawRosePavilion, drawRoseLights, drawRoseMini } from './rose-pavilion.js';
-import { drawGrove, drawGroveLights, drawGroveMini } from './grove/index.js';
+import { drawGrove, drawGroveLights, drawGroveSides, drawGroveMini } from './grove/index.js';
 
 const gold = '#E6AD63';
 function grad(c,y,h,...colors) {
@@ -47,14 +46,6 @@ export function tulip(c,x,y,i) {
   shape(c,'M-6 -7 Q-6 8 0 6 Q6 6 6 -7 L2 -3 L0 -9 L-2 -3 Z',['#FFF0AD','#FF96B0','#F9D4FF'][i%3]);
   c.restore();
 }
-// ทุ่งดอกไม้รอบกังหัน (ตัวกังหันอยู่ใน town-windmill.js): รั้ว + ทิวลิปสองข้าง · x วัดจากกลางหอ
-function field(c) {
-  pickets(c,-214,112); pickets(c,102,192);
-  for(const [x0,n] of [[-208,10],[128,18]]) for(let i=0;i<n;i++) {
-    tulip(c,x0+i*9.2,-34+13*Math.sin(i*2.6+x0),i);
-  }
-  for(const [x,n] of [[-172,5],[150,7],[250,6]]) meadow(c,x,2,108,n);
-}
 
 // Lantern and display light is applied after dusk tint, before the player.
 // Reuse the cached light sprites and the town lighting setting.
@@ -65,6 +56,7 @@ function lightLantern(c,x,y,a,glow) {
 }
 export function drawDistrictLights(c,camX,vw,t,a,level,glow) {
   c.save(); drawCandyLights(c,camX,vw,t,a,glow); c.restore();   // glow ทิ้งค่าความโปร่งใสไว้ ต้องคืนก่อนวาดตัวละคร
+  drawGroveSides(c,camX,vw,t,a,level);   // ฝูงหิ่งห้อยสองข้างป่า
   for(const {id,x} of DISTRICTS) {
     const {r}=art[id];
     if (!apart.has(id) && (x+r<camX || x-r>camX+vw)) continue;
@@ -101,7 +93,7 @@ export function drawDistrictLights(c,camX,vw,t,a,level,glow) {
 const art = {
   pastel:{draw:drawPatio,r:PATIO_R,h:240},
   brew:{r:480},   // ลานน้ำยาวิเศษ: หม้อแคชทีละใบเอง (potion/art.js)
-  mill:{draw:field,r:300,h:80},
+  mill:{r:300},   // กังหัน: วาดเองใน town-windmill.js (ผู้ใช้ 26 ธ.ค. 2026 ให้เอารั้วกับทุ่งดอกไม้สองข้างออก)
   picnic:{r:1010},   // ลานปิกนิก: ชั้นพื้นวาดตรงนี้ ชั้นอื่นอยู่ในลำดับของ main.js (picnic/index.js)
   roses:{r:392},   // ศาลาแก้วกุหลาบ: แคชทีละชิ้นเอง (rose-pavilion.js)
   playland:{r:2360},   // ลานเครื่องเล่น + สายไฟหน้าร้านของเล่น: แคชทีละชิ้นเอง (playland/rides.js)
@@ -109,6 +101,7 @@ const art = {
 };
 const apart = new Set(['brew','playland']);   // ของในโซนวางแยกกันได้: แต่ละชิ้นเช็คจอเอง
 export function drawDistricts(c,camX,vw,t) {
+  drawLand(c,camX,vw,t);        // พื้นลาน รั้ว เสาไฟ สายไฟ = หลังทุกร้านทุกเครื่องเล่น (ลำดับเดียวกับหน้าจัดเมือง)
   drawCandyShop(c,camX,vw,t);   // ร้านสายไหม & ลูกโป่ง (candy/) ข้างลานเครื่องเล่น
 
   for(const {id,x} of DISTRICTS) {
@@ -117,14 +110,14 @@ export function drawDistricts(c,camX,vw,t) {
     if(id==='playland') { drawPlayland(c,camX,vw,t); continue; }
     if(id==='grove') { drawGrove(c,camX,vw,t); continue; }
     if(id==='brew') { drawBrewStill(c,camX,vw); drawBrewLive(c,camX,vw,t); continue; }
+    if(id==='mill') { drawWindmill(c,camX,vw,t); continue; }   // อยู่นอกจอ = เตรียมภาพรอไว้
     const {draw,r,h}=art[id];
-    if (x+r<camX || x-r>camX+vw) { if(id==='mill') drawWindmill(c,camX,vw,t); continue; }   // กังหัน: เตรียมภาพรอไว้ก่อนเข้าจอ
+    if (x+r<camX || x-r>camX+vw) continue;
     c.save(); c.translate(x,GY);
     cached(c,'district:'+id,-r,-h,r*2,h+15,cc=>{
       cc.lineJoin='round'; cc.lineCap='round'; draw(cc);
     },1.6);
     c.restore();
-    if(id==='mill') drawWindmill(c,camX,vw,t);
   }
 }
 

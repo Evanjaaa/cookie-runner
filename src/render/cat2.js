@@ -29806,7 +29806,9 @@ const mojiRunParts = {};
 const MOJI_RUN_OPEN_HEAD = { 2: 1, 4: 3 }, MOJI_RUN_HEAD_DY = 36.5;
 // V.3 (ผู้ใช้ 26 ธ.ค.): เนื้อตัวเป็นภาพฝังในไฟล์ ต้องรอถอดรหัสครู่เดียว — ยังไม่ครบ = วาดด้วยไฟล์เดิมไปก่อน (ทรงเดียวกันทุกจุด) ตัวไม่หายไปทั้งเฟรม
 const imgsOf = (ops, out = []) => { for (const o of ops) { if (o.kind === 'image') out.push(o.img); if (o.ops) imgsOf(o.ops, out); } return out; };
-let mojiRunImgs = null, mojiRunOk = false;
+const mojiRunImgs = {}, mojiRunOk = {};
+/** ไฟล์ท่าวิ่งของน้องที่กำลังวาด: น้องส้ม V.3 · แมวขาว = ไฟล์ของตัวเอง (ผู้ใช้ 27 ธ.ค.) */
+const mojiRunFile = () => (COAT ? 'maneeRun' : 'run');
 /**
  * ตัดเส้นตัดที่ไม่ได้ตัดอะไร (perf · ท่าวิ่ง V.3): ในไฟล์ห่อภาพเนื้อตัวด้วยกรอบสี่เหลี่ยมซ้อนอีก 1–2 ชั้น ใหญ่กว่าเส้นตัดรูปตัวชั้นนอกอยู่แล้ว — ภาพเท่าเดิม แต่ทุกชั้นมีราคาทุกเฟรม
  *   ตัดเฉพาะกรอบสี่เหลี่ยมตั้งตรงที่คลุมส่วนที่มองเห็นได้ (seen = กรอบของเส้นตัดชั้นนอก) มิดทุกด้าน
@@ -29824,17 +29826,36 @@ function slimClips(ops, seen = null) {
     return [{ ...o, ops: slimClips(o.ops, s) }];
   });
 }
-const mojiRunImgList = () => (mojiRunImgs ||= [1, 2, 3, 4].flatMap((n) => Object.values(mojiModel('run' + n).parts).flatMap((ops) => imgsOf(ops))));
-const mojiRunReady = () => mojiRunOk || (mojiRunOk = mojiRunImgList().every((q) => q.complete && q.naturalWidth));
+const mojiRunImgList = (f = mojiRunFile()) => (mojiRunImgs[f] ||= [1, 2, 3, 4].flatMap((n) => Object.values(mojiModel(f + n).parts).flatMap((ops) => imgsOf(ops))));
+const mojiRunReady = (f = mojiRunFile()) => mojiRunOk[f] || (mojiRunOk[f] = mojiRunImgList(f).every((q) => q.complete && q.naturalWidth));
 /** ภาพโหลดจบแล้ว (สำเร็จหรือไม่ก็ตาม) — งานเตรียมล่วงหน้ารอตรงนี้ จะได้ไม่เตรียมจากไฟล์เดิมทิ้งเปล่า */
-const mojiRunSettled = () => mojiRunOk || mojiRunImgList().every((q) => q.complete);
-/** ใช้ไฟล์เดิมอยู่ไหม: น้องขาว = เสมอ · น้องส้ม = เฉพาะช่วงรอภาพ */
-const mojiRunOld = () => { if (COAT) return true; if (!mojiRunReady()) return true; jumpSoon(); return false; };
-/** ท้ายชื่อแคชของน้องส้มช่วงรอภาพ (น้องขาวแยกด้วย coatSig อยู่แล้ว) */
-const mojiRunSig = () => (!COAT && !mojiRunReady() ? 'o' : '');
+const mojiRunSettled = () => mojiRunReady() || mojiRunImgList().every((q) => q.complete);
+/** ใช้ไฟล์เดิมอยู่ไหม: เฉพาะช่วงรอภาพ (แมวขาว = ไฟล์เดิมลงสีขาว) */
+const mojiRunOld = () => { if (!mojiRunReady()) return true; if (!COAT) jumpSoon(); return false; };
+/** ท้ายชื่อแคชช่วงรอภาพ (น้องส้ม/แมวขาวแยกกันด้วย coatSig อยู่แล้ว) */
+const mojiRunSig = () => (mojiRunReady() ? '' : 'o');
+/** หัวในไฟล์วิ่งของแมวขาว: ตา/ปากอยู่คนละกลุ่มกับ face → ย้ายเข้า face แบบไฟล์น้องส้ม (sideHeadOps ใส่หน้าที่ผู้เล่นเลือกในกลุ่มนี้) */
+function maneeRunHead(ops) {
+  const top = ops[0].ops, eye = top.find((o) => /^eye/.test(o.id || '')), mouth = top.find((o) => /^mouth/.test(o.id || ''));
+  const put = (l) => l.map((o) => (/^face/.test(o.id || '') ? { ...o, ops: [...o.ops, ...(eye?.ops || []), ...(mouth ? [mouth] : [])] } : o.ops ? { ...o, ops: put(o.ops) } : o));
+  return [{ ...ops[0], ops: put(top.filter((o) => o !== eye && o !== mouth)) }];
+}
 function mojiRunPartsOf(frame) {
-  const file = mojiRunOld() ? 'runOld' : 'run', at = file + frame;
+  const file = mojiRunOld() ? 'runOld' : mojiRunFile(), at = file + frame;
   if (mojiRunParts[at]) return mojiRunParts[at];
+  if (file === 'maneeRun') {
+    // สีขาวแล้วทุกชิ้น (raw = ไม่ลงสีขนซ้ำ) · จังหวะ 2/4 ใช้หัวของ 1/3 แบบน้องส้ม (ชุดที่จัดไว้บนหัวจึงตรงทุกจังหวะ)
+    const part = (id, ops) => { const role = id.replace(/-\d+$/, ''), o = rawOps(slimClips(toCat2Ops(ops, LINE_K))); return { role, ops: role === 'head' ? maneeRunHead(o) : o }; };
+    const all = (n) => Object.entries(mojiModel(file + n).parts).map(([id, ops]) => part(id, ops)), src = MOJI_RUN_OPEN_HEAD[frame];
+    const list = all(frame), hi = list.findIndex((p) => p.role === 'head');
+    if (src) {
+      // ไฟล์นี้วางหัวบนสุด ไฟล์น้องส้มมีขาอีกชิ้นต่อท้ายหัว — เรียงแบบน้องส้ม (ลำดับชิ้นใช้หาแขน/ขาใกล้-ไกล MR_Z) แล้ววาดตามลำดับของไฟล์ (z)
+      const [head] = list.splice(hi, 1);
+      list.splice(list.length - 1, 0, { role: head.role, ops: mojiRunPartsOf(src).find((p) => p.role === 'head').ops, dy: MOJI_RUN_HEAD_DY });
+      const n = list.length; list.z = [...Array(n - 2).keys(), n - 1, n - 2];
+    }
+    return (mojiRunParts[at] = list);
+  }
   const own = (n) => Object.entries(mojiModel(file + n).parts).map(([id, ops]) => ({ role: id.replace(/-\d+$/, ''), ops }));
   const src = MOJI_RUN_OPEN_HEAD[frame], openHead = src && own(src).find((p) => p.role === 'head');
   return (mojiRunParts[at] = own(frame).map((p) => (p.role === 'head' && openHead ? { role: 'head', ops: toCat2Ops(openHead.ops, LINE_K), dy: MOJI_RUN_HEAD_DY } : { ...p, ops: file === 'run' ? slimClips(toCat2Ops(p.ops, LINE_K)) : toCat2Ops(p.ops, LINE_K) })));
@@ -30563,7 +30584,7 @@ export function warmMojiOutfit(of, scale, face = null) {
     let last = performance.now();
     const next = () => (idle ? requestIdleCallback(step, { timeout: 120 }) : setTimeout(step, 24));
     const step = (d) => {
-      if (!s2Loaded() || !mojiRunSettled() || !mojiJumpSettled()) { setTimeout(next, 60); return; }
+      if (!s2Loaded() || !withCoat(coat, () => mojiRunSettled() && mojiJumpSettled() && mojiDJumpSettled())) { setTimeout(next, 60); return; }
       const t0 = performance.now(), end = t0 + Math.max(idle && !d.didTimeout ? d.timeRemaining() - 2 : 0, Math.min(40, 6 + (t0 - last) * 0.12));   // เครื่องยุ่ง (เฟรมห่าง) = ทำต่อครั้งมากขึ้นตามส่วน ไม่ให้เตรียมนานเกิน
       try {
         do if (withCoat(coat, () => job.next()).done) { mrWarm = 2; done(outfitGlOk()); return; } while (performance.now() < end);
@@ -30672,7 +30693,7 @@ function drawMojiRunIn(ctx, x, feetY, scale, frame, a = {}) {
   // ใส่ชุด: วาดตามลำดับชั้น (ส่วนตัว + ชิ้นชุด · จัดได้ในหน้าแล็บ "เลเยอร์") · ไม่ใส่ชุด = ตามลำดับในไฟล์
   // a.hide = ชั้นที่ซ่อน (Set ของชื่อชั้น) — เฉพาะหน้าแล็บจัดชุด (ปุ่มตาในแผงเลเยอร์) เกมไม่ได้ส่งมา
   // ชั้นที่แก้ด้วยแลสโซ่ (OF.edit) วาดผ่าน drawEditedLayer · a.probe.$ly = ตัวแปลงของแต่ละชั้นตอนวาด (หน้าแล็บใช้แปลงจุดบนจอ)
-  const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
+  const L = OF ? OF.layers(parts) : parts.map((p, i) => { const pi = parts.z ? parts.z[i] : i; return { pi, at: pi }; });
   // หัวจังหวะ 2/4 = หัวของ 1/3 (ภาพเดียวกัน ไม่ทำซ้ำ)
   mrDrawLayers(ctx, L, OF, a, xf, drawPart, win, OF && { fk: 'r' + frame, part: (pi) => ({ key: rv + 'r' + (parts[pi].role === 'head' ? MOJI_RUN_OPEN_HEAD[frame] || frame : frame) + (parts[pi].role === 'head' ? 'head' + sig : pi), ops: opsOf(pi), opt }) }, litOf(ctx, 'run' + frame + rv, parts, mojiRunPiv(frame)));
   ctx.restore();
@@ -31434,7 +31455,8 @@ export function* primeCatLight(scale, tone = null) {   // tone = แสงขอ
   yield 'run';     // บอกผู้เรียก: ครบท่าที่ใช้ทันทีตอนเริ่มเดินแล้ว
   for (let i = 0; i < 300 && !mojiJumpSettled(); i++) yield;
   for (let f = 1; f <= 4; f++) { yield* primeCatPose('jump' + f + mojiJumpSig(), litSet(() => mojiJumpPartsOf(f)), s, tone); }
-  for (let f = 1; f <= 3; f++) { yield* primeCatPose('djump' + f, litSet(() => mojiDJumpParts(f), null, null), s); }
+  for (let i = 0; i < 300 && !mojiDJumpSettled(); i++) yield;
+  for (let f = 1; f <= 3; f++) { yield* primeCatPose('djump' + f + mojiDJumpSig(), litSet(() => mojiDJumpParts(f), null, null), s); }
   yield 'still';   // ต่อจากนี้ = ท่าตอนอยู่กับที่
   yield* primeCatPose('front-head', mojiHeadLit, s);
   for (const k of ['sit', 'wave', 'heartHug', 'heartOpen', 'lick', 'loaf', 'sway', 'float']) {
@@ -32046,12 +32068,12 @@ const mojiJumpCache = {};
 let mojiJumpImgs = null, mojiJumpOk = false, jumpAsked = false;
 const mojiJumpImgList = () => (mojiJumpImgs ||= [1, 2, 3, 4].flatMap((n) => Object.values(mojiModel('jump' + n).parts).flatMap((ops) => imgsOf(ops))));
 const mojiJumpReady = () => mojiJumpOk || (mojiJumpOk = mojiJumpImgList().every((q) => q.complete && q.naturalWidth));
-const mojiJumpSettled = () => mojiJumpOk || mojiJumpImgList().every((q) => q.complete);
-/** ท่าวิ่งพร้อมแล้ว = เปิดไฟล์กระโดดรอไว้ตอนเครื่องว่าง กระโดดครั้งแรกจะได้เป็นสีใหม่เลย */
+const mojiJumpSettled = () => !!COAT || mojiJumpOk || mojiJumpImgList().every((q) => q.complete);   // แมวขาวใช้ไฟล์เดิม (ไม่มีภาพฝัง) ไม่ต้องรอ
+/** ท่าวิ่งพร้อมแล้ว = เปิดไฟล์กระโดด + ตีลังการอไว้ตอนเครื่องว่าง กระโดดครั้งแรกจะได้เป็นสีใหม่เลย */
 function jumpSoon() {
   if (jumpAsked) return; jumpAsked = true;
   let n = 1; const idle = (f) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 30));
-  const step = () => { mojiModel('jump' + n); if (++n <= 4) idle(step); else mojiJumpImgList(); };
+  const step = () => { mojiModel(n <= 4 ? 'jump' + n : 'djump' + (n - 4)); if (++n <= 7) idle(step); else mojiDJumpImgList(); if (n === 5) mojiJumpImgList(); };
   idle(step);
 }
 /** ท้ายชื่อแคช: 'o' = น้องส้มช่วงรอภาพ */
@@ -32107,8 +32129,18 @@ function drawMojiJumpIn(ctx, x, feetY, scale, frame, a = {}) {
 // 3 ภาพ: 2 ม้วนตัวกลม (หัวขึ้น) · 1 ม้วนกลับหัว · 3 คลายตัวกางแขนขาลง — ต่อเข้ากับการหมุนตีลังกาเดิม (spin 0 → 2π ใน cat2-run.js)
 //   หมุนรอบกลางตัว: ช่วงต้น = ภาพ 2 หมุนตาม → ครึ่งรอบ = ภาพ 1 (กลับหัวในภาพอยู่แล้ว · หมุนแค่ส่วนต่าง) → ภาพ 2 อีกที → ท้ายรอบ = ภาพ 3 คลายตัวตั้งตรง
 //   ม้วนแน่นสุดกลางรอบ (ย่อนิด) · คลายตัวแล้วต่อด้วยท่าลงของกระโดดชั้นแรก (ภาพ 4 ขาลง) · เปิดพร้อม MOJI_JUMP (หน้าแล็บ)
+// ไฟล์ V.2 (ผู้ใช้ 27 ธ.ค.): เนื้อตัวเป็นภาพฝังเหมือนวิ่ง V.3 / กระโดด V.2 — น้องส้มใช้เมื่อภาพถอดรหัสครบ · แมวขาวกับช่วงรอภาพ = ไฟล์เดิม (ทรงเดียวกันทุกจุด)
 const mojiDJumpCache = {};
-const mojiDJumpParts = (i) => (mojiDJumpCache[i] ||= Object.entries(mojiModel('djump' + i).parts).map(([id, ops]) => ({ role: id.replace(/-\d+$/, ''), ops: toCat2Ops(ops, LINE_K) })));
+let mojiDJumpImgs = null, mojiDJumpOk = false;
+const mojiDJumpImgList = () => (mojiDJumpImgs ||= [1, 2, 3].flatMap((n) => Object.values(mojiModel('djump' + n).parts).flatMap((ops) => imgsOf(ops))));
+const mojiDJumpReady = () => mojiDJumpOk || (mojiDJumpOk = mojiDJumpImgList().every((q) => q.complete && q.naturalWidth));
+const mojiDJumpSettled = () => !!COAT || mojiDJumpOk || mojiDJumpImgList().every((q) => q.complete);
+/** ท้ายชื่อแคช: 'o' = น้องส้มช่วงรอภาพ */
+const mojiDJumpSig = () => (!COAT && !mojiDJumpReady() ? 'o' : '');
+const mojiDJumpParts = (i) => {
+  const file = COAT || !mojiDJumpReady() ? 'djumpOld' : 'djump', at = file + i;
+  return (mojiDJumpCache[at] ||= Object.entries(mojiModel(at).parts).map(([id, ops]) => { const o = toCat2Ops(ops, LINE_K); return { role: id.replace(/-\d+$/, ''), ops: file === 'djump' ? slimClips(o) : o }; }));
+};
 /** เลือกภาพ + มุมภาพตามมุมตีลังกา spin (0..2π) */
 export function mojiDJumpFrame(spin) {
   const P = Math.PI;
@@ -32141,11 +32173,11 @@ function drawMojiDJumpIn(ctx, x, feetY, scale, spin, a = {}) {
   ctx.translate(cx, cy);
   ctx.rotate(rot);
   ctx.scale(K * (1 - sq) * g, K * (1 - sq) * g);
-  const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true };
-  const parts = mojiDJumpParts(frame), OF = dress ? mrOutfit('d' + (frame - 1), { ...a, rot }) : null;
+  const opt = { stripeK: 1, stripeA: 1, rimK: MOJI_RIM, mojiTail: true, imgStill: true };
+  const parts = mojiDJumpParts(frame), dv = mojiDJumpSig(), OF = dress ? mrOutfit('d' + (frame - 1), { ...a, rot }) : null;
   const L = OF ? OF.layers(parts) : parts.map((p, pi) => ({ pi, at: pi }));
   const opsOf = (pi) => (parts[pi].role === 'head' ? sideHeadOps(parts[pi].ops, a.face) : parts[pi].ops), sig = '|' + sideFaceSig(a.face);   // ภาพม้วนตัวหันหลังไม่มีหน้า = ชิ้นเดิม
-  mrDrawLayers(ctx, L, OF, a, () => {}, (pi, c) => drawOps(c, opsOf(pi), mojiPal(), {}, opt), mrWin(ctx, MR_WIN_D), OF && { fk: 'd' + (frame - 1), part: (pi) => ({ key: 'd' + frame + pi + (parts[pi].role === 'head' ? sig : ''), ops: opsOf(pi), opt }) }, litOf(ctx, 'djump' + frame, parts));
+  mrDrawLayers(ctx, L, OF, a, () => {}, (pi, c) => drawOps(c, opsOf(pi), mojiPal(), {}, opt), mrWin(ctx, MR_WIN_D), OF && { fk: 'd' + (frame - 1), part: (pi) => ({ key: dv + 'd' + frame + pi + (parts[pi].role === 'head' ? sig : ''), ops: opsOf(pi), opt }) }, litOf(ctx, 'djump' + frame + dv, parts));
   ctx.restore();
 }
 /** กลางตัวตอนตีลังกา: สูงจากเท้า (หน่วยไฟล์โมจิ) — ตรงจุดหมุนตีลังกาเดิม 228 หน่วยไฟล์ตัวเดิม ÷ MOJI_RUN_K */

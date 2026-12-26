@@ -1,4 +1,5 @@
-import { drawRiverParks } from './town-village.js';
+import { drawWoodsFloor } from './town-village.js';
+import { drawMeadow } from './town-meadow.js';   // วิวเนินทุ่งหญ้า (ผู้ใช้ 26 ธ.ค. 2026)
 // src/town/main.js
 // ─────────────────────────────────────────────────────────────
 // เมืองแมวเหมียว (หน้าแยก town.html — ยังไม่รวมเข้าเกมจริง · GAME_PLAN.md ข้อ 11)
@@ -19,9 +20,10 @@ import { drawRiverParks } from './town-village.js';
 //   ลงจากที่สูง: ลากจอยลง / ↓ / S · พื้นสะพานโค้ง (groundY) เป็นพื้นแข็งเหมือนถนน
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
-import { H, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawFront, drawPrompt, clearCache, dropSky, SKY_CACHE, shopLight } from './world.js';
+import { H, RIVER_B, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawPrompt, clearCache, dropSky, SKY_CACHE, shopLight } from './world.js';
 import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, CANDY, BRIDGE, ROSE, MILL, MILL_DECK, LAWN, BREW, FOUNTAIN_X, WORLD_W as TOWN_W } from './layout.js';
 import { drawMillRail, openMillDoor } from './town-windmill.js';
+import { stepRiver, touchRiver, isRiver, leaveRiver, BANK } from './river/index.js';   // น้ำใส คลื่นจริง (ผู้ใช้ 26 ธ.ค. 2026)
 import { LIFT, newLift, liftHidden, liftY, drawLiftBack, drawLiftFront } from './mill-lift.js';
 import { drawTownSky, streetSheen, townDusk, townVeil, townLight, riverShade, boothLights, lampSpark } from './town-daylight.js';
 import { openRestaurantDoor } from './town-restaurant.js';
@@ -45,15 +47,15 @@ import { speedOf, inBubble } from './potion/potions.js';
 import { BUB, floatVy, drawBub } from './potion/bubble.js';   // ฟองยักษ์คลุมตัว (ผู้ใช้ 25 ธ.ค. 2026)
 import { forcedHour, sky } from './castle-sky.js';
 import { drawDistricts } from './town-districts.js';
-import { drawDecor, drawDecorFront } from './plan/decor.js';
+import { drawDecor, drawDecorFront, drawDecorNear, drawCritters, stepCritters } from './plan/decor.js';
 import { drawRoseFront } from './rose-pavilion.js';
 import { drawGroveFront } from './grove/index.js';
 import { drawRealmGround, drawRealm } from './castle.js';
 import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeRail, drawBridgeFront } from './bridge.js';
 import { onLayer, shade } from './cafe/diner.js';
-import { stepPlay, bump, drawDucks, drawPlay, drawPlayFront } from './play.js';
+import { stepPlay, bump, drawPlay, drawPlayFront } from './play.js';
 import { drawBoat, boatSeat, ferryHead, setBoatLit, setBoatShade, BOAT_SEAT } from './boat-art.js';
-import { ME, boats, dockOf, mateOf, pick, arriveLine, boatStatus, atHome, sendHome, stepBoats, sailDur, dockX, boardPath, backOff, landPath, pathAt, rideCode, isRide, backCode, backAge, seatKey, applyFerry, dropFerry, friendHop, drawFerries } from './ferries.js';
+import { ME, boats, boatMoving, dockOf, mateOf, pick, arriveLine, boatStatus, atHome, sendHome, stepBoats, sailDur, dockX, boardPath, backOff, landPath, pathAt, rideCode, isRide, backCode, backAge, seatKey, applyFerry, dropFerry, friendHop, drawFerries } from './ferries.js';
 import { drawPierRope } from './town-pier.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
 import { createRunAnim, stepRunAnim, drawCat2Run as drawCat2RunRaw, runSole, RUN_K, RUN_TURN, MOJI_RUN_SIZE } from '../render/cat2-run.js';
@@ -238,6 +240,7 @@ let booth = null;       // มุมกล้องซุ้มแลกขอ�
 let scene = 'town';   // 'town' | 'shop' (ในร้าน — ดูหัวข้อร้านข้างล่าง) · ประกาศก่อน resize() ที่รันตอนโหลด
 // โลกที่เดินอยู่ (ผู้ใช้ 31 ต.ค. — สวนดอกไม้ในฝัน garden.js): ผัง · ผิวที่ยืนได้ · พื้น · ความกว้าง — เดิน/กระโดด/นั่งใช้โค้ดชุดเดียวกัน
 const TOWN = { id: 'town', w: WORLD_W, places: PLACES, surfaces: SURFACES, ground: groundY };
+cat.y = cat.P.y = groundY(cat.x);   // เริ่มบนเส้นทางเดิน
 const GARDEN = { id: 'garden', w: GW, places: G_PLACES, surfaces: G_SURFACES, ground: () => GY };
 // ปราสาทแมวเหมียว ชั้น 1 · โซนต้อนรับ (ผู้ใช้ 7 พ.ย. — castle-hall.js) · เข้าจากประตูปราสาทในเมือง หรือ ?spot=hall (แผนที่โลกเหมียว)
 const HALL = { id: 'hall', w: HW, places: H_PLACES, surfaces: H_SURFACES, ground: () => GY };
@@ -460,6 +463,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+camY = camRest();
 camX = Math.max(0, Math.min(WD.w - vw, cat.x - vw * 0.4));   // เริ่มที่ตัวน้องเลย (เปิดด้วย ?spot= กล้องจะได้ไม่วิ่งมาจากต้นเมือง และไม่ต้องสร้างภาพโซนที่แค่ผ่าน)
 
 // ── ที่ที่ใช้งานได้ ────────────────────────────────────────────
@@ -471,7 +475,7 @@ function nearPlace() {
   if (ride || !cat.P.onGround) return null;
   let best = null, bd = NEAR;
   for (const p of WD.places) {
-    if (p.kind === 'deco' || p.kind === 'pier' || p.tap || Math.abs(cat.y - (p.low ? WD.ground(cat.x) : p.gy ?? GY)) > 3) continue;   // tap = แตะที่ตัวของเอง ไม่ขึ้นปุ่ม (โคมไฟชั้น 2)
+    if (p.kind === 'deco' || p.kind === 'pier' || p.tap || Math.abs(cat.y - (p.gy ?? WD.ground(cat.x))) > 3) continue;   // tap = แตะที่ตัวของเอง ไม่ขึ้นปุ่ม (โคมไฟชั้น 2)
     let d = Math.abs(cat.x - seatX(p, cat.x));
     if (p.reach && cat.x > p.reach[0] && cat.x < p.reach[1]) d = Math.min(d, NEAR * .7);   // ซุ้มแลกรางวัล: กดได้ตลอดหน้าซุ้ม รวมตรงกลางหน้าพ่อค้า
     if (d < bd) { bd = d; best = p; }
@@ -570,7 +574,7 @@ function use(p) {
       const no = p.kind === 'cafe' ? cafeBlock(p, sx) : p.kind === 'picnic' && picnicBlock(p, sx);   // หุ่นยนต์กำลังเก็บโต๊ะ / อาหารของคนอื่นยังรออยู่
       if (no) { toast(no); return; }
       // นั่ง = เท้าอยู่ระดับพื้นของที่นั่งเสมอ (เดิมยืนบนเบาะ/เพิ่งลงจอดบนเบาะแล้วนั่ง = ลอยเหนือโซฟา)
-      cat.sitLow = p.low ? Math.max(0, cat.y - GY) : 0;   // ที่นั่งบนหญ้าลานปิกนิก: ขึ้นมาจากทางเดินที่ต่ำกว่าเท่าไร
+      cat.sitLow = p.low ? Math.max(0, cat.y - GY) : 0;   // ที่นั่งอยู่ขอบหลังทางเดิน: ขึ้นมาจากเส้นที่น้องเดินเท่าไร
       cat.y = cat.P.y = p.gy ?? GY; cat.on = null; cat.drop = null; cat.P.vy = 0; cat.P.jumps = 0;
       cat.sit = p; cat.x = sx; cat.target = null; stopEmote(true);
       if (hopSeat(p)) { if (p.kind !== 'swing' && p.kind !== 'bench') cat.dir = sx > p.door ? -1 : 1; cat.sitT = tick; }   // หันเข้าหาโต๊ะ + กระโดดขึ้นเก้าอี้
@@ -832,11 +836,11 @@ function warp(to, x = null, msg = null) {
     if (to === HALL || to === LOUNGE || to === ROOF) { dropRim(); dropSky(); }   // ในปราสาทไม่ใช้ผืนฟ้าเมือง/ผืนแสงขอบ
     const P = cat.P;
     cat.x = x ?? (to === GARDEN ? G_SPAWN : placeById('gardenGate').door);
-    cat.y = GY; cat.on = null; cat.drop = null; cat.dir = 1;
-    P.onGround = true; P.vy = 0; P.jumps = 0; P.y = GY;
+    cat.y = P.y = to.ground(cat.x); cat.on = null; cat.drop = null; cat.dir = 1;
+    P.onGround = true; P.vy = 0; P.jumps = 0;
     cat.A = createRunAnim();   // ประกายชุดของฉากเดิมไม่ตามข้ามโลก
     camX = Math.max(0, Math.min(WD.w - vw, cat.x - vw * 0.4));
-    camY = 0;
+    camY = camRest();
     to.warm?.();   // ม่านปิดจอเต็มอยู่ — สร้างภาพช่วงที่จะเห็นตอนนี้ ไม่ให้สะดุดตอนม่านเปิด
     rushLight();
     settle = 45; calm = 0;   // ม่านเปิด + เดินได้ ใน settled()
@@ -856,10 +860,13 @@ let topHint = false;   // ป้าย "ลงข้างล่าง" เด�
 const DECK_VIEW = 190;   // บนระเบียง = ยกกล้องให้เห็นใบพัดกับหลังคา (ผู้ใช้ 24 ธ.ค.) · บนพื้นใช้มุมเดิม
 /** กล้องแนวตั้งที่ควรเป็น: ปกติยกเฉพาะตอนน้องอยู่สูงจนหัวจะพ้นจอ · บนระเบียง/ระหว่างออร่าพาขึ้นลง = ไล่ตามความสูงของดวงแสง */
 function camLift() {
-  if (lift && lift.t < LIFT.end) return DECK_VIEW * Math.max(0, Math.min(1, (GY - liftY(lift)) / (GY - MILL_DECK)));
-  return Math.max(onDeck(cat) ? DECK_VIEW : 0, 140 - cat.y);
+  const rest = camRest();
+  if (lift && lift.t < LIFT.end) return rest + (DECK_VIEW - rest) * Math.max(0, Math.min(1, (GY - liftY(lift)) / (GY - MILL_DECK)));
+  return Math.max(onDeck(cat) ? DECK_VIEW : rest, 140 - cat.y);
 }
-const liftFor = (up, t = 0) => (up ? newLift(MILL.x, GY, MILL.x, MILL_DECK, true, t) : newLift(MILL.x, MILL_DECK, MILL.x, GY, false, t));
+/** ระดับพักของกล้อง: ในเมืองยกฝั่งบกขึ้นให้เห็นแม่น้ำกว้างขึ้น (LAND_UP ใน plan/pieces.js) · ฉากอื่นคงเดิม */
+function camRest() { return WD === TOWN ? H - RIVER_B : 0; }
+const liftFor = (up, t = 0) => (up ? newLift(MILL.x, groundY(MILL.x), MILL.x, MILL_DECK, true, t) : newLift(MILL.x, MILL_DECK, MILL.x, groundY(MILL.x), false, t));
 /** ประตูฝั่งที่ออกเปิดก่อน · ฝั่งที่ไปถึงเปิดรับตอนดวงแสงบินมาถึง */
 function liftDoors(L, t0) {
   const at = (n, which) => { if (t0 <= n && L.t > n) openMillDoor(which, 900); };
@@ -1268,6 +1275,7 @@ function land(f) {
   else if (f.s?.squish) sfx(f.s.id.startsWith('tulip') ? 'tulip' : 'mushroom', fall);
   else if (f.s?.water) { splashAt(cat.x, f.y, fall, tick); sfx('waterSplash', fall); tubFoam(f.s, cat.x, f.y, fall); }
   else sfx('land');
+  if (WD === TOWN && !f.s && fall > 5) touchRiver(cat.x, BANK + 5, Math.min(3, fall * 0.22));   // ลงพื้นแรง ๆ ริมน้ำ = น้ำริมตลิ่งสั่น
   if (f.s && !f.s.lift && !climbHint) {   // บนกังหันมีป้ายประตูบอกทางลงอยู่แล้ว
     climbHint = true;
     toast(desk ? 'กด ↓ เพื่อลงจากที่สูง' : 'ลากจอยลง เพื่อลงจากที่สูง');
@@ -1486,7 +1494,7 @@ function stepRide(dt) {
     P.onGround = false; P.vy = q.vy;
     if (q.seg !== r.seg) { r.seg = q.seg; P.squash = CAT_ANIM.squash.jump; sfx('step', true, true, 'wood'); sfx('jump'); }
     if (!q.done) return;
-    if (r.ph === 'board') { sfx('splash'); legTo(r, r.route[0]); ferrySay(b, pick(b, 'go')); return; }
+    if (r.ph === 'board') { sfx('splash'); touchRiver(b.x, H - 2, 7, true); legTo(r, r.route[0]); ferrySay(b, pick(b, 'go')); return; }
     ride = null;
     if (r.ph === 'land') sendHome(b);   // ค้างอยู่ ~2.5 วิให้อ่านคำพูด (ผู้ใช้ 1 พ.ย.) แล้วพายกลับที่ประจำ
     cat.on = null;
@@ -1570,7 +1578,9 @@ function jump() {
   } else {
     if (P.jumps >= 2) return;
     sfx(P.jumps === 0 ? 'jump' : 'doubleJump');
-    P.vy = P.jumps === 0 ? JUMP.v1 : JUMP.v2;
+    // ทางเดินต่ำกว่าโคนร้าน: ถีบแรงขึ้นพอดีส่วนที่ต่ำ = ขึ้นกันสาด/หลังคา/ของในเมืองได้ครบเท่าเดิม
+    const low = WD === TOWN && !cat.on && !cat.sit ? Math.max(0, cat.y - GY) : 0;
+    P.vy = P.jumps === 0 ? -Math.sqrt(JUMP.v1 ** 2 + 2 * JUMP.gravity * low) : JUMP.v2;
     P.squash = P.jumps === 0 ? CAT_ANIM.squash.jump : CAT_ANIM.squash.double;
     P.jumps++;
   }
@@ -1593,11 +1603,24 @@ function stepNightOut() {
   const on = (WD === TOWN || WD === ROOF) && sky().night > 0.5;
   if (on !== nightOut) { nightOut = on; document.body.classList.toggle('night-out', on); }
 }
+/** สัตว์ในแม่น้ำโดนน้ำ: คลื่นจริง + เสียงน้ำ — ได้ยินเฉพาะตอนน้องอยู่ใกล้ ยิ่งใกล้ยิ่งดัง (ผู้ใช้ 27 ธ.ค.) */
+const SPLASH_R = 300;
+function critterHit(x, y, k, drops) {
+  touchRiver(x, y, k, drops);
+  const dx = x - (ride ? ride.b.x : cat.x), d = Math.abs(dx);
+  if (d < SPLASH_R && !paused) sfx('critterSplash', k, (1 - d / SPLASH_R) ** 1.5, dx / SPLASH_R);
+}
+/** แม่น้ำหน้าเมือง: เรือแล่น สัตว์ในน้ำว่าย/กระโดด/มุด = น้ำกระเพื่อม */
+function riverStep(dt) {
+  if (WD !== TOWN || scene !== 'town') { leaveRiver(); return; }
+  stepRiver(dt, camX, vw, boats.map((b) => ({ b, x: b.x, y: H - 6 - (b.up || 0), dir: b.dir, moving: boatMoving(b) || (ride?.b === b && ride.ph === 'sail') })), stepCritters(dt, tick, camX, vw, critterHit));
+}
 function update(dt) {
   tick += dt;
   stepFade(dt);
   stepNightOut();
   stepBoats(dt, BOAT_EV);
+  riverStep(dt);
   fountainSound();
   ferryGreet();   // คนพายเรือทัก/หมดเวลาฟองคำพูด
   if (ride) {
@@ -1692,7 +1715,7 @@ function update(dt) {
     const xEnd = cat.x, far = Math.abs(xEnd - xPrev) > 40, n = far ? 1 : Math.max(1, Math.ceil(Math.abs(xEnd - xPrev) / 4));
     for (let i = 1; i <= n && P.onGround; i++) {
       cat.x = far ? xEnd : xPrev + ((xEnd - xPrev) * i) / n;
-      const y = cat.on ? surfY(cat.on, cat.x) : cat.sit?.low ? cat.y : null;   // นั่งบนสนามหญ้าปิกนิก: พื้นใต้ตัวคือหญ้าแถวหน้าที่ต่ำกว่า ไม่ใช่ตกจากที่นั่ง
+      const y = cat.on ? surfY(cat.on, cat.x) : cat.sit?.low ? cat.y : null;   // นั่งอยู่: พื้นใต้ตัวคือทางเดินที่ต่ำกว่า ไม่ใช่ตกจากที่นั่ง
       if (y != null) cat.y = y;
       else {
         const f = floorAt(cat.x, cat.y, STEP);
@@ -1947,7 +1970,7 @@ function applyPeer(q, s, first = false) {
   q.sit = s.sit ? W.places.find((o) => o.id === s.sit) || null : null;
   if (q.sit !== sat) q.sitT = tick;
   // นั่งอยู่ = เท้าอยู่ระดับพื้นของที่นั่งเสมอ (ผู้ใช้ 15 พ.ย. 2026: เห็นเพื่อนนั่งลอยเหนือโซฟา — เครื่องเขาส่งความสูงตอนยังลอยอยู่)
-  if (q.sit) { q.y = q.sit.gy ?? GY; q.oy = 0; q.air = false; q.vy = 0; q.on = null; }
+  if (q.sit) { q.y = q.sit.gy ?? GY; if (q.sit === sat || !q.sit.low) q.oy = 0; q.air = false; q.vy = 0; q.on = null; }
   if (s.em) { if (q.emId !== s.em) { q.emId = s.em; q.emT0 = tick - (s.ea || 0); } } else q.emId = null;
   // กิจกรรม: จิบชา/กินขนม = เล่นท่าเดียวกันต่อจากจังหวะที่เขาอยู่ (aa เฟรม) · ขนมชิ้นเดียวกับของเขา
   const ac = s.ac || '';
@@ -2670,7 +2693,7 @@ function drawMark(c) {
   const u = tick - mark.t;
   const pop = Math.min(1, u / 12);
   const s = pop < 1 ? 0.3 + 0.9 * Math.sin(pop * Math.PI * 0.62) : 1 + 0.06 * Math.sin(u * 0.15);
-  const x = mark.x, y = WD.ground(x) + 16;
+  const x = mark.x, g = WD.ground(x), y = g + (WD === TOWN && g > GY + 20 ? 8 : 16);   // บนถนน: ไม่ให้รอยเท้าล้ำขอบคันหิน
   c.save();
   // วงคลื่นบนพื้น
   const r = (u % 40) / 40;
@@ -2739,14 +2762,15 @@ function paintWorld() {
   drawFar(ctx, camX, vw, tick, S);
   perfPhase('· ฉาก: เนินเขา');
   lay(0.2);
-  drawHills(ctx, camX, vw, tick, gap);
+  drawHills(ctx, camX, vw, tick, gap, S);
+  lay(0.4); drawMeadow(ctx, camX, vw, 'mid', S);
+  lay(0.72); drawMeadow(ctx, camX, vw, 'near', S);   // พื้นเนินวาดก่อนแม่น้ำ แม่น้ำจึงไหลทับเต็มลำ
   perfPhase('· ฉาก: แม่น้ำไกล');
   lay(0);
   drawRiverFar(ctx, camX, camY, vw, tick);
   perfPhase('· ฉาก: ต้นไม้กลาง');
   lay(0.4);
-  drawRiverParks(ctx, camX, vw, gap);
-  lay(0.55);
+  drawWoodsFloor(ctx, camX, vw);
   drawMidTrees(ctx, camX, vw, gap);
   perfPhase('· ฉาก: บ้านแถวหลัง');
   lay(0.72);
@@ -2761,7 +2785,6 @@ function paintWorld() {
   // น้ำใต้สะพาน → ตัวสะพาน → เรือ/เป็ด → ซุ้มโค้ง+เสาตอม่อ (เรือลอดใต้) → ร้าน → ของเล่น
   drawBridgeWater(ctx, camX, vw, tick);
   drawBridge(ctx, camX, vw, tick, S);
-  drawDucks(ctx, camX, vw, tick);
   setBoatShade(null);   // เรือลอดสะพานวาดก่อนม่านแสงอยู่แล้ว
   drawFerries(ctx, camX, vw, tick, true, friendSeat);
   drawBridgeArch(ctx, camX, vw);
@@ -2812,7 +2835,8 @@ function paintWorld() {
   drawActFx(ctx);
   drawFlowerMotes(ctx, tick); // กลีบ/ประกายร่วงจากดอกไม้ที่ถือ
   drawPlayFront(ctx, camX, vw, tick);
-  drawDecorFront(ctx, camX, vw, tick, veil && ((c, box, paint) => onLayer(c, ...box, 1, (g) => { paint(g); shade(g, veil, 1); })), (x, y, w) => lampSpark(ctx, lighting, tick, x, y, w));   // ของประดับที่วางล้ำมาหน้าทางเดิน
+  const front = veil && ((c, box, paint) => onLayer(c, ...box, 1, (g) => { paint(g); shade(g, veil, 1); }));
+  drawDecorFront(ctx, camX, vw, tick, front, (x, y, w) => lampSpark(ctx, lighting, tick, x, y, w));   // ของประดับที่วางล้ำมาหน้าทางเดิน
   drawPierRope(ctx, camX, vw, veil);   // ราวเชือกริมน้ำของท่าเรือ (หน้าตัวน้อง หลังเรือ)
   setBoatShade(riverShade(lighting));
   if (!bare) drawFerries(ctx, camX, vw, tick, false, friendSeat);   // เรือในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
@@ -2820,10 +2844,9 @@ function paintWorld() {
   drawBridgeFront(ctx, camX, vw, tick, S);
   drawEmoteFx(ctx);
   perfPhase('· ฉาก: ชั้นหน้าสุด');
-  // ชั้นหน้าสุด (ใกล้ตากว่าตัวน้อง) — เลื่อนเร็วกว่ากล้อง
-  ctx.setTransform(k, 0, 0, k, 0, camY * 1.3 * k);
-  drawFront(ctx, camX, vw, tick);
-  if (ride) drawRide();
+  if (ride) { drawRide(); ctx.setTransform(k, 0, 0, k, -camX * k, camY * k); }
+  drawDecorNear(ctx, camX, vw, tick, front);   // ของในแม่น้ำที่วางใกล้ตากว่าแนวเรือ
+  drawCritters(ctx, camX, vw, tick, front);    // สัตว์ในน้ำอยู่หน้าสุดเสมอ (กอหญ้า ใบบัว เรือ ห้ามบัง)
   ctx.setTransform(k, 0, 0, k, 0, 0);
   perfPhaseEnd();
   sceneLightFx();
@@ -3138,9 +3161,9 @@ function stepCafe(dt) {
   const at = WD === TOWN && !ride && cat.sit?.kind === 'cafe';
   // ลุกจากเก้าอี้ (เดิน/กดลุก · โต๊ะอาหารและเลานจ์) = กระโดดลงพื้นนิดเดียว ไม่หล่นวูบ
   const hop = WD === TOWN && !ride && hopSeat(cat.sit) ? cat.sit : null;
-  if (hopWas && !hop && WD === TOWN && !ride && !cat.sit && (cat.P.onGround || hopWas.low) && !cat.on) {
+  if (hopWas && !hop && WD === TOWN && !ride && !cat.sit && (cat.P.onGround || (hopWas.low && cat.P.vy > -1)) && !cat.on) {
     if (hopWas.kind === 'tunnel') tunnelOut();
-    else { cat.on = null; cat.y = cat.P.y = hopWas.kind === 'seesaw' ? seesawSeat(cat.x).y : GY - Math.max(4, hopWas.sitDy); cat.P.vy = -2.6; cat.P.onGround = false; cat.P.jumps = 1; if (hopWas.low) cat.drop = SURFACES.find((s) => s.id === hopWas.id + ':seat') || null; }   // ม้ายาวปิกนิก: ลุกแล้วลงไปบนทางเดิน ไม่ค้างบนที่นั่ง
+    else { cat.on = null; cat.y = cat.P.y = hopWas.kind === 'seesaw' ? seesawSeat(cat.x).y : GY - Math.max(4, hopWas.sitDy ?? 22); cat.P.vy = -2.6; cat.P.onGround = false; cat.P.jumps = 1; if (hopWas.low) cat.drop = SURFACES.find((s) => s.id === hopWas.id + ':seat') || null; }   // ม้ายาวปิกนิก: ลุกแล้วลงไปบนทางเดิน ไม่ค้างบนที่นั่ง
   }
   hopWas = hop;
   stepShowpad();
@@ -3169,10 +3192,12 @@ if (import.meta.env.DEV) window.__picnic = picnicDebug;
 let slide = null;   // กำลังไถลสไลเดอร์ { t เฟรม, from จุดเริ่มบนทางไถล (0 = ปากซุ้ม) }
 const STEPS = SURFACES.find((s) => s.id === 'cond:steps');
 /** กด E ที่บันไดคอนโด = เดินขึ้นไปชั้นหนึ่งเอง (ต่อจากนั้นกระโดดตามแผ่นไม้ขึ้นสะพาน) */
+let climbGo = false;   // กำลังกระโดดจากทางเดินขึ้นบันได (แตะแล้วเดินขึ้นต่อเอง)
 function climbCondo(p) {
   if (Math.abs(cat.x - p.door) > 3) { cat.target = p.door; cat.pending = p; return; }
-  cat.sit = null; cat.on = STEPS; cat.y = cat.P.y = surfY(STEPS, cat.x); cat.room = 'condo'; cat.dir = 1;
-  cat.target = condoX(290); cat.pending = null; mark = null;
+  const up = Math.max(0, cat.y - surfY(STEPS, cat.x));
+  cat.sit = null; cat.on = null; cat.drop = null; cat.room = 'condo'; cat.dir = 1; cat.target = null; cat.pending = null; mark = null; cat.vx = 0;
+  cat.P.onGround = false; cat.P.jumps = 1; cat.P.vy = -Math.sqrt(2 * JUMP.gravity * (up + 14)); cat.P.squash = CAT_ANIM.squash.jump; climbGo = true;
   sfx('jump');
 }
 function startSlide(from) {
@@ -3195,7 +3220,8 @@ function stepSlide(dt) {
   return true;
 }
 function stepPlayland(dt) {
-  if (WD !== TOWN) { slide = null; cat.room = null; return; }
+  if (WD !== TOWN) { slide = null; cat.room = null; climbGo = false; return; }
+  if (climbGo && cat.P.onGround) { climbGo = false; if (cat.on === STEPS && !cat.moving) cat.target = condoX(290); }
   const list = [], here = scene !== 'shop' && !ride;
   for (const q of [cat, ...peers.values()]) if (q.sit && (q === cat ? here : q.w === 'town')) list.push({ id: q.sit.id, x: q.x });
   const ev = stepLand(dt, list);
@@ -3853,6 +3879,8 @@ cv.addEventListener('pointerdown', (e) => {
   const sx = ((e.clientX - r.left) / r.width) * cv.width / k;
   const sy = ((e.clientY - r.top) / r.height) * cv.height / k;
   const wx = sx + camX, wy = sy - camY;
+  // แตะผิวน้ำ = จ๋อม น้ำกระเพื่อมเป็นวง (น้องยังเดินตามไปริมน้ำเหมือนเดิม)
+  if (WD === TOWN && scene === 'town' && isRiver(wx, wy) && !boats.some((b) => Math.abs(wx - b.x) < 80 && wy > H - 60)) { touchRiver(wx, wy, 4.5, true); splashAt(wx, wy, 3, tick); sfx('waterStep'); }
   // ก้อนเมฆ/ไอแพดในเลานจ์ = ปุ่มจริง กดได้ทุกระยะ (ไม่ขึ้นกับตั้งค่าแตะพื้นให้เดิน)
   if (WD === TOWN && !ride && onUpgradePad(SHOP_UP, wx, wy)) { mark = null; sfx('click'); useShowpad(SHOWPAD); return; }
   // แตะตัวตึก (เหนือเส้นถนน) = ไปเข้าร้าน · แตะถนนหน้าร้าน = แค่เดินไปตรงนั้น (ไม่เปิดร้านเอง) · แตะเรือที่จอดอยู่ = ไปขึ้นลำนั้น

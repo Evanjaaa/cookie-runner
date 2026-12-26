@@ -59,6 +59,9 @@ import MOJI_JUMP_SVG from './cat2/cat-orange-jump.svg?raw';
 import MOJI_JUMP2_SVG from './cat2/cat-orange-jump-v2.svg?raw';
 // ท่ากระโดดชั้นสอง (ตีลังกา) ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-double-jump.svg) — 3 กลุ่ม cat-orange-double-jump-1 … 3 · ขนาดเดียวกับไฟล์กระโดด
 import MOJI_DJUMP_SVG from './cat2/cat-orange-double-jump.svg?raw';
+// V.2 (คุณโมจิ · ผู้ใช้ 27 ธ.ค. "เปลี่ยนค่าสีเส้นขอบตัดของน้องส้มเหมือนเดิม เป็นท่าดับเบิ้ลจัมป์"): สี/เส้นเข้าชุดกับวิ่ง V.3 + กระโดด V.2 · น้องส้มเท่านั้น (djump1–3) · น้องขาวเปลี่ยนสีจากไฟล์เดิม (djumpOld1–3)
+//   ทรงเท่าไฟล์เดิมทุกจุด แค่วางคนละที่บนกระดาษ (วัดจากจุดเริ่มเส้น 45–93 เส้นต่อจังหวะ)
+import MOJI_DJUMP2_SVG from './cat2/cat-orange-double-jump-v2.svg?raw';
 // ด้านหน้า V.2 ของโมจิ (ผู้ใช้ 29 พ.ย. · public/cat-orange-front V.2.svg) — ใช้เฉพาะกลุ่ม tail (หางใหม่ทุกท่า) · ชิ้นอื่นเหมือนไฟล์ด้านหน้าเดิม
 //   ไฟล์กว้างขึ้นทางซ้าย 36.859 (หางยื่นออกซ้าย) ชิ้นอื่นพิกัดตรงกับไฟล์เดิมหลังเลื่อนเท่านี้ (วัดจากจุดแรกของ torso/head/arm/leg)
 import MOJI_FRONT2_SVG from './cat2/cat-orange-front-v2.svg?raw';
@@ -88,6 +91,9 @@ import MANEE_EMO2_SVG from './cat2/cat-khaomanee-emotion-v2.svg?raw';
 import MANEE_EMOQ_SVG from './cat2/cat-khaomanee-emotion-perspective.svg?raw';
 // หันข้างของแมวขาว V.2 (คุณโมจิ · ผู้ใช้ 25 ธ.ค. · public/cat-White-Khaomanee-emotion-perspective V.2.svg): ปากใหม่ 4 แบบ คนละภาพซ้าย/ขวา แบบเดียวกับน้องส้ม V.6
 import MANEE_EMOQ2_SVG from './cat2/cat-khaomanee-emotion-perspective-v2.svg?raw';
+// ท่าวิ่ง 4 จังหวะของแมวขาวเอง V.3 (คุณโมจิ · ผู้ใช้ 27 ธ.ค. "สีตัวทั้งหมดของน้องขาวมณีและเส้นขอบตัด ท่าวิ่ง 1–4 เอาไปใช้ได้เลย" · public/cat-White-khaomanee-run-1-4-V.3.svg)
+//   ทรงเท่าท่าวิ่งน้องส้ม V.3 ทุกจุด เลื่อน (−419.967, −1019.827) · ชื่อกลุ่มในไฟล์ยังเป็น cat-orange-run-N · ตา/ปากอยู่นอกกลุ่ม face (ย้ายเข้าใน cat2.js maneeRunHead)
+import MANEE_RUN_SVG from './cat2/cat-khaomanee-run-1-4-v3.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -136,13 +142,19 @@ FILES.emo9 = { text: MOJI_EMO9_SVG, ox: MOJI_OX + 14.685, oy: MOJI_OY + 0.626, r
 FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root: 'cat-front' };
 // ท่ากระโดด: (0,0) = กลางหัว (แนวนอน · จมูก − 59.5 แบบท่าวิ่ง) บนพื้น (แนวตั้ง · y 1072) — ขนาดเดียวกับไฟล์ท่าวิ่ง
 // ตีลังกา: (0,0) = กลางกรอบภาพของจังหวะนั้น (วัดจากภาพ) — โค้ดหมุนรอบจุดนี้ · 1 กลับหัว (ม้วน) · 2 ม้วนกลม (หัวขึ้น) · 3 คลายตัวกางแขนขา
-[[216, 824], [853, 794], [1463, 777]].forEach(([cx, cy], i) => { FILES['djump' + (i + 1)] = { text: MOJI_DJUMP_SVG, ox: -cx, oy: -cy, root: 'cat-orange-double-jump-' + (i + 1) }; });
+[[216, 824, 2560.049, 112.274], [853, 794, 2539.14, 38.214], [1463, 777, 2560.049, 112.277]].forEach(([cx, cy, mx, my], i) => {
+  const root = 'cat-orange-double-jump-' + (i + 1);
+  FILES['djumpOld' + (i + 1)] = { text: MOJI_DJUMP_SVG, ox: -cx, oy: -cy, root };
+  FILES['djump' + (i + 1)] = { text: MOJI_DJUMP2_SVG, ox: -cx - mx, oy: -cy - my, root };   // mx, my = ที่วางบนกระดาษ V.2 ลบไฟล์เดิม
+});
 [639, 1286, 1873, 2489.5].forEach((hx, i) => {
   const root = 'cat-orange-jump-' + (i + 1), [mx, my] = i === 3 ? [14.65, -4.9] : [0, 0];
   FILES['jumpOld' + (i + 1)] = { text: MOJI_JUMP_SVG, ox: -hx, oy: -1072, root };
   FILES['jump' + (i + 1)] = { text: MOJI_JUMP2_SVG, ox: -hx - mx, oy: -1072 - my, root };
 });
-[756.5, 1414, 2009, 2656].forEach((hx, i) => { for (const [k, text] of [['run', MOJI_RUN3_SVG], ['runOld', MOJI_RUN_SVG]]) FILES[k + (i + 1)] = { text, ox: -hx, oy: -1545, root: 'cat-orange-run-' + (i + 1) }; });
+[756.5, 1414, 2009, 2656].forEach((hx, i) => {
+  for (const [k, text, mx, my] of [['run', MOJI_RUN3_SVG, 0, 0], ['runOld', MOJI_RUN_SVG, 0, 0], ['maneeRun', MANEE_RUN_SVG, -419.967, -1019.827]]) FILES[k + (i + 1)] = { text, ox: -hx - mx, oy: -1545 - my, root: 'cat-orange-run-' + (i + 1) };
+});
 // แมวขาวมณี: ทรงทุกชิ้นตรงกับไฟล์น้องส้มจุดต่อจุดหลังเลื่อนเท่านี้ (วัดจากหัว/จมูก/ลำตัว) · มุมเฉียงกลับด้านให้หันขวาจอแบบไฟล์น้องส้ม
 FILES.manee = { text: MANEE_SVG, ox: 51.767, oy: 26.344, root: 'cat-front' };
 FILES.maneeBack = { text: MANEE_BACK_SVG, ox: 51.361, oy: 41.074, root: 'cat-White-khaomanee-Back-2' };
@@ -399,12 +411,16 @@ function buildModel(text, rootId = 'cat-front', keepAll = false, xfGrad = false)
       const tag = c.tagName;
       if (tag === 'defs' || tag === 'mask' || tag === 'style' || tag === 'title' || tag === 'clipPath') continue;
       // ภาพฝัง (ไฟล์ท่ารับหัวใจ: หัวใจเบลอฟุ้ง · แสงบนหัวใจ · เนื้ออุ้งเท้า) → ชิ้นภาพ: เมทริกซ์ (พิกัดตัว) + กว้าง/สูงในไฟล์
-      if (tag === 'image') {
-        const href = c.getAttribute('xlink:href') || c.getAttribute('href') || '';
-        const w = +c.getAttribute('width') || 0, h = +c.getAttribute('height') || 0;
+      //   <use> ของภาพใน <defs> (แก้มฟุ้งในไฟล์ท่าวิ่งแมวขาว: ภาพเดียวใช้สี่จังหวะ) = ภาพเดียวกัน วางด้วยตัวแปลงของ <use>
+      const ref = tag === 'use' ? doc.getElementById((c.getAttribute('xlink:href') || c.getAttribute('href') || '').slice(1)) : c;
+      if (tag === 'use' && ref?.tagName !== 'image') continue;
+      if (ref.tagName === 'image') {
+        const href = ref.getAttribute('xlink:href') || ref.getAttribute('href') || '';
+        const w = +ref.getAttribute('width') || 0, h = +ref.getAttribute('height') || 0;
         if (!href || !w || !h) continue;
-        const m = new DOMMatrix().translate(OX, OY).multiply(FX ? new DOMMatrix([-1, 0, 0, 1, FX, 0]) : new DOMMatrix()).multiply(parseTransform(c.getAttribute('transform')))
-          .translate(+c.getAttribute('x') || 0, +c.getAttribute('y') || 0);
+        const place = (m, el) => m.multiply(parseTransform(el.getAttribute('transform'))).translate(+el.getAttribute('x') || 0, +el.getAttribute('y') || 0);
+        let m = place(new DOMMatrix().translate(OX, OY).multiply(FX ? new DOMMatrix([-1, 0, 0, 1, FX, 0]) : new DOMMatrix()), c);
+        if (ref !== c) m = place(m, ref);
         const pt = (x, y) => { const q = m.transformPoint(new DOMPoint(x, y)); return [q.x, q.y]; };
         const img = imageOf(href);
         const p = own(c);

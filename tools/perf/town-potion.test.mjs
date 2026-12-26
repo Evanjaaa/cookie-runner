@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import './base-plan.mjs';   // เช็คลำดับโซนของผังตั้งต้น (ผังที่ผู้ใช้จัดเองย้ายโซนได้)
 import { POTIONS, potion, fxOf, speedOf, sizeOf, LASTS } from '../../src/town/potion/potions.js';
 import { PLACES, LAMPS, PROPS, DISTRICTS, BOAT_STOPS, WORLD_W, MILL } from '../../src/town/layout.js';
 

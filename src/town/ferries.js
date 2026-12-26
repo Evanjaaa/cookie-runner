@@ -129,16 +129,16 @@ export const boatMoving = (b) => !!b.leg && (b.leg.ph === 'sl' || (b.leg.ph === 
 const JETY = GY + 45;   // ยืนบนไม้ที่ยื่น
 export function boardPath(b, x0) {
   const D = placeById(b.pier).door, s = boatSeat(b);
-  return [[x0, GY], [D + b.side * (PIER.jet - 22), JETY, 21, 26], [s.x, s.y, 27, 46]];
+  return [[x0, groundY(x0)], [D + b.side * (PIER.jet - 22), JETY, 21, 26], [s.x, s.y, 27, 46]];
 }
 /** ถอยกลับขึ้นท่า (มีเพื่อนขึ้นลำนี้ก่อน) */
-export function backOff(b, x, y) { return [[x, y], [placeById(b.pier).door + b.side * PIER.spot, GY, 22, 30]]; }
+export function backOff(b, x, y) { const to = placeById(b.pier).door + b.side * PIER.spot; return [[x, y], [to, groundY(to), 22, 30]]; }
 /** stop = จุดแวะใน BOAT_STOPS · dir = ทางที่แล่นมา */
 export function landPath(b, stop, dir) {
   const s = boatSeat(b);
   if (stop.pier) {
-    const D = stop.pier.door, own = stop.id === b.pier;
-    return [[s.x, s.y], [own ? D + b.side * (PIER.jet - 22) : D + dir * 10, JETY, 27, 46], [own ? D + b.side * PIER.spot : D, GY, 21, 26]];
+    const D = stop.pier.door, own = stop.id === b.pier, to = own ? D + b.side * PIER.spot : D;
+    return [[s.x, s.y], [own ? D + b.side * (PIER.jet - 22) : D + dir * 10, JETY, 27, 46], [to, groundY(to), 21, 26]];
   }
   const x = stop.sides ? stop.sides[dir > 0 ? 'L' : 'R'].land : stop.x;
   return [[s.x, s.y], [x, groundY(x), 26, 46]];

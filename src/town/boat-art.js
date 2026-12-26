@@ -5,6 +5,7 @@
 // ใช้ร่วมกัน: เรือ 4 ลำในเมือง (ferries.js) · แม่น้ำหน้าแรก (render/riverside.js) · แผนที่โลกเหมียว (render/world-map.js)
 // ─────────────────────────────────────────────────────────────
 import { H } from './layout.js';
+import { river } from './river/on.js';
 import { G, P, E, inside, paw } from './cafe/parts.js';
 import { solid } from './town-upgrade.js';
 import { drawCat2, CAT2_BREEDS } from '../render/cat2.js';
@@ -157,8 +158,8 @@ export function drawBoat(c, b, t, passenger = null, moving = false) {
   c.translate(x, y);
   c.scale(dir, 1);
   // เงาเรือบนผิวน้ำ + คลื่นท้ายเรือ
-  E(c, 0, 4, 90, 6, 'rgba(28,78,140,.28)'); E(c, -1, 3, 84, 4.4, white(shade ? 0.24 : 0.45));
-  if (moving) boatWake(c, t);
+  E(c, 0, 4, 90, 6, 'rgba(28,78,140,.28)'); if (!river.on) E(c, -1, 3, 84, 4.4, white(shade ? 0.24 : 0.45));
+  if (moving && !river.on) boatWake(c, t);   // น้ำใส: ท้ายเรือเป็นคลื่นจริง (river/ stepRiver)
   put(c, 'back', s);
   // คนพาย · ฉากมีชั้นแสง = วาดผ่านแสงขอบ (main.js ตั้ง setBoatLit — ผู้ใช้ 16 พ.ย.)
   const capt = (g) => drawCat2(g, ROW.x, ROW.y, 0.86, b.skin || ROWER, t, { k: 1, shape: { sit: 1, turn: -0.2, noHang: 1 } });

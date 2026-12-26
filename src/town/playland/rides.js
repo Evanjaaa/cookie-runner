@@ -197,10 +197,13 @@ function drawTunnel(c, t) {
   });
 }
 
-/** ทั้งลาน (ก่อนม่านแสง หลังตัวน้อง) */
-export function drawPlayland(c, camX, vw, t) {
+/** พื้นลาน รั้วเตี้ย เสาไฟงานวัดกับสายไฟ: อยู่หลังร้านและเครื่องเล่นทุกชิ้น */
+export function drawLand(c, camX, vw, t) {
   if (inView(camX, vw, LAND[0] - 40, LAND[1] + 40)) { drawLandGround(c, camX, vw); drawLandFence(c, camX, vw); }
-  drawFestoon(c, camX, vw, t);   // เริ่มตั้งแต่ร้านของเล่น
+  drawFestoon(c, camX, vw, t);
+}
+/** เครื่องเล่นทุกชิ้น (ก่อนม่านแสง หลังตัวน้อง) */
+export function drawPlayland(c, camX, vw, t) {
   if (inView(camX, vw, GACHA.x - 70, GACHA.x + 70)) gacha(c, t);
   if (inView(camX, vw, SEESAW.x - 150, SEESAW.x + 150)) drawSeesaw(c);
   if (inView(camX, vw, SWINGS.x - 160, SWINGS.x + 160)) drawSwings(c, t);

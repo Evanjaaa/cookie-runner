@@ -9,11 +9,16 @@ import { GY, FOUNT, FOUNTAIN_X } from './layout.js';
 import { cached } from './world.js';
 import { TAU, G, P, E, inside } from './cafe/parts.js';
 import { solid, box } from './town-upgrade.js';
+import { drawBowl } from './river/index.js';   // น้ำใส คลื่นจริง (ผู้ใช้ 26 ธ.ค. 2026)
+import { drawFalls, primeFalls } from './river/falls.js';   // สายน้ำใส + ละออง (ผู้ใช้ 26 ธ.ค. 2026)
+import { sky } from './castle-sky.js';
 
-const { k: K, ox: OX, oy: OY } = FOUNT;
+const { k: K, ox: OX, oy: OY, low: LOW } = FOUNT;   // LOW = ผนังอ่างเตี้ยลงจากภาพแบบกี่พิกเซล (ผู้ใช้ 26 ธ.ค. 2026) — ทุกอย่างเหนือผนังเลื่อนลงตาม ด้วย up()
 const IP = (a) => `rgba(92,58,132,${a})`, IG = (a) => `rgba(146,86,20,${a})`, white = (a) => `rgba(255,255,255,${a})`;   // เงาม่วง · เงาทอง · แสง
 const LILAC = ['#F6EEF9', '#E6D6F0', '#CBB3DE'], CREAM = ['#FFFEFA', '#FFF8F0', '#EFE2EE'], GOLD = ['#FFEBA0', '#F6C650', '#D3942E'];
 const art = (c, fn) => { c.save(); c.scale(K, K); c.translate(-OX, -OY); c.lineCap = c.lineJoin = 'round'; fn(c); c.restore(); };
+/** ส่วนที่อยู่เหนือผนังอ่าง: พิกัดภาพแบบเดิม เลื่อนลงเท่าที่ผนังเตี้ยลง */
+const up = (c, fn) => { c.save(); c.translate(0, LOW); fn(c); c.restore(); };
 /** วาดซ้ำแบบสะท้อนซ้าย-ขวารอบกลางน้ำพุ */
 const pair = (c, fn) => { fn(c); c.save(); c.translate(2 * OX, 0); c.scale(-1, 1); fn(c); c.restore(); };
 const line = (c, d, col, w) => P(c, d, null, col, w);
@@ -30,10 +35,14 @@ function basin(c, y, rx, ry, g, wy, wx, wr) {
   P(c, oval(OX, wy - 3, wx + 5, wr + 5), G(c, 0, wy - wr, 0, wy + wr, '#B79BCB', [0.5, '#D8C3E2'], '#E9DCEC'));
   const w = P(c, oval(OX, wy, wx, wr), G(c, 0, wy - wr, 0, wy + wr, '#4DB9D3', [0.4, '#68CEE2'], '#8BE2EF'));
   inside(c, w, () => {
-    c.save(); c.translate(0, wr * 0.1); c.strokeStyle = 'rgba(24,110,140,.3)'; c.lineWidth = wr * 0.2; c.beginPath(); c.ellipse(OX, wy, wx, wr, 0, Math.PI, TAU); c.stroke(); c.restore();
+    depth(c, wy, wx, wr);
     soft(c, 5, () => { E(c, OX - wx * 0.5, wy + wr * 0.35, wx * 0.3, wr * 0.22, white(0.3)); E(c, OX + wx * 0.45, wy + wr * 0.42, wx * 0.36, wr * 0.2, white(0.26)); });
-    c.strokeStyle = white(0.65); c.lineWidth = Math.max(3, wr * 0.09); c.beginPath(); c.ellipse(OX, wy - 1, wx - 2, wr - 2, 0, 0.12, Math.PI - 0.12); c.stroke();
   });
+}
+/** เงาผนังหลังบนผิวน้ำ + ขอบน้ำสว่างด้านหน้า */
+function depth(c, wy, wx, wr) {
+  c.save(); c.translate(0, wr * 0.1); c.strokeStyle = 'rgba(24,110,140,.3)'; c.lineWidth = wr * 0.2; c.beginPath(); c.ellipse(OX, wy, wx, wr, 0, Math.PI, TAU); c.stroke(); c.restore();
+  c.strokeStyle = white(0.65); c.lineWidth = Math.max(3, wr * 0.09); c.beginPath(); c.ellipse(OX, wy - 1, wx - 2, wr - 2, 0, 0.12, Math.PI - 0.12); c.stroke();
 }
 /** ท้องอ่างทรงเปลือกหอย: กลีบรวมลงกลาง + ฝาลอนครีมใต้ขอบ */
 function shell(c, y0, y1, rx, neck, n, ry) {
@@ -68,7 +77,16 @@ function column(c, d, y0, y1, w, flutes, ring) {
 }
 
 // ── อ่างใหญ่ลายคลื่น ─────────────────────────────────────────
-const WALL = 'M120 838 V964 A604 60 0 0 0 1328 964 V838Z';
+const WALL = `M120 ${838 + LOW} V964 A604 60 0 0 0 1328 964 V${838 + LOW}Z`, FLAT = 1 - LOW / 131;
+/** ย่อความสูงลายบนผนังให้พอดีกับผนังที่เตี้ยลง โดยยึดขอบล่างโค้งของผนัง */
+function squash(d) {
+  const n = (x, y) => { const b = 964 + 60 * Math.sqrt(Math.max(0, 1 - ((x - 724) / 604) ** 2)); return `${x} ${(b - (b - y) * FLAT).toFixed(1)}`; }; let x = 0, y = 0;
+  return d.replace(/([MCHVZ])([^MCHVZ]*)/g, (_, k, a) => {
+    const q = a.trim().split(/[ ,]+/).filter(Boolean).map(Number); if (k === 'Z') return 'Z';
+    if (k === 'H') { x = q[0]; return `L${n(x, y)} `; } if (k === 'V') { y = q[0]; return `L${n(x, y)} `; }
+    let o = k; for (let i = 0; i < q.length; i += 2) { x = q[i]; y = q[i + 1]; o += n(x, y) + ' '; } return o;
+  });
+}
 const WAVE = 'M112 944 C158 892 222 880 276 904 C350 936 394 974 470 974 C564 974 620 905 724 905 C828 905 884 974 978 974 C1054 974 1098 936 1172 904 C1226 880 1290 892 1336 944 V974 C1290 922 1234 914 1188 932 C1112 962 1066 1004 978 1004 C876 1004 822 938 724 938 C626 938 572 1004 470 1004 C382 1004 336 962 260 932 C214 914 158 922 112 974Z';
 function pool(c) {
   soft(c, 10, () => E(c, OX, 1024, 648, 54, 'rgba(84,44,120,.32)'));
@@ -81,10 +99,10 @@ function pool(c) {
   // ผนังม่วงอ่อน + ลายคลื่นนูน
   const w = P(c, WALL, G(c, 120, 0, 1328, 0, '#C9B1DD', [0.1, '#E1D0EC'], [0.32, '#EFE5F5'], [0.62, '#EADDF2'], [0.9, '#DAC6E7'], '#BFA3D6'));
   const ribbon = (d, cols, a = 0.26) => {
-    const p = new Path2D(d);
-    soft(c, 5, () => { c.save(); c.translate(0, 9); c.fillStyle = IP(a); c.fill(p); c.restore(); });
-    c.fillStyle = G(c, 0, 880, 0, 1010, ...cols); c.fill(p);
-    inside(c, p, () => { c.save(); c.translate(0, 3.5); c.strokeStyle = white(0.95); c.lineWidth = 6; c.stroke(p); c.restore(); c.save(); c.translate(0, -4); c.strokeStyle = IP(0.1); c.lineWidth = 8; c.stroke(p); c.restore(); });
+    const p = new Path2D(squash(d));
+    soft(c, 3.5, () => { c.save(); c.translate(0, 5); c.fillStyle = IP(a); c.fill(p); c.restore(); });
+    c.fillStyle = G(c, 0, 940, 0, 1016, ...cols); c.fill(p);
+    inside(c, p, () => { c.save(); c.translate(0, 2.4); c.strokeStyle = white(0.95); c.lineWidth = 4; c.stroke(p); c.restore(); c.save(); c.translate(0, -2.4); c.strokeStyle = IP(0.1); c.lineWidth = 5; c.stroke(p); c.restore(); });
   };
   inside(c, w, () => {
     pair(c, () => ribbon('M112 1004 C160 944 226 940 286 966 C350 994 392 1020 450 1040 H112Z', ['#EFE4F5', '#E3D3EE'], 0.16));
@@ -92,13 +110,13 @@ function pool(c) {
     pair(c, () => {
       ribbon('M284 916 C344 890 398 908 446 920 C502 934 552 928 606 916 C560 950 500 980 440 970 C376 958 344 924 284 916Z', ['#F8F1FA', '#E4D4EE'], 0.2);
       // เส้นทองเรียวปลายแหลมสองข้าง
-      P(c, 'M286 915 C346 914 380 954 432 957 C492 960 530 930 602 920 C536 940 496 971 430 966 C376 961 344 922 286 915Z', G(c, 286, 0, 602, 0, '#E8B348', [0.4, '#FBD97A'], '#DFA53C'));
+      P(c, squash('M286 912 C346 908 380 950 432 953 C492 956 530 926 602 917 C536 942 496 977 430 972 C376 967 344 925 286 912Z'), G(c, 286, 0, 602, 0, '#E8B348', [0.4, '#FBD97A'], '#DFA53C'));
     });
     ribbon(WAVE, ['#FFFDFB', [0.55, '#FBF3F6'], '#EEE1F1'], 0.3);
-    soft(c, 8, () => { c.strokeStyle = IP(0.34); c.lineWidth = 26; c.beginPath(); c.ellipse(OX, 834, 610, 62, 0, 0, Math.PI); c.stroke(); });   // เงาใต้ขอบทอง
+    soft(c, 8, () => { c.strokeStyle = IP(0.3); c.lineWidth = 20; c.beginPath(); c.ellipse(OX, 834 + LOW, 610, 62, 0, 0, Math.PI); c.stroke(); });   // เงาใต้ขอบทอง
     soft(c, 5, () => { c.strokeStyle = IP(0.2); c.lineWidth = 12; c.beginPath(); c.ellipse(OX, 964, 604, 60, 0, 0, Math.PI); c.stroke(); });
   });
-  basin(c, 818, 612, 61, 14, 818, 568, 47);
+  up(c, () => basin(c, 818, 612, 61, 14, 818, 568, 47));
 }
 /** ปลาทองพ่นน้ำบนขอบอ่าง (ตัวซ้าย หันเข้าอ่าง) */
 function fish(c) {
@@ -113,18 +131,16 @@ function fish(c) {
 }
 
 // ── เสา อ่างกลาง อ่างบน ───────────────────────────────────────
-function tiers(c) {
+function tiers(c, dry = false) {   // dry = เฉพาะเสาที่โผล่พ้นน้ำ (วาดทับน้ำใส)
   soft(c, 6, () => E(c, OX, 828, 112, 16, 'rgba(18,96,128,.4)'));
   column(c, 'M664 640 H784 C782 666 766 674 764 692 L768 712 C774 746 784 774 796 789 C814 794 819 804 815 812 C806 827 768 832 724 832 C680 832 642 827 633 812 C629 804 634 794 652 789 C664 774 674 746 680 712 L684 692 C682 674 666 666 664 640Z', 640, 832, 92,
     { at: [-1, -0.5, 0, 0.5, 1], top: 34, bot: 56, y0: 724, y1: 784 }, [682, 62, 29]);
   P(c, 'M634 806 C652 794 796 794 814 806 C800 796 780 789 724 789 C668 789 648 796 634 806Z', white(0.7));
-  shell(c, 556, 667, 292, 54, 9, 38);
-  basin(c, 546, 297, 46, 10, 541, 262, 33);
+  if (!dry) { shell(c, 556, 667, 292, 54, 9, 38); basin(c, 546, 297, 46, 10, 541, 262, 33); }
   soft(c, 4, () => E(c, OX, 542, 70, 10, 'rgba(18,96,128,.4)'));
   column(c, 'M680 410 H768 C766 428 758 434 757 446 L759 466 C762 494 766 514 769 526 C780 530 782 538 776 541 C764 547 744 549 724 549 C704 549 684 547 672 541 C666 538 668 530 679 526 C682 514 686 494 689 466 L691 446 C690 434 682 428 680 410Z', 410, 549, 56,
     { at: [-1, -0.36, 0.36, 1], top: 25, bot: 33, y0: 480, y1: 520 }, [444, 48, 22]);
-  shell(c, 352, 434, 160, 42, 7, 24);
-  basin(c, 345, 164, 29, 8, 342, 137, 19);
+  if (!dry) { shell(c, 352, 434, 160, 42, 7, 24); basin(c, 345, 164, 29, 8, 342, 137, 19); }
 }
 
 // ── แมวขาวมงกุฎ ──────────────────────────────────────────────
@@ -185,21 +201,16 @@ const LAND = [[560, 540, 0.92, 0], [418, 812, 1, 0.3], [581, 826, 1.05, 0.62], [
 function streams(c) {
   pair(c, () => {
     for (const [d, , y0, y1] of FALLS) {
-      const p = P(c, d, G(c, 0, y0, 0, y1, 'rgba(214,248,253,.96)', [0.16, 'rgba(166,234,246,.94)'], [0.7, 'rgba(150,226,242,.88)'], 'rgba(206,246,252,.92)'));
+      const p = P(c, d, G(c, 0, y0, 0, y1, 'rgba(224,250,254,.72)', [0.16, 'rgba(176,238,248,.56)'], [0.7, 'rgba(166,232,245,.46)'], 'rgba(224,250,254,.8)'));
       inside(c, p, () => { c.strokeStyle = 'rgba(62,176,206,.5)'; c.lineWidth = 6; c.stroke(p); c.save(); c.translate(5, 3); c.strokeStyle = white(0.6); c.lineWidth = 4; c.stroke(p); c.restore(); });
     }
-    const p = P(c, SPOUT[0], G(c, 0, 694, 0, 822, 'rgba(216,249,254,.96)', 'rgba(150,226,242,.9)')); inside(c, p, () => { c.strokeStyle = 'rgba(62,176,206,.45)'; c.lineWidth = 4; c.stroke(p); });
+    const p = P(c, SPOUT[0], G(c, 0, 694, 0, 822, 'rgba(224,250,254,.7)', 'rgba(166,232,245,.6)')); inside(c, p, () => { c.strokeStyle = 'rgba(62,176,206,.45)'; c.lineWidth = 4; c.stroke(p); });
   });
 }
 
-// ── ลานกระเบื้อง + ต้นไม้ (หน่วยเมือง · 0,0 = กลางลาน/เส้นเท้า) ──
+// ── ลานกระเบื้อง (หน่วยเมือง · 0,0 = กลางลาน/เส้นเท้า) ──
 const RX = 290, RY = 33;
 function court(c) {
-  for (const [tx, s] of [[-245, 1], [245, 0.92]]) {   // ต้นไม้ดอกหลังม้านั่งสองข้าง
-    c.fillStyle = '#A97B5A'; c.fillRect(tx - 4, -70 * s, 8, 70 * s);
-    for (const [dx, y, r] of [[0, 92, 30], [-22, 76, 22], [22, 76, 22]]) E(c, tx + dx * s, -y * s, r * s, r * s, '#FFC4DC');
-    for (let i = 0; i < 6; i++) E(c, tx - 18 * s + i * 7 * s, -(96 - (i % 2) * 12) * s, 3.4 * s, 3.4 * s, '#FFE0EE');
-  }
   c.save(); c.translate(0, 5);
   E(c, 0, 0, RX, RY, G(c, 0, -RY, 0, RY, '#BA94C9', [0.45, '#F7DEF0'], [0.68, '#FAF2FF'], '#C9A8E2'));
   for (const r of [0.74, 0.96, 1]) { c.strokeStyle = r === 1 ? '#D4A05F' : '#FFEBBA'; c.lineWidth = r === 0.74 ? 1.6 : 0.9; c.beginPath(); c.ellipse(0, 0, RX * r, RY * r, 0, 0, TAU); c.stroke(); }
@@ -212,10 +223,10 @@ function court(c) {
 }
 
 // ── ภาพนิ่งในแคช + น้ำที่ขยับ ─────────────────────────────────
-const BOX = [-RX - 6, -(OY - 34) * K, RX * 2 + 12, (OY - 34) * K + 42];
-const fount = (c) => { rainbow(c); pool(c); pair(c, fish); tiers(c); statue(c); streams(c); };
-const body = (c) => { court(c); art(c, () => fount(c)); };
-const BARE = [-196, -(OY - 34) * K, 392, (OY - 34) * K + 12];   // เฉพาะตัวน้ำพุ ไม่มีลานกับต้นไม้ (แผนที่ล่องเรือ)
+const TALL = (OY - 34 - LOW) * K, BOX = [-RX - 6, -TALL, RX * 2 + 12, TALL + 42];
+const fount = (c) => { up(c, rainbow); pool(c); up(c, () => { pair(c, fish); tiers(c); statue(c); }); };
+const body = (c) => { court(c); art(c, () => fount(c)); };   // สายน้ำวาดสด ไม่อยู่ในภาพนิ่ง
+const BARE = [-196, -TALL, 392, TALL + 12];   // เฉพาะตัวน้ำพุ ไม่มีลาน (แผนที่ล่องเรือ)
 const still = (c, key, bare) => (bare ? cached(c, key, ...BARE, (g) => art(g, () => fount(g)), 4) : cached(c, key, ...BOX, body, 4));
 
 /** ฟองขาวรูปกลีบบัวตรงที่สายน้ำกระทบ · b = จังหวะเต้น */
@@ -231,18 +242,63 @@ const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 const FLOW = FALLS.map(([, d]) => new Path2D(d)), SPOUT_FLOW = new Path2D(SPOUT[1]);
 const drop = (c, x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.9); c.bezierCurveTo(x + r * 0.5, y - r * 0.8, x + r, y - r * 0.2, x + r, y + r * 0.3); c.arc(x, y + r * 0.3, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.2, x - r * 0.5, y - r * 0.8, x, y - r * 1.9); c.fill(); };
 
-function water(c, t) {
-  // แสงวิบบนผิวน้ำ
+// ── น้ำใสในอ่างทั้งสามชั้น ──
+const SURF = [[818, 568, 47], [541, 262, 33], [342, 137, 19]];   // ผิวน้ำ: y ครึ่งกว้าง ครึ่งลึก
+const SURFP = new Path2D(); for (const [y, rx, ry] of SURF) { SURFP.moveTo(OX + rx, y); SURFP.ellipse(OX, y, rx, ry, 0, 0, TAU); }
+const SURFO = new Path2D(); for (const [y, rx, ry] of SURF) { SURFO.moveTo(OX + rx + 3, y); SURFO.ellipse(OX, y, rx + 3, ry + 3, 0, 0, TAU); }   // กว้างกว่าผิวน้ำนิดเดียว: ของที่วาดทับน้ำไม่เห็นเส้นขอบตัด
+const HITS = LAND.slice(1).flatMap(([x, y]) => [-1, 1].map((d) => [d * (x - OX) * K, (y - 818) / 47]));
+/** ของที่อยู่เหนือน้ำ (เสา แมว เงาขอบอ่าง) เฉพาะส่วนที่ทับผิวน้ำ — แคช */
+const over = (c, key) => cached(c, key + ':over', -574 * K, (318 + LOW - OY) * K, 1148 * K, 552 * K, (g) => art(g, () => { g.translate(0, LOW); g.save(); g.clip(SURFP); for (const q of SURF) depth(g, ...q); g.restore(); g.clip(SURFO); tiers(g, true); statue(g); }), 4);
+function clearWater(c, key, t) {
+  const paint = drawBowl(c.getTransform().a, t, HITS, sky()); if (!paint || !over(c, key)) return false;
+  art(c, () => { c.translate(0, LOW); c.clip(SURFP); for (const [y, rx, ry] of SURF) paint(c, OX, y, rx, ry); }); over(c, key); return true;
+}
+
+/** ประกายสี่แฉกบนขอบทอง */
+function glints(c, t) {
+  c.fillStyle = '#FFFFFF';
+  [[430, 566], [1012, 540], [170, 850], [1290, 846], [596, 366], [870, 352]].forEach(([sx, sy], i) => {
+    const a = Math.sin(t * 0.045 + i * 2.3), r = 6 + a * 13; if (a < 0.1) return;
+    c.globalAlpha = a; c.beginPath(); c.moveTo(sx, sy - r); c.quadraticCurveTo(sx, sy, sx + r, sy); c.quadraticCurveTo(sx, sy, sx, sy + r); c.quadraticCurveTo(sx, sy, sx - r, sy); c.quadraticCurveTo(sx, sy, sx, sy - r); c.fill();
+  });
+  c.globalAlpha = 1;
+}
+/** ละอองฝอยจากยอดน้ำพุโปรยลงอ่าง: วิถีโค้งคำนวณจากเวลา หายตรงผิวน้ำของอ่างที่ตกลง · n เม็ด ขนาด r */
+function spray(c, t, n, r) {
+  for (let i = 0; i < n; i++) {
+    const s = (t * 0.9 + hash(i) * 74) % 74, vx = (hash(i + 11) - 0.5) * 8.6, px = 722 + vx * s, py = 58 + (-1.8 - hash(i + 23) * 2.8) * s + 0.145 * s * s, dx = Math.abs(px - OX);
+    if (py > (dx < 130 ? 338 : dx < 255 ? 540 : 815)) continue;
+    c.globalAlpha = 0.95 - (s / 74) * 0.45; c.fillStyle = i % 4 ? '#D8F5FB' : '#FFFFFF'; c.beginPath(); c.arc(px, py, r * (i % 3 ? 0.72 : 1), 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+/** หยดเล็กกระเซ็นจากจุดน้ำกระทบทุกจุด */
+function splashes(c, t) {
+  const lots = [[], [], []];
+  LAND.forEach(([x, y, s, ph], i) => { for (const d of [-1, 1]) for (let j = 0; j < 11; j++) {
+    const n = i * 40 + j + (d > 0 ? 20 : 0), h1 = hash(n + 3), h2 = hash(n + 71), l = (t * (0.0105 + 0.007 * h1) + h2 + ph) % 1, fly = (112 + 96 * h2) * l - 206 * l * l; if (fly < -4) continue;   // ตกถึงน้ำแล้ว
+    lots[Math.min(2, Math.floor(l * 3))].push([OX + d * (OX - x) + (h1 - 0.5) * 128 * l * s, y - fly * s, (1.5 + 1.7 * h2) * s]);
+  } });
+  c.fillStyle = '#FFFFFF';
+  lots.forEach((L, i) => { c.globalAlpha = [0.95, 0.7, 0.36][i]; c.beginPath(); for (const [x, y, r] of L) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.fill(); });
+  c.globalAlpha = 1;
+}
+function water(c, t, clear) {
+  if (clear && drawFalls(c, t)) { splashes(c, t); spray(c, t, 46, 3.6); glints(c, t); return; }   // สายน้ำใส ฟอง หมอกน้ำ = การ์ดจอ (river/falls.js)
+  streams(c);
   c.strokeStyle = '#FFFFFF'; c.lineWidth = 4;
+  if (!clear) {   // น้ำใส: แสงวิบกับวงคลื่นมาจากผิวน้ำจริงแล้ว
+  // แสงวิบบนผิวน้ำ
   for (let i = 0; i < 12; i++) {
     const mid = i > 8, a = Math.sin(t * 0.05 + i * 2.1); if (a < 0) continue;
     const span = mid ? 420 : 960, x = OX - span / 2 + ((t * 0.9 + i * 157) % span), y = mid ? 548 + (i % 3) * 7 : 806 + (i % 4) * 13;
     c.globalAlpha = a * 0.6 * Math.min(1, (span / 2 - Math.abs(x - OX)) / 60); c.beginPath(); c.moveTo(x - 17, y); c.lineTo(x + 17, y); c.stroke();
   }
+  }
   pair(c, () => {
     // วงคลื่นรอบจุดน้ำตก
     c.lineWidth = 3.6;
-    for (const [x, y, s, ph] of LAND) for (const o of [0, 0.5]) { const u = (t * 0.013 + ph + o) % 1; c.globalAlpha = (1 - u) * 0.8; c.beginPath(); c.ellipse(x, y + 5, (26 + u * 38) * s, (6 + u * 11) * s, 0, 0, TAU); c.stroke(); }
+    for (const [x, y, s, ph] of LAND) for (const o of [0, 0.5]) { const u = (t * 0.013 + ph + o) % 1; c.globalAlpha = (1 - u) * (clear ? 0.4 : 0.8); c.beginPath(); c.ellipse(x, y + 5, (26 + u * 38) * s, (6 + u * 11) * s, 0, 0, TAU); c.stroke(); }
     // ริ้วน้ำไหลลงตามสาย
     c.globalAlpha = 0.9;
     FLOW.forEach((p, i) => { c.lineWidth = 5; c.setLineDash([34, 46]); c.lineDashOffset = -t * 6 - i * 31; c.stroke(p); c.save(); c.translate(-7, 0); c.lineWidth = 3; c.setLineDash([18, 58]); c.lineDashOffset = -t * 7 - i * 53; c.stroke(p); c.restore(); });
@@ -270,25 +326,15 @@ function jet(c, t) {
   P(c, `M${x - 5} 128 C${x - 5} 100 ${x - 4} ${top + 34} ${x - 11} ${top + 10} C${x - 5} ${top + 18} ${x + 5} ${top + 18} ${x + 11} ${top + 10} C${x + 4} ${top + 34} ${x + 5} 100 ${x + 5} 128Z`, g);
   c.strokeStyle = white(0.95); c.lineWidth = 3; c.setLineDash([12, 14]); c.lineDashOffset = t * 4; c.beginPath(); c.moveTo(x, 124); c.lineTo(x, top + 24); c.stroke(); c.setLineDash([]);
   c.fillStyle = 'rgba(150,226,242,.96)'; drop(c, x, top - 14 + b * 0.5, 12); E(c, x - 4, top - 14 + b * 0.5, 2.6, 5, white(0.9), 0.2);
-  // ละอองโปรย: วิถีโค้งคำนวณจากเวลา — หายตรงผิวน้ำของอ่างที่ตกลง
-  for (let i = 0; i < 30; i++) {
-    const s = (t * 0.9 + hash(i) * 74) % 74, vx = (hash(i + 11) - 0.5) * 8.6, px = x + vx * s, py = top + 6 + (-1.8 - hash(i + 23) * 2.8) * s + 0.145 * s * s, dx = Math.abs(px - OX);
-    if (py > (dx < 130 ? 338 : dx < 255 ? 540 : 815)) continue;
-    c.globalAlpha = 0.95 - (s / 74) * 0.45; c.fillStyle = i % 4 ? '#C6F1F9' : '#FFFFFF'; c.beginPath(); c.arc(px, py, i % 3 ? 4.6 : 6.4, 0, TAU); c.fill();
-  }
-  c.fillStyle = '#FFFFFF';
-  // ประกายสี่แฉกบนขอบทอง
-  [[430, 566], [1012, 540], [170, 850], [1290, 846], [596, 366], [870, 352]].forEach(([sx, sy], i) => {
-    const a = Math.sin(t * 0.045 + i * 2.3), r = 6 + a * 13; if (a < 0.1) return;
-    c.globalAlpha = a; c.beginPath(); c.moveTo(sx, sy - r); c.quadraticCurveTo(sx, sy, sx + r, sy); c.quadraticCurveTo(sx, sy, sx, sy + r); c.quadraticCurveTo(sx, sy, sx - r, sy); c.quadraticCurveTo(sx, sy, sx, sy - r); c.fill();
-  });
+  spray(c, t, 30, 6.4); glints(c, t);
 }
 
 /** น้ำพุทั้งลาน · x = กลาง · base = ระดับเท้า · t = เฟรม · key = ชื่อในแคช (หน้าอื่นใช้คนละชื่อ) · bare = ไม่มีลาน */
 export function drawFountainAt(c, x, base, t, key = 'fountain', bare = false) {
-  c.save(); c.translate(x, base); still(c, key, bare); art(c, () => water(c, t)); c.restore();
+  c.save(); c.translate(x, base); still(c, key, bare); const clear = !bare && clearWater(c, key, t); art(c, () => up(c, () => water(c, t, clear))); c.restore();
 }
 const AT = FOUNTAIN_X ?? -1e6;
+if (FOUNTAIN_X != null && typeof document !== 'undefined') setTimeout(primeFalls, 600);   // การ์ดจอเตรียมสายน้ำอยู่เบื้องหลังตั้งแต่เปิดเมือง
 export function drawTownFountain(c, camX, vw, t) {
   if (AT + RX + 10 > camX && AT - RX - 10 < camX + vw) drawFountainAt(c, AT, GY, t);
 }

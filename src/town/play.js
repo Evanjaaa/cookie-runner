@@ -8,7 +8,8 @@
 // ท่าเรือ = town-pier.js · เรือ = boat-art.js + ferries.js
 // เป็ดในแม่น้ำหน้าเมือง · ผีเสื้อบินรอบแปลงดอกไม้
 // ─────────────────────────────────────────────────────────────
-import { H, GY, PROPS, BLOCKS, ARCH, TRAMPS, YARN, WORLD_W } from './layout.js';
+import { GY, PROPS, BLOCKS, ARCH, TRAMPS, YARN, WORLD_W, groundY } from './layout.js';
+import { river } from './river/on.js';
 import { drawFlowerCart, drawMeowBlocks } from './street-toys.js';
 import { cached, lg, ears, plaque } from './world.js';
 import { drawGardenArch, drawMailbox } from './street-set.js';
@@ -124,32 +125,8 @@ function drawTramp(c, tr) {
   ears(c, x, GY - 26, 22, 6, '#FF9CC0', '#FFD0E0');
 }
 
-// ── เป็ด / ผีเสื้อ ────────────────────────────────────────────
-const DUCKS = Array.from({length:14}, (_,i) => WORLD_W*(i+.62+.24*Math.sin(i*5.1))/14.4).map((x,i) => ({x,r:145+30*(i%3),v:.18+.02*(i%4)}));
-function drawDuck(c, d, t, camX, vw) {
-  const ph = (t * d.v) / d.r;
-  const x = d.x + Math.sin(ph) * d.r;
-  if (x < camX - 40 || x > camX + vw + 40) return;
-  const dir = Math.cos(ph) >= 0 ? 1 : -1;
-  const y = H - 9 + Math.sin(t * 0.08 + d.x) * 0.8;
-  c.save();
-  c.translate(x, y);
-  c.scale(dir, 1);
-  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.2;
-  c.beginPath(); c.moveTo(-22, 3); c.lineTo(-12, 3); c.moveTo(-26, 6); c.lineTo(-16, 6); c.stroke();
-  c.fillStyle = '#FFF6D8';
-  c.beginPath(); c.ellipse(0, 0, 11, 6.5, 0, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(-9, -2); c.lineTo(-15, -6); c.lineTo(-10, 2); c.fill();
-  c.beginPath(); c.arc(7, -8, 5, 0, TAU); c.fill();
-  c.fillStyle = '#FFB547';
-  c.beginPath(); c.moveTo(11, -8.5); c.lineTo(16, -7); c.lineTo(11, -5.5); c.fill();
-  c.fillStyle = '#4A2A3A';
-  c.beginPath(); c.arc(8.5, -9.2, 0.9, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,140,170,.5)';
-  c.beginPath(); c.arc(9, -6.8, 1.4, 0, TAU); c.fill();
-  c.restore();
-}
-const FLIES = ['#FF9CC0','#FBC45A','#C8A8F5','#9FD3FF','#FFD45A','#EB92CB','#FF9CC0','#9FD3FF','#E999FA','#FF9CC0','#C8A8F5','#FFD45A','#9FD3FF','#FFD45A','#FFCE89'].map((col,i) => [WORLD_W*(i+.55+.3*Math.sin(i*3.7))/15.2, 250+10*Math.sin(i*2.3), col]);
+// ── ผีเสื้อ (เป็ดขาว = plan/decor.js) ────────────────────────────────────────────
+const FLIES = ['#FF9CC0','#FBC45A','#C8A8F5','#9FD3FF','#FFD45A','#EB92CB','#FF9CC0','#9FD3FF','#E999FA','#FF9CC0','#C8A8F5','#FFD45A','#9FD3FF','#FFD45A','#FFCE89','#EB92CB','#FBC45A','#9FD3FF','#FF9CC0'].map((col,i) => [WORLD_W*(i+.55+.3*Math.sin(i*3.7))/19.2, 250+10*Math.sin(i*2.3), col]);
 function drawButterflies(c, t, camX, vw) {
   FLIES.forEach(([bx, by, col], i) => {
     const x = bx + Math.sin(t * 0.013 + i * 2) * 46 + Math.sin(t * 0.031 + i) * 12;
@@ -171,11 +148,11 @@ function drawButterflies(c, t, camX, vw) {
 
 /** ลูกไหมพรม (หมุนตามที่กลิ้ง + ปลายด้ายลาก) */
 function drawYarn(c) {
-  const { x, rot } = yarn, r = YARN.r, y = GY - r + 2;
+  const { x, rot } = yarn, r = YARN.r, g = groundY(x) - 3, y = g - r + 2;   // กลิ้งอยู่บนเส้นที่น้องเดิน
   c.fillStyle = 'rgba(80,40,110,.16)';
-  c.beginPath(); c.ellipse(x, GY + 3, r + 2, 3.5, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(x, g + 3, r + 2, 3.5, 0, 0, TAU); c.fill();
   c.strokeStyle = '#FF8FB3'; c.lineWidth = 1.4;
-  c.beginPath(); c.moveTo(x - Math.sign(yarn.v || 1) * r * 0.6, GY - 2); c.quadraticCurveTo(x - Math.sign(yarn.v || 1) * (r + 14), GY + 2, x - Math.sign(yarn.v || 1) * (r + 26), GY - 1); c.stroke();
+  c.beginPath(); c.moveTo(x - Math.sign(yarn.v || 1) * r * 0.6, g - 2); c.quadraticCurveTo(x - Math.sign(yarn.v || 1) * (r + 14), g + 2, x - Math.sign(yarn.v || 1) * (r + 26), g - 1); c.stroke();
   c.save();
   c.translate(x, y);
   c.rotate(rot);
@@ -190,9 +167,6 @@ function drawYarn(c) {
 
 // ── วาด ────────────────────────────────────────────────────────
 const vis = (camX, vw, x, w) => x + w > camX - 60 && x < camX + vw + 60;
-
-/** เป็ดในแม่น้ำหน้าเมือง (เรือ = ferries.js) */
-export function drawDucks(c, camX, vw, t) { for (const d of DUCKS) drawDuck(c, d, t, camX, vw); }
 
 /** บนถนน (หลังร้าน ก่อนตัวน้อง): ของเล่น ของตกแต่ง */
 export function drawPlay(c, camX, vw, t) {

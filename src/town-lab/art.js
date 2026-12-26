@@ -1,7 +1,7 @@
 // src/town-lab/art.js — ภาพของทุกชิ้นในเมือง ถ่ายจากตัววาดของเกมเอง (ไม่มีภาพหรือสูตรของหน้านี้)
 //   แต่ละชิ้นอยู่คนละที่บนแผ่นรวม (sheet.js) → วาดทุกชั้นของเมืองลงผ้าใบใส ๆ ตรงนั้น = ได้ชิ้นเดียวล้วน ๆ
 //   ถ่ายหลายความละเอียด (LEVELS จุดต่อหน่วยเมือง) เท่าที่ต้องใช้ตอนซูม · ไม่มีแสงเงาของเมือง · กลางคืนมีไฟของชิ้นนั้นเป็นภาพแยก
-import { GY, H } from '../town/layout.js';
+import { GY, H, RIVER_B } from '../town/layout.js';
 import { PIECES, MID, WORLD_W } from '../town/plan/pieces.js';
 import { sheetX } from './sheet.js';
 import { clearCache, drawStreet, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow } from '../town/world.js';
@@ -9,14 +9,15 @@ import { clearBakes } from '../town/picnic/bake.js';
 import { drawRealmGround, drawRealm } from '../town/castle.js';
 import { drawDistricts } from '../town/town-districts.js';
 import { drawPlay } from '../town/play.js';
-import { drawDecor, drawDecorFront } from '../town/plan/decor.js';
+import { drawDecor, drawDecorFront, drawCritters } from '../town/plan/decor.js';
 import { drawCafeBack } from '../town/cafe/index.js';
 import { picnicBack } from '../town/picnic/index.js';
 import { drawRoseFront } from '../town/rose-pavilion.js';
 import { drawPierRope } from '../town/town-pier.js';
 import { drawFestoon } from '../town/playland/art-lights.js';
 import { landArt } from '../town/playland/art-land.js';
-import { drawRiverParks } from '../town/town-village.js';
+import { drawWoodsFloor } from '../town/town-village.js';
+import { drawMeadow } from '../town/town-meadow.js';
 import { riverGap, drawRiverSource, drawRiverFar, drawBridgeWater, drawBridge, drawBridgeArch, drawBridgeFront } from '../town/bridge.js';
 import { sky, setForcedHour } from '../town/castle-sky.js';
 import { townLight, townLights } from '../town/town-daylight.js';
@@ -34,7 +35,7 @@ function town(c, camX, vw) {
   drawRealmGround(c, camX, vw); drawRealm(c, camX, vw, 0); drawDecor(c, camX, vw, 0, true);
   drawDistricts(c, camX, vw, 0); drawStreet(c, camX, vw, 0, 0); drawPlay(c, camX, vw, 0); drawDecor(c, camX, vw, 0, false);
   drawCafeBack(c, camX, vw, NONE); picnicBack(c, camX, vw, 0, NONE, false);
-  drawRoseFront(c, camX, vw, 0, S); drawPierRope(c, camX, vw, null); drawDecorFront(c, camX, vw, 0, null);
+  drawRoseFront(c, camX, vw, 0, S); drawPierRope(c, camX, vw, null); drawDecorFront(c, camX, vw, 0, null); drawCritters(c, camX, vw, 0, null, false);
 }
 /** วิธีวาดชิ้นหนึ่ง: c อยู่ในพิกัดเมืองที่จุดยึด = ax */
 function painter(t, n) {
@@ -57,7 +58,7 @@ const shots = new Map(), keyOf = (t, n) => (t === 'land' ? 'land' + n : t);
 /** ข้อมูลภาพของชิ้น: box = กรอบภาพ [x, y, w, h] จากจุดยึด · ext = [ซ้าย, ขวา] ที่ตัวชิ้นกินที่จริง · mask = ไว้จิ้มโดนตัว */
 export function shot(t, n) {
   const key = keyOf(t, n); let s = shots.get(key); if (s) return s;
-  const [l, r] = capOf(t, n), pad = 30, k = 0.5, wide = [l - pad, Y0, r - l + pad * 2, H - Y0], cv = at(DAY, () => shoot(t, n, k, wide));
+  const [l, r] = capOf(t, n), pad = 30, k = 0.5, wide = [l - pad, Y0, r - l + pad * 2, RIVER_B - Y0], cv = at(DAY, () => shoot(t, n, k, wide));
   const { width: W, height: Hh } = cv, a = cv.getContext('2d').getImageData(0, 0, W, Hh).data;
   let x0 = W, x1 = 0, y0 = Hh, y1 = 0, e0 = W, e1 = 0; const foot = (GY + 1 - Y0) * k;
   for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
@@ -73,7 +74,7 @@ export function shot(t, n) {
   s = { t, n, box: [wide[0] + x0 / k, Y0 + y0 / k, w / k, h / k], ext: [wide[0] + e0 / k, wide[0] + (e1 + 1) / k], mask, mw: w, mh: h, lv: new Map([[0.5, { cv: small, used: 0 }]]), night: null };
   shots.set(key, s); return s;
 }
-export const sizeOf = (q) => shot(q.t, q.n).ext;
+export const sizeOf = (q) => PIECES[q.t]?.join || shot(q.t, q.n).ext;
 /** จุดนี้ (ระยะจากจุดยึด) โดนตัวชิ้นไหม */
 export function hit(s, dx, y) { const x = Math.floor((dx - s.box[0]) / 2), v = Math.floor((y - s.box[1]) / 2); return x >= 0 && v >= 0 && x < s.mw && v < s.mh && s.mask[v * s.mw + x] > 24; }
 
@@ -103,22 +104,27 @@ export function crisp(s, k) { const v = levelFor(k); if (v > 0.5 && !s.lv.has(v)
 export function drawShot(c, s, k) { const [x, y, w, h] = s.box; c.drawImage(pic(s, k), x, y, w, h); }
 /** ไฟกลางคืนของชิ้น a = 0–1 */
 export function drawGlow(c, s, a) {
-  if (!s.night) { const b = s.box, box = [b[0] - 90, Math.min(b[1] - 60, GY - 200), b[2] + 180, 0]; box[3] = H - box[1]; s.night = { box, cv: at(NIGHT, () => shoot(s.t, s.n, 0.5, box, s.t === 'land' ? () => {} : s.t === 'pole' ? (g, x, w) => { g.translate(-sheetX('pole'), 0); townLights(g, x + sheetX('pole'), 0, w, townLight(w), 0, 0); } : (g, x, w) => townLights(g, x, 0, w, townLight(w), 0, 0))) }; }
+  if (!s.night) { const b = s.box, far = s.t === 'grove' ? 400 : 90, box = [b[0] - far, Math.min(b[1] - 60, GY - 200), b[2] + far * 2, 0];   // ป่าหิ่งห้อย: ฝูงข้าง ๆ ลอยเลยพุ่มไม้ออกไป
+    box[3] = RIVER_B - box[1]; s.night = { box, cv: at(NIGHT, () => shoot(s.t, s.n, 0.5, box, s.t === 'land' ? () => {} : s.t === 'pole' ? (g, x, w) => { g.translate(-sheetX('pole'), 0); townLights(g, x + sheetX('pole'), 0, w, townLight(w), 0, 0); } : (g, x, w) => townLights(g, x, 0, w, townLight(w), 0, 0))) }; }
   c.globalAlpha = a; c.drawImage(s.night.cv, ...s.night.box); c.globalAlpha = 1;
 }
 
 // ── ฉากหลัง: ภาพฉากของเกมสองแผ่น (ทุ่งทั่วไป + ช่วงแม่น้ำหลังสะพาน) ──
 export const TILE_W = 1600; let backs = null;
-function scene(camX) {
-  const cv = canvas(TILE_W, H), c = cv.getContext('2d'), S = sky(), gap = riverGap(camX, TILE_W);
-  drawSky(c, TILE_W, S); drawRiverSource(c, camX, TILE_W, 0, S); drawFar(c, camX, TILE_W, 0, S); drawHills(c, camX, TILE_W, 0, gap); drawRiverFar(c, camX, 0, TILE_W, 0);
-  drawRiverParks(c, camX, TILE_W, gap); drawMidTrees(c, camX, TILE_W, gap); drawBackRow(c, camX, TILE_W, gap); drawRiverFar(c, camX, 0, TILE_W, 0, true); return cv;
+// ช่วงที่แผ่นทุ่งกับแผ่นแม่น้ำจางเข้าหากัน (FADE ของแผ่น) ห้ามมีบ้าน/ต้นไม้ ไม่งั้นเห็นซ้อนกันสองภาพ · ขอบแผ่นก็เว้น (แผ่นถัดไปสะท้อนกลับด้าน ของจะถูกตัดครึ่ง)
+const FADE = 0.14, flat = (x) => { const i = Math.floor(x / TILE_W), u = x - i * TILE_W; return i & 1 ? TILE_W - u : u; };
+const fieldBare = [[MID - TILE_W / 2, 1], [MID + TILE_W / 2, -1]].map(([x, d]) => [flat(x), flat(x + d * FADE * TILE_W)].sort((a, b) => a - b)), riverBare = [[0, FADE * TILE_W], [TILE_W * (1 - FADE), TILE_W]];
+function scene(camX, bare) {
+  const cv = canvas(TILE_W, H), c = cv.getContext('2d'), S = sky(), gap = riverGap(camX, TILE_W), clear = gap.clear;
+  gap.clear = (x, hw, ...a) => (x - hw < 0 || x + hw > TILE_W || bare.some(([l, r]) => x + hw > l && x - hw < r) ? 0 : clear(x, hw, ...a));
+  drawSky(c, TILE_W, S); drawRiverSource(c, camX, TILE_W, 0, S); drawFar(c, camX, TILE_W, 0, S); drawHills(c, camX, TILE_W, 0, gap, S); drawMeadow(c, camX, TILE_W, 'mid', S); drawMeadow(c, camX, TILE_W, 'near', S); drawRiverFar(c, camX, 0, TILE_W, 0);
+  drawWoodsFloor(c, camX, TILE_W); drawMidTrees(c, camX, TILE_W, gap); drawBackRow(c, camX, TILE_W, gap); drawRiverFar(c, camX, 0, TILE_W, 0, true); return cv;
 }
 const half = (cv) => { const o = canvas(cv.width / 3, cv.height / 3), c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, o.width, o.height); return o; };
 /** ถ่ายฉากหลังใหม่ตามเวลาที่เลือก */
 export function shootBacks() {
-  const field = scene(3600), river = scene(MID - TILE_W / 2), c = river.getContext('2d'), g = c.createLinearGradient(0, 0, TILE_W, 0);
-  for (const [p, a] of [[0, 0], [0.14, 1], [0.86, 1], [1, 0]]) g.addColorStop(p, `rgba(0,0,0,${a})`);
+  const field = scene(5200, fieldBare), river = scene(MID - TILE_W / 2, riverBare), c = river.getContext('2d'), g = c.createLinearGradient(0, 0, TILE_W, 0);
+  for (const [p, a] of [[0, 0], [FADE, 1], [1 - FADE, 1], [1, 0]]) g.addColorStop(p, `rgba(0,0,0,${a})`);
   c.globalCompositeOperation = 'destination-in'; c.fillStyle = g; c.fillRect(0, 0, TILE_W, H);
   const px = field.getContext('2d').getImageData(4, 1, 1, 1).data;
   backs = { field, river, fieldS: half(field), riverS: half(river), top: `rgb(${px[0]},${px[1]},${px[2]})` }; clearCache(); clearBakes();

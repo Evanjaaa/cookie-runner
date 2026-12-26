@@ -10,6 +10,7 @@
 //   shutter   กล้อง "แชะ!" · tick นับถอยหลัง · warp ประตูวาประยิบ
 //   splash    ลงเรือ "จ๋อม" · paddle พายเรือ "ซู่" เบา ๆ · bell ระฆังเรือแวะท่า · boop ชนลูกไหมพรม
 //   waterSplash น้องกระโดดลงน้ำในอ่างน้ำพุ "จ๋อม!" + หยดน้ำกระเซ็น · waterStep เดินลุยน้ำ "แจ๋บ" เบา ๆ
+//   critterSplash สัตว์ในแม่น้ำ (กบ ปลา เป็ด เต่า) โดนน้ำ "ติ๋ง / จุ๋ม / จ๋อม!" ตามแรง · ดังตามระยะ
 //   step      ก้าวเท้าตอนเดิน/วิ่งบนพื้น "ตึ๊บ" นุ่ม ๆ (สลับซ้ายขวา)
 //   pick      เก็บดอกไม้ "ปิ๊ง~" ระฆังแก้วไต่ขึ้น (ดอกสีรุ้งหายาก = ยาวขึ้น วิบวับกว่า)
 //   bot* dish wipe  หุ่นยนต์แมวเสิร์ฟอาหารในลานอาหาร (ร้อง กลิ้งล้อ วาง/เก็บจาน เช็ดโต๊ะ)
@@ -190,6 +191,33 @@ export class TownSfx extends GameSfx {
     const t = this._now();
     this._tone(700, t, 0.12, 'sine', 0.3, 220);
     this._noiseHit(t + 0.02, 0.25, 'lowpass', 1400, 0.28);
+  }
+  /**
+   * สัตว์ในแม่น้ำโดนน้ำ (ผู้ใช้ 27 ธ.ค. 2026): k = แรงกระทบ (1 แตะผิวน้ำ "ติ๋ง" · 2 มุดหัว/ตีปีก "จุ๋ม" · 3 ขึ้นไปกระโดดลงน้ำ "จ๋อม!" + หยดกระเซ็น)
+   *   level 0..1 = ความดังตามระยะ · pan −1..1 = อยู่ซ้าย/ขวาของน้อง
+   */
+  critterSplash(k = 2, level = 1, pan = 0) {
+    const t = this._now(), ctx = this.ctx;
+    if (level < 0.02 || t - (this._plopAt ?? -1) < 0.06) return;   // โดนพร้อมกันหลายจุด (ลงใบบัวสองข้าง) = เสียงเดียว
+    this._plopAt = t;
+    const b = Math.min(1, Math.max(0, (k - 0.9) / 3.5)), f = this._vary(560 - 270 * b, 0.12), out = this.out;
+    const g = ctx.createGain(), p = ctx.createStereoPanner?.();
+    g.gain.value = level;
+    if (p) { p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); g.connect(p).connect(out); } else g.connect(out);
+    this.out = g;   // ทุกชั้นของเสียงนี้ไหลผ่านความดังตามระยะตัวเดียว
+    try {
+      this._tone(f * 1.5, t, 0.06 + 0.06 * b, 'sine', 0.1 + 0.24 * b, f * 0.6);                    // ตัวกระทบผิวน้ำ
+      this._tone(f * 0.85, t + 0.045 + 0.04 * b, 0.07 + 0.07 * b, 'sine', 0.12 + 0.2 * b, f * 2.1);   // โพรงอากาศปิดตัว = "จ๋อม" ไต่ขึ้น
+      const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), len = 0.1 + 0.34 * b;      // น้ำแตกกระจายแล้วจางเป็นทุ้ม
+      src.buffer = this.noise; bp.type = 'bandpass'; bp.Q.value = 0.7;
+      bp.frequency.setValueAtTime(3400, t); bp.frequency.exponentialRampToValueAtTime(620, t + len);
+      src.connect(bp).connect(this._env(t, 0.008, len, 0.05 + 0.27 * b));
+      src.start(t); src.stop(t + len + 0.02);
+      for (let i = 0, n = Math.round(4 * b); i < n; i++) {   // หยดน้ำตกกลับ "ติ๋ง ๆ"
+        const d = 0.2 + i * 0.075 + Math.random() * 0.05, ff = 1150 + Math.random() * 950;
+        this._tone(ff, t + d, 0.04, 'sine', 0.075 - i * 0.012, ff * 1.4);
+      }
+    } finally { this.out = out; }
   }
   /**
    * พายเรือหนึ่งจังหวะ (เรียกทุก ~0.8 วิตอนเรือแล่น) — ผู้ใช้ 31 ต.ค. ขอให้ได้ยินชัด (เดิมเบาจนแทบไม่ได้ยิน)

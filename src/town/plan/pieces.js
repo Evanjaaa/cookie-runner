@@ -10,12 +10,13 @@
 //   cap  = [ซ้าย, ขวา] ระยะจากจุดยึดที่ภาพกินที่ (เผื่อไว้ หน้าจัดเมืองวัดขอบจริงจากภาพเอง)
 //   top  = [[ซ้าย, ขวา, สูง]] ผิวที่น้องขึ้นไปยืนได้
 //   z    = ลำดับชั้นภาพเดียวกับเกม (น้อย = อยู่หลัง)
+//   fit  = เข้ากับโซนไหน (หน้าจัดเมืองบอกไว้บนการ์ด) · join = [ซ้าย, ขวา] ขอบที่ต่อกันพอดีเป็นแนวยาว (รั้ว: ปลายคานชนกัน · รั้วเชือก: ใช้เสาร่วมกัน)
 //   y    = [บนสุด, ล่างสุด, ค่าเริ่ม] ลากขึ้น–ลงบนพื้นได้ (0 = เส้นเท้าน้อง · 52 = ขอบทางเดิน · 68+ = ในแม่น้ำ) · flat = แบนบนพื้น น้องเดินทับ · water = ลอยในน้ำ
 // ─────────────────────────────────────────────────────────────
 
-/** กลางศาลาบนสะพาน = จุดศูนย์กลางของเมือง (ผู้ใช้ 26 ธ.ค. 2026 ขยายฝั่งละ 20%: เดิม 9216 · 19135) */
-export const MID = 11059;
-export const WORLD_W = 22962;
+/** กลางศาลาบนสะพาน = จุดศูนย์กลางของเมือง (ผู้ใช้ 26 ธ.ค. 2026 ขยายฝั่งละ 20% แล้วอีก 30%: 9216 · 19135 → 11059 · 22962 → ตอนนี้) */
+export const MID = 14377;
+export const WORLD_W = 29851;
 /** ครึ่งความกว้างของสะพานรวมรูปปั้นสองหัว — วางของทับไม่ได้ */
 export const BRIDGE_HALF = 662;
 /** ช่วงที่วางของได้ของแต่ละฝั่ง: ซุ้มทางเข้าเมือง → หัวสะพาน · หัวสะพาน → ซุ้มปลายเมือง */
@@ -27,17 +28,20 @@ export const GROUPS = [
   { id: 'rose', name: 'สวนกุหลาบ' }, { id: 'gate', name: 'ซุ้มสวนดอกไม้' }, { id: 'toy', name: 'ร้านของเล่น' },
   { id: 'play', name: 'ลานเครื่องเล่น' }, { id: 'candy', name: 'ร้านสายไหม & ลูกโป่ง' }, { id: 'exchange', name: 'ซุ้มแลกของรางวัล' },
   { id: 'grove', name: 'ป่าหิ่งห้อย' }, { id: 'castle', name: 'ปราสาทแมวเหมียว' }, { id: 'fountain', name: 'ลานน้ำพุ' },
-  { id: 'plant', name: 'ต้นหญ้าและพุ่มไม้' }, { id: 'flower', name: 'ดอกไม้ข้างทาง' }, { id: 'water', name: 'ของประดับริมน้ำ' }, { id: 'path', name: 'ของประดับตามทางเดิน' }, { id: 'stone', name: 'ก้อนหินเล็ก' },
+  { id: 'plant', name: 'ต้นหญ้าและพุ่มไม้' }, { id: 'flower', name: 'ดอกไม้ข้างทาง' }, { id: 'clump', name: 'ดอกไม้ขึ้นเป็นกลุ่ม' }, { id: 'single', name: 'ดอกไม้ดอกเดี่ยว' }, { id: 'floor', name: 'ของบนพื้น เดินเหยียบได้' },
+  { id: 'water', name: 'ของประดับริมน้ำ' }, { id: 'river', name: 'ของตกแต่งทางน้ำ' }, { id: 'fence', name: 'รั้ว 8 แบบ' }, { id: 'path', name: 'ของประดับตามทางเดิน' }, { id: 'stone', name: 'ก้อนหินเล็ก' },
   { id: 'deco', name: 'ของตกแต่งทั้งเมือง' },
 ];
+/** กล้องในเมืองยกฝั่งบกขึ้นจากขอบจอล่างเท่าไร (หน่วยเมือง · ผู้ใช้ 26 ธ.ค. 2026 "ขยับฝั่งบกขึ้น ขนาดเท่าเดิม" ให้เห็นแม่น้ำกว้างขึ้น) — ตำแหน่งของในเมืองไม่เปลี่ยน แม่น้ำวาดยาวลงไปตามนี้เอง */
+export const LAND_UP = 20;
 /** หมวดของประดับ (หน้าจัดเมืองเรียงไว้ด้วยกัน) */
-export const DRESS = ['plant', 'flower', 'water', 'path', 'stone', 'deco'];
+export const DRESS = ['plant', 'flower', 'clump', 'single', 'floor', 'water', 'river', 'fence', 'path', 'stone', 'deco'];
 
 const one = (g, name, why, cap, z, o) => ({ g, name, why, only: true, cap, z, ...o });
 const deco = (g, name, cap, o) => ({ g, name, cap, z: 40, ...o });
-/** ของประดับฉากชิ้นเล็ก (ภาพใน plan/props/): ยืนบนทางเดิน · แบนบนพื้น · ลอยในน้ำ */
-const ROAD = [-20, 88, 0], props = (g, o, list) => Object.fromEntries(list.map(([id, name, w, more]) => ['d-' + id, deco(g, name, [-w, w], { art: id, flip: true, size: [0.6, 1.6], ...o, ...more })]));
-const STAND = { y: ROAD }, FLAT = { y: [8, 44, 24], flat: true }, FLOAT = { y: [70, 88, 80], water: true };
+/** ของประดับฉากชิ้นเล็ก (ภาพใน plan/props/): ยืนบนทางเดิน · แบนบนพื้น · ลอยในน้ำ · BANK = ขึ้นตามตลิ่ง */
+const DEEP = 88 + LAND_UP, ROAD = [-20, DEEP, 0], props = (g, o, list) => Object.fromEntries(list.map(([id, name, w, more]) => ['d-' + id, deco(g, name, [-w, w], { art: id, flip: true, size: [0.6, 1.6], ...o, ...more })]));
+const STAND = { y: ROAD }, FLAT = { y: [8, 44, 24], flat: true }, FLOAT = { y: [70, DEEP, 80], water: true }, BANK = { y: [60, DEEP, 74] }, SWIM = { y: [78, DEEP, 80] };   // SWIM = สัตว์ในน้ำ: วาดหน้าสุดเสมอ (รวมหน้าเรือ) จึงไม่ให้ลึกกว่าแนวเรือ
 export const PIECES = {
   // ── ผูกกับระบบเกม: มีได้ชิ้นเดียว ──
   food: one('food', 'ร้านอาหารเหมียว', 'เข้าร้านซื้ออาหารได้ และหุ่นเสิร์ฟเดินออกจากประตูนี้', [-360, 370], 30),
@@ -84,9 +88,20 @@ export const PIECES = {
   // ── ของประดับฉาก 35 ชิ้น + ก้อนหินเล็ก (ผู้ใช้ 26 ธ.ค. 2026) ──
   ...props('plant', STAND, [['grass-tall', 'กอหญ้าทรงสูง', 40], ['grass-low', 'กอหญ้าทรงเตี้ย', 40], ['grass-wide', 'กอหญ้าทรงแผ่', 50], ['grass-flower', 'กอหญ้าแซมดอกไม้', 50], ['bush-round', 'พุ่มไม้ทรงกลม', 60], ['bush-two', 'พุ่มไม้สองชั้น', 60], ['bush-cat', 'พุ่มไม้รูปหัวแมว', 70], ['fern', 'ต้นเฟิร์น', 60], ['clover', 'ต้นใบโคลเวอร์', 50]]),
   ...props('flower', STAND, [['daisy', 'ดอกเดซี่สีขาว', 50], ['cosmos', 'ดอกคอสมอส สีชมพู', 50], ['violets', 'ดอกไม้สีม่วงอ่อน', 50], ['sunflower', 'ดอกทานตะวันจิ๋ว', 50], ['tulips', 'กอทิวลิปหลากสี', 50], ['plumes', 'ดอกหญ้าสีครีม', 55], ['petals-gold', 'กลีบดอกราชพฤกษ์ ร่วงบนพื้น', 70, FLAT], ['petals-pink', 'กลีบดอกชมพูพันธุ์ทิพย์ ร่วงบนพื้น', 70, FLAT]]),
-  ...props('water', FLOAT, [['lily-one', 'ใบบัวเดี่ยว', 50], ['lily-three', 'กลุ่มใบบัว', 55], ['lotus-pink', 'ดอกบัวสีชมพู', 45], ['lotus-white', 'ดอกบัวสีขาว', 45], ['bank-rocks', 'กลุ่มก้อนหิน ริมตลิ่ง', 65, { water: false, y: [-20, 88, 72], top: [[-12, 28, 41]] }], ['duck', 'เป็ดน้อยลอยน้ำ', 45], ['float-pink', 'ดอกไม้ลอยน้ำ สีชมพู', 45], ['float-white', 'ดอกไม้ลอยน้ำ สีขาว', 45], ['frog', 'กบน้อยนั่งบนใบบัว', 50]]),
+  ...props('water', FLOAT, [['lily-one', 'ใบบัวเดี่ยว', 50], ['lily-three', 'กลุ่มใบบัว', 55], ['lotus-pink', 'ดอกบัวสีชมพู', 45], ['lotus-white', 'ดอกบัวสีขาว', 45], ['bank-rocks', 'กลุ่มก้อนหิน ริมตลิ่ง', 65, { water: false, y: [-20, DEEP, 72], top: [[-12, 28, 41]] }], ['duck', 'เป็ดน้อยลอยน้ำ', 45, SWIM], ['float-pink', 'ดอกไม้ลอยน้ำ สีชมพู', 45], ['float-white', 'ดอกไม้ลอยน้ำ สีขาว', 45], ['frog', 'กบน้อยนั่งบนใบบัว', 50, SWIM]]),
   ...props('path', STAND, [['fence-low', 'รั้วไม้เตี้ยสีครีม', 70, { top: [[-42, 42, 41]] }], ['planter', 'กระบะดอกไม้ สี่เหลี่ยมสีชมพู', 55], ['pot-round', 'กระถางดอกไม้กลมสีครีม', 45], ['signpost', 'ป้ายบอกทางไม้รูปหัวแมว', 50, { top: [[-9, 7, 100]] }], ['lamp-lilac', 'โคมไฟตั้งพื้นสีม่วงอ่อน', 90, { top: [[-9, 9, 117]] }], ['bollard', 'หลักหินกั้นทางเดิน', 50, { top: [[-13, 13, 50]] }], ['cat-tiny', 'รูปปั้นแมวขนาดจิ๋ว', 45, { top: [[-10, 14, 66]] }], ['paw-stones', 'แผ่นหินทางเดิน รูปอุ้งเท้า', 65, FLAT], ['birdhouse', 'บ้านนกไม้หลังเล็ก', 50, { top: [[-9, 8, 90]] }]]),
-  ...props('stone', { y: [-20, 88, 32] }, [['stone-one', 'หินก้อนเล็ก', 30], ['stone-flat', 'หินแบน', 30], ['stone-two', 'หินสองก้อน', 35], ['stone-pile', 'กองหินเล็ก', 45], ['stone-moss', 'หินมีมอส กับหญ้า', 40], ['stone-grit', 'กรวดโรยพื้น', 55, { flat: true, y: [6, 46, 32] }]]),
+  ...props('stone', { y: [-20, DEEP, 32] }, [['stone-one', 'หินก้อนเล็ก', 30], ['stone-flat', 'หินแบน', 30], ['stone-two', 'หินสองก้อน', 35], ['stone-pile', 'กองหินเล็ก', 45], ['stone-moss', 'หินมีมอส กับหญ้า', 40], ['stone-grit', 'กรวดโรยพื้น', 55, { flat: true, y: [6, 46, 32] }]]),
+  // ── ชุดที่สอง: ดอกไม้เพิ่ม ของบนพื้น ทางน้ำ รั้ว 8 แบบ (ผู้ใช้ 26 ธ.ค. 2026) ──
+  ...props('clump', STAND, [['lavender', 'กอลาเวนเดอร์ สีม่วง', 40], ['hydrangea', 'กอไฮเดรนเยีย สีฟ้าและชมพู', 44], ['rosette', 'กุหลาบ พุ่มเตี้ย', 42], ['rain-lily', 'กอบัวดิน สีชมพู', 40], ['periwinkle', 'กอแพงพวย สีชมพูและขาว', 44], ['portulaca', 'คุณนายตื่นสาย หลากสี', 40], ['goldbutton', 'กอกระดุมทอง', 41], ['gardenia', 'พุ่มดอกพุด สีขาว', 42], ['rainbow', 'พุ่มดอกไม้ สีรุ้ง', 42], ['tricolor', 'กลุ่มดอกไม้จิ๋ว สามสี', 44]]),
+  ...props('single', STAND, [['lavender-one', 'ลาเวนเดอร์ ดอกเดี่ยว', 21], ['hydrangea-blue', 'ไฮเดรนเยีย สีฟ้า', 29], ['hydrangea-pink', 'ไฮเดรนเยีย สีชมพู', 29], ['rosette-one', 'กุหลาบ ดอกเดี่ยว', 22], ['rain-lily-one', 'บัวดิน ดอกเดี่ยว', 24], ['periwinkle-pink', 'แพงพวย สีชมพู', 24], ['periwinkle-white', 'แพงพวย สีขาว', 24], ['portulaca-yellow', 'คุณนายตื่นสาย สีเหลือง', 21], ['portulaca-pink', 'คุณนายตื่นสาย สีชมพู', 21], ['portulaca-coral', 'คุณนายตื่นสาย สีส้ม', 21], ['portulaca-violet', 'คุณนายตื่นสาย สีม่วง', 21], ['goldbutton-one', 'กระดุมทอง ดอกเดี่ยว', 22], ['gardenia-one', 'ดอกพุด ดอกเดี่ยว', 25]]),
+  ...props('floor', { y: [6, 46, 30], flat: true }, [['turf', 'หญ้าเตี้ย กระจุกเล็ก', 48], ['seam-grass', 'หญ้าแทรกร่องหิน', 53], ['seam-stone', 'หญ้าแทรก แผ่นหิน', 49], ['soil', 'กลุ่มดินธรรมชาติ', 54], ['soil-grass', 'กลุ่มดินแซมหญ้า', 53], ['moss', 'กลุ่มมอส', 52], ['pebbles', 'กลุ่มกรวดจิ๋ว', 45], ['leaffall', 'ใบไม้ร่วง', 49], ['petals', 'กลุ่มกลีบดอกไม้ หลากสี', 50], ['groundcover', 'ดอกไม้คลุมดิน', 49], ['pawprints', 'รอยอุ้งเท้าเหมียว', 43]]),
+  ...props('river', { y: [66, DEEP, 80], water: true }, [['reed-low', 'ต้นกก ทรงเตี้ย', 25, BANK], ['reed-tall', 'ต้นกก ทรงสูง', 28, BANK], ['cattail', 'ต้นธูปฤาษี', 35, BANK], ['bank-grass', 'หญ้าริมตลิ่ง', 43, BANK], ['lotus-bud-pink', 'บัวตูม สีชมพู', 24], ['lotus-bud-white', 'บัวตูม สีขาว', 19], ['hyacinth', 'ผักตบชวา ดอกสีม่วง', 36], ['duckweed', 'กลุ่มแหน ลอยน้ำ', 39], ['rock-river', 'หินโผล่ พ้นผิวน้ำ', 40], ['duck-family', 'เป็ดน้อย พร้อมลูกเป็ด', 60, SWIM], ['frog-peek', 'กบน้อย โผล่หัวจากน้ำ', 26, SWIM], ['goldfish', 'ปลาทอง ว่ายน้ำ', 44, SWIM], ['turtle', 'เต่าน้อย', 29, SWIM], ['log', 'ขอนไม้ ลอยน้ำ', 39], ['ripple', 'ระลอกคลื่น รูปวงกลม', 38], ['bubbles', 'ฟองอากาศ บนผิวน้ำ', 24]]),
+  ...props('fence', STAND, [
+    ['fence-cream', 'รั้วไม้สีครีม', 61, { join: [-54, 54], top: [[-55, 55, 49]], fit: 'สวนสาธารณะ ทางเดินทั่วไป' }], ['fence-double', 'รั้วไม้สองชั้น', 62, { join: [-55.1, 55.1], top: [[-55, 55, 38], [-51, -35, 52], [35, 51, 52]], fit: 'กังหันลม ปิกนิก' }],
+    ['fence-cat', 'รั้วไม้หูแมว', 62, { join: [-54.3, 54.3], top: [[-55, 55, 46]], fit: 'สนามเด็กเล่น ร้านของเล่น' }], ['fence-lilac', 'รั้วสีม่วง', 60, { join: [-52.4, 52.4], top: [[-55, 55, 40], [-48, -35, 56], [35, 48, 56]], fit: 'ทางเดินหลักของเมือง' }],
+    ['fence-stone', 'รั้วหิน', 61, { join: [-54, 54], top: [[-55, 55, 40], [-46, -35, 55], [35, 46, 55]], fit: 'ปราสาท สะพานกลางน้ำ' }], ['fence-iron', 'รั้วเหล็กดัด', 62, { join: [-54.3, 54.3], top: [[-55, 55, 38], [-50, -40, 51], [40, 50, 51]], fit: 'สวนกุหลาบ ซุ้มกระจก' }],
+    ['fence-rope', 'รั้วเชือก', 63, { join: [-43.7, 43.5], top: [[-52, -36, 54], [36, 52, 54]], fit: 'ท่าเรือ ริมคลอง' }], ['fence-bamboo', 'รั้วไม้ไผ่', 62, { join: [-54.3, 54.3], top: [[-55, 55, 41], [-49, -38, 51], [38, 49, 51]], fit: 'สวนธรรมชาติ ศาลาไทย' }],
+  ]),
   // ภาพอยู่ใน plan/decor.js · ปรับขนาด กลับด้าน และส่งไปอยู่หลังร้านได้
   ...Object.fromEntries([
     ['sakura', 'ต้นซากุระ', 130], ['leafy', 'ต้นไม้เขียว', 130], ['cassia1', 'ต้นราชพฤกษ์พุ่มกลม', 300], ['cassia2', 'ต้นราชพฤกษ์ต้นสูง', 230], ['cassia3', 'ต้นราชพฤกษ์กิ่งยาว', 480],
@@ -103,26 +118,35 @@ export const levelOf = (q) => LEVELS.find((l) => depthOf(q) <= l.to);
 /** แถวที่ชิ้นนี้อยู่: ชั้นความลึก · floor = แบนบนพื้น · water = ในแม่น้ำ (คนละแถวไม่ดัน ไม่ดูดกัน) */
 export const rowOf = (q) => { const P = PIECES[q.t]; return P.water ? 'water' : P.flat ? 'floor' : levelOf(q).id; };
 /**
- * ลานปิกนิก: ทุกตัวเดินบนหญ้าแถวหน้า ชิดขอบล่างเสื่อ แถวเดียวกันหมด ไม่ต้องสั่งอาหารก่อน (ผู้ใช้ขีดเส้นให้ 26 ธ.ค. 2026)
- *   คืนว่าเส้นเท้าตรง x ต่ำจากถนนปกติเท่าไร · px = x ของชิ้น picnic ในผัง (null = ไม่ได้วาง) · ขอบซ้ายขวา = ขอบดิน SOIL ใน picnic/props.js
+ * ทางเดินของน้องทั้งเมือง (ผู้ใช้ขีดเส้นให้ 26 ธ.ค. 2026 "ให้ขยับลงมา"): เส้นเท้าต่ำจากขอบหลังทางเดินเท่าไร — ถนน = ร่องอิฐแถวที่สอง
+ *   ที่ที่กำหนดเส้นไว้แล้วคงเดิม: กลางพรมบนสะพาน · หญ้าแถวหน้าลานปิกนิก (ชิดขอบล่างเสื่อ) · แท่นศาลากุหลาบ (ก้าวขึ้นไปข้างใน)
+ *   park / rose = x ของชิ้น picnic / roses ในผัง (null = ไม่ได้วาง) · เข้า-ออกแต่ละช่วงเฉียงนุ่ม ไม่สะดุด · เกมกับหน้าจัดเมืองใช้ตัวเดียวกัน
  */
-export const LAWN_WALK = 16;
-export function lawnDip(x, px) {
-  if (px == null) return 0;
-  const u = Math.max(0, Math.min(1, Math.min(x - px + 1122, px + 1002 - x) / 110));
-  return LAWN_WALK * u * u * (3 - 2 * u);
+export const ROAD_WALK = 29, BRIDGE_WALK = 15, LAWN_WALK = 16;
+export const BRIDGE_SPAN = 570, ROSE_HALF = 372;   // ครึ่งความกว้างของพื้นสะพาน · แท่นหินศาลากุหลาบ
+export function walkLine(x, park = null, rose = null) {
+  let d = ROAD_WALK;
+  const zone = (to, n) => { const u = Math.max(0, Math.min(1, n)); d += (to - d) * u * u * (3 - 2 * u); };
+  zone(BRIDGE_WALK, (BRIDGE_SPAN - Math.abs(x - MID) + 66) / 82);
+  if (park != null) zone(LAWN_WALK, Math.min(x - park + 1122, park + 1002 - x) / 110);
+  if (rose != null) zone(0, (ROSE_HALF + 80 - Math.abs(x - rose)) / 80);
+  return d;
 }
 
 const num = (v, lo, hi, d) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : d; return Math.max(lo, Math.min(hi, n)); };
+/** กลางศาลาของผังรุ่นที่ยังไม่จด `mid` */
+const MID_OLD = 11059;
 /** ตรวจผังที่อ่านมาจากที่เก็บ/ไฟล์: ทิ้งชิ้นที่ไม่รู้จัก ชิ้นเดียวห้ามซ้ำ ตัวเลขอยู่ในเมือง — โครงสร้างผิด = โยน Error */
 export function cleanPlan(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.items)) throw new Error('ไม่ใช่ไฟล์ผังเมือง');
+  // เมืองกว้างขึ้นหลังจัดผังนี้: ฝั่งซ้ายอยู่ที่เดิม (นับจากซุ้มทางเข้า) · ฝั่งขวาเลื่อนตามสะพาน — ที่ว่างใหม่ไม่ดันของที่จัดไว้
+  const was = Number.isFinite(p.mid) ? p.mid : MID_OLD, put = (x) => (x > was ? x + MID - was : x);
   const had = new Set(), items = [];
   for (const q of p.items.slice(0, 2000)) {
     const P = Object.hasOwn(PIECES, q?.t) ? PIECES[q.t] : null;
     if (!P || typeof q.x !== 'number' || !Number.isFinite(q.x) || (P.only && had.has(q.t))) continue;
     had.add(q.t);
-    const o = { t: q.t, x: Math.round(num(q.x, 0, WORLD_W, 0) * 10) / 10 };
+    const o = { t: q.t, x: Math.round(num(put(q.x), 0, WORLD_W, 0) * 10) / 10 };
     if (P.flip && q.f) o.f = 1;
     if (P.size && q.s != null) { const s = Math.round(num(q.s, ...P.size, 1) * 100) / 100; if (s !== 1) o.s = s; }
     const deep = P.y && !P.back && q.b ? LEVELS[0].y : q.y;   // ผังรุ่นแรกเก็บ "หลังร้าน" เป็น b
@@ -134,7 +158,7 @@ export function cleanPlan(p) {
     items.push(o);
   }
   const text = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40) : '') || d;
-  return { v: 1, id: /^[\w-]{1,24}$/.test(p.id || '') ? p.id : 'plan', name: text(p.name, 'ผังไม่มีชื่อ'), items };
+  return { v: 1, id: /^[\w-]{1,24}$/.test(p.id || '') ? p.id : 'plan', name: text(p.name, 'ผังไม่มีชื่อ'), mid: MID, items };
 }
 /** ผัง → ข้อความไฟล์ .js (ตัวบันทึก tools/town-plan-save.mjs) */
-export const planText = (p, head) => head + 'export default {\n  v: 1, id: ' + JSON.stringify(p.id) + ', name: ' + JSON.stringify(p.name) + ',\n  items: [\n' + p.items.map((q) => '    ' + JSON.stringify(q).replace(/"(\w+)":/g, ' $1: ').replace(/^\{ /, '{ ').replace(/\}$/, ' }') + ',\n').join('') + '  ],\n};\n';
+export const planText = (p, head) => head + 'export default {\n  v: 1, id: ' + JSON.stringify(p.id) + ', name: ' + JSON.stringify(p.name) + ', mid: ' + p.mid + ',\n  items: [\n' + p.items.map((q) => '    ' + JSON.stringify(q).replace(/"(\w+)":/g, ' $1: ').replace(/^\{ /, '{ ').replace(/\}$/, ' }') + ',\n').join('') + '  ],\n};\n';

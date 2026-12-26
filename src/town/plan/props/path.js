@@ -3,10 +3,10 @@ import { G, P, E, TAU, inside, art, ground, gloss, solid, leaflet, blade, posy, 
 
 const CREAM = ['#FFF9EA', '#FDEBCB', '#EFD0A0'], WOOD = ['#E9B27C', '#CD8D57', '#A5673B'], LAV = ['#EBD9F5', '#CFB2E2', '#A585C8'], ROSE = ['#FFD9DE', '#FBB9C3', '#E98FA0'], STONE = ['#FFF6E6', '#F2DFC6', '#D5B897'];
 const oC = { sh: '150,98,52', ao: 0.36, aw: 4.6, lo: 0.26, lw: 6, hi: 0.7, hw: 3.4 }, oW = { sh: '104,54,24', ao: 0.36, aw: 5, lo: 0.3, lw: 6, hi: 0.36, hw: 3 }, oL = { sh: '92,56,136', ao: 0.36, aw: 4.6, lo: 0.3, lw: 6, hi: 0.6, hw: 3.4 }, oP = { sh: '176,70,94', ao: 0.36, aw: 5, lo: 0.28, lw: 7, hi: 0.6, hw: 4 };
-const rr = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
+export const rr = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
 /** ลายไม้: เส้นเสี้ยนตั้ง */
-function grain(c, p, x0, x1, y0, y1, col, seed = 1, n = 7) { const r = rnd(seed); inside(c, p, () => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (0.12 + 0.76 * r()), a = y0 + (y1 - y0) * r() * 0.7, h = (y1 - y0) * (0.12 + 0.26 * r()); P(c, ribbon([x, a, x + 4 * (r() - 0.5), a + h / 2, x + 2, a + h], (u) => 3 * Math.sin(Math.PI * u) + 0.4, 10), col); } }); }
-const nail = (c, x, y, r = 5.4) => { E(c, x, y + 1.6, r * 1.2, r * 1.2, 'rgba(120,70,36,.3)'); c.fillStyle = G(c, x - r, y - r, x + r, y + r, '#D9A27A', '#9A6242'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); E(c, x - r * 0.3, y - r * 0.35, r * 0.34, r * 0.28, 'rgba(255,240,220,.8)'); };
+export function grain(c, p, x0, x1, y0, y1, col, seed = 1, n = 7) { const r = rnd(seed); inside(c, p, () => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (0.12 + 0.76 * r()), a = y0 + (y1 - y0) * r() * 0.7, h = (y1 - y0) * (0.12 + 0.26 * r()); P(c, ribbon([x, a, x + 4 * (r() - 0.5), a + h / 2, x + 2, a + h], (u) => 3 * Math.sin(Math.PI * u) + 0.4, 10), col); } }); }
+export const nail = (c, x, y, r = 5.4) => { E(c, x, y + 1.6, r * 1.2, r * 1.2, 'rgba(120,70,36,.3)'); c.fillStyle = G(c, x - r, y - r, x + r, y + r, '#D9A27A', '#9A6242'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); E(c, x - r * 0.3, y - r * 0.35, r * 0.34, r * 0.28, 'rgba(255,240,220,.8)'); };
 /** ใบแน่นหลังดอกในกระถาง */
 const spray = (c, list) => { for (const [x, y, deg, len, t = 1, fat = 0.5] of list) leaflet(c, x, y, deg, len, t, fat); };
 

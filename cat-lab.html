@@ -389,6 +389,9 @@
           <div class="moves" id="moves"></div>
           <div class="sec">ท่าว่าง (ไม่มีใครแตะ) <span class="line"></span></div>
           <div class="moves" id="movesRest"></div>
+          <div class="sec">วิ่ง · กระโดด · ตีลังกา <span class="line"></span></div>
+          <p class="note" style="margin-top:0">ตัวเดียวกับในเกมวิ่ง (ไฟล์คุณโมจิ: วิ่งส้ม V.3 · วิ่งไข่มุก V.3 · กระโดดส้ม V.2 · ตีลังกาส้ม V.2) · "ภาพนิ่ง" = ทุกภาพในไฟล์เรียงกัน ไว้เทียบสี · ความสูงกระโดดย่อให้พอดีจอ</p>
+          <div class="moves" id="movesGait"></div>
           <div class="sec">น้องไข่มุก · ยืนเอง (ไม่มีใครแตะ) <span class="line"></span></div>
           <div class="moves" id="movesManee"></div>
           <div class="sec">น้องไข่มุก · แตะตัวน้อง (สุ่ม 7 ท่า) <span class="line"></span></div>
@@ -554,7 +557,7 @@
   <script type="module">
     import { drawChibi, CHIBI_VIEWS, chibiLookFor, CHIBI_WALK_SPEED, CHIBI_WALK4_SPEED, chibiWalk4At } from './src/render/chibi.js';
     import { drawChibiAct, CHIBI_ACTS } from './src/render/chibi-acts.js';
-    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT, SHINE_MOVE } from './src/render/cat2.js';
+    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT, SHINE_MOVE, coatOf, drawMojiRun, drawMojiJump, drawMojiDJump } from './src/render/cat2.js';
     MOJI_FLOAT.on = true;   // ท่าลอยฟ้าใหม่ของโมจิ (ไฟล์ cat-orange-float · ผู้ใช้ 29 พ.ย.) — เปิดในเกมจริงแล้ว 30 พ.ย. (บรรทัดนี้เหลือไว้กันลืม)
     import { drawCatMoji, loadCatMoji, catMojiError } from './src/render/cat-moji.js';
     import { ALL_OUTFITS as OUTFITS, RARITY } from './src/outfits.js';
@@ -569,6 +572,10 @@
     const ALL_CATS = [...NEW_CATS, ...SKINS.slice(1)];
     const catById = (id) => ALL_CATS.find((c) => c.id === id) || NEW_CATS[0];
     import { sfx, unlockAudio, fadeSfx } from './src/audio.js';
+    import { Player } from './src/player.js';
+    import { createRunAnim, stepRunAnim, drawCat2Run, RUN_K } from './src/render/cat2-run.js';
+    import { SPEED, GROUND_Y, CAT_LOOK } from './src/config.js';
+    import { NEUTRAL_MODS } from './src/talent-run.js';
 
     // ── มุมมองซ้าย/ขวา = ภาพเดียวกับน้องในแมพเดินเล่น (ผู้ใช้ 25 ธ.ค.) ──
     // ยืนเฉย: shape.side (ทั้งตัว + หน้าจากไฟล์หันข้างของคุณโมจิ) · ท่าอื่น: ตัววาดหันเฉียง + หน้าจากไฟล์หันข้างชุดเดียวกัน
@@ -618,7 +625,13 @@
     const MANEE = [{ id: 'm-stand', dur: 60 * 20, voices: [], fx: [], shape: (f) => maneeStand(f) }, ...maneeMoves(MANEE_IDLES)], MANEE_TAP = maneeMoves(MANEE_TAPS);
     NAMES['m-stand'] = ['ท่ายืน', 'มองรอบ ๆ หูกระดิก', '🤍'];
     for (const a of [...MANEE_IDLES, ...MANEE_TAPS]) NAMES['m-' + a.id] = [a.name, ...MANEE_TX[a.id]];
-    const MOVES = [...MAIN, ...RESTS, ...MANEE, ...MANEE_TAP];
+    // วิ่ง · กระโดด · ตีลังกา (ผู้ใช้ 27 ธ.ค.): ตัวเดียวกับในเกมวิ่ง — sim = Player จริงกดกระโดดที่เฟรม at · set = ภาพนิ่งทุกภาพในไฟล์ของคุณโมจิเรียงกัน
+    const gait = (id, dur, more) => ({ id: 'g-' + id, dur, voices: [], fx: [], shape: null, gait: more });
+    const GAIT = [gait('run', 120, { at: [] }), gait('jump', 96, { at: [16] }), gait('djump', 120, { at: [16, 30] }),
+      gait('set-run', 60 * 20, { set: 'run', n: 4 }), gait('set-jump', 60 * 20, { set: 'jump', n: 4 }), gait('set-djump', 60 * 20, { set: 'djump', n: 3 })];
+    Object.assign(NAMES, { 'g-run': ['วิ่ง', '4 จังหวะวน', '🏃'], 'g-jump': ['กระโดด', 'ครั้งเดียว', '⬆️'], 'g-djump': ['กระโดดสองชั้น', 'ตีลังกา', '🤸'],
+      'g-set-run': ['วิ่ง 1–4', 'ภาพนิ่งเทียบสี', '🖼️'], 'g-set-jump': ['กระโดด 1–4', 'ภาพนิ่งเทียบสี', '🖼️'], 'g-set-djump': ['ตีลังกา 1–3', 'ภาพนิ่งเทียบสี', '🖼️'] });
+    const MOVES = [...MAIN, ...RESTS, ...GAIT, ...MANEE, ...MANEE_TAP];
     // ช่องที่น้องแบบใหม่ยังไม่ได้วาด — โชว์สีเหลืองให้รู้ว่ายังขาด
     const MISSING = new Set(['earLay', 'sway']);
     const SCALE = 2.6;   // ขนาดเดียวกับหน้าแรกบนคอม
@@ -864,7 +877,7 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
       b.textContent = '✨ จุดแสงในตาขยับตามมุม: ' + (on ? 'เปิด' : 'ปิด (แบบเดิม)');
     };
-    for (const [box, list] of [['moves', MAIN], ['movesRest', RESTS], ['faceMoves', [...MAIN, ...RESTS]], ['movesManee', MANEE], ['movesManeeTap', MANEE_TAP]]) {
+    for (const [box, list] of [['moves', MAIN], ['movesRest', RESTS], ['movesGait', GAIT], ['faceMoves', [...MAIN, ...RESTS]], ['movesManee', MANEE], ['movesManeeTap', MANEE_TAP]]) {
       for (const m of list) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -872,7 +885,7 @@
         b.dataset.id = m.id;
         const [name, sub, em] = NAMES[m.id] || [m.id, '', '•'];
         b.innerHTML = `<span class="em">${em}</span><span class="tx">${name}<small>${sub} · ${(m.dur / 60).toFixed(1)} วิ</small></span>`;
-        b.onclick = () => { if (box.startsWith('movesManee') && st.skin.id !== 'pearl') setCat('pearl'); pick(m); };   // ท่านิสัย = เปลี่ยนเป็นน้องไข่มุกให้เลย
+        b.onclick = () => { if (box.startsWith('movesManee') && st.skin.id !== 'pearl') setCat('pearl'); if (m.gait?.set && !gaitOwn()) setCat('orange'); pick(m); };   // ท่านิสัย = เปลี่ยนเป็นน้องไข่มุกให้เลย
         $(box).append(b);
       }
     }
@@ -880,7 +893,7 @@
       st.move = m;
       st.f = 0;
       st.playing = true;
-      for (const b of document.querySelectorAll('#moves .chip, #movesRest .chip, #movesManee .chip, #movesManeeTap .chip, #faceMoves .chip')) b.classList.toggle('on', b.dataset.id === m.id);
+      for (const b of document.querySelectorAll('#moves .chip, #movesRest .chip, #movesGait .chip, #movesManee .chip, #movesManeeTap .chip, #faceMoves .chip')) b.classList.toggle('on', b.dataset.id === m.id);
       $('introSkip').disabled = !m.intro;
       drawMarks();
       sync();
@@ -1590,6 +1603,51 @@
       return m.shape ? m.shape(Math.min(st.f, m.dur)) : null;
     }
 
+    // ── วิ่ง · กระโดด · ตีลังกา ──
+    /** มีภาพวิ่ง/กระโดดจากไฟล์คุณโมจิไหม (น้องส้ม · น้องไข่มุก — สีอื่นเป็นตัววาดเดิม) */
+    const gaitOwn = () => st.skin.id === 'orange' || !!coatOf(st.skin);
+    const gaitSims = new Map();
+    /** จำลอง Player ตัวจริงตั้งแต่เฟรม 0 (แบบ run-lab) — ลากหลอดเวลาย้อนได้ ภาพเดิมเป๊ะ */
+    function gaitSim(m) {
+      const key = m.id + '|' + st.skin.id + '|' + st.outfit;
+      if (gaitSims.has(key)) return gaitSims.get(key);
+      const P = new Player(), A = createRunAnim(), out = [], game = { speed: SPEED.run, camera: 0, pitsSolid: true, level: { surfaceAt: (cx, px, py, y) => (y >= GROUND_Y ? GROUND_Y : null) } };
+      P.mods = { ...NEUTRAL_MODS };
+      for (let f = 0; f <= m.dur; f++) {
+        if (m.gait.at.includes(f)) P.jump();
+        out.push({ up: GROUND_Y - P.y, r: stepRunAnim(A, P, { catId: st.skin.id, mood: '', mouth: false, hurt: 0, dead: false, tired: 0, outfit: st.outfit === 'none' ? undefined : st.outfit, gait: 1, speed: SPEED.run, scale: CAT_LOOK * RUN_K, keep: true }) });
+        P.gaitK = 1; P.update(1, game);
+        if (P.pendingJump) { P.pendingJump = false; P.jump(); }
+        game.camera += game.speed;
+      }
+      gaitSims.set(key, out);
+      return out;
+    }
+    const GAIT_UP = 0.26, GAIT_K = 0.7;   // ท่ากระโดด: ความสูงกับขนาดตัวย่อลงให้อยู่ในจอทั้งวง (ท่าทาง/จังหวะเท่าในเกม)
+    function renderGait(w, u) {
+      const m = st.move, of = outfitById(st.outfit), dress = isNewOf(st.outfit) && of && of.id !== 'none', skin = { ...st.skin, ...(dress && { outfit: of }) };
+      const flip = st.view === 'qleft' ? -1 : 1, t = 600 + st.f;
+      const shadow = (x, k) => { ctx.globalAlpha = 0.28 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, 5, 44 * k, 8.5 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; };
+      if (!m.gait.set) {
+        const fr = gaitSim(m)[Math.min(m.dur, Math.floor(st.f))], q = (SCALE / (CAT_LOOK * RUN_K)) * (m.gait.at.length ? GAIT_K : 1);
+        shadow(0, 1 - Math.min(0.42, fr.up / 300));
+        ctx.save(); ctx.scale(q * flip, q);
+        drawCat2Run(ctx, 0, -fr.up * GAIT_UP, CAT_LOOK * RUN_K, skin, t, fr.r);
+        ctx.restore();
+        return;
+      }
+      const n = m.gait.n, gap = Math.min(170, ((w / 2) / (u / st.zoom)) * 2 * 0.92 / n), sc = Math.min(SCALE, gap / (m.gait.set === 'djump' ? 62 : 70)), a = { t: 0, tick: t, still: true, coat: coatOf(skin), of: dress ? of.id : undefined };
+      for (let i = 0; i < n; i++) {
+        const x = (i - (n - 1) / 2) * gap;
+        ctx.save(); ctx.translate(x, 0); ctx.scale(flip, 1);
+        if (m.gait.set === 'run') drawMojiRun(ctx, 0, 0, sc, i + 1, a);
+        else if (m.gait.set === 'jump') drawMojiJump(ctx, 0, 0, sc, i + 1, a);
+        else drawMojiDJump(ctx, 0, 0, sc, [Math.PI, 0, Math.PI * 2][i], a);   // ภาพ 1 กลับหัว · 2 ม้วนกลม · 3 คลายตัว
+        ctx.restore();
+        if (!isClean()) { ctx.fillStyle = 'rgba(42,15,34,.6)'; ctx.font = '600 9px Mitr, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ภาพ ' + (i + 1), x, 18); }
+      }
+    }
+
     function render() {
       const w = cv.width, h = cv.height;
       // หน่วยเกม → พิกเซล: ทั้งตัว (~200 หน่วยรวมที่ลอย) พอดีความสูงจอ แล้วคูณซูม
@@ -1608,6 +1666,7 @@
       if (st.tab === 'chibi') return renderChibi(w, u);
       if (st.tab === 'keepers') return renderKeeperSlot();
       if (st.tab === 'v2') return renderSweetV2(w, u);
+      if (st.move.gait) { renderGait(w, u); showVals(null); return; }
       const shape = shapeAt();
       const lift = (shape?.lift || 0) * SCALE;
       // เงาหดตอนลอย (เหมือนหน้าแรก)

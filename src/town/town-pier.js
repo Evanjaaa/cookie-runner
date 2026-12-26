@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────
 import { GY, H, ROAD_B, PIER, PLACES } from './layout.js';
 import { cached, cachedImage } from './world.js';
+import { riverOn } from './river/index.js';
 import { TAU, G, P, E, R, inside, paw } from './cafe/parts.js';
 import { solid, box } from './town-upgrade.js';
 
@@ -324,15 +325,19 @@ function pile(c, x, y0, y1, w, dark = 0) {
   if (dark) { c.fillStyle = `rgba(24,40,72,${dark})`; c.fill(box(x - w / 2, y0, w, y1 - y0 + 1.5, 2)); }
   c.strokeStyle = white(0.7); c.lineWidth = 1; c.beginPath(); c.ellipse(x, y1 + 1, w * 0.78, 2, 0, 0.1, Math.PI - 0.1); c.stroke();
 }
-/** น้ำที่เว้าเข้ามาใต้ท่า: ใต้พื้นไม้มืด → สว่างขึ้นจนเท่าสีแม่น้ำ (ตั้งแต่ RIVER ลงไปเป็นน้ำของ drawGround) */
-function inlet(c) {
+/** น้ำทึบในช่องใต้ท่า (แผนที่ · เครื่องที่ใช้น้ำใสไม่ได้): ใต้พื้นไม้มืด → สว่างขึ้นจนเท่าสีแม่น้ำ */
+function still0(c) {
   const y0 = FRONT + 6;
   c.fillStyle = G(c, 0, y0, 0, RIVER + 0.5, '#2F6C98', [0.3, '#4F98C6'], [0.62, '#7CC1E8'], '#8FD0F5'); c.fillRect(-HALF, y0, HALF * 2, RIVER - y0 + 0.5);
-  // ไม้ยื่นบังแสง: เงานุ่มสองข้าง
-  for (const d of [-1, 1]) side(c, d * (JET - 4), y0, d * 44, RIVER - y0, 0.22, sea);
-  // แสงระยิบบนผิวน้ำ
   c.lineCap = 'round';
   for (let i = 0; i < 34; i++) { const d = i % 2 ? 1 : -1, x = d * (JET + 16 + ((i * 53) % 262)), y = 56 + ((i * 29) % 13), w = 7 + (i * 7) % 13; line(c, `M${x - w} ${y} Q${x} ${y - 1.5} ${x + w} ${y}`, white(0.16 + (i % 4) * 0.07), 1.1); }
+}
+/** ช่องน้ำใต้ท่า: น้ำใสมาจาก river/ (วาดไว้ก่อนแล้ว) — ตรงนี้มีแค่เงาพื้นไม้ที่ทอดลงน้ำ + คันตลิ่งหักมุม */
+function inlet(c) {
+  const y0 = FRONT + 6;
+  c.fillStyle = G(c, 0, y0, 0, RIVER + 4, sea(0.62), [0.34, sea(0.4)], [0.7, sea(0.14)], sea(0)); c.fillRect(-HALF, y0, HALF * 2, RIVER + 4 - y0);
+  // ไม้ยื่นบังแสง: เงานุ่มสองข้าง
+  for (const d of [-1, 1]) side(c, d * (JET - 4), y0, d * 44, RIVER - y0, 0.22, sea);
   // ขอบถนนสองข้าง: หินคันตลิ่งหักมุมลงน้ำ
   for (const d of [-1, 1]) {
     c.save(); c.scale(d, 1);
@@ -449,12 +454,13 @@ export function drawPiers(c, camX, vw, t) {
     const d = p.door;
     if (d + HALF + 20 < camX || d - HALF - 20 > camX + vw) { if (Math.abs(d - camX - vw / 2) < 1700) bake(s, 4); continue; }
     bake(s, Infinity);
-    c.save(); c.translate(d, GY); still(c, p, s); live(c, t, s, d); c.restore();
+    c.save(); c.translate(d, GY); const clear = riverOn(); if (!clear) still0(c); still(c, p, s); live(c, t, s, d, clear); c.restore();
   }
 }
 /** ของขยับ: โคมแกว่งตามลม · วงคลื่นรอบเสา · แสงวิบบนน้ำ */
-function live(c, t, s, d) {
+function live(c, t, s, d, clear) {
   c.save(); c.translate(0, (404 - PIER.oy) * K); c.rotate(Math.sin(t * 0.021 + d) * 0.045 + Math.sin(t * 0.047) * 0.018); put(c, 'lantern', s); c.restore();
+  if (clear) return;   // น้ำใส: วงคลื่นรอบเสากับแสงวิบเป็นคลื่นจริงแล้ว (stepRiver)
   c.lineWidth = 1.1; c.strokeStyle = '#FFFFFF';
   [[-97, BOT - 3, 17], [97, BOT - 3, 17], [-146, FRONT + 24, 8], [212, FRONT + 24, 8], [-282, FRONT + 24, 8], [350, FRONT + 24, 8]].forEach(([x, y, r], i) => {
     const u = (t * 0.011 + i * 0.37) % 1; c.globalAlpha = (1 - u) * 0.6; c.beginPath(); c.ellipse(x, y, r + u * 12, 2 + u * 2.4, 0, 0, TAU); c.stroke();
@@ -500,7 +506,7 @@ export function drawPierAt(c, id, cx, baseY, s, land = false) {
   const p = PIERS.find((q) => q.id === id) || PIERS[0];
   c.save(); c.translate(cx, baseY); c.scale(s, s); const k = c.getTransform().a;
   if (land) { c.beginPath(); c.rect(BOX[0], BOX[1], BOX[2], FRONT + 10.4 - BOX[1]); c.clip(); }
-  c.drawImage(image('pierMap', BOX, (g) => { for (const fn of PARTS) { g.save(); fn(g); g.restore(); } ropes(g); g.save(); g.translate(0, (404 - PIER.oy) * K); g.scale(K, K); lantern(g); g.restore(); }, k), ...BOX);
+  c.drawImage(image('pierMap', BOX, (g) => { still0(g); for (const fn of PARTS) { g.save(); fn(g); g.restore(); } ropes(g); g.save(); g.translate(0, (404 - PIER.oy) * K); g.scale(K, K); lantern(g); g.restore(); }, k), ...BOX);
   c.drawImage(image('pierMapSign:' + p.id, signBox, (g) => sign(g, p), k), ...signBox);
   c.restore();
 }

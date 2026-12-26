@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { PIECES, TYPES, GROUPS, BANKS, MID, WORLD_W, cleanPlan, planText, depthOf, rowOf } from '../../src/town/plan/pieces.js';
 import BASE from '../../src/town/plan/base.js';
 import ACTIVE from '../../src/town/plan/active.js';
+import { PROP_ART } from '../../src/town/plan/props/index.js';
 import { span, clampMove, snap, push, distribute, check } from '../../src/town-lab/tools.js';
 import { mergePlans, HEAD } from '../town-plan-save.mjs';
 
@@ -20,7 +21,8 @@ test('ผังปัจจุบันครบทุกร้าน (ยกเ
   assert.deepEqual(TYPES.filter((t) => PIECES[t].only && !has.has(t)), ['fountain']);
   for (const p of [BASE, ACTIVE]) assert.deepEqual(cleanPlan(p).items, p.items);
 });
-test('สองฝั่งกว้างเท่าที่ตกลง: ขยายจากศาลากลางสะพานออกไปฝั่งละ 20%', () => {
+test('สองฝั่งกว้างเท่าที่ตกลง: ขยายจากศาลากลางสะพานออกไปฝั่งละ 20% แล้วอีก 30%', () => {
+  near(MID, 11059 * 1.3, 1); near(WORLD_W - MID, (22962 - 11059) * 1.3, 1);
   assert.ok(BANKS[0][1] < MID && BANKS[1][0] > MID && BANKS[1][1] === WORLD_W);
   near(BANKS[0][1] - MID, MID - BANKS[1][0], 1);
 });
@@ -30,6 +32,12 @@ test('ไฟล์ผังแปลก ๆ: ทิ้งชนิดที่�
   assert.deepEqual(p.items, [{ t: 'food', x: 9 }, { t: 'cart', x: WORLD_W }, { t: 'cart', x: 5, k: 1 }]);
   assert.throws(() => cleanPlan({ items: 'x' }));
 });
+test('เมืองกว้างขึ้นหลังจัดผัง: ฝั่งซ้ายอยู่ที่เดิม ฝั่งขวาเลื่อนตามสะพาน และเลื่อนครั้งเดียว', () => {
+  const p = cleanPlan({ items: [cat(1206), cat(11059 + 900), cat(22900)] });
+  assert.deepEqual(p.items.map((q) => q.x), [1206, MID + 900, MID + 22900 - 11059]);
+  assert.deepEqual(cleanPlan(JSON.parse(JSON.stringify(p))), p);
+  assert.deepEqual(mergePlans({ list: [], gone: {} }, { list: [{ ...p, at: 5 }], gone: {} }).list[0].items, p.items);
+});
 test('ไฟล์ผังที่เขียนลงเกม อ่านกลับได้เท่าเดิม แม้ชื่อมีเครื่องหมายคำพูด', async () => {
   const p = cleanPlan({ id: 'p1', name: 'ผัง "ใหม่" \\ `${1}`', items: [{ t: 'food', x: 2000 }, { t: 'd-sakura', x: 3000.5, s: 1.2, b: 1 }] });
   assert.deepEqual((await import('data:text/javascript,' + encodeURIComponent(planText(p, HEAD)))).default, p);
@@ -38,6 +46,14 @@ test('ของประดับฉาก 35 ชิ้น + หินเล็�
   const n = (g) => TYPES.filter((t) => PIECES[t].g === g).length;
   assert.deepEqual(['plant', 'flower', 'water', 'path', 'stone'].map(n), [9, 8, 9, 9, 6]);
   assert.equal(PIECES['d-violet'].name, 'ต้นไม้ม่วงห้อยโคม');
+});
+test('ของตกแต่งชุดที่สอง 58 ชิ้น: ครบทุกหมวดตามรายการ · ของประดับทุกชิ้นมีภาพ และภาพทุกภาพมีให้วาง', () => {
+  const of = (g) => TYPES.filter((t) => PIECES[t].g === g);
+  assert.deepEqual(['clump', 'single', 'floor', 'river', 'fence'].map((g) => of(g).length), [10, 13, 11, 16, 8]);
+  assert.deepEqual(['plant', 'flower', 'water', 'path', 'stone', 'clump', 'single', 'floor', 'river', 'fence'].flatMap(of).map((t) => PIECES[t].art).filter((id) => PROP_ART[id]).sort(), Object.keys(PROP_ART).sort());
+  for (const t of of('floor')) assert.equal(rowOf({ t, x: 1 }), 'floor', t);
+  for (const t of of('river')) assert.equal(rowOf({ t, x: 1 }), 'water', t);
+  for (const t of of('fence')) assert.ok(PIECES[t].fit && PIECES[t].join && PIECES[t].top, t);
 });
 test('ความลึก (y): เก็บในผัง ไม่เกินขอบ · ไม่มี = ค่าตั้งต้น · ชิ้นที่ปรับไม่ได้ไม่มี y · คนละแถวแยกกัน', () => {
   const [lo, hi, d] = PIECES['d-stone-one'].y, at = (y, t = 'd-stone-one') => cleanPlan({ items: [{ t, x: 1000, y }] }).items[0];
@@ -78,11 +94,14 @@ test('ตรวจผัง: บอกของที่ยังไม่ได
   const r = check([cat(1000, 'food'), cat(1020, 'toy'), cat(5000, 'mill')], size);
   assert.equal(r.overlap.length, 1); assert.ok(r.missing.includes('care') && !r.missing.includes('mill'));
 });
-test('ลานปิกนิก: ทุกตัวเดินบนหญ้าแถวหน้าแถวเดียวกัน ไม่มีผิวพิเศษของคนสั่งอาหาร', async () => {
-  const { SURFACES, walkDip } = await import('../../src/town/layout.js'), { lawnDip, LAWN_WALK } = await import('../../src/town/plan/pieces.js');
+test('ทางเดินทั้งเมือง: ถนนอยู่ร่องอิฐแถวสอง · สะพาน/ลานปิกนิก/ศาลากุหลาบคงเส้นเดิม · รอยต่อไม่สะดุด', async () => {
+  const { SURFACES, PLACES, walkDip, groundY, deckLift, GY, BRIDGE, ROSE, ROSE_Y } = await import('../../src/town/layout.js'), { walkLine, ROAD_WALK, LAWN_WALK, BRIDGE_WALK } = await import('../../src/town/plan/pieces.js');
   assert.ok(!SURFACES.some((s) => s.lawn || s.id === 'picLawn'));
-  assert.equal(lawnDip(5000 - 1122, 5000), 0); assert.equal(lawnDip(5000 + 1002, 5000), 0);   // สุดขอบ = พื้นเสมอถนน เดินเข้าออกไม่สะดุด
-  for (let x = 5000 - 1000; x <= 5000 + 880; x += 40) assert.equal(lawnDip(x, 5000), LAWN_WALK);
+  assert.equal(ROAD_WALK, 29); assert.equal(walkLine(500), ROAD_WALK); assert.equal(walkLine(5000 - 1122, 5000), ROAD_WALK); assert.equal(walkLine(5000 + 1002, 5000), ROAD_WALK);
+  for (let x = 5000 - 1000; x <= 5000 + 880; x += 40) assert.equal(walkLine(x, 5000), LAWN_WALK);
   assert.ok(LAWN_WALK > 8 && LAWN_WALK < 19);   // อยู่บนหญ้า (ขอบล่างเสื่อ ~19) ไม่ลงไปถึงแนวดิน
-  assert.equal(walkDip(-1e6), 0);
+  for (let x = BRIDGE.x0 + 20; x < BRIDGE.x1 - 20; x += 40) assert.ok(Math.abs(groundY(x) - (GY - deckLift(x) + BRIDGE_WALK)) < 1e-6);
+  if (walkDip(ROSE.x) < 1) assert.equal(groundY(ROSE.x), ROSE_Y);
+  for (let x = 40; x < WORLD_W - 40; x += 4) assert.ok(Math.abs(groundY(x + 4) - groundY(x)) < 6, 'สะดุดที่ ' + x);
+  const seat = PLACES.filter((p) => p.low); assert.ok(seat.length > 5 && seat.every((p) => p.gy == null));
 });

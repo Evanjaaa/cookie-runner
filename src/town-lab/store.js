@@ -1,5 +1,5 @@
 // src/town-lab/store.js — เทมเพลตผังเมืองทั้งหมด: เก็บในเครื่อง + ลงไฟล์โปรเจกต์ (ตอนเปิดผ่าน npm run dev) + ย้อนกลับ/ทำซ้ำ
-import { cleanPlan } from '../town/plan/pieces.js';
+import { cleanPlan, MID } from '../town/plan/pieces.js';
 import { PLAN_KEY } from '../town/plan/index.js';
 import BASE from '../town/plan/base.js';
 import ACTIVE from '../town/plan/active.js';
@@ -7,7 +7,7 @@ import ACTIVE from '../town/plan/active.js';
 const LOCAL = new URLSearchParams(location.search).has('local');   // ?local = ไม่บันทึกลงไฟล์โปรเจกต์ (ใช้ทดสอบหน้า)
 const URL_SAVE = './__town-plans', copy = (o) => JSON.parse(JSON.stringify(o));
 /** สองผังที่มีให้เสมอ: แก้ได้ และกดคืนค่าเริ่มต้นได้ */
-export const STARTER = { empty: { v: 1, id: 'empty', name: 'พื้นที่โล่ง', items: [] }, now: { ...BASE, id: 'now', name: 'แบบปัจจุบัน' } };
+export const STARTER = { empty: { v: 1, id: 'empty', name: 'พื้นที่โล่ง', mid: MID, items: [] }, now: { ...BASE, id: 'now', name: 'แบบปัจจุบัน' } };
 const S = { cur: 'empty', list: [], gone: {} }, hist = new Map(), subs = new Set();
 export const store = S;
 export const onChange = (f) => subs.add(f);
@@ -35,7 +35,7 @@ function merge(from) {
 function order() { const rank = (p) => (p.id === 'empty' ? 0 : p.id === 'now' ? 1 : 2); S.list.sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)); if (!S.list.some((p) => p.id === S.cur)) S.cur = 'empty'; }
 
 export async function load() {
-  for (const p of Object.values(STARTER)) S.list.push({ ...copy(p), at: 0 });
+  for (const p of Object.values(STARTER)) S.list.push({ ...norm(p), at: 0 });
   if (!import.meta.env.DEV) merge((await import('../town/plan/saved.json')).default);
   try { const o = JSON.parse(localStorage.getItem(PLAN_KEY)); if (o) { merge(o); if (o.cur) S.cur = o.cur; } } catch { /* ยังไม่เคยเก็บ */ }
   if (!LOCAL) try { const r = await fetch(URL_SAVE); if (r.ok && /json/.test(r.headers.get('content-type') || '')) { const o = await r.json(); status.file = true; status.active = o.active || ''; merge(o); } } catch { /* ไม่มีตัวบันทึกไฟล์ = เก็บในเครื่องอย่างเดียว */ }
@@ -76,7 +76,7 @@ export const undo = () => step(H().undo, H().redo), redo = () => step(H().redo, 
 
 const freshId = () => 'p' + Date.now().toString(36);
 export const open = (id) => { if (S.cur === id || !S.list.some((p) => p.id === id)) return; S.cur = id; save(); tell('plan'); };
-export function add(name, items) { const p = { v: 1, id: freshId(), name: name.trim().slice(0, 40) || 'ผังใหม่', items: copy(items), at: Date.now() }; S.list.push(p); S.cur = p.id; save(); tell('plan'); return p; }
+export function add(name, items) { const p = { v: 1, id: freshId(), name: name.trim().slice(0, 40) || 'ผังใหม่', mid: MID, items: copy(items), at: Date.now() }; S.list.push(p); S.cur = p.id; save(); tell('plan'); return p; }
 export function rename(name) { const p = plan(), n = name.trim().slice(0, 40); if (n) { p.name = n; p.at = Date.now(); save(); tell('plan'); } }
 export function remove() { const p = plan(); if (STARTER[p.id]) return; S.gone[p.id] = Date.now(); S.list = S.list.filter((o) => o !== p); S.cur = 'empty'; save(); tell('plan'); }
 export function restore() { const p = plan(), o = STARTER[p.id]; if (!o) return; begin(); p.items = copy(o.items); p.name = o.name; commit(); tell('swap'); }

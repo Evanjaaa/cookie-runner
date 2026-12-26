@@ -1,10 +1,11 @@
 // src/town-lab/stage.js — พื้นที่จัดวาง: วาดเมือง ซูม/เลื่อน ลากของ เลือกหลายชิ้น
-import { GY, H, ROAD_B } from '../town/layout.js';
-import { PIECES, BRIDGE_HALF, BANKS, WORLD_W, MID, LEVELS, depthOf, rowOf, levelOf, lawnDip } from '../town/plan/pieces.js';
+import { GY, RIVER_B, ROAD_B } from '../town/layout.js';
+import { LAND_UP, PIECES, BRIDGE_HALF, BANKS, WORLD_W, MID, LEVELS, depthOf, rowOf, levelOf, walkLine } from '../town/plan/pieces.js';
 import { layerOf } from '../town/plan/decor.js';
 import { drawGround } from '../town/world.js';
+import { setRiverGaps } from '../town/river/index.js';
 import { royalSpan } from '../town/town-paving.js';
-import { stringsFor, drawFestoon, drawFestoonGlow } from '../town/playland/art-lights.js';
+import { festoonOf, drawFestoon, drawFestoonGlow } from '../town/playland/art-lights.js';
 import { sky } from '../town/castle-sky.js';
 import { townLight, townVeil, lampGlow } from '../town/town-daylight.js';
 import { FIXED, TOP, shot, sizeOf, hit, sharpen, drawShot, drawGlow, drawBacks } from './art.js';
@@ -20,7 +21,7 @@ const subs = new Set(); export const onStage = (f) => subs.add(f); const tell = 
 export const redraw = () => { dirty = true; };
 
 // ── มุมมอง: แถวเดียวซูมได้ หรือทั้งเมืองแบ่งหลายแถว ──────────────
-const FULL = H - TOP, MAP_TOP = -46, MAP_H = H - MAP_TOP, PAD = 12, GAPR = 14, Z_MAX = 4;
+const FULL = RIVER_B - TOP, MAP_TOP = -46, MAP_H = RIVER_B - MAP_TOP, PAD = 12, GAPR = 14, Z_MAX = 4;
 const zMin = () => mapRows()[0].z;   // ซูมออกสุดของแถวเดียว = ขนาดเดียวกับภาพทั้งเมือง (ออกต่อ = เปลี่ยนเป็นทั้งเมือง)
 export const zFit = () => Hs / FULL;
 function mapRows() {
@@ -69,16 +70,16 @@ export const resize = () => {
 };
 
 // ── วาด ────────────────────────────────────────────────────────
-let lawn = null;   // x ของลานปิกนิกในผังนี้ (น้องเดินต่ำลงบนหญ้าแถวหน้า → ของแถวไหนบังตัวน้องเปลี่ยนตาม)
-const zOf = (q) => (PIECES[q.t].art ? layerOf(q, lawnDip(q.x, lawn)) : PIECES[q.t].z);
+let park = null, rose = null;   // x ของลานปิกนิก/ศาลากุหลาบในผังนี้ (เส้นที่น้องเดินต่างกัน → ของแถวไหนบังตัวน้องเปลี่ยนตาม)
+const zOf = (q) => (PIECES[q.t].art ? layerOf(q, walkLine(q.x, park, rose)) : PIECES[q.t].z);
 /** ชื่อชั้นความลึกของชิ้นนี้ */
 export const deepName = (q) => (PIECES[q.t].water ? 'ในน้ำ' : PIECES[q.t].flat ? 'แบนบนทางเดิน' : levelOf(q).name);
 /** ระดับโคนของชิ้นในเมือง · ระดับโคนตอนถ่ายภาพ (ค่าเริ่ม) · จุดบนภาพ → จุดในเมือง */
 const footY = (q) => GY + depthOf(q), shotY = (q) => GY + (PIECES[q.t]?.y?.[2] || 0), upY = (q, v) => footY(q) + (v - shotY(q)) * (q.s || 1);
 const fixed = [['bridge', 6], ['welcome', 31], ['endarch', 41]];
-const sorted = () => { const it = plan().items; lawn = it.find((q) => q.t === 'picnic')?.x ?? null; return it.map((q, i) => [q, i]).sort((a, b) => zOf(a[0]) - zOf(b[0]) || a[1] - b[1]).map((e) => e[0]); };
+const sorted = () => { const it = plan().items; [park, rose] = ['picnic', 'roses'].map((t) => it.find((q) => q.t === t)?.x ?? null); return it.map((q, i) => [q, i]).sort((a, b) => zOf(a[0]) - zOf(b[0]) || a[1] - b[1]).map((e) => e[0]); };
 const xOf = (t) => plan().items.find((q) => q.t === t)?.x ?? -1e6;
-const festoon = () => stringsFor({ poles: plan().items.filter((q) => q.t === 'pole').map((q) => q.x).sort((a, b) => a - b), toy: xOf('toy'), candy: xOf('candy'), condo: xOf('condo'), swings: xOf('swingset'), tunnel: xOf('tunnel'), seesaw: xOf('seesaw') });
+const festoon = () => festoonOf(plan().items);
 function drawItem(q, k, f) { c.save(); c.translate(q.x, 0); const s = q.s || 1; if (q.f || s !== 1 || footY(q) !== shotY(q)) { c.translate(0, footY(q)); c.scale(q.f ? -s : s, s); c.translate(0, -shotY(q)); } f(c, shot(q.t, q.n), k * s); c.restore(); }
 function drawRow(r, list, fest) {
   const k = r.z * dpr, S = sky(), vw = r.x1 - r.x0, night = S.night + 0.55 * S.dusk, cx = xOf('castle');
@@ -88,19 +89,19 @@ function drawRow(r, list, fest) {
   const seen = (q) => { const s = shot(q.t, q.n), m = q.s || 1, a = Math.max(Math.abs(s.box[0]), Math.abs(s.box[0] + s.box[2])) * m; return q.x + a > r.x0 && q.x - a < r.x1; };
   const all = [...list.filter(seen).map((q) => [zOf(q), () => { c.globalAlpha = opt.dim?.(q) ? 0.22 : 1; drawItem(q, k, drawShot); c.globalAlpha = 1; }]), ...fixed.filter(([t]) => seen({ t, x: FIXED[t].x })).map(([t, z]) => [z, () => drawItem({ t, x: FIXED[t].x }, k, drawShot)]), [6.9, () => { c.globalAlpha = opt.dim?.({ t: 'pole' }) ? 0.22 : 1; drawFestoon(c, r.x0, vw, 0, { ...fest, poles: [] }); c.globalAlpha = 1; }]];
   all.sort((a, b) => a[0] - b[0]).forEach((e) => e[1]());
-  if (night > 0.01 && townVeil(c, r.x0, 0, vw, townLight(vw))) {
-    for (const q of list) if (seen(q) && !opt.dim?.(q)) drawItem(q, k, (g, s) => drawGlow(g, s, Math.min(1, night)));
+  if (night > 0.01 && townVeil(c, r.x0, -LAND_UP, vw, townLight(vw))) {
+    for (const q of list) if (seen(q) && !opt.dim?.(q) && !(q.t === 'pole' && fest.hidden.has(q.x))) drawItem(q, k, (g, s) => drawGlow(g, s, Math.min(1, night)));
     for (const [t] of fixed) if (seen({ t, x: FIXED[t].x })) drawItem({ t, x: FIXED[t].x }, k, (g, s) => drawGlow(g, s, Math.min(1, night)));
     c.save(); drawFestoonGlow(c, r.x0, vw, 0, night, 0, lampGlow, fest.strings, []); c.restore();
   }
   c.restore();
 }
-const HUE = { plant: '#8CBF4E', flower: '#F08AB4', water: '#57A9DE', path: '#B08BD6', stone: '#A8978C', food: '#F29A6B', care: '#A978E6', home: '#4FAE8E', mill: '#D9A13C', picnic: '#8FBF4A', pier: '#4D8FE0', rose: '#EE7FA8', gate: '#C68BE8', toy: '#FF8FB4', play: '#F3B53F', candy: '#F58CC4', exchange: '#5563B8', grove: '#7BB7A2', castle: '#9A7BE0', fountain: '#5CC4DC', deco: '#B9A2C8' };
+const HUE = { plant: '#8CBF4E', flower: '#F08AB4', clump: '#E583C0', single: '#F2A0B4', floor: '#C99A6B', water: '#57A9DE', river: '#4FB3C9', fence: '#C9A15A', path: '#B08BD6', stone: '#A8978C', food: '#F29A6B', care: '#A978E6', home: '#4FAE8E', mill: '#D9A13C', picnic: '#8FBF4A', pier: '#4D8FE0', rose: '#EE7FA8', gate: '#C68BE8', toy: '#FF8FB4', play: '#F3B53F', candy: '#F58CC4', exchange: '#5563B8', grove: '#7BB7A2', castle: '#9A7BE0', fountain: '#5CC4DC', deco: '#B9A2C8' };
 export const colorOf = (t) => HUE[PIECES[t].g];
 const font = (n, w = 600) => { c.font = `${w} ${n}px Mali, sans-serif`; };
 function pill(x, y, text, bg, ink, n = 12) { font(n); const w = c.measureText(text).width + 16, h = n + 11; c.fillStyle = bg; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + 1.5); return w; }
 /** กรอบบนจอของชิ้น (ในแถว r) */
-function frame(r, q) { const s = shot(q.t, q.n), [l, e] = span(q, sizeOf), y0 = Math.max(r.top, upY(q, s.box[1])), y1 = q.t === 'land' ? ROAD_B : Math.min(H, Math.max(footY(q) + (PIECES[q.t].y ? 3 : 8), upY(q, Math.min(s.box[1] + s.box[3], shotY(q) + 26)))); return [sx(r, l), sy(r, y0), (e - l) * r.z, (y1 - y0) * r.z]; }
+function frame(r, q) { const s = shot(q.t, q.n), [l, e] = span(q, sizeOf), y0 = Math.max(r.top, upY(q, s.box[1])), y1 = q.t === 'land' ? ROAD_B : Math.min(RIVER_B, Math.max(footY(q) + (PIECES[q.t].y ? 3 : 8), upY(q, Math.min(s.box[1] + s.box[3], shotY(q) + 26)))); return [sx(r, l), sy(r, y0), (e - l) * r.z, (y1 - y0) * r.z]; }
 function names(r) {
   if (!opt.names || r.z > 0.62) return; const n = view.map ? 11 : 12, used = [];
   for (const q of plan().items.filter((o) => PIECES[o.t].only && o.x >= r.x0 - 200 && o.x <= r.x1 + 200).sort((a, b) => a.x - b.x)) {
@@ -127,7 +128,7 @@ function overlay(r) {
     const f = frame(r, q), y = sy(r, footY(q)), x = f[0] + f[2] / 2; if (vis(f)) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 4; c.setLineDash([]); c.beginPath(); c.moveTo(x - 130, y); c.lineTo(x + 130, y); c.stroke(); c.strokeStyle = '#8A5BD0'; c.lineWidth = 2; c.setLineDash([7, 5]); c.stroke(); c.setLineDash([]); pill(x, Math.max(r.py + 14, f[1] - 20), 'ความลึก · ' + deepName(q), '#8A5BD0', '#fff', 13); }
   } }
   if (sel.size && !view.map) {   // ระยะห่างถึงเพื่อนบ้าน
-    const first = [...sel][0], b = bound([...sel], sizeOf), others = plan().items.filter((q) => !sel.has(q) && q.t !== 'land' && rowOf(q) === rowOf(first) && bankOf(q) === bankOf(first)), y = sy(r, Math.min(H - 6, footY(first) + (PIECES[first.t].y ? 6 : 26)));
+    const first = [...sel][0], b = bound([...sel], sizeOf), others = plan().items.filter((q) => !sel.has(q) && q.t !== 'land' && rowOf(q) === rowOf(first) && bankOf(q) === bankOf(first)), y = sy(r, Math.min(RIVER_B - 6, footY(first) + (PIECES[first.t].y ? 6 : 26)));
     for (const g of gaps(b, others, sizeOf)) if (g && g[1] - g[0] > 0.5) { const [a, z] = g.map((x) => sx(r, x)); c.strokeStyle = '#E0489A'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(a, y); c.lineTo(z, y); for (const v of [a, z]) { c.moveTo(v, y - 5); c.lineTo(v, y + 5); } c.stroke(); const mid = Math.max(40, Math.min(W - 40, (a + z) / 2)); if (mid > a && mid < z || z - a < 90) pill((z - a < 90 ? (a + z) / 2 : mid), y + (z - a < 60 ? 16 : 0), 'ห่าง ' + Math.round(g[1] - g[0]), '#E0489A', '#fff', 11.5); }
   }
   if (guide && guide.x >= r.x0 && guide.x <= r.x1) { const x = sx(r, guide.x); c.strokeStyle = '#19B4A0'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(x, r.py); c.lineTo(x, r.py + r.h); c.stroke(); c.setLineDash([]); pill(Math.max(r.px + 50, Math.min(r.px + (r.x1 - r.x0) * r.z - 50, x)), r.py + 15, guide.text, '#19B4A0', '#fff', 12); }
@@ -136,6 +137,7 @@ function overlay(r) {
 function paint() {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, Hs);
   const list = sorted(), fest = festoon();
+  setRiverGaps(list.filter((q) => PIECES[q.t].g === 'pier').map((q) => q.x));   // น้ำใต้ท่าเรือตามผังที่กำลังจัด
   for (const r of rows) drawRow(r, list, fest);
   c.setTransform(dpr, 0, 0, dpr, 0, 0); for (const r of rows) overlay(r);
   if (box) { c.fillStyle = 'rgba(224,72,154,.14)'; c.strokeStyle = '#E0489A'; c.lineWidth = 1.5; const [a, b, x, y] = box; c.beginPath(); c.rect(Math.min(a, x), Math.min(b, y), Math.abs(x - a), Math.abs(y - b)); c.fill(); c.stroke(); }

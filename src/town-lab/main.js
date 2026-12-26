@@ -1,5 +1,7 @@
 // src/town-lab/main.js — หน้าตาและปุ่มทั้งหมดของหน้าจัดเมือง (พื้นที่จัดวางอยู่ใน stage.js · เทมเพลตใน store.js)
 import { PIECES, GROUPS, DRESS, TYPES, WORLD_W, MID, BRIDGE_HALF, LEVELS, depthOf, rowOf, levelOf } from '../town/plan/pieces.js';
+import { warmRiver } from '../town/river/index.js';
+import { warmFalls } from '../town/river/falls.js';
 import * as art from './art.js';
 import { check, distribute, span, isBig, tidy, clampMove, bankOf, bound } from './tools.js';
 import * as store from './store.js';
@@ -24,7 +26,7 @@ const ICON = {
 };
 const groupName = Object.fromEntries(GROUPS.map((g) => [g.id, g.name]));
 /** คำที่เบราว์เซอร์ไม่รู้จักแล้วตัดกลางคำ ("คอสมอ/ส") — ใส่ตัวเชื่อมห้ามตัดให้ทั้งคำอยู่บรรทัดเดียวกัน */
-const tie = (t) => t.replace(/คอสมอส|แทรมโพลีน/g, (w) => w.replace(/(?!^)(?=[ก-ฮเ-ไ])/g, '\u2060'));
+const tie = (t) => t.replace(/คอสมอส|แทรมโพลีน|ลาเวนเดอร์|ไฮเดรนเยีย|คุณนายตื่นสาย|ดอกพุด|จิ๋ว|ผักตบชวา|ธูปฤาษี|ธรรมชาติ|สวนสาธารณะ|กุหลาบ|ริมคลอง/g, (w) => w.replace(/(?!^)(?=[ก-ฮเ-ไ])/g, '\u2060'));
 let toastT = 0; export const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); };
 
 // ── กล่องถาม ─────────────────────────────────────────────────────
@@ -84,14 +86,14 @@ function thumb(t) {
 }
 const thumbs = new Map(), thumbOf = (t) => { let v = thumbs.get(t); if (!v) thumbs.set(t, (v = thumb(t))); return v; };
 function cards() {
-  const n = count(), box = $('#cards'), key = word.trim().toLowerCase(), ok = (t) => { const P = PIECES[t]; return (filter === 'all' || (filter === 'copy' ? !P.only : filter === 'only' ? P.only : P.only && !n[t])) && (!key || (P.name + groupName[P.g]).toLowerCase().includes(key)); };
+  const n = count(), box = $('#cards'), key = word.trim().toLowerCase(), ok = (t) => { const P = PIECES[t]; return (filter === 'all' || (filter === 'copy' ? !P.only : filter === 'only' ? P.only : P.only && !n[t])) && (!key || (P.name + groupName[P.g] + (P.fit || '')).toLowerCase().includes(key)); };
   const keep = box.scrollTop; box.textContent = '';
   for (const g of filter === 'copy' ? [...GROUPS.filter((o) => DRESS.includes(o.id)), ...GROUPS.filter((o) => !DRESS.includes(o.id))] : GROUPS) {
     const list = TYPES.filter((t) => PIECES[t].g === g.id && ok(t)); if (!list.length) continue;
     const s = document.createElement('section'); s.innerHTML = `<h3><i style="background:${stage.colorOf(list[0])}"></i>${g.name}</h3><div class="grid"></div>`;
     for (const t of list) {
-      const P = PIECES[t], b = document.createElement('button'); b.type = 'button'; b.className = 'card' + (P.only && n[t] ? ' used' : ''); b.dataset.t = t; b.title = P.only ? 'มีได้ชิ้นเดียว: ' + P.why : 'ก๊อปวางได้ไม่จำกัด ไม่กระทบระบบเกม';
-      b.append(thumbOf(t)); b.insertAdjacentHTML('beforeend', `<span>${tie(P.name)}</span><small class="${P.only ? 'only' : 'copy'}">${P.only ? ICON.lock + (n[t] ? 'ดูที่ตั้ง' : 'มีชิ้นเดียว') : ICON.copy + (n[t] ? `มี ${n[t]} ชิ้น` : 'ก๊อปวางได้')}</small>`); s.querySelector('.grid').append(b);
+      const P = PIECES[t], b = document.createElement('button'); b.type = 'button'; b.className = 'card' + (P.only && n[t] ? ' used' : ''); b.dataset.t = t; b.title = P.only ? 'มีได้ชิ้นเดียว: ' + P.why : 'ก๊อปวางได้ไม่จำกัด ไม่กระทบระบบเกม' + (P.fit ? ' · เหมาะกับ ' + P.fit : '');
+      b.append(thumbOf(t)); b.insertAdjacentHTML('beforeend', `<span>${tie(P.name)}</span>${P.fit ? `<em>${tie(P.fit)}</em>` : ''}<small class="${P.only ? 'only' : 'copy'}">${P.only ? ICON.lock + (n[t] ? 'ดูที่ตั้ง' : 'มีชิ้นเดียว') : ICON.copy + (n[t] ? `มี ${n[t]} ชิ้น` : 'ก๊อปวางได้')}</small>`); s.querySelector('.grid').append(b);
     }
     box.append(s);
   }
@@ -164,7 +166,7 @@ const act = (a, icon, text, o = '') => `<button type="button" class="tool" data-
 function inspect() {
   const box = $('#inspect'), S = [...sel]; box.classList.toggle('on', S.length > 0); if (!S.length) { box.innerHTML = '<p class="tip">แตะของในเมืองเพื่อย้าย ก๊อป ปรับขนาด หรือเก็บเข้าคลัง</p>'; return; }
   const one = S.length === 1 ? S[0] : null, copies = S.filter((q) => !PIECES[q.t].only).length, locked = S.every((q) => q.k), grouped = S.some((q) => q.g), flips = S.some((q) => PIECES[q.t].flip), sized = S.filter((q) => PIECES[q.t].size), deep = S.filter((q) => PIECES[q.t].y && !q.b), backs = S.filter((q) => PIECES[q.t].back), P = one && PIECES[one.t];
-  box.innerHTML = `<div class="bar"><div class="who"><b>${one ? tie(P.name) : `เลือก ${S.length} ชิ้น`}</b>${one ? `<small class="${P.only ? 'only' : 'copy'}">${P.only ? ICON.lock + 'มีได้ชิ้นเดียว · ' + P.why : ICON.copy + 'ก๊อปวางได้ ไม่กระทบระบบเกม'}</small>` : `<small>${copies ? `ก๊อปได้ ${copies} ชิ้น` : 'ทุกชิ้นมีได้ชิ้นเดียว'}</small>`}</div>
+  box.innerHTML = `<div class="bar"><div class="who"><b>${one ? tie(P.name) : `เลือก ${S.length} ชิ้น`}</b>${one ? `<small class="${P.only ? 'only' : 'copy'}">${P.only ? ICON.lock + 'มีได้ชิ้นเดียว · ' + P.why : ICON.copy + (P.fit ? 'เหมาะกับ ' + tie(P.fit) : 'ก๊อปวางได้ ไม่กระทบระบบเกม')}</small>` : `<small>${copies ? `ก๊อปได้ ${copies} ชิ้น` : 'ทุกชิ้นมีได้ชิ้นเดียว'}</small>`}</div>
     <div class="acts">${deep.length ? deepBar(deep[0], locked) : ''}${act('copy', ICON.copy, 'ก๊อปวาง', copies ? '' : 'disabled title="ของชิ้นนี้ผูกกับระบบเกม ก๊อปไม่ได้"')}${act('del', one && P.only ? ICON.box : ICON.bin, one && P.only ? 'เก็บเข้าคลัง' : 'ลบ', locked ? 'disabled' : '')}
     <span class="nudge">${act('l', ICON.left, 'ซ้าย', locked ? 'disabled' : '')}${one ? `<label>ตำแหน่ง<input type="number" id="posx" value="${Math.round(one.x)}" step="1" ${locked ? 'disabled' : ''}></label>` : ''}${act('r', ICON.right, 'ขวา', locked ? 'disabled' : '')}</span>
     ${flips ? act('flip', ICON.flip, 'กลับด้าน', locked ? 'disabled' : '') : ''}${sized.length ? `<label class="size">ขนาด<input type="range" id="size" min="${PIECES[sized[0].t].size[0]}" max="${PIECES[sized[0].t].size[1]}" step="0.05" value="${sized[0].s || 1}" ${locked ? 'disabled' : ''}></label>` : ''}
@@ -184,7 +186,7 @@ const live = () => [...sel].filter((q) => !q.k);
 function nudge(d) { const s = live(); if (!s.length) return; store.edit(() => { const v = clampMove(s, d, null, sizeOf); for (const q of s) q.x = tidy(q.x + v); }); }
 /** เลื่อนขึ้น–ลงบนพื้น */
 function sinkBy(d) { const s = live().filter((q) => PIECES[q.t].y && !q.b); if (s.length) store.edit(() => { for (const q of s) stage.setDepth(q, depthOf(q) + d); }); }
-function copy() { let made; store.edit(() => { const src = [...sel].filter((q) => !PIECES[q.t].only); if (!src.length) return; const [l, r] = bound(src, sizeOf), w = r - l; made = stage.cloneItems(src, w + 6); const v = clampMove(made, 0, null, sizeOf); for (const q of made) q.x = tidy(q.x + v); }); if (made?.length) { stage.select(made); stage.locate(made); } else toast('ชิ้นนี้ผูกกับระบบเกม มีได้ชิ้นเดียวค่ะ'); }
+function copy() { let made; store.edit(() => { const src = [...sel].filter((q) => !PIECES[q.t].only); if (!src.length) return; const [l, r] = bound(src, sizeOf), w = r - l; made = stage.cloneItems(src, w + (src.every((q) => PIECES[q.t].join) ? 0 : 6)); const v = clampMove(made, 0, null, sizeOf); for (const q of made) q.x = tidy(q.x + v); }); if (made?.length) { stage.select(made); stage.locate(made); } else toast('ชิ้นนี้ผูกกับระบบเกม มีได้ชิ้นเดียวค่ะ'); }
 function del() { const s = new Set(live()); if (!s.size) return; store.edit((it) => { plan().items = it.filter((q) => !s.has(q)); }); stage.clearSel(); }
 const ACT = {
   lv: (e) => { const l = LEVELS.find((o) => o.id === e.target.closest('[data-lv]').dataset.lv), s = live().filter((q) => PIECES[q.t].y && !q.b && !PIECES[q.t].water && !PIECES[q.t].flat); store.edit(() => { for (const q of s) stage.setDepth(q, l.y); }); stage.redraw(); },
@@ -257,7 +259,7 @@ store.onChange((why) => {
 });
 stage.onStage((w) => { if (w === 'view') viewState(); else if (w === 'sel') { inspect(); drawMini(); } else if (w === 'move') { drawMini(); const p = $('#posx'); if (p && sel.size === 1) p.value = Math.round([...sel][0].x); syncDeep(); } });
 async function boot() {
-  await Promise.all([store.load(), document.fonts?.load?.('600 14px Mali').catch(() => {})]); setTime(12); clearTimeout(backT);
+  await Promise.all([store.load(), warmRiver(2500), warmFalls(2500), document.fonts?.load?.('600 14px Mali').catch(() => {})]); setTime(12); clearTimeout(backT);
   const list = [...Object.keys(FIXED), ...TYPES.filter((t) => t !== 'land')], bar = $('#load s'); let i = 0, t0 = performance.now();
   const rest = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });   // คืนจังหวะให้จอวาดแถบ (แท็บอยู่หลังก็ยังเดินต่อ)
   for (const t of list) { shot(t); i++; if (performance.now() - t0 > 40) { bar.style.width = (100 * i) / list.length + '%'; await rest(); t0 = performance.now(); } }

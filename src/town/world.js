@@ -9,9 +9,11 @@ import { drawCareLamp, drawHomeLamp, drawXchgLamp } from './street-lamps.js';
 import { drawPaleLamp } from './street-set.js';
 import { drawValleyMist } from './town-grove.js';
 import { balloon } from './roof-flight.js';
-import { mix3 } from './castle-sky.js';
+import { mix3, sky } from './castle-sky.js';
+import { drawRiver } from './river/index.js';
 import { puff } from './roof-vista.js';
-import { drawVillage, drawOrchard } from './town-village.js';
+import { drawWoods } from './town-village.js';
+import { drawMeadow, duskTint, drawHamlets, drawMidGrove, drawNearGrove } from './town-meadow.js';
 // src/town/world.js
 // ─────────────────────────────────────────────────────────────
 // เมืองแมวเหมียว — ข้อมูลแผนที่ + ภาพฉาก (มุมข้าง เดินซ้าย–ขวาเส้นเดียว · GAME_PLAN.md ข้อ 11)
@@ -23,7 +25,7 @@ import { drawVillage, drawOrchard } from './town-village.js';
 //   ปราสาทแมวเหมียว = หอคอยหลายหลัง ตราหน้าแมว มงกุฎ ธง
 //
 // หน่วยโลก: สูง 420 (เท่าจอเกม) · เท้าน้องอยู่ที่ GY · กว้าง WORLD_W — ตำแหน่งทุกอย่างอยู่ใน layout.js
-// ชั้นภาพ (ไกล → ใกล้): ฟ้า+รุ้ง · หมู่บ้าน เกาะลอย เรือเหาะ · เขา/กังหันลม · ต้นไม้กลาง · ถนน + อาคาร · คันหิน + แม่น้ำ
+// ชั้นภาพ (ไกล → ใกล้): ฟ้า+รุ้ง · หมู่บ้าน บอลลูน · เขา/กังหันลม · ต้นไม้กลาง · ถนน + อาคาร · คันหิน + แม่น้ำ
 // แม่น้ำกลางเมือง + สะพาน = bridge.js · ของเล่น ท่าเรือ เรือ = play.js · ฉากหลังเว้นช่องให้แม่น้ำ (gap = riverGap ใน bridge.js)
 // ของนิ่งวาดครั้งเดียวเก็บเป็นภาพตามความละเอียดจอ (cached) · ของขยับ (ควัน ลูกโป่ง ฟองยา ไฟเตา ธง น้ำ) วาดสด
 //
@@ -36,9 +38,9 @@ import { LABELS } from './label-spots.js';
 import { drawStreetBench } from './street-bench.js';
 import { drawPiers } from './town-pier.js';
 import { drawTownFountain, drawFountainAt } from './town-fountain.js';
-import { H, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, lampArt, PROPS, BRIDGE, FNT, BENCH } from './layout.js';
+import { H, RIVER_B, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, lampArt, PROPS, BRIDGE, FNT, BENCH } from './layout.js';
 import { mayBuild, building } from './warm-gate.js';
-export { H, GY, WORLD_W, START_X, PLACES };
+export { H, RIVER_B, GY, WORLD_W, START_X, PLACES };
 const TAU = Math.PI * 2;
 
 // ── แคชภาพนิ่ง ────────────────────────────────────────────────
@@ -66,7 +68,7 @@ export function cached(ctx, key, x, y, w, h, draw, maxScale = Infinity) {
     e = { cv, k };
     cache.set(key, e);
   }
-  ctx.drawImage(e.cv, x, y, w, h);
+  ctx.drawImage(e.cv, x, y, w, h); return true;   // false = เฟรมนี้ยังไม่ได้สร้าง
 }
 
 /**
@@ -549,7 +551,7 @@ function paintSky(c, vw, S) {
   c.fillRect(0, 0, vw, H);
 }
 
-/** รุ้ง · หมู่บ้าน · เกาะลอยมีน้ำตก · เรือเหาะหัวแมว (เลื่อนช้ามาก — พิกัดจอ) */
+/** รุ้ง · เมฆ · บอลลูน (เลื่อนช้ามาก — พิกัดจอ) */
 export function drawFar(c, camX, vw, t, S) {
   const rx = 520 - camX * 0.05, ry = 300;
   c.save();
@@ -560,23 +562,6 @@ export function drawFar(c, camX, vw, t, S) {
     c.beginPath(); c.arc(rx, ry, 200 - i * 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
   });
   c.restore();
-  const ix = 2000 - camX * 0.1, iy = 92;
-  if (ix > -160 && ix < vw + 160) {
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.fillRect(ix - 8, iy + 10, 16, 120);
-    c.fillStyle = 'rgba(200,235,255,.7)';
-    for (let i = 0; i < 4; i++) c.fillRect(ix - 6 + i * 4, iy + 12 + ((t * 1.2 + i * 17) % 110), 2, 10);
-    c.fillStyle = '#C9B39A';
-    c.beginPath(); c.moveTo(ix - 70, iy + 6); c.lineTo(ix + 70, iy + 6); c.quadraticCurveTo(ix + 30, iy + 60, ix, iy + 70); c.quadraticCurveTo(ix - 30, iy + 60, ix - 70, iy + 6); c.fill();
-    c.fillStyle = '#A6DDA0';
-    c.beginPath(); c.ellipse(ix, iy + 6, 72, 12, 0, 0, TAU); c.fill();
-    c.fillStyle = '#EADCFB';
-    c.fillRect(ix - 16, iy - 30, 32, 34);
-    c.fillStyle = '#B79CF0';
-    c.beginPath(); c.moveTo(ix - 21, iy - 30); c.lineTo(ix, iy - 56); c.lineTo(ix + 21, iy - 30); c.closePath(); c.fill();
-    bush(c, ix - 44, iy + 4, 10, '#8FD08A');
-    bush(c, ix + 46, iy + 4, 9, '#8FD08A');
-  }
   c.save();
   const flight = S.day + .78 * S.dusk;
   const span = vw + 380;
@@ -616,7 +601,7 @@ const onRiver = (gap, par, x, w) => {
   return !!g && x + w > g[0] && x < g[1];
 };
 
-export function drawHills(c, camX, vw, t = 0, gap = null) {
+export function drawHills(c, camX, vw, t = 0, gap = null, S = null) {
   const layer = (par, base, amp, col, step) => {
     c.fillStyle = col;
     c.beginPath();
@@ -630,11 +615,18 @@ export function drawHills(c, camX, vw, t = 0, gap = null) {
     c.closePath();
     c.fill();
   };
-  layer(0.15, 250, 46, gap ? '#ADE0CD' : '#D3C4F2', 160);
+  if (gap) {   // เนินหลังสุดของเมือง: ร่องเนินไม่ต่ำกว่าตีนภูเขา (กล้องยกสูงบนระเบียงกังหันจะได้ไม่เห็นขอบล่างภาพภูเขา)
+    const crest = (x) => { const w = x + camX * 0.15, y = 250 - 46 * (0.55 + 0.45 * Math.sin(w / 160)) - 11.5 * Math.sin(w / 59.2); return y > 228 ? 228 + 10 * (1 - Math.exp((228 - y) / 10)) : y; };
+    c.fillStyle = '#ADE0CD'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= vw + 8; x += 8) c.lineTo(x, crest(x)); c.lineTo(vw + 8, H); c.closePath(); c.fill();
+    duskTint(c, vw, S, 1, crest);
+  } else layer(0.15, 250, 46, '#D3C4F2', 160);
   haze(c, vw, 150, 300, 0.38);
   const off = camX * 0.22;
-  if (gap) drawVillage(c, camX, vw, gap, true);
-  else for (let i = -1; i < vw / 150 + 2; i++) {
+  if (gap) {   // เมืองแมว: เนินไกล + หมู่บ้านจิ๋วเป็นช่วง ๆ (town-meadow.js) · ไม่มี gap = ฉากแผนที่แบบเดิม
+    drawMeadow(c, camX, vw, 'far', S); drawWoods(c, camX, vw, gap, true); drawHamlets(c, camX, vw, gap, S);
+    haze(c, vw, 236, GY, 0.2); drawValleyMist(c, camX, vw); return;
+  }
+  for (let i = -1; i < vw / 150 + 2; i++) {
     const wx = Math.floor(off / 150) + i;
     const x = wx * 150 - off + 40 + (Math.abs(wx) % 3) * 20;
     const y = 262 - (Math.abs(wx * 37) % 3) * 6;
@@ -660,7 +652,6 @@ export function drawHills(c, camX, vw, t = 0, gap = null) {
   }
   layer(0.3, 298, 34, '#C4E8C4', 120);
   haze(c, vw, 230, GY, 0.22);
-  if (gap) drawValleyMist(c, camX, vw);
 }
 
 /** หมอกจาง ๆ อมฟ้าม่วงแถบหนึ่ง (ไกลกว่า = ผู้เรียกใส่ k มากกว่า) — ทำให้ชั้นหลังถอยห่างออกไป */
@@ -675,8 +666,8 @@ function haze(c, vw, y0, y1, k) {
  */
 export function drawBackRow(c, camX, vw, gap = null) {
   if (gap) {
-    drawVillage(c, camX, vw, gap, false);
-    haze(c, vw, 112, GY, .32);
+    drawWoods(c, camX, vw, gap, false); drawNearGrove(c, camX, vw, gap);
+    haze(c, vw, 170, GY, .12);
     return;
   }
   const par = 0.72, step = 150;
@@ -718,49 +709,6 @@ export function drawBackRow(c, camX, vw, gap = null) {
   haze(c, vw, 120, GY, 0.34);
 }
 
-/**
- * ชั้นหน้าสุด (เลื่อน 1.3 เท่าของกล้อง วาดหลังตัวน้อง) — กอหญ้า พุ่มดอกไม้ ใบบัวริมน้ำ
- * อยู่ต่ำกว่าเท้าน้องเสมอ (ยอดไม่เกิน ~y366) จึงไม่บังตัวน้อง/ประตูร้าน · สีเข้มกว่าเพราะอยู่ใกล้ตา
- */
-// ท่าเรือ: เว้นชั้นนี้ไว้ ไม่บังเรือที่จอด (ผู้ใช้ 24 ธ.ค. 2026) — ของเลื่อนเร็วกว่าฉาก ต้นหนึ่งจึงผ่านหน้าฉากเป็นช่วง [fx/1.3, fx/1.3 + 0.23 จอ]
-const QUAYS = PLACES.filter((p) => p.kind === 'pier');
-const CLEAR = [...QUAYS, { x: BRIDGE.x0, w: BRIDGE.x1 - BRIDGE.x0 }];   // สะพานศาลาก็เว้น — ไม่บังซุ้มโค้ง ประตูเล็ก ลายกำแพง
-const atQuay = (fx, vw) => CLEAR.some((p) => fx / 1.3 < p.x + p.w + 20 && fx / 1.3 + 0.23 * vw > p.x - 60);
-export function drawFront(c, camX, vw, t) {
-  const par = 1.3, step = 230;
-  const off = camX * par;
-  for (let i = -1; i < vw / step + 2; i++) {
-    const n = Math.floor(off / step) + i, fx = n * step + (Math.abs(n * 41) % 70);
-    if (atQuay(fx, vw)) continue;
-    const x = fx - off;
-    const k = ((n % 4) + 4) % 4;
-    if (k === 0 || k === 2) {
-      // กอหญ้าริมตลิ่ง + ดอกไม้
-      c.fillStyle = '#6FBF7A';
-      for (let b = 0; b < 7; b++) {
-        const bx = x + b * 6, sway = Math.sin(t * 0.04 + b + n) * 2;
-        c.beginPath(); c.moveTo(bx - 3, H); c.quadraticCurveTo(bx + sway, H - 30, bx + 2 + sway * 1.5, H - 46 + (b % 3) * 8); c.lineTo(bx + 3, H); c.closePath(); c.fill();
-      }
-      c.fillStyle = k ? '#FF8FB3' : '#FFFFFF';
-      for (const [dx, dy] of [[4, -40], [24, -44], [36, -36]]) { c.beginPath(); c.arc(x + dx, H + dy, 4, 0, TAU); c.fill(); }
-      c.fillStyle = '#FFE680';
-      for (const [dx, dy] of [[4, -40], [24, -44], [36, -36]]) { c.beginPath(); c.arc(x + dx, H + dy, 1.6, 0, TAU); c.fill(); }
-    } else if (k === 1) {
-      // ใบบัวลอยน้ำ + ดอกบัว
-      const bob = Math.sin(t * 0.03 + n) * 1.5;
-      c.fillStyle = '#7FCB8C';
-      c.beginPath(); c.ellipse(x + 20, H - 10 + bob, 24, 7, 0, 0.25, TAU - 0.25); c.lineTo(x + 20, H - 10 + bob); c.closePath(); c.fill();
-      c.fillStyle = '#FFB5CF';
-      for (const a of [-0.6, 0, 0.6]) { c.beginPath(); c.ellipse(x + 30 + a * 8, H - 18 + bob, 4, 8, a, 0, TAU); c.fill(); }
-    } else {
-      // พุ่มไม้กลม
-      bush(c, x + 20, H + 6, 30, '#79C487');
-      c.fillStyle = '#FFC4DC';
-      for (const [dx, dy] of [[8, -30], [30, -38], [22, -22]]) { c.beginPath(); c.arc(x + dx, H + dy, 3.4, 0, TAU); c.fill(); }
-    }
-  }
-}
-
 /** ของตกแต่งในช่องระหว่างร้าน (ชนิดอื่นใน PROPS วาดที่ play.js) */
 const OLD_PROPS = new Set(['pot', 'bush', 'barrel', 'sign']);
 function drawProp(c, k, x) {
@@ -793,7 +741,7 @@ function drawProp(c, k, x) {
 }
 
 export function drawMidTrees(c, camX, vw, gap = null) {
-  if (gap) return drawOrchard(c, camX, vw, gap);
+  if (gap) return drawMidGrove(c, camX, vw, gap);
   const off = camX * 0.55;
   for (let i = -1; i < vw / 110 + 2; i++) {
     const wx = Math.floor(off / 110) + i;
@@ -822,17 +770,6 @@ export function drawGround(c, camX, vw, t = 0, royal) {
   c.fillStyle = '#B7E3A8';
   c.fillRect(camX - 10, GY - 8, vw + 20, 10);
   drawPaving(c, camX, vw, royal);
-  c.fillStyle = lg(c, 0, ROAD_B + 16, 0, H, [[0, '#8FD0F5'], [1, '#6AB4EA']]);
-  c.fillRect(camX - 10, ROAD_B + 16, vw + 20, H - ROAD_B - 16);
-  c.strokeStyle = 'rgba(255,255,255,.55)';
-  c.lineWidth = 1.6;
-  c.lineCap = 'round';
-  const w0 = Math.floor((camX - 60) / 60) * 60;
-  for (let x = w0; x < camX + vw + 60; x += 60) {
-    const sx = x + ((t * 0.3) % 60);
-    const sy = ROAD_B + 24 + (Math.abs(x / 60) % 2) * 9;
-    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 16, sy); c.stroke();
-  }
   // แม่น้ำกลางเมือง: ตลิ่งหินสองฝั่ง + น้ำในร่อง (ส่วนใหญ่โดนตัวสะพานบัง — เห็นผ่านซุ้มโค้งใต้สะพาน)
   const L = BRIDGE.rx - BRIDGE.half, R = BRIDGE.rx + BRIDGE.half;
   if (R > camX - 20 && L < camX + vw + 20) {
@@ -844,6 +781,18 @@ export function drawGround(c, camX, vw, t = 0, royal) {
       c.fillStyle = 'rgba(90,60,140,.25)';
       c.fillRect(ex + (d < 0 ? 6 : -8), GY - 8, 2, ROAD_B + 16 - GY + 8);
     }
+  }
+  if (drawRiver(c, camX, vw, sky())) return;   // น้ำใส คลื่นจริง (river/) · การ์ดจอยังไม่พร้อม/ใช้ไม่ได้ = น้ำไล่สีข้างล่าง
+  c.fillStyle = lg(c, 0, ROAD_B + 16, 0, RIVER_B, [[0, '#8FD0F5'], [1, '#6AB4EA']]);
+  c.fillRect(camX - 10, ROAD_B + 16, vw + 20, RIVER_B - ROAD_B - 16);
+  c.strokeStyle = 'rgba(255,255,255,.55)';
+  c.lineWidth = 1.6;
+  c.lineCap = 'round';
+  const w0 = Math.floor((camX - 60) / 60) * 60;
+  for (let x = w0; x < camX + vw + 60; x += 60) {
+    const sx = x + ((t * 0.3) % 60);
+    const sy = ROAD_B + 24 + [0, 18, 9, 27][Math.abs(x / 60) % 4];
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 16, sy); c.stroke();
   }
 }
 
