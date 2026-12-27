@@ -173,7 +173,9 @@ FILES.front2 = { text: MOJI_FRONT2_SVG, ox: MOJI_OX - 36.859, oy: MOJI_OY, root:
   for (const [k, text, mx, my] of [['run', MOJI_RUN3_SVG, 0, 0], ['runOld', MOJI_RUN_SVG, 0, 0], ['maneeRun', MANEE_RUN_SVG, -419.967, -1019.827]]) FILES[k + (i + 1)] = { text, ox: -hx - mx, oy: -1545 - my, root: 'cat-orange-run-' + (i + 1) };
 });
 // แมวขาวมณี: ทรงทุกชิ้นตรงกับไฟล์น้องส้มจุดต่อจุดหลังเลื่อนเท่านี้ (วัดจากหัว/จมูก/ลำตัว) · มุมเฉียงกลับด้านให้หันขวาจอแบบไฟล์น้องส้ม
-FILES.manee = { text: MANEE_SVG, ox: 51.767, oy: 26.344, root: 'cat-front' };
+/** จุดเลื่อนของไฟล์ท่ายืนแมวขาว → พิกัดตัว (แผ่นสี manee-tone.js ใช้พิกัดเดียวกับไฟล์นี้) */
+export const MANEE_AT = { ox: 51.767, oy: 26.344 };
+FILES.manee = { text: MANEE_SVG, ...MANEE_AT, root: 'cat-front' };
 FILES.maneeBack = { text: MANEE_BACK_SVG, ox: 51.361, oy: 41.074, root: 'cat-White-khaomanee-Back-2' };
 FILES.maneeQ3 = { text: MANEE_Q3_SVG, ox: -1017.57, oy: 46, root: 'cat-orange-perspective-2', flip: 1514.621 };
 // ชุดหน้าแมวขาว: หัวจุดต่อจุดกับไฟล์ด้านหน้า (วัดจาก fill_8 + line_1)
