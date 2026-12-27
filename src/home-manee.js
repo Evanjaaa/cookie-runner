@@ -16,7 +16,7 @@
 // prop(t) = ของประกอบที่น้องเล่นด้วย { kind, x, y, ... } หน่วยตัวแมว (x จากกลางตัว · y สูงจากเท้า)
 //   ตาน้องมองตามตำแหน่งจริงของของชิ้นนั้น จึงไม่มีทางมองผิดที่
 // ─────────────────────────────────────────────────────────────
-import { E, track, env, HOME_MOVES } from './home-moves.js';
+import { E, track, env, swayWig, HOME_MOVES } from './home-moves.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const S = Math.sin;
@@ -229,6 +229,7 @@ const RUB = {
       tilt: w(9) * 0.34 + 0.3 * ask, headTurn: -w(12) * 0.26, gaze: w(9) * 0.3,
       shut: env(t, 60, 70, 286, 298) > 0.5 ? 1 : 0, blush: 0.9 * env(t, 66, 100, 300, 350), mouth: 0.42 * pulse(t, 322, 9),
       ear: w(18) * 0.2 - 0.12 * ask + twitch(t, 300, 0.3), tailLow: tail(0), tailLow2: tail(0.3), tailDrag: S((t - 46) * 0.052) * amp, wag: -w(9) * 0.4,
+      ...swayWig((t - 46) * 0.078, amp * 0.8),   // สะโพกส่าย เท้ากระดิกแบบท่าโยกเยก (ผู้ใช้ 27 ธ.ค.)
     };
   },
 };
