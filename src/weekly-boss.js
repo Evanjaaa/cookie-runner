@@ -25,7 +25,14 @@ export const WEEKS = [
       scene: 'garden',
       item: { id: 'banana-sample' },
       stages: [
-        { name: 'ทุ่งกล้วยแห่งความสุข', patterns: [0, 1, 0], stars: [330, 410], itemAt: 480 },
+        // ด่าน 1 = ของจริง (ฉากกับเส้นทางของตัวเองใน stages.js WEEKLY_STAGES) · ด่าน 2–4 ยังเป็นเส้นทางลองระบบ
+        // ตำแหน่ง { step, x } = ท่อนที่เท่าไหร่ของ route + ระยะจากหัวท่อน · fall = ร่วงลงมาจากฟ้าตอนวิ่งเข้าใกล้
+        // glade = ลานโล่งของมินิเกมต้นกล้วย ฉากจัดต้นไม้ล้อมลานไว้ตรงจุดนี้
+        {
+          name: 'ทุ่งกล้วยแห่งความสุข', scene: 'banana',
+          stars: [{ step: 8, x: 580, fall: true }, { step: 18, x: 620, fall: true }],
+          itemAt: { step: 13, x: 1180 }, glade: { step: 18, x: 620 },
+        },
         { name: 'ป่ากล้วยจอมป่วน', patterns: [0, 2, 0], stars: [330, 410], itemAt: 480 },
         { name: 'แม่น้ำแห่งการหลบหนี', patterns: [0, 3, 0], stars: [330, 410], itemAt: 480 },
         { name: 'หุบเขากล้วยต้องคำสาป', patterns: [0, 4, 0], stars: [330, 410], itemAt: 480 },

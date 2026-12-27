@@ -9,6 +9,7 @@ import { drawCaveBackdrop } from './cave.js';
 import { drawMeadowBackdrop } from './meadow.js';
 import { drawBakeryBackdrop } from './bakery.js';
 import { drawGroveBackdrop, drawGroveGround } from './grove.js';
+import { drawBananaBackdrop, drawBananaGround } from './banana-grove.js';
 
 const { W, H } = VIEW;
 
@@ -84,6 +85,8 @@ export const BACKDROPS = {
   cave: (ctx, camera, tick) => drawCaveBackdrop(ctx, camera, tick, { deep: 1 }),
   meadow: (ctx, camera, tick) => drawMeadowBackdrop(ctx, camera, tick, { open: 1 }),
   bakery: (ctx, camera, tick) => drawBakeryBackdrop(ctx, camera, tick, { lit: 1 }),
+  // span = ความยาวด่าน — ฉากนี้ไล่สามช่วงตามระยะที่วิ่งจริง (Game ส่งมา · หน้าออกแบบไม่ส่ง = ค่ากลางของฉาก)
+  banana: (ctx, camera, tick, span) => drawBananaBackdrop(ctx, camera, tick, span),
   grove: (ctx, camera, tick) => drawGroveBackdrop(ctx, camera, tick),   // ป่าผลึก (ถิ่นภูตตอไม้ · 21 พ.ย.)
 };
 
@@ -562,6 +565,7 @@ export function drawProps(ctx, camera, layers, band, pal, tick) {
 export const GROUND_ART = {
   snow: drawSnowDeck,
   grove: drawGroveGround,
+  banana: drawBananaGround,
 };
 
 export function drawGround(ctx, pits, camera, pal, detail) {

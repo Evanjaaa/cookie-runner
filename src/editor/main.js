@@ -30,7 +30,7 @@ import { drawPlats, PLAT_THEMES } from '../render/platforms.js';
 import { GATES, GATE_LIST, gateMarks } from '../gates.js';
 import { gateViewAt, doorOpenAt } from '../gate-run.js';
 import { drawGateBack, drawGateFront, warmGateArt } from '../render/gates/index.js';
-import { STAGES } from '../stages.js';
+import { STAGES as PUBLIC_STAGES, WEEKLY_STAGES } from '../stages.js';
 import { drawSky, drawGround, drawStageBackdrop, GROUND_ART } from '../render/background.js';
 import {
   drawObstacles, drawTreats, drawPlayer, drawFallers, drawHazards, drawClouds,
@@ -137,6 +137,9 @@ const ITEM_DEFS = {
 // กล่องเครื่องมือ
 // group บอกว่าชิ้นนั้นเกาะจุดกดแบบไหน และ export เป็นโค้ดท่าไหน
 // ─────────────────────────────────────────────────────────────
+/** ด่านทั้งหมดที่ออกแบบได้: ด่านหลัก + ด่านของผจญภัยรายสัปดาห์ (ต่อท้าย — ผู้เล่นยังไม่เห็นในรายการด่าน) */
+const STAGES = [...PUBLIC_STAGES, ...WEEKLY_STAGES];
+
 /** ชื่อไทยของประเภทสิ่งกีดขวางชุดใหม่ (ชิปในกล่องเครื่องมือ) */
 const PROP_TYPE_TH = { singleJump: 'กระโดด', doubleJump: 'กระโดด 2 ชั้น', crouch: 'หมอบ' };
 /** วงเล็บต่อท้ายชื่อชิป บอกวิธีผ่านแบบเห็นปุ๊บรู้ปั๊บ */
@@ -150,6 +153,8 @@ const PLAT_ART_NAME = {
   beach: ['เนินทราย', 'ท่าเรือไม้'],
   space: ['เนินหินอวกาศ', 'แผ่นพลังงาน'],
   snow: ['เนินหิมะ', 'หิ้งน้ำแข็ง'],
+  grove: ['เนินมอส', 'ขอนไม้'],
+  banana: ['เนินหญ้าทุ่งกล้วย', 'แท่นดินลอย'],
 };
 
 const KIT = [

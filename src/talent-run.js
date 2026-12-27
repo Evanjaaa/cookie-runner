@@ -41,9 +41,10 @@ export class TalentRun {
   /**
    * เริ่มตาใหม่ — อ่านใบที่ติดตั้ง ณ ตอนนั้น (เปลี่ยนใบได้ระหว่างอยู่หน้าแรก)
    * @param player ส่งมาเพื่อติดตั้ง mods ให้ทันเฟรมแรก
+   * @param on     false = โหมดที่ไม่ใช้พรสวรรค์ (Weekly) วิ่งด้วยค่ากลาง
    */
-  reset(player) {
-    this.t = getEquippedTalent();
+  reset(player, on = true) {
+    this.t = on ? getEquippedTalent() : null;
     this.cool = 0;          // คูลดาวน์ที่เหลือ (เฟรม)
     this.active = 0;        // ฤทธิ์ที่เหลือ (เฟรม)
     this.slowT = 0;         // ช่วงโลกช้าหลังเด้งสะท้อน

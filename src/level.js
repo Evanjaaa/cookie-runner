@@ -225,6 +225,12 @@ const RUN_Y = GROUND_Y - BODY.standH / 2;
 /** เผื่อขอบไว้จากรัศมีเก็บจริง กันพลาดตอนเฟรมตกหรือ dt กระโดด */
 const RUN_REACH = 26;
 
+/** แถวบนผิวพื้นเหยียบ (เนิน/พื้นลอย) — ลอยเหนือผิวเท่าระดับวิ่ง เดินผ่านก็เก็บครบ · from = ระยะจากขอบซ้ายของพื้น */
+const fishOn = (p, count, from = 30, gap = 44) => Array.from({ length: count }, (_, i) => {
+  const x = p.x + from + i * gap;
+  return { x, y: platTop(p, x) - BODY.standH / 2, r: fishR, got: false, kind: 'fish' };
+});
+
 /** แถวตรงยาว ๆ ระดับกลางตัว */
 function fishRun(x, count, gap = 34) {
   return Array.from({ length: count }, (_, i) => ({
@@ -3245,6 +3251,189 @@ export const PATTERNS = [
     pickups: [{ kind: 'letter', x: x + 595 }],
     width: 990,
   }),
+  // ── ด่าน "ทุ่งกล้วยแห่งความสุข" (ผจญภัยรายสัปดาห์ ด่าน 1 · ความยาก 1/5) — เรียงตาม route ใน WEEKLY_STAGES ──
+  // ช่วง A สอนทีละท่า: วิ่งเก็บ → กระโดด → ขึ้นเนิน → หมอบ · ของขวางห่างกันอย่างน้อยหนึ่งจังหวะเต็ม
+  // 130 — ทุ่งกล้วย A1 · วิ่งเก็บเฉย ๆ
+  (x) => ({
+    obs: [], pit: [],
+    fish: [...fishRun(x + 40, 9, 44), ...fishWave(x + 500, 9, 44, 2)],
+    jumps: [], width: 960,
+  }),
+  // 131 — ทุ่งกล้วย A2 · เปลือกกล้วยลูกแรก
+  (x) => {
+    const j = x + 330;
+    return {
+      obs: [propObs(j + HALF - 23, 'bananaField_Obstacle_Single_01')], pit: [],
+      fish: [...fishRunTo(x + 60, j, 44), ...fishJump(j, 8), ...fishRun(j + JUMP_SPAN + 40, 5, 44)],
+      jumps: [j], width: 940,
+    };
+  },
+  // 132 — ทุ่งกล้วย A3 · เนินหญ้า เดินขึ้นได้เลย
+  (x) => {
+    const hill = { kind: 'hill', x: x + 240, w: 420, h: 72 };
+    return {
+      obs: [], pit: [], plats: [hill],
+      fish: [...fishRun(x + 60, 4, 44), ...fishOn(hill, 8, 50), ...fishRun(x + 720, 5, 44)],
+      jumps: [], width: 1040,
+    };
+  },
+  // 133 — ทุ่งกล้วย A4 · ตอไม้เล็ก แล้วทางวิ่งยาว
+  (x) => {
+    const j = x + 260;
+    return {
+      obs: [groundSpike(j + HALF - spike.w / 2)], pit: [],
+      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishWave(j + JUMP_SPAN + 60, 9, 44, 2)],
+      jumps: [j], width: 1040,
+    };
+  },
+  // 134 — ทุ่งกล้วย A5 · หมอบครั้งแรก ทางเข้าคานโล่งยาวให้เห็นก่อน
+  (x) => ({
+    obs: [lowBar(x + 470)], pit: [],
+    fish: [...fishRunTo(x + 60, x + 400, 44), ...fishLow(x + 462, 5, 44), ...fishRun(x + 720, 5, 44)],
+    jumps: [], width: 1020,
+  }),
+  // 135 — ทุ่งกล้วย A6 · ลังกล้วยหนึ่งใบ
+  (x) => {
+    const j = x + 280;
+    return {
+      obs: [crateStack(j + HALF - crate.w / 2, 1)], pit: [],
+      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishRun(j + JUMP_SPAN + 40, 6, 44)],
+      jumps: [j], width: 960,
+    };
+  },
+  // 136 — ทุ่งกล้วย A7 · เปลือกกล้วยสองชิ้น คนละจังหวะ
+  (x) => {
+    const j1 = x + 240, j2 = j1 + JUMP_SPAN + 330;
+    return {
+      obs: [propObs(j1 + HALF - 23, 'bananaField_Obstacle_Single_01'), propObs(j2 + HALF - 23, 'bananaField_Obstacle_Single_01')], pit: [],
+      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...fishJump(j2, 8)],
+      jumps: [j1, j2], width: 1240,
+    };
+  },
+  // 137 — ทุ่งกล้วย A8 · รูปหัวใจอาหารปลา ปิดช่วงทุ่งโล่ง
+  (x) => {
+    const j = x + 300;
+    return {
+      obs: [], pit: [],
+      fish: [...fishRunTo(x + 40, j, 44), ...withKibble(fishFlake(j, 24), 'all'), ...fishRun(j + JUMP_SPAN + 30, 8, 44)],
+      jumps: [j], width: 960,
+    };
+  },
+  // ช่วง B สวนกล้วย: ต่อสองท่า แต่เว้นที่ตั้งหลักทุกครั้ง + แท่นลอย
+  // 138 — สวนกล้วย B1 · ทางโล่ง ดาวแห่งความหวังดวงแรกร่วงลงมาให้เก็บ (ตำแหน่งดาวอยู่ใน weekly-boss.js)
+  (x) => ({
+    obs: [], pit: [],
+    fish: [...fishRun(x + 60, 7, 44), ...fishRun(x + 720, 7, 44)],
+    jumps: [], width: 1080,
+  }),
+  // 139 — สวนกล้วย B2 · แท่นลอยสองแผ่น (ไม่ขึ้นก็วิ่งลอดได้)
+  (x) => {
+    const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 260, lift: 84 }, b = { kind: 'ledge', x: x + 730, w: 260, lift: 84 };
+    return {
+      obs: [], pit: [], plats: [a, b],
+      fish: [...fishRunTo(x + 40, j, 44), ...fishOn(a, 5), ...fishOn(b, 5), ...fishRun(x + 1080, 5, 44)],
+      jumps: [j], width: 1380,
+    };
+  },
+  // 140 — สวนกล้วย B3 · ลัง → พัก → ลัง
+  (x) => {
+    const j1 = x + 220, j2 = j1 + JUMP_SPAN + 260;
+    return {
+      obs: [crateStack(j1 + HALF - crate.w / 2, 1), crateStack(j2 + HALF - crate.w / 2, 1)], pit: [],
+      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withKibble(fishJump(j2, 8), 'cluster')],
+      jumps: [j1, j2], width: 1180,
+    };
+  },
+  // 141 — สวนกล้วย B4 · หมอบแล้วค่อยกระโดด
+  (x) => {
+    const barX = x + 280, j = barX + bar.w + 260;
+    return {
+      obs: [lowBar(barX), groundSpike(j + HALF - spike.w / 2)], pit: [],
+      fish: [...fishRunTo(x + 40, x + 230, 44), ...fishLow(barX - 6, 5, 44), ...fishRunTo(barX + bar.w + 50, j, 44), ...fishJump(j, 8)],
+      jumps: [j], width: 1220,
+    };
+  },
+  // 142 — สวนกล้วย B5 · ตอไม้ใหญ่ กุ้งทองบนยอดโค้ง
+  (x) => {
+    const j = x + 280;
+    return {
+      obs: [propObs(j + HALF - 35, 'bananaField_Obstacle_Single_02')], pit: [],
+      fish: [...fishRunTo(x + 40, j, 44), ...withShrimp(fishJump(j, 9)), ...fishWave(j + JUMP_SPAN + 50, 8, 44, 2)],
+      jumps: [j], width: 1040,
+    };
+  },
+  // 143 — สวนกล้วย B6 · เนินต่อเนิน
+  (x) => {
+    const a = { kind: 'hill', x: x + 160, w: 360, h: 62 }, b = { kind: 'hill', x: x + 560, w: 420, h: 84 };
+    return {
+      obs: [], pit: [], plats: [a, b],
+      fish: [...fishOn(a, 6, 50), ...withTreat(fishOn(b, 8, 50), 'jelly'), ...fishRun(x + 1030, 4, 44)],
+      jumps: [], width: 1260,
+    };
+  },
+  // 144 — สวนกล้วย B7 · เปลือกกล้วย → ลัง → ตอไม้ จังหวะเท่ากันทั้งสาม
+  (x) => {
+    const step = JUMP_SPAN + 250, js = [x + 200, x + 200 + step, x + 200 + step * 2];
+    return {
+      obs: [propObs(js[0] + HALF - 23, 'bananaField_Obstacle_Single_01'), crateStack(js[1] + HALF - crate.w / 2, 1), groundSpike(js[2] + HALF - spike.w / 2)], pit: [],
+      fish: [...fishRunTo(x + 40, js[0], 44), ...js.flatMap((j, i) => [...fishJump(j, 8), ...(i < 2 ? fishRunTo(j + JUMP_SPAN + 40, js[i + 1], 44) : [])])],
+      jumps: js, width: 1660,
+    };
+  },
+  // 145 — สวนกล้วย B8 · แท่นลอยเหนือตอไม้ เลือกได้ว่าจะขึ้นบนหรือกระโดดล่าง
+  (x) => {
+    const j = x + 220, p = { kind: 'ledge', x: x + 330, w: 420, lift: 88 }, j2 = x + 930;
+    return {
+      obs: [propObs(j2 + HALF - 35, 'bananaField_Obstacle_Single_02')], pit: [], plats: [p],
+      fish: [...fishRunTo(x + 40, j, 44), ...withTreat(fishOn(p, 9), 'jelly'), ...fishJump(j2, 8)],
+      jumps: [j, j2], width: 1400,
+    };
+  },
+  // 146 — สวนกล้วย B9 · หมอบสองครั้ง ห่างกันพอให้ลุก
+  (x) => ({
+    obs: [lowBar(x + 260), lowBar(x + 760)], pit: [],
+    fish: [...fishRun(x + 40, 4, 44), ...fishLow(x + 254, 5, 44), ...fishRun(x + 500, 5, 44), ...fishLow(x + 754, 5, 44)],
+    jumps: [], width: 1160,
+  }),
+  // ช่วง C ลานต้นกล้วยปริศนา: ทางเข้า → ลานโล่ง (มินิเกม) → วิ่งต่อจนจบ
+  // 147 — ลานกล้วย C1 · ทางเข้าลาน
+  (x) => {
+    const j = x + 320;
+    return {
+      obs: [groundSpike(j + HALF - spike.w / 2)], pit: [],
+      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishWave(j + JUMP_SPAN + 60, 9, 44, 2)],
+      jumps: [j], width: 1100,
+    };
+  },
+  // 148 — ลานกล้วย C2 · ลานโล่ง ห้ามวางอะไรเลย (ดาวร่วงลงตรงนี้ · ที่ของมินิเกมต้นกล้วย)
+  (x) => ({ obs: [], pit: [], fish: [], jumps: [], width: 1300 }),
+  // 149 — ลานกล้วย C3 · ลังแล้วหมอบ
+  (x) => {
+    const j = x + 240, barX = j + JUMP_SPAN + 300;
+    return {
+      obs: [crateStack(j + HALF - crate.w / 2, 1), lowBar(barX)], pit: [],
+      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishRunTo(j + JUMP_SPAN + 40, barX - 50, 44), ...fishLow(barX - 6, 5, 44), ...fishRun(barX + bar.w + 50, 4, 44)],
+      jumps: [j], width: 1240,
+    };
+  },
+  // 150 — ลานกล้วย C4 · เนินสูงแล้วแท่นลอย
+  (x) => {
+    const h = { kind: 'hill', x: x + 140, w: 420, h: 84 }, p = { kind: 'ledge', x: x + 760, w: 300, lift: 88 }, j = x + 650;
+    return {
+      obs: [], pit: [], plats: [h, p],
+      fish: [...fishOn(h, 8, 50), ...withKibble(fishOn(p, 6), 'alternate')],
+      jumps: [j], width: 1240,
+    };
+  },
+  // 151 — ลานกล้วย C5 · เปลือกกล้วย ตอไม้ใหญ่ แล้ววิ่งเข้าเส้นชัย
+  (x) => {
+    const j1 = x + 220, j2 = j1 + JUMP_SPAN + 280;
+    return {
+      obs: [propObs(j1 + HALF - 23, 'bananaField_Obstacle_Single_01'), propObs(j2 + HALF - 35, 'bananaField_Obstacle_Single_02')], pit: [],
+      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withShrimp(fishJump(j2, 9)), ...fishRun(j2 + JUMP_SPAN + 40, 8, 44)],
+      jumps: [j1, j2], width: 1420,
+    };
+  },
 ];
 
 // ─────────────────────────────────────────────────────────────
@@ -3393,6 +3582,30 @@ export const PATTERN_META = [
   { kind: 'challenge', diff: 5 },    // 127  ถ้ำคริสตัล · ท่อน 18
   { kind: 'recovery', diff: 2 },    // 128  ถ้ำคริสตัล · ท่อน 19
   { kind: 'challenge', diff: 4 },    // 129  ถ้ำคริสตัล · ท่อน 20
+
+  // ── ทุ่งกล้วยแห่งความสุข (ผจญภัยรายสัปดาห์ ด่าน 1) ──
+  { kind: 'safe', diff: 1 },        // 130 ทุ่งกล้วย · ท่อน 1
+  { kind: 'obstacle', diff: 1 },    // 131 ทุ่งกล้วย · ท่อน 2
+  { kind: 'safe', diff: 1 },        // 132 ทุ่งกล้วย · ท่อน 3
+  { kind: 'obstacle', diff: 1 },    // 133 ทุ่งกล้วย · ท่อน 4
+  { kind: 'obstacle', diff: 1 },    // 134 ทุ่งกล้วย · ท่อน 5
+  { kind: 'obstacle', diff: 1 },    // 135 ทุ่งกล้วย · ท่อน 6
+  { kind: 'obstacle', diff: 2 },    // 136 ทุ่งกล้วย · ท่อน 7
+  { kind: 'recovery', diff: 1 },    // 137 ทุ่งกล้วย · ท่อน 8
+  { kind: 'safe', diff: 1 },        // 138 ทุ่งกล้วย · ท่อน 9
+  { kind: 'recovery', diff: 1 },    // 139 ทุ่งกล้วย · ท่อน 10
+  { kind: 'obstacle', diff: 2 },    // 140 ทุ่งกล้วย · ท่อน 11
+  { kind: 'obstacle', diff: 2 },    // 141 ทุ่งกล้วย · ท่อน 12
+  { kind: 'obstacle', diff: 2 },    // 142 ทุ่งกล้วย · ท่อน 13
+  { kind: 'recovery', diff: 1 },    // 143 ทุ่งกล้วย · ท่อน 14
+  { kind: 'obstacle', diff: 2 },    // 144 ทุ่งกล้วย · ท่อน 15
+  { kind: 'obstacle', diff: 2 },    // 145 ทุ่งกล้วย · ท่อน 16
+  { kind: 'obstacle', diff: 2 },    // 146 ทุ่งกล้วย · ท่อน 17
+  { kind: 'obstacle', diff: 1 },    // 147 ทุ่งกล้วย · ท่อน 18
+  { kind: 'safe', diff: 1 },        // 148 ทุ่งกล้วย · ท่อน 19
+  { kind: 'obstacle', diff: 2 },    // 149 ทุ่งกล้วย · ท่อน 20
+  { kind: 'recovery', diff: 1 },    // 150 ทุ่งกล้วย · ท่อน 21
+  { kind: 'obstacle', diff: 2 },    // 151 ทุ่งกล้วย · ท่อน 22
 ];
 
 /**

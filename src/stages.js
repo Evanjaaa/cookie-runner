@@ -10,6 +10,7 @@
 // อยากเพิ่มด่านที่สาม: เพิ่มอ็อบเจกต์ในอาเรย์นี้ เมนูเลือกด่านขึ้นให้เอง
 // ─────────────────────────────────────────────────────────────
 import { loadStage, saveStage } from './storage.js';
+import { BANANA_PAL } from './render/banana-kit.js';
 
 export const STAGES = [
   {
@@ -361,6 +362,40 @@ export const STAGES = [
 ];
 
 /**
+ * ฉากของผจญภัยรายสัปดาห์ — แยกจาก STAGES เพราะ STAGES คือรายชื่อที่ผู้เล่นเลือกได้
+ * (หน้าเลือกด่าน อันดับ สถิติ วนฉาก อ่านจากตรงนั้นทั้งหมด) ฉากพวกนี้เข้าได้ทางโหมดรายสัปดาห์กับหน้าออกแบบด่านเท่านั้น
+ */
+export const WEEKLY_STAGES = [
+  {
+    id: 'banana',
+    name: 'ทุ่งกล้วยแห่งความสุข',
+    note: 'แดดอุ่น กล้วยเต็มสวน',
+    theme: 'banana',        // ตอไม้ / คานแขวนเครือกล้วย / ลังกล้วย (render/banana-obstacles.js)
+    backdrop: 'banana',     // สามช่วง: ทุ่งโล่ง → สวนกล้วย → ลานปริศนา (render/banana-grove.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.25,             // ฉากแดดจัด ลดแสงฟุ้งทั้งจอ ไม่งั้นสีซีดขาว (render/post.js)
+    palette: {
+      ...BANANA_PAL,
+      sky: ['#5FC3FB', '#A9E1FD', '#DDF6EC'],
+      glow: 'rgba(255,240,150,.55)',
+      speck: 'rgba(255,255,255,.85)',
+      hills: ['#A3DDC4', '#7FCF97', '#79C558'],
+      ink: '#22402F', inkSoft: '#3E6B4F', accent: '#0E7A5F',
+      noticeBg: 'rgba(255,255,255,.85)',
+      cloud: '#FFFFFF', cloudSoft: '#E8F4FF',
+    },
+    // ท่อน 130–151 เขียนมาเพื่อด่านนี้ (level.js) รวมราว 28,400 px ≈ 70 วินาที
+    route: [
+      { p: 130 }, { p: 131 }, { p: 132 }, { p: 133 }, { p: 134 }, { p: 135 }, { p: 136 }, { p: 137 },              // A ทุ่งกล้วยแสนสุข
+      { p: 138 }, { p: 139 }, { p: 140 }, { p: 141 }, { p: 142 }, { p: 143 }, { p: 144 }, { p: 145 }, { p: 146 },  // B สวนกล้วยอุดมสมบูรณ์
+      { p: 147 }, { p: 148 }, { p: 149 }, { p: 150 }, { p: 151 },                                                  // C ลานต้นกล้วยปริศนา
+    ],
+    layers: [],
+  },
+];
+
+/**
  * ลำดับด่านย่อยของหนึ่งตา — เริ่มจากด่านที่ผู้เล่นเลือก แล้วไล่วนไปจนครบทุกด่าน
  *
  * วนกลับมาที่ด่านแรกเมื่อครบ เพื่อให้ยังเป็น endless runner เหมือนเดิม
@@ -377,7 +412,7 @@ export function journeyOf(startId) {
 }
 
 export function stageById(id) {
-  return STAGES.find((s) => s.id === id) || STAGES[0];
+  return STAGES.find((s) => s.id === id) || WEEKLY_STAGES.find((s) => s.id === id) || STAGES[0];
 }
 
 let current = stageById(loadStage());

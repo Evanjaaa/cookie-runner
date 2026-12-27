@@ -32,6 +32,23 @@ test('คืนสามดาวครั้งเดียวและปฏ�
   assert.equal(run.stars, 4);
 });
 
+test('จบด่านแล้วส่งของต่อ · แพ้หรือออกกลางทางได้ของเท่าตอนเข้าด่าน', () => {
+  const one = new WeeklyAdventure(WEEKS[0]);
+  one.stars = 2; one.items = { 'banana-sample': 1 };
+  assert.equal(one.finish('cleared', { lives: 7, score: 900 }), true);
+  assert.deepEqual(one.save, { week: 1, index: 1, lives: 7, score: 900, stars: 2, items: { 'banana-sample': 1 } });
+  const two = new WeeklyAdventure(WEEKS[0], one.save);
+  assert.equal(two.stage.name, WEEKS[0].previewAdventure.stages[1].name);
+  two.stars = 6; two.items['banana-sample'] = 3;
+  two.finish('lost', { lives: 0, score: 2000 });
+  const again = new WeeklyAdventure(WEEKS[0], two.save);
+  assert.deepEqual([again.index, again.lives, again.stars, again.score, again.itemCount], [1, 7, 2, 900, 1]);
+  const boss = new WeeklyAdventure(WEEKS[0], { ...one.save, index: 4 });
+  boss.finish('won', { lives: 3, score: 5000 });
+  const fresh = new WeeklyAdventure(WEEKS[0], boss.save);
+  assert.deepEqual([fresh.index, fresh.lives, fresh.stars, fresh.score, fresh.itemCount], [0, 9, 0, 0, 0]);
+});
+
 test('ดาวใหม่ในสนามเติมจากศูนย์ได้และจบรอบแล้วรับผลปะทะเดิมไม่ได้', () => {
   const run = new WeeklyAdventure(WEEKS[0]);
   for (let i = 0; i < 5; i++) run.stars++;

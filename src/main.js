@@ -6,7 +6,7 @@ import './event-banner.css';
 import './profile-letter.css';
 import { setupLetter } from './profile-letter.js';   // หน้าโปรไฟล์แบบจดหมาย (หน้าตา) — ข้อมูล/ปุ่มอยู่ในไฟล์นี้
 import { emoteList, emoteShapeAt, emoteLift } from './town/emotes.js';   // ท่าทางชุดเดียวกับในเมือง → ท่าโชว์ในโปรไฟล์
-import { VIEW, SCORING, BODY } from './config.js';
+import { VIEW, SCORING, BODY, LIVES } from './config.js';
 import { Game, STATE, LOVE_BTN, CAT_TAP, HOME_BOX, HOME_BOX_SPOTS } from './game.js';
 import { setupInput } from './input.js';
 import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBoost, audioLive, audioCtx } from './audio.js';
@@ -24,9 +24,12 @@ import {
 } from './paint.js';
 import { STAGES, getStage, setStage, journeyOf } from './stages.js';
 import { currentWeek, WEEKLY, weeklyProgress, weeksSoFar, weekCleared } from './weekly-boss.js';
+import { loadWeekly, saveWeekly, clearWeekly } from './weekly-save.js';
+import { drawHopeStar } from './render/hope-star.js';
 // บอส/ลูกสมุนตัวจริงจากไฟล์นักออกแบบ (หน้าเลือกโหมด + หน้า Weekly Boss · ผู้ใช้ 26 พ.ย.)
 import { drawBananaBoss, loadBananaBoss } from './render/bosses/banana.js';
 import { drawBanana, loadBanana } from './render/minions/banana.js';
+import { loadVale } from './render/banana-vale.js';
 import {
   RARITY, OUTFITS, outfitById, setOutfit, ownedCount, isOwned, OUTFIT_COST,
   ownedOrder as outfitOrder,
@@ -82,7 +85,7 @@ import { paintOutfitArt, syncOutfitCards } from './outfit-cards.js';
 import { SKIN_SHOW, SKIN_SHOW_DEFAULT, SKIN_KEY_LABEL, skinKeyIcon } from './skin-show.js';
 import { syncNews, newsUnread, markNewsSeen, renderNews } from './news.js';
 import { setupReport } from './report.js';
-import { drawCatPose, drawCatFace, drawObstacles, drawFish } from './render/entities.js';
+import { drawCatPose, drawCatFace, drawObstacles, drawFish, drawHeart } from './render/entities.js';
 import { CAT2, CAT2_BREEDS, drawCat2, useCat2, drawCatAuto, drawCatFaceAuto, cat2Intro, cat2Act, cat2Backdrop, MOJI_STYLE, mojiSkin } from './render/cat2.js';
 // หน้าประจำตัวน้อง (ผู้ใช้ 24 พ.ย. — ฝั่งน้องแมว): โหลดหน้าที่ผู้เล่นแต่งไว้ตั้งแต่เปิดเกม + ตัวแต่งหน้าในหน้ารายละเอียดน้อง
 import { canEditFace, openFaceEditor, closeFaceEditor, faceEditorOpen, faceZoom as cfZoom } from './cat-face.js';
@@ -414,6 +417,7 @@ for (const [id, theme] of [
   ['catCardsPanel', 'mail'], ['catSendPanel', 'mail'], ['miniPanel', 'play'], ['mgPickPanel', 'cat'],
   ['tipPanel', 'cat'], ['pausePanel', 'system'], ['reportPanel', 'system'], ['overPanel', 'royal'],
   ['createLockPanel', 'cat'], ['shopPanel', 'cat'], ['roomPanel', 'cat'], ['confirmPanel', 'system'],
+  ['weeklyResultPanel', 'stage'],
 ]) {
   const el = document.getElementById(id);
   if (el) attachSubBg(el, theme, id.length);
@@ -8545,9 +8549,15 @@ const weeklyPanel = document.getElementById('weeklyPanel');
 const wk = { createBoss: null, raf: 0, t0: 0, last: 0, from: null, rb: null, rm: null, ro: null };   // rb/rm = ขนาดกล่องบอส/ลูกสมุนที่วัดไว้ (M5)
 const weeklyPreview = import.meta.env.DEV && new URLSearchParams(location.search).get('weekly') === '1';
 function openWeekly(W = currentWeek(), from = modePanel) {
+  if (weeklyPreview && W.previewAdventure) loadVale();   // ฉากหุบเขาของด่าน 1 โหลดรอไว้ระหว่างอ่านหน้านี้
   wk.from = from;
   wk.week = W;
-  document.querySelector('#wkGo span').textContent = weeklyPreview && W.previewAdventure ? 'เริ่มทดสอบ' : 'เตรียมพร้อม';
+  // โหมดทดสอบ: เล่นต่อจากด่านที่ค้างไว้ (แต่ละด่านเล่นแยกรอบ)
+  const saved = weeklyPreview && W.previewAdventure ? loadWeekly(W) : null;
+  const won = saved?.index === W.route.length;
+  document.querySelector('#wkGo span').textContent = !weeklyPreview || !W.previewAdventure ? 'เตรียมพร้อม'
+    : won ? 'เล่นอีกครั้ง' : `${saved ? 'เล่นต่อ' : 'เริ่ม'}ด่าน ${(saved?.index ?? 0) + 1}`;
+  document.getElementById('wkAgain').classList.toggle('hidden', !saved || won);
   document.getElementById('wkWeek').textContent = `สัปดาห์ที่ ${W.week}`;
   document.getElementById('wkRange').textContent = `(${W.range})`;   // ในวงเล็บ (ผู้ใช้ 29 พ.ย.)
   document.getElementById('wkName').textContent = W.boss;
@@ -8567,7 +8577,7 @@ function openWeekly(W = currentWeek(), from = modePanel) {
     rw.appendChild(li);
   }
   // เส้นทาง: ด่านที่ผ่านแล้ว = ชมพูเข้ม · ด่านปัจจุบัน = ชมพูเด้ง · ยังไม่ถึง = ม่วง · บอส = ทอง + มงกุฎ
-  const done = weeklyProgress(), steps = document.getElementById('wkSteps'), fl = document.getElementById('wkFlower').innerHTML;
+  const done = saved?.index ?? weeklyProgress(), steps = document.getElementById('wkSteps'), fl = document.getElementById('wkFlower').innerHTML;
   steps.innerHTML = '';
   W.route.forEach((r, i) => {
     const li = document.createElement('li');
@@ -8576,7 +8586,7 @@ function openWeekly(W = currentWeek(), from = modePanel) {
     if (i < W.route.length - 1) li.insertAdjacentHTML('beforeend', `<span class="wk-link${i < done ? ' on' : ''}" aria-hidden="true"></span>`);
     steps.appendChild(li);
   });
-  setMsg(document.getElementById('wkMsg'), '');
+  setMsg(document.getElementById('wkMsg'), saved && !won ? `หัวใจ ${saved.lives} · ดาว ${saved.stars} · คะแนน ${saved.score.toLocaleString('en-US')}` : '');
   swapPanel(from, weeklyPanel);
   wk.t0 = performance.now();
   wk.rb = null;   // เปิดใหม่ = วัดขนาดใหม่
@@ -8644,7 +8654,7 @@ document.getElementById('wkGo').addEventListener('click', async (event) => {
         const { BananaEncounter } = await import('./banana-encounter.js');
         wk.createBoss = (runner) => new BananaEncounter(runner);
       }
-      if (wk.week === week && !weeklyPanel.classList.contains('hidden')) startRun(week);
+      if (wk.week === week && !weeklyPanel.classList.contains('hidden')) startRun(week, loadWeekly(week));
     } catch {
       setMsg(document.getElementById('wkMsg'), 'เปิดสนามบอสไม่ได้ · ลองอีกครั้ง');
     } finally {
@@ -8658,6 +8668,12 @@ document.getElementById('wkGo').addEventListener('click', async (event) => {
   if (bossBlocked()) { setMsg(document.getElementById('wkMsg'), `ห้องเลี้ยงน้องเต็ม ${ROOM_SLOTS} ตัวแล้ว · ยังไปช่วยน้องจากบอสไม่ได้\nรอน้องโตจนสรุปแรงค์ให้เหลือ ${ROOM_SLOTS - 1} ตัวก่อนนะ`); return; }
   // หน้าเตรียมพร้อม (เลือก/แต่งน้องก่อนวิ่ง) ยังไม่ได้ออกแบบ + ยังไม่มีโหมดบอสในเกม
   if (!WEEKLY.ready) { setMsg(document.getElementById('wkMsg'), 'หน้าเตรียมพร้อมกำลังจะมา — เร็ว ๆ นี้!'); return; }
+});
+document.getElementById('wkAgain').addEventListener('click', async () => {
+  unlockAudio(); sfx.fish();
+  if (!await askWeeklyFresh()) return;
+  clearWeekly();
+  openWeekly(wk.week, wk.from);
 });
 addEventListener('resize', () => { wk.rb = null; if (!weeklyPanel.classList.contains('hidden')) paintWeeklyStatic(); });
 document.getElementById('modeMore').addEventListener('click', () => {
@@ -11450,14 +11466,40 @@ function showWeeklyResult(weekly) {
   startMusic();
   pauseBtn.classList.remove('playing');
   pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
-  const titles = { won: 'ชนะบอสกล้วยแล้ว!', lost: 'หัวใจหมด', quit: 'ออกจากการผจญภัยแล้ว' };
-  document.getElementById('weeklyResultTitle').textContent = titles[weekly.outcome];
-  document.getElementById('weeklyResultStage').textContent =
-    weekly.outcome === 'won' ? 'ช่วยลูกแมวกลับมาได้แล้ว' : `ด่าน ${weekly.index + 1}/${weekly.stages.length} · ${weekly.stage.name}`;
-  document.getElementById('weeklyResultStats').textContent =
-    `หัวใจ ${game.lives} · ดาว ${weekly.stars} · ไอเทม ${weekly.itemCount} · คะแนน ${game.score.toLocaleString('en-US')}`;
-  document.getElementById('weeklyResultPanel').classList.remove('hidden');
+  const { outcome, index, stages, save } = weekly;
+  const won = outcome === 'won', cleared = outcome === 'cleared', stay = !won && !cleared;
+  if (won || cleared) saveWeekly(save);
+  const $ = (id) => document.getElementById(id);
+  $('weeklyResultTitle').textContent = won ? 'ชนะบอสกล้วยแล้ว!' : cleared ? `ผ่านด่าน ${index + 1} แล้ว!` : outcome === 'lost' ? 'หัวใจหมดแล้ว' : 'พักการผจญภัยไว้ก่อน';
+  $('weeklyResultStage').textContent = won ? 'ช่วยลูกแมวกลับมาได้แล้ว' : `ด่าน ${index + 1} · ${weekly.stage.name}`;
+  const done = won ? stages.length : save.index;
+  $('weeklyResultSteps').innerHTML = stages.map((s, i) => `<li class="${i < done ? 'done' : i === done ? 'now' : ''}${s.boss ? ' boss' : ''}">${i + 1}</li>`).join('');
+  // แพ้ / ออกกลางทาง = โชว์ของที่จะได้ถือกลับเข้าด่านเดิม ไม่ใช่ของที่เหลือตอนจบ
+  const kit = stay ? save : { lives: game.lives, stars: weekly.stars, score: game.score };
+  $('wrLives').textContent = `${kit.lives}/${LIVES.max}`;
+  $('wrStars').textContent = kit.stars;
+  $('wrScore').textContent = kit.score.toLocaleString('en-US');
+  paintWeeklyIcons();
+  $('weeklyResultNote').textContent = won ? 'จบการผจญภัยสัปดาห์นี้แล้ว'
+    : cleared ? `ด่านต่อไป: ${stages[save.index].name}`
+      : 'เริ่มด่านนี้ใหม่ได้ ด้วยหัวใจและดาวเท่าตอนเข้าด่าน';
+  $('weeklyNextBtn').textContent = won ? 'เล่นอีกครั้ง' : cleared ? `ไปด่าน ${save.index + 1}` : outcome === 'lost' ? 'ลองด่านนี้อีกครั้ง' : 'เล่นต่อ';
+  $('weeklyFreshBtn').classList.toggle('hidden', !stay || index === 0);
+  $('weeklyResultPanel').classList.remove('hidden');
 }
+
+/** ไอคอนหัวใจ/ดาวในหน้าสรุป — ตัววาดเดียวกับที่เห็นตอนวิ่ง */
+function paintWeeklyIcons() {
+  const h = document.getElementById('wrHeart').getContext('2d'), s = document.getElementById('wrStar').getContext('2d');
+  h.clearRect(0, 0, 64, 64); drawHeart(h, 32, 32, 22);
+  s.clearRect(0, 0, 64, 64); drawHopeStar(s, 32, 33, 26, 0, { bob: false, fx: false });
+}
+
+const askWeeklyFresh = () => confirmBox({
+  title: 'เริ่มใหม่จากด่าน 1?',
+  body: 'ด่านที่ผ่านแล้ว ดาว ไอเทม และคะแนนของสัปดาห์นี้จะถูกล้าง',
+  okText: 'เริ่มใหม่',
+});
 
 function showGameOver(quit = false) {
   if (game.weekly) return;
@@ -11661,12 +11703,12 @@ function closeAllPanels() {
   settingsFrom = [];
 }
 
-function startRun(week = null) {
+function startRun(week = null, saved = null) {
   clearTimeout(introTimer);
   game.inRoom = false;
   unlockAudio(); sfx.fish();
   startMusic();
-  game.start(week, week ? wk.createBoss : null);
+  game.start(week, week ? wk.createBoss : null, saved);
   closeAllPanels();
   pauseBtn.classList.remove('playing');
   if (week) pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
@@ -11695,6 +11737,8 @@ function setPaused(on) {
   // ไม่งั้นเสียงจะบอกว่า "กดติด" ทั้งที่เกมไม่ได้เปลี่ยนอะไรเลย
   sfx[on ? 'pause' : 'resume']();
   if (!on) startMusic();
+  document.getElementById('restartBtn').textContent = game.weekly ? 'เริ่มด่านนี้ใหม่' : 'เริ่มใหม่';
+  document.getElementById('quitBtn').textContent = game.weekly ? 'พักไว้ก่อน' : 'เลิกเล่น';
   pausePanel.classList.toggle('hidden', !on);
   pauseBtn.classList.toggle('playing', on);
   pauseBtn.setAttribute('aria-label', on ? 'เล่นต่อ' : 'หยุดชั่วคราว');
@@ -11704,10 +11748,17 @@ pauseBtn.addEventListener('click', () => setPaused(game.state === STATE.RUN));
 document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
 document.getElementById('restartBtn').addEventListener('click', () => {
   sfx.restart();
-  if (game.weekly) return startRun(game.weekly.week);
+  if (game.weekly) return startRun(game.weekly.week, game.weekly.entry);   // เริ่มด่านนี้ใหม่ด้วยของเท่าตอนเข้า
   showIntro();
 });
-document.getElementById('weeklyRetryBtn').addEventListener('click', () => startRun(game.weekly.week));
+document.getElementById('weeklyNextBtn').addEventListener('click', () => startRun(game.weekly.week, game.weekly.save));
+document.getElementById('weeklyFreshBtn').addEventListener('click', async () => {
+  sfx.fish();
+  const { week } = game.weekly;
+  if (!await askWeeklyFresh()) return;
+  clearWeekly();
+  startRun(week);
+});
 document.getElementById('weeklyHomeBtn').addEventListener('click', goHome);
 
 // สลับแท็บหรือสลับแอปแล้วหยุดให้เอง จะได้ไม่กลับมาเจอว่าตายไปแล้ว

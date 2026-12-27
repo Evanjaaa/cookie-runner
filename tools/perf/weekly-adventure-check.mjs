@@ -39,17 +39,46 @@ try {
     const visible = (id) => !document.getElementById(id).classList.contains('hidden');
     const step = g.update.bind(g);
     g.update = () => {};
-    const persisted = () => JSON.stringify(Object.entries(localStorage).sort(([a], [b]) => a.localeCompare(b)));
+    // จุดค้างของ Weekly เขียนได้คีย์เดียว · ของอื่นทั้งหมด (XP ทอง สถิติ รางวัล) ต้องไม่ขยับ
+    const SAVE = 'cookie-runner:weekly';
+    const persisted = () => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== SAVE).sort(([a], [b]) => a.localeCompare(b)));
+    const saved = () => JSON.parse(localStorage.getItem(SAVE));
+    localStorage.removeItem(SAVE);
     const before = persisted();
     const until = (fn, max, text) => {
       for (let i = 0; i < max; i++) { if (fn()) return; step(1); }
       check(fn(), text);
     };
     const transitions = [];
-    function reachBoss(record) {
-      for (let f = 0; f < 5000 && !g.weeklyBoss && !g.weekly.outcome; f++) {
-        const prev = { index: g.weekly.index, lives: g.lives, stars: g.weekly.stars,
-          items: g.weekly.itemCount, score: g.score };
+    // แต่ละด่านเล่นแยกรอบ: วิ่งจนจบด่าน → หน้าสรุป → กดไปด่านถัดไปเอง
+    function reachBoss(record, skipPickups = false) {
+      while (!g.weeklyBoss) {
+        const index = g.weekly.index, spare = g.lives;
+        if (skipPickups) for (const pickup of g.weekly.pickups) pickup.got = true;
+        for (let f = 0; f < 5000 && !g.weekly.outcome; f++) { drive(record); step(1); }
+        check(g.weekly.outcome === 'cleared' && g.weekly.index === index && visible('weeklyResultPanel'), 'จบด่าน = จบรอบ ' + (index + 1) + ' ' + g.weekly.outcome);
+        const end = { lives: g.lives, stars: g.weekly.stars, items: g.weekly.itemCount, score: g.score };
+        const camera = g.camera;
+        for (let i = 0; i < 90; i++) step(1);
+        check(g.camera === camera && g.weekly.index === index, 'ไม่วิ่งต่อเข้าด่านถัดไปเอง');
+        const s = saved();
+        check(s.index === index + 1 && s.lives === end.lives && s.stars === end.stars && s.score === end.score, 'จำจุดที่ค้างไว้ถูกต้อง');
+        click('weeklyNextBtn');
+        check(g.weekly.index === index + 1 && g.lives === end.lives && g.weekly.stars === end.stars &&
+          g.weekly.itemCount === end.items && g.score === end.score && g.lives <= spare, 'ข้อมูลรอบต้องส่งต่อ');
+        if (record) transitions.push({ stage: g.weekly.index + 1, ...end });
+      }
+      check(g.weekly.index === 4 && !g.weekly.outcome, 'ด่าน 5 ต้องเข้าสนามบอส');
+    }
+    function drive(record) {
+        if (g.stage.id === 'banana') {   // ด่าน 1 ของจริง ยาวราว 70 วินาที ต้องหลบเป็น
+          const p = g.player, x = g.camera + 220 + p.ox, low = (o) => o.y + o.h < 302;
+          const near = g.level.obstacles.filter(o => !o.smashed && o.x + o.w > x - 30 && o.x - x < 78);
+          const slide = near.some(low), ahead = near.find(o => !low(o) && o.x > x && o.x + o.w / 2 - x < 112);
+          g.setSlide(slide);
+          if (!slide && ahead && p.onGround) g.jump();
+          return;
+        }
         if (!record) {
           const p = g.player, x = g.camera + 220 + p.ox;
           const near = g.level.obstacles.filter(o => o.x + o.w > x - 30 && o.x - x < 100);
@@ -59,22 +88,18 @@ try {
           g.setSlide(slide);
           if (!slide && danger && p.onGround) g.jump();
         }
-        step(1);
-        if (g.weekly.index === prev.index) continue;
-        check(g.weekly.index === prev.index + 1 && g.level.loop === false, 'ด่านเรียงตามลำดับและไม่วน');
-        check(g.lives === prev.lives && g.weekly.stars >= prev.stars &&
-          g.weekly.itemCount >= prev.items && g.score >= prev.score, 'ข้อมูลรอบต้องส่งต่อ');
-        if (record) transitions.push({ stage: g.weekly.index + 1, lives: g.lives, stars: g.weekly.stars,
-          items: g.weekly.itemCount, score: g.score });
-      }
-      check(g.weeklyBoss && g.weekly.index === 4 && !g.weekly.outcome, 'ด่าน 5 ต้องเข้าสนามบอส');
     }
 
     ${enter}
     for (let i = 0; i < 160 && !g.weekly; i++) await new Promise(resolve => setTimeout(resolve, 40));
-    check(g.weekly?.index === 0 && g.lives === 9 && g.stage.id === 'garden', 'เริ่มด่าน 1 ด้วยหัวใจ 9');
+    check(g.weekly?.index === 0 && g.lives === 9 && g.stage.id === 'banana', 'เริ่มด่าน 1 ด้วยหัวใจ 9');
     g.takeHit(200, 200);
     check(g.lives === 8, 'โดนชนแล้วเสียหัวใจหนึ่งดวง');
+    check(!g.skillGauge() && !g.useSkill() && !g.talents.t, 'Weekly ไม่ใช้สกิลและพรสวรรค์');
+    for (let i = 0; i < 8; i++) { g.invuln = 0; g.takeHit(200, 200); }
+    check(g.weekly.outcome === 'lost' && !saved(), 'แพ้ด่าน 1 ไม่ทิ้งจุดค้าง');
+    click('weeklyNextBtn');
+    check(g.weekly.index === 0 && g.lives === 9 && !g.weekly.outcome, 'ลองด่านเดิมอีกครั้งด้วยของเท่าตอนเข้า');
     reachBoss(true);
     check(transitions.length === 4 && g.weekly.stars > 5 && g.weekly.itemCount > 0, 'ส่งดาวเกิน 5 และไอเทมถึงบอส');
     const carried = g.weekly.stars;
@@ -92,13 +117,16 @@ try {
     check(!g.weekly.resolveClash(null, false) && g.weekly.stars === carried - 2, 'ห้ามคืนพลังซ้ำ');
     click('btnPause'); click('quitBtn');
     check(g.weekly.outcome === 'quit' && visible('weeklyResultPanel'), 'ออกจากสนามบอสได้');
+    click('weeklyNextBtn');
+    check(g.weekly.index === 4 && g.weeklyBoss && g.weekly.stars === carried && g.lives === transitions[3].lives, 'กลับเข้าด่าน 5 ด้วยของเท่าตอนเข้า');
+    click('btnPause'); click('quitBtn');
 
-    click('weeklyRetryBtn');
-    check(g.weekly.index === 0 && g.lives === 9 && !g.weeklyBoss &&
+    click('weeklyFreshBtn'); click('confirmYes');
+    await new Promise(resolve => setTimeout(resolve, 60));
+    check(!saved() && g.weekly.index === 0 && g.lives === 9 && !g.weeklyBoss &&
       g.weekly.stars === 0 && g.weekly.itemCount === 0 && g.score === 0, 'เริ่มใหม่ต้องล้างรอบและสถานะบอส');
     // จำลองการวิ่งผ่านของเก็บทั้งหมดก่อนเข้าด่าน 5 จากนั้นใช้เฉพาะอินพุตจริงในสนาม
-    for (const pickup of g.weekly.pickups) pickup.got = true;
-    reachBoss(false);
+    reachBoss(false, true);
     check(g.weekly.stars === 0 && g.weekly.itemCount === 0, 'เข้าสู้จากศูนย์');
     s = g.weeklyBoss.state;
     const scene = document.createElement('canvas');
@@ -144,8 +172,10 @@ try {
     for (let i = 0; i < 120; i++) step(1);
     g.finishWeekly('quit');
     check(completed.outcome === 'won' && completed.index === 4 && g.score === win.score, 'จบครั้งเดียวและไม่วน');
-    click('weeklyRetryBtn');
-    for (let i = 0; i < 9; i++) g.takeHit(200, 200);
+    check(saved().index === 5, 'จำว่าชนะแล้ว');
+    click('weeklyNextBtn');
+    check(g.weekly.index === 0 && g.lives === 9 && g.weekly.stars === 0 && g.score === 0, 'เล่นอีกครั้ง = การผจญภัยใหม่');
+    for (let i = 0; i < 9; i++) { g.invuln = 0; g.takeHit(200, 200); }
     check(g.lives === 0 && g.weekly.outcome === 'lost' && visible('weeklyResultPanel'), 'หัวใจหมดต้องแพ้');
     click('weeklyHomeBtn');
     check(g.weekly === null && visible('startPanel'), 'กลับหน้าแรกโดยล้างรอบ Weekly');

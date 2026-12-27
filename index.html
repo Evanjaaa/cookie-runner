@@ -921,6 +921,7 @@
           <div class="wk-plate" aria-hidden="true"><b id="wkPlate" data-t="บอสกล้วยราคี">บอสกล้วยราคี</b></div>
           <section class="wk-route" aria-labelledby="wkRouteH">
             <h4 class="wk-route-h" id="wkRouteH">เส้นทางปราบบอส<i aria-hidden="true">!!</i></h4>
+            <button type="button" class="btn ghost wk-again hidden" id="wkAgain" aria-label="เริ่มใหม่จากด่าน 1">เริ่มใหม่</button>
             <ol class="wk-steps" id="wkSteps"></ol>
           </section>
           <div class="wk-go-wrap">
@@ -2856,12 +2857,20 @@
       </div>
 
       <div class="panel hidden" id="weeklyResultPanel">
-        <div class="pop">
+        <!-- จบหนึ่งด่าน = จบหนึ่งรอบ (ผู้ใช้ 28 ธ.ค.) · หัวใจ ดาว ไอเทม คะแนน ที่เห็นคือของที่จะถือไปต่อ -->
+        <div class="pop wr-pop">
           <h2 id="weeklyResultTitle"></h2>
-          <p id="weeklyResultStage"></p>
-          <p id="weeklyResultStats"></p>
+          <p class="wr-stage" id="weeklyResultStage"></p>
+          <ol class="wr-steps" id="weeklyResultSteps" aria-hidden="true"></ol>
+          <dl class="wr-stats">
+            <div><dt>หัวใจ</dt><dd><canvas id="wrHeart" width="64" height="64" aria-hidden="true"></canvas><b id="wrLives"></b></dd></div>
+            <div><dt>ดาวแห่งความหวัง</dt><dd><canvas id="wrStar" width="64" height="64" aria-hidden="true"></canvas><b id="wrStars"></b></dd></div>
+            <div><dt>คะแนนสะสม</dt><dd><b id="wrScore"></b></dd></div>
+          </dl>
+          <p class="wr-note" id="weeklyResultNote"></p>
           <div class="btnrow">
-            <button class="btn" id="weeklyRetryBtn">ทดสอบอีกรอบ</button>
+            <button class="btn" id="weeklyNextBtn"></button>
+            <button class="btn ghost" id="weeklyFreshBtn">เริ่มใหม่จากด่าน 1</button>
             <button class="btn ghost" id="weeklyHomeBtn">กลับหน้าแรก</button>
           </div>
         </div>

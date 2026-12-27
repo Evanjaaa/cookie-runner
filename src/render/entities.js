@@ -5,6 +5,7 @@ import {
 } from './faces.js';
 import { PROP_ART } from './props/index.js';
 import { groveBar, groveCrate, groveSpike } from './grove.js';
+import { bananaBar, bananaCrate, bananaSpike } from './banana-obstacles.js';
 import { VIEW, GROUND_Y, BODY, WORD, SKILL, POTION, LETTER_COLORS, TREATS, COLORS as C, foodLook } from '../config.js';
 import { getFace } from '../face.js';
 import { LAYER } from '../paint.js';
@@ -33,6 +34,7 @@ const THEME_ART = {
   space: { bar: drawSolarPanel, crate: drawCargoPod, spike: drawAsteroid },
   snow: { bar: drawSnowBranch, crate: drawIceBlockStack, spike: drawIcicle },
   grove: { bar: groveBar, crate: groveCrate, spike: groveSpike },   // ป่าผลึก (render/grove.js)
+  banana: { bar: bananaBar, crate: bananaCrate, spike: bananaSpike },   // อาณาจักรกล้วย (render/banana-obstacles.js)
 };
 
 function drawOneObstacle(ctx, o, x, y, theme) {

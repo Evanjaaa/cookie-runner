@@ -8,6 +8,7 @@ import cave from './cave.js';
 import beach from './beach.js';
 import space from './space.js';
 import snow from './snow.js';
+import { BANANA_PROPS } from '../banana-obstacles.js';
 
 export const PROP_ART = {
   ...kitchen,
@@ -16,4 +17,5 @@ export const PROP_ART = {
   ...beach,
   ...space,
   ...snow,
+  ...BANANA_PROPS,
 };

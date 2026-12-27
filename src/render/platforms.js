@@ -21,12 +21,13 @@
 // ─────────────────────────────────────────────────────────────
 import { GROUND_Y, VIEW, LEVEL } from '../config.js';
 import { platTop } from '../level.js';
+import { bananaPlats } from './banana-obstacles.js';
 
 const { ledgeThick: T } = LEVEL;
 const TAU = Math.PI * 2;
 
 /** ธีมที่มีหน้าตาของตัวเอง — หน้าออกแบบใช้สร้างชิปแยกตามด่าน */
-export const PLAT_THEMES = ['bakery', 'garden', 'cavern', 'beach', 'space', 'snow', 'grove'];
+export const PLAT_THEMES = ['bakery', 'garden', 'cavern', 'beach', 'space', 'snow', 'grove', 'banana'];
 
 /** ความกว้างฝาหัว-ท้ายของพื้นลอย — คงที่ทุกความยาว */
 const CAP = 16;
@@ -800,4 +801,5 @@ const THEMES = {
   space: { hill: spaceHill, ledge: spaceLedge },
   snow: { hill: snowHill, ledge: snowLedge },
   grove: { hill: groveHill, ledge: groveLedge },
+  banana: bananaPlats({ platTop, traceAlong, alongTop, repeatMid, slab }),   // วาดอยู่ใน banana-obstacles.js
 };

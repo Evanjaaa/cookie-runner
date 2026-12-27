@@ -141,10 +141,18 @@ const STAGE_SETS = {
   },
 };
 
+// อาณาจักรกล้วย (ผจญภัยรายสัปดาห์) — ด่าน 1 ง่าย มีแค่กระโดดเดี่ยวสองขนาด
+// ช่องที่เว้นไว้ (null) = ยังไม่มีชิ้น เติมชื่อเมื่อวาดของด่านถัดไป
+STAGE_SETS.banana = {
+  prefix: 'bananaField',
+  names: [['เปลือกกล้วย', 'ลื่น! กระโดดข้าม'], ['ตอไม้ใหญ่', 'รากแผ่กว้าง'], null, null, null, null, null, null, null],
+};
+
 /** ทะเบียนทั้งหมด: id → { id, stage, slot, type, difficulty, name, note, w, h, top? } */
 export const PROP_OBSTACLES = {};
 for (const [stage, set] of Object.entries(STAGE_SETS)) {
   SLOT_ORDER.forEach((slot, i) => {
+    if (!set.names[i]) return;
     const s = SLOTS[slot];
     const n = String((i % 3) + 1).padStart(2, '0');
     const id = `${set.prefix}_Obstacle_${TYPE_NAME[s.type]}_${n}`;
