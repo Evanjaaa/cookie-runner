@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ทุ่งกล้วยแห่งความสุข • ตรวจงานภาพ</title>
+<style>
+body{margin:3vw auto;width:min(94%,1280px);font:16px system-ui;color:#553456;background:#fff9ee}
+h1{font-size:clamp(20px,3vw,32px)}
+main{aspect-ratio:960/420;position:relative;overflow:hidden;border-radius:16px;background:#efe6df}
+canvas{width:100%;display:block}
+#guide{position:absolute;inset:0;width:100%;pointer-events:none}
+output{font-weight:700}
+button:focus-visible{outline:3px solid #ef9e4b}
+button{font:inherit;background:#fff;border:1px solid #e6c8ad;border-radius:20px;padding:6px 14px;color:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#783d74;color:white}
+nav,section{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}
+label{cursor:pointer}input{accent-color:#a44b91}input[type=range]{flex:1;min-width:110px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44%,174px),1fr))}
+section:last-of-type{max-width:650px}
+figure{margin:0;background:#fffefa;padding:14px 8px;border-radius:18px;text-align:center;box-shadow:0 2px 0 #ecdcb6}
+figure a{display:block;cursor:zoom-in;border-radius:12px}
+figure:hover{box-shadow:0 0 0 2px #edb971}
+img{width:94%;height:clamp(116px,14vw,168px);object-fit:contain;margin-bottom:6px}
+#assets{scroll-margin-top:20px}
+a{color:#873a70;text-underline-offset:4px}
+</style>
+<h1>ทุ่งกล้วยแห่งความสุข</h1>
+<nav id="places"><button id="play">▶ เลื่อนอัตโนมัติ</button></nav>
+<main>
+<canvas></canvas>
+<svg id="guide" viewBox="0 0 960 420" style="display:none">
+<g fill="#ffffff44" stroke="#643479" stroke-width="2" stroke-dasharray="6 4">
+<path d="M0 320H960"/><rect x="180" y="274" width="40" height="46" rx="9"/>
+<rect x="248" y="44" width="172" height="276" rx="20"/>
+<rect x="430" y="44" width="172" height="276" rx="20"/>
+<rect x="612" y="44" width="172" height="276" rx="20"/>
+</g></svg></main>
+<nav><output>กำลังโหลดภาพ</output><input aria-label="เลื่อนกล้อง" id="pan" type="range" min="0" max="7680" value="0"><label><input id="show" type="checkbox">ดูพื้นที่มินิเกม</label></nav>
+<nav id="layers"></nav>
+<h2 id="assets">ต้นกล้วยและของตกแต่ง</h2>
+<p>คลิกภาพเพื่อเปิดไฟล์ SVG ขนาดเต็ม &nbsp; · &nbsp; <a href="./assets.png">ดูภาพรวมทั้ง 25 ชิ้น</a></p>
+<section></section>
+<h3>ลังตกแต่งสวนและอุปสรรคที่ยังไม่ได้วาง</h3>
+<section></section>
+<script type="module">
+import {prepareScene} from './meadow-preview.js'
+const hidden=new Set()
+const draw=await prepareScene(document.querySelector('canvas'))
+const show=document.querySelector('#show')
+const guide=document.querySelector('#guide')
+const pan=document.querySelector('#pan')
+const views=['A · ทุ่งกล้วยแสนสุข','B · สวนกล้วยอุดมสมบูรณ์','C · ลานต้นกล้วยปริศนา']
+const stops=[960,4224,6656]
+const play=document.querySelector('#play')
+let frame=0,last=0,distance=0
+let active=-1
+const status=document.querySelector('output')
+function move(x){
+  distance=x
+  pan.value=x
+  draw(x,hidden)
+  const index=x<7680*.35?0:x<7680*.75?1:2
+  status.value='ABC'[index]+' · '+(x/76.8).toFixed(1)+'%'
+  guide.style.display=show.checked&&x===stops[2]?'block':'none'
+  if(x!==stops[2])show.checked=false
+  if(index!==active){
+    active=index
+    document.querySelectorAll('#places button:not(#play)').forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+  }
+}
+function step(now){
+  move(Math.min(7680,distance+Math.min(60,now-last)*.23))
+  if(distance===7680)return stop()
+  last=now
+  frame=requestAnimationFrame(step)
+}
+function stop(){
+  cancelAnimationFrame(frame)
+  frame=0
+  play.textContent='▶ เลื่อนอัตโนมัติ'
+}
+play.onclick=()=>{
+  if(frame)return stop()
+  if(distance===7680)move(0)
+  play.textContent='Ⅱ หยุด'
+  last=performance.now()
+  frame=requestAnimationFrame(step)
+}
+views.forEach((title,i)=>{
+  const b=document.createElement('button')
+  b.textContent=title
+  b.onclick=()=>{stop();move(stops[i])}
+  document.querySelector('#places').append(b)
+})
+pan.oninput=()=>{stop();move(Number(pan.value))}
+show.onchange=()=>{stop();move(stops[2])}
+for(const name of ['SKY','FAR','MIDDLE','NEAR','GROUND']){
+  const label=document.createElement('label')
+  label.innerHTML='<input type="checkbox" checked>'+name
+  document.querySelector('#layers').append(label)
+  label.onchange=()=>{if(label.firstChild.checked)hidden.delete(name);else hidden.add(name);move(distance)}
+}
+move(stops[Number(new URLSearchParams(location.search).get('view'))]??stops[0])
+for(const [i,assets] of [
+  {tall:'ลำต้นโค้ง',tree:'ต้นกล้วยมีเครือ',palm:'ต้นอ่อน',spread:'ใบแผ่กว้าง',pair:'กลุ่มต้นกล้วย',bunch:'หวีกล้วย',basket:'ตะกร้ากล้วย',pond:'บ่อน้ำ',bridge:'สะพาน',luau:'พุ่มใบ',bouquet:'กอดอกไม้',sprig:'กอหญ้า',flower:'ดอกขาว',daisy:'ดอกเหลือง',cosmos:'ดอกชมพู',cottage:'บ้าน',flowers:'พุ่มดอกไม้',fence:'รั้ว',rocks:'ก้อนหิน',mill:'กังหัน',bed:'แปลงดอกไม้',flutter:'ผีเสื้อ'},
+  {crate:'ลังกล้วย',peel:'เปลือกกล้วย',stump:'ตอไม้'}
+].entries()){
+  for(const [id,name] of Object.entries(assets)){
+    const file=(i?'obstacles/':'props/')+id+'.svg'
+    document.querySelectorAll('section')[i].insertAdjacentHTML('beforeend','<figure><a href="'+file+'" target="_blank" rel="noopener"><img alt="'+name+'" src="'+file+'"></a><figcaption>'+name+'</figcaption></figure>')
+  }
+}
+if(location.hash==='#assets') document.getElementById('assets').scrollIntoView()
+</script>
+</html>

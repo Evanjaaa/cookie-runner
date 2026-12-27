@@ -10,7 +10,7 @@ const SKILL_KEYS = ['KeyE', 'KeyX', 'ShiftLeft', 'ShiftRight'];
 
 export function setupInput(stageEl, handlers) {
   const {
-    onConfirm, onSlideStart, onSlideEnd, onTogglePause = () => {},
+    onConfirm, onSlideStart, onSlideEnd, onStageTap, onTogglePause = () => {},
     // ปล่อยปุ่มกระโดด — พรสวรรค์ที่ต้องกดค้าง (ร่อน / บังคับกลางอากาศ) ต้องรู้ว่าปล่อยเมื่อไหร่
     onJumpEnd = () => {},
     onSkill = () => {},
@@ -36,7 +36,7 @@ export function setupInput(stageEl, handlers) {
     }
     if (SLIDE_KEYS.includes(e.code)) {
       e.preventDefault();
-      onSlideStart();
+      onSlideStart(e.repeat);
     }
     if (PAUSE_KEYS.includes(e.code)) {
       e.preventDefault();
@@ -62,8 +62,8 @@ export function setupInput(stageEl, handlers) {
   // .hud-top คือแถบทอง/ปุ่มหยุด/เสียง ที่ย้ายเข้ามาอยู่ในเวทีแล้ว
   // ถ้าไม่กันไว้ คลิกปุ่มหยุดบนคอมจะเด้งขึ้นมาถึง stage แล้วสั่งกระโดดพ่วงไปด้วย
   stageEl.addEventListener('pointerdown', (e) => {
-    if (touchpadShown.matches) return;
     if (e.target.closest('.panel, .touchpad, .hud-top, .skillpad')) return;
+    if (onStageTap?.() || touchpadShown.matches) return;
     onConfirm();
   });
   // ปล่อยคลิกที่ไหนก็ได้ = ปล่อยปุ่มกระโดด (ลากเมาส์ออกนอกเวทีแล้วปล่อยก็ต้องนับ)

@@ -336,7 +336,7 @@ const namePanel = document.getElementById('namePanel');
 const mailPanel = document.getElementById('mailPanel');
 const pauseBtn = document.getElementById('btnPause');
 
-const game = new Game({ onGameOver: showGameOver, onPitFall: askRevive });
+const game = new Game({ onGameOver: showGameOver, onPitFall: askRevive, onWeeklyEnd: showWeeklyResult });
 // ช่องส่องตัวเกมตอนพัฒนา (สคริปต์ทดสอบ) — ไม่มีในเว็บจริง
 if (import.meta.env.DEV) window.__game = game;
 
@@ -8542,9 +8542,12 @@ addEventListener('resize', () => { if (!archPanel.classList.contains('hidden')) 
 // ฉากหลัง = ฉากสวนจริง (นุ่ม ๆ) · บอส + ลูกสมุนตัวจริงขยับท่ายืนเฉย (30 ภาพ/วิ เฉพาะตอนหน้าเปิด)
 // รางวัล: ไอคอนเหรียญ/อัญมณีชุดเดียวกับกล่องรับของ (.coin / .gem) · กล่องสุ่ม = หีบสมบัติ (render/chest.js)
 const weeklyPanel = document.getElementById('weeklyPanel');
-const wk = { raf: 0, t0: 0, last: 0, from: null, rb: null, rm: null, ro: null };   // rb/rm = ขนาดกล่องบอส/ลูกสมุนที่วัดไว้ (M5)
+const wk = { createBoss: null, raf: 0, t0: 0, last: 0, from: null, rb: null, rm: null, ro: null };   // rb/rm = ขนาดกล่องบอส/ลูกสมุนที่วัดไว้ (M5)
+const weeklyPreview = import.meta.env.DEV && new URLSearchParams(location.search).get('weekly') === '1';
 function openWeekly(W = currentWeek(), from = modePanel) {
   wk.from = from;
+  wk.week = W;
+  document.querySelector('#wkGo span').textContent = weeklyPreview && W.previewAdventure ? 'เริ่มทดสอบ' : 'เตรียมพร้อม';
   document.getElementById('wkWeek').textContent = `สัปดาห์ที่ ${W.week}`;
   document.getElementById('wkRange').textContent = `(${W.range})`;   // ในวงเล็บ (ผู้ใช้ 29 พ.ย.)
   document.getElementById('wkName').textContent = W.boss;
@@ -8631,7 +8634,24 @@ function closeWeekly() {
 }
 document.getElementById('modeBoss').addEventListener('click', () => { unlockAudio(); sfx.fish(); openWeekly(currentWeek(), modePanel); });
 document.getElementById('wkClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); closeWeekly(); });
-document.getElementById('wkGo').addEventListener('click', () => {
+document.getElementById('wkGo').addEventListener('click', async (event) => {
+  if (weeklyPreview && wk.week?.previewAdventure) {
+    const week = wk.week, button = event.currentTarget;
+    button.disabled = true;
+    try {
+      if (!wk.createBoss) {
+        setMsg(document.getElementById('wkMsg'), 'กำลังเตรียมสนามบอส…');
+        const { BananaEncounter } = await import('./banana-encounter.js');
+        wk.createBoss = (runner) => new BananaEncounter(runner);
+      }
+      if (wk.week === week && !weeklyPanel.classList.contains('hidden')) startRun(week);
+    } catch {
+      setMsg(document.getElementById('wkMsg'), 'เปิดสนามบอสไม่ได้ · ลองอีกครั้ง');
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   unlockAudio(); sfx.fish();
   // ห้องเลี้ยงเต็ม 5 ตัว (ยังไม่สรุปแรงค์) = ไปช่วยน้องจากบอสไม่ได้ จนกว่าน้องจะโตเหลือ 4 ตัว — กันดองน้อง (ผู้ใช้ 3 ธ.ค. 2026)
   reloadCats();
@@ -11305,6 +11325,7 @@ document.getElementById('homeBtn').addEventListener('click', () => { sfx.quit();
 // จึงไม่นับ ตามที่ตั้งใจ
 document.getElementById('quitBtn').addEventListener('click', () => {
   sfx.quit();
+  if (game.weekly) return game.finishWeekly('quit');
   game.bankBest();
   pausePanel.classList.add('hidden');
   // ปุ่มบนแถบในจอต้องกลับเป็นรูปหยุด ไม่งั้นค้างเป็นสามเหลี่ยม "เล่นต่อ"
@@ -11424,7 +11445,22 @@ document.getElementById('guestNote').addEventListener('click', (e) => {
   if (e.target === e.currentTarget) showGuestNote(false);
 });
 
+function showWeeklyResult(weekly) {
+  closeAllPanels();
+  startMusic();
+  pauseBtn.classList.remove('playing');
+  pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
+  const titles = { won: 'ชนะบอสกล้วยแล้ว!', lost: 'หัวใจหมด', quit: 'ออกจากการผจญภัยแล้ว' };
+  document.getElementById('weeklyResultTitle').textContent = titles[weekly.outcome];
+  document.getElementById('weeklyResultStage').textContent =
+    weekly.outcome === 'won' ? 'ช่วยลูกแมวกลับมาได้แล้ว' : `ด่าน ${weekly.index + 1}/${weekly.stages.length} · ${weekly.stage.name}`;
+  document.getElementById('weeklyResultStats').textContent =
+    `หัวใจ ${game.lives} · ดาว ${weekly.stars} · ไอเทม ${weekly.itemCount} · คะแนน ${game.score.toLocaleString('en-US')}`;
+  document.getElementById('weeklyResultPanel').classList.remove('hidden');
+}
+
 function showGameOver(quit = false) {
+  if (game.weekly) return;
   addTodayTreats(game.treat);   // ร้านเหมียว: ค่าขนมที่เก็บได้วันนี้ (เทียบเพดานรายวัน — shop.js)
   // มาจากปุ่ม "เลิกเล่น" ในหน้าหยุด = เพลงถูกหยุดไว้ตอนกดหยุด (ดู setPaused)
   // ต้องเปิดคืนตรงนี้ ไม่งั้นหน้าสรุปเงียบสนิททั้งหน้า
@@ -11625,14 +11661,15 @@ function closeAllPanels() {
   settingsFrom = [];
 }
 
-function startRun() {
+function startRun(week = null) {
   clearTimeout(introTimer);
   game.inRoom = false;
   unlockAudio(); sfx.fish();
   startMusic();
-  game.start();
+  game.start(week, week ? wk.createBoss : null);
   closeAllPanels();
   pauseBtn.classList.remove('playing');
+  if (week) pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
 }
 
 // ── หยุด / เล่นต่อ ─────────────────────────────────────────
@@ -11665,7 +11702,13 @@ function setPaused(on) {
 
 pauseBtn.addEventListener('click', () => setPaused(game.state === STATE.RUN));
 document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
-document.getElementById('restartBtn').addEventListener('click', () => { sfx.restart(); showIntro(); });
+document.getElementById('restartBtn').addEventListener('click', () => {
+  sfx.restart();
+  if (game.weekly) return startRun(game.weekly.week);
+  showIntro();
+});
+document.getElementById('weeklyRetryBtn').addEventListener('click', () => startRun(game.weekly.week));
+document.getElementById('weeklyHomeBtn').addEventListener('click', goHome);
 
 // สลับแท็บหรือสลับแอปแล้วหยุดให้เอง จะได้ไม่กลับมาเจอว่าตายไปแล้ว
 // ── สลับแอป/ล็อกจอ ตอนไม่ได้วิ่ง (หน้าแรก หน้าผล หน้าต่างต่าง ๆ) ก็ต้องเงียบ ──
@@ -11729,7 +11772,8 @@ function confirm() {
 
 setupInput(document.getElementById('stage'), {
   onConfirm: confirm,
-  onSlideStart: () => game.setSlide(true),
+  onStageTap: () => game.state === STATE.RUN && game.weeklyBoss?.tapAim(),
+  onSlideStart: (repeat) => game.setSlide(true, repeat),
   onSlideEnd: () => game.setSlide(false),
   onTogglePause: () => setPaused(game.state === STATE.RUN),
   onJumpEnd: () => game.jumpRelease(),
