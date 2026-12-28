@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────
 // 🍌 สิ่งกีดขวางกับพื้นเหยียบของอาณาจักรกล้วย (ธีม 'banana')
 //   ตอไม้เล็ก = หนาม · ลังกล้วย = กล่องลัง · คานแขวนเครือกล้วย = คานเตี้ย
-//   ชิ้นประจำด่าน (obstacles.js ชุด bananaField): เปลือกกล้วย · ตอไม้ใหญ่
+//   ชิ้นประจำด่าน 9 แบบ (obstacles.js BANANA_SET) กับแท่น 3 แบบ (bananaSteps) — รูปทรงอยู่ใน banana-toon.js
 //   เนินหญ้า · แท่นลอย (ก้อนดินมีหญ้า)
 //
 // ขนาดกล่องชนเท่าทุกด่านเป๊ะ ที่นี่เปลี่ยนแค่ภาพ และวาดให้เต็มกล่อง
@@ -10,7 +10,8 @@
 // ภาพนิ่งทุกชิ้นวาดเก็บครั้งเดียวที่ความละเอียด 3 เท่า แล้วแปะ
 // ─────────────────────────────────────────────────────────────
 import { LEVEL } from '../config.js';
-import { NEAR, TAU, hash, spriteStore, curve, ribbon, banana, bunch, blade } from './banana-kit.js';
+import { NEAR, TAU, hash, spriteStore, banana, bunch, blade } from './banana-kit.js';
+import { TOON, TOON_STEPS, paintToon } from './banana-toon.js';
 
 const sprite = spriteStore(3);
 const PAD = 8;
@@ -32,20 +33,19 @@ const vg = (c, y0, y1, ...cols) => { const g = c.createLinearGradient(0, y0, 0, 
 const hg = (c, x0, x1, ...cols) => { const g = c.createLinearGradient(x0, 0, x1, 0); cols.forEach((v, i) => g.addColorStop(i / (cols.length - 1), v)); return g; };
 
 // ── ตอไม้ ──
-function paintStump(c, w, h, big) {
-  const top = big ? 9 : 6.5, rx = w * (big ? 0.33 : 0.36), cx = w / 2;
+function paintStump(c, w, h) {
+  const top = 6.5, rx = w * 0.36, cx = w / 2;
   const body = () => {
     c.beginPath(); c.moveTo(cx - rx, top);
     c.bezierCurveTo(cx - rx + 1, h * 0.55, cx - rx - 1, h * 0.76, 1, h - 1.4);
-    if (big) { c.quadraticCurveTo(w * 0.16, h + 0.6, w * 0.27, h - 3); c.quadraticCurveTo(w * 0.36, h + 0.8, w * 0.48, h - 0.6); c.quadraticCurveTo(w * 0.6, h + 0.8, w * 0.7, h - 3); c.quadraticCurveTo(w * 0.84, h + 0.6, w - 1, h - 1.4); }
-    else { c.quadraticCurveTo(w * 0.28, h + 0.4, w * 0.4, h - 2.4); c.quadraticCurveTo(w * 0.62, h + 0.6, w - 1, h - 1.4); }
+    c.quadraticCurveTo(w * 0.28, h + 0.4, w * 0.4, h - 2.4); c.quadraticCurveTo(w * 0.62, h + 0.6, w - 1, h - 1.4);
     c.bezierCurveTo(cx + rx + 1, h * 0.76, cx + rx - 1, h * 0.55, cx + rx, top); c.closePath();
   };
   shape(c, body, hg(c, cx - rx - 4, cx + rx + 6, '#E79A54', '#D9853F', '#A9602A'));
   c.save(); body(); c.clip();
   c.fillStyle = 'rgba(255,214,150,.6)'; c.beginPath(); c.moveTo(cx - rx + 2, top + 2); c.quadraticCurveTo(cx - rx + 3, h * 0.6, 5, h - 3); c.lineTo(9, h - 3); c.quadraticCurveTo(cx - rx + 7, h * 0.6, cx - rx + 6, top + 2); c.closePath(); c.fill();
   c.strokeStyle = 'rgba(126,62,22,.55)'; c.lineWidth = 1.5;
-  for (const [u, a, b] of big ? [[-0.42, 0.34, 0.8], [-0.12, 0.4, 0.7], [0.2, 0.32, 0.86], [0.55, 0.42, 0.74]] : [[-0.3, 0.38, 0.76], [0.28, 0.34, 0.84]]) { c.beginPath(); c.moveTo(cx + rx * u, h * a); c.quadraticCurveTo(cx + rx * u * 1.05, h * (a + b) / 2, cx + rx * u * 1.36, h * b); c.stroke(); }
+  for (const [u, a, b] of [[-0.3, 0.38, 0.76], [0.28, 0.34, 0.84]]) { c.beginPath(); c.moveTo(cx + rx * u, h * a); c.quadraticCurveTo(cx + rx * u * 1.05, h * (a + b) / 2, cx + rx * u * 1.36, h * b); c.stroke(); }
   c.fillStyle = 'rgba(94,42,14,.25)'; c.fillRect(0, h - 5, w, 5);
   c.restore();
   // หน้าตัดเห็นวงปี
@@ -56,7 +56,7 @@ function paintStump(c, w, h, big) {
 }
 export function bananaSpike(ctx, x, y, w, h) {
   stamp(ctx, `stump${w}x${h}`, x, y, w, h, (c) => {
-    paintStump(c, w, h, false);
+    paintStump(c, w, h);
     blade(c, w - 3, h, 34, 13, 4.2, P); blade(c, w - 5, h, -4, 15, 4.4, P);
   });
 }
@@ -122,42 +122,54 @@ export function bananaBar(ctx, x, y, w, h) {
   });
 }
 
-// ── เปลือกกล้วย (46×40) ──
-function paintPeel(c, w, h) {
-  const cx = w / 2, B = { ...P };
-  const strip = (x1, y1, x2, y2, wd, inner) => {
-    const pts = curve(cx + (x2 > cx ? 2 : x2 < cx ? -2 : 0), 12, x1, y1, x2, y2, 18);
-    const f = (t) => (wd / 2) * (0.62 + 0.46 * Math.sin(Math.PI * Math.min(1, t * 0.9))) * (t > 0.82 ? 1 - ((t - 0.82) / 0.18) * 0.62 : 1);
-    shape(c, () => ribbon(c, pts, f, f), inner ? vg(c, 10, h, '#FFF6CE', '#FFE9A2') : vg(c, 8, h, '#FFE54E', '#FFD22E', '#F4A915'), B.fruitEdge, 2.6);
-    c.save(); ribbon(c, pts, f, f); c.clip();
-    if (inner) { c.strokeStyle = 'rgba(232,186,92,.8)'; c.lineWidth = 1.2; for (const o of [-0.3, 0.2]) { c.beginPath(); pts.forEach((p, i) => { const px = p.x + p.nx * f(p.t) * o * 1.6, py = p.y + p.ny * f(p.t) * o * 1.6; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); } }
-    else { ribbon(c, pts.slice(2, 16), (t) => f(t) * 0.74, (t) => -f(t) * 0.36); c.fillStyle = 'rgba(255,250,196,.95)'; c.fill(); ribbon(c, pts, (t) => -f(t) * 0.42, (t) => f(t) + 2); c.fillStyle = 'rgba(232,146,16,.5)'; c.fill(); }
-    c.restore();
+// ── ชุดที่ผู้ใช้ออกแบบ (รูปทรงอยู่ใน banana-toon.js) ──
+/** อบภาพครั้งเดียว แล้ววางให้ขอบล่างกับแกนกลางตรงกล่องชน */
+function toon(name) {
+  const T1 = TOON[name], { s, cx, by } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
+  return (ctx, x, y, w, h) => {
+    const ox = x + w / 2 - cx * s, oy = y + h - by * s;
+    if (T1.hang && y > 0) for (const [hx, hy] of T1.hang) {
+      const im = sprite('hangVine', 26, 260, paintVine), len = Math.min(248, oy + hy * s + 6);
+      ctx.drawImage(im, 0, (252 - len) * 3, 78, len * 3, ox + hx * s - 13, oy + hy * s + 2 - len, 26, len);
+    }
+    const im = sprite(`toon-${name}`, (1000 + M * 2) * s, (700 + M * 2) * s, (c) => { c.scale(s, s); c.translate(M, M); paintToon(c, name); }, 4);
+    ctx.drawImage(im, ox - M * s, oy - M * s, im.lw, im.lh);
   };
-  // แฉกหลังเห็นเนื้อในสีครีม แล้วแฉกข้างสองข้าง แล้วแฉกหน้า
-  strip(cx - 4, 28, cx - 15, h - 9, 11, true); strip(cx + 4, 28, cx + 16, h - 9, 11, true);
-  strip(cx - 7, 34, -4, h - 5, 13, false); strip(cx + 7, 34, w + 4, h - 5, 13, false);
-  strip(cx - 0.6, 26, cx + 3.4, h - 1.2, 14, false);
-  // คอเปลือกกับขั้ว
-  const neck = () => { c.beginPath(); c.moveTo(cx - 4, 4); c.lineTo(cx + 4, 4); c.quadraticCurveTo(cx + 4.4, 15, cx + 8.4, 23); c.quadraticCurveTo(cx, 26, cx - 8.4, 23); c.quadraticCurveTo(cx - 4.4, 15, cx - 4, 4); c.closePath(); };
-  shape(c, neck, vg(c, 3, 20, '#FFE75C', '#FFD334'), B.fruitEdge, 2.4);
-  c.fillStyle = 'rgba(255,250,200,.95)'; c.beginPath(); c.moveTo(cx - 2.6, 6.4); c.quadraticCurveTo(cx - 2.8, 14, cx - 5.4, 20); c.lineTo(cx - 3, 20.6); c.quadraticCurveTo(cx - 0.6, 14, cx - 0.6, 6.4); c.closePath(); c.fill();
-  // ซ่อนรอยต่อคอกับแฉกหน้า
-  c.fillStyle = '#FFD738'; c.beginPath(); c.ellipse(cx + 0.4, 24.4, 5.4, 3.2, 0, 0, TAU); c.fill();
-  shape(c, () => { c.beginPath(); c.roundRect(cx - 5.4, 0.6, 10.8, 5.4, 2.2); }, vg(c, 0, 6, '#B9803A', '#8A5220'), EDGE, 2);
 }
-export const BANANA_PROPS = {
-  bananaField_Obstacle_Single_01: (ctx, x, y, w, h) => stamp(ctx, 'peel', x, y, w, h, paintPeel),
-  bananaField_Obstacle_Single_02: (ctx, x, y, w, h) => stamp(ctx, 'bigstump', x, y, w, h, (c) => {
-    paintStump(c, w, h, true);
-    blade(c, 9, h, -40, 15, 5, P); blade(c, 11, h, -4, 18, 5.2, P); blade(c, w - 9, h, 42, 15, 5, P); blade(c, w - 12, h, 6, 17, 5, P);
-  }),
-};
+/** เถาเส้นเดียวมีใบ ปลายล่างอยู่ที่ y = 250 — ตัดเอาเฉพาะช่วงล่างตามระยะถึงขอบจอ */
+function paintVine(c) {
+  const path = () => { c.beginPath(); c.moveTo(15, -4); c.bezierCurveTo(6, 60, 20, 120, 13, 170); c.bezierCurveTo(8, 206, 16, 230, 13, 249); };
+  c.lineCap = 'round'; path(); c.strokeStyle = '#4A610B'; c.lineWidth = 5.6; c.stroke(); path(); c.strokeStyle = '#A9CB10'; c.lineWidth = 3; c.stroke();
+  for (let i = 0; i < 8; i++) blade(c, 13 + Math.sin(i * 1.9) * 2, 24 + i * 29, (i % 2 ? 1 : -1) * 104, 11, 4.2, { ...P, ow: 1.1, leafEdge: '#4A610B' });
+}
+export const BANANA_PROPS = Object.fromEntries(Object.entries({
+  Single_01: 'peel', Single_02: 'stump', Single_03: 'log', Single_04: 'crate', Single_05: 'rocks', Single_06: 'basket',
+  Crouch_01: 'hangLeaf', Crouch_02: 'branch', Crouch_03: 'gate',
+}).map(([k, v]) => [`bananaField_Obstacle_${k}`, toon(v)]));
 
 // ─────────────────────────────────────────────────────────────
 // พื้นเหยียบ — หน้าตาต่อเนื่องกับพื้นด่าน (หญ้าขอบหยัก + ดินส้ม + กรวดรูปไข่)
 // ─────────────────────────────────────────────────────────────
 const { ledgeThick: T } = LEVEL;
+/**
+ * แท่นลอย 3 แบบ (ไม้ปูหญ้า / ไม้กระดาน / ใบกล้วย) — วาดตามความกว้างจริงแล้วเก็บเป็นภาพ
+ * ลากปรับความกว้างในหน้าออกแบบได้ความกว้างใหม่เรื่อย ๆ จึงเก็บแค่ 24 ภาพล่าสุด
+ */
+const steps = new Map();
+export const bananaSteps = Object.fromEntries(Object.entries(TOON_STEPS).map(([id, S]) => {
+  const ledge = (ctx, x, y, w) => {
+    const key = id + Math.round(w), Q = 3, M = 6; let im = steps.get(key);
+    if (im) steps.delete(key);
+    else {
+      im = document.createElement('canvas'); im.width = Math.ceil((w + M * 2) * Q); im.height = Math.ceil(S.h * S.s * Q);
+      const c = im.getContext('2d'); c.scale(Q, Q); c.translate(M, 0); c.scale(S.s, S.s); S.paint(c, w / S.s);
+      if (steps.size >= 24) steps.delete(steps.keys().next().value);
+    }
+    steps.set(key, im); ctx.drawImage(im, x - M, y - S.y * S.s, im.width / Q, im.height / Q);
+  };
+  ledge.shadow = 'rgba(70,96,10,.24)';
+  return [id, ledge];
+}));
 function pebble(ctx, x, y, r) {
   ctx.fillStyle = 'rgba(148,64,26,.7)'; ctx.beginPath(); ctx.ellipse(x + 0.5, y + r * 0.18, r * 1.04, r * 0.56, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#F2AA6B'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.5, 0, 0, TAU); ctx.fill();

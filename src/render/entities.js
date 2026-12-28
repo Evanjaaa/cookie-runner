@@ -3,6 +3,7 @@ import {
   faceEars, earPath, earFluff, faceShape, faceCrown, faceMarks, faceEyes, faceBrows,
   faceNose, faceMouth, faceWhiskers,
 } from './faces.js';
+import { PROP_OBSTACLES } from '../obstacles.js';
 import { PROP_ART } from './props/index.js';
 import { groveBar, groveCrate, groveSpike } from './grove.js';
 import { bananaBar, bananaCrate, bananaSpike } from './banana-obstacles.js';
@@ -49,7 +50,9 @@ function drawOneObstacle(ctx, o, x, y, theme) {
       // ภาพอย่างเดียว กล่องชนไม่ขยับ — ระยะแกว่งเล็กพอที่ขอบภาพยังตรงกับกล่องชน
       const t = performance.now() / 1000 + (o.x % 997) * 0.013;
       ctx.save();
-      if (o.low) {
+      if (PROP_OBSTACLES[o.art]?.still) {
+        // ซุ้มมีเสายืนบนพื้น — แกว่งแล้วเสาจะลอย
+      } else if (o.low) {
         const cx = x + o.w / 2;
         ctx.translate(cx, y);
         ctx.rotate(Math.sin(t * 2.2) * 0.045);

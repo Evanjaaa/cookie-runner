@@ -26,7 +26,7 @@ import {
   AUTHOR, PATTERNS, PATTERN_META, PICKUPS, RETIRED_PICKUPS, Level, composeRoute,
   highestTop, footing, thinFood, spreadChunk,
 } from '../level.js';
-import { drawPlats, PLAT_THEMES } from '../render/platforms.js';
+import { drawPlats, PLAT_THEMES, LEDGE_SKINS } from '../render/platforms.js';
 import { GATES, GATE_LIST, gateMarks } from '../gates.js';
 import { gateViewAt, doorOpenAt } from '../gate-run.js';
 import { drawGateBack, drawGateFront, warmGateArt } from '../render/gates/index.js';
@@ -218,6 +218,7 @@ const KIT = [
     { t: 'hill', group: 'plat', pal: 'platArt', art, label: PLAT_ART_NAME[art][0], sub: 'เดินขึ้นได้เลย', w: 320, h: 70, wide: true },
     { t: 'ledge', group: 'plat', pal: 'platArt', art, label: PLAT_ART_NAME[art][1], sub: 'กระโดดขึ้นไปเหยียบ', w: 200, lift: 90 },
     { t: 'ledge', group: 'plat', pal: 'platArt', art, label: PLAT_ART_NAME[art][1] + 'เหนือหลุม', sub: 'ไม่กระโดด = ตก', w: 260, lift: 90, under: true },
+    ...LEDGE_SKINS.filter((k) => k.theme === art).map((k) => ({ t: 'ledge', group: 'plat', pal: 'platArt', art: k.id, theme: art, label: k.name, sub: 'กระโดดขึ้นไปเหยียบ', w: 200, lift: 90 })),
   ]),
 
   // ── สิ่งกีดขวางชุดใหม่ประจำด่าน ── สร้างจากทะเบียน src/obstacles.js ทั้งหมด (ชื่อ ขนาด ประเภท)
@@ -3979,7 +3980,8 @@ function renderInspector() {
         const st = STAGES.find((x) => x.theme === a);
         const nm = PLAT_ART_NAME[a][it.t === 'hill' ? 0 : 1];
         return `<option value="${a}"${cur === a ? ' selected' : ''}>${nm} (${st ? st.name : a})</option>`;
-      }));
+      }))
+      .concat(it.t === 'ledge' ? LEDGE_SKINS.map((k) => `<option value="${k.id}"${cur === k.id ? ' selected' : ''}>${k.name} (${STAGES.find((x) => x.theme === k.theme)?.name || k.theme})</option>`) : []);
     rows.push(`<div class="anchorbox"><p class="tip">หน้าตา — วางของด่านไหนก็ได้ ภาพเปลี่ยนอย่างเดียว เหยียบได้เหมือนเดิม</p>`
       + `<select id="fArt" style="width:100%">${opts.join('')}</select></div>`);
     if (it.t === 'ledge') {
@@ -4579,17 +4581,18 @@ function buildKit() {
       }
       propGroups[kit.stage].appendChild(el);
     } else if (kit.pal === 'platArt') {
-      if (!platGroups[kit.art]) {
-        const st = STAGES.find((x) => x.theme === kit.art);
+      const theme = kit.theme || kit.art;
+      if (!platGroups[theme]) {
+        const st = STAGES.find((x) => x.theme === theme);
         const det = document.createElement('details');
         det.className = 'kit-group';
-        det.innerHTML = `<summary>${st ? st.name : kit.art}</summary><div class="kit"></div>`;
+        det.innerHTML = `<summary>${st ? st.name : theme}</summary><div class="kit"></div>`;
         // กล่อง #kitPlat เป็นกริดสองคอลัมน์ — กลุ่มต้องกินเต็มแถว
         det.style.gridColumn = '1 / -1';
         platBox.appendChild(det);
-        platGroups[kit.art] = det.querySelector('.kit');
+        platGroups[theme] = det.querySelector('.kit');
       }
-      platGroups[kit.art].appendChild(el);
+      platGroups[theme].appendChild(el);
     } else if (kit.pal === 'food' && zoneBox[kit.zone]) {
       zoneBox[kit.zone].appendChild(el);
     } else {

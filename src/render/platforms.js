@@ -21,13 +21,20 @@
 // ─────────────────────────────────────────────────────────────
 import { GROUND_Y, VIEW, LEVEL } from '../config.js';
 import { platTop } from '../level.js';
-import { bananaPlats } from './banana-obstacles.js';
+import { bananaPlats, bananaSteps } from './banana-obstacles.js';
 
 const { ledgeThick: T } = LEVEL;
 const TAU = Math.PI * 2;
 
 /** ธีมที่มีหน้าตาของตัวเอง — หน้าออกแบบใช้สร้างชิปแยกตามด่าน */
 export const PLAT_THEMES = ['bakery', 'garden', 'cavern', 'beach', 'space', 'snow', 'grove', 'banana'];
+
+/** หน้าตาพื้นลอยเพิ่มเติมของด่าน (มีแต่พื้นลอย ไม่มีเนิน) — วางด้วย art: id · หน้าออกแบบอ่านไปทำชิปเอง */
+export const LEDGE_SKINS = [
+  { id: 'bananaLog', theme: 'banana', name: 'แท่นไม้ปูหญ้า' },
+  { id: 'bananaPlank', theme: 'banana', name: 'แท่นไม้กระดาน' },
+  { id: 'bananaLeaf', theme: 'banana', name: 'แท่นใบกล้วยใหญ่' },
+];
 
 /** ความกว้างฝาหัว-ท้ายของพื้นลอย — คงที่ทุกความยาว */
 const CAP = 16;
@@ -803,3 +810,4 @@ const THEMES = {
   grove: { hill: groveHill, ledge: groveLedge },
   banana: bananaPlats({ platTop, traceAlong, alongTop, repeatMid, slab }),   // วาดอยู่ใน banana-obstacles.js
 };
+for (const k of LEDGE_SKINS) THEMES[k.id] = { hill: THEMES[k.theme].hill, ledge: bananaSteps[k.id] };
