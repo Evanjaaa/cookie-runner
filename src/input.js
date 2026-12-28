@@ -63,7 +63,7 @@ export function setupInput(stageEl, handlers) {
   // ถ้าไม่กันไว้ คลิกปุ่มหยุดบนคอมจะเด้งขึ้นมาถึง stage แล้วสั่งกระโดดพ่วงไปด้วย
   stageEl.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.panel, .touchpad, .hud-top, .skillpad')) return;
-    if (onStageTap?.() || touchpadShown.matches) return;
+    if (onStageTap?.(e) || touchpadShown.matches) return;
     onConfirm();
   });
   // ปล่อยคลิกที่ไหนก็ได้ = ปล่อยปุ่มกระโดด (ลากเมาส์ออกนอกเวทีแล้วปล่อยก็ต้องนับ)
@@ -83,4 +83,5 @@ export function setupInput(stageEl, handlers) {
   hold('btnJump', onConfirm, onJumpEnd);
   hold('btnSlide', onSlideStart, onSlideEnd);
   hold('btnSkill', onSkill, () => {});
+  hold('btnYarn', onSkill, () => {});
 }

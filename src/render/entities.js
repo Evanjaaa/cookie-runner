@@ -7,6 +7,7 @@ import { PROP_OBSTACLES } from '../obstacles.js';
 import { PROP_ART } from './props/index.js';
 import { groveBar, groveCrate, groveSpike } from './grove.js';
 import { bananaBar, bananaCrate, bananaSpike } from './banana-obstacles.js';
+import { drawGeyser } from './river-toon.js';
 import { VIEW, GROUND_Y, BODY, WORD, SKILL, POTION, LETTER_COLORS, TREATS, COLORS as C, foodLook } from '../config.js';
 import { getFace } from '../face.js';
 import { LAYER } from '../paint.js';
@@ -567,12 +568,14 @@ export function drawHazards(ctx, hazards, camera, tick, pal) {
       ctx.rotate(h.rot || 0);
       ctx.translate(-h.w / 2, -h.h / 2);
       if (h.kind === 'bee') drawBee(ctx, { ...h, y: 0 }, 0, tick);
+      else if (h.kind === 'geyser') drawGeyser(ctx, h.w / 2, h.h, 0, 0, tick);
       else drawBall(ctx, { ...h, y: 0 }, 0, pal);
       ctx.restore();
       continue;
     }
 
     if (h.kind === 'bee') drawBee(ctx, h, x, tick);
+    else if (h.kind === 'geyser') drawGeyser(ctx, x + h.w / 2, GROUND_Y, h.k || 0, h.bubble || 0, tick);
     else drawBall(ctx, h, x, pal);
   }
 }
@@ -1007,10 +1010,16 @@ function blit(ctx, s, x, y, sx = 1, sy = 1) {
   ctx.drawImage(s.cv, x - s.ox * sx, y - s.oy * sy, s.w * sx, s.h * sy);
 }
 
-function fishSprite(r) {
+function fishSprite(r, wet = false) {
   // เผื่อขอบให้แสงเรืองฟุ้งไม่ถูกตัด + หางพลิ้วที่ยื่นยาวกว่าเดิม
   const pad = 22;
-  return sprite('fish:' + rkey(r), Math.ceil(r * 3.3) + pad * 2, Math.ceil(r * 2.5) + pad * 2, (g) => paintFish(g, r));
+  return sprite((wet ? 'fishWet:' : 'fish:') + rkey(r), Math.ceil(r * 3.3) + pad * 2, Math.ceil(r * 2.5) + pad * 2, (g) => {
+    if (wet) {   // ฉากที่น้ำสีเดียวกับปลา (ริมแม่น้ำ): รองขอบขาวนวลเรืองแสงรอบตัว
+      g.save(); g.scale(1.3, 1.36); g.fillStyle = '#FFFDF0'; g.shadowColor = 'rgba(255,250,215,.95)'; g.shadowBlur = 9;
+      fishTailPath(g, r); g.fill(); fishBodyPath(g, r); g.fill(); g.restore();
+    }
+    paintFish(g, r);
+  });
 }
 
 /**
@@ -1018,8 +1027,8 @@ function fishSprite(r) {
  * t / phase ไม่บังคับ: ในด่านส่งมาเพื่อให้มีประกายวิบเล็ก ๆ นาน ๆ ที
  * ไอคอนบน HUD กับหน้าแรกไม่ส่ง = ภาพนิ่ง
  */
-export function drawFish(ctx, x, y, r, t = 0, phase = 0) {
-  blit(ctx, fishSprite(r), x, y);
+export function drawFish(ctx, x, y, r, t = 0, phase = 0, wet = false) {
+  blit(ctx, fishSprite(r, wet), x, y);
   if (!t || !GLOW.on) return;
   // ประกายวิบช้า ๆ ทีละตัว ไม่พร้อมกันทั้งแถว (เฟสตามพิกัดโลก) — สั้นและเบา จะได้ไม่อ่านเป็นจอกะพริบ
   const p = Math.sin(t * 0.045 + phase * 0.037);
@@ -3257,7 +3266,9 @@ function sparkleBudget(tick) {
   return sparkleLeft-- > 0;
 }
 
-export function drawTreats(ctx, treats, camera, tick = 0) {
+/** ฉากที่ปลาสีกลืนกับน้ำ ต้องมีขอบขาวนวลรอง (drawTreats → wet) */
+export const WET_SCENES = new Set(['river']);
+export function drawTreats(ctx, treats, camera, tick = 0, wet = false) {
   for (const t of treats) {
     let x = t.x - camera;
     let y;
@@ -3288,7 +3299,7 @@ export function drawTreats(ctx, treats, camera, tick = 0) {
       case 'kibble': drawKibble(ctx, x, y, t.r, tick, t.x); break;
       case 'shrimp': drawShrimp(ctx, x, y, t.r * TREATS.shrimp.scale, tick); break;
       case 'crystal': drawCrystal(ctx, x, y, t.r * TREATS.crystal.scale, tick); break;
-      default: drawFish(ctx, x, y, t.r, tick, t.x);
+      default: drawFish(ctx, x, y, t.r, tick, t.x, wet);
     }
     if (s !== 1 || a !== 1) ctx.restore();
     if (k >= 0 && sparkleBudget(tick)) gotSparkle(ctx, x, y, t.r * foodLook(t.kind) * (TREATS[t.kind]?.scale || 1), k, t.x * 0.37, t.kind);

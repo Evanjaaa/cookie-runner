@@ -12,20 +12,20 @@ import { TAU, hash } from './banana-kit.js';
 const INK = '#6B380C', LEAF_INK = '#4A610B';
 const LW = 16;
 let inkK = 1;   // ชิ้นที่ย่อน้อยกว่าเพื่อนลดความหนาเส้นลง ทุกชิ้นจะได้เส้นหนาเท่ากันบนจอ
-const p2 = (d) => (typeof d === 'string' ? new Path2D(d) : d);
+export const p2 = (d) => (typeof d === 'string' ? new Path2D(d) : d);
 /** ไล่สีเส้นตรง: สีเรียงห่างเท่ากัน */
-function lg(c, x0, y0, x1, y1, ...cols) { const g = c.createLinearGradient(x0, y0, x1, y1); cols.forEach((v, i) => g.addColorStop(i / (cols.length - 1), v)); return g; }
+export function lg(c, x0, y0, x1, y1, ...cols) { const g = c.createLinearGradient(x0, y0, x1, y1); cols.forEach((v, i) => g.addColorStop(i / (cols.length - 1), v)); return g; }
 /** หนึ่งชิ้น: เนื้อ + ลายข้างใน + เส้นขอบ */
 function part(c, d, fill, inside, ink = INK, lw = LW) {
   const p = p2(d); c.fillStyle = fill; c.fill(p);
   if (inside) { c.save(); c.clip(p); inside(c); c.restore(); }
   if (ink) { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = ink; c.lineWidth = lw * inkK; c.stroke(p); }
 }
-const fill = (c, d, col) => { c.fillStyle = col; c.fill(p2(d)); };
-const line = (c, d, col, lw) => { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = lw; c.stroke(p2(d)); };
-const oval = (c, x, y, rx, ry, rot, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fill(); };
-const ovalPath = (x, y, rx, ry, rot = 0) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, rot, 0, TAU); return p; };
-const boxPath = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
+export const fill = (c, d, col) => { c.fillStyle = col; c.fill(p2(d)); };
+export const line = (c, d, col, lw) => { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = lw; c.stroke(p2(d)); };
+export const oval = (c, x, y, rx, ry, rot, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fill(); };
+export const ovalPath = (x, y, rx, ry, rot = 0) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, rot, 0, TAU); return p; };
+export const boxPath = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
 
 // ── ชิ้นส่วนร่วม ──
 /** กอใบไม้อวบ: [x, y โคน, องศาจากตั้งตรง, ยาว, กว้าง, เข้ม 0..1] */
@@ -331,8 +331,8 @@ const mix = (a, b, t) => a + (b - a) * t;
  * hang = จุดที่เถาจากขอบจอลงมาเกาะ [x บนภาพแบบ, y บนภาพแบบ]
  */
 export const TOON = {
-  peel: { paint: peel, s: 0.0755, cx: 455, by: 552 }, stump: { paint: stump, s: 0.112, cx: 455, by: 438 }, log: { paint: log, s: 0.106, cx: 535, by: 554 },
-  crate: { paint: crate, s: 0.084, cx: 476, by: 642 }, rocks: { paint: rocks, s: 0.1, cx: 437, by: 546 }, basket: { paint: basket, s: 0.092, cx: 470, by: 576 },
+  peel: { paint: peel, s: 0.0755, cx: 455, by: 552 }, stump: { paint: stump, s: 0.213, cx: 490, by: 438, k: 0.62 }, log: { paint: log, s: 0.106, cx: 535, by: 554 },
+  crate: { paint: crate, s: 0.084, cx: 476, by: 642 }, rocks: { paint: rocks, s: 0.187, cx: 437, by: 546, k: 0.62 }, basket: { paint: basket, s: 0.092, cx: 470, by: 576 },
   hangLeaf: { paint: hangLeaf, s: 0.163, cx: 460, by: 556, k: 0.8, hang: [[112, 62], [868, 214]] }, branch: { paint: branch, s: 0.165, cx: 462, by: 598, k: 0.74, hang: [[236, 290], [700, 200]] },
   gate: { paint: gate, s: 0.209, cx: 513, by: 454, k: 0.58 },
 };

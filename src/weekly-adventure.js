@@ -3,16 +3,17 @@ import { PATTERNS, spreadChunk } from './level.js';
 import { stageById } from './stages.js';
 import { drawHopeStar, drawHopeStarFall, HOPE_FALL } from './render/hope-star.js';
 import { drawBananaItem } from './render/banana-kit.js';
+import { fishPins, gladeOf, weeklyMap } from './weekly-map.js';
 
 export const CLASH_COST = 5;
 const MISS_REFUND = 3;
 
-const PICKUP_Y = GROUND_Y - 30;
+export const PICKUP_Y = GROUND_Y - 30;
 const PICKUP_R = 12;
 const FALL_FROM = 720;   // ดาวเริ่มร่วงเมื่อจุดลงเข้ามาถึงระยะนี้ของจอ — ลงถึงพื้นก่อนน้องวิ่งไปถึงราวหนึ่งในสามวินาที
 
 /** ธงเส้นชัย — ธงชมพูเสาขาวแบบเดียวกับปลายแถบระยะบนจอ ปลายธงพลิ้วตามลม */
-function drawFinishFlag(ctx, x, tick) {
+export function drawFinishFlag(ctx, x, tick) {
   const y = GROUND_Y, top = y - 132, w = 58, wave = (u) => Math.sin(tick * 0.09 - u * 3.4) * 4.2 * u;
   ctx.save();
   ctx.fillStyle = 'rgba(60, 90, 20, .22)';
@@ -55,14 +56,15 @@ export class WeeklyAdventure {
     const { stages, item } = week.previewAdventure;
     this.stages = stages;
     this.entry = {
-      week: week.week, index: 0, lives: LIVES.max, stars: 0, score: 0, items: {}, ...saved,
+      week: week.week, index: 0, lives: LIVES.max, stars: 0, score: 0, fish: 0, items: {}, ...saved,
     };
     // จบชุดไปแล้ว = เริ่มการผจญภัยใหม่
-    if (this.entry.index >= stages.length) this.entry = { week: week.week, index: 0, lives: LIVES.max, stars: 0, score: 0, items: {} };
+    if (this.entry.index >= stages.length) this.entry = { week: week.week, index: 0, lives: LIVES.max, stars: 0, score: 0, fish: 0, items: {} };
     const { index, lives, stars, score, items } = this.entry;
     this.index = index;
     this.lives = lives;       // หัวใจตอนเข้าด่าน (ระหว่างเล่น Game เป็นคนถือยอดจริง)
     this.score = score;       // คะแนนสะสมจากด่านก่อนหน้า
+    this.fish = this.entry.fish;   // ปลาที่พากลับบ้านแล้วจากด่านก่อน ๆ (โหลเริ่มว่างใหม่ทุกด่าน)
     this.stars = stars;
     this.items = { ...items };
     this.save = this.entry;
@@ -72,16 +74,20 @@ export class WeeklyAdventure {
 
     const def = stages[index];
     const scene = def.scene ?? week.previewAdventure.scene;
-    this.route = def.patterns ? def.patterns.map((p) => ({ p })) : stageById(scene).route;
+    // แมพที่จัดและบันทึกจากหน้าออกแบบด่าน (weekly-map.js) มาก่อนเส้นทางตั้งต้น
+    const map = def.patterns ? null : weeklyMap(scene);
+    this.route = map ? map.route : def.patterns ? def.patterns.map((p) => ({ p })) : stageById(scene).route;
     // ของที่ปักไว้กับท่อน: ฝากไปกับท่อนตอนขยาย (สูตรเดียวกับ Level) ตำแหน่งจึงตรงกับสนามที่เล่นจริง เส้นชัยด้วย
+    // แมพที่บันทึกไว้เก็บระยะจริงหลังขยายแล้ว จึงบวกแค่หัวท่อน
     const pins = [];
     const pin = (at) => { const p = typeof at === 'number' ? { x: at } : { ...at }; pins.push(p); return p; };
-    const starPins = def.stars.map(pin), itemPin = def.itemAt == null ? null : pin(def.itemAt), glade = def.glade ? pin(def.glade) : null;
-    let end = 0;
+    const at = map ? map.pins : def;
+    const starPins = at.stars.map(pin), itemPin = at.itemAt == null ? null : pin(at.itemAt), glade = at.glade ? pin(at.glade) : null;
+    let end = 0; const heads = [];
     this.route.forEach((step, i) => {
-      const chunk = PATTERNS[step.p](0), mine = pins.filter((p) => p.step === i);
-      chunk.pickups = [...(chunk.pickups || []), ...mine];
-      const from = end;
+      const chunk = (step.fn || PATTERNS[step.p])(0), mine = pins.filter((p) => p.step === i);
+      if (!map) chunk.pickups = [...(chunk.pickups || []), ...mine];
+      const from = end; heads.push(from);
       end += spreadChunk(chunk, 0, chunk.width || LEVEL.chunkW);
       for (const p of mine) p.x += from;
     });
@@ -89,15 +95,29 @@ export class WeeklyAdventure {
     if (itemPin) this.pickups.push({ x: itemPin.x, kind: 'item', id: item.id });
     this.stage = { name: def.name, boss: def.boss, scene, start: 0, end };
     this.gladeX = glade?.x;
+    // จุดปลาปักเป้ากับลูกสมุนแย่งปลา — แมพที่บันทึกไว้ก่อนมีระบบนี้จะไม่มีช่องนี้ = วางให้เอง
+    const where = (x) => { let step = heads.length - 1; while (step && heads[step] > x) step--; return { step, x: x - heads[step] }; };
+    const auto = fishPins(this.route, glade && { ...where(glade.x), from: gladeOf(scene).from }, this.pickups.map((p) => where(p.x)));
+    this.fishPins = ['puffers', 'thieves'].flatMap((k) => (at[k] || auto[k]).map((p) => ({ kind: k === 'puffers' ? 'puffer' : 'thief', x: heads[p.step] + p.x })));
+    this.minigame = def.glade?.game ? { id: def.glade.game, used: false } : null;   // เกิดครั้งเดียวต่อรอบ
     this.place(0);
   }
 
   /** ท่อนแรกเริ่มที่พิกัดไหนของสนาม — ฉากหลังใช้ span ไล่ช่วงของด่านตามระยะกล้องจริง */
   place(startX) {
     this.startX = startX;
-    const camAt = (x) => startX + x - PLAYER_X, end = Math.max(1, camAt(this.stage.end));
-    this.span = { end, clearAt: this.gladeX == null ? undefined : camAt(this.gladeX) / end };
+    // มินิเกมแพเลื่อนฉากหลังเพิ่มเองระหว่างที่ระยะของด่านหยุดรอ — ความยาวของฉากจึงรวมช่วงนั้นด้วย
+    const g = this.gladeX == null ? null : gladeOf(this.stage.scene), more = g?.shift || 0, at = this.gladeX + startX - PLAYER_X;
+    const camAt = (x) => startX + x - PLAYER_X, end = Math.max(1, camAt(this.stage.end) + more);
+    this.shift = 0;
+    this.span = { end, clearAt: this.gladeX == null || more ? undefined : at / end, ...(more ? { river: [at + g.river[0], at + g.river[1]] } : {}) };
   }
+
+  /** ของที่ปักไว้ของระบบโหลปลา เป็นพิกัดสนามจริง เรียงตามระยะ (from = นับจากจุดนี้ไป) */
+  fishPlan(from = 0) { return this.fishPins.filter((p) => p.x > from).map((p) => ({ ...p, x: p.x + this.startX })).sort((a, b) => a.x - b.x); }
+
+  /** กล้องอยู่ตรงไหนเมื่อน้องยืนกลางลานมินิเกม */
+  get gladeCam() { return this.startX + this.gladeX - PLAYER_X; }
 
   get last() { return this.index === this.stages.length - 1; }
 
@@ -125,14 +145,14 @@ export class WeeklyAdventure {
   }
 
   /** จบรอบของด่านนี้ครั้งเดียว: cleared | won | lost | quit */
-  finish(outcome, { lives = this.lives, score = this.score } = {}) {
+  finish(outcome, { lives = this.lives, score = this.score, fish = 0 } = {}) {
     if (this.outcome) return false;
     this.outcome = outcome;
     this.pendingClash = null;
     const week = this.week.week;
     if (outcome === 'cleared') {
-      this.save = { week, index: this.index + 1, lives, score, stars: this.stars, items: { ...this.items } };
-    } else if (outcome === 'won') this.save = { week, index: this.stages.length };
+      this.save = { week, index: this.index + 1, lives, score, stars: this.stars, fish: this.fish + fish, items: { ...this.items } };
+    } else if (outcome === 'won') this.save = { week, index: this.stages.length, fish: this.fish };
     return true;
   }
 

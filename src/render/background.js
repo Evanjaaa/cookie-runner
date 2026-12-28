@@ -10,6 +10,8 @@ import { drawMeadowBackdrop } from './meadow.js';
 import { drawBakeryBackdrop } from './bakery.js';
 import { drawGroveBackdrop, drawGroveGround } from './grove.js';
 import { drawBananaBackdrop, drawBananaGround } from './banana-grove.js';
+import { drawJungleBackdrop, drawJungleGround, drawJungleRoof } from './jungle.js';
+import { drawRiverBackdrop, drawRiverGround, drawRiverRoof } from './river.js';
 
 const { W, H } = VIEW;
 
@@ -87,6 +89,8 @@ export const BACKDROPS = {
   bakery: (ctx, camera, tick) => drawBakeryBackdrop(ctx, camera, tick, { lit: 1 }),
   // span = ความยาวด่าน — ฉากนี้ไล่สามช่วงตามระยะที่วิ่งจริง (Game ส่งมา · หน้าออกแบบไม่ส่ง = ค่ากลางของฉาก)
   banana: (ctx, camera, tick, span) => drawBananaBackdrop(ctx, camera, tick, span),
+  jungle: (ctx, camera, tick, span) => drawJungleBackdrop(ctx, camera, tick, span),   // ป่ากล้วยลึกลับ (รายสัปดาห์ ด่าน 2)
+  river: (ctx, camera, tick, span) => drawRiverBackdrop(ctx, camera, tick, span),   // เส้นทางหลบหนีริมแม่น้ำ (รายสัปดาห์ ด่าน 3)
   grove: (ctx, camera, tick) => drawGroveBackdrop(ctx, camera, tick),   // ป่าผลึก (ถิ่นภูตตอไม้ · 21 พ.ย.)
 };
 
@@ -566,7 +570,12 @@ export const GROUND_ART = {
   snow: drawSnowDeck,
   grove: drawGroveGround,
   banana: drawBananaGround,
+  jungle: drawJungleGround,
+  river: drawRiverGround,
 };
+
+/** จอ iPad: ฉากที่มีของจริงเหนือขอบบน วาดต่อเองแทนการยืดแถวขอบ (ctx, กล้อง, ความสูงที่ต่อ, tick, span) — เรียกหลัง fillCoverExt */
+export const ROOF_ART = { jungle: drawJungleRoof, river: drawRiverRoof };
 
 export function drawGround(ctx, pits, camera, pal, detail) {
   // เติมเงาลงในช่องหลุมก่อน — ถ้าไม่ทำ ช่องว่างจะโชว์เนินเขาที่วาดไว้ก่อนหน้า
@@ -574,7 +583,7 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   // บนด่านกลางคืนพอมองออกเพราะทุกอย่างมืดอยู่แล้ว แต่ด่านสว่างจะสับสนทันที
   for (const p of pits) {
     const a = p.x - camera;
-    if (a > W + 40 || a + p.w < -40) continue;
+    if (p.open || a > W + 40 || a + p.w < -40) continue;   // open = ผืนน้ำของมินิเกม วาดเอง ไม่ใช่หลุม
     const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
     grad.addColorStop(0, pal.pitFill);
     grad.addColorStop(1, pal.pitDeep);
@@ -613,9 +622,15 @@ export function drawGround(ctx, pits, camera, pal, detail) {
     // จึงต้องทับทั้งสีจากจานสีและเศษผิวพื้น ไม่งั้นได้พื้นสองแบบซ้อนกัน
     if (detail) detail(ctx, s, e, camera, pal);
 
-    // ขอบหลุม
+    // ขอบหลุม (ฉากที่วาดแอ่งเองไม่ต้องมี)
+    if (detail?.pit) continue;
     ctx.fillStyle = pal.pitEdge;
     ctx.fillRect(s, GROUND_Y, 4, H - GROUND_Y);
     ctx.fillRect(e - 4, GROUND_Y, 4, H - GROUND_Y);
+  }
+  // แอ่งน้ำของฉากริมแม่น้ำ: วาดหลังพื้น หญ้าปากแอ่งจึงห้อยคร่อมขอบได้
+  if (detail?.pit) for (const p of pits) {
+    const a = p.x - camera; if (p.open || a > W + 40 || a + p.w < -40) continue;
+    detail.pit(ctx, a, p.w, (s, e) => detail(ctx, Math.max(s, -40), Math.min(e, W + 40), camera, pal));
   }
 }

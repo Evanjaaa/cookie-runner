@@ -182,3 +182,46 @@ export function drawBananaItem(ctx, x, y) {
 // ─────────────────────────────────────────────────────────────
 // ต้นกล้วยทั้งต้น
 // ─────────────────────────────────────────────────────────────
+
+// ── พื้นที่วิ่ง: หญ้าขอบหยักมนทับดินส้ม มีกรวดรูปไข่ (แผ่นต่อซ้ำ · ใช้ทุกด่านของสัปดาห์นี้ คนละชุดสี) ──
+const DAY_GROUND = {
+  soil: ['#C9662F', '#DF8347', '#D87840', '#C5632F'], stone: ['rgba(148,64,26,.75)', '#F9BE82', '#EC9A59', 'rgba(255,226,178,.8)'],
+  drop: 'rgba(126,52,20,.5)', lip: '#4C9A1E', grass: ['#BDEA3E', '#9EDA2F', '#77C024'], dab: 'rgba(214,246,110,.75)', top: '#E6F97A',
+};
+export function paintGround(c, w, h, S = DAY_GROUND) {
+  let g = c.createLinearGradient(0, 14, 0, h);
+  g.addColorStop(0, S.soil[0]); g.addColorStop(0.2, S.soil[1]); g.addColorStop(0.6, S.soil[2]); g.addColorStop(1, S.soil[3]);
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const seam = (x, r, fn) => { fn(x); if (x - r < 0) fn(x + w); if (x + r > w) fn(x - w); };
+  for (let i = 0; i < 24; i++) {
+    const x = (i + 0.2 + hash(i * 3.7) * 0.6) * (w / 24), r = 5 + hash(i * 2.9) * 11;
+    const y = Math.min(42 + ((i * 37) % 52) + hash(i) * 5, h - 4 - r * 0.75);   // ไม่แตะแถวล่างสุด (iPad ต่อดินลงไปจากแถวนั้น)
+    seam(x, 24, (px) => {
+      c.fillStyle = S.stone[0]; c.beginPath(); c.ellipse(px + 0.6, y + r * 0.16, r * 1.04, r * 0.55, 0.04, 0, TAU); c.fill();
+      const pg = c.createLinearGradient(0, y - r * 0.5, 0, y + r * 0.5); pg.addColorStop(0, S.stone[1]); pg.addColorStop(1, S.stone[2]);
+      c.fillStyle = pg; c.beginPath(); c.ellipse(px, y, r, r * 0.5, 0.04, 0, TAU); c.fill();
+      c.fillStyle = S.stone[3]; c.beginPath(); c.ellipse(px - r * 0.24, y - r * 0.2, r * 0.42, r * 0.12, -0.1, 0, TAU); c.fill();
+    });
+  }
+  // หยักหญ้า — กว้างไม่เท่ากัน ผลรวมเท่าความกว้างแผ่นพอดี
+  const ws = []; let sum = 0;
+  for (let i = 0; i < 30; i++) { const v = 22 + hash(i * 6.1) * 22; ws.push(v); sum += v; }
+  const scallop = (dy) => {
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 15 + dy);
+    let x = 0; for (let i = 0; i < ws.length; i++) { const v = (ws[i] / sum) * w, d = 9 + hash(i * 2.2) * 6; c.bezierCurveTo(x + v * 0.08, 15 + d + dy, x + v * 0.92, 15 + d + dy, x + v, 15 + dy); x += v; }
+    c.lineTo(w, 0); c.closePath();
+  };
+  if (S.moss) for (let i = 0; i < 9; i++) {   // มอสหยดลงเนื้อดินใต้ขอบหญ้า
+    const x = (i + 0.2 + hash(i * 5.1) * 0.6) * (w / 9), r = 26 + hash(i * 2.7) * 30, d = 14 + hash(i * 7.7) * 14;
+    seam(x, r + 4, (px) => { c.fillStyle = S.moss; c.beginPath(); c.moveTo(px - r, 14); c.bezierCurveTo(px - r * 0.8, 20 + d * 0.7, px - r * 0.45, 18 + d * 0.5, px - r * 0.3, 20 + d); c.bezierCurveTo(px - r * 0.05, 26 + d * 1.2, px + r * 0.1, 20 + d * 0.8, px + r * 0.35, 20 + d * 0.7); c.bezierCurveTo(px + r * 0.7, 18 + d * 0.6, px + r * 0.8, 20, px + r, 14); c.closePath(); c.fill(); });
+  }
+  scallop(6.5); c.fillStyle = S.drop; c.fill();
+  scallop(2.6); c.fillStyle = S.lip; c.fill();
+  g = c.createLinearGradient(0, 0, 0, 26); g.addColorStop(0, S.grass[0]); g.addColorStop(0.4, S.grass[1]); g.addColorStop(1, S.grass[2]);
+  scallop(0); c.fillStyle = g; c.fill();
+  c.save(); scallop(0); c.clip();
+  c.fillStyle = S.dab;
+  for (let i = 0; i < 17; i++) { const x = (i + hash(i * 8.8) * 0.8) * (w / 17); seam(x, 13, (px) => { c.beginPath(); c.ellipse(px, 9 + hash(i) * 5, 6 + hash(i * 3) * 6, 2.2, 0, 0, TAU); c.fill(); }); }
+  c.fillStyle = S.top; c.fillRect(0, 0, w, 4);
+  c.restore();
+}

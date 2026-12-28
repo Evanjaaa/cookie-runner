@@ -18,10 +18,10 @@ export function loadWeekly(week) {
   try { s = JSON.parse(localStorage.getItem(WEEKLY_SAVE_KEY)); } catch { return null; }
   const total = week.previewAdventure.stages.length;
   if (!s || s.week !== week.week || !count(s.index, total) || s.index < 1) return null;
-  if (s.index === total) return { week: s.week, index: total };   // ชนะบอสแล้ว
+  if (s.index === total) return { week: s.week, index: total, fish: count(s.fish) ? s.fish : 0 };   // ชนะบอสแล้ว
   if (!count(s.lives, LIVES.max) || s.lives < 1 || !count(s.stars) || !count(s.score)) return null;
   const items = Object.fromEntries(Object.entries(s.items || {}).filter(([, n]) => count(n)));
-  return { week: s.week, index: s.index, lives: s.lives, stars: s.stars, score: s.score, items };
+  return { week: s.week, index: s.index, lives: s.lives, stars: s.stars, score: s.score, fish: count(s.fish) ? s.fish : 0, items };
 }
 
 export function saveWeekly(save) {

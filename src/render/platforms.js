@@ -29,11 +29,18 @@ const TAU = Math.PI * 2;
 /** ธีมที่มีหน้าตาของตัวเอง — หน้าออกแบบใช้สร้างชิปแยกตามด่าน */
 export const PLAT_THEMES = ['bakery', 'garden', 'cavern', 'beach', 'space', 'snow', 'grove', 'banana'];
 
-/** หน้าตาพื้นลอยเพิ่มเติมของด่าน (มีแต่พื้นลอย ไม่มีเนิน) — วางด้วย art: id · หน้าออกแบบอ่านไปทำชิปเอง */
+/** หน้าตาพื้นลอยเพิ่มเติมของด่าน (มีแต่พื้นลอย ไม่มีเนิน) · stage = ชุดของด่านไหน — วางด้วย art: id · หน้าออกแบบอ่านไปทำชิปเอง */
 export const LEDGE_SKINS = [
-  { id: 'bananaLog', theme: 'banana', name: 'แท่นไม้ปูหญ้า' },
-  { id: 'bananaPlank', theme: 'banana', name: 'แท่นไม้กระดาน' },
-  { id: 'bananaLeaf', theme: 'banana', name: 'แท่นใบกล้วยใหญ่' },
+  { id: 'bananaLog', theme: 'banana', stage: 'banana', name: 'แท่นไม้ปูหญ้า' },
+  { id: 'bananaPlank', theme: 'banana', stage: 'banana', name: 'แท่นไม้กระดาน' },
+  { id: 'bananaLeaf', theme: 'banana', stage: 'banana', name: 'แท่นใบกล้วยใหญ่' },
+  { id: 'jungleRoot', theme: 'banana', stage: 'jungle', name: 'แท่นรากไม้' },
+  { id: 'jungleShroom', theme: 'banana', stage: 'jungle', name: 'แท่นเห็ดป่า' },
+  { id: 'jungleNana', theme: 'banana', stage: 'jungle', name: 'แท่นกล้วยพันเถาวัลย์' },
+  // water = ลอยอยู่บนน้ำ: หน้าออกแบบวางให้พร้อมแอ่งน้ำข้างใต้ · lift = ความสูงตั้งต้น
+  { id: 'riverRaft', theme: 'banana', stage: 'river', name: 'แพไม้ลอยน้ำ', water: true, lift: 40 },
+  { id: 'riverStone', theme: 'banana', stage: 'river', name: 'แท่นหินกลางน้ำ', water: true, lift: 56 },
+  { id: 'riverLily', theme: 'banana', stage: 'river', name: 'ใบบัวขนาดใหญ่', water: true, lift: 40 },
 ];
 
 /** ความกว้างฝาหัว-ท้ายของพื้นลอย — คงที่ทุกความยาว */

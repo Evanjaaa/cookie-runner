@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Fish Lab — เก็บปลา</title>
+  <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น (เหมือน raft-lab.html): ไม่อยู่ใน rollupOptions.input จึงไม่ขึ้นเว็บจริง
+       ตัวเกมจริง (src/game.js) กับแมพด่าน 1 จริง + โหลเก็บปลาชุดเดียวกับโหมดผจญภัย (src/fish-train.js) — หน้านี้ไว้ปรับค่าและดูภาพ ไม่มีมินิเกม ไม่บันทึกเซฟ -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --ink: #4A2A55; --dim: #8A6C93; --card: rgba(255,255,255,.82); --line: rgba(150,100,170,.18); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 400 15px/1.65 Mitr, sans-serif; color: var(--ink); text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(70vw 50vh at 10% 0%, #FFF3C9, transparent 70%), radial-gradient(60vw 60vh at 100% 100%, #D7F5DF, transparent 70%), #FBEFF8;
+      background-attachment: fixed;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    }
+    main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
+    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; }
+    .stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #BFE3F7; max-width: calc((100dvh - 210px) * var(--ratio, 2.2857)); width: 100%; margin: 0 auto; min-width: min(100%, 480px); }
+    canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: grid; gap: 10px; }
+    .card h2 { margin: 0; font-size: 15px; font-weight: 600; text-align: center; }
+    button {
+      font: 500 15px/1.6 Mitr, sans-serif; color: #5B3A68; border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 6px 16px; cursor: pointer;
+      background: linear-gradient(#FFFFFF, #EFE1F6); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 8px rgba(170,120,200,.16), 0 5px 14px rgba(110,70,130,.16);
+    }
+    button:active { filter: brightness(.93); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+    button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
+    button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
+    label.rng { display: inline-flex; align-items: center; gap: 8px; }
+    input[type=range] { accent-color: #E57FB0; width: 150px; }
+    #scrub { width: 100%; }
+    .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+    .speeds { display: grid; grid-template-columns: auto auto minmax(90px, 1fr) auto auto; gap: 8px 10px; align-items: center; max-width: 440px; width: 100%; margin: 0 auto; }
+    .speeds input { width: 100%; }
+    .speeds span { color: var(--dim); font-size: 13.5px; }
+    .speeds b { min-width: 74px; text-align: right; font-weight: 600; }
+    .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .big { font-size: 18px; padding: 10px 40px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    button:disabled { opacity: .5; cursor: default; }
+      .card { align-content: start; }
+    #dye button { display: inline-flex; align-items: center; gap: 8px; }
+    .toss { position: absolute; right: 3.4%; bottom: 25%; width: clamp(66px, 11%, 108px); aspect-ratio: 1; padding: 0; display: grid; place-content: center; justify-items: center; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; opacity: .72; }
+    .toss canvas { width: 46%; min-width: 34px; }
+    .toss span { font: 700 clamp(12px, 1.5vw, 16px)/1.6 Mali, Mitr, sans-serif; }
+    .toss[data-aim=off] { display: none; }
+    .toss[data-aim=ready] { opacity: 1; color: #6B3208; background: linear-gradient(#FFF3C2, #FFC95C); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), 0 0 0 5px rgba(255,236,150,.75), 0 0 26px 8px rgba(255,214,90,.8); }
+    .sheet { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12px; text-align: center; background: rgba(74,42,85,.34); }
+    .sheet[hidden] { display: none; }
+    .sheet > div { background: #FFFAFE; border-radius: 26px; padding: 14px 30px 18px; display: grid; justify-items: center; gap: 6px; box-shadow: 0 16px 40px rgba(60,30,80,.3); }
+    .sheet h2 { margin: 0; font: 700 21px/1.7 Mali, Mitr, sans-serif; }
+    .sheet p { margin: 0; color: var(--dim); }
+    .sheet b { font: 700 30px/1.5 Mali, Mitr, sans-serif; color: #12806A; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🐟 โหลเก็บปลา</h1>
+  <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากวิ่ง แตะครึ่งซ้ายเพื่อกระโดด ครึ่งขวาเพื่อหมอบ"></canvas>
+    <button type="button" class="toss" id="toss" data-aim="off" aria-label="ปาไหมพรม"><canvas id="tossC" width="80" height="80"></canvas><span id="tossT">รอก่อน</span></button>
+    <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><b id="endN"></b><p id="endP"></p><button class="main" id="endB">เล่นอีกครั้ง</button></div></div>
+  </div>
+  <div class="row"><button class="main big" id="jump">กระโดด</button><button class="main big" id="duck">หมอบ</button></div>
+  <div class="row">
+    <button id="again">เริ่มใหม่</button>
+    <button id="pause">หยุด</button>
+    <button id="slow">ภาพช้า</button>
+    <button id="sound">เสียง: เปิด</button>
+    <button id="pad">มุมมอง iPad</button>
+  </div>
+  <p class="note">พอขึ้นว่า “ปาเลย!” ให้กดปุ่มไหมพรมบนฉาก · แป้นพิมพ์ใช้เว้นวรรค ลูกศรลง และ E</p>
+  <div class="two">
+    <section class="card">
+      <h2>เรียกดูทีละอย่าง</h2>
+      <div class="row">
+        <button id="tPuff">ปลาปักเป้า</button>
+        <button id="tThief">ลูกสมุนแย่งปลา</button>
+        <button id="tHit">ชนให้ปลากระเด็น</button>
+        <button id="tMore">เพิ่มปลา 20 ตัว</button>
+      </div>
+      <p class="note">ระหว่างวิ่งปกติของพวกนี้จะโผล่มาเองด้วย</p>
+    </section>
+    <section class="card">
+      <h2>ลองปรับ</h2>
+      <div class="row" id="dye" role="group" aria-label="สีปลาที่เก็บแล้ว"></div>
+      <div class="speeds">
+        <label for="lose">ชนแล้วปลาหลุด</label><span>น้อย</span><input id="lose" type="range" min="10" max="60" step="5"><span>มาก</span><b id="loseV"></b>
+        <label for="tease">เวลาให้ปา</label><span>สั้น</span><input id="tease" type="range" min="34" max="90" step="2"><span>นาน</span><b id="teaseV"></b>
+        <label for="chances">ลูกสมุนยั่ว</label><span>น้อย</span><input id="chances" type="range" min="1" max="5"><span>มาก</span><b id="chancesV"></b>
+      </div>
+      <p class="note">หน้านี้ยังไม่บันทึกค่า ชอบแบบไหนบอกในแชตได้เลย</p>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { VIEW } from './src/config.js';
+  import { Game, STATE } from './src/game.js';
+  import { WEEKS } from './src/weekly-boss.js';
+  import { bakeThief, FishTrain, TRAIN, DYES } from './src/fish-train.js';
+  import { drawYarnBall } from './src/render/yarn.js';
+  import { sfx, unlockAudio } from './src/audio.js';
+  import { setMusicTrack, SILENT } from './src/music.js';
+
+  const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW;
+  const S = { paused: false, slow: false, sound: true, pad: false, tune: { lose: TRAIN.lose, tease: TRAIN.tease, chances: TRAIN.chances, dye: TRAIN.dye } };
+  const say = (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); };
+  class LabGame extends Game {
+    begin() {
+      this.start(WEEKS[0], null, { week: WEEKS[0].week, index: 0, lives: 9, stars: 0, score: 0, items: {} });
+      this.fish = new FishTrain(this, { tune: S.tune, plan: this.weekly.fishPlan(), sound: say });
+    }
+    syncMusic() { if (S.sound) super.syncMusic(); else setMusicTrack(SILENT); }
+  }
+  let G = null;
+  function begin() { $('end').hidden = true; G.begin(); play(); }
+  function finish(w) {
+    const T = G.fish, won = w.outcome === 'cleared';
+    $('endT').textContent = won ? 'พาปลากลับบ้านได้' : 'หัวใจหมดแล้ว'; $('endN').textContent = T.count + ' ตัว';
+    $('endP').textContent = `เก็บคืนได้ ${T.back} ตัว · หลุดไป ${T.lost} ตัว · แก้ป่วน ${T.caught} ครั้ง`; $('end').hidden = false;
+  }
+
+  function draw() {
+    const k = cv.width / W, top = cv.cover?.extTop || 0;
+    ctx.setTransform(k, 0, 0, k, 0, top * k); G.draw(ctx);
+    const aim = G.fish.aim, b = $('toss'); if (b.dataset.aim !== aim) { b.dataset.aim = aim; $('tossT').textContent = aim === 'ready' ? 'ปาเลย!' : 'รอก่อน'; }
+  }
+
+  // ── ปุ่ม ──
+  function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
+  function hold() { S.paused = true; $('pause').textContent = 'เล่นต่อ'; }
+  const hit = (e, fn) => { e.preventDefault(); unlockAudio(); if (!S.paused) fn(); };
+  const jump = () => G.jump(), duck = (on) => G.setSlide(on);
+  $('jump').onpointerdown = (e) => hit(e, jump); $('jump').onclick = (e) => { if (!e.detail) jump(); };
+  $('toss').onpointerdown = (e) => hit(e, () => G.fish.toss()); $('toss').onclick = (e) => { if (!e.detail && !S.paused) G.fish.toss(); };
+  $('duck').onpointerdown = (e) => hit(e, () => duck(true));
+  cv.addEventListener('pointerdown', (e) => hit(e, () => (e.offsetX < cv.clientWidth / 2 ? jump() : duck(true))));
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => G?.setSlide(false));
+  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) hit(e, () => G.fish.toss()); });
+  const KEY = { Space: 'up', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+  addEventListener('keydown', (e) => { if (e.repeat || !KEY[e.code] || e.target.closest?.('input')) return; if (e.target.closest?.('button') && e.code === 'Space') return; hit(e, () => (KEY[e.code] === 'up' ? jump() : duck(true))); });
+  addEventListener('keyup', (e) => { if (KEY[e.code] === 'down') G.setSlide(false); });
+  $('again').onclick = $('endB').onclick = (e) => { unlockAudio(); e.currentTarget.blur(); begin(); };
+  $('pause').onclick = () => (S.paused ? play() : hold());
+  $('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
+  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; G.syncMusic(); $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  $('pad').onclick = () => { S.pad = !S.pad; $('pad').classList.toggle('on', S.pad); fit(); };
+  const T = () => G.fish, tool = (id, fn) => { $(id).onclick = (e) => { unlockAudio(); e.currentTarget.blur(); play(); if (G.state === STATE.RUN) fn(); }; };
+  const more = (n) => { for (let i = 0; i < n; i++) T().add(-20 - i * 6, 240 + (i % 3) * 20); };
+  tool('tPuff', () => T().spawnPuffer());
+  tool('tThief', () => { if (T().count < 10) more(10); T().callThief(); });
+  tool('tHit', () => { if (T().count < 10) more(10); const l = G.lives; G.invuln = 0; G.takeHit(G.camera + 230, 280); if (G.lives < l && G.lives > 0) G.lives = l; });
+  tool('tMore', () => more(20));
+  const UNIT = { lose: (v) => [v / 100, v + '%'], tease: (v) => [+v, (v / 60).toFixed(1) + ' วินาที'], chances: (v) => [+v, v + ' รอบ'] };
+  for (const id in UNIT) { const el = $(id); el.value = id === 'lose' ? S.tune.lose * 100 : S.tune[id]; const set = () => { const [v, text] = UNIT[id](el.value); S.tune[id] = v; if (G?.fish) G.fish.tune[id] = v; $(id + 'V').textContent = text; }; el.oninput = set; set(); }
+
+  // ── เลือกวิธีเอาคืน กับสีปลา ──
+  const pickOne = (box, key, items) => { for (const [v, name, art] of items) { const b = document.createElement('button'); b.type = 'button'; if (art) b.append(art); b.append(name); b.onclick = () => { S.tune[key] = v; if (G?.fish) { G.fish.tune[key] = v; if (key === 'dye') G.fish.redye(); } for (const q of $(box).children) q.classList.toggle('on', q === b); }; b.classList.toggle('on', S.tune[key] === v); $(box).append(b); } };
+  const swatch = (id) => { const c = document.createElement('canvas'), n = DYES[id].length; c.width = 54 + 54 * (n - 1) * 0.62; c.height = 40; c.style.width = c.width / 2 + 'px'; c.style.height = '20px'; const x = c.getContext('2d'), T = Object.assign(Object.create(FishTrain.prototype), { f: 0 }); DYES[id].forEach((d, i) => T.fish(x, 29 + i * 33, 20, 14, 0, 1, 0, d, 1)); return c; };
+  pickOne('dye', 'dye', [['pink', 'ชมพู', swatch('pink')], ['purple', 'ม่วง', swatch('purple')], ['mixed', 'คละสี', swatch('mixed')]]);
+  drawYarnBall(($('tossC').getContext('2d').setTransform(2, 0, 0, 2, 0, 0), $('tossC').getContext('2d')), 20, 20, 15, 0.3);
+
+  function fit() {
+    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh);
+    const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = S.pad ? { extTop: ext, extBottom: ext } : null;
+  }
+  addEventListener('resize', fit); addEventListener('visibilitychange', () => { if (document.hidden && G?.state === STATE.RUN) hold(); });
+  let last = 0, acc = 0;
+  function loop(now) {
+    requestAnimationFrame(loop); acc += Math.min(100, now - last) * (S.slow ? 0.35 : 1); last = now; let n = 0;
+    while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) G.update(1); }
+    if (n) draw();
+  }
+  G = new LabGame({ onWeeklyEnd: finish }); fit();
+  Promise.allSettled([bakeThief(), document.fonts.ready]).finally(() => { begin(); requestAnimationFrame((t) => { last = t; loop(t); }); });
+  window.__lab = { S, draw, hold, play, begin, more, get G() { return G; } };
+</script>
+</body>
+</html>

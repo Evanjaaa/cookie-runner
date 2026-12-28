@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { mojiFitSave } from './tools/moji-fit-save.mjs';   // หน้า fit-lab (จัดชุดบนท่าวิ่ง) กดบันทึก → เขียน src/render/moji-run-fit.js (dev เท่านั้น)
 import { mojiEditSave } from './tools/moji-edit-save.mjs';   // หน้า fit-lab ➰ แลสโซ่ กดบันทึก → เขียน src/render/moji-run-edit.js (dev เท่านั้น)
+import { bananaLabSave } from './tools/banana-lab-save.mjs';   // หน้า shuffle-lab กดบันทึกบทพูด/ความเร็ว → เขียน src/banana-lines-saved.js, banana-speed-saved.js (dev เท่านั้น)
 
 /**
  * ตัดคอมเมนต์ HTML ออกตอน build — index.html มีคำอธิบายราว 90 KB (เกินหนึ่งในสามของไฟล์) ที่ผู้เล่นต้องโหลดทุกครั้งโดยไม่ได้ใช้
@@ -23,7 +24,7 @@ function stripHtmlComments() {
 }
 
 export default defineConfig({
-  plugins: [stripHtmlComments(), mojiFitSave(), mojiEditSave()],
+  plugins: [stripHtmlComments(), mojiFitSave(), mojiEditSave(), bananaLabSave()],
   base: './',        // ทำให้ build แล้วเปิดจากโฟลเดอร์ไหนก็ได้
   // host: true = เปิดให้เครื่องอื่นใน WiFi เดียวกันเข้าได้ ไว้ทดสอบบนมือถือ
   // warmup = แปลงไฟล์เกมรอไว้ตั้งแต่เปิดเซิร์ฟเวอร์ — มือถือเปิดครั้งแรกไม่ต้องรอแปลงไฟล์ใหญ่ (style.css cat2.js) จนโหลดไม่ทัน

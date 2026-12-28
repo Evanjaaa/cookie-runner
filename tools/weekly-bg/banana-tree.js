@@ -7,12 +7,14 @@ import { TREES, BUSH, WOOD } from '/src/render/banana-vale.js';
 const HAZE = rgb('#E6F6EC');
 const GREEN = ramp([[0, '#176A4B'], [0.2, '#23844E'], [0.42, '#45A84B'], [0.62, '#7CC94C'], [0.8, '#B6E35C'], [1, '#F3FA9E']]);
 const COOL = ramp([[0, '#1B6A5A'], [0.3, '#2F8C63'], [0.6, '#5DB569'], [0.85, '#9AD97C'], [1, '#D9F2A4']]);
+/** ชุดสีใบ: top = หน้าใบ · back = หลังใบ/ใบแถวหลัง · rim = ขอบบน/ล่าง · rib = แกนใบ [เงาหลัง, เงาหน้า, แสงหลัง, แสงหน้า] (ด่านอื่นส่งชุดของตัวเองมาได้) */
+const DAY = { top: GREEN, back: COOL, rim: ['#EAF79A', '#2C8A4C'], rib: ['#5CAE78', '#5FAE46', '#C4E6A4', '#F0F7B4'] };
 
 /** ใบหนึ่งใบ: แกนโค้งจาก (x, y) มุมเงย el องศา ยาว L · ระบายเป็นริ้วตามเส้นใบ */
-function leaf(c, x, y, { el, side, L, drop, w, seed, back = 0, k = 0, tear = 1, pet = 0.05, mist = HAZE, fine = 1, lit = 0 }) {
+export function leaf(c, x, y, { el, side, L, drop, w, seed, back = 0, k = 0, tear = 1, pet = 0.05, mist = HAZE, fine = 1, lit = 0, pal = DAY }) {
   const N = Math.round(L * 0.9), P = []; let a = (el * Math.PI) / 180, px = x, py = y;
   for (let i = 0; i <= N; i++) { P.push([px, py, a]); const t = i / N; px += Math.cos(a) * side * (L / N); py -= Math.sin(a) * (L / N); a -= (drop * (0.35 + 1.5 * t)) / N; }
-  const col = back ? COOL : GREEN, wide = (t) => (t < pet ? 0.03 : Math.pow(Math.sin(Math.PI * Math.pow(clamp((t - pet) / (1 - pet)), 0.62)), 0.66) + 0.03) * w;
+  const col = back ? pal.back : pal.top, wide = (t) => (t < pet ? 0.03 : Math.pow(Math.sin(Math.PI * Math.pow(clamp((t - pet) / (1 - pet)), 0.62)), 0.66) + 0.03) * w;
   const R = rng(seed), rips = [[], []];
   for (const s of [0, 1]) for (let t = 0.2 + R() * 0.1; t < 0.93; t += 0.09 + R() * 0.16) if (R() < 0.8 * tear) rips[s].push([t, 0.25 + R() * 0.5, 0.008 + R() * 0.012]);
   const at = (t) => { const f = clamp(t) * N, i = Math.min(N - 1, Math.floor(f)), u = f - i, A = P[i], B = P[i + 1]; return [mix(A[0], B[0], u), mix(A[1], B[1], u), mix(A[2], B[2], u)]; };
@@ -37,15 +39,15 @@ function leaf(c, x, y, { el, side, L, drop, w, seed, back = 0, k = 0, tear = 1, 
   }
   // ขอบใบบางเรืองแสง + แกนใบ
   c.lineCap = c.lineJoin = 'round';
-  for (const s of [0, 1]) { c.beginPath(); for (let i = Math.round(M * 0.06); i <= M; i++) { const [X, Y] = edge(i / M, s, 1); i === Math.round(M * 0.06) ? c.moveTo(X, Y) : c.lineTo(X, Y); } c.strokeStyle = css(mixc(rgb(s ? '#2C8A4C' : '#EAF79A'), mist, k), s ? 0.5 : 0.75); c.lineWidth = Math.max(0.5, w * 0.022); c.stroke(); }
-  for (const [dy, wd, cc] of [[0.5, 1, back ? '#5CAE78' : '#5FAE46'], [0, 0.72, back ? '#C4E6A4' : '#F0F7B4']]) {
+  for (const s of [0, 1]) { c.beginPath(); for (let i = Math.round(M * 0.06); i <= M; i++) { const [X, Y] = edge(i / M, s, 1); i === Math.round(M * 0.06) ? c.moveTo(X, Y) : c.lineTo(X, Y); } c.strokeStyle = css(mixc(rgb(pal.rim[s]), mist, k), s ? 0.5 : 0.75); c.lineWidth = Math.max(0.5, w * 0.022); c.stroke(); }
+  for (const [dy, wd, cc] of [[0.5, 1, pal.rib[back ? 0 : 1]], [0, 0.72, pal.rib[back ? 2 : 3]]]) {
     for (let i = 0; i < 24; i++) { const A = at(i / 24), B = at((i + 1) / 24); c.strokeStyle = css(mixc(rgb(cc), mist, k)); c.lineWidth = Math.max(0.45, w * 0.105 * wd * (1 - i / 25)); c.beginPath(); c.moveTo(A[0], A[1] + dy * w * 0.04); c.lineTo(B[0], B[1] + dy * w * 0.04); c.stroke(); }
   }
 }
 
 /** ลำต้นกาบซ้อน โค้งจากโคน (x, y) ถึงยอด (x + lean, y - h) */
-function stem(c, x, y, { lean, h, w, seed, k }) {
-  const bark = ramp([[0, '#7B5638'], [0.28, '#A87646'], [0.55, '#D2A062'], [0.8, '#F0CD8E'], [1, '#FFF0C4']]), moss = ramp([[0, '#5E7A3E'], [0.4, '#93AC52'], [0.75, '#CBD67A'], [1, '#F4F2AE']]);
+const BARK = ramp([[0, '#7B5638'], [0.28, '#A87646'], [0.55, '#D2A062'], [0.8, '#F0CD8E'], [1, '#FFF0C4']]), MOSS = ramp([[0, '#5E7A3E'], [0.4, '#93AC52'], [0.75, '#CBD67A'], [1, '#F4F2AE']]);
+export function stem(c, x, y, { lean, h, w, seed, k, bark = BARK, moss = MOSS, mist = HAZE }) {
   const N = Math.round(h * 1.6), U = 56, mid = (v) => [x + lean * v * v * 0.75 + lean * 0.25 * v, y - h * v], half = (v) => w * (0.5 - 0.17 * v + 0.13 * Math.pow(1 - v, 5));
   for (let i = 0; i < N; i++) for (let j = 0; j < U; j++) {
     const v = i / N, v1 = (i + 1.4) / N, u = (j / U) * 2 - 1, u1 = ((j + 1.3) / U) * 2 - 1, um = (u + u1) / 2, A = mid(v), B = mid(v1), a = half(v), b = half(v1);
@@ -54,7 +56,7 @@ function stem(c, x, y, { lean, h, w, seed, k }) {
     for (const [sl, ph] of [[0.42, 0], [-0.42, 0.5]]) { const band = v * 3.1 + um * sl + ph + seed * 0.37, f = band - Math.floor(band), on = sl > 0 ? smooth(0.5, 0.1, um) : smooth(-0.5, -0.1, um); l += on * (0.15 * smooth(0.93, 0.985, f) * smooth(1, 0.99, f) - 0.2 * Math.exp(-f * 11)); }
     l -= 0.34 * smooth(0.82, 1, v);
     const cc = mixc(bark(clamp(l)), moss(clamp(l)), clamp(smooth(0.4, 1, v) * 0.72 + (noise(um * 5 + seed, v * 5) - 0.5) * 0.5));
-    c.fillStyle = css(mixc(cc, HAZE, k)); c.beginPath(); c.moveTo(A[0] + u * a, A[1]); c.lineTo(A[0] + u1 * a, A[1]); c.lineTo(B[0] + u1 * b, B[1]); c.lineTo(B[0] + u * b, B[1]); c.closePath(); c.fill();
+    c.fillStyle = css(mixc(cc, mist, k)); c.beginPath(); c.moveTo(A[0] + u * a, A[1]); c.lineTo(A[0] + u1 * a, A[1]); c.lineTo(B[0] + u1 * b, B[1]); c.lineTo(B[0] + u * b, B[1]); c.closePath(); c.fill();
   }
   return mid(1);
 }
@@ -106,15 +108,17 @@ export function stone(c, x, y, w, k) {
 
 /** ต้นเต็มต้น · T ดู TREES ใน banana-vale.js */
 export function paintTree(c, x, y, T) {
-  const { h, lean, L, w, seed, k = 0, foot = 0, fruit, mist = HAZE } = T, R = rng(seed * 7 + 1), tx = x + lean, ty = y - h, s = L / 140;
+  const { h, lean, L, w, seed, k = 0, foot = 0, fruit, mist = HAZE, pal = DAY } = T, R = rng(seed * 7 + 1), tx = x + lean, ty = y - h, s = L / 140;
   glow(c, x + 4, y + 1, w * 1.9, w * 0.24, '#3C7F2E', 0.5 * (1 - k));
   // ใบแทงขึ้นจากยอดแล้วโค้งทิ้งปลายออกข้าง ๆ เป็นพุ่มน้ำพุ (ผู้ใช้ 28 ธ.ค. รอบสอง: เรียวและโค้งแบบต้นกล้วยจริง)
   const up = [[84, 1, 0.92, 0.75], [80, -1, 0.86, 0.85], [66, 1, 0.98, 1.35], [68, -1, 1, 1.3]], sideL = [[46, 1, 1.04, 1.9], [44, -1, 1.06, 1.95], [58, 1, 0.94, 2.2], [20, -1, 0.92, 1.6], [22, 1, 0.9, 1.6], [60, -1, 0.92, 2.25]];
-  const sway = (R() - 0.5) * 14, draw = ([el, side, len, drop], i, back) => leaf(c, tx + side * 3 * s, ty + 4 * s, { el: el + (R() - 0.5) * 14 + sway * side, side, L: L * len * (0.9 + R() * 0.2), drop: drop + (R() - 0.3) * 0.4, w: L * 0.158 * (0.94 + R() * 0.14), seed: seed * 31 + i, back, k: k + (back ? 0.05 : 0), tear: 0.9, mist });
+  const sway = (R() - 0.5) * 14, draw = ([el, side, len, drop], i, back) => leaf(c, tx + side * 3 * s, ty + 4 * s, { el: el + (R() - 0.5) * 14 + sway * side, side, L: L * len * (0.9 + R() * 0.2), drop: drop + (R() - 0.3) * 0.4, w: L * 0.158 * (0.94 + R() * 0.14), seed: seed * 31 + i, back, k: k + (back ? 0.05 : 0), tear: 0.9, mist, pal });
   up.forEach((q, i) => draw(q, i, 1));
   draw(sideL[3], 13, 1); draw(sideL[4], 14, 1);
-  stem(c, x, y, { lean, h, w, seed, k });
-  glow(c, tx, ty + 16 * s, w * 0.6, 20 * s, '#2E5E2C', 0.42 * (1 - k));
+  stem(c, x, y, { lean, h, w, seed, k, bark: pal.bark, moss: pal.moss, mist: pal.bark ? mist : HAZE });
+  T.wrap?.(c, x, y);   // เถาวัลย์พันต้น (ด่าน 2)
+  if (pal.bark) c.globalCompositeOperation = 'source-atop';   // เงาใต้ยอดอยู่บนเนื้อต้นเท่านั้น ไม่ฟุ้งออกข้าง
+  glow(c, tx, ty + 16 * s, w * 0.6, 20 * s, '#2E5E2C', 0.42 * (1 - k)); c.globalCompositeOperation = 'source-over';
   if (fruit) bunch(c, tx + fruit * w * 0.24, ty + 12 * s, s * T.fs, fruit, k, seed);
   [0, 1, 2, 5].forEach((i) => draw(sideL[i], i + 10, 0));
   // โคนใบรวมที่ยอด
@@ -134,15 +138,15 @@ export function paintTrees(kind, q) {
 
 const GRASS = ramp([[0, '#2F8A4A'], [0.25, '#4DA84C'], [0.5, '#7CC94E'], [0.75, '#ADE05C'], [1, '#EBF89A']]);
 /** ใบหญ้าหนึ่งใบ: โคนอ้วนปลายแหลม โค้งทิ้งปลายตามน้ำหนัก · a = เอนจากแนวตั้ง · l = โทนสว่าง 0..1 */
-function blade(c, x, y, L, a, bend, w, l, k, mist) {
-  const tx = x + Math.sin(a + bend) * L, ty = y - Math.cos(a + bend * 1.25) * L, mx = x + Math.sin(a * 0.55) * L * 0.56, my = y - Math.cos(a * 0.55) * L * 0.62, z = (v) => css(mixc(GRASS(clamp(v)), mist, k));
+function blade(c, x, y, L, a, bend, w, l, k, mist, tone) {
+  const tx = x + Math.sin(a + bend) * L, ty = y - Math.cos(a + bend * 1.25) * L, mx = x + Math.sin(a * 0.55) * L * 0.56, my = y - Math.cos(a * 0.55) * L * 0.62, z = (v) => css(mixc(tone(clamp(v)), mist, k));
   c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(mx - w * 0.62, my, tx, ty); c.quadraticCurveTo(mx + w * 0.62, my, x + w / 2, y); c.closePath();
   c.fillStyle = lg(c, x, y, tx, ty, [[0, z(l - 0.3)], [0.45, z(l)], [1, z(l + 0.26)]]); c.fill();
 }
 /** กอหญ้าหนึ่งกอ: ใบแผ่จากโคนแคบเป็นพัด ใบกลางตั้งสูง ใบริมโค้งต่ำ · หลังเข้ม หน้าสว่าง */
-export function tussock(c, x, y, h, R, { k = 0, mist = HAZE, n = 46, lit = 0, wide = 0.42 } = {}) {
+export function tussock(c, x, y, h, R, { k = 0, mist = HAZE, n = 46, lit = 0, wide = 0.42, tone = GRASS } = {}) {
   const L = []; for (let i = 0; i < n; i++) { const z = i / n, u = (R() + R()) - 1 + (R() - 0.5) * 0.5; L.push([z, clamp(u, -1, 1)]); }
-  for (const [z, u] of L) { const len = h * (1.02 - 0.34 * Math.abs(u) - z * 0.36) * (0.82 + R() * 0.3); blade(c, x + u * h * wide * 0.55, y - Math.abs(u) * 1.5 + z * 2, len, u * 0.72, u * 0.5 + (R() - 0.5) * 0.3, h * 0.052 + 1.1, 0.24 + z * 0.4 + (R() - 0.5) * 0.2 - u * 0.07 + lit, k, mist); }
+  for (const [z, u] of L) { const len = h * (1.02 - 0.34 * Math.abs(u) - z * 0.36) * (0.82 + R() * 0.3); blade(c, x + u * h * wide * 0.55, y - Math.abs(u) * 1.5 + z * 2, len, u * 0.72, u * 0.5 + (R() - 0.5) * 0.3, h * 0.052 + 1.1, 0.24 + z * 0.4 + (R() - 0.5) * 0.2 - u * 0.07 + lit, k, mist, tone); }
 }
 /** กองหญ้าแถวกลาง (ผู้ใช้ 28 ธ.ค.: ต้องเป็นหญ้าจริง ไม่ใช่ใบตอง): กอหญ้าสูงต่ำซ้อนกัน มีดอกเล็กแซม · ตำแหน่งตาม BUSH */
 export function paintClumps(q) {
@@ -159,12 +163,12 @@ export function paintClumps(q) {
 }
 
 /** ใบแบบเงาแบน สองสี มีรอยแหว่ง — ดงกล้วยไกลในหมอก */
-function flatLeaf(c, x, y, el, side, L, drop, w, hi, lo, seed) {
+export function flatLeaf(c, x, y, el, side, L, drop, w, hi, lo, seed) {
   const N = 22, P = []; let a = (el * Math.PI) / 180, px = x, py = y;
   for (let i = 0; i <= N; i++) { P.push([px, py, a]); px += Math.cos(a) * side * L / N; py -= Math.sin(a) * L / N; a -= drop * (0.35 + 1.5 * i / N) / N; }
   for (const [sg, col] of [[1, hi], [-1, lo]]) { c.beginPath(); c.moveTo(x, y); for (let i = 1; i <= N; i++) { const [X, Y, b] = P[i], t = i / N, q = w * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.7) * (noise(i * 0.8 + seed, sg * 5) < 0.26 ? 0.5 : 1); c.lineTo(X - Math.sin(b) * side * q * sg, Y - Math.cos(b) * q * sg); } for (let i = N; i >= 0; i--) c.lineTo(P[i][0], P[i][1]); c.closePath(); c.fillStyle = col; c.fill(); }
 }
-function flatTree(c, x, y, h, trunk, hi, lo, seed) {
+export function flatTree(c, x, y, h, trunk, hi, lo, seed) {
   const R = rng(seed), lean = (R() - 0.5) * h * 0.2, ty = y - h * 0.5, L = h * 0.56;
   c.strokeStyle = trunk; c.lineCap = 'round'; c.lineWidth = h * 0.052; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + lean * 0.2, y - h * 0.3, x + lean, ty); c.stroke();
   for (const [el, side, l, d] of [[86, 1, 0.94, 0.5], [78, -1, 0.94, 0.7], [66, 1, 1, 1.2], [64, -1, 1, 1.2], [44, 1, 1, 1.8], [42, -1, 1, 1.8], [22, 1, 0.8, 1.5]]) flatLeaf(c, x + lean, ty, el + (R() - 0.5) * 16, side, L * l * (0.88 + R() * 0.22), d, L * 0.165, el > 50 ? hi : lo, lo, seed + el);

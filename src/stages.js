@@ -11,6 +11,8 @@
 // ─────────────────────────────────────────────────────────────
 import { loadStage, saveStage } from './storage.js';
 import { BANANA_PAL } from './render/banana-kit.js';
+import { JUNGLE_PAL } from './render/jungle.js';
+import { RIVER_PAL } from './render/river.js';
 
 export const STAGES = [
   {
@@ -390,6 +392,60 @@ export const WEEKLY_STAGES = [
       { p: 130 }, { p: 131 }, { p: 132 }, { p: 133 }, { p: 134 }, { p: 135 }, { p: 136 }, { p: 137 },              // A ทุ่งกล้วยแสนสุข
       { p: 138 }, { p: 139 }, { p: 140 }, { p: 141 }, { p: 142 }, { p: 143 }, { p: 144 }, { p: 145 }, { p: 146 },  // B สวนกล้วยอุดมสมบูรณ์
       { p: 147 }, { p: 148 }, { p: 149 }, { p: 150 }, { p: 151 },                                                  // C ลานต้นกล้วยปริศนา
+    ],
+    layers: [],
+  },
+  {
+    // ด่าน 2 (ผู้ใช้ 28 ธ.ค. 2026)
+    id: 'jungle',
+    name: 'ป่ากล้วยลึกลับ',
+    note: 'แดดทองลอดยอดไม้ น้ำตกกลางป่า',
+    theme: 'banana',
+    backdrop: 'jungle',     // ปากป่า → ใจกลางป่า → ใกล้เขตราชากล้วย (render/jungle.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.25,
+    palette: {
+      ...JUNGLE_PAL,
+      sky: ['#3FA882', '#8FDDB6', '#DDF6E4'],
+      glow: 'rgba(255,240,150,.5)',
+      speck: 'rgba(255,250,210,.85)',
+      hills: ['#8FD3B4', '#5FBE8D', '#3F9F68'],
+      ink: '#1D3F33', inkSoft: '#376B55', accent: '#0E7A5F',
+      noticeBg: 'rgba(255,255,255,.85)',
+      cloud: '#F2FFF8', cloudSoft: '#D5F2E4',
+    },
+    // แมพตั้งต้นสั้น ๆ ให้ผู้ใช้จัดต่อเองในหน้าออกแบบ — มีสิ่งกีดขวางกับแท่นของด่านครบทุกชิ้น
+    route: [
+      { p: 152 }, { p: 153 }, { p: 154 }, { p: 155 }, { p: 156 }, { p: 157 }, { p: 158 }, { p: 159 }, { p: 160 },
+      { p: 161 }, { p: 162 }, { p: 163 },      // 161 = ลานเถาวัลย์ (มินิเกม)
+    ],
+    layers: [],
+  },
+  {
+    // ด่าน 3 (ผู้ใช้ 28 ธ.ค. 2026)
+    id: 'river',
+    name: 'เส้นทางหลบหนีริมแม่น้ำ',
+    note: 'ออกจากป่าทึบ เจอแม่น้ำกว้างกับผาน้ำตก',
+    theme: 'banana',
+    backdrop: 'river',     // พ้นชายป่า → แม่น้ำกว้าง → แก่งกับน้ำตกใหญ่ (render/river.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.2,
+    palette: {
+      ...RIVER_PAL,
+      sky: ['#4DB5F5', '#A6E0FB', '#E6F9F6'],
+      glow: 'rgba(255,248,206,.5)',
+      speck: 'rgba(255,255,255,.85)',
+      hills: ['#9FD2EC', '#54B5B8', '#4DB391'],
+      ink: '#123C4A', inkSoft: '#2F6676', accent: '#0B7F97',
+      noticeBg: 'rgba(255,255,255,.85)',
+      cloud: '#FFFFFF', cloudSoft: '#D8F0FA',
+    },
+    // แมพตั้งต้นสั้น ๆ ให้ผู้ใช้จัดต่อเองในหน้าออกแบบ — มีสิ่งกีดขวางกับแท่นของด่านครบทุกชิ้น
+    route: [
+      { p: 164 }, { p: 165 }, { p: 166 }, { p: 167 }, { p: 168 }, { p: 169 }, { p: 170 }, { p: 171 }, { p: 172 }, { p: 173 },
+      { p: 174 }, { p: 175 }, { p: 176 }, { p: 177 },      // 175 = ท่าแพ (มินิเกม)
     ],
     layers: [],
   },

@@ -9,7 +9,7 @@ const STRAW = ramp([[0, '#8F6430'], [0.22, '#BF8A3C'], [0.48, '#E8B753'], [0.74,
 const GRASS = [[0, '#CFF08A'], [0.5, '#B9E66C'], [1, '#A9DC58']];
 
 /** ท่อนไม้ตามเส้นทาง path(t) → [x, y] กว้าง w · ระบายเป็นช่องเล็ก ๆ โค้งมนตามหน้าตัด มีลายไม้ */
-function beam(c, path, w, { seed = 1, lit = 0, flat = 0, len = 40, end = 1 } = {}) {
+export function beam(c, path, w, { seed = 1, lit = 0, flat = 0, len = 40, end = 1 } = {}) {
   const N = Math.max(6, Math.round(len * 0.9)), U = Math.max(6, Math.round(w * 1.4));
   const at = (t) => { const [x, y] = path(t), [a, b] = path(Math.min(1, t + 0.01)), [p, q] = path(Math.max(0, t - 0.01)), d = Math.hypot(a - p, b - q) || 1; return [x, y, -(b - q) / d, (a - p) / d]; };
   const P = Array.from({ length: N + 1 }, (_, i) => at(i / N)), s0 = Math.sign(P[0][3] || -P[0][2]) || 1;   // ด้านรับแสง = บน/ซ้าย
@@ -22,9 +22,9 @@ function beam(c, path, w, { seed = 1, lit = 0, flat = 0, len = 40, end = 1 } = {
     const e = i === N - 1 ? 0 : 0.35, bx = B[0] + (B[0] - A[0]) * e, by = B[1] + (B[1] - A[1]) * e; c.lineTo(bx + B[2] * u1 * h * cv, by + B[3] * u1 * h * cv); c.lineTo(bx + B[2] * u0 * h * cv, by + B[3] * u0 * h * cv); c.closePath(); c.fill();
   }
 }
-const line = (x0, y0, x1, y1, sag = 0) => (t) => [mix(x0, x1, t), mix(y0, y1, t) + sag * 4 * t * (1 - t)];
+export const line = (x0, y0, x1, y1, sag = 0) => (t) => [mix(x0, x1, t), mix(y0, y1, t) + sag * 4 * t * (1 - t)];
 /** เสาตั้ง หัวตัดมน เห็นหน้าไม้ด้านบน */
-function post(c, x, y, w, h, seed = 1, lit = 0) {
+export function post(c, x, y, w, h, seed = 1, lit = 0) {
   glow(c, x + w * 0.3, y, w * 1.1, w * 0.28, '#3F7F35', 0.5);
   beam(c, line(x, y, x + (noise(seed, 3) - 0.5) * 1.4, y - h), w, { seed, len: h, lit });
   c.fillStyle = lg(c, x - w / 2, 0, x + w / 2, 0, [[0, css(WOOD(0.98))], [1, css(WOOD(0.72))]]); oval(c, x, y - h, w * 0.5, w * 0.24); c.fillStyle = css(WOOD(0.5), 0.45); oval(c, x + w * 0.04, y - h + 0.2, w * 0.24, w * 0.1);
@@ -41,7 +41,7 @@ function water(c, path, x, y, w, h, seed) {
   for (let i = 0; i < w * 0.7; i++) { const t = Math.pow(R(), 0.8), l = 2 + R() * 13 * (0.35 + t); c.globalAlpha = 0.12 + R() * 0.4; c.fillStyle = R() > 0.4 ? '#FFFFFF' : '#3BA6C6'; oval(c, x + R() * w, y + t * h, l, 0.35 + 0.5 * t * R()); }
   c.globalAlpha = 1; path(); c.strokeStyle = 'rgba(52,128,120,.32)'; c.lineWidth = 3; c.stroke(); c.restore();
 }
-function lily(c, x, y, s, bloom, seed = 1) {
+export function lily(c, x, y, s, bloom, seed = 1) {
   const R = rng(seed + 9); c.save(); c.translate(x, y); c.scale(s, s); glow(c, 2, 3, 27, 5, '#1F7F86', 0.5);
   const pad = () => { c.beginPath(); c.moveTo(3, 0); c.ellipse(0, 0, 22, 5.4, 0, 0.3, TAU - 0.1); c.closePath(); };
   pad(); c.fillStyle = lg(c, -20, -4, 20, 5, [[0, '#C6EC7C'], [0.5, '#86CC5C'], [1, '#4FA653']]); c.fill(); c.save(); pad(); c.clip(); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; c.strokeStyle = 'rgba(224,248,168,.42)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(1, 0); c.lineTo(Math.cos(a) * 23, Math.sin(a) * 6); c.stroke(); } c.restore();

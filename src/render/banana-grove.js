@@ -18,7 +18,7 @@
 // ใช้ที่: BACKDROPS.banana / GROUND_ART.banana (background.js) · ความยาวด่านส่งมาทาง span = { end, clearAt }
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
-import { TAU, hash, spriteStore } from './banana-kit.js';
+import { hash, paintGround, spriteStore } from './banana-kit.js';
 import { MARKS, drawVale, drawMeadow, drawBush, drawTree, drawMark, loadVale } from './banana-vale.js';
 
 const { W, H } = VIEW;
@@ -216,39 +216,7 @@ export function warmBananaArt() {
 // ─────────────────────────────────────────────────────────────
 const GT = 960;
 function groundTile() {
-  return sprite('ground', GT, H - G, (c, w, h) => {
-    let g = c.createLinearGradient(0, 14, 0, h);
-    g.addColorStop(0, '#C9662F'); g.addColorStop(0.2, '#DF8347'); g.addColorStop(0.6, '#D87840'); g.addColorStop(1, '#C5632F');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const seam = (x, r, fn) => { fn(x); if (x - r < 0) fn(x + w); if (x + r > w) fn(x - w); };
-    for (let i = 0; i < 24; i++) {
-      const x = (i + 0.2 + hash(i * 3.7) * 0.6) * (w / 24), r = 5 + hash(i * 2.9) * 11;
-      const y = Math.min(42 + ((i * 37) % 52) + hash(i) * 5, h - 4 - r * 0.75);   // ไม่แตะแถวล่างสุด (iPad ต่อดินลงไปจากแถวนั้น)
-      seam(x, 24, (px) => {
-        c.fillStyle = 'rgba(148,64,26,.75)'; c.beginPath(); c.ellipse(px + 0.6, y + r * 0.16, r * 1.04, r * 0.55, 0.04, 0, TAU); c.fill();
-        const pg = c.createLinearGradient(0, y - r * 0.5, 0, y + r * 0.5); pg.addColorStop(0, '#F9BE82'); pg.addColorStop(1, '#EC9A59');
-        c.fillStyle = pg; c.beginPath(); c.ellipse(px, y, r, r * 0.5, 0.04, 0, TAU); c.fill();
-        c.fillStyle = 'rgba(255,226,178,.8)'; c.beginPath(); c.ellipse(px - r * 0.24, y - r * 0.2, r * 0.42, r * 0.12, -0.1, 0, TAU); c.fill();
-      });
-    }
-    // หยักหญ้า — กว้างไม่เท่ากัน ผลรวมเท่าความกว้างแผ่นพอดี
-    const ws = []; let sum = 0;
-    for (let i = 0; i < 30; i++) { const v = 22 + hash(i * 6.1) * 22; ws.push(v); sum += v; }
-    const scallop = (dy) => {
-      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 15 + dy);
-      let x = 0; for (let i = 0; i < ws.length; i++) { const v = (ws[i] / sum) * w, d = 9 + hash(i * 2.2) * 6; c.bezierCurveTo(x + v * 0.08, 15 + d + dy, x + v * 0.92, 15 + d + dy, x + v, 15 + dy); x += v; }
-      c.lineTo(w, 0); c.closePath();
-    };
-    scallop(6.5); c.fillStyle = 'rgba(126,52,20,.5)'; c.fill();
-    scallop(2.6); c.fillStyle = '#4C9A1E'; c.fill();
-    g = c.createLinearGradient(0, 0, 0, 26); g.addColorStop(0, '#BDEA3E'); g.addColorStop(0.4, '#9EDA2F'); g.addColorStop(1, '#77C024');
-    scallop(0); c.fillStyle = g; c.fill();
-    c.save(); scallop(0); c.clip();
-    c.fillStyle = 'rgba(214,246,110,.75)';
-    for (let i = 0; i < 17; i++) { const x = (i + hash(i * 8.8) * 0.8) * (w / 17); seam(x, 13, (px) => { c.beginPath(); c.ellipse(px, 9 + hash(i) * 5, 6 + hash(i * 3) * 6, 2.2, 0, 0, TAU); c.fill(); }); }
-    c.fillStyle = '#E6F97A'; c.fillRect(0, 0, w, 4);
-    c.restore();
-  });
+  return sprite('ground', GT, H - G, (c, w, h) => paintGround(c, w, h));
 }
 export function drawBananaGround(ctx, s, e, camera) {
   const img = groundTile();

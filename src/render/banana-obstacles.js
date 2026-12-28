@@ -9,9 +9,11 @@
 // ของในฉากหลังใช้สีนุ่มจมหมอก (banana-kit MID) ชุดนี้ใช้สีสด ขอบน้ำตาลเข้ม (NEAR) — แยกออกจากกันด้วยตาทันที
 // ภาพนิ่งทุกชิ้นวาดเก็บครั้งเดียวที่ความละเอียด 3 เท่า แล้วแปะ
 // ─────────────────────────────────────────────────────────────
-import { LEVEL } from '../config.js';
+import { GROUND_Y, LEVEL } from '../config.js';
 import { NEAR, TAU, hash, spriteStore, banana, bunch, blade } from './banana-kit.js';
 import { TOON, TOON_STEPS, paintToon } from './banana-toon.js';
+import { JUNGLE_TOON, JUNGLE_STEPS } from './jungle-toon.js';
+import { RIVER_TOON, RIVER_STEPS, ripples } from './river-toon.js';
 
 const sprite = spriteStore(3);
 const PAD = 8;
@@ -92,13 +94,16 @@ export function bananaCrate(ctx, x, y, w, h, rows = 1) {
   });
 }
 
+/** จอ iPad ในด่านที่วาดฉากด้านบนต่อเอง (ROOF_ART): เถาที่แขวนของต้องยาวขึ้นไปถึงขอบจอจริง · top = ความสูงที่ต่อ (0 = จอปกติ) */
+export const HANG = { top: 0 };
+
 // ── คานไม้แขวนเครือกล้วย — หมอบลอด ──
 export function bananaBar(ctx, x, y, w, h) {
   // เถาวัลย์แขวนจากขอบจอ (ชิ้นที่ปลิวอยู่ส่ง y = 0 เข้ามา เถาจึงหายเอง)
   if (y > 0) {
     ctx.save(); ctx.lineCap = 'round';
     for (const [px, s] of [[x + 20, 1], [x + w - 20, -1]]) {
-      const path = () => { ctx.beginPath(); ctx.moveTo(px + s * 3, -4); ctx.bezierCurveTo(px - s * 5, y * 0.3, px + s * 6, y * 0.64, px, y + 8); };
+      const path = () => { ctx.beginPath(); ctx.moveTo(px + s * 3, -4 - HANG.top); if (HANG.top) ctx.lineTo(px + s * 3, -4); ctx.bezierCurveTo(px - s * 5, y * 0.3, px + s * 6, y * 0.64, px, y + 8); };
       path(); ctx.strokeStyle = '#4F7F1E'; ctx.lineWidth = 6.4; ctx.stroke();
       path(); ctx.strokeStyle = '#8CC63A'; ctx.lineWidth = 3.6; ctx.stroke();
       for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4, ly = y * t; const lx = px + Math.sin(t * 5 + s) * 2.4; blade(ctx, lx, ly, (i % 2 ? 1 : -1) * 98, 14, 4.6, { ...P, ow: 1.2 }); }
@@ -125,14 +130,20 @@ export function bananaBar(ctx, x, y, w, h) {
 // ── ชุดที่ผู้ใช้ออกแบบ (รูปทรงอยู่ใน banana-toon.js) ──
 /** อบภาพครั้งเดียว แล้ววางให้ขอบล่างกับแกนกลางตรงกล่องชน */
 function toon(name) {
-  const T1 = TOON[name], { s, cx, by } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
+  const T1 = TOON[name] || JUNGLE_TOON[name] || RIVER_TOON[name], { s, cx, by, box: [bw, bh] = [1000, 700] } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
+  const image = (n, B = JUNGLE_TOON[n]) => sprite(`toon-${n}`, (B.box[0] + M * 2) * B.s, (B.box[1] + M * 2) * B.s, (c) => { c.scale(B.s, B.s); c.translate(M, M); B.paint(c); }, 4);
   return (ctx, x, y, w, h) => {
     const ox = x + w / 2 - cx * s, oy = y + h - by * s;
     if (T1.hang && y > 0) for (const [hx, hy] of T1.hang) {
       const im = sprite('hangVine', 26, 260, paintVine), len = Math.min(248, oy + hy * s + 6);
       ctx.drawImage(im, 0, (252 - len) * 3, 78, len * 3, ox + hx * s - 13, oy + hy * s + 2 - len, 26, len);
+      if (HANG.top) ctx.drawImage(im, 0, 0, 78, 200 * 3, ox + hx * s - 13, oy + hy * s + 4 - len - 200, 26, 200);
     }
-    const im = sprite(`toon-${name}`, (1000 + M * 2) * s, (700 + M * 2) * s, (c) => { c.scale(s, s); c.translate(M, M); paintToon(c, name); }, 4);
+    // ชิ้นย่อยที่แกว่งเอง (ฝักหนาม) — แกว่งนิดเดียวจากกิ่ง กล่องชนไม่ขยับ
+    for (const [n, px, py, ph] of T1.sway || []) {
+      const B = JUNGLE_TOON[n], q = image(n); ctx.save(); ctx.translate(ox + px * s, oy + py * s); ctx.rotate(0.05 * Math.sin(performance.now() / 620 + ph)); ctx.drawImage(q, -(B.cx + M) * B.s, -(B.by + M) * B.s, q.lw, q.lh); ctx.restore();
+    }
+    const im = sprite(`toon-${name}`, (bw + M * 2) * s, (bh + M * 2) * s, (c) => { c.scale(s, s); c.translate(M, M); if (TOON[name]) paintToon(c, name); else T1.paint(c); }, 4);
     ctx.drawImage(im, ox - M * s, oy - M * s, im.lw, im.lh);
   };
 }
@@ -146,28 +157,41 @@ export const BANANA_PROPS = Object.fromEntries(Object.entries({
   Single_01: 'peel', Single_02: 'stump', Single_03: 'log', Single_04: 'crate', Single_05: 'rocks', Single_06: 'basket',
   Crouch_01: 'hangLeaf', Crouch_02: 'branch', Crouch_03: 'gate',
 }).map(([k, v]) => [`bananaField_Obstacle_${k}`, toon(v)]));
+/** ด่าน 2 ป่ากล้วยลึกลับ (รูปทรงอยู่ใน jungle-toon.js) */
+export const JUNGLE_PROPS = Object.fromEntries(Object.entries({
+  Single_01: 'jRoot', Single_02: 'jRocks', Single_03: 'jThorns', Single_04: 'jLog', Single_05: 'jFruit', Single_06: 'jStumps',
+  Crouch_01: 'jVines', Crouch_02: 'jPods', Crouch_03: 'jLeaf',
+}).map(([k, v]) => [`bananaJungle_Obstacle_${k}`, toon(v)]));
+/** ด่าน 3 ริมแม่น้ำ (รูปทรงอยู่ใน river-toon.js) */
+export const RIVER_PROPS = Object.fromEntries(Object.entries({
+  Single_01: 'rRocks', Single_02: 'rLog', Single_03: 'rBridge', Single_04: 'rBranches',
+  Crouch_01: 'rBeam', Crouch_02: 'rVines', Crouch_03: 'rBranch',
+}).map(([k, v]) => [`bananaRiver_Obstacle_${k}`, toon(v)]));
 
 // ─────────────────────────────────────────────────────────────
 // พื้นเหยียบ — หน้าตาต่อเนื่องกับพื้นด่าน (หญ้าขอบหยัก + ดินส้ม + กรวดรูปไข่)
 // ─────────────────────────────────────────────────────────────
 const { ledgeThick: T } = LEVEL;
 /**
- * แท่นลอย 3 แบบ (ไม้ปูหญ้า / ไม้กระดาน / ใบกล้วย) — วาดตามความกว้างจริงแล้วเก็บเป็นภาพ
+ * แท่นลอย 9 แบบ (ด่าน 1: ไม้ปูหญ้า / ไม้กระดาน / ใบกล้วย · ด่าน 2: รากไม้ / เห็ดป่า / กล้วยพันเถา) — วาดตามความกว้างจริงแล้วเก็บเป็นภาพ
  * ลากปรับความกว้างในหน้าออกแบบได้ความกว้างใหม่เรื่อย ๆ จึงเก็บแค่ 24 ภาพล่าสุด
  */
 const steps = new Map();
-export const bananaSteps = Object.fromEntries(Object.entries(TOON_STEPS).map(([id, S]) => {
+export const bananaSteps = Object.fromEntries(Object.entries({ ...TOON_STEPS, ...JUNGLE_STEPS, ...RIVER_STEPS }).map(([id, S]) => {
   const ledge = (ctx, x, y, w) => {
-    const key = id + Math.round(w), Q = 3, M = 6; let im = steps.get(key);
+    // แท่นหินกลางน้ำสูงตามระยะลงถึงผิวน้ำ (h เป็นฟังก์ชัน) แบบอื่นสูงคงที่
+    const tall = typeof S.h === 'function', drop = tall ? Math.round((GROUND_Y - y) / S.s) : 0, high = tall ? S.h(drop) : S.h;
+    const key = id + Math.round(w) + 'h' + high, Q = 3, M = 6; let im = steps.get(key);
     if (im) steps.delete(key);
     else {
-      im = document.createElement('canvas'); im.width = Math.ceil((w + M * 2) * Q); im.height = Math.ceil(S.h * S.s * Q);
-      const c = im.getContext('2d'); c.scale(Q, Q); c.translate(M, 0); c.scale(S.s, S.s); S.paint(c, w / S.s);
+      im = document.createElement('canvas'); im.width = Math.ceil((w + M * 2) * Q); im.height = Math.ceil(high * S.s * Q);
+      const c = im.getContext('2d'); c.scale(Q, Q); c.translate(M, 0); c.scale(S.s, S.s); S.paint(c, w / S.s, drop);
       if (steps.size >= 24) steps.delete(steps.keys().next().value);
     }
     steps.set(key, im); ctx.drawImage(im, x - M, y - S.y * S.s, im.width / Q, im.height / Q);
+    if (S.foot === 'water') ripples(ctx, x + 5, GROUND_Y - 5, w - 10); else if (S.foot && GROUND_Y - y <= 60) ripples(ctx, x + 4, y + (S.foot - S.y) * S.s - 5, w - 8);   // ลอยอยู่บนน้ำ
   };
-  ledge.shadow = 'rgba(70,96,10,.24)';
+  ledge.shadow = typeof S.h === 'function' ? 'rgba(10,84,96,.2)' : 'rgba(70,96,10,.24)';
   return [id, ledge];
 }));
 function pebble(ctx, x, y, r) {

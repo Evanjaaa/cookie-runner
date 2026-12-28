@@ -30,6 +30,9 @@ import { drawHopeStar } from './render/hope-star.js';
 import { drawBananaBoss, loadBananaBoss } from './render/bosses/banana.js';
 import { drawBanana, loadBanana } from './render/minions/banana.js';
 import { loadVale } from './render/banana-vale.js';
+import { loadJungle } from './render/jungle-art.js';
+import { loadRiver } from './render/river-art.js';
+import { TRYING, tryDraft } from './weekly-map.js';
 import {
   RARITY, OUTFITS, outfitById, setOutfit, ownedCount, isOwned, OUTFIT_COST,
   ownedOrder as outfitOrder,
@@ -8549,7 +8552,8 @@ const weeklyPanel = document.getElementById('weeklyPanel');
 const wk = { createBoss: null, raf: 0, t0: 0, last: 0, from: null, rb: null, rm: null, ro: null };   // rb/rm = ขนาดกล่องบอส/ลูกสมุนที่วัดไว้ (M5)
 const weeklyPreview = import.meta.env.DEV && new URLSearchParams(location.search).get('weekly') === '1';
 function openWeekly(W = currentWeek(), from = modePanel) {
-  if (weeklyPreview && W.previewAdventure) loadVale();   // ฉากหุบเขาของด่าน 1 โหลดรอไว้ระหว่างอ่านหน้านี้
+  if (weeklyPreview && W.previewAdventure) loadFish().catch(() => { /* กดเล่นแล้วลองใหม่เอง */ });
+  if (weeklyPreview && W.previewAdventure) loadVale().then(loadJungle).then(loadRiver);   // ฉากด่าน 1 แล้วต่อด้วยด่าน 2 และ 3 โหลดรอไว้ระหว่างอ่านหน้านี้
   wk.from = from;
   wk.week = W;
   // โหมดทดสอบ: เล่นต่อจากด่านที่ค้างไว้ (แต่ละด่านเล่นแยกรอบ)
@@ -8637,6 +8641,17 @@ function wkFrame(now) {
   const m = wk.rm;
   if (m.width) paintBox(mv, m.width, m.height, (c) => drawBanana(c, m.width * 0.5, m.height * 0.97, m.height / 112, { state: 'idle', st: t % 5.2, t }));
 }
+/** บอสกับมินิเกมของด่านประจำสัปดาห์ โหลดเฉพาะตอนจะเล่น */
+/** โหลเก็บปลา + ภาพลูกสมุนที่ต้องเตรียมไว้ก่อนวิ่ง — เริ่มเตรียมตั้งแต่เปิดหน้าเลือกด่าน กดเล่นแล้วจะได้ไม่ต้องรอ */
+function loadFish() {
+  return wk.fish ??= import('./fish-train.js').then(async (m) => { await m.bakeThief(); game.FishTrain = m.FishTrain; }).catch((e) => { wk.fish = null; throw e; });
+}
+async function loadWeeklyParts() {
+  const ready = loadFish();
+  const [{ BananaEncounter }, { BananaShuffleScene }, { VineSwingScene }, { RaftRunScene }] = await Promise.all([import('./banana-encounter.js'), import('./banana-shuffle-scene.js'), import('./vine-swing-scene.js'), import('./raft-run-scene.js'), ready]);
+  game.minigames = { bananaShuffle: BananaShuffleScene, vineSwing: VineSwingScene, raftRun: RaftRunScene };
+  wk.createBoss = (runner) => new BananaEncounter(runner);
+}
 function closeWeekly() {
   const back = wk.from || modePanel;
   swapPanel(weeklyPanel, back);
@@ -8651,8 +8666,7 @@ document.getElementById('wkGo').addEventListener('click', async (event) => {
     try {
       if (!wk.createBoss) {
         setMsg(document.getElementById('wkMsg'), 'กำลังเตรียมสนามบอส…');
-        const { BananaEncounter } = await import('./banana-encounter.js');
-        wk.createBoss = (runner) => new BananaEncounter(runner);
+        await loadWeeklyParts();
       }
       if (wk.week === week && !weeklyPanel.classList.contains('hidden')) startRun(week, loadWeekly(week));
     } catch {
@@ -11468,7 +11482,7 @@ function showWeeklyResult(weekly) {
   pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
   const { outcome, index, stages, save } = weekly;
   const won = outcome === 'won', cleared = outcome === 'cleared', stay = !won && !cleared;
-  if (won || cleared) saveWeekly(save);
+  if ((won || cleared) && !TRYING) saveWeekly(save);
   const $ = (id) => document.getElementById(id);
   $('weeklyResultTitle').textContent = won ? 'ชนะบอสกล้วยแล้ว!' : cleared ? `ผ่านด่าน ${index + 1} แล้ว!` : outcome === 'lost' ? 'หัวใจหมดแล้ว' : 'พักการผจญภัยไว้ก่อน';
   $('weeklyResultStage').textContent = won ? 'ช่วยลูกแมวกลับมาได้แล้ว' : `ด่าน ${index + 1} · ${weekly.stage.name}`;
@@ -11479,12 +11493,14 @@ function showWeeklyResult(weekly) {
   $('wrLives').textContent = `${kit.lives}/${LIVES.max}`;
   $('wrStars').textContent = kit.stars;
   $('wrScore').textContent = kit.score.toLocaleString('en-US');
+  $('wrFish').textContent = (save.fish || 0).toLocaleString('en-US');   // เฉพาะปลาจากด่านที่ผ่านแล้ว
   paintWeeklyIcons();
   $('weeklyResultNote').textContent = won ? 'จบการผจญภัยสัปดาห์นี้แล้ว'
-    : cleared ? `ด่านต่อไป: ${stages[save.index].name}`
+    : cleared ? `ด่านนี้ได้ปลา ${(save.fish - weekly.fish).toLocaleString('en-US')} ตัว\nด่านต่อไป: ${stages[save.index].name}`
       : 'เริ่มด่านนี้ใหม่ได้ ด้วยหัวใจและดาวเท่าตอนเข้าด่าน';
   $('weeklyNextBtn').textContent = won ? 'เล่นอีกครั้ง' : cleared ? `ไปด่าน ${save.index + 1}` : outcome === 'lost' ? 'ลองด่านนี้อีกครั้ง' : 'เล่นต่อ';
   $('weeklyFreshBtn').classList.toggle('hidden', !stay || index === 0);
+  if (TRYING) { $('weeklyNextBtn').textContent = 'ลองอีกครั้ง'; $('weeklyResultNote').textContent = 'กำลังลองแมพ ยังไม่นับเป็นความคืบหน้า'; $('weeklyHomeBtn').style.display = 'none'; }
   $('weeklyResultPanel').classList.remove('hidden');
 }
 
@@ -11493,6 +11509,7 @@ function paintWeeklyIcons() {
   const h = document.getElementById('wrHeart').getContext('2d'), s = document.getElementById('wrStar').getContext('2d');
   h.clearRect(0, 0, 64, 64); drawHeart(h, 32, 32, 22);
   s.clearRect(0, 0, 64, 64); drawHopeStar(s, 32, 33, 26, 0, { bob: false, fx: false });
+  const f = document.getElementById('wrFishIco').getContext('2d'); f.clearRect(0, 0, 64, 64); drawFish(f, 32, 32, 19);
 }
 
 const askWeeklyFresh = () => confirmBox({
@@ -11751,7 +11768,7 @@ document.getElementById('restartBtn').addEventListener('click', () => {
   if (game.weekly) return startRun(game.weekly.week, game.weekly.entry);   // เริ่มด่านนี้ใหม่ด้วยของเท่าตอนเข้า
   showIntro();
 });
-document.getElementById('weeklyNextBtn').addEventListener('click', () => startRun(game.weekly.week, game.weekly.save));
+document.getElementById('weeklyNextBtn').addEventListener('click', () => (TRYING ? tryRun() : startRun(game.weekly.week, game.weekly.save)));
 document.getElementById('weeklyFreshBtn').addEventListener('click', async () => {
   sfx.fish();
   const { week } = game.weekly;
@@ -11821,14 +11838,23 @@ function confirm() {
   else if (!overPanel.classList.contains('hidden')) showIntro();
 }
 
+/** จุดแตะบนจอ → พิกัดฉาก 960 × 420 (จอ iPad มีฉากต่อบน-ล่าง) */
+function scenePoint(e) {
+  const r = canvas.getBoundingClientRect(), v = canvas.cover;
+  return [((e.clientX - r.left) / r.width) * (v?.vw ?? W) + (v?.ox ?? 0), ((e.clientY - r.top) / r.height) * (v?.vh ?? H) - (v?.extTop ?? 0)];
+}
+// มินิเกมเลือกต้นกล้วย: ชี้เมาส์แล้วต้นตกใจ · ปุ่ม 1 2 3 เลือกได้ (e.code — แป้นไทยก็กดได้)
+canvas.addEventListener('pointermove', (e) => { if (game.mini) canvas.style.cursor = game.mini.hover(...scenePoint(e)) ? 'pointer' : ''; });
+addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && game.state === STATE.RUN) game.mini?.choose(n); });
+
 setupInput(document.getElementById('stage'), {
   onConfirm: confirm,
-  onStageTap: () => game.state === STATE.RUN && game.weeklyBoss?.tapAim(),
+  onStageTap: (e) => game.state === STATE.RUN && (game.weeklyBoss?.tapAim() || (game.mini?.live && game.mini.tap && (game.mini.tap(...scenePoint(e)), true))),
   onSlideStart: (repeat) => game.setSlide(true, repeat),
   onSlideEnd: () => game.setSlide(false),
   onTogglePause: () => setPaused(game.state === STATE.RUN),
   onJumpEnd: () => game.jumpRelease(),
-  onSkill: () => { unlockAudio(); game.useSkill(); },   // เกจพุงอิ่มเต็ม = กดใช้สกิล (เดิม: ท่าพิเศษของพรสวรรค์)
+  onSkill: () => { unlockAudio(); if (game.fish) game.fish.toss(); else game.useSkill(); },   // เกจพุงอิ่มเต็ม = กดใช้สกิล (เดิม: ท่าพิเศษของพรสวรรค์)
 });
 
 // ── แผงที่ "เพิ่งเปิด" ──────────────────────────────────────
@@ -11901,6 +11927,18 @@ function updateSkillPad() {
     skillShown.pct = pct;
     skillBtn.style.setProperty('--p', pct + '%');
   }
+}
+
+// ── ปุ่มปาไหมพรม (โหมดผจญภัย) ── โผล่ตอนมีลูกสมุนแย่งปลา · เขียน DOM เฉพาะตอนสถานะเปลี่ยน
+let yarnAim = 'off';
+function updateYarnPad() {
+  const aim = game.fish && game.state === STATE.RUN && !game.mini?.live ? game.fish.aim : 'off';
+  if (aim === yarnAim) return;
+  if (yarnAim === 'off') { const c = document.getElementById('yarnIco').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96); import('./render/yarn.js').then((m) => m.drawYarnBall(c, 48, 48, 38, 0.3)); }
+  yarnAim = aim;
+  document.getElementById('yarnPad').classList.toggle('off', aim === 'off');
+  document.getElementById('btnYarn').dataset.aim = aim;
+  document.getElementById('yarnLabel').textContent = aim === 'ready' ? 'ปาเลย!' : 'รอก่อน';
 }
 
 const root = document.documentElement;
@@ -12202,6 +12240,7 @@ for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
 }
 
 let last = performance.now();
+let miniOn = '';
 // เพดานเฟรมแบบเฉลี่ย — 45 บนจอ 60Hz ได้ 45 จริง (ไม่ใช่ตกเป็น 30) ดู framePacer
 const pace = framePacer();
 let lastDraw = 0;
@@ -12247,6 +12286,9 @@ function loop(now) {
   }
 
   game.update(dt);
+  // มินิเกมกลางด่าน (style.css): แตะเลือกต้นไม้ = ซ่อนปุ่มทั้งหมด (.mini-on) · เล่นด้วยปุ่มกระโดด = เหลือปุ่มกระโดดไว้ (.mini-jump) · กระโดดกับหมอบ = ซ่อนแค่สกิล (.mini-raft)
+  const mini = !game.mini?.live ? '' : game.mini.slide ? 'mini-raft' : game.mini.jump ? 'mini-jump' : 'mini-on';
+  if (miniOn !== mini) { const cl = canvas.parentElement.classList; if (miniOn) cl.remove(miniOn); if (mini) cl.add(mini); miniOn = mini; }
   // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
   // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
   const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
@@ -12281,6 +12323,7 @@ function loop(now) {
     game.draw(ctx);
   }
   updateSkillPad();
+  updateYarnPad();
 
   // ตู้กาช่าวาดใหม่เฉพาะตอนเปิดพาเนลอยู่ ไม่ต้องเสียเฟรมทิ้งตอนเล่นเกม
   // หีบกับตู้หมุนวาดคนละช่อง จึงเสียเฟรมให้ตัวที่โผล่อยู่ตัวเดียว
@@ -12404,6 +12447,19 @@ game.draw(ctx);
 // ── กลับมาจากเมืองแมว (town.html ปุ่มย้อนกลับ → index.html?from=town · ผู้ใช้ 3 พ.ย.) ──
 // มีบัญชี + ตั้งชื่อแล้ว = เข้าหน้าแรกเลย ไม่ผ่านหน้าชื่อเกม/คลิปเปิดเกม (คลิปเล่นเฉพาะตอนเพิ่งเข้าเกมครั้งแรกของรอบ)
 // เพลงจะเริ่มเองตอนแตะครั้งแรก (เบราว์เซอร์ไม่ให้เล่นเสียงก่อนผู้เล่นแตะ) · ล้างพารามิเตอร์ทิ้ง รีเฟรชหน้าเองจึงเป็นหน้าชื่อเกมตามปกติ
+// ── ลองเล่นแมพจากหน้าออกแบบด่าน (editor.html ฝังหน้านี้ไว้ · ?weekly=1&try=1) ──
+/** เริ่มด่านที่กำลังจัดจากจุดที่มองอยู่ — หัวใจเต็ม ไม่บันทึกความคืบหน้า */
+function tryRun() {
+  const week = currentWeek(), t = tryDraft(), index = Math.max(0, week.previewAdventure.stages.findIndex((s) => s.scene === t?.id));
+  startRun(week, { index });
+  game.skipWeekly(t?.from);
+}
+if (weeklyPreview && TRYING && currentWeek().previewAdventure) {
+  loadVale().then(loadJungle).then(loadRiver);
+  loadWeeklyParts().then(tryRun);
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mz-try-again' && wk.createBoss) tryRun(); });
+}
+
 if (new URLSearchParams(location.search).get('from') === 'town') {
   const qs = new URLSearchParams(location.search);   // อ่านก่อนล้าง URL (เดิมอ่าน go หลังล้าง = ไม่เคยเจอ)
   try { history.replaceState(null, '', location.pathname); } catch { /* ไม่เป็นไร */ }

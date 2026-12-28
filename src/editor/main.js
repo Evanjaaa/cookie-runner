@@ -16,6 +16,7 @@
 // ก็เขียนเป็น j1 + HALF เหมือนที่คนเขียนเองในไฟล์ ไม่ใช่ตัวเลขดิบ
 // ─────────────────────────────────────────────────────────────
 import './editor.css';
+import './easy.css';
 import {
   GROUND_Y, VIEW, LEVEL, BODY, SPEED, PLAYER_X, PHYSICS, FALLER, HAZARD,
   SPEEDUP, BIGCAN, MAGNET, SHIELD, POTION, LETTER, WORD, TREATS, treatOf, BONUS, CAT_LOOK, CAT_ANIM,
@@ -23,9 +24,12 @@ import {
 } from '../config.js';
 import { BONUS_LAYOUTS, bonusGeometry, buildBonusMagnets } from '../bonus-layouts.js';
 import {
-  AUTHOR, PATTERNS, PATTERN_META, PICKUPS, RETIRED_PICKUPS, Level, composeRoute,
+  AUTHOR, PATTERNS, PATTERN_META, PICKUPS, RETIRED_PICKUPS, Level, composeRoute, stepGeyser,
   highestTop, footing, thinFood, spreadChunk,
 } from '../level.js';
+import {
+  ANCHORS, CENTERED, PLAT_T, itemW, byId, xOf, countOf, build, phaseOf, warnOf, topping,
+} from '../chunk-doc.js';
 import { drawPlats, PLAT_THEMES, LEDGE_SKINS } from '../render/platforms.js';
 import { GATES, GATE_LIST, gateMarks } from '../gates.js';
 import { gateViewAt, doorOpenAt } from '../gate-run.js';
@@ -33,7 +37,7 @@ import { drawGateBack, drawGateFront, warmGateArt } from '../render/gates/index.
 import { STAGES as PUBLIC_STAGES, WEEKLY_STAGES } from '../stages.js';
 import { drawSky, drawGround, drawStageBackdrop, GROUND_ART } from '../render/background.js';
 import {
-  drawObstacles, drawTreats, drawPlayer, drawFallers, drawHazards, drawClouds,
+  drawObstacles, drawTreats, WET_SCENES, drawPlayer, drawFallers, drawHazards, drawClouds,
   drawNips, drawCans, drawMagnets, drawShields, drawPotions, drawLetters,
   drawShieldRing, drawSuction, catView,
 } from '../render/entities.js';
@@ -46,6 +50,14 @@ import { drawCatBoxes } from '../render/catbox.js';
 /** หูลูกแมวที่โผล่จากกล่องในหน้าออกแบบ — ใช้สีปลาสลิดเป็นตัวแทน (ในเกมเป็นสีของตัวที่สุ่มได้) */
 const BOX_EARS = SKINS.find((x) => x.id === 'tabby');
 import { PROP_OBSTACLES, PROP_LIST, isLowObstacle } from '../obstacles.js';
+import { SAVED_MAP } from '../weekly-map-saved.js';
+import { cleanMap, defaultPins, gladeOf, liveRoute, mapStage } from '../weekly-map.js';
+import { PICKUP_Y, drawFinishFlag } from '../weekly-adventure.js';
+import { drawHopeStar } from '../render/hope-star.js';
+import { drawBananaItem } from '../render/banana-kit.js';
+import { PUFFER_Y } from '../fish-train.js';
+import { drawPuffer } from '../render/puffer.js';
+import { drawBanana, loadBanana } from '../render/minions/banana.js';
 
 const A = AUTHOR;
 const { spike, bar, crate, chunkW } = LEVEL;
@@ -56,16 +68,6 @@ const H = VIEW.H;
 // จุดเกาะ — ตำแหน่งบนส่วนโค้งกระโดดที่ "มีความหมาย" ในการออกแบบ
 // ตัวเลขมาจาก level.js ทั้งหมด ที่นี่แค่ตั้งชื่อไทยให้เลือกได้
 // ─────────────────────────────────────────────────────────────
-const ANCHORS = {
-  AT:        { v: 0,                        label: 'ตรงจุดกด',        code: null },
-  HALF:      { v: A.HALF,                   label: 'กลางโค้งเดี่ยว',   code: 'HALF' },
-  JUMP_PEAK: { v: A.JUMP_PEAK,              label: 'ยอดโค้งเดี่ยว',    code: 'JUMP_PEAK' },
-  JUMP_SPAN: { v: A.JUMP_SPAN,              label: 'จุดลงพื้น (เดี่ยว)', code: 'JUMP_SPAN' },
-  DBL_PEAK:  { v: A.DBL_PEAK,               label: 'ยอดโค้งสองชั้น',   code: 'DBL_PEAK' },
-  DBL_SPAN:  { v: A.DBL_SPAN,               label: 'จุดลงพื้น (สองชั้น)', code: 'DBL_SPAN' },
-  DOUBLE:    { v: A.DOUBLE_AT * SPEED.run,  label: 'กดชั้นสองกลางอากาศ', code: 'DOUBLE_AT * SPEED.run' },
-};
-
 /** จุดเกาะที่ของแต่ละชนิดใช้ได้ — ชนิดไหนไม่มีในตารางนี้คือเกาะไม่ได้ */
 const ANCHOR_SET = {
   obs:  ['AT', 'HALF', 'JUMP_PEAK', 'JUMP_SPAN', 'DBL_PEAK', 'DBL_SPAN'],
@@ -77,13 +79,6 @@ const ANCHOR_SET = {
   arc:  ['AT'],
   jump: ['DOUBLE', 'JUMP_SPAN', 'DBL_SPAN'],
 };
-
-/**
- * ของที่วาง "กึ่งกลางชิ้น" ตรงจุดเกาะ
- * ของแข็งกับของพิเศษเป็นก้อนที่มีความกว้าง จุดที่คนออกแบบคิดถึงคือกลางก้อน
- * ส่วนของกินเป็นแถวที่ไหลไปทางขวา จุดที่คิดถึงคือเม็ดแรก จึงใช้ขอบซ้าย
- */
-const CENTERED = new Set(['obs', 'sp']);
 
 // ─────────────────────────────────────────────────────────────
 // ไอเท็มตัวช่วย
@@ -158,6 +153,9 @@ const PLAT_ART_NAME = {
 };
 
 const KIT = [
+  // ── ของระบบโหลเก็บปลา (เฉพาะด่านผจญภัยที่จัดแมพได้) — เป็นหมุดของด่าน ไม่ใช่ชิ้นในท่อน ดู fishPin ──
+  { t: 'pin', group: 'pin', pal: 'pin', kind: 'puffer', label: 'ปลาปักเป้า', sub: 'รับการชนแทน 1 ครั้ง' },
+  { t: 'pin', group: 'pin', pal: 'pin', kind: 'thief', label: 'ลูกสมุนแย่งปลา', sub: 'โผล่ตอนน้องวิ่งถึงตรงนี้' },
   { t: 'jump', group: 'jump', pal: 'mark', label: 'จุดกด', sub: 'กระโดด 1 ครั้ง' },
 
   { t: 'spike', group: 'obs', pal: 'obs', label: 'หนาม', sub: `${spike.w}×${spike.h}` },
@@ -167,7 +165,7 @@ const KIT = [
   { t: 'crate', group: 'obs', pal: 'obs', label: 'กล่องลัง 2 ชั้น', sub: 'ต้องกดตรงจังหวะ', rows: 2 },
   { t: 'crate', group: 'obs', pal: 'obs', label: 'กล่องลัง 3 ชั้น', sub: 'บังคับกดสองชั้น', rows: 3 },
   { t: 'bar', group: 'obs', pal: 'obs', label: 'คานเตี้ย', sub: 'หมอบลอดเท่านั้น' },
-  { t: 'pit', group: 'obs', pal: 'obs', label: 'หลุม', sub: 'ยืดปลายขวาได้', w: 132 },
+  { t: 'pit', group: 'obs', pal: 'obs', label: 'หลุม', sub: 'ยืดปลายขวาได้ · ด่านริมแม่น้ำ = แอ่งน้ำลึก', w: 132 },
   { t: 'pit', group: 'obs', pal: 'obs', label: 'หลุมกว้าง', sub: `${A.GAP_W}px ต้องกดสองชั้น`, w: A.GAP_W },
 
   // ── ของกิน — แบ่งโซนตามจำนวนครั้งที่ต้องกด (zone) ──
@@ -201,6 +199,8 @@ const KIT = [
   { t: 'faller', group: 'sp', pal: 'sp', label: 'ของร่วงจากเพดาน', sub: `เตือน ${FALLER.warnFrames} เฟรมก่อนตก`, warn: FALLER.warnFrames, wide: true },
   { t: 'bee', group: 'sp', pal: 'sp', label: 'ผึ้งแกว่ง', sub: 'หมอบลอดได้เสมอ', wide: true },
   { t: 'ball', group: 'sp', pal: 'sp', label: 'ลูกบอลกลิ้งสวน', sub: 'เร็วกว่าฉาก 35%', wide: true },
+  { t: 'geyser', group: 'sp', pal: 'sp', label: 'สายน้ำพุ่ง', sub: 'ไปถึงตอนน้ำหยุด · กระโดดข้าม', phase: 0 },
+  { t: 'geyser', group: 'sp', pal: 'sp', label: 'สายน้ำพุ่งสูง', sub: 'ไปถึงตอนน้ำพุ่ง · กดสองชั้น', phase: 180 },
 
   // ── ไอเท็มตัวช่วย — สร้างจาก ITEM_DEFS (ยกเว้นชนิดที่เกมเลิกใช้แล้ว RETIRED_PICKUPS · เกมเพลย์ใหม่ 25 ต.ค. 2026) ──
   ...Object.entries(ITEM_DEFS).filter(([kind]) => !RETIRED_PICKUPS.has(kind)).map(([kind, def]) => ({
@@ -218,7 +218,7 @@ const KIT = [
     { t: 'hill', group: 'plat', pal: 'platArt', art, label: PLAT_ART_NAME[art][0], sub: 'เดินขึ้นได้เลย', w: 320, h: 70, wide: true },
     { t: 'ledge', group: 'plat', pal: 'platArt', art, label: PLAT_ART_NAME[art][1], sub: 'กระโดดขึ้นไปเหยียบ', w: 200, lift: 90 },
     { t: 'ledge', group: 'plat', pal: 'platArt', art, label: PLAT_ART_NAME[art][1] + 'เหนือหลุม', sub: 'ไม่กระโดด = ตก', w: 260, lift: 90, under: true },
-    ...LEDGE_SKINS.filter((k) => k.theme === art).map((k) => ({ t: 'ledge', group: 'plat', pal: 'platArt', art: k.id, theme: art, label: k.name, sub: 'กระโดดขึ้นไปเหยียบ', w: 200, lift: 90 })),
+    ...LEDGE_SKINS.filter((k) => k.theme === art).map((k) => ({ t: 'ledge', group: 'plat', pal: 'platArt', art: k.id, theme: art, stage: k.stage, label: k.name, sub: k.water ? 'ลอยเหนือแอ่งน้ำ · ไม่กระโดด = ตก' : 'กระโดดขึ้นไปเหยียบ', w: k.water ? 240 : 200, lift: k.lift || 90, ...(k.water ? { under: true } : {}) })),
   ]),
 
   // ── สิ่งกีดขวางชุดใหม่ประจำด่าน ── สร้างจากทะเบียน src/obstacles.js ทั้งหมด (ชื่อ ขนาด ประเภท)
@@ -229,7 +229,7 @@ const KIT = [
   })),
 ];
 
-const PLAT_T = new Set(['hill', 'ledge']);
+const HAZARD_NAME = { bee: 'ผึ้ง', ball: 'ลูกบอล', geyser: 'สายน้ำพุ่ง' };
 /** ช่วงความสูงของพื้นลอย (ลอยสูงจากพื้น) — ใช้ทั้งช่องในแผงขวา การลากในสนาม และปุ่ม G */
 const LIFT_MIN = 40;
 const LIFT_MAX = 260;
@@ -680,6 +680,20 @@ const thumbScratch = document.createElement('canvas');
 thumbScratch.width = W / 2;
 thumbScratch.height = H / 2;
 
+/** ภาพของหมุดระบบโหลปลา — ลูกสมุนเป็นไฟล์เวกเตอร์ วาดสดทุกเฟรมหนัก จึงวาดเก็บไว้ครั้งเดียว */
+let thiefPic = null;
+loadBanana().then(() => {
+  const c = document.createElement('canvas'); c.width = 270; c.height = 220;
+  const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 135, 206); drawBanana(g, 0, 0, 0.72, { state: 'taunt', st: 0.4, t: 0.4, shadow: false });
+  thiefPic = c; if (typeof document !== 'undefined') paintKitThumbs();
+}).catch(() => { /* ไม่มีภาพ = เหลือป้ายชื่อ */ });
+function fishPin(c, kind, x, t = 0) {
+  if (kind === 'puffer') drawPuffer(c, x, PUFFER_Y, 18, { t });
+  else if (thiefPic) c.drawImage(thiefPic, x - 67.5, GROUND_Y - 103, 135, 110);
+}
+/** ด่านผจญภัย: ของกินทุกอย่างเป็นปลาชนิดเดียวเหมือนตอนเล่นจริง */
+const asPlayed = (list, st) => (mapStage(st.id) ? list.map((f) => (f.kind ? { ...f, kind: undefined } : f)) : list);
+
 function paintKitThumb(canvas, kit, src = null) {
   const d = { id: 'thumb', name: '', width: chunkW, kind: 'obstacle', diff: 1, items: [] };
   // src = ชิ้นจริงในท่อน (แผงเลเยอร์) — คัดลอกมาวางที่ x 300 ตัดการเกาะ/กลุ่มออก
@@ -695,7 +709,7 @@ function paintKitThumb(canvas, kit, src = null) {
     d.items.push({ id: 'thj', t: 'jump', group: 'jump', x: 300 });
     it.link = { id: 'thj', key: 'AT' };
   }
-  d.items.push(it);
+  if (kit.t !== 'pin') d.items.push(it);
   let sc;
   try { sc = build(d); } catch { return; }
 
@@ -704,11 +718,12 @@ function paintKitThumb(canvas, kit, src = null) {
   const theme = st.theme;
   const pal = st.palette;
   const paint = (c) => {
+    if (kit.t === 'pin') return fishPin(c, kit.kind, 300);
     drawPlats(c, sc.plats || [], 0, pal, theme);
     drawObstacles(c, sc.obs, 0, theme);
     drawFallers(c, (sc.fallers || []).map((f) => ({ ...f, warn: 0, y: FALL_Y })), 0, theme);
-    drawHazards(c, (sc.hazards || []).map((h) => (h.kind === 'bee' ? { ...h, y: HAZARD.bee.midY } : h)), 0, 0, pal);
-    drawTreats(c, sc.fish, 0, 30);
+    drawHazards(c, (sc.hazards || []).map((h) => (h.kind === 'bee' ? { ...h, y: HAZARD.bee.midY } : h.kind === 'geyser' ? { ...h, k: h.t ? 1 : 0.62 } : h)), 0, 0, pal);
+    drawTreats(c, asPlayed(sc.fish, st), 0, 30);
     const byKind = new Map();
     for (const p of sc.pickups || []) {
       if (!byKind.has(p.kind)) byKind.set(p.kind, []);
@@ -890,9 +905,16 @@ let undoStack = [];
 let redoStack = [];
 let nextId = 1;
 
+/** โหมดกับด่านล่าสุดที่เปิดไว้ — ครั้งแรก = โหมดทั้งด่านของด่านประจำสัปดาห์ (งานจัดแมพตอนนี้) */
+const LAST_KEY = 'meowzing:editor:last';
+const last = (() => { try { return JSON.parse(localStorage.getItem(LAST_KEY)) || {}; } catch { return {}; } })();
+function saveLast() {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify({ mode: view.mode, stage: stage().id })); } catch { /* ไม่เป็นไร */ }
+}
+
 const view = {
   cam: -100,
-  stage: 0,
+  stage: Math.max(0, STAGES.findIndex((s) => s.id === (last.stage || WEEKLY_STAGES[0].id))),
   refIdx: -1,           // >= 0 = กำลังดูท่อนเดิมของเกม (แก้ไม่ได้)
   arcs: true,
   next: true,
@@ -1062,13 +1084,53 @@ function saveRoutes() {
 }
 
 /** ลำดับท่อนที่กำลังแก้อยู่ของฉากหนึ่ง — ครั้งแรกดึงจากเกมมาตรึงไว้ */
+/** เส้นทางลองระบบที่ฉากป่ากล้วยกับริมแม่น้ำเคยใช้ก่อนมีแมพตั้งต้นจริง — ร่างที่ยังไม่ได้แก้เลยให้เปลี่ยนเป็นของใหม่ */
+const OLD_ROUTE = { jungle: '[{"p":0},{"p":2},{"p":0}]', river: '[{"p":0},{"p":3},{"p":0}]' };
+const staleRoute = (st) => !!OLD_ROUTE[st.id] && JSON.stringify(routes[st.id]) === OLD_ROUTE[st.id];
 function routeOf(st) {
+  if (staleRoute(st)) { delete routes[st.id]; delete pins[st.id]; }
   if (!Array.isArray(routes[st.id]) || !routes[st.id].length) {
-    routes[st.id] = deep(Level.routeFor(st) || []);
+    const m = cleanMap(SAVED_MAP[st.id], st.id);
+    if (m) { routes[st.id] = takeRoute(m); pins[st.id] = deep(m.pins); save(); savePins(); }
+    else routes[st.id] = deep(Level.routeFor(st) || []);
     saveRoutes();
   }
   return routes[st.id];
 }
+
+// ── ของที่ปักไว้กับด่านประจำสัปดาห์ (ดาว ไอเทม ลานมินิเกม) — { step, x } ระยะจริงจากหัวท่อน ดู weekly-map.js ──
+const PIN_KEY = 'meowzing:editor:pins';
+let pins = {};
+function loadPins() {
+  try { pins = JSON.parse(localStorage.getItem(PIN_KEY)) || {}; } catch { pins = {}; }
+}
+function savePins() {
+  try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch { saveFailed(true); }
+}
+function pinsOf(st = stage()) {
+  if (!mapStage(st.id)) return null;
+  const route = routeOf(st);
+  if (!pins[st.id] || !pins[st.id].puffers) {      // แมพที่จัดไว้ก่อนมีระบบโหลปลา = เติมจุดให้ ของเดิมไม่ขยับ
+    const base = defaultPins(st.id, route, liveRoute(route, docById)), old = pins[st.id];
+    pins[st.id] = old ? { ...old, puffers: base.puffers, thieves: base.thieves } : base; savePins();
+  }
+  return pins[st.id];
+}
+/** ทุกหมุดเป็นรายการเดียว: [ชนิด, หมุด] */
+function pinList(p = pinsOf()) {
+  return p ? [...p.stars.map((q) => ['star', q]), ...(p.itemAt ? [['item', p.itemAt]] : []), ...(p.glade ? [['glade', p.glade]] : []), ...(p.puffers || []).map((q) => ['puffer', q]), ...(p.thieves || []).map((q) => ['thief', q])] : [];
+}
+const FISH_PINS = { puffer: 'puffers', thief: 'thieves' }, PIN_NAME = { puffer: 'ปลาปักเป้า', thief: 'ลูกสมุนแย่งปลา' };
+let selPin = null;      // หมุดที่เลือกอยู่ (เฉพาะชนิดที่เพิ่ม/ลบได้) — { kind, q }
+/** วางหมุดใหม่ที่ระยะ wx ของด่าน */
+function addPin(kind, wx) {
+  const p = pinsOf(); if (!p || p[FISH_PINS[kind]].length >= 12) return null;
+  pushUndo(); const q = {}; movePin(q, wx); pinsOf()[FISH_PINS[kind]].push(q); clearSel(); selPin = { kind, q }; return q;
+}
+function movePin(q, wx) { const x = Math.max(0, Math.min(stageScene().width - 1, wx)); q.step = slotAt(x); q.x = Math.round(x - stageScene().slots[q.step].x); }
+function delPin() { pushUndo(); const l = pinsOf()[FISH_PINS[selPin.kind]]; l.splice(l.indexOf(selPin.q), 1); selPin = null; pinsDone(); }
+function pinsDone() { savePins(); syncHistoryBtns(); ED.onChange?.(); }
+const pinX = (q) => { const s = stageScene().slots[Math.min(q.step, stageScene().slots.length - 1)]; return s.x + q.x; };
 
 /** สุ่มลำดับใหม่ด้วยกฎเดียวกับเกม — ด่านที่เขียน route มือไว้จะได้ของเดิมคืน */
 function rerollRoute(st) {
@@ -1191,146 +1253,9 @@ function seedDoc() {
 // ─────────────────────────────────────────────────────────────
 // จากเอกสาร → ของจริงในเกม
 // ─────────────────────────────────────────────────────────────
-function itemW(it) {
-  if (it.t === 'spike') return spike.w;
-  if (it.t === 'spikeRow') return (Math.max(1, it.n) - 1) * it.gap + spike.w;
-  if (it.t === 'bar') return bar.w;
-  if (it.t === 'crate') return crate.w;
-  if (it.t === 'prop') return PROP_OBSTACLES[it.kind] ? PROP_OBSTACLES[it.kind].w : spike.w;
-  if (it.t === 'pit') return it.w;
-  if (it.t === 'faller') return FALLER.w;
-  if (it.t === 'bee') return HAZARD.bee.w;
-  if (it.t === 'ball') return HAZARD.ball.r * 2;
-  if (PLAT_T.has(it.t)) return it.w;
-  return 0;
-}
-
 // พื้นเหยียบได้: รูปผิว (platTop/highestTop) กับการหาที่ยืน (footing) มาจาก level.js
 // ตัวเดียวกับที่เกมใช้ — หน้านี้จึงไม่มีสูตรของตัวเองตามกฎของโปรเจกต์
 const LEDGE_THICK = LEVEL.ledgeThick;
-
-function byId(d, id) { return d.items.find((q) => q.id === id); }
-
-/** x จริงของชิ้นหนึ่ง — ตามจุดเกาะถ้ามี depth กันลูกโซ่วนกลับมาหาตัวเอง */
-function xOf(d, it, depth = 0) {
-  if (it.link && depth < 4) {
-    const j = byId(d, it.link.id);
-    if (j && j.t === 'jump') {
-      const a = ANCHORS[it.link.key] || ANCHORS.AT;
-      const base = xOf(d, j, depth + 1);
-      // ดู CENTERED ว่าชนิดไหนวางกึ่งกลาง ชนิดไหนวางขอบซ้าย
-      return CENTERED.has(it.group) ? base + a.v - itemW(it) / 2 : base + a.v;
-    }
-  }
-  return it.x;
-}
-
-/** จำนวนเม็ดของแถวพื้นที่ยืดไปจนถึงจุดกด — คิดสดทุกครั้ง จะได้ตามจุดกดไปเอง */
-function countOf(d, it) {
-  if (it.t === 'fishRun' && it.runTo) {
-    const j = byId(d, it.runTo);
-    if (j) return Math.max(0, Math.floor((xOf(d, j) - xOf(d, it)) / it.gap));
-  }
-  return it.n;
-}
-
-/** แปลงเอกสารเป็นของจริงที่เกมใช้ พร้อมแปะ src ไว้ให้รู้ว่าเม็ดไหนมาจากชิ้นไหน */
-function build(d, off = 0) {
-  const obs = [];
-  const pit = [];
-  const fish = [];
-  const jumps = [];
-  const fallers = [];
-  const hazards = [];
-  const plats = [];
-  const pickups = [];
-
-  // พื้นเหยียบต้องมาก่อน แถวที่ "เกาะผิว" จะได้รู้ว่าผิวอยู่ตรงไหน ไม่ว่าวางชิ้นไหนก่อน
-  for (const it of d.items) {
-    if (!PLAT_T.has(it.t)) continue;
-    const x = xOf(d, it) + off;
-    // art = หน้าตาของด่านที่เลือกไว้ (ไม่มี = ตามด่านที่วาง) — ภาพอย่างเดียว ไม่แตะการชน
-    const art = it.art ? { art: it.art } : {};
-    if (it.t === 'hill') plats.push(tag({ kind: 'hill', x, w: it.w, h: it.h, ...art }, it));
-    else {
-      plats.push(tag({ kind: 'ledge', x, w: it.w, top: GROUND_Y - it.lift, ...art }, it));
-      // หลุมข้างใต้สั้นกว่าตัวพื้นลอยข้างละ 24px — เดินสุดปลายพื้นลอยแล้วยังลงพื้นปกติได้
-      if (it.under && it.w > 60) pit.push(tag({ x: x + 24, w: it.w - 48 }, it));
-    }
-  }
-
-  for (const it of d.items) {
-    const x = xOf(d, it) + off;
-    const n = countOf(d, it);
-    let made = null;
-
-    switch (it.t) {
-      case 'jump': jumps.push(x); break;
-      case 'spike': obs.push(tag(A.groundSpike(x), it)); break;
-      case 'spikeRow':
-        for (let i = 0; i < Math.max(1, it.n); i++) obs.push(tag(A.groundSpike(x + i * it.gap), it));
-        break;
-      case 'bar': obs.push(tag(A.lowBar(x), it)); break;
-      case 'crate': obs.push(tag(A.crateStack(x, it.rows), it)); break;
-      case 'prop': obs.push(tag(A.propObs(x, it.kind), it)); break;
-      case 'pit': pit.push(tag({ x, w: it.w }, it)); break;
-      case 'fishJump': made = safeArc(A.fishJump, x, n); break;
-      case 'fishDouble': made = safeArc(A.fishDouble, x, n); break;
-      case 'arcMid': made = safeArc(A.arcMid, x, n); break;
-      case 'arcHigh': made = safeArc(A.arcHigh, x, n); break;
-      case 'fishWave': made = safeArc((xx, nn) => A.fishWave(xx, nn, it.gap, it.humps), x, n); break;
-      case 'fishFlake': made = A.fishFlake(x, it.arm); break;
-      case 'fishDots': made = A.fishDots(x, it.pts || []); break;
-      case 'fishRun': made = n > 0 ? A.fishRun(x, n, it.gap) : []; break;
-      case 'fishLow': made = n > 0 ? A.fishLow(x, n, it.gap) : []; break;
-
-      // ของพิเศษเก็บรูปร่างตรงกับที่ Level สร้างตอนเกิดจริง (ดู addFaller/addHazard)
-      // ตำแหน่งแนวตั้งของ "ของร่วง" ไม่ต้องเก็บ เพราะมันตกจากเพดานลงพื้นเสมอ
-      case 'faller':
-        fallers.push(tag({ x, w: FALLER.w, h: FALLER.h, warn: warnOf(it) }, it));
-        break;
-      case 'bee': {
-        const b = HAZARD.bee;
-        const t = phaseOf(it);
-        hazards.push(tag({ kind: 'bee', x, w: b.w, h: b.h, y: b.midY + Math.sin(t) * b.amp, t }, it));
-        break;
-      }
-      case 'item': {
-        // รูปร่างตอนเกิดมาจาก PICKUPS ตัวเดียวกับเกม — ตำแหน่งสูงจึงตรงกับของที่ระบบวางเองเสมอ
-        const def = PICKUPS[it.kind];
-        // ชนิดที่เกมเลิกวางแล้ว (RETIRED_PICKUPS) — ท่อนเก่าที่มีอยู่ไม่แสดง/ไม่จำลอง ให้ตรงกับเกม
-        if (def && !RETIRED_PICKUPS.has(it.kind)) pickups.push(tag({ ...def.make(x, it.letter || 0), kind: it.kind }, it));
-        break;
-      }
-      case 'ball': {
-        const r = HAZARD.ball.r;
-        hazards.push(tag({ kind: 'ball', x, w: r * 2, h: r * 2, y: GROUND_Y - r * 2, spin: 0 }, it));
-        break;
-      }
-      default: break;
-    }
-
-    if (made) {
-      // ลายวาดเองยกขึ้นลงได้อิสระ ไม่ต้องดูดเข้าชั้นมาตรฐานเหมือนแถวพื้น
-      if (it.t === 'fishDots') { if (it.rise) made = A.lift(made, it.rise); }
-      else if (it.t === 'fishRun') made = laneOf(made, it, plats);
-      // โค้ง ซุ้ม คลื่น เกล็ดหิมะ แถวลอดคาน — ยกได้อิสระด้วย lift ตัวเดียวกับเกม
-      // (โค้งที่ยกพ้นเส้นทางกระโดดจะเก็บไม่ได้ ตัวตรวจด่านจะวงแดงให้เห็นเอง)
-      else if (it.rise) made = A.lift(made, it.rise);
-      if (it.top) made = topping(made, it.top);
-      for (const f of made) fish.push(tag(f, it));
-    }
-  }
-
-  jumps.sort((a, b) => a - b);
-  // ความแน่นของกินแบบเดียวกับตอนปูท่อนในเกม (thinFood) — เห็นในหน้านี้เท่ากับที่ผู้เล่นเจอจริง
-  return { obs, pit, fish: thinFood(fish), jumps, fallers, hazards, plats, pickups };
-}
-
-/** เฟสเริ่มแกว่งของผึ้ง (เรเดียน) — เก็บในเอกสารเป็นองศาให้คนอ่านง่าย */
-function phaseOf(it) {
-  return ((it.phase || 0) * Math.PI) / 180;
-}
 
 /**
  * ตั้งความสูงของแถวพื้นจากตำแหน่ง y ที่ลากมา
@@ -1344,38 +1269,6 @@ function setRise(it, wantRise) {
   it.lane = 'custom';
   it.rise = r;
 }
-
-/** ยกแถวพื้นไปชั้นที่เลือก — ใช้ lift ตัวเดียวกับที่โค้ดส่งออกเรียก */
-function laneOf(items, it, plats) {
-  if (it.lane === 'surface') {
-    for (const f of items) {
-      const top = highestTop(plats, f.x);
-      if (top !== null) f.y = top - BODY.standH / 2;
-    }
-    return items;
-  }
-  return it.rise ? A.lift(items, it.rise) : items;
-}
-
-/** โรยของหายากลงแถวที่เพิ่งสร้าง — ฟังก์ชันชุดเดียวกับที่เกมใช้ตอนวิ่งจริง */
-function topping(items, kind) {
-  if (kind === 'shrimp') return A.withShrimp(items);
-  if (kind === 'shrimpAll') return A.withShrimp(items, 'all');
-  if (kind === 'jellyAll') return A.withTreat(items, 'jelly');
-  if (kind === 'crystal') return A.withTreat(items, 'crystal', 'top');
-  if (kind === 'crystalAll') return A.withTreat(items, 'crystal');
-  return A.withKibble(items, kind);
-}
-
-/** ช่วงเตือนของของร่วง — ท่อนเก่าที่บันทึกไว้ก่อนมีช่องนี้จะไม่มีค่า ใช้ค่ากลางของเกมแทน */
-function warnOf(it) {
-  return it.warn === undefined ? FALLER.warnFrames : it.warn;
-}
-
-function tag(o, it) { o.src = it.id; return o; }
-
-/** ตัวช่วยที่หารด้วย (count-1) จะพังถ้า count < 2 — กันไว้ตรงนี้ที่เดียว */
-function safeArc(fn, x, n) { return n >= 2 ? fn(x, n) : []; }
 
 // ─────────────────────────────────────────────────────────────
 // การวาด
@@ -1441,6 +1334,7 @@ let stageCache = null;
 
 function stageDirty() {
   stageCache = null;
+  ED.onChange?.();
   sim = null;
   scrubAt = -1;
   const el = document.getElementById('scrub');
@@ -1457,11 +1351,7 @@ function stageScene() {
   // spawnChunk รองรับ step.fn อยู่แล้ว (ทางเข้าด่านใช้ช่องนี้) ท่อนของเราจึงเสียบตรงนี้ได้เลย
   // ผลคือของที่ระบบโรยให้ทั้งท่อน — กุ้ง เม็ดขนม แม่เหล็ก ตัวอักษร — ทำงานกับท่อนของเรา
   // ด้วยกฎชุดเดียวกับท่อนของเกมทุกประการ ไม่ต้องเขียนทางแยกไว้ในหน้านี้เลย
-  const runRoute = route.map((s) => {
-    const d = s.d && docById(s.d);
-    if (!d) return s;
-    return { ...s, fn: (x) => ({ ...build(d, x), width: d.width, partial: !!d.partial }) };
-  });
+  const runRoute = liveRoute(route, docById);
 
   const lvl = new Level(runRoute);
   lvl.restartAt(0, runRoute, st.theme);
@@ -1481,7 +1371,7 @@ function stageScene() {
     // เรียกแพตเทิร์นซ้ำเพื่ออ่าน "จุดกด" กับของพิเศษ ซึ่ง spawnChunk ไม่ได้เก็บไว้
     // (เกมไม่ต้องใช้ แต่หน้านี้ต้องวาดส่วนโค้งกระโดด) แพตเทิร์นคืนของใหม่ทุกครั้ง
     // ไม่มีผลข้างเคียง เรียกซ้ำจึงปลอดภัย
-    const c = own ? build(own, x0) : (PATTERNS[p] ? PATTERNS[p](x0) : { jumps: [] });
+    const c = own ? { ...build(own, x0), exact: !!own.exact } : (PATTERNS[p] ? PATTERNS[p](x0) : { jumps: [] });
     // ขยายท่อนด้วยตัวเดียวกับ spawnChunk — จุดกด/ของพิเศษที่วาดที่นี่จึงตรงกับของที่เกมปูจริง
     spreadChunk(c, x0, (own ? own.width : c.width) || LEVEL.chunkW);
     lvl.spawnChunk();
@@ -1496,6 +1386,9 @@ function stageScene() {
         const b = HAZARD.bee;
         const t = h.phase || 0;
         hazards.push({ kind: 'bee', x: h.x, w: b.w, h: b.h, y: b.midY + Math.sin(t) * b.amp, t });
+      } else if (h.kind === 'geyser') {
+        const b = HAZARD.geyser;
+        hazards.push({ kind: 'geyser', x: h.x, w: b.w, h: b.base, y: GROUND_Y - b.base, t: h.phase || 0, k: 0, bubble: 0 });
       } else {
         const r = HAZARD.ball.r;
         hazards.push({ kind: 'ball', x: h.x, w: r * 2, h: r * 2, y: GROUND_Y - r * 2, spin: 0 });
@@ -1528,7 +1421,7 @@ function stageScene() {
     pickups,
     width: lvl.nextChunkX,
     partial: false,
-    readonly: !editing(),
+    get readonly() { return !editing(); },
     cached: true,         // ฉากนี้ไม่ได้สร้างใหม่ทุกเฟรม ใครแตะของในนี้ต้องคืนค่าเอง
     gate: null,
     slots,
@@ -1633,7 +1526,7 @@ function draw() {
   // ยกเว้นเม็ดอาหารรูปปลา (TREATS.outline) วาดนอกชั้นเส้นขอบ · กล่องน้องแมว (outline: false) อยู่หน้าของกินทุกชนิด
   const sp = drawSpecials(cam);
   hideEaten();
-  const [plainFish, rareTreats] = splitFish(scene.fish);
+  const [plainFish, rareTreats] = splitFish(asPlayed(scene.fish, st));
   const items = itemGroups();
   const lined = [...items].filter(([kind]) => ITEM_DEFS[kind]?.outline !== false).map(([, list]) => list);
   drawOutlined(ctx, (c) => {
@@ -1643,15 +1536,15 @@ function draw() {
     drawTreats(c, rareTreats, cam, tick);
     drawItems(c, items, cam, true);
   }, outlineSpans([scene.obs, sp.fl, sp.hz, rareTreats, ...lined], cam, W));
-  drawTreats(ctx, plainFish, cam, tick);
+  drawTreats(ctx, plainFish, cam, tick, WET_SCENES.has(st.backdrop));
   drawItems(ctx, items, cam, false);
 
   // เงาท่อนถัดไปมีไว้ดูรอยต่อของท่อนเดียว — ทั้งด่านเห็นรอยต่อจริงอยู่แล้วไม่ต้องเดา
   if (bonusView) drawBonusGuides(cam);
   else if (view.next && view.mode !== 'stage') drawGhost(cam, scene);
-  if (view.mode === 'stage') drawSlotBounds(cam, scene);
+  if (view.mode === 'stage') { drawSlotBounds(cam, scene); drawPins(cam); }
   else if (!bonusView) drawBounds(cam, scene.width);
-  drawJumpMarks(cam, nearJumps);
+  if (view.arcs || view.mode !== 'stage') drawJumpMarks(cam, nearJumps);
   if (sim) drawSimMarks(cam);
   if (!scene.readonly) drawLaneGuides();
   if (!scene.readonly) drawSelection();
@@ -1664,6 +1557,8 @@ function draw() {
 
   if (view.mode === 'stage') markHere(cam);
   drawStrip();
+  edgePan();
+  ED.onFrame?.();
   requestAnimationFrame(draw);
 }
 
@@ -1716,6 +1611,7 @@ function drawSpecials(cam) {
     fl: fs.map((f) => ({ ...f, warn: 0, y: FALL_Y })),
     hz: hs.map((h) => (h.kind === 'bee'
       ? { ...h, y: b.midY + Math.sin(h.t + tick * b.speed) * b.amp }
+      : h.kind === 'geyser' ? stepGeyser({ ...h }, tick * SPEED.run)
       : { ...h, spin: -tick * 0.05 })),
   };
 }
@@ -1901,12 +1797,12 @@ function drawSlotBounds(cam, sc) {
   }
 
   ctx.save();
-  ctx.font = 'bold 11px system-ui';
+  ctx.font = '700 12px "IBM Plex Sans Thai", system-ui';
   for (const s of sc.slots) {
     const sx = Math.round(s.x - cam) + 0.5;
     if (sx < -80 || sx > W + 80) continue;
     const on = s.i === view.slot;
-    const col = on ? 'rgba(255,143,184,.95)' : 'rgba(255,255,255,.32)';
+    const col = on ? 'rgba(214,72,128,.95)' : 'rgba(60,44,74,.55)';
     ctx.strokeStyle = col;
     ctx.lineWidth = on ? 2 : 1;
     ctx.setLineDash(on ? [] : [4, 6]);
@@ -1918,8 +1814,51 @@ function drawSlotBounds(cam, sc) {
     ctx.fillStyle = col;
     // ป้ายชื่อท่อนอยู่บนฟ้า ไม่ใช่บนพื้น — พื้นของแต่ละฉากสีไม่เหมือนกัน
     // ตัวหนังสือบนทรายหิมะหรือพื้นส้มอ่อนอ่านไม่ออก ส่วนท้องฟ้ามืดทุกฉาก
-    ctx.fillText(`ท่อน ${s.i + 1} · ${s.doc ? '✎ ของฉัน' : '#' + s.p}`, sx + 5, 16);
+    ctx.fillText(`ท่อน ${s.i + 1}`, sx + 6, 16);
   }
+  ctx.restore();
+}
+
+/** หมุดของด่านประจำสัปดาห์: ดาว ไอเทม (ภาพตัวเดียวกับในเกม) ลานมินิเกม และธงเส้นชัย */
+/** ป้ายของลานมินิเกมอยู่ตรงไหนบนจอ — จับป้ายนี้ลากเพื่อย้ายลาน */
+const GLADE_TAG = { y: 52, hw: 138 };
+const gladeTagX = (x, g = gladeOf(stage().id)) => Math.max(170, Math.min(W - 170, x + (g.from + g.to) / 2));
+
+const PIN_BOX = { puffer: [PUFFER_Y - 26, PUFFER_Y + 26], thief: [GROUND_Y - 92, GROUND_Y + 2] };      // ช่วงสูงที่จับได้
+function drawPins(cam) {
+  const p = pinsOf();
+  if (!p) return;
+  const tag = (x, y, text) => {
+    ctx.font = '600 12px "IBM Plex Sans Thai", system-ui';
+    const w = ctx.measureText(text).width + 16;
+    ctx.fillStyle = 'rgba(52,34,62,.78)';
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - 12, w, 23, 11.5); ctx.fill();
+    ctx.fillStyle = '#FFF3D6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y);
+  };
+  const near = (x) => x > -140 && x < W + 140;
+  ctx.save();
+  if (p.glade) {
+    const g = gladeOf(stage().id), x = pinX(p.glade) - cam, a = x + g.from, b = x + g.to;
+    if (b > 0 && a < W) {
+      ctx.fillStyle = 'rgba(255,214,102,.16)'; ctx.fillRect(a, 0, b - a, GROUND_Y);
+      ctx.strokeStyle = 'rgba(214,150,40,.75)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
+      ctx.beginPath(); for (const q of [a, b]) { ctx.moveTo(q, 0); ctx.lineTo(q, GROUND_Y); } ctx.stroke(); ctx.setLineDash([]);
+      tag(gladeTagX(x), GLADE_TAG.y, `ลานมินิเกม${g.name} เว้นให้โล่ง · จับป้ายนี้ลากย้ายได้`);
+    }
+  }
+  for (const [kind, q] of pinList(p)) {
+    const x = pinX(q) - cam;
+    if (kind === 'glade' || !near(x)) continue;
+    if (FISH_PINS[kind]) {
+      const top = kind === 'puffer' ? PUFFER_Y - 40 : GROUND_Y - 112;
+      if (selPin?.q === q) { const [a, b] = PIN_BOX[kind]; ctx.strokeStyle = '#FFC24B'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(x - 34, a, 68, b - a, 12); ctx.stroke(); }
+      fishPin(ctx, kind, x, tick); tag(x, top, PIN_NAME[kind]); continue;
+    }
+    if (kind === 'star') drawHopeStar(ctx, x, PICKUP_Y, 13, tick / 60); else drawBananaItem(ctx, x, PICKUP_Y);
+    tag(x, PICKUP_Y - 42, kind === 'star' ? 'ดาวความหวัง' : 'ไอเทมประจำสัปดาห์');
+  }
+  if (near(scene.width - cam)) drawFinishFlag(ctx, scene.width - cam, tick);
   ctx.restore();
 }
 
@@ -2204,6 +2143,26 @@ function drawStrip() {
   sctx.fillStyle = '#FF8FB8';
   for (const j of sc.jumps) sctx.fillRect((j + ox) * k - 1, gy - 40, 2, 40);
 
+  if (sc.slots) {
+    sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+    sctx.font = '600 15px "IBM Plex Sans Thai", system-ui';
+    for (const s of sc.slots) {
+      if (s.w * k < 20) continue;
+      sctx.fillStyle = s.i === view.slot ? '#FF8FB8' : 'rgba(242,236,248,.72)';
+      sctx.fillText(String(s.i + 1), (s.x + s.w / 2 + ox) * k, 13);
+    }
+    for (const [kind, q] of pinList()) {
+      const x = (pinX(q) + ox) * k;
+      if (kind === 'glade') {
+        sctx.fillStyle = 'rgba(255,214,102,.3)';
+        const g = gladeOf(stage().id); sctx.fillRect(x + g.from * k, 0, (g.to - g.from) * k, SH);
+      } else if (FISH_PINS[kind]) { sctx.save(); sctx.translate(x, 38); if (kind === 'puffer') drawPuffer(sctx, 0, 0, 9, {}); else if (thiefPic) sctx.drawImage(thiefPic, -20, -19, 40, 32.6); sctx.restore(); }
+      else if (kind === 'star') drawHopeStar(sctx, x, 36, 11, 0, { fx: false, bob: false });
+      else { sctx.save(); sctx.translate(x, 38); sctx.scale(.8, .8); drawBananaItem(sctx, 0, 0); sctx.restore(); }
+    }
+    sctx.textAlign = 'start'; sctx.textBaseline = 'alphabetic';
+  }
+
   // กรอบบอกว่าตอนนี้จอหลักมองอยู่ช่วงไหน
   sctx.strokeStyle = 'rgba(255,255,255,.7)';
   sctx.lineWidth = 2;
@@ -2239,6 +2198,7 @@ function itemBox(d, it) {
   // ผึ้งจับได้ทั้งช่วงที่มันแกว่งถึง ไม่ใช่แค่ตรงกลาง — ตรงกับแถบที่วาดให้เห็น
   if (it.t === 'bee') return { x, y: HAZARD.bee.midY - HAZARD.bee.amp, w: HAZARD.bee.w, h: HAZARD.bee.amp * 2 + HAZARD.bee.h };
   if (it.t === 'ball') return { x, y: GROUND_Y - HAZARD.ball.r * 2, w: HAZARD.ball.r * 2, h: HAZARD.ball.r * 2 };
+  if (it.t === 'geyser') { const b = HAZARD.geyser, h = it.phase ? b.col : 60; return { x, y: GROUND_Y - h, w: b.w, h }; }
   if (it.t === 'bar') return { x, y: bar.top, w: bar.w, h: bar.h };
   if (it.t === 'crate') return { x, y: GROUND_Y - crate.h * it.rows, w: crate.w, h: crate.h * it.rows };
   if (it.t === 'prop') { const o = A.propObs(x, it.kind); return { x, y: o.y, w: o.w, h: o.h }; }
@@ -2358,7 +2318,7 @@ function simulate(d, scIn) {
     frames.push({
       cx, y, vy, onGround, sliding, jumps: jumpsUsed, squash,
       fx: { boost: fx.boost, big: fx.big, magnet: fx.magnet, shielded: fx.shielded },
-      hz: hz.map((q) => ({ kind: q.kind, x: q.x, y: q.y, w: q.w, h: q.h, t: q.t, spin: q.spin, off: q.gone || q.smashed })),
+      hz: hz.map((q) => ({ kind: q.kind, x: q.x, y: q.y, w: q.w, h: q.h, t: q.t, spin: q.spin, k: q.k, bubble: q.bubble, off: q.gone || q.smashed })),
       fl: fl.map((q) => ({ x: q.x, y: q.y, w: q.w, h: q.h, warn: q.warn, off: q.dead || q.smashed, hold: q.hold })),
     });
 
@@ -2474,7 +2434,8 @@ function stepMovers(hz, fl, camera, rdt, bars) {
       const b = HAZARD.bee;
       q.t += b.speed * rdt;
       q.y = b.midY + Math.sin(q.t) * b.amp;
-    } else if (q.kind === 'ball') {
+    } else if (q.kind === 'geyser') stepGeyser(q, camera);
+    else if (q.kind === 'ball') {
       q.x -= HAZARD.ball.speed * rdt;
       q.spin -= 0.12 * rdt;
     }
@@ -2556,7 +2517,7 @@ function staticIssues(sc) {
   // (ใต้คานหมอบอย่างเดียว ของที่หย่อนลงตรงนั้นจึงหลบไม่ได้ — เกมจะลบทิ้งให้ ดู underBar)
   const specials = [
     ...(sc.fallers || []).map((f) => ({ x: f.x, w: f.w, what: 'ของร่วง' })),
-    ...(sc.hazards || []).map((h) => ({ x: h.x, w: h.w, what: h.kind === 'bee' ? 'ผึ้ง' : 'ลูกบอล' })),
+    ...(sc.hazards || []).map((h) => ({ x: h.x, w: h.w, what: HAZARD_NAME[h.kind] })),
   ];
   for (const s of specials) {
     for (const b of bars) {
@@ -2688,7 +2649,7 @@ function runCheck() {
   if (sim.death) {
     const what = {
       pit: 'ตกหลุม', bar: 'ชนคาน', spike: 'ชนหนาม', crate: 'ชนลัง',
-      bee: 'ชนผึ้ง', ball: 'โดนลูกบอลชน', faller: 'โดนของร่วงทับ',
+      bee: 'ชนผึ้ง', ball: 'โดนลูกบอลชน', geyser: 'โดนสายน้ำพุ่ง', faller: 'โดนของร่วงทับ',
     }[sim.death.what] || 'ชน';
     rows.push(`<b class="bad">เล่นตามเฉลยแล้วตาย</b> — ${what} ที่ x=${sim.death.at}`);
   } else {
@@ -2788,6 +2749,7 @@ function clampCam(c) {
 /** มีอะไรเปลี่ยนแล้ว ผลตรวจเดิมใช้ไม่ได้อีก */
 function dirty() {
   save();
+  ED.onChange?.();
   // แก้ของในท่อนเดียว = ตำแหน่งของทั้งด่านหลังจากนั้นเลื่อนตามได้ ต้องปูใหม่ทั้งด่าน
   // ล้างของเก่าทิ้งเฉย ๆ เท่านั้น เดี๋ยว stageScene() ปูใหม่เองตอนวาดเฟรมถัดไป
   // ห้ามสั่งวาดหน้าตาใหม่ตรงนี้ — ตัวนี้ถูกเรียกทุกเฟรมระหว่างลากของ
@@ -2807,7 +2769,7 @@ function dirty() {
 // ก้อนละไม่กี่สิบ KB และเก็บไว้แค่ 60 ก้าว จึงคุ้มกว่ามาก
 // ─────────────────────────────────────────────────────────────
 function snapshot() {
-  return JSON.stringify({ cur, docs, routes });
+  return JSON.stringify({ cur, docs, routes, pins });
 }
 
 function applySnapshot(s) {
@@ -2815,8 +2777,9 @@ function applySnapshot(s) {
   docs = o.docs;
   cur = Math.min(o.cur, docs.length - 1);
   if (o.routes) { routes = o.routes; saveRoutes(); }
+  if (o.pins) { pins = o.pins; savePins(); }
   stageCache = null;
-  sel = null;
+  sel = null; selPin = null;
   sim = null;
   scrubAt = -1;
   save();
@@ -2824,8 +2787,8 @@ function applySnapshot(s) {
   syncHistoryBtns();
 }
 
-function pushUndo() {
-  undoStack.push(snapshot());
+function pushUndo(before = snapshot()) {
+  undoStack.push(before);
   if (undoStack.length > 60) undoStack.shift();
   // ลงมือทำอะไรใหม่ = ทางเดินไปข้างหน้าเส้นเดิมใช้ไม่ได้แล้ว (กติกาเดียวกับทุกโปรแกรม)
   redoStack.length = 0;
@@ -2875,14 +2838,31 @@ function mutate(fn) {
   updateCount();
 }
 
-function addItem(kit, x) {
+function addItem(kit, x, y) {
   const it = kitItem(kit, uid(), x);
   mutate((d) => {
     d.items.push(it);
     snapTo(d, it, Math.round(x));
+    liftTo(it, y);
   });
   sel = it.id;
   return it;
+}
+
+/** ปล่อยของที่ความสูงไหน ก็ลอยอยู่ที่ความสูงนั้น (พื้นลอย + แถวของกิน) · ใกล้พื้น = วางบนพื้น */
+function liftTo(it, y) {
+  if (y === undefined) return;
+  if (it.t === 'ledge') it.lift = clampLift(Math.max(LIFT_MIN + 20, GROUND_Y - y));
+  if (it.t === 'fishRun') { delete it.lane; delete it.rise; if (A.RUN_Y - y > 26) setRise(it, A.RUN_Y - y); }
+}
+
+/** ที่ว่างใกล้ ๆ สำหรับของแข็งที่กดวางกลางจอ — ไม่ให้ไปซ้อนชิ้นเดิม */
+function freeX(kit, x) {
+  if (kit.group !== 'obs') return x;
+  const it = kitItem(kit, 'new', x), w = itemW(it), o = editOff(), sc = active();
+  const busy = (q) => [...sc.obs, ...sc.pit].some((s) => s.x - o < q + w + 24 && q - 24 < s.x - o + s.w);
+  for (let k = 0; k < 40; k++) for (const q of [x + k * 20, x - k * 20]) if (!busy(q)) return q;
+  return x;
 }
 
 /** ชิ้นใหม่จากชิปหนึ่งใบ — ใช้ทั้งตอนวางจริง (addItem) และภาพตัวอย่างบนชิป (paintKitThumb) */
@@ -2898,6 +2878,7 @@ function kitItem(kit, id, x) {
   if (kit.h !== undefined) it.h = kit.h;
   if (kit.lift !== undefined) it.lift = kit.lift;
   if (kit.under) it.under = true;
+  if (kit.phase !== undefined) it.phase = kit.phase;
   if (kit.art) it.art = kit.art;
   if (kit.kind) it.kind = kit.kind;
   return it;
@@ -2976,6 +2957,7 @@ function toggleSel(d, hit) {
 }
 
 function clearSel() {
+  selPin = null;
   multi.clear();
   sel = null;
 }
@@ -3039,6 +3021,7 @@ function ungroupSel() {
 
 /** ลบทุกชิ้นที่เลือก — ก้าวย้อนกลับก้าวเดียว */
 function delSel() {
+  if (selPin) return delPin();
   const d = doc();
   const ids = new Set(selIds(d));
   if (!ids.size) return;
@@ -3167,6 +3150,8 @@ function pick(d, p) {
   let near = null;
   let box = null;
   for (const it of d.items) {
+    // โหมดทั้งด่าน: จุดกดจับได้ที่ธงข้างบนเท่านั้น เส้นยาวกลางจอไม่แย่งนิ้วตอนลากพื้นหลัง
+    if (it.t === 'jump' && view.mode === 'stage' && (p.y > 72 || !view.arcs)) continue;
     const b = itemBox(d, it);
     if (p.x < b.x - BOX_PAD || p.x > b.x + b.w + BOX_PAD || p.y < b.y - BOX_PAD || p.y > b.y + b.h + BOX_PAD) continue;
     const area = b.w * b.h;
@@ -3178,11 +3163,65 @@ function pick(d, p) {
   return (near && near.it) || (box && box.it) || null;
 }
 
+/** ท่อนที่ยังเป็นของเกม: มีของอยู่ใต้นิ้วไหม (ตำแหน่งจากฉากที่ปูจริง) */
+function sceneHit(i, wx, y) {
+  const sc = stageScene(), sl = sc.slots[i];
+  const mine = (x) => x >= sl.x - 1 && x < sl.x + sl.w;
+  const box = (q, top, h) => mine(q.x) && wx > q.x - BOX_PAD && wx < q.x + q.w + BOX_PAD && y > top - BOX_PAD && y < top + h + BOX_PAD;
+  const dot = (q, r) => mine(q.x) && Math.hypot(q.x - wx, q.y - y) <= r + HIT_PAD;
+  return sc.obs.some((o) => box(o, o.y, o.h)) || sc.pit.some((p) => box(p, GROUND_Y, 34))
+    || sc.plats.some((p) => (p.kind === 'hill' ? box(p, GROUND_Y - p.h, p.h) : box(p, p.top, LEDGE_THICK)))
+    || sc.fallers.some((f) => box(f, FALL_Y, f.h)) || sc.hazards.some((h) => box(h, h.y - 30, h.h + 60))
+    || sc.fish.some((f) => dot(f, f.r)) || sc.pickups.some((p) => dot(p, ITEM_DEFS[p.kind]?.r || 18))
+    || (view.arcs && y < 72 && sc.jumps.some((j) => mine(j) && Math.abs(wx - j) < 14));
+}
+
+/** แตะของชิ้นไหนก็ได้บนจอ: หาว่าอยู่ท่อนไหน (ดูท่อนข้าง ๆ ด้วย ของยื่นข้ามขอบได้) แล้วทำให้ท่อนนั้นแก้ได้เลย */
+function grabStage(wx, y) {
+  const at = slotAt(wx);
+  for (const i of [at, at - 1, at + 1]) {
+    let sl = stageScene().slots[i];
+    if (!sl) continue;
+    if (sl.doc && !docById(sl.doc).exact) { ownSlot(i); sl = stageScene().slots[i]; }
+    const own = sl.doc && docById(sl.doc);
+    if (own ? !pick(own, { x: wx - sl.x, y }) : !sceneHit(i, wx, y)) continue;
+    ownSlot(i);
+    return true;
+  }
+  return false;
+}
+
+function pinAt(wx, y) {
+  return pinList().find(([kind, q]) => {
+    const x = pinX(q);
+    if (FISH_PINS[kind]) return Math.abs(x - wx) < 34 && y > PIN_BOX[kind][0] && y < PIN_BOX[kind][1];
+    if (kind !== 'glade') return Math.abs(x - wx) < 24 && Math.abs(y - PICKUP_Y) < 26;
+    const s = x - view.cam;
+    return s + gladeOf(stage().id).to > 0 && s + gladeOf(stage().id).from < W && Math.abs(gladeTagX(s) - (wx - view.cam)) < GLADE_TAG.hw && Math.abs(y - GLADE_TAG.y) < 18;
+  });
+}
+
 cv.addEventListener('pointerdown', (ev) => {
   // คลิกขวาไว้ยกเลิก G/S (ดักไว้ที่คีย์ลัดแบบ Blender) นอกนั้นไม่ทำอะไร ไม่ไปเลือกชิ้น
   if (ev.button === 2) return;
   cv.setPointerCapture(ev.pointerId);
-  const p = worldAt(ev);
+  let p = worldAt(ev);
+  const wide = ev.pointerType === 'touch' ? 24 : 12;
+  const start = { px: ev.clientX, py: ev.clientY, before: null };
+  if (view.mode === 'stage' && ev.button !== 1) {
+    const wx = p.x + editOff();
+    const pin = pinAt(wx, p.y);
+    if (pin) { clearSel(); if (FISH_PINS[pin[0]]) selPin = { kind: pin[0], q: pin[1] }; renderInspector(); drag = { kind: 'pin', pin: pin[1], glade: pin[0] === 'glade', off: wx - pinX(pin[1]), ...start, before: snapshot() }; return; }
+    const own = sel && slotDoc(), cur0 = own && byId(own, sel), hx = cur0 ? handleX(own, cur0) : null, hb = cur0 && itemBox(own, cur0);
+    const onHandle = hx !== null && Math.abs(p.x - hx) < wide && Math.abs(p.y - (hb.y + hb.h / 2)) < wide + 4;
+    if (!onHandle && !grabStage(wx, p.y)) {
+      if (!ev.shiftKey) clearSel();
+      renderInspector();
+      drag = { kind: 'pan', sx: ev.clientX, cam: view.cam };
+      return;
+    }
+    p = worldAt(ev);
+  }
   // คลิกกลางค้าง = เลื่อนจอเสมอ แม้กดโดนชิ้นอยู่ (แบบ Blender)
   if (locked() || ev.button === 1) { ev.preventDefault(); drag = { kind: 'pan', sx: ev.clientX, cam: view.cam }; return; }
   const d = doc();
@@ -3192,9 +3231,8 @@ cv.addEventListener('pointerdown', (ev) => {
   if (it) {
     const hx = handleX(d, it);
     const b = itemBox(d, it);
-    if (hx !== null && Math.abs(p.x - hx) < 12 && Math.abs(p.y - (b.y + b.h / 2)) < 16) {
-      drag = { kind: 'resize', id: it.id };
-      pushUndo();
+    if (hx !== null && Math.abs(p.x - hx) < wide && Math.abs(p.y - (b.y + b.h / 2)) < wide + 4) {
+      drag = { kind: 'resize', id: it.id, ...start, before: snapshot() };
       return;
     }
   }
@@ -3218,8 +3256,8 @@ cv.addEventListener('pointerdown', (ev) => {
     const many = ev.altKey ? [] : keepMulti ? picked : hit.grp ? selIds(d) : [];
     if (many.length > 1) {
       const orig = new Map(movableIn(d, many).map((q) => [q.id, q.x]));
-      drag = { kind: 'group', grp: hit.grp, sx: p.x, sy: p.y, orig, raise: raiseInfo(d, many) };
-      pushUndo();
+      drag = { kind: 'group', grp: hit.grp, sx: p.x, sy: p.y, orig, raise: raiseInfo(d, many), ...start, before: snapshot() };
+      if (view.mode === 'stage') drag.warned = true;
       return;
     }
     // ของกินลากขึ้นลงได้ด้วย จึงต้องจำระยะแนวตั้งจากจุดที่จับไว้ ไม่งั้นแถวจะกระตุกมาอยู่ใต้นิ้ว
@@ -3227,8 +3265,7 @@ cv.addEventListener('pointerdown', (ev) => {
     const offY = hit.t === 'ledge' ? p.y - (GROUND_Y - hit.lift)
       : hit.t === 'hill' ? p.y - (GROUND_Y - hit.h)
       : canLift(hit) ? p.y - (A.RUN_Y - (hit.rise || 0)) : 0;
-    drag = { kind: 'move', id: hit.id, off: p.x - xOf(d, hit), offY, sy: p.y };
-    pushUndo();
+    drag = { kind: 'move', id: hit.id, off: p.x - xOf(d, hit), offY, sy: p.y, ...start, before: snapshot() };
     return;
   }
 
@@ -3238,7 +3275,19 @@ cv.addEventListener('pointerdown', (ev) => {
   drag = { kind: 'pan', sx: ev.clientX, cam: view.cam };
 });
 
-cv.addEventListener('pointermove', (ev) => {
+cv.addEventListener('pointermove', (ev) => onDrag(ev));
+
+/** ลากของใกล้ขอบซ้าย/ขวาของสนาม = จอเลื่อนตามให้เอง */
+function edgePan() {
+  if (!drag || !drag.last || view.mode !== 'stage' || drag.kind === 'pan' || drag.kind === 'resize') return;
+  const r = cv.getBoundingClientRect(), x = (drag.last.clientX - r.left) / r.width;
+  const v = x < .06 ? x / .06 - 1 : x > .94 ? (x - .94) / .06 : 0;
+  if (!v) return;
+  view.cam = clampCam(view.cam + Math.max(-1, Math.min(1, v)) * 9);
+  onDrag(drag.last);
+}
+
+function onDrag(ev) {
   if (!drag) return;
   const d = doc();
 
@@ -3248,7 +3297,24 @@ cv.addEventListener('pointermove', (ev) => {
     return;
   }
 
+  // แตะเฉย ๆ มือสั่นนิดหน่อย = แค่เลือก ของไม่ขยับ และไม่กินก้าวย้อนกลับ
+  if (drag.before) {
+    if (Math.hypot(ev.clientX - drag.px, ev.clientY - drag.py) < (ev.pointerType === 'touch' ? 7 : 3)) return;
+    pushUndo(drag.before);
+    drag.before = null;
+  }
+  drag.last = { clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType };
+
   const p = worldAt(ev);
+
+  if (drag.kind === 'pin') {
+    // ลานมินิเกมต้องมีทางวิ่งเข้าก่อนถึงลาน และจบก่อนเส้นชัย
+    const [lo, hi] = drag.glade ? [480 - gladeOf(stage().id).from, stageScene().width - gladeOf(stage().id).to] : [0, stageScene().width - 1];
+    const wx = Math.max(lo, Math.min(hi, p.x + editOff() - drag.off)), i = slotAt(wx);
+    drag.pin.step = i;
+    drag.pin.x = Math.round(wx - stageScene().slots[i].x);
+    return;
+  }
 
   if (drag.kind === 'group') {
     const dx = Math.round(p.x - drag.sx);
@@ -3314,10 +3380,45 @@ cv.addEventListener('pointermove', (ev) => {
     dirty();
     renderInspector();
   }
-});
+}
+
+/**
+ * ลากของข้ามเส้นแบ่งท่อน = ย้ายไปเป็นของท่อนนั้นจริง ๆ (ของที่เกาะจุดกดไปทั้งชุด)
+ * ตำแหน่งบนจอไม่ขยับ · ชิ้นที่แยกจากจุดกดเดิมกลายเป็นพิกัดอิสระที่เดิม
+ */
+function settleSel() {
+  const from = view.slot, d = view.mode === 'stage' && slotDoc();
+  if (!d) return;
+  const ids = new Set(selIds(d));
+  for (const q of d.items) if (q.link && ids.has(q.link.id)) ids.add(q.id);
+  const its = d.items.filter((q) => ids.has(q.id));
+  if (!its.length) return;
+  const boxes = its.map((q) => itemBox(d, q));
+  const mid = (Math.min(...boxes.map((b) => b.x)) + Math.max(...boxes.map((b) => b.x + b.w))) / 2;
+  const sl = stageScene().slots, wx = sl[from].x + mid, to = slotAt(wx);
+  if (to === from) return;
+  const keep = [...multi], main = sel, dx = sl[from].x - sl[to].x;
+  for (const q of its) if (q.link && !ids.has(q.link.id)) { q.x = xOf(d, q); delete q.link; }
+  for (const q of d.items) {
+    if (q.runTo && ids.has(q.runTo) !== ids.has(q.id)) { q.n = countOf(d, q); delete q.runTo; }
+  }
+  d.items = d.items.filter((q) => !ids.has(q.id));
+  const t = ownSlot(to);
+  for (const q of its) { if (!q.link) q.x += dx; t.items.push(q); }
+  sel = main; keep.forEach((id) => multi.add(id));
+  dirty();
+  renderInspector();
+}
 
 function endDrag() {
+  if (drag && drag.kind === 'pin') {
+    if (!drag.before) { savePins(); ED.onChange?.(); }
+    drag = null;
+    return;
+  }
+  if (drag && drag.before) { drag = null; return; }        // แค่แตะเลือก
   if (drag && drag.kind !== 'pan') {
+    if (drag.kind !== 'resize') settleSel();
     updateCount();
     // ความกว้างท่อนกับไอคอนบนไทม์ไลน์อาจเปลี่ยน — อัปเดตทีเดียวตอนปล่อยมือ
     // ไม่ใช่ทุกเฟรมระหว่างลาก เพราะมันสร้างปุ่มใหม่ทั้งแถบ
@@ -3330,35 +3431,79 @@ cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
 
 // ── ลากจากกล่องเครื่องมือ ─────────────────────────────
-function wireChip(el, kit) {
+/**
+ * ลากชิปลงสนาม / แตะชิปเพื่อวางกลางจอ
+ * นิ้วปัดกล่องของตามแนวเลื่อน = เบราว์เซอร์เลื่อนกล่องให้ (touch-action ใน editor.css) แล้วยกเลิกการลากมาเอง ไม่วางของ
+ *   place(wx, y) = ลงสนามครั้งแรก · follow(wx, y) = ลากต่อในสนาม · tap() = แตะเฉย ๆ · done() = ปล่อย
+ */
+function wireDrag(el, { place, follow, tap, done }) {
   el.addEventListener('pointerdown', (ev) => {
-    ev.preventDefault();
-    if (locked()) return;
-    let made = null;
+    if (ev.button || view.refIdx >= 0 || (view.mode !== 'stage' && locked())) return;
+    if (ev.pointerType === 'mouse') ev.preventDefault();
+    const x0 = ev.clientX, y0 = ev.clientY;
+    let ghost = null, placed = false;
+    const end = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel);
+      ghost?.remove();
+    };
     const move = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
+      if (!ghost) {
+        if (Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return;
+        ghost = document.createElement('div');
+        ghost.className = 'dragghost';
+        const pic = el.querySelector('canvas'), c = document.createElement('canvas');
+        if (pic) { c.width = pic.width; c.height = pic.height; c.style.width = pic.clientWidth + 'px'; c.style.height = pic.clientHeight + 'px'; if (pic.width) c.getContext('2d').drawImage(pic, 0, 0); ghost.append(c); }
+        document.body.append(ghost);
+      }
       const r = cv.getBoundingClientRect();
       const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      ghost.hidden = placed;
+      ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -70%)`;
       if (!inside) return;
-      // docCam ไม่ใช่ view.cam — โหมดทั้งด่านวางเอกสารไว้กลางด่าน ถ้าใช้พิกัดโลก
-      // ของที่วางจะไปโผล่ที่ x=2500 ของท่อน ซึ่งอยู่นอกท่อนไปไกล
-      const wx = docCam() + (e.clientX - r.left) * (W / r.width);
-      if (!made) { made = addItem(kit, wx); return; }
+      const wx = view.cam + (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+      if (!placed) { placed = true; ghost.hidden = true; place(wx, y); } else follow?.(wx, y);
+    };
+    const up = (e) => { if (e.pointerId !== ev.pointerId) return; const moved = !!ghost; end(); if (placed) done?.(); else if (!moved) tap(); };
+    const cancel = (e) => { if (e.pointerId === ev.pointerId) { end(); if (placed) done?.(); } };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
+  });
+}
+
+function wireChip(el, kit) {
+  if (kit.t === 'pin') {
+    let q = null;
+    return wireDrag(el, {
+      place(wx) { q = addPin(kit.kind, wx); }, follow(wx) { if (q) movePin(q, wx); },
+      tap() { addPin(kit.kind, view.cam + W / 2); pinsDone(); }, done: pinsDone,
+    });
+  }
+  let made = null;
+  const finish = () => {
+    settleSel();
+    updateCount();
+    renderInspector();
+    if (view.mode === 'stage') renderStageUI();
+  };
+  wireDrag(el, {
+    // พิกัดต้องหัก editOff เสมอ — โหมดทั้งด่านวางเอกสารไว้กลางด่าน
+    place(wx, y) { multi.clear(); aimAt(wx); made = addItem(kit, wx - editOff(), y); },
+    follow(wx, y) {
       // ระหว่างลากไม่ผ่าน mutate เพราะไม่อยากได้ก้อนย้อนกลับหนึ่งก้อนต่อหนึ่งเฟรม
-      const d = doc();
-      snapTo(d, byId(d, made.id), Math.round(wx));
+      const d = doc(), it = byId(d, made.id);
+      if (!it) return;
+      snapTo(d, it, Math.round(wx - editOff()));
+      liftTo(it, y);
       dirty();
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      // กดเฉย ๆ ไม่ได้ลากไปไหน = วางกลางจอให้เลย
-      // ต้องเป็น docCam() ไม่ใช่ view.cam ด้วยเหตุผลเดียวกับตอนลาก (ดูใน move)
-      if (!made) addItem(kit, Math.round(docCam() + W / 2));
-      updateCount();
-      renderInspector();
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    },
+    // แตะเฉย ๆ = วางกลางจอ (ของแข็งเลี่ยงไปที่ว่างข้าง ๆ)
+    tap() {
+      multi.clear();
+      aimAt(view.cam + W / 2);
+      made = addItem(kit, Math.round(freeX(kit, docCam() + W / 2)));
+      finish();
+    },
+    done: finish,
   });
 }
 
@@ -3935,6 +4080,7 @@ function renderInspector() {
   if (it.t === 'spikeRow') rows.push(num('fN', 'จำนวนหนาม', it.n, 1, 1, 8));
   if (it.t === 'faller') rows.push(num('fWarn', 'เตือนก่อนตก (เฟรม)', warnOf(it), 5, 10, 180));
   if (it.t === 'bee') rows.push(num('fPhase', 'เฟสเริ่มแกว่ง (องศา)', it.phase || 0, 15, 0, 345));
+  if (it.t === 'geyser') rows.push(`<label>ตอนน้องไปถึง<select id="fSpout"><option value="0"${it.phase ? '' : ' selected'}>น้ำหยุดพุ่ง — กระโดดข้าม</option><option value="180"${it.phase ? ' selected' : ''}>น้ำกำลังพุ่ง — กดสองชั้น</option></select></label>`);
   if (it.t === 'pit') rows.push(num('fW', 'กว้าง', it.w, 2, 40, 600));
   if (PLAT_T.has(it.t)) rows.push(num('fW', 'กว้าง', it.w, 10, 80, 1200));
   if (it.t === 'hill') rows.push(num('fH', 'สูง', it.h, 5, HILL_MIN, HILL_MAX));
@@ -3981,7 +4127,7 @@ function renderInspector() {
         const nm = PLAT_ART_NAME[a][it.t === 'hill' ? 0 : 1];
         return `<option value="${a}"${cur === a ? ' selected' : ''}>${nm} (${st ? st.name : a})</option>`;
       }))
-      .concat(it.t === 'ledge' ? LEDGE_SKINS.map((k) => `<option value="${k.id}"${cur === k.id ? ' selected' : ''}>${k.name} (${STAGES.find((x) => x.theme === k.theme)?.name || k.theme})</option>`) : []);
+      .concat(it.t === 'ledge' ? LEDGE_SKINS.map((k) => `<option value="${k.id}"${cur === k.id ? ' selected' : ''}>${k.name} (${STAGES.find((x) => x.id === k.stage)?.name || k.theme})</option>`) : []);
     rows.push(`<div class="anchorbox"><p class="tip">หน้าตา — วางของด่านไหนก็ได้ ภาพเปลี่ยนอย่างเดียว เหยียบได้เหมือนเดิม</p>`
       + `<select id="fArt" style="width:100%">${opts.join('')}</select></div>`);
     if (it.t === 'ledge') {
@@ -4026,6 +4172,7 @@ function renderInspector() {
   bind('fGap', (v) => mutate((dd) => { byId(dd, it.id).gap = Math.max(gapMin(it), v); }));
   bind('fWarn', (v) => mutate((dd) => { byId(dd, it.id).warn = Math.max(10, Math.min(180, v)); }));
   bind('fH', (v) => mutate((dd) => { byId(dd, it.id).h = Math.max(20, Math.min(140, v)); }));
+  bind('fSpout', (v) => mutate((dd) => { byId(dd, it.id).phase = v ? 180 : 0; }));
   bind('fPhase', (v) => mutate((dd) => { byId(dd, it.id).phase = ((Math.round(v) % 360) + 360) % 360; }));
   const lt = document.getElementById('fLetter');
   if (lt) lt.onchange = () => mutate((dd) => { byId(dd, it.id).letter = Number(lt.value); });
@@ -4316,10 +4463,12 @@ function exactRise(it, rise) {
  * ท่อนของเกมลำดับที่ idx → เอกสารของเราที่หน้าตาเหมือนเดิมทุกเม็ด
  * ใช้ทั้งปุ่ม "คัดลอกมาเป็นท่อนใหม่" และปุ่ม "แก้ท่อนนี้ให้เป็นของฉัน" บนไทม์ไลน์
  */
-function docFromPattern(idx, name) {
+function docFromPattern(idx, name, exact = false) {
   const p = PATTERNS[idx](0);
   const d = blankDoc(name || `ท่อน ${idx} (ของฉัน)`);
-  d.width = p.width || chunkW;
+  // exact = ขยายท่อนแบบเดียวกับที่เกมทำให้เรียบร้อยก่อน แล้วไม่ให้เกมขยายซ้ำ: ของอยู่ตรงที่เห็น ลากไปตรงไหนอยู่ตรงนั้น
+  d.width = exact ? spreadChunk(p, 0, p.width || chunkW) : p.width || chunkW;
+  if (exact) d.exact = true;
   d.kind = PATTERN_META[idx].kind;
   d.diff = PATTERN_META[idx].diff;
   if (p.partial) d.partial = true;
@@ -4341,12 +4490,18 @@ function docFromPattern(idx, name) {
     else d.items.push({ ...base, t: 'crate', rows: o.rows || 1 });
   }
   for (const q of p.pit) d.items.push({ id: uid(), t: 'pit', group: 'obs', x: q.x, w: q.w });
+  // เนิน/แท่นลอย: เดิมไม่ได้คัดมาด้วย แก้ท่อนไหนแท่นหาย ของกินลอยค้างกลางอากาศ
+  for (const q of p.plats || []) {
+    const it = { id: uid(), t: q.kind, group: 'plat', x: q.x, w: q.w, ...(q.art ? { art: q.art } : {}) };
+    if (q.kind === 'hill') it.h = q.h; else it.lift = q.lift ?? GROUND_Y - q.top;
+    d.items.push(it);
+  }
   for (const f of p.fallers || []) {
     d.items.push({ id: uid(), t: 'faller', group: 'sp', x: f.x, warn: f.warn === undefined ? FALLER.warnFrames : f.warn });
   }
   for (const h of p.hazards || []) {
     const it = { id: uid(), t: h.kind, group: 'sp', x: h.x };
-    if (h.kind === 'bee' && h.phase) it.phase = (h.phase * 180) / Math.PI;
+    if (h.kind !== 'ball' && h.phase) it.phase = (h.phase * 180) / Math.PI;
     d.items.push(it);
   }
   for (const q of p.pickups || []) {
@@ -4465,6 +4620,7 @@ function toCode(d, idxIn) {
         break;
       case 'faller': fallers.push(`{ x: ${off(e, 'FALLER.w / 2', it)}, warn: ${warnOf(it)} }`); break;
       case 'bee': hazards.push(`{ kind: 'bee', x: ${off(e, 'HAZARD.bee.w / 2', it)}, phase: ${phaseOf(it).toFixed(3)} }`); break;
+      case 'geyser': hazards.push(`{ kind: 'geyser', x: ${off(e, 'HAZARD.geyser.w / 2', it)}, phase: ${phaseOf(it).toFixed(3)} }`); break;
       case 'item': pickups.push(`{ kind: '${it.kind}', x: ${e} }`); break;
       case 'ball': hazards.push(`{ kind: 'ball', x: ${off(e, 'HAZARD.ball.r', it)} }`); break;
       // พื้นเหยียบยังไม่มีในเกม — เขียนเป็นหมายเหตุไว้ให้เห็นว่ามีอะไรอยู่ แต่ไม่ให้โค้ดพัง
@@ -4487,6 +4643,7 @@ function toCode(d, idxIn) {
   if (pickups.length) body.push(`      pickups: [${pickups.join(', ')}],`);
   if (plats.length) body.push(`      plats: [${plats.join(', ')}],`);
   if (d.partial) body.push('      partial: true,');
+  if (d.exact) body.push('      exact: true,');
   if (d.width !== chunkW) body.push(`      width: ${d.width},`);
 
   if (consts.length) {
@@ -4530,6 +4687,42 @@ function toCode(d, idxIn) {
 // ─────────────────────────────────────────────────────────────
 // หน้าตา / การผูกปุ่ม
 // ─────────────────────────────────────────────────────────────
+/** ชิปหนึ่งใบ — ภาพตัวอย่างวาดทีหลัง (paintKitThumb) data-k ชี้กลับไปหาแถวใน KIT */
+function makeChip(kit) {
+  const el = document.createElement('div');
+  el.className = 'chip' + (kit.wide ? ' wide' : '');
+  el.innerHTML = `<canvas class="kit-thumb" data-k="${KIT.indexOf(kit)}" aria-hidden="true"></canvas><span class="nm">${kit.label}</span><em>${kit.sub}</em>`;
+  el.title = `${kit.label} — ${kit.sub}`;
+  wireChip(el, kit);
+  return el;
+}
+
+/** หมวด "ของด่านนี้" (โหมดทั้งด่าน): ของที่ใช้บ่อยของด่านที่เลือก แบ่งตามวิธีผ่าน */
+function buildHere() {
+  const box = document.getElementById('kitHere');
+  if (!box) return;
+  const st = stage(), way = (k) => PROP_OBSTACLES[k.kind].type, props = KIT.filter((k) => k.pal === 'prop' && k.stage === st.id);
+  const groups = [
+    ['กระโดดข้าม', props.filter((k) => way(k) === 'singleJump')],
+    ['กระโดดสองชั้น', props.filter((k) => way(k) === 'doubleJump')],
+    ['หมอบลอด', props.filter((k) => way(k) === 'crouch')],
+    ['จับจังหวะ', KIT.filter((k) => k.t === 'geyser' && st.id === 'river')],
+    ['พื้นเหยียบ', KIT.filter((k) => k.pal === 'platArt' && (k.stage ? k.stage === st.id : k.art === st.theme))],
+    ['พื้นฐาน', KIT.filter((k) => k.pal === 'obs')],
+    ['โหลเก็บปลา', KIT.filter((k) => k.pal === 'pin' && mapStage(st.id))],
+    ['ของกิน', KIT.filter((k) => k.pal === 'food' && !(k.zone === 'rare' && mapStage(st.id)))],      // ด่านผจญภัยมีปลาชนิดเดียว
+  ].filter(([, list]) => list.length);
+  box.replaceChildren(...groups.map(([name, list]) => {
+    const g = document.createElement('div'), kit = document.createElement('div');
+    g.className = 'heregroup';
+    g.innerHTML = `<b>${name}</b>`;
+    kit.className = 'kit';
+    kit.append(...list.map(makeChip));
+    g.append(kit);
+    return g;
+  }));
+}
+
 function buildKit() {
   const map = { mark: 'kitMark', obs: 'kitObs', food: 'kitFood', sp: 'kitSpecial', item: 'kitItem', plat: 'kitPlat' };
   for (const key of Object.keys(map)) document.getElementById(map[key]).innerHTML = '';
@@ -4564,11 +4757,8 @@ function buildKit() {
   const platBox = document.getElementById('kitPlat');
   const platGroups = {};
   for (const kit of KIT) {
-    const el = document.createElement('div');
-    el.className = 'chip' + (kit.wide ? ' wide' : '');
-    // ภาพตัวอย่างบนชิป (paintKitThumb) — data-k ชี้กลับไปหาแถวใน KIT ตอนวาดใหม่
-    el.innerHTML = `<canvas class="kit-thumb" data-k="${KIT.indexOf(kit)}" aria-hidden="true"></canvas>${kit.label}<em>${kit.sub}</em>`;
-    el.title = `${kit.label} — ${kit.sub}`;   // โหมดทั้งด่านย่อชิปจนซ่อนคำอธิบาย ต้องมีทูลทิปแทน
+    if (kit.pal === 'pin') continue;      // อยู่เฉพาะโหมดทั้งด่าน (buildHere)
+    const el = makeChip(kit);
     if (kit.pal === 'prop') {
       // ชุดใหม่ 54 ชิ้น — พับเป็นกลุ่มตามด่าน ไม่งั้นกล่องเครื่องมือยาวจนหาอย่างอื่นไม่เจอ
       if (!propGroups[kit.stage]) {
@@ -4581,9 +4771,9 @@ function buildKit() {
       }
       propGroups[kit.stage].appendChild(el);
     } else if (kit.pal === 'platArt') {
-      const theme = kit.theme || kit.art;
+      const theme = kit.stage || kit.art;
       if (!platGroups[theme]) {
-        const st = STAGES.find((x) => x.theme === theme);
+        const st = STAGES.find((x) => (kit.stage ? x.id : x.theme) === theme);
         const det = document.createElement('details');
         det.className = 'kit-group';
         det.innerHTML = `<summary>${st ? st.name : theme}</summary><div class="kit"></div>`;
@@ -4598,8 +4788,8 @@ function buildKit() {
     } else {
       document.getElementById(map[kit.pal]).appendChild(el);
     }
-    wireChip(el, kit);
   }
+  buildHere();
   // ภาพตัวอย่างต้องวาดหลังชิปอยู่ในหน้าแล้ว (ต้องรู้ขนาดจริงของผ้าใบ)
   requestAnimationFrame(() => {
     const thumbs = document.querySelectorAll('#kitFood .chip.set canvas');
@@ -4615,19 +4805,14 @@ function buildKit() {
  * เพราะชุดมีหลายชิ้น ขยับทั้งกลุ่มทุกเฟรมแล้วสะดุดตาและกินแรงโดยไม่จำเป็น
  */
 function wireSet(el, set) {
-  el.addEventListener('pointerdown', (ev) => {
-    ev.preventDefault();
-    if (locked()) return;
-    const up = (e) => {
-      window.removeEventListener('pointerup', up);
-      const r = cv.getBoundingClientRect();
-      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      const mid = inside ? docCam() + (e.clientX - r.left) * (W / r.width) : docCam() + W / 2;
-      addSet(set, mid - set.width / 2);
-      updateCount();
-    };
-    window.addEventListener('pointerup', up);
-  });
+  const at = (wx) => {
+    multi.clear();
+    aimAt(wx);
+    addSet(set, wx - editOff() - set.width / 2);
+    updateCount();
+    if (view.mode === 'stage') renderStageUI();
+  };
+  wireDrag(el, { place: at, tap: () => at(view.cam + W / 2) });
 }
 
 function refreshDocPick() {
@@ -4668,6 +4853,7 @@ function refreshAll() {
   renderItemList();
   if (view.mode === 'stage') renderStageUI();
   syncEditClass();
+  ED.onChange?.();
   view.cam = clampCam(view.cam);
 }
 
@@ -4676,7 +4862,7 @@ function refreshAll() {
  * กล่องเครื่องมือกับแผงรายละเอียดจะได้ไม่ต้องโผล่มาให้กดไม่ได้ตอนที่ยังไม่แปลงท่อน
  */
 function syncEditClass() {
-  document.body.classList.toggle('can-edit', editing());
+  document.body.classList.toggle('can-edit', view.mode === 'stage' || editing());
   document.body.classList.toggle('bonus-doc', isBonus());
 }
 
@@ -4744,18 +4930,20 @@ function orphanSlots(st) {
   return out.sort((a, b) => a.i - b.i);
 }
 
+let orphanOff = '';   // ด่านที่กด "ไว้ทีหลัง" — เปิดหน้าใหม่ค่อยเตือนอีก
 function renderOrphans(st) {
   const box = document.getElementById('orphanBox');
   if (!box) return;
   const list = orphanSlots(st);
-  if (!list.length) { box.innerHTML = ''; box.hidden = true; return; }
+  if (!list.length || orphanOff === st.id) { box.innerHTML = ''; box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = `<b>🛟 เจอท่อนที่แก้ไว้แต่หลุดจากลำดับ ${list.length} ท่อน</b>`
     + (list.some((o) => o.cur >= 0) ? '<small>ช่องที่มีท่อนอยู่แล้ว จะสลับเป็นฉบับที่มีของมากกว่า (ฉบับเดิมไม่ถูกลบ · กดย้อนกลับได้)</small>' : '')
     + `<small>${list.map((o) => (o.cur >= 0
       ? `ท่อน ${o.i + 1} (ตอนนี้ ${o.cur} ชิ้น → ฉบับที่หลุด ${o.n} ชิ้น)`
       : `ท่อน ${o.i + 1} (${o.n} ชิ้น)`)).join(' · ')}</small>`
-    + '<button type="button" class="btn" id="orphanFix">เอากลับเข้าลำดับ</button>';
+    + '<button type="button" class="btn" id="orphanFix">เอากลับเข้าลำดับ</button><button type="button" class="btn ghost" id="orphanHide">ไว้ทีหลัง</button>';
+  document.getElementById('orphanHide').onclick = () => { orphanOff = st.id; box.hidden = true; };
   document.getElementById('orphanFix').onclick = () => {
     pushUndo();
     const route = routeOf(st);
@@ -4906,7 +5094,11 @@ function swapSlot(a, b) {
   const route = routeOf(stage());
   if (b < 0 || b >= route.length) return;
   view.slot = b;
-  mutRoute((r) => { const t = r[a]; r[a] = r[b]; r[b] = t; });
+  mutRoute((r) => {
+    const t = r[a]; r[a] = r[b]; r[b] = t;
+    for (const [, q] of pinList()) q.step = q.step === a ? b : q.step === b ? a : q.step;
+    savePins();
+  });
   gotoSlot(b);
 }
 
@@ -4937,15 +5129,20 @@ slotListEl.onclick = (e) => {
 
 /** ตัวชี้บนไทม์ไลน์ว่ากล้องกำลังมองท่อนไหน — แตะ DOM เฉพาะตอนเปลี่ยนท่อนเท่านั้น */
 let hereAt = -1;
+let midAt = -1;      // ท่อนกลางจอล่าสุด — สลับท่อนที่แก้เฉพาะตอนเลื่อนจอข้ามท่อนจริง ๆ
 
 function markHere(cam) {
   if (!scene.slots) return;
   const mid = cam + W / 2;
   const s = scene.slots.find((q) => mid >= q.x && mid < q.x + q.w);
   const i = s ? s.i : -1;
-  if (i === hereAt) return;
-  hereAt = i;
-  for (const el of timelineEl.children) el.classList.toggle('here', Number(el.dataset.i) === i);
+  if (i !== hereAt) {
+    hereAt = i;
+    for (const el of timelineEl.children) el.classList.toggle('here', Number(el.dataset.i) === i);
+  }
+  if (i === midAt || (drag && drag.kind !== 'pan')) return;
+  midAt = i;
+  if (selOnScreen()) return;       // ของที่เลือกอยู่ยังเห็นบนจอ = ยังแก้ท่อนเดิม
 
   // ── ท่อนที่กำลังมองอยู่ ต้องเป็นท่อนที่กำลังแก้อยู่เสมอ ──
   // ถ้าปล่อยให้ต่างกันได้ ของที่วางจะไปตกในเอกสารของท่อนที่ "เลือกไว้" แต่ไปวาดตรงที่ "มองอยู่"
@@ -4953,13 +5150,23 @@ function markHere(cam) {
   // แล้วไปโผล่ทับท่อน 1 — หาในรายการของท่อน 1 ไม่เจอ คลิกก็ไม่โดน เพราะคนละเอกสารกัน
   if (i >= 0 && i !== view.slot) {
     view.slot = i;
-    materializeSprinkles(i);
+    clearSel();
+    materializeSprinkles(i, true);
     refreshAll();
   }
 }
 
+function selOnScreen() {
+  const d = sel && slotDoc();
+  const it = d && byId(d, sel);
+  if (!it) return false;
+  const b = itemBox(d, it), x = b.x - docCam();
+  return x + b.w > 0 && x < W;
+}
+
 function setMode(m) {
   view.mode = m;
+  saveLast();
   document.body.classList.toggle('mode-stage', m === 'stage');
   for (const b of document.querySelectorAll('#modeSw .mode')) b.classList.toggle('on', b.dataset.mode === m);
 
@@ -5033,6 +5240,7 @@ function makeTpl(name) {
     at: Date.now(),
     route: deep(route),
     docs: deep(ownDocsOf(route)),
+    ...(pinsOf(st) ? { pins: deep(pinsOf(st)) } : {}),
   };
 }
 
@@ -5042,27 +5250,9 @@ function makeTpl(name) {
  * ไม่งั้นมันจะไปทับท่อนที่มีอยู่แล้วซึ่งใช้เลขเดียวกัน แล้วสองด่านจะแก้พร้อมกันโดยไม่ตั้งใจ
  */
 function applyTpl(t) {
-  const map = new Map();
-  for (const src of t.docs || []) {
-    const d = deep(src);
-    const old = d.id;
-    d.id = uid();
-    const rm = new Map();
-    for (const it of d.items || []) { const n = uid(); rm.set(it.id, n); it.id = n; }
-    for (const it of d.items || []) {
-      if (it.link) it.link.id = rm.get(it.link.id) || it.link.id;
-      if (it.runTo) it.runTo = rm.get(it.runTo) || it.runTo;
-    }
-    docs.push(d);
-    map.set(old, d.id);
-  }
-
   const st = STAGES.find((s) => s.id === t.stage) || stage();
-  routes[st.id] = (t.route || []).map((s) => {
-    const q = { ...s };
-    if (q.d) { if (map.has(q.d)) q.d = map.get(q.d); else delete q.d; }
-    return q;
-  });
+  routes[st.id] = takeRoute(t);
+  if (mapStage(st.id)) { if (t.pins) pins[st.id] = deep(t.pins); else delete pins[st.id]; savePins(); }
 
   view.stage = Math.max(0, STAGES.indexOf(st));
   document.getElementById('stagePick').value = String(view.stage);
@@ -5081,12 +5271,14 @@ function refreshTplPick() {
     tpls.map((t) => `<option value="${t.id}">${esc(t.name)} · ${esc(t.stageName || t.stage)}</option>`).join('');
 }
 
+let tplLast = '';   // ชุดที่เพิ่งเลือก/เก็บ — ปุ่มลบใช้
 document.getElementById('tplPick').onchange = (e) => {
   const t = tpls.find((q) => q.id === e.target.value);
   // คืนช่องเป็น "— เทมเพลตที่เก็บไว้ —" เสมอ — ค้างชื่อไว้แล้วดูเหมือนกำลังใช้เทมเพลตนั้นอยู่
   e.target.value = '';
   if (!t) return;
   // เดิมเลือกปุ๊บแทนที่ลำดับท่อนทั้งด่านทันที ท่อนที่แก้หลังจากเก็บเทมเพลตหลุดออกจากลำดับเงียบ ๆ
+  tplLast = t.id;
   const when = new Date(t.at || Date.now()).toLocaleString('th-TH');
   if (!window.confirm(`ใช้เทมเพลต “${t.name}” (เก็บไว้ ${when})?\n\n`
     + 'ลำดับท่อนของด่านนี้ตอนนี้จะถูกแทนที่ด้วยของในเทมเพลต\n'
@@ -5105,14 +5297,14 @@ document.getElementById('tplSave').onclick = () => {
   if (at >= 0) tpls[at] = t; else tpls.push(t);
   saveTpls();
   refreshTplPick();
-  document.getElementById('tplPick').value = t.id;
-  flash('เก็บเทมเพลตแล้ว');
+  tplLast = t.id;
+  window.alert(`เก็บ “${t.name}” ไว้แล้ว`);
 };
 
 document.getElementById('tplDel').onclick = () => {
   const el = document.getElementById('tplPick');
-  const t = tpls.find((q) => q.id === el.value);
-  if (!t) { flash('ยังไม่ได้เลือกเทมเพลต'); return; }
+  const t = tpls.find((q) => q.id === (el.value || tplLast));
+  if (!t) { window.alert('เลือกชุดที่จะลบจากช่อง “แมพที่เก็บไว้” ก่อน แล้วค่อยกดลบ'); return; }
   if (!window.confirm(`ลบเทมเพลต “${t.name}” ทิ้ง?`)) return;
   tpls = tpls.filter((q) => q.id !== t.id);
   saveTpls();
@@ -5153,7 +5345,7 @@ function pickupsIn(i) {
     .map((p) => ({ kind: p.kind, x: Math.round(p.x - sl.x), idx: p.idx }));
 }
 
-function materializeSprinkles(i) {
+function materializeSprinkles(i, quiet = false) {
   const route = routeOf(stage());
   const s = route[i];
   const d = s && s.d ? docById(s.d) : null;
@@ -5161,7 +5353,7 @@ function materializeSprinkles(i) {
   const flags = OWNABLE.filter((k) => s[k]);
   if (!flags.length) return false;
 
-  pushUndo();
+  if (!quiet) pushUndo();
   stageCache = null;
   const before = pickupsIn(i);
   for (const k of flags) delete s[k];
@@ -5186,13 +5378,103 @@ function materializeSprinkles(i) {
 // ─────────────────────────────────────────────────────────────
 // แปลงท่อนของเกมให้เป็นท่อนของเรา (และกลับ)
 // ─────────────────────────────────────────────────────────────
+/** ท่อนที่แก้ไว้ก่อนมีระบบความกว้างจริง → ตรึงระยะที่เกมขยายให้ลงในเอกสาร (หน้าตาเหมือนเดิม แต่ลากแล้วไม่เลื่อนเอง) */
+function makeExact(d) {
+  const shiftOf = (xs) => {
+    const c = build(d);
+    c.pickups = xs.map((x) => ({ x }));
+    const w = spreadChunk(c, 0, d.width || chunkW);
+    return { w, d: c.pickups.map((p, i) => p.x - xs[i]) };
+  };
+  const more = [];
+  const moves = [];
+  for (const it of d.items) {
+    if (it.link) continue;                          // เกาะจุดกดอยู่ = ตามจุดกดไปเอง
+    const n = it.t === 'fishRun' || it.t === 'fishLow' ? Math.max(1, countOf(d, it)) : 1;
+    const s = shiftOf(Array.from({ length: n }, (_, k) => it.x + k * (it.gap || 0))).d;
+    // แถวพื้นที่คร่อมจุดขยาย = แยกเป็นสองแถว ช่องว่างจึงอยู่ที่เดิม
+    const cuts = [0, ...s.flatMap((v, k) => (k && Math.abs(v - s[k - 1]) > 0.5 ? [k] : [])), n];
+    moves.push(() => {
+      const x0 = it.x;
+      for (let k = 1; k < cuts.length - 1; k++) more.push({ ...it, id: uid(), x: x0 + cuts[k] * it.gap + s[cuts[k]], n: cuts[k + 1] - cuts[k], runTo: undefined });
+      it.x = x0 + s[0];
+      if (cuts.length > 2) { it.n = cuts[1]; delete it.runTo; }
+    });
+  }
+  const { w } = shiftOf([]);
+  moves.forEach((f) => f());
+  d.items.push(...more);
+  d.width = w;
+  d.exact = true;
+}
+
+/** ท่อนที่เท่าไหร่ของด่านอยู่ตรงพิกัดโลกนี้ */
+function slotAt(wx) {
+  const list = stageScene().slots;
+  const s = list.find((q) => wx >= q.x && wx < q.x + q.w);
+  return s ? s.i : wx < 0 ? 0 : list.length - 1;
+}
+
+/**
+ * ทำให้ท่อนนี้แก้ได้ แล้วเลือกเป็นท่อนที่กำลังแก้ — เรียกเองทุกครั้งที่แตะของหรือวางของ
+ * ผู้ใช้จึงไม่ต้องกดแปลงท่อนก่อน (หน้าตาเหมือนเดิมทุกชิ้น ไม่นับเป็นก้าวย้อนกลับ)
+ */
+function ownSlot(i) {
+  const st = stage();
+  const route = routeOf(st);
+  const s = route[i];
+  if (!s) return null;
+  if (view.slot !== i) { view.slot = i; clearSel(); }
+  let d = s.d && docById(s.d);
+  let changed = false;
+  if (d && route.some((q, k) => k !== i && q.d === s.d)) {      // ท่อนเดียวกันอยู่สองช่อง: แยกฉบับ แก้ช่องนี้แล้วอีกช่องไม่ขยับ
+    d = cloneDoc(d);
+    docs.push(d); s.d = d.id; changed = true;
+  }
+  if (!d) {
+    d = docFromPattern(s.p, `${st.name} · ท่อน ${i + 1}`, true);
+    docs.push(d); s.d = d.id; changed = true;
+  }
+  if (!d.exact) { makeExact(d); changed = true; }
+  if (changed) { save(); saveRoutes(); stageCache = null; }
+  if (materializeSprinkles(i, true)) changed = true;
+  if (changed) renderStageUI();
+  return d;
+}
+/** ก่อนวางของที่พิกัดโลกนี้: ท่อนตรงนั้นต้องเป็นของเราก่อน */
+function aimAt(wx) { if (view.mode === 'stage') ownSlot(slotAt(wx)); }
+
+/** สำเนาท่อนพร้อมเลขประจำตัวชุดใหม่ */
+function cloneDoc(src) {
+  const d = deep(src);
+  d.id = uid();
+  const rm = new Map();
+  for (const it of d.items || []) { const n = uid(); rm.set(it.id, n); it.id = n; }
+  for (const it of d.items || []) {
+    if (it.link) it.link.id = rm.get(it.link.id) || it.link.id;
+    if (it.runTo) it.runTo = rm.get(it.runTo) || it.runTo;
+  }
+  return d;
+}
+
+/** เอาลำดับท่อน + ท่อนที่จัดเองจากไฟล์/เทมเพลต/แมพในเกมเข้ามา (ออกเลขใหม่ทั้งชุด ไม่ทับของที่มีอยู่) */
+function takeRoute(t) {
+  const map = new Map();
+  for (const src of t.docs || []) { const d = cloneDoc(src); docs.push(d); map.set(src.id, d.id); }
+  return (t.route || []).map((s) => {
+    const q = { ...s };
+    if (q.d) { if (map.has(q.d)) q.d = map.get(q.d); else delete q.d; }
+    return q;
+  });
+}
+
 function adoptSlot() {
   const st = stage();
   const route = routeOf(st);
   const s = route[view.slot];
   if (!s || s.d) return;
   pushUndo();
-  const d = docFromPattern(s.p, `${st.name} · ท่อน ${view.slot + 1}`);
+  const d = docFromPattern(s.p, `${st.name} · ท่อน ${view.slot + 1}`, true);
   docs.push(d);
   s.d = d.id;
   save();
@@ -5344,10 +5626,13 @@ document.getElementById('docPartial').onchange = (e) => { mutate((d) => { d.part
 
 const stagePick = document.getElementById('stagePick');
 stagePick.innerHTML = STAGES.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+stagePick.value = String(view.stage);
 stagePick.onchange = (e) => {
   view.stage = Number(e.target.value);
   // หน้าตาสิ่งกีดขวาง/พื้นเหยียบบนชิปเปลี่ยนตามด่าน — วาดตัวอย่างใหม่
+  buildHere();
   requestAnimationFrame(paintKitThumbs);
+  saveLast();
   if (view.mode !== 'stage') return;
   view.slot = 0;
   stageDirty();
@@ -5425,7 +5710,7 @@ document.getElementById('dlJson').onclick = () => {
   const st = stage();
   const whole = view.mode === 'stage';
   const data = whole
-    ? { stage: st.id, name: st.name, route: routeOf(st), docs: ownDocsOf(routeOf(st)) }
+    ? { stage: st.id, name: st.name, route: routeOf(st), docs: ownDocsOf(routeOf(st)), ...(pinsOf(st) ? { pins: pinsOf(st) } : {}) }
     : doc();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -6095,6 +6380,7 @@ function artErasePt(p) {
 
 document.getElementById('artPlace').onclick = () => {
   if (!art.pts.length) { artFlash('ยังไม่มีลายให้วาง'); return; }
+  if (!art.editId) aimAt(view.cam + W / 2);
   if (locked()) { artFlash('ท่อนนี้แก้ไม่ได้'); return; }
 
   // กำลังแก้ลายเดิม — เขียนทับเม็ดชุดเดิมของชิ้นนั้น ไม่สร้างชิ้นใหม่
@@ -6203,7 +6489,7 @@ document.getElementById('copyCode').onclick = () => {
 document.getElementById('copyJson').onclick = () => {
   const st = stage();
   const data = view.mode === 'stage'
-    ? { stage: st.id, name: st.name, route: routeOf(st), docs: ownDocsOf(routeOf(st)) }
+    ? { stage: st.id, name: st.name, route: routeOf(st), docs: ownDocsOf(routeOf(st)), ...(pinsOf(st) ? { pins: pinsOf(st) } : {}) }
     : doc();
   navigator.clipboard.writeText(JSON.stringify(data))
     .then(() => flash('คัดลอก JSON แล้ว'));
@@ -6216,13 +6502,186 @@ function flash(msg) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// ช่องทางให้หน้าตาแบบง่ายของโหมดทั้งด่าน (easy.js) — ปุ่มอยู่ที่นั่น การแก้ข้อมูลอยู่ที่นี่
+// ─────────────────────────────────────────────────────────────
+/** ชิ้นที่ผูกกับจุดกดเดียวกัน (สิ่งกีดขวาง + โค้งของกิน + จุดกด) */
+function clusterOf(d, it) {
+  const j = it.t === 'jump' ? it : it.link && byId(d, it.link.id);
+  return j ? d.items.filter((q) => q === j || q.link?.id === j.id).map((q) => q.id) : [it.id];
+}
+
+/** แก้ลำดับท่อนพร้อมหมุด แล้ววาดหน้าใหม่ */
+function mutSlots(fn, go) {
+  mutRoute((r, st) => { fn(r, st); savePins(); });
+  save();
+  clearSel();
+  if (go !== undefined) pickSlot(Math.max(0, Math.min(go, routeOf(stage()).length - 1)));
+  refreshAll();
+}
+function dropDocs(gone) {
+  docs = docs.filter((d) => !gone(d));
+  if (!docs.length) docs = [seedDoc()];
+  cur = Math.max(0, Math.min(cur, docs.length - 1));
+}
+const pinsAt = (i) => pinList().filter(([, q]) => q.step === i).map(([k]) => k);
+const shiftPins = (from, by) => { for (const [, q] of pinList()) if (q.step >= from) q.step += by; };
+function emptyDoc(name) {
+  const d = blankDoc(name);
+  return Object.assign(d, { exact: true, blank: true, kind: 'safe', diff: 1, width: Math.round(chunkW) });
+}
+
+export const ED = {
+  onFrame: null,          // หลังวาดทุกเฟรม — วางปุ่มลอยให้ตรงชิ้น
+  onChange: null,         // ข้อมูลเปลี่ยน
+  get mode() { return view.mode; },
+  get stage() { return stage(); },
+  get canSave() { return !!mapStage(stage().id); },
+  /** แมพตั้งต้นของด่านนี้ (ที่เกมใช้ตอนยังไม่มีแมพบันทึก) */
+  baseMap() { const st = stage(), route = Level.routeFor(st) || []; return { route, docs: [], pins: defaultPins(st.id, route, route) }; },
+  canReset: (i) => !docById(routeOf(stage())[i]?.d)?.blank,
+  /** กล้องตอนเริ่ม "ลองเล่น": จุดโล่งใกล้ที่มองอยู่ · เห็นลานมินิเกมอยู่ = ถอยไปก่อนถึงลาน */
+  tryFrom() {
+    const sc = stageScene(), g = pinsOf()?.glade, gx = g ? pinX(g) : null;
+    let x = view.cam + PLAYER_X;
+    if (gx !== null && Math.abs(gx - x) < VIEW.W) x = gx - 580 + gladeOf(stage().id).from;
+    const all = [...sc.obs, ...sc.pit, ...sc.plats, ...sc.fallers, ...sc.hazards];
+    while (x > 0 && all.some((o) => o.x < x + 330 && o.x + o.w > x - 60)) x -= 30;
+    return Math.max(0, Math.round(x)) - PLAYER_X;
+  },
+  get slot() { return view.slot; },
+  get slots() { return stageScene().slots; },
+  get width() { return stageScene().width; },
+  get cam() { return view.cam; },
+  get view() { return view; },
+  get dragging() { return !!drag && drag.kind !== 'pan' && !drag.before; },
+  slotAt, undo, redo,
+  /** หมุดที่ต้องมีเสมอในท่อนนี้ (ดาว ไอเทม ลาน) — ปลาปักเป้ากับลูกสมุนลบไปพร้อมท่อนได้ */
+  pinsAt: (i) => pinsAt(i).filter((k) => !FISH_PINS[k]),
+  slotDoc: (i) => { const s = routeOf(stage())[i]; return s?.d ? docById(s.d) : null; },
+  scrollTo(x) { view.cam = clampCam(x); },
+  goSlot: pickSlot,
+
+  /** ชิ้นที่เลือกอยู่: กรอบบนสนาม (หน่วยเกม) + ทำอะไรกับมันได้บ้าง */
+  selection() {
+    if (selPin && view.mode === 'stage') { const [a] = PIN_BOX[selPin.kind]; return { x: pinX(selPin.q) - view.cam - 34, w: 68, y: a - 26, n: 1, label: PIN_NAME[selPin.kind], pin: true }; }
+    const d = view.mode === 'stage' && sel && slotDoc();
+    const it = d && byId(d, sel);
+    if (!it) return null;
+    const ids = selIds(d), bs = ids.map((id) => itemBox(d, byId(d, id)));
+    const x0 = Math.min(...bs.map((b) => b.x)) - docCam(), x1 = Math.max(...bs.map((b) => b.x + b.w)) - docCam();
+    return {
+      x: x0, w: x1 - x0, y: Math.min(...bs.map((b) => b.y)), n: ids.length,
+      label: itemLabel(d, it).split(' ·')[0],
+      cluster: clusterOf(d, it).length > ids.length,
+      size: ids.length === 1 && handleX(d, it) !== null && it.t !== 'fishFlake',
+    };
+  },
+  selectCluster() {
+    const d = slotDoc(), it = d && byId(d, sel);
+    if (!it) return;
+    multi.clear();
+    for (const id of clusterOf(d, it)) multi.add(id);
+    renderInspector();
+  },
+  /** ขยับซ้าย/ขวา — ชิ้นที่เกาะจุดกดไปด้วยกันทั้งชุดเมื่อเลือกทั้งชุด ไม่งั้นปลดเกาะแล้วขยับชิ้นเดียว */
+  nudge(dx) {
+    if (selPin) { pushUndo(); movePin(selPin.q, pinX(selPin.q) + dx); return pinsDone(); }
+    const ids = selIds();
+    if (!ids.length) return;
+    mutate((d) => {
+      for (const id of ids) {
+        const it = byId(d, id);
+        if (it.link) { if (ids.length > 1) continue; it.x = Math.round(xOf(d, it)); delete it.link; }
+        it.x += dx;
+      }
+    });
+    settleSel();
+  },
+  /** ยาวขึ้น/สั้นลงหนึ่งขั้น */
+  grow(k) {
+    mutate((d) => {
+      const it = byId(d, sel);
+      if (it.t === 'pit') it.w = Math.max(40, it.w + k * 20);
+      else if (PLAT_T.has(it.t)) it.w = Math.max(80, it.w + k * 20);
+      else { if (it.runTo) { it.n = countOf(d, it); delete it.runTo; } it.n = Math.max(NEEDS_TWO.has(it.t) ? 2 : 1, it.n + k); }
+    });
+  },
+  copy() {
+    if (selPin) { addPin(selPin.kind, pinX(selPin.q) + 90); return pinsDone(); }
+    const d = slotDoc(), ids = d && new Set(selIds(d));
+    if (!ids?.size) return;
+    const bs = [...ids].map((id) => itemBox(d, byId(d, id)));
+    const step = Math.round(Math.max(...bs.map((b) => b.x + b.w)) - Math.min(...bs.map((b) => b.x)) + 24);
+    const map = new Map([...ids].map((id) => [id, uid()])), grp = new Map(), made = [];
+    for (const id of ids) {
+      const src = byId(d, id), q = { ...deep(src), id: map.get(id), x: xOf(d, src) + step };
+      if (q.link) { if (map.has(q.link.id)) q.link.id = map.get(q.link.id); else delete q.link; }
+      if (q.runTo) { q.n = countOf(d, src); delete q.runTo; }
+      if (q.grp) { if (!grp.has(q.grp)) grp.set(q.grp, uid()); q.grp = grp.get(q.grp); }
+      made.push(q);
+    }
+    const main = map.get(sel);
+    mutate((dd) => dd.items.push(...made));
+    multi.clear();
+    if (made.length > 1) made.forEach((q) => multi.add(q.id));
+    sel = main;
+    settleSel();
+    renderInspector();
+  },
+  remove() { delSel(); },
+  clear() { clearSel(); renderInspector(); },
+
+  // ── ท่อน ──
+  clearSlot(i) { pushUndo(); const d = ownSlot(i); d.items = []; clearSel(); dirty(); renderStageUI(); refreshAll(); },
+  resetSlot(i) { mutSlots((r) => { const id = r[i].d; delete r[i].d; dropDocs((d) => d.id === id); }, i); },
+  addSlot(i) { mutSlots((r) => { const d = emptyDoc('ท่อนว่าง'); docs.push(d); shiftPins(i + 1, 1); r.splice(i + 1, 0, { p: 0, d: d.id }); }, i + 1); },
+  copySlot(i) { mutSlots((r) => { const d = cloneDoc(ownSlot(i)); docs.push(d); shiftPins(i + 1, 1); r.splice(i + 1, 0, { ...r[i], d: d.id }); }, i + 1); },
+  removeSlot(i) { mutSlots((r) => { const p = pinsOf(); for (const k of Object.values(FISH_PINS)) if (p) p[k] = p[k].filter((q) => q.step !== i); const id = r[i].d; r.splice(i, 1); dropDocs((d) => d.id === id); shiftPins(i + 1, -1); }, i); },
+  swapSlot,
+
+  // ── แมพ ──
+  map() { const st = stage(), route = routeOf(st); return deep({ route, docs: ownDocsOf(route), pins: pinsOf(st) }); },
+  setMap(m) {
+    pushUndo();
+    const st = stage(), old = routeOf(st);
+    // ของเดิมเก็บไว้ใน "แมพที่เก็บไว้" หนึ่งชุดเสมอ แล้วเอาท่อนเก่าออก ไม่ให้ค้างเป็นท่อนหลุดลำดับ
+    if (old.some((s) => s.d)) {
+      const name = `ก่อนเปลี่ยนแมพ · ${st.name}`, keep = { ...makeTpl(name), auto: true };
+      tpls = [...tpls.filter((q) => !(q.auto && q.name === name)), keep];
+      saveTpls(); refreshTplPick();
+      const mine = new Set(old.map((s) => s.d)), other = new Set(Object.entries(routes).filter(([k]) => k !== st.id).flatMap(([, r]) => r.map((s) => s.d)));
+      dropDocs((d) => mine.has(d.id) && !other.has(d.id));
+    }
+    if (m) { routes[st.id] = takeRoute(m); pins[st.id] = deep(m.pins); }
+    else { routes[st.id] = deep(Level.routeFor(st) || []); delete pins[st.id]; }
+    save(); saveRoutes(); savePins(); stageDirty(); clearSel();
+    renderStageUI();
+    refreshAll();
+  },
+  /** ของที่ทำให้เล่นไม่ได้: [{ x, text }] — ลานมินิเกมต้องโล่ง + กฎเดียวกับ "ตรวจด่าน" */
+  problems() {
+    const sc = stageScene(), p = pinsOf(), out = [];
+    if (p?.glade) {
+      const g = gladeOf(stage().id), a = pinX(p.glade) + g.from, b = pinX(p.glade) + g.to;
+      const hit = [...sc.obs, ...sc.pit, ...sc.plats, ...sc.fallers, ...sc.hazards].find((o) => o.x + o.w > a && o.x < b);
+      if (hit) out.push({ stop: true, x: hit.x, text: `มีของอยู่ในลานมินิเกม${g.name} ต้องย้ายออกก่อน` });
+      for (const q of p.thieves || []) { const d = a - pinX(q); if (d > -(b - a) && d < 3000) out.push({ x: pinX(q), text: `ลูกสมุนแย่งปลาโผล่ใกล้ลานมินิเกม${g.name}เกินไป ลากไปทางซ้ายอีกหน่อย` }); }
+      if (a < 0) out.push({ stop: true, x: 0, text: 'ลานมินิเกมอยู่ใกล้ต้นด่านเกินไป ลากไปทางขวาอีกหน่อย' });
+    }
+    for (const q of p?.puffers || []) { const x = pinX(q); if (sc.obs.some((o) => o.x < x + 30 && o.x + o.w > x - 30 && o.y < PUFFER_Y + 20)) out.push({ x, text: 'ปลาปักเป้าทับสิ่งกีดขวางอยู่ ลากออกมาให้เก็บได้' }); }
+    for (const q of staticIssues(sc)) if (q.bad) out.push({ x: Number(/x=(-?\d+)/.exec(q.msg)?.[1] || 0), text: q.msg.replace(/(ที่)? x=-?\d+/g, '').replace(/\s+/g, ' ') });
+    return out;
+  },
+};
+
 load();
 loadRoutes();
+loadPins();
 loadTpls();
 syncHistoryBtns();
 refreshTplPick();
 buildKit();
-refreshAll();
+if (last.mode === 'chunk') refreshAll(); else setMode('stage');
 draw();
 
 // Vite แทน import.meta.env.DEV ด้วย false ตอน build จริง ก้อนนี้จึงถูกตัดทิ้งทั้งก้อน
@@ -6240,7 +6699,7 @@ if (import.meta.env.DEV) {
     PATTERNS, PATTERN_META,
     get tpls() { return tpls; },
     artPts: () => art.pts,
-    stageScene, routeOf, rerollRoute, setMode, pickSlot, stageRouteCode,
+    ED, ownSlot, pinX, pinsOf, stageScene, routeOf, rerollRoute, setMode, pickSlot, stageRouteCode,
     adoptSlot, releaseSlot, docFromPattern, harvestFish, makeTpl, applyTpl, slotDoc,
   };
 }

@@ -186,7 +186,9 @@ select:focus, input:focus, textarea:focus { border-color: var(--hot); }
   font-size: 12px;
   line-height: 1.3;
   user-select: none;
-  touch-action: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;   /* ปัดขึ้นลง = เลื่อนกล่อง · ลากออกข้าง = หยิบของ */
 }
 
 .chip:hover { border-color: var(--hot); }
@@ -625,46 +627,10 @@ body.mode-stage .only-chunk { display: none !important; }
   margin-bottom: 8px;
 }
 
-/* ── ของที่โผล่เฉพาะตอนมีอะไรให้แก้จริง ๆ ─────────────
-   โหมดทั้งด่านเริ่มจาก "ดูอย่างเดียว" จนกว่าจะกดแปลงท่อนเป็นของเรา
-   ระหว่างนั้นกล่องเครื่องมือกับแผงรายละเอียดไม่มีประโยชน์ ซ่อนไปเลยดีกว่าโชว์ให้กดไม่ได้ */
-body.mode-stage:not(.can-edit) .only-edit { display: none !important; }
-
-/* ── ลำดับแผงตอนกำลังแก้ท่อนในโหมดทั้งด่าน ──────────────
-   กล่องเครื่องมือต้องอยู่ใกล้มือ ไม่ใช่ถูกดันไปใต้รายการท่อนยี่สิบแถวจนต้องเลื่อนหา
-   (ทดสอบแล้วลากชิปไม่ได้จริง ๆ เพราะชิปอยู่ต่ำกว่าขอบจอ) */
-/* ── ตอนกำลังแก้ท่อน กล่องเครื่องมือต้องมาก่อนทุกอย่าง ──
-   วัดบนหน้าต่างสูง 620px แล้วพบว่าชิป "หนาม" ตกไปอยู่ที่ y 598-645 = ใต้ขอบจอ
-   กดไม่โดนเลย (อีเวนต์ไม่ยิงด้วยซ้ำ) ซึ่งอ่านเป็น "เพิ่มของไม่ได้"
-   รายการท่อนถูกย่อลงเพราะไทม์ไลน์ด้านบนทำหน้าที่เดียวกันอยู่แล้ว */
-body.mode-stage.can-edit .side.left > .panel { order: 5; }
-body.mode-stage.can-edit .side.left > .panel:nth-child(3) { order: 1; }   /* กล่องเครื่องมือ */
-body.mode-stage.can-edit .side.left > .panel:nth-child(1) { order: 2; }   /* รายการท่อน */
-body.mode-stage.can-edit .slots { max-height: 116px; }
-
-/* ชิปสามคอลัมน์ + ซ่อนคำอธิบายใต้ชื่อ (ย้ายไปอยู่ในทูลทิปแทน)
-   ── ทำไมต้องบีบขนาดนี้ ──
-   ของในกล่องมี 33 ชิ้น บนหน้าต่างสูง 620px แบบเดิมมี 17 ชิ้นตกไปอยู่ใต้ขอบจอ
-   ซึ่งแปลว่าของครึ่งหนึ่งในเกม "เพิ่มไม่ได้" ถ้าผู้ใช้ไม่รู้ว่าต้องเลื่อนแผงข้างใน
-   สามคอลัมน์ทำให้เหลือ 11 แถว ลงจอเดียวได้พอดี */
-body.mode-stage.can-edit .kit { grid-template-columns: repeat(3, 1fr); gap: 5px; }
-body.mode-stage.can-edit .chip.wide { grid-column: auto; }
-body.mode-stage.can-edit .chip em { display: none; }
-body.mode-stage.can-edit .chip {
-  padding: 6px 5px;
-  font-size: 10.5px;
-  line-height: 1.25;
-  min-height: 0;
-}
-body.mode-stage.can-edit .panel h3 { margin: 9px 0 3px; font-size: 11px; }
-
 /* พื้นเหยียบได้ใช้ได้ทั้งสองโหมด — เป็นของทดลองที่เกมจริงยังไม่รองรับ
    แต่หน้านี้มีไว้ลองจังหวะก่อนย้ายเข้าเครื่องเกม จึงต้องลองได้ในโหมดจัดด่านด้วย
    (ตัวโค้ดที่ส่งออกเตือนไว้ให้เองแล้วว่าท่อนไหนมีของทดลองอยู่) */
 .lab-plat .chip { border-style: dashed; }
-body.mode-stage.can-edit .panel h2 { margin-bottom: 4px; }
-body.mode-stage.can-edit .panel { padding: 9px; }
-
 /* ปุ่มแปลงท่อน — งานหลักของแผงนี้ ต้องเด่นกว่าปุ่มอื่นในแผงเดียวกัน */
 .btn.adopt {
   width: 100%;
@@ -849,7 +815,24 @@ body.art-draw .only-text, body.art-edit .only-text { display: none; }
 
 /* ── ปุ่มปิด .xbtn — เทมเพลตเดียวกับ src/style.css (วงกลมม่วงไล่สี ขอบครีม เงาใต้ปุ่ม กดแล้วยุบ)
    หน้านี้ไม่ได้โหลด style.css ของเกม จึงยกกฎชุดเดียวกันมาไว้ตรงนี้ — แก้หน้าตาต้องแก้ทั้งสองที่ */
+/* เทมเพลตเดียวกับในเกม (--rb-* ใน src/style.css) */
 .xbtn {
+  --rb-body: linear-gradient(180deg, rgba(206,140,212,.86) 0%, rgba(166,96,186,.84) 55%, rgba(134,66,164,.88) 100%);
+  --rb-glow: radial-gradient(70% 42% at 50% 112%, rgba(255,198,234,.62) 0%, rgba(255,198,234,0) 70%);
+  --rb-gloss: radial-gradient(62% 46% at 40% 16%, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 74%);
+  --rb-dot: radial-gradient(19% 11% at 32% 22%, rgba(255,255,255,.92) 0%, rgba(255,255,255,.92) 45%, rgba(255,255,255,0) 100%);
+  --rb-border: rgba(255,236,250,.78);
+  --rb-shadow:
+    0 8px 14px -6px rgba(84,24,124,.55),
+    0 2px 4px rgba(40,10,70,.15),
+    inset 0 -7px 10px -5px rgba(96,34,134,.45),
+    inset 0 6px 8px -5px rgba(255,255,255,.6),
+    inset 0 -2px 2px rgba(255,214,240,.55);
+  --rb-shadow-press:
+    0 5px 9px -6px rgba(84,24,124,.5),
+    inset 0 -7px 10px -5px rgba(96,34,134,.45),
+    inset 0 6px 8px -5px rgba(255,255,255,.6),
+    inset 0 -2px 2px rgba(255,214,240,.55);
   position: absolute;
   top: 12px;
   right: 12px;
@@ -857,17 +840,17 @@ body.art-draw .only-text, body.art-edit .only-text { display: none; }
   height: 38px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid rgba(255, 243, 226, .44);
-  background: linear-gradient(180deg, #7A3563 0%, #47215F 62%, #351A4C 100%);
-  color: #FFF3E2;
+  border: 1.5px solid var(--rb-border);
+  background: var(--rb-dot), var(--rb-glow), var(--rb-gloss), var(--rb-body);
+  color: #FFFFFF;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 3px 0 rgba(20, 8, 32, .65), 0 8px 18px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .22);
-  transition: transform .06s ease, box-shadow .06s ease;
+  box-shadow: var(--rb-shadow);
+  transition: filter .12s ease;
 }
 .xbtn svg { display: block; }
-.xbtn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(20, 8, 32, .65), 0 3px 9px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.xbtn:active { filter: brightness(.93); box-shadow: var(--rb-shadow-press); }
 .xbtn:focus-visible { outline: 2px solid #FFF3E2; outline-offset: 3px; }
 
 /* ── ของกินแบ่งโซน + ชุดจัดวางสำเร็จ ───────────────────── */
@@ -963,11 +946,9 @@ body.bonus-doc #kitFood .set-head { display: none !important; }
 
 .wrap { grid-template-columns: var(--lw, 332px) minmax(0, 1fr) var(--rw, 292px); }
 /* กดไอคอนหมวดที่เปิดอยู่ซ้ำ = พับแผงเหลือแต่แถบไอคอน สนามกว้างขึ้นทันที
-   (โหมดทั้งด่านที่ยังไม่ได้แก้ท่อน ไม่มีกล่องเครื่องมือ — แผงซ้ายเป็นรายการท่อน ห้ามพับ) */
-body.kit-collapsed:not(.mode-stage) .wrap,
-body.kit-collapsed.mode-stage.can-edit .wrap { --lw: 76px; }
-body.kit-collapsed:not(.mode-stage) .side.left > .panel:not(.toolbox),
-body.kit-collapsed.mode-stage.can-edit .side.left > .panel:not(.toolbox) { display: none; }
+   (โหมดทั้งด่านจัดวางเองใน easy.css) */
+body.kit-collapsed:not(.mode-stage) .wrap { --lw: 76px; }
+body.kit-collapsed:not(.mode-stage) .side.left > .panel:not(.toolbox) { display: none; }
 body.kit-collapsed .kitpane { display: none; }
 
 .side { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -981,11 +962,8 @@ body.kit-collapsed .kitpane { display: none; }
   min-height: 0;
 }
 /* ท่อนเดี่ยว: กล่องเครื่องมือกินเต็มความสูงคอลัมน์ เลื่อนเฉพาะในแผงของ ไม่ใช่ทั้งคอลัมน์
-   โหมดทั้งด่านยังเลื่อนทั้งคอลัมน์ได้ตามเดิม (มีรายการท่อนกับคำอธิบายอยู่ใต้กล่องเครื่องมือ) */
+   */
 body:not(.mode-stage) .side.left { overflow: hidden; }
-/* โหมดทั้งด่านตอนแก้ท่อน: กล่องเครื่องมือต้องสูงพอให้แถบไอคอนครบทุกหมวด (วัดแล้ว 340px ตัดหมวดล่าง ๆ หาย) */
-body.mode-stage.can-edit .panel.toolbox { flex: 0 0 auto; height: min(560px, 68vh); }
-
 .rail {
   flex: 0 0 74px;
   display: flex;
@@ -1079,13 +1057,6 @@ body.kit-searching .kit-hint { display: none; }
 .kitpane .kit-group > .kit { padding: 4px 8px 10px; }
 .kitpane .btn.artopen { width: 100%; padding: 12px; font-size: 14px; }
 .kitpane .rules { font-size: 12.5px; }
-
-/* โหมดทั้งด่าน: กฎเดิมบีบชิปเป็นสามคอลัมน์ไร้คำอธิบาย (ตอนที่ทุกหมวดต้องอัดลงจอเดียว)
-   ตอนนี้โชว์ทีละหมวดแล้ว ไม่ต้องบีบอีก — ใช้ชิปขนาดเดียวกับท่อนเดี่ยว */
-body.mode-stage.can-edit .kitpane .kit { grid-template-columns: 1fr 1fr; gap: 8px; }
-body.mode-stage.can-edit .kitpane .chip { padding: 11px 8px; font-size: 12.5px; min-height: 54px; }
-body.mode-stage.can-edit .kitpane .chip em { display: block; }
-body.mode-stage.can-edit .kitpane .chip.wide { grid-column: 1 / -1; }
 
 /* ── แท็บแผงขวา ── */
 .rtabs {

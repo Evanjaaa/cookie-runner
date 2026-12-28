@@ -13,6 +13,10 @@
 import { createTree, poseTree, stepTree, lookTree, drawMagicBanana, treePoint, leafPoint, palmPoint, facePoint, warmTree, drawSoilChip, drawSoilPuff } from './render/magic-banana.js';
 import { drawHopeStar, drawHopeStarBurst, drawHopeStarFall, HOPE_FALL } from './render/hope-star.js';
 import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
+import { jelly, label } from './render/mini-banner.js';
+import { SPEED_NOW } from './banana-speed.js';            // ความเร็วที่ผู้ใช้บันทึกจากหน้าแล็บ
+import { fillFullView } from './render/cover-ext.js';
+import { LINES, lineLife } from './banana-lines.js';      // บทพูดทั้งหมด แก้คำได้จากหน้าแล็บ
 import { BODY, GROUND_Y, PLAYER_X, SPEED, VIEW } from './config.js';
 
 const TAU = Math.PI * 2, W = VIEW.W, H = VIEW.H, G = GROUND_Y;
@@ -22,34 +26,13 @@ const ease = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) ** 3;
 export const SHUFFLE = {
   size: 0.4,                    // ต้นสูงราว 180 บนจอ (น้องแมวสูงราว 90)
   slots: [400, 603, 806],       // ที่ยืนสามช่องบนจอตอนน้องหยุดแล้ว
-  swaps: 5,                     // สลับกี่ครั้ง
-  rate: 0.72,                   // ความเร็วของเรื่องทั้งฉาก (1 = เวลาจริง) ผู้ใช้ขอให้ช้าลง ไม่ต้องรีบ (28 ธ.ค.)
-  swapT: 60,                    // เฟรมต่อการสลับครั้งแรก (มากกว่า = ช้ากว่า) แล้วเร็วขึ้นทีละนิด
+  ...SPEED_NOW,                 // rate ความเร็วทั้งฉาก · swapT เฟรมต่อการสลับ (แล้วเร็วขึ้นทีละนิด) · swaps สลับกี่ครั้ง — ดู banana-speed.js
   swapUp: 0.97,
   rest: 14,                     // พักระหว่างสลับ
   star: 17,                     // รัศมีดาวตอนร่วง
 };
 /** หน้าของน้องตามอารมณ์ในฉาก (ชื่อตา/ปากในชุดหน้าหันข้างของโมจิ) */
 export const SHUFFLE_FACE = { hurt: { eye: 'shocked', mouth: 'shocked' }, happy: { eye: 'sparkling', mouth: 'happy' }, sad: { mouth: 'sad' } };
-/** บทพูดในกล่องก้อนเมฆ (บรรทัดเดียว สั้น ๆ ให้อ่านทัน) — แก้คำที่นี่ที่เดียว */
-export const SHUFFLE_LINES = {
-  seeStar: 'เหมียว! ดาวตก!',              // น้องแมว วิ่งไปเก็บ
-  quake: 'เอ๊ะ! ดินสั่น!',                  // น้องแมว ตกใจ
-  want: 'ดาว! ฉันอยากได้!',                // ต้นกล้วย เห็นดาว
-  got: 'จับได้แล้ว ฮ่า ๆ!',                 // ต้นกล้วย คว้าดาวได้
-  hold: 'อย่าดิ้นสิ!',                      // ต้นกล้วย กอดดาวแน่น
-  giveBack: 'เอาดาวคืนมานะ!',              // น้องแมว
-  never: 'ไม่คืนหรอก!',                    // ต้นกล้วย
-  guess: 'ทายสิ ดาวอยู่กับใคร?',            // ต้นกล้วย ก่อนสลับ
-  watch: 'ต้องมองตามให้ทัน!',              // น้องแมว ตอนเริ่มสลับ
-  once: 'เลือกได้ครั้งเดียวนะ',             // น้องแมว ตอนรอเลือก
-  caught: 'อ๊ะ! รู้ได้ยังไง?',               // ต้นที่ถูกเลือก (ถูก)
-  fine: 'ก็ได้ คืนให้ก็ได้…',                // ต้นที่ถูกเลือก ยื่นดาวคืน
-  yay: 'เย้! ได้ดาวคืนแล้ว!',               // น้องแมว
-  notMe: 'ไม่ใช่ฉันสักหน่อย!',              // ต้นที่ถูกเลือก (ผิด)
-  here: 'อยู่นี่ต่างหาก แบร่!',              // ต้นที่มีดาว
-  sad: 'โธ่… ดาวของฉัน',                   // น้องแมว
-};
 // จังหวะช่วงเปิดเรื่อง (เฟรม)
 export const SHUFFLE_T = {
   star: 30, land: 80,                       // ดาวร่วง → ลงมาลอยรอเหนือพื้น
@@ -95,8 +78,8 @@ export class BananaShuffle {
   }
 
   say(name, ...a) { this.o.sound?.(name, ...a); }
-  /** ให้ who ('cat' หรือต้นกล้วย) พูดบท key นาน life เฟรมของเรื่อง */
-  talk(who, key, life = 62) { this.talks = this.talks.filter((q) => q.who !== who); this.talks.push({ who, text: SHUFFLE_LINES[key], t: 0, life, side: this.trees.length < 2 }); }   // side จำที่ไว้ตั้งแต่เด้งขึ้น กล่องเดิมห้ามย้ายที่กลางคัน
+  /** ให้ who ('cat' หรือต้นกล้วย) พูดบท key (คำและเวลาอยู่ใน banana-lines.js) */
+  talk(who, key) { this.talks = this.talks.filter((q) => q.who !== who); this.talks.push({ who, key, t: 0, life: lineLife(key), side: this.trees.length < 2 }); }   // side จำที่ไว้ตั้งแต่เด้งขึ้น กล่องเดิมห้ามย้ายที่กลางคัน
   hush(who) { for (const q of this.talks) if (!who || q.who === who) q.life = Math.min(q.life, q.t + 7); }
 
   /** ลำดับการสลับ: ต้นที่มีดาวต้องขยับอย่างน้อย 3 ครั้ง และไม่สลับคู่เดิมซ้ำติดกัน */
@@ -203,17 +186,17 @@ export class BananaShuffle {
     const main = this.trees[0], mx = SHUFFLE_RUNIN + this.o.slots[1];
     // ── ดาวร่วงลงมาลอยรอ น้องตาเป็นประกาย วิ่งไปเก็บ ──
     if (at(T.star)) { this.star = { mode: 'fall', t: 0 }; this.say('hopeStarDrop'); }
-    if (at(T.land - 34)) this.talk('cat', 'seeStar', 58);
+    if (at(T.land - 34)) this.talk('cat', 'seeStar');
     if (at(T.land - 14)) this.cat.mood = 'happy';
     if (this.star.mode === 'fall') this.star.t = f - T.star;
     // ── จู่ ๆ ดินสั่น: เบรก สะดุ้ง วิ่งถอยหลัง ──
     if (at(T.rumble)) { this.say('bananaStumpRumble'); this.swell(1, T.burst); }
-    if (at(T.hop)) { this.say('startle'); this.hopAt = f; this.cat.mood = 'hurt'; this.talk('cat', 'quake', 52); }
+    if (at(T.hop)) { this.say('startle'); this.hopAt = f; this.cat.mood = 'hurt'; this.talk('cat', 'quake'); }
     if (f > T.back[0] && f < T.back[1] - 6 && Math.floor(f / 6) !== Math.floor(was / 6)) { this.dust(this.cam + PLAYER_X + 32 + this.cat.dx, 1, 0.4); this.say('pat'); }
     // ── ต้นกล้วยผุดขึ้นมา ดาวกระเด็นขึ้นฟ้าไปทางน้องแมว ต้นยืดใบซ้ายออกไปตะครุบกลางอากาศ ดึงกลับมากอด ──
     if (at(T.burst)) { this.home = 0; this.spawn(1); this.star = { mode: 'toss', t: 0 }; }
     if (this.star.mode === 'toss') this.star.t = clamp((f - T.burst) / (T.grab - T.burst));
-    if (at(T.open - 6)) { poseTree(main, 'idle', 22, 'spot'); main.gazeTo = -0.6; this.talk(main, 'want', 56); }           // เห็นดาว ตาลุกวาว
+    if (at(T.open - 6)) { poseTree(main, 'idle', 22, 'spot'); main.gazeTo = -0.6; this.talk(main, 'want'); }           // เห็นดาว ตาลุกวาว
     if (at(T.cock)) { poseTree(main, 'cock', 22, 'grin'); main.gazeTo = -1; main.sqv = -0.045; this.say('bananaRustle', 0.06); }      // เงื้อใบ ย่อตัว
     if (at(T.lunge)) { poseTree(main, 'lunge', 15, 'shout'); main.sqv = 0.04; main.wind = 2; this.say('swish'); }                     // ยืดกางใบออกไป
     if (at(T.snatch)) poseTree(main, 'snatch', 17, 'shout');                                 // งุ้มใบลงตะครุบ
@@ -224,11 +207,11 @@ export class BananaShuffle {
     }
     if (this.star.mode === 'grip') { this.star.t += dt; this.star.pull = clamp((f - T.pull) / (T.hug - T.pull)); }
     if (at(T.grab + 14)) this.say('bananaChuckle');
-    if (at(T.grab + 6)) this.talk(main, 'got', 56);
-    if (at(T.hug + 13)) this.talk(main, 'hold', 48);
-    if (at(T.gulp + 8)) this.talk('cat', 'giveBack', 58);
-    if (at(T.again + 6)) this.talk(main, 'never', 50);              // หุบก่อนต้นขวาโผล่เต็มตัว กล่องอยู่ที่เดิมตลอด
-    if (at(T.twin[1] + 24)) this.talk(main, 'guess', T.dash - T.twin[1] - 24);
+    if (at(T.grab + 6)) this.talk(main, 'got');
+    if (at(T.hug + 13)) this.talk(main, 'hold');
+    if (at(T.gulp + 8)) this.talk('cat', 'giveBack');
+    if (at(T.again + 6)) this.talk(main, 'never');              // หุบก่อนต้นขวาโผล่เต็มตัว กล่องอยู่ที่เดิมตลอด
+    if (at(T.twin[1] + 24)) this.talk(main, 'guess');
     if (at(T.pull)) { poseTree(main, 'hug', T.hug - T.pull + 6, 'grin'); main.gazeTo = 0; main.sqv = 0.05; this.say('swish'); }       // ดึงดาวกลับมากอด
     if (at(T.hug)) { this.star = { mode: 'in', t: 0, from: CHEST, hide: 44 }; main.grip = 0; main.sqv = -0.075; this.quake = Math.max(this.quake, 2.4); this.leaf(main.x, G - 90, 3); this.say('bananaRustle', 0.07); }
     if (at(T.hug + 13)) this.feel(main, 'strain');                                           // ดาวดิ้น ต้องกอดแน่น ๆ
@@ -267,8 +250,8 @@ export class BananaShuffle {
 
   go(ph) {
     this.ph = ph; this.pf = 0;
-    if (ph === 'swap') { this.si = 0; this.sf = 0; this.cat.mood = ''; this.cat.scared = 0; this.cat.hop = 0; this.lead(); this.talk('cat', 'watch', 70); }
-    if (ph === 'pick') this.talk('cat', 'once', 1e6);
+    if (ph === 'swap') { this.si = 0; this.sf = 0; this.cat.mood = ''; this.cat.scared = 0; this.cat.hop = 0; this.lead(); this.talk('cat', 'watch'); }
+    if (ph === 'pick') this.talk('cat', 'once');
     if (ph === 'right' || ph === 'wrong') this.hush();
   }
   bySlot(s) { return this.trees.find((t) => t.slot === s); }
@@ -348,9 +331,9 @@ export class BananaShuffle {
 
   right(dt, raw) {
     const f = this.pf, at = (n) => f - dt < n && f >= n, t = this.pick;
-    if (at(4)) this.talk(t, 'caught', 44);
-    if (at(50)) this.talk(t, 'fine', 66);
-    if (at(134)) this.talk('cat', 'yay', 54);
+    if (at(4)) this.talk(t, 'caught');
+    if (at(50)) this.talk(t, 'fine');
+    if (at(134)) this.talk('cat', 'yay');
     if (at(14)) { poseTree(t, 'give', 26); this.say('bananaRustle', 0.07); }
     if (f < 50) t.glow = Math.sin(clamp(f / 40) * Math.PI) * 0.9;
     if (at(28)) { this.star = { mode: 'give', t: 0 }; this.say('jingle'); }
@@ -378,9 +361,9 @@ export class BananaShuffle {
   }
   wrong(dt, raw) {
     const f = this.pf, at = (n) => f - dt < n && f >= n, t = this.pick, h = this.trees[this.home];
-    if (at(12)) this.talk(t, 'notMe', 56);
-    if (at(74)) this.talk(h, 'here', 54);
-    if (at(130)) this.talk('cat', 'sad', 56);
+    if (at(12)) this.talk(t, 'notMe');
+    if (at(74)) this.talk(h, 'here');
+    if (at(130)) this.talk('cat', 'sad');
     if (at(12)) { poseTree(t, 'angry', 20); this.say('bananaRoar'); this.cat.mood = 'hurt'; }
     if (f > 9 && !t.down) {
       t.shake = 7.5 * ease(clamp((f - 9) / 50)) + 1.2;                    // สั่นแรงขึ้นเรื่อย ๆ
@@ -400,6 +383,8 @@ export class BananaShuffle {
     if (f >= 188) this.runOn(188, raw);
     if (this.done && this.ph === 'wrong') this.finish();
   }
+  /** ป้ายผลยังโชว์อยู่ */
+  get popping() { return this.popAt != null && this.f - this.popAt < 96; }
   finish() { this.ph = 'done'; this.cat.mood = ''; this.cat.scared = 0; this.cat.hop = 0; this.o.onEnd?.(this.ok); }
 
   starOnLeaf(t) { return treePoint(t.x, G, this.o.size, ...leafPoint(t, -1, 0.66, 44)); }
@@ -525,7 +510,7 @@ export class BananaShuffle {
     if (this.dark > 0.01) {
       const g = c.createRadialGradient(W / 2, H * 0.52, 130, W / 2, H * 0.52, 560);
       g.addColorStop(0, 'rgba(46,18,66,0)'); g.addColorStop(1, `rgba(46,18,66,${0.62 * this.dark})`);
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = g; fillFullView(c, W, H);
     }
     for (const q of this.talks) this.drawTalk(c, q, cam);
     if (this.ph === 'pick') this.drawPick(c);
@@ -536,14 +521,15 @@ export class BananaShuffle {
   }
   /** กล่องคำพูด: น้องแมว = เหนือหัว · ต้นกล้วยยืนต้นเดียว = ข้างขวา หางชี้หน้า · ยืนหลายต้น = เหนือยอดต้นที่พูด */
   drawTalk(c, q, cam) {
-    const a = clamp(q.t / 11), z = clamp((q.life - q.t) / 7), k = (1 + 2.7 * (a - 1) ** 3 + 1.7 * (a - 1) ** 2) * ease(z), w = cloudWidth(c, q.text) / 2 + 12;
+    const text = LINES[q.key]; if (!text) return;      // เว้นว่าง = ไม่พูดประโยคนี้
+    const a = clamp(q.t / 11), z = clamp((q.life - q.t) / 7), k = (1 + 2.7 * (a - 1) ** 3 + 1.7 * (a - 1) ** 2) * ease(z), w = cloudWidth(c, text) / 2 + 12;
     let x, y, tx, ty;
     if (q.who === 'cat') { tx = PLAYER_X + BODY.standW / 2 + this.cat.dx + (this.cam - cam) - 12; ty = G - 104 - this.cat.hop; x = tx - 6; y = ty - 60; }
     else {
       const t = q.who, [fx, fy, top] = facePoint(t), at = (px, py) => treePoint(t.x - cam, G + 2, this.o.size, px, py);
       if (q.side) { [tx, ty] = at(fx + 58, fy); x = tx + 34 + w; y = ty - 78; } else { [tx, ty] = at(fx + 4, top - 176); x = tx + 10; y = ty - 52; }
     }
-    drawCloudTalk(c, { text: q.text, x: clamp(x, w + 12, W - w - 12), y: Math.max(48, y), tx, ty, k, tone: q.who === 'cat' ? 'cat' : 'tree', t: this.f });
+    drawCloudTalk(c, { text, x: clamp(x, w + 12, W - w - 12), y: Math.max(48, y), tx, ty, k, tone: q.who === 'cat' ? 'cat' : 'tree', t: this.f });
   }
   halo(c, t) {
     const on = this.hover === t.slot, p = 0.5 + 0.5 * Math.sin(this.f * 0.08 + t.slot * 0.9), a = (on ? 0.78 : 0.34 + 0.12 * p) * clamp(this.pf / 16);
@@ -581,18 +567,3 @@ function glint(c, time) {
 }
 let BULGE = null;
 const createBulge = () => (BULGE ||= createTree('emerge'));
-
-// ── ป้ายวุ้นใส (โทนเดียวกับปุ่มในหน้าย่อย: นูนด้วยแสงในเนื้อ เงาฟุ้งใต้ป้าย ไม่มีฐานทึบ) ──
-const TONES = { plum: ['rgba(150,92,176,.93)', 'rgba(112,60,140,.93)'], gold: ['rgba(255,214,98,.96)', 'rgba(245,166,48,.96)'], mint: ['#7FE6CB', '#41C2A4'], mintOn: ['#A0F3DD', '#57D4B6'] };
-function jelly(c, w, h, tone) {
-  const [a, b] = TONES[tone], r = h / 2, box = (d = 0) => { c.beginPath(); c.roundRect(-w / 2 + d, -h / 2 + d, w - d * 2, h - d * 2, r - d); };
-  c.save(); c.shadowColor = 'rgba(52,24,60,.34)'; c.shadowBlur = 12; c.shadowOffsetY = 5;
-  let g = c.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; box(); c.fill(); c.restore();
-  g = c.createLinearGradient(0, -h / 2, 0, 0); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,.04)');
-  c.fillStyle = g; c.beginPath(); c.roundRect(-w / 2 + r * 0.42, -h / 2 + 3, w - r * 0.84, h * 0.4, h * 0.2); c.fill();
-  c.strokeStyle = 'rgba(255,244,238,.75)'; c.lineWidth = 1.6; box(0.8); c.stroke();
-}
-function label(c, text, px, fill, shade) {
-  c.font = `700 ${px}px Mali, Mitr, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = shade; c.fillText(text, 0, 2.4); c.fillStyle = fill; c.fillText(text, 0, 1);
-}

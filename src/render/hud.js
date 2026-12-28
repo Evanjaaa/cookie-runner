@@ -118,7 +118,7 @@ export function drawHUD(ctx, game) {
   //
   // ไอคอนเดียวพอ — เลขนี้คือคะแนนรวมของกินทุกชนิด ไม่ใช่จำนวนปลา
   // ใช้ปลาเป็นตัวแทนเพราะเป็นของที่เจอบ่อยที่สุดและสีตัดกับพื้นหลังชัดที่สุด
-  const treatText = game.treat.toLocaleString('en-US');
+  const treatText = (game.fish ? game.fish.count : game.treat).toLocaleString('en-US');   // โหมดผจญภัย: นับปลาในโหลเป็นตัว
   const safe = safeInsets(ctx);
   const treatX = W - edgeInset(safe.right);
 
@@ -135,7 +135,7 @@ export function drawHUD(ctx, game) {
   // 13/20 (ต่างกัน 1.5 เท่า) ทั้งคู่อ่านออกและอ่านเป็นของชิ้นเดียวกัน
   // ผู้ใช้ 25 ต.ค.: ตัวเลขจางกลืนฉาก → ตัวหนาขึ้น + ตีขอบเข้ม (ภาษาเดียวกับการ์ดลูกกวาด) อ่านออกทุกฉาก
   ctx.font = "700 13px Mali, sans-serif";
-  const treatLabel = t('ค่าขนมเปียก');
+  const treatLabel = game.fish ? 'ปลาในโหล' : t('ค่าขนมเปียก');
   inkText(ctx, treatLabel, treatX - textWidth(ctx, treatLabel), TREAT_TOP, 'rgba(40,10,50,.85)', 3.6, '#FFF6E6');
 
   ctx.font = '800 24px Mali, sans-serif';
@@ -1052,7 +1052,7 @@ function drawMission(ctx, game) {
 function drawRunTime(ctx, game) {
   const left = edgeInset(safeInsets(ctx).left);
   const r = 14, cx = left + r, cy = WORD_TOP + 8;
-  const sec = Math.floor((game.tick || 0) / 60);
+  const sec = Math.floor(Math.max(0, (game.tick || 0) - (game.clockOff || 0)) / 60);
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, ss = sec % 60;
   const pad = (v) => String(v).padStart(2, '0');
   const txt = h > 0 ? h + ':' + pad(m) + ':' + pad(ss) : m + ':' + pad(ss);

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    :root { --ink: #4A2A55; --dim: #8A6C93; --card: rgba(255,255,255,.82); --line: rgba(150,100,170,.18); }
+    :root { color-scheme: light; --ink: #4A2A55; --dim: #8A6C93; --card: rgba(255,255,255,.82); --line: rgba(150,100,170,.18); }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; min-height: 100%; }
     body {
@@ -42,20 +42,56 @@
     input[type=range] { accent-color: #E57FB0; width: 150px; }
     #scrub { width: 100%; }
     .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+    .speeds { display: grid; grid-template-columns: auto auto minmax(90px, 1fr) auto auto; gap: 8px 10px; align-items: center; max-width: 440px; width: 100%; margin: 0 auto; }
+    .speeds input { width: 100%; }
+    .speeds span { color: var(--dim); font-size: 13.5px; }
+    .speeds b { min-width: 74px; text-align: right; font-weight: 600; }
     .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    /* แก้บทพูด: ฉากย่อลงและเกาะบนจอ พิมพ์ไปเห็นกล่องไป */
+    body.talk .pin { position: sticky; top: 0; z-index: 5; margin: 0 -12px; padding: 6px 12px 8px; background: #FBF0F8; border-radius: 0 0 22px 22px; box-shadow: 0 10px 18px -10px rgba(90,50,110,.28); }
+    body.talk .stage { min-width: 0; box-shadow: none; max-width: min(100%, 720px, calc(44dvh * 960 / 420)); }
+    #talk[hidden] { display: none; }
+    #lines { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+    .part { grid-column: 1 / -1; margin: 4px 0 0; font-weight: 600; font-size: 14px; text-align: center; color: #7A4B86; }
+    .line { display: grid; gap: 4px 8px; grid-template-columns: auto 1fr auto; align-items: center; align-content: start; padding: 8px 12px 10px; scroll-margin: calc(44dvh + 24px) 0 110px; border-radius: 18px; background: rgba(255,255,255,.7); border: 1.5px solid transparent; }
+    .line.now { border-color: #E57FB0; background: #fff; }
+    .line .who { font-size: 13px; font-weight: 500; line-height: 1.7; padding: 0 10px; border-radius: 99px; background: #FFE1EE; color: #8A2F5C; }
+    .line.tree .who { background: #E6F4C4; color: #46591A; }
+    .line .when { font-size: 13px; color: var(--dim); }
+    .line .back { font-size: 13px; padding: 1px 12px; }
+    .line input { grid-column: 1 / -1; width: 100%; font: 700 16px/1.7 Mali, Mitr, sans-serif; color: var(--ink); padding: 6px 14px; border-radius: 14px; border: 1.5px solid rgba(150,100,170,.3); background: #fff; }
+    .line .tip { grid-column: 1 / -1; font-size: 13px; color: #B4552A; margin: 0; }
+    .savebar { position: sticky; bottom: 6px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; padding: 8px 12px; border-radius: 18px; background: #FFFAFE; box-shadow: 0 6px 18px rgba(90,50,110,.16); }
+    #talkText { width: 100%; font: 500 15px/1.8 Mali, Mitr, sans-serif; color: var(--ink); padding: 10px 14px; border-radius: 14px; border: 1.5px solid rgba(150,100,170,.3); text-wrap: wrap; }
+    .line .tip:empty { display: none; }
+    button:disabled { opacity: .5; cursor: default; }
   </style>
 </head>
 <body>
 <main>
   <h1>🍌 มินิเกมต้นกล้วยซ่อนดาว</h1>
-  <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากมินิเกม แตะต้นกล้วยเพื่อเลือก"></canvas></div>
+  <div class="pin"><div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากมินิเกม แตะต้นกล้วยเพื่อเลือก"></canvas></div></div>
   <div class="row">
     <button class="main" id="again">เริ่มใหม่</button>
     <button id="pause">หยุด</button>
     <button id="slow">ภาพช้า</button>
     <button id="sound">เสียง: เปิด</button>
     <button id="peek">โชว์ต้นที่มีดาว</button>
+    <button id="talkBtn" aria-expanded="false" aria-controls="talk">แก้บทพูด</button>
   </div>
+  <section class="card" id="talk" hidden>
+    <h2>แก้บทพูด</h2>
+    <p class="note">แตะประโยคไหน ฉากจะไปหยุดที่ช่วงนั้น พิมพ์แล้วเห็นในกล่องทันที กด Enter เพื่อเล่นต่อจากตรงนั้น ลบจนว่าง = ไม่พูดประโยคนั้น</p>
+    <div id="lines"></div>
+    <textarea id="talkText" rows="8" readonly hidden aria-label="บทพูดทั้งหมด"></textarea>
+    <div class="savebar">
+      <div class="row">
+        <button class="main" id="talkSave">บันทึกบทพูด</button>
+        <button id="talkCopy">คัดลอกบทพูดทั้งหมด</button>
+      </div>
+      <p class="note" id="talkMsg" role="status"></p>
+    </div>
+  </section>
   <div class="two">
     <section class="card">
       <h2>ดูทีละช่วง</h2>
@@ -65,10 +101,16 @@
     </section>
     <section class="card">
       <h2>ความเร็ว</h2>
-      <div class="row"><label class="rng">ทั้งฉาก: ช้า <input id="rate" type="range" min="50" max="100" value="72"> เร็ว</label></div>
-      <div class="row"><label class="rng">ตอนสลับ: ช้า <input id="spd" type="range" min="36" max="90" value="60" style="direction:rtl"> เร็ว</label></div>
-      <div class="row"><label class="rng">จำนวนครั้ง <input id="num" type="range" min="3" max="8" value="5"> <b id="numV">5</b></label></div>
-      <p class="note">ปรับแล้วเริ่มใหม่ให้เอง ชอบค่าไหนบอกได้เลย</p>
+      <div class="speeds">
+        <label for="rate">ทั้งฉาก</label><span>ช้า</span><input id="rate" type="range" min="50" max="100"><span>เร็ว</span><b id="rateV"></b>
+        <label for="spd">ตอนสลับ</label><span>ช้า</span><input id="spd" type="range" min="36" max="90"><span>เร็ว</span><b id="spdV"></b>
+        <label for="num">จำนวนครั้ง</label><span>น้อย</span><input id="num" type="range" min="3" max="8"><span>มาก</span><b id="numV"></b>
+      </div>
+      <div class="row">
+        <button class="main" id="speedSave">บันทึกลงเกมจริง</button>
+        <button id="speedBack">คืนค่าเดิม</button>
+      </div>
+      <p class="note" id="speedMsg" role="status"></p>
     </section>
   </div>
   <section class="card">
@@ -93,6 +135,8 @@
   import { drawScared } from './src/run-extras.js';
   import { sfx, unlockAudio } from './src/audio.js';
   import { BananaShuffle, SHUFFLE_RUNIN, SHUFFLE, SHUFFLE_T as T, SHUFFLE_FACE as G_FACE } from './src/banana-shuffle.js';
+  import { SPEED_RANGE, SPEED_NOW, cleanSpeed, fullSpeed } from './src/banana-speed.js';
+  import { SCRIPT, LINES, LINE_MAX, useLines, cleanLines, tooLong } from './src/banana-lines.js';
   import { createTree, poseTree, lookTree, stepTree, drawMagicBanana } from './src/render/magic-banana.js';
 
   const $ = (id) => document.getElementById(id);
@@ -162,10 +206,41 @@
   $('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
   $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
   $('peek').onclick = () => { S.peek = !S.peek; G.o.peek = S.peek; $('peek').classList.toggle('on', S.peek); };
-  $('spd').onchange = (e) => { S.swapT = +e.target.value; script = null; play(); seek(T.ready); };
-  $('rate').onchange = (e) => { S.rate = +e.target.value / 100; script = null; play(); reset(S.seed); };
-  $('num').oninput = (e) => { $('numV').textContent = e.target.value; };
-  $('num').onchange = (e) => { S.swaps = +e.target.value; script = null; play(); seek(T.ready); };
+  // ── ความเร็ว ── (ค่าเดิมกับช่วงอยู่ใน src/banana-speed.js · บันทึกลง src/banana-speed-saved.js ด่าน 1 ใช้ชุดเดียวกัน)
+  const FLIP = SPEED_RANGE.swapT.min + SPEED_RANGE.swapT.max;       // swapT มาก = ช้า แต่แถบเลื่อนขวา = เร็ว
+  let speedSaved = cleanSpeed(SPEED_NOW), canSave = false;
+  const speedNow = () => cleanSpeed({ rate: S.rate, swapT: S.swapT, swaps: S.swaps }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function speedMark(note) {
+    $('rate').value = Math.round(S.rate * 100); $('spd').value = FLIP - S.swapT; $('num').value = S.swaps;
+    $('rateV').textContent = Math.round(S.rate * 100) + '%'; $('spdV').textContent = (S.swapT / S.rate / 60).toFixed(1) + ' วิ/ครั้ง'; $('numV').textContent = S.swaps + ' ครั้ง';
+    const now = speedNow(), dirty = !same(now, speedSaved);
+    $('speedSave').disabled = !canSave || !dirty; $('speedBack').disabled = !Object.keys(now).length;
+    $('speedMsg').textContent = note || (!canSave ? 'ลิงก์นี้บันทึกลงเกมไม่ได้ บอกค่าที่ชอบในแชตได้เลย' : dirty ? 'กำลังลองค่าใหม่ เกมจริงยังใช้ค่าที่บันทึกไว้' : 'เกมจริงใช้ค่านี้อยู่');
+  }
+  const setSpeed = (o, from) => { Object.assign(S, o); script = null; play(); if (from) seek(from); else reset(S.seed); speedMark(); };
+  $('spd').oninput = (e) => { S.swapT = FLIP - e.target.value; speedMark(); };
+  $('rate').oninput = (e) => { S.rate = e.target.value / 100; speedMark(); };
+  $('num').oninput = (e) => { S.swaps = +e.target.value; speedMark(); };
+  $('spd').onchange = $('num').onchange = () => setSpeed({}, T.ready);
+  $('rate').onchange = () => setSpeed({});
+  $('speedBack').onclick = () => setSpeed(fullSpeed({}), T.ready);
+  /** ส่งค่าไปเขียนลงไฟล์เกม (มีเฉพาะตอนเปิดผ่านเครื่องที่รันเกมอยู่) */
+  async function post(path, o) {
+    const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-banana-lab': '1' }, body: JSON.stringify(o) });
+    if (!r.ok) throw new Error(await r.text());
+  }
+  const stored = (path) => fetch(path).then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).catch(() => null);
+  $('speedSave').onclick = async () => {
+    const o = speedNow(); $('speedSave').disabled = true;
+    try { await post('/__banana-speed', o); speedSaved = o; speedMark('บันทึกแล้ว ด่าน 1 ใช้ความเร็วนี้เลย'); }
+    catch (e) { speedMark('บันทึกไม่สำเร็จ ลองกดอีกครั้ง (' + e.message + ')'); }
+  };
+  speedMark();
+  stored('/__banana-speed').then((o) => {
+    if (!o) return; canSave = true; const touched = !same(speedNow(), speedSaved); speedSaved = cleanSpeed(o);
+    if (!touched && !same(speedNow(), speedSaved)) { Object.assign(S, fullSpeed(o)); reset(S.seed); }
+    speedMark();
+  });
   $('scrub').oninput = (e) => { S.paused = true; $('pause').textContent = 'เล่นต่อ'; if (!script) script = 'right'; seek(+e.target.value); };
 
   // ── เลือกต้น: แตะ/คลิก · ปุ่ม 1 2 3 ──
@@ -173,7 +248,70 @@
   cv.addEventListener('pointermove', (e) => { G.hover = G.hit(...pos(e)); cv.style.cursor = G.hover >= 0 ? 'pointer' : ''; });
   cv.addEventListener('pointerleave', () => { G.hover = -1; });
   cv.addEventListener('pointerdown', (e) => { unlockAudio(); if (!S.paused) G.choose(G.hit(...pos(e))); });
-  addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && !S.paused) G.choose(n); });
+  addEventListener('keydown', (e) => { if (e.target.closest?.('input')) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && !S.paused) G.choose(n); });
+
+  // ── แก้บทพูด ── (คำอยู่ใน src/banana-lines.js · ที่แก้แล้วบันทึกลง src/banana-lines-saved.js)
+  const DRAFT = 'mz-banana-lines-draft', rows = {};
+  const changed = () => cleanLines(LINES);
+  let saved = changed(), nowKey = '';
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d) useLines(d); } catch { /* ร่างเสีย ใช้คำที่บันทึกไว้ */ }
+  /** พาฉากไปหยุดตอนที่กล่องของประโยคนี้กำลังขึ้น */
+  function showLine(key) {
+    nowKey = key; for (const k in rows) rows[k].box.classList.toggle('now', k === key);
+    S.mute = true; script = null; const on = SCRIPT[key].on, up = () => G.talks.some((q) => q.key === key && q.t >= 14);
+    if (on) { pickAt(); S.mute = true; const home = G.trees[G.home].slot; while (G.pf < 40) tick(); G.choose(on === 'right' ? home : (home + 1) % 3); } else reset(S.seed);
+    for (let n = 0; n < 6000 && !up(); n++) tick();
+    S.mute = false; S.paused = true; $('pause').textContent = 'เล่นต่อ'; $('scrub').value = G.f;
+  }
+  function mark(note) {
+    const dirty = !same(changed(), saved);
+    for (const k in rows) { const r = rows[k]; r.back.hidden = LINES[k] === SCRIPT[k].text; r.tip.textContent = !LINES[k] ? 'เว้นว่างไว้ ประโยคนี้จะไม่ขึ้น' : tooLong(k) ? 'ยาวไปนิด กล่องขึ้นแป๊บเดียว อาจอ่านไม่ทัน' : ''; }
+    try { if (dirty) localStorage.setItem(DRAFT, JSON.stringify(changed())); else localStorage.removeItem(DRAFT); } catch { /* เก็บร่างไม่ได้ก็ยังแก้ต่อได้ */ }
+    $('talkSave').disabled = !dirty;
+    $('talkMsg').textContent = note || (!dirty ? 'ตรงกับที่บันทึกไว้แล้ว' : canSave ? 'มีคำที่แก้แล้วยังไม่ได้บันทึก' : 'คำที่แก้เก็บอยู่ในเครื่องนี้เท่านั้น กดคัดลอกแล้วส่งในแชตได้เลย');
+  }
+  let part = null;
+  for (const [key, q] of Object.entries(SCRIPT)) {
+    const name = q.on === 'right' ? 'ตอนเลือกถูก' : q.on === 'wrong' ? 'ตอนเลือกผิด' : 'ก่อนเลือก';
+    if (name !== part) { const h = document.createElement('p'); h.className = 'part'; h.textContent = part = name; $('lines').append(h); }
+    const el = (tag, cls, text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+    const box = el('div', 'line ' + q.who), input = el('input', ''), back = el('button', 'back', 'คืนคำเดิม'), tip = el('p', 'tip');
+    input.maxLength = LINE_MAX; input.value = LINES[key]; input.enterKeyHint = 'go'; input.autocomplete = 'off'; input.placeholder = q.text;
+    input.setAttribute('aria-label', (q.who === 'cat' ? 'น้องแมว' : 'ต้นกล้วย') + ' ' + q.when);
+    input.onfocus = () => { showLine(key); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };     // เลื่อนให้พ้นฉากที่เกาะอยู่ด้านบน
+    input.oninput = () => { LINES[key] = cleanLines({ [key]: input.value })[key] ?? q.text; if (nowKey !== key || !S.paused) showLine(key); mark(); };
+    input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { unlockAudio(); input.blur(); play(); } };
+    back.type = 'button'; back.onclick = () => { LINES[key] = input.value = q.text; showLine(key); mark(); };
+    box.append(el('span', 'who', q.who === 'cat' ? 'น้องแมว' : 'ต้นกล้วย'), el('span', 'when', q.when), back, input, tip);
+    rows[key] = { box, input, back, tip }; $('lines').append(box);
+  }
+  $('talkBtn').onclick = () => {
+    const on = $('talk').hidden; $('talk').hidden = !on; document.body.classList.toggle('talk', on);
+    $('talkBtn').classList.toggle('on', on); $('talkBtn').setAttribute('aria-expanded', on); fit(); if (!on) play();
+  };
+  const showSave = () => { $('talkSave').hidden = !canSave; $('talkCopy').className = canSave ? '' : 'main'; };
+  showSave();
+  $('talkSave').onclick = async () => {
+    const o = changed(); $('talkSave').disabled = true;
+    try {
+      await post('/__banana-lines', o); saved = o; mark('บันทึกแล้ว ด่าน 1 ใช้คำชุดนี้เลย');
+    } catch (e) { mark('บันทึกไม่สำเร็จ คำที่แก้ยังอยู่ ลองกดอีกครั้ง (' + e.message + ')'); }
+  };
+  $('talkCopy').onclick = async () => {
+    const text = Object.entries(SCRIPT).map(([k, q]) => `${q.who === 'cat' ? 'น้องแมว' : 'ต้นกล้วย'} · ${q.when}: ${LINES[k] || '(ไม่พูด)'}`).join('\n');
+    let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch {      // ลิงก์มือถือเป็น http ใช้คลิปบอร์ดตรง ๆ ไม่ได้
+      const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); try { ok = document.execCommand('copy'); } catch { /* ไม่รองรับ */ } t.remove();
+    }
+    $('talkText').hidden = ok; $('talkText').value = text; if (!ok) $('talkText').scrollIntoView({ block: 'center' });
+    mark(ok ? 'คัดลอกแล้ว วางในแชตได้เลย' : 'คัดลอกให้ไม่ได้ กดค้างที่ข้อความในกล่องแล้วคัดลอกเอง');
+  };
+  mark();
+  // คำที่บันทึกล่าสุดจากคอม (ลิงก์มือถือเป็นไฟล์ที่อัดไว้ก่อน อาจเก่ากว่า)
+  stored('/__banana-lines').then((o) => {
+    if (!o) return; canSave = true; showSave(); const draft = !same(changed(), saved); saved = cleanLines(o);
+    if (!draft) { useLines(saved); for (const k in rows) if (document.activeElement !== rows[k].input) rows[k].input.value = LINES[k]; }
+    mark();
+  });
 
   // ── ท่าทีละท่า ──
   const POSES = [['emerge', 'ผุดจากดิน'], ['idle', 'ยืนจ้อง'], ['cock', 'เงื้อใบ', 'grin'], ['lunge', 'ยืดกางใบ', 'shout'], ['snatch', 'งุ้มใบคว้า', 'gloat'], ['dash', 'พุ่งไปขวา', 'huff'], ['dashL', 'พุ่งไปซ้าย', 'huff'], ['give', 'ยื่นดาวคืน'], ['hug', 'คลุมกอดดาว'], ['catch', 'แอบโชว์ดาว', 'taunt'], ['angry', 'โกรธสั่น']];

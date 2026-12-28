@@ -35,8 +35,8 @@ test('คืนสามดาวครั้งเดียวและปฏ�
 test('จบด่านแล้วส่งของต่อ · แพ้หรือออกกลางทางได้ของเท่าตอนเข้าด่าน', () => {
   const one = new WeeklyAdventure(WEEKS[0]);
   one.stars = 2; one.items = { 'banana-sample': 1 };
-  assert.equal(one.finish('cleared', { lives: 7, score: 900 }), true);
-  assert.deepEqual(one.save, { week: 1, index: 1, lives: 7, score: 900, stars: 2, items: { 'banana-sample': 1 } });
+  assert.equal(one.finish('cleared', { lives: 7, score: 900, fish: 30 }), true);
+  assert.deepEqual(one.save, { week: 1, index: 1, lives: 7, score: 900, stars: 2, fish: 30, items: { 'banana-sample': 1 } });
   const two = new WeeklyAdventure(WEEKS[0], one.save);
   assert.equal(two.stage.name, WEEKS[0].previewAdventure.stages[1].name);
   two.stars = 6; two.items['banana-sample'] = 3;
