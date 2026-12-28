@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Shuffle Lab — มินิเกมต้นกล้วยซ่อนดาว</title>
+  <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น (เหมือน gameplay-lab.html): ไม่อยู่ใน rollupOptions.input จึงไม่ขึ้นเว็บจริง
+       เปิดตอนรัน dev server → /shuffle-lab.html
+       เรื่อง จังหวะ และภาพทั้งหมดมาจาก src/banana-shuffle.js + src/render/magic-banana.js ชุดเดียวกับที่จะใส่ในด่าน 1 -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #4A2A55; --dim: #8A6C93; --card: rgba(255,255,255,.82); --line: rgba(150,100,170,.18); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 400 15px/1.65 Mitr, sans-serif; color: var(--ink); text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(70vw 50vh at 10% 0%, #FFF3C9, transparent 70%), radial-gradient(60vw 60vh at 100% 100%, #D7F5DF, transparent 70%), #FBEFF8;
+      background-attachment: fixed;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    }
+    main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
+    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; }
+    .stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #BFE3F7; max-width: calc((100dvh - 150px) * 960 / 420); width: 100%; margin: 0 auto; min-width: min(100%, 560px); }
+    canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: grid; gap: 10px; }
+    .card h2 { margin: 0; font-size: 15px; font-weight: 600; text-align: center; }
+    button {
+      font: 500 15px/1.6 Mitr, sans-serif; color: #5B3A68; border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 6px 16px; cursor: pointer;
+      background: linear-gradient(#FFFFFF, #EFE1F6); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 8px rgba(170,120,200,.16), 0 5px 14px rgba(110,70,130,.16);
+    }
+    button:active { filter: brightness(.93); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+    button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
+    button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
+    button.pose { display: grid; justify-items: center; border-radius: 18px; padding: 4px 10px 6px; font-size: 13px; }
+    button.pose canvas { width: 92px; height: 84px; }
+    label.rng { display: inline-flex; align-items: center; gap: 8px; }
+    input[type=range] { accent-color: #E57FB0; width: 150px; }
+    #scrub { width: 100%; }
+    .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+    .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🍌 มินิเกมต้นกล้วยซ่อนดาว</h1>
+  <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากมินิเกม แตะต้นกล้วยเพื่อเลือก"></canvas></div>
+  <div class="row">
+    <button class="main" id="again">เริ่มใหม่</button>
+    <button id="pause">หยุด</button>
+    <button id="slow">ภาพช้า</button>
+    <button id="sound">เสียง: เปิด</button>
+    <button id="peek">โชว์ต้นที่มีดาว</button>
+  </div>
+  <div class="two">
+    <section class="card">
+      <h2>ดูทีละช่วง</h2>
+      <div class="row" id="jumps"></div>
+      <input id="scrub" type="range" min="0" max="1180" value="0" aria-label="เลื่อนดูทีละเฟรม">
+      <p class="note">ลากแถบเพื่อดูทีละเฟรม แล้วกด “เล่นต่อ” ได้เลย</p>
+    </section>
+    <section class="card">
+      <h2>ความเร็ว</h2>
+      <div class="row"><label class="rng">ทั้งฉาก: ช้า <input id="rate" type="range" min="50" max="100" value="72"> เร็ว</label></div>
+      <div class="row"><label class="rng">ตอนสลับ: ช้า <input id="spd" type="range" min="36" max="90" value="60" style="direction:rtl"> เร็ว</label></div>
+      <div class="row"><label class="rng">จำนวนครั้ง <input id="num" type="range" min="3" max="8" value="5"> <b id="numV">5</b></label></div>
+      <p class="note">ปรับแล้วเริ่มใหม่ให้เอง ชอบค่าไหนบอกได้เลย</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>ท่าของต้นกล้วย</h2>
+    <div class="row" id="poses"></div>
+    <p class="note" id="poseNote">แตะเพื่อดูการเปลี่ยนจากท่ายืนจ้องไปท่านั้น</p>
+  </section>
+  <section class="card">
+    <h2>สีหน้าของต้นกล้วย</h2>
+    <div class="row" id="faces"></div>
+    <p class="note">แตะเพื่อดูการเปลี่ยนจากหน้าปกติไปหน้านั้น</p>
+  </section>
+</main>
+<script type="module">
+  import { VIEW, GROUND_Y, PLAYER_X, SPEED, BODY, CAT_LOOK } from './src/config.js';
+  import { Player } from './src/player.js';
+  import { SKINS } from './src/skins.js';
+  import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, RUN_K } from './src/render/cat2-run.js';
+  import { mojiSkin, drawCat2 } from './src/render/cat2.js';
+  import { drawBananaBackdrop, drawBananaGround, BANANA_SPAN } from './src/render/banana-grove.js';
+  import { loadVale } from './src/render/banana-vale.js';
+  import { drawScared } from './src/run-extras.js';
+  import { sfx, unlockAudio } from './src/audio.js';
+  import { BananaShuffle, SHUFFLE_RUNIN, SHUFFLE, SHUFFLE_T as T, SHUFFLE_FACE as G_FACE } from './src/banana-shuffle.js';
+  import { createTree, poseTree, lookTree, stepTree, drawMagicBanana } from './src/render/magic-banana.js';
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $('view'), ctx = cv.getContext('2d'), W = VIEW.W, H = VIEW.H;
+  const skin = SKINS.find((s) => s.id === 'orange') || SKINS[0];
+  const BASE = BANANA_SPAN.end * BANANA_SPAN.clearAt - SHUFFLE_RUNIN;    // น้องหยุดตรงลานโล่งท้ายด่านพอดี
+  const S = { seed: 7, paused: false, slow: false, sound: true, peek: false, rate: SHUFFLE.rate, swapT: SHUFFLE.swapT, swaps: SHUFFLE.swaps, wait: 0 };
+  const FACE = G_FACE;
+  let G, cat, anim, runR, script = null;
+
+  function reset(seed = S.seed) {
+    S.seed = seed; S.wait = 0;
+    G = new BananaShuffle({ seed, rate: S.rate, swapT: S.swapT, swaps: S.swaps, peek: S.peek, sound: (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); } });
+    cat = new Player(); anim = createRunAnim(); runR = null; stepCat();
+  }
+  function stepCat() {
+    const k = G.cat, v = k.speedK * SPEED.run;
+    cat.runPhase += v * 0.06 * (k.back ? 1.35 : 1);      // ถอยหลัง = ขาซอยย้อน
+    runR = stepRunAnim(anim, cat, { catId: skin.id, dt: 1, mood: k.mood, hurt: 0, tired: 0, gait: 1, outfit: skin.outfit?.id, speed: Math.abs(v), stand: k.stand, scale: CAT_LOOK * RUN_K });
+  }
+  /** หนึ่งเฟรมของฉาก · script = เลือกให้เอง (ตอนกดดูแบบเลือกถูก/ผิด หรือลากแถบเวลา) */
+  function tick() {
+    G.step(1);
+    if (script && G.ph === 'pick' && G.pf >= 40) {
+      const home = G.trees[G.home].slot; G.choose(script === 'right' ? home : (home + 1) % 3);
+    }
+    stepCat();
+    if (G.ph === 'done' && ++S.wait > 70 && !S.held) { reset(S.seed + 1); script = null; }
+  }
+  /** กรอไปเฟรมที่ n (เดินเรื่องใหม่จากต้นแบบไม่วาด ไม่มีเสียง) */
+  function seek(n) { S.mute = true; reset(S.seed); while (G.f < n && G.ph !== 'done') tick(); S.mute = false; }
+
+  function draw() {
+    const k = cv.width / W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const cam = BASE + G.cam, q = G.quake, qx = Math.sin(G.f * 1.9) * q * 0.5, qy = Math.cos(G.f * 2.3) * q * 0.4;
+    drawBananaBackdrop(ctx, cam, G.f);
+    ctx.save(); ctx.translate(qx, qy);
+    drawBananaGround(ctx, -20, W + 20, cam);
+    G.draw(ctx);
+    const x = PLAYER_X + BODY.standW / 2 + G.cat.dx, hop = G.cat.hop + (G.cat.back ? Math.abs(Math.sin(G.f * 0.42)) * 5 : 0), sc = CAT_LOOK * RUN_K;
+    const jit = G.cat.scared > 0 && G.cat.stand ? Math.sin(G.f * 1.7) * 0.9 * G.cat.scared : 0;
+    drawRunShadow(ctx, x, cat.y, CAT_LOOK);
+    // หยุดยืน = ท่ายืนหันข้างตัวเดียวกับในเมือง (0.93 = สัดส่วนภาพวิ่งต่อท่ายืนที่เมืองใช้)
+    if (G.cat.stand) { const m = mojiSkin(skin); drawCat2(ctx, x + jit, cat.y - hop, sc / 0.93, { ...m, face: { ...m.face, ...FACE[G.cat.mood] } }, G.f, { k: 1, shape: { turn: -0.6, noHang: 1, armFar: 1, side: 1 } }); }
+    else if (G.cat.back) { ctx.save(); ctx.translate(x, cat.y - hop); ctx.rotate(-0.3); drawCat2Run(ctx, 0, 0, sc, skin, G.f, runR, { face: { ...mojiSkin(skin).face, ...FACE[G.cat.mood] } }); ctx.restore(); }   // เอนตัวหนีไปข้างหลัง
+    else drawCat2Run(ctx, x, cat.y - hop, sc, skin, G.f, runR, { face: { ...mojiSkin(skin).face, ...FACE[G.cat.mood] } });
+    if (G.cat.scared > 0) drawScared(ctx, x + 24, cat.y - 104 - hop, G.f, G.cat.scared);
+    ctx.restore();
+    G.drawFront(ctx);
+  }
+
+  // ── ปุ่ม ──
+  const JUMPS = [['ดาวร่วง', T.star - 4], ['น้องวิ่งไปเก็บ', T.land - 12], ['ดินสั่น ตกใจถอยหลัง', T.rumble - 4], ['ผุดจากดิน', T.burst - 6], ['ยืดใบตะครุบดาว', T.cock - 4], ['กอดดาว', T.pull - 2], ['อีก 2 ต้นโผล่', T.again], ['สลับที่', T.ready], ['เลือกถูก', 'right'], ['เลือกผิด', 'wrong']];
+  const pickAt = () => { S.mute = true; const keep = script; script = null; reset(S.seed); let n = 0; while (G.ph !== 'pick' && n < 5000) { G.step(1); n++; } script = keep; S.mute = false; return G.f; };
+  for (const [name, to] of JUMPS) {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => {
+      unlockAudio(); play();
+      if (typeof to === 'number') { script = null; seek(to); } else { const n = pickAt(); script = to; seek(n); }
+    };
+    $('jumps').append(b);
+  }
+  function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
+  $('again').onclick = () => { unlockAudio(); script = null; play(); reset(S.seed + 1); };
+  $('pause').onclick = () => { S.paused = !S.paused; $('pause').textContent = S.paused ? 'เล่นต่อ' : 'หยุด'; };
+  $('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
+  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  $('peek').onclick = () => { S.peek = !S.peek; G.o.peek = S.peek; $('peek').classList.toggle('on', S.peek); };
+  $('spd').onchange = (e) => { S.swapT = +e.target.value; script = null; play(); seek(T.ready); };
+  $('rate').onchange = (e) => { S.rate = +e.target.value / 100; script = null; play(); reset(S.seed); };
+  $('num').oninput = (e) => { $('numV').textContent = e.target.value; };
+  $('num').onchange = (e) => { S.swaps = +e.target.value; script = null; play(); seek(T.ready); };
+  $('scrub').oninput = (e) => { S.paused = true; $('pause').textContent = 'เล่นต่อ'; if (!script) script = 'right'; seek(+e.target.value); };
+
+  // ── เลือกต้น: แตะ/คลิก · ปุ่ม 1 2 3 ──
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+  cv.addEventListener('pointermove', (e) => { G.hover = G.hit(...pos(e)); cv.style.cursor = G.hover >= 0 ? 'pointer' : ''; });
+  cv.addEventListener('pointerleave', () => { G.hover = -1; });
+  cv.addEventListener('pointerdown', (e) => { unlockAudio(); if (!S.paused) G.choose(G.hit(...pos(e))); });
+  addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && !S.paused) G.choose(n); });
+
+  // ── ท่าทีละท่า ──
+  const POSES = [['emerge', 'ผุดจากดิน'], ['idle', 'ยืนจ้อง'], ['cock', 'เงื้อใบ', 'grin'], ['lunge', 'ยืดกางใบ', 'shout'], ['snatch', 'งุ้มใบคว้า', 'gloat'], ['dash', 'พุ่งไปขวา', 'huff'], ['dashL', 'พุ่งไปซ้าย', 'huff'], ['give', 'ยื่นดาวคืน'], ['hug', 'คลุมกอดดาว'], ['catch', 'แอบโชว์ดาว', 'taunt'], ['angry', 'โกรธสั่น']];
+  const FACES = [['mean', 'หน้าหลัก'], ['spot', 'ตาลุก เห็นดาว'], ['grin', 'ยิ้มร้าย'], ['shout', 'อ้าปากพุ่ง'], ['gloat', 'หัวเราะสะใจ'], ['strain', 'กอดแน่น'], ['puff', 'อมดาวแก้มป่อง'], ['smirk', 'ยิ้มมุมปาก'], ['huff', 'วิ่งหอบ'], ['whistle', 'ผิวปาก'], ['shock', 'สะดุ้ง'], ['sulk', 'บึ้ง'], ['sob', 'งอนตาแฉะ'], ['taunt', 'แลบลิ้นหลอก'], ['angry', 'โกรธ']];
+  const faces = FACES.map(([id, name], i) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'); b.className = 'pose'; c.width = 276; c.height = 252;
+    b.append(c, name); $('faces').append(b);
+    const it = { id, x: c.getContext('2d'), tr: createTree('idle'), wait: 0 }; it.tr.t = i * 31; lookTree(it.tr, id);
+    b.onclick = () => { lookTree(it.tr, id === 'mean' ? 'gloat' : 'mean'); it.wait = 34; };
+    return it;
+  });
+  let seen = false, turn = 0; new IntersectionObserver((e) => { seen = e[0].isIntersecting; }).observe($('faces'));
+  /** วาดทีละครึ่ง เฉพาะตอนเลื่อนลงมาเห็น */
+  function drawFaces() {
+    if (!seen) return; turn ^= 1;
+    faces.forEach((it, i) => {
+      if ((i & 1) !== turn) return;
+      if (it.wait > 0 && (it.wait -= 2) <= 0) lookTree(it.tr, it.id);
+      stepTree(it.tr, 2);
+      it.x.setTransform(1, 0, 0, 1, 0, 0); it.x.clearRect(0, 0, 276, 252); drawMagicBanana(it.x, 130, 396, 1.45, it.tr);
+    });
+  }
+  const thumbs = POSES.map(([id, name, look]) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'); b.className = 'pose'; c.width = 276; c.height = 252;
+    b.append(c, name); $('poses').append(b);
+    const it = { id, c, x: c.getContext('2d'), tr: createTree(id), wait: 0, look }; if (look) lookTree(it.tr, look);
+    b.onclick = () => { poseTree(it.tr, id === 'idle' ? 'hug' : 'idle', 1); stepTree(it.tr, 1); it.wait = 24; };
+    return it;
+  });
+  function drawThumbs() {
+    for (const it of thumbs) {
+      if (it.wait > 0 && --it.wait === 0) poseTree(it.tr, it.id, 30, it.look);
+      it.tr.shake = it.id === 'angry' && it.tr.name === 'angry' ? 4 : 0;
+      stepTree(it.tr, 1);
+      it.x.setTransform(1, 0, 0, 1, 0, 0); it.x.clearRect(0, 0, 276, 252);
+      const far = it.id === 'lunge' || it.id === 'snatch'; drawMagicBanana(it.x, far ? 172 : 138, 240, far ? 0.4 : 0.52, it.tr);
+    }
+  }
+
+  function fit() { const w = Math.round(Math.min(2400, cv.clientWidth * Math.min(3, devicePixelRatio || 1))); if (w && Math.abs(cv.width - w) > 1) { cv.width = w; cv.height = Math.round((w * H) / W); } }
+  addEventListener('resize', fit);
+  let last = 0, acc = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    acc += Math.min(100, now - last) * (S.slow ? 0.3 : 1); last = now;
+    let n = 0;
+    while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) tick(); }
+    if (n || S.paused) draw();
+    if (n) { drawThumbs(); drawFaces(); }
+    if (n && !S.paused) $('scrub').value = G.f;
+  }
+  reset(7); fit();
+  loadVale().finally(() => { requestAnimationFrame((t) => { last = t; loop(t); }); });
+  window.__lab = { S, seek, draw, tick, reset, get G() { return G; }, set script(v) { script = v; }, pickAt };
+</script>
+</body>
+</html>
