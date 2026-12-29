@@ -1,0 +1,796 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <title>Banana minion poses | Cleanup v01</title>
+  <g id="background-paper" inkscape:groupmode="layer" inkscape:label="Background">
+    <rect id="paper" width="1536" height="1024" fill="#fefefe"/>
+  </g>
+  <g id="pose-01-run" inkscape:groupmode="layer" inkscape:label="01 Run" fill="#441902">
+    <path id="pose-01-run-leaf" d="M327 302 C292 292 254 303 240 338 Q236 347 245 345 C277 339 282 373 330 365Z"/>
+    <path id="pose-01-run-foot-left" d="M339 367 C315 372 292 395 296 415 C300 438 333 433 372 398Z"/>
+    <path id="pose-01-run-foot-right" d="M455 409 C478 418 478 444 506 440 C531 437 559 403 546 387 Q538 375 511 385Z"/>
+    <path id="pose-01-run-arm-right" d="M524 333 C550 305 592 307 596 332 C602 360 565 372 526 363Z"/>
+    <path id="pose-01-run-body" d="M330 240 C302 257 286 304 312 353 C334 403 398 424 454 414 C508 405 552 367 554 316 C555 283 539 255 518 236 Q433 189 330 240Z"/>
+    <path id="pose-01-run-arm-left" d="M398 342 C380 307 308 308 310 351 Q313 394 383 354Z"/>
+    <path id="pose-01-run-peel-left" d="M408 234 C396 186 349 154 312 156 C261 156 220 206 228 253 C233 285 273 286 286 256 C295 235 292 224 322 239 Q333 246 346 266Z"/>
+    <path id="pose-01-run-peel-right" d="M469 181 C523 119 614 178 603 245 C599 272 574 280 561 256 C552 238 542 231 529 236 L496 274Z"/>
+    <path id="pose-01-run-peel-center" d="M372 130 C387 131 387 174 365 190 L389 227 Q350 216 329 243 C302 257 282 341 315 330 C356 317 387 296 408 268 Q427 244 495 278 Q503 282 510 266 L538 222 L486 189 C471 152 449 129 416 112 L410 100Z"/>
+    <path id="pose-01-run-stem" d="M341 114 C342 99 374 85 392 85 Q411 84 416 112 Q403 129 375 130 C353 134 339 130 341 114Z"/>
+    <defs>
+      <clipPath id="pose-01-run-bounds">
+        <use href="#pose-01-run-leaf"/>
+        <use href="#pose-01-run-foot-left"/>
+        <use href="#pose-01-run-foot-right"/>
+        <use href="#pose-01-run-arm-right"/>
+        <use href="#pose-01-run-body"/>
+        <use href="#pose-01-run-arm-left"/>
+        <use href="#pose-01-run-peel-left"/>
+        <use href="#pose-01-run-peel-right"/>
+        <use href="#pose-01-run-peel-center"/>
+        <use href="#pose-01-run-stem"/>
+      </clipPath>
+      <linearGradient id="pose-01-run-rear-leaf-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#a7c84d"/>
+        <stop offset="0.5" stop-color="#8eaf39"/>
+        <stop offset="1" stop-color="#708f28"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-rear-vein-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c2d95c"/>
+        <stop offset="1" stop-color="#9dbb3e"/>
+      </linearGradient>
+      <radialGradient id="pose-01-run-rear-arm-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-01-run-rear-arm-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-rear-left-foot-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-01-run-rear-left-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <radialGradient id="pose-01-run-rear-right-foot-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-01-run-rear-right-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-face-base-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffd070"/>
+        <stop offset="0.5" stop-color="#ffe084"/>
+        <stop offset="1" stop-color="#fed975"/>
+      </linearGradient>
+      <radialGradient id="pose-01-run-face-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#fff3ac"/>
+        <stop offset="0.5" stop-color="#feef9e"/>
+        <stop offset="1" stop-color="#ffea91"/>
+      </radialGradient>
+      <linearGradient id="pose-01-run-hair-under-paint" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="208" y2="321">
+        <stop offset="0" stop-color="#e09420"/>
+        <stop offset="0.3333" stop-color="#eda528"/>
+        <stop offset="0.6667" stop-color="#f3af2b"/>
+        <stop offset="1" stop-color="#f9bc35"/>
+      </linearGradient>
+      <radialGradient id="pose-01-run-hair-peel-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffdf55"/>
+        <stop offset="0.3333" stop-color="#fedd50"/>
+        <stop offset="0.6667" stop-color="#fddb48"/>
+        <stop offset="1" stop-color="#fed644"/>
+      </radialGradient>
+      <linearGradient id="pose-01-run-hair-stem-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#773713"/>
+        <stop offset="0.5" stop-color="#914c1c"/>
+        <stop offset="1" stop-color="#ab6124"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-hair-cap-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#d79049"/>
+        <stop offset="0.5" stop-color="#bc7539"/>
+        <stop offset="1" stop-color="#a85c27"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-hair-stem-shadow-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#fdd042"/>
+        <stop offset="1" stop-color="#f5ad21"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-hair-shine-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#fff6b4"/>
+        <stop offset="0.5" stop-color="#feeea0"/>
+        <stop offset="1" stop-color="#ffee94"/>
+      </linearGradient>
+      <linearGradient id="pose-01-run-arm-front-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-01-run-arm-front-fill-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-01-run-mouth-inside-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#782a18"/>
+        <stop offset="0.5" stop-color="#9c4230"/>
+        <stop offset="1" stop-color="#b7594c"/>
+      </linearGradient>
+      <radialGradient id="pose-01-run-mouth-tongue-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffa09b"/>
+        <stop offset="0.5" stop-color="#fd948c"/>
+        <stop offset="1" stop-color="#fb817d"/>
+      </radialGradient>
+    </defs>
+    <g id="pose-01-run-details" inkscape:label="01 Details" clip-path="url(#pose-01-run-bounds)">
+      <g id="pose-01-run-rear" inkscape:label="01 Back shapes">
+        <path id="pose-01-run-rear-leaf" fill="url(#pose-01-run-rear-leaf-paint)" d="M247 339 Q262 309 297 306 Q296 328 306 331 L319 330 Q307 343 312 358 C284 358 280 333 247 339Z"/>
+        <path id="pose-01-run-rear-vein" fill="url(#pose-01-run-rear-vein-paint)" d="M250 336 Q270 310 296 307 L297 324 Q271 319 250 336Z"/>
+        <path id="pose-01-run-rear-arm" fill="url(#pose-01-run-rear-arm-paint)" d="M552 328 C578 310 597 330 586 346 Q574 361 542 357Z"/>
+        <path id="pose-01-run-rear-arm-shade" fill="url(#pose-01-run-rear-arm-shade-paint)" d="M548 342 Q573 359 589 338 Q587 361 542 357Z"/>
+        <path id="pose-01-run-rear-left-foot" fill="url(#pose-01-run-rear-left-foot-paint)" d="M340 376 L363 397 C295 454 283 395 340 376Z"/>
+        <path id="pose-01-run-rear-left-light" fill="url(#pose-01-run-rear-left-light-paint)" d="M320 386 Q332 382 343 396 Q319 431 304 415 Q300 399 320 386Z"/>
+        <path id="pose-01-run-rear-right-foot" fill="url(#pose-01-run-rear-right-foot-paint)" d="M471 409 L498 396 L497 404 C537 369 561 399 522 424 Q500 439 487 427Z"/>
+        <path id="pose-01-run-rear-right-shade" fill="url(#pose-01-run-rear-right-shade-paint)" d="M497 431 Q519 395 541 402 Q531 428 497 431Z"/>
+      </g>
+      <g id="pose-01-run-face" inkscape:label="01 Face">
+        <path id="pose-01-run-face-base" fill="url(#pose-01-run-face-base-paint)" d="M307 310 Q328 232 406 231 L511 234 C580 302 540 405 435 409 Q373 410 340 365Z"/>
+        <path id="pose-01-run-face-light" fill="url(#pose-01-run-face-light-paint)" d="M364 320 Q392 301 410 269 Q427 247 500 281 L524 249 C575 317 528 389 447 391 Q401 392 375 365 Q392 348 364 320Z"/>
+      </g>
+      <g id="pose-01-run-hair" inkscape:label="01 Banana peel and stem">
+        <path id="pose-01-run-hair-under" fill="url(#pose-01-run-hair-under-paint)" d="M240 254 Q253 214 304 222 Q289 227 281 250 Q263 283 241 259Z M310 321 Q293 297 331 248 L346 266 Q342 239 304 222 Q340 205 410 235 Q391 302 310 321Z M528 228 Q552 218 565 251 Q582 278 595 245 Q601 207 561 199Z"/>
+        <path id="pose-01-run-hair-peel" fill="url(#pose-01-run-hair-peel-paint)" d="M239 260 C219 211 288 125 377 183 L383 186 Q399 146 382 125 L410 116 Q461 142 481 181 C525 133 603 189 595 242 C593 202 544 191 516 242 L499 270 C472 254 436 240 410 256 C390 273 383 301 310 322 C316 279 365 277 386 255 Q323 198 261 236 Q244 246 239 260Z"/>
+        <path id="pose-01-run-hair-crease-fill" fill="url(#pose-01-run-hair-under-paint)" d="M245 249 Q277 215 323 222 L321 230 Q283 215 245 249Z"/>
+        <path id="pose-01-run-hair-fold" fill="#441902" d="M360 174 Q400 196 411 237 Q407 205 383 185Z M470 164 Q486 197 491 240 Q491 200 481 179Z M247 248 C271 221 322 221 347 266 C333 216 269 213 247 248Z M300 307 Q300 331 316 329 C363 316 391 287 410 264 Q436 242 496 277 Q502 281 507 269 C538 207 557 206 588 220 C556 192 523 217 499 270 Q439 235 406 258 C386 280 367 304 313 322 Q303 327 303 302Z"/>
+        <path id="pose-01-run-hair-stem" fill="url(#pose-01-run-hair-stem-paint)" d="M349 118 L402 95 Q407 101 410 116 Q394 127 384 128 Q380 121 369 123 Q354 125 349 118Z"/>
+        <path id="pose-01-run-hair-cap" fill="url(#pose-01-run-hair-cap-paint)" d="M349 118 C342 104 393 83 403 96 C401 105 357 127 349 118Z"/>
+        <path id="pose-01-run-hair-stem-shadow" fill="url(#pose-01-run-hair-stem-shadow-paint)" d="M388 128 Q403 150 402 210 L384 186 Q398 149 388 128Z"/>
+        <path id="pose-01-run-hair-shine" fill="url(#pose-01-run-hair-shine-paint)" d="M281 191 C292 167 348 166 361 192 C318 179 275 211 281 191Z M418 141 C462 166 461 227 436 205 Q426 197 425 172Z M497 184 Q509 159 544 174 Q549 179 538 180 C518 183 492 202 497 184Z"/>
+      </g>
+      <g id="pose-01-run-arm-front" inkscape:label="01 Front arm">
+        <path id="pose-01-run-arm-front-rim" fill="#441902" d="M311 353 C303 312 381 305 397 337 Q399 346 390 350 L383 354 C358 356 322 397 311 353Z"/>
+        <path id="pose-01-run-arm-front-shade" fill="url(#pose-01-run-arm-front-shade-paint)" d="M318 350 C318 319 371 316 396 343 Q392 353 381 353 C356 348 323 384 318 350Z"/>
+        <path id="pose-01-run-arm-front-fill" fill="url(#pose-01-run-arm-front-fill-paint)" d="M319 351 C318 321 367 314 396 343 L387 350 C357 343 329 375 319 351Z"/>
+      </g>
+      <g id="pose-01-run-eye-left" inkscape:label="01 Left eye">
+        <path id="pose-01-run-eye-left-rim" fill="#441902" d="M430 281 Q424 278 430 274 Q463 293 490 303 Q495 305 483 319 C463 340 423 325 430 281Z"/>
+        <path id="pose-01-run-eye-left-white" fill="#ffffff" d="M435 284 L462 298 Q457 312 467 322 Q435 326 435 284Z"/>
+      </g>
+      <g id="pose-01-run-eye-right" inkscape:label="01 Right eye">
+        <path id="pose-01-run-eye-right-rim" fill="#441902" d="M509 300 L539 274 Q546 286 542 306 C538 328 515 326 511 305 Q506 305 509 300Z"/>
+        <path id="pose-01-run-eye-right-white" fill="#ffffff" d="M511 305 L521 298 Q522 311 529 316 Q516 320 511 305Z"/>
+      </g>
+      <g id="pose-01-run-mouth" inkscape:label="01 Mouth and tongue">
+        <path id="pose-01-run-mouth-rim" fill="#441902" d="M469 337 Q468 329 475 332 Q496 341 516 331 Q524 328 519 338 C506 373 472 368 469 337Z"/>
+        <path id="pose-01-run-mouth-inside" fill="url(#pose-01-run-mouth-inside-paint)" d="M474 338 Q496 346 513 338 Q506 354 493 357 Q477 358 474 338Z"/>
+        <path id="pose-01-run-mouth-tongue" fill="url(#pose-01-run-mouth-tongue-paint)" d="M475 339 Q492 343 503 353 Q482 366 475 339Z"/>
+      </g>
+    </g>
+  </g>
+  <g id="pose-02-tongue" inkscape:groupmode="layer" inkscape:label="02 Tongue out" fill="#441902">
+    <path id="pose-02-tongue-leaf" d="M985 317 Q937 316 923 358 Q920 368 930 364 C955 357 973 388 1014 374Z"/>
+    <path id="pose-02-tongue-foot-left" d="M1021 375 C994 388 975 414 992 429 C1010 444 1038 418 1060 399Z"/>
+    <path id="pose-02-tongue-foot-right" d="M1140 401 C1167 410 1170 443 1201 431 C1232 420 1253 378 1234 371 Q1219 363 1198 375Z"/>
+    <path id="pose-02-tongue-arm-right" d="M1206 329 Q1220 297 1230 276 C1245 245 1288 265 1272 306 Q1260 338 1211 345Z"/>
+    <path id="pose-02-tongue-body" d="M1001 257 C974 277 960 324 991 366 C1027 414 1103 424 1165 404 C1220 385 1265 296 1179 223 Q1092 190 1001 257Z"/>
+    <path id="pose-02-tongue-arm-left" d="M1076 339 C1046 304 996 328 995 360 C996 392 1039 386 1068 352Z"/>
+    <path id="pose-02-tongue-peel-left" d="M1072 229 C1049 173 982 147 931 181 C890 207 873 275 903 295 C924 309 947 295 949 269 C950 240 966 241 999 269Z"/>
+    <path id="pose-02-tongue-peel-right" d="M1120 179 C1167 110 1260 158 1247 220 C1242 246 1215 248 1199 229 Q1177 198 1165 232 L1150 243Z"/>
+    <path id="pose-02-tongue-peel-center" d="M1029 140 C1041 143 1037 176 1025 185 L1046 220 Q1019 215 991 259 C953 292 968 349 987 347 C1015 342 1045 321 1062 285 Q1082 227 1152 247 Q1162 251 1168 226 L1149 182 Q1119 136 1069 116 L1063 103Z"/>
+    <path id="pose-02-tongue-stem" d="M998 126 C997 110 1030 91 1048 91 Q1066 90 1069 116 Q1057 134 1030 141 Q997 147 998 126Z"/>
+    <defs>
+      <clipPath id="pose-02-tongue-bounds">
+        <use href="#pose-02-tongue-leaf"/>
+        <use href="#pose-02-tongue-foot-left"/>
+        <use href="#pose-02-tongue-foot-right"/>
+        <use href="#pose-02-tongue-arm-right"/>
+        <use href="#pose-02-tongue-body"/>
+        <use href="#pose-02-tongue-arm-left"/>
+        <use href="#pose-02-tongue-peel-left"/>
+        <use href="#pose-02-tongue-peel-right"/>
+        <use href="#pose-02-tongue-peel-center"/>
+        <use href="#pose-02-tongue-stem"/>
+      </clipPath>
+      <linearGradient id="pose-02-tongue-rear-leaf-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#a7c84d"/>
+        <stop offset="0.5" stop-color="#8eaf39"/>
+        <stop offset="1" stop-color="#708f28"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-rear-vein-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c2d95c"/>
+        <stop offset="1" stop-color="#9dbb3e"/>
+      </linearGradient>
+      <radialGradient id="pose-02-tongue-rear-arm-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-02-tongue-rear-arm-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-rear-left-foot-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-02-tongue-rear-left-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <radialGradient id="pose-02-tongue-rear-right-foot-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-02-tongue-rear-right-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-face-base-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffd070"/>
+        <stop offset="0.5" stop-color="#ffe084"/>
+        <stop offset="1" stop-color="#fed975"/>
+      </linearGradient>
+      <radialGradient id="pose-02-tongue-face-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#fff3ac"/>
+        <stop offset="0.5" stop-color="#feef9e"/>
+        <stop offset="1" stop-color="#ffea91"/>
+      </radialGradient>
+      <linearGradient id="pose-02-tongue-hair-under-paint" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="188" y2="301">
+        <stop offset="0" stop-color="#e09420"/>
+        <stop offset="0.3333" stop-color="#eda528"/>
+        <stop offset="0.6667" stop-color="#f3af2b"/>
+        <stop offset="1" stop-color="#f9bc35"/>
+      </linearGradient>
+      <radialGradient id="pose-02-tongue-hair-peel-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffdf55"/>
+        <stop offset="0.3333" stop-color="#fedd50"/>
+        <stop offset="0.6667" stop-color="#fddb48"/>
+        <stop offset="1" stop-color="#fed644"/>
+      </radialGradient>
+      <linearGradient id="pose-02-tongue-hair-stem-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#773713"/>
+        <stop offset="0.5" stop-color="#914c1c"/>
+        <stop offset="1" stop-color="#ab6124"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-hair-cap-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#d79049"/>
+        <stop offset="0.5" stop-color="#bc7539"/>
+        <stop offset="1" stop-color="#a85c27"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-hair-stem-shadow-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#fdd042"/>
+        <stop offset="1" stop-color="#f5ad21"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-hair-shine-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#fff6b4"/>
+        <stop offset="0.5" stop-color="#feeea0"/>
+        <stop offset="1" stop-color="#ffee94"/>
+      </linearGradient>
+      <linearGradient id="pose-02-tongue-arm-front-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-02-tongue-arm-front-fill-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <radialGradient id="pose-02-tongue-mouth-tongue-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffa09b"/>
+        <stop offset="0.5" stop-color="#fd948c"/>
+        <stop offset="1" stop-color="#fb817d"/>
+      </radialGradient>
+      <linearGradient id="pose-02-tongue-mouth-crease-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#b6574a"/>
+        <stop offset="1" stop-color="#e8837a"/>
+      </linearGradient>
+    </defs>
+    <g id="pose-02-tongue-details" inkscape:label="02 Details" clip-path="url(#pose-02-tongue-bounds)">
+      <g id="pose-02-tongue-rear" inkscape:label="02 Back shapes">
+        <path id="pose-02-tongue-rear-leaf" fill="url(#pose-02-tongue-rear-leaf-paint)" d="M930 358 Q941 330 970 325 Q976 353 1000 345 Q992 358 997 370 C971 374 954 351 930 358Z"/>
+        <path id="pose-02-tongue-rear-vein" fill="url(#pose-02-tongue-rear-vein-paint)" d="M932 354 Q947 329 969 326 L974 340 Q949 337 932 354Z"/>
+        <path id="pose-02-tongue-rear-arm" fill="url(#pose-02-tongue-rear-arm-paint)" d="M1227 298 C1240 249 1283 266 1262 307 Q1250 327 1226 333 Q1230 316 1227 298Z"/>
+        <path id="pose-02-tongue-rear-arm-shade" fill="url(#pose-02-tongue-rear-arm-shade-paint)" d="M1228 316 Q1254 319 1267 289 Q1264 323 1226 333Z"/>
+        <path id="pose-02-tongue-rear-left-foot" fill="url(#pose-02-tongue-rear-left-foot-paint)" d="M1025 382 L1049 400 C998 450 968 418 1025 382Z"/>
+        <path id="pose-02-tongue-rear-left-light" fill="url(#pose-02-tongue-rear-left-light-paint)" d="M1006 394 Q1024 393 1030 405 Q1008 437 994 420 Q990 403 1006 394Z"/>
+        <path id="pose-02-tongue-rear-right-foot" fill="url(#pose-02-tongue-rear-right-foot-paint)" d="M1157 403 L1185 388 L1184 397 C1220 356 1255 382 1220 411 Q1193 436 1177 420Z"/>
+        <path id="pose-02-tongue-rear-right-shade" fill="url(#pose-02-tongue-rear-right-shade-paint)" d="M1187 425 Q1207 387 1233 390 Q1224 418 1187 425Z"/>
+      </g>
+      <g id="pose-02-tongue-face" inkscape:label="02 Face">
+        <path id="pose-02-tongue-face-base" fill="url(#pose-02-tongue-face-base-paint)" d="M983 313 Q993 211 1095 214 L1162 224 C1260 280 1225 402 1114 405 Q1041 408 1014 357Z"/>
+        <path id="pose-02-tongue-face-light" fill="url(#pose-02-tongue-face-light-paint)" d="M1031 340 Q1055 319 1073 265 Q1092 234 1159 250 L1174 231 C1253 296 1221 385 1122 386 Q1080 385 1059 367 L1072 347Z"/>
+      </g>
+      <g id="pose-02-tongue-hair" inkscape:label="02 Banana peel and stem">
+        <path id="pose-02-tongue-hair-under" fill="url(#pose-02-tongue-hair-under-paint)" d="M902 281 Q907 246 954 238 Q942 250 942 271 C939 300 905 296 902 281Z M985 338 Q965 301 995 266 L1007 279 Q993 246 953 238 Q996 205 1059 240 L1037 306Z M1181 206 Q1192 204 1207 224 C1221 244 1247 228 1239 201 Q1215 169 1181 206Z"/>
+        <path id="pose-02-tongue-hair-peel" fill="url(#pose-02-tongue-hair-peel-paint)" d="M905 286 C866 223 950 141 1036 186 Q1050 159 1037 135 L1064 121 Q1116 141 1136 173 C1171 126 1248 166 1240 219 Q1235 184 1199 190 Q1169 194 1156 241 Q1091 221 1065 264 C1045 296 1049 313 986 339 Q987 307 1049 257 Q1012 219 947 241 Q910 251 905 286Z"/>
+        <path id="pose-02-tongue-hair-fold" fill="#441902" d="M1026 178 Q1054 193 1072 229 Q1066 204 1037 183Z M1125 160 Q1139 185 1148 219 Q1148 195 1135 170Z M911 271 C935 237 973 235 1006 278 C991 226 927 227 911 271Z M973 319 Q976 354 996 345 Q1045 328 1067 275 C1081 243 1113 234 1155 247 Q1160 249 1163 239 Q1184 182 1226 197 Q1174 164 1156 241 C1112 226 1076 236 1060 273 Q1039 323 989 339 Q982 343 977 317Z"/>
+        <path id="pose-02-tongue-hair-stem" fill="url(#pose-02-tongue-hair-stem-paint)" d="M1006 129 L1055 100 Q1060 105 1064 121 Q1049 132 1038 136 Q1035 131 1024 133 Q1010 136 1006 129Z"/>
+        <path id="pose-02-tongue-hair-cap" fill="url(#pose-02-tongue-hair-cap-paint)" d="M1006 129 C1000 116 1044 90 1056 101 C1055 111 1016 137 1006 129Z"/>
+        <path id="pose-02-tongue-hair-stem-shadow" fill="url(#pose-02-tongue-hair-stem-shadow-paint)" d="M1040 136 Q1058 153 1058 202 L1037 183 Q1049 159 1040 136Z"/>
+        <path id="pose-02-tongue-hair-shine" fill="url(#pose-02-tongue-hair-shine-paint)" d="M937 204 C949 181 980 177 994 184 Q1000 190 984 193 C963 197 932 223 937 204Z M1075 149 C1114 162 1127 222 1096 204 Q1087 198 1084 180Z M1152 171 Q1166 152 1188 163 Q1194 167 1180 170 C1167 172 1143 191 1152 171Z"/>
+      </g>
+      <g id="pose-02-tongue-arm-front" inkscape:label="02 Front arm">
+        <path id="pose-02-tongue-arm-front-rim" fill="#441902" d="M995 360 C995 327 1051 310 1073 332 Q1081 341 1065 353 C1042 359 1010 411 995 360Z"/>
+        <path id="pose-02-tongue-arm-front-shade" fill="url(#pose-02-tongue-arm-front-shade-paint)" d="M1003 359 C1005 331 1046 322 1075 339 L1066 353 C1044 347 1008 401 1003 359Z"/>
+        <path id="pose-02-tongue-arm-front-fill" fill="url(#pose-02-tongue-arm-front-fill-paint)" d="M1004 358 Q1013 316 1075 339 L1068 348 C1043 342 1013 391 1004 358Z"/>
+      </g>
+      <g id="pose-02-tongue-eye-left" inkscape:label="02 Left eye">
+        <path id="pose-02-tongue-eye-left-rim" fill="#441902" d="M1071 277 Q1070 271 1077 271 Q1109 270 1143 279 Q1148 279 1143 292 C1131 319 1078 319 1071 277Z"/>
+        <path id="pose-02-tongue-eye-left-white" fill="#ffffff" d="M1104 279 Q1124 280 1140 284 Q1134 310 1100 303 Q1114 293 1104 279Z"/>
+      </g>
+      <g id="pose-02-tongue-eye-right" inkscape:label="02 Right eye">
+        <path id="pose-02-tongue-eye-right-rim" fill="#441902" d="M1163 267 L1184 236 C1230 278 1188 304 1163 275Z"/>
+        <path id="pose-02-tongue-eye-right-white" fill="#ffffff" d="M1173 255 L1185 242 Q1199 255 1199 268 Q1198 284 1181 282 Q1193 268 1173 255Z"/>
+      </g>
+      <g id="pose-02-tongue-mouth" inkscape:label="02 Mouth and tongue">
+        <path id="pose-02-tongue-mouth-rim" fill="#441902" d="M1136 309 Q1163 313 1185 294 Q1195 287 1189 306 C1209 345 1171 359 1155 323 Q1129 315 1136 309Z"/>
+        <path id="pose-02-tongue-mouth-tongue" fill="url(#pose-02-tongue-mouth-tongue-paint)" d="M1153 314 Q1171 311 1184 304 C1202 336 1172 352 1164 325Z"/>
+        <path id="pose-02-tongue-mouth-crease" fill="url(#pose-02-tongue-mouth-crease-paint)" d="M1167 311 Q1178 313 1179 321 Q1175 315 1171 309Z"/>
+      </g>
+    </g>
+  </g>
+  <g id="pose-03-yarn" inkscape:groupmode="layer" inkscape:label="03 Tangled in yarn" fill="#441902">
+    <path id="pose-03-yarn-yarn-trail" d="M489 852 C538 864 524 907 579 883 L599 909 C512 949 515 882 478 887Z"/>
+    <path id="pose-03-yarn-yarn-ball" d="M561 854 C561 825 589 786 613 783 Q642 772 662 785 Q687 789 696 810 C735 851 711 921 645 924 C601 928 562 899 561 854Z"/>
+    <path id="pose-03-yarn-leaf-left" d="M256 765 Q211 768 200 809 Q197 818 206 815 Q226 807 254 825Z"/>
+    <path id="pose-03-yarn-leaf-right" d="M502 757 Q552 760 559 801 Q560 809 552 806 Q528 800 511 818Z"/>
+    <path id="pose-03-yarn-body" d="M281 695 C250 729 245 785 255 830 C269 890 319 915 384 911 C461 907 518 852 511 774 Q507 706 449 669 Q358 632 281 695Z"/>
+    <path id="pose-03-yarn-yarn-back" d="M260 725 Q226 739 238 770 Q233 796 245 819 Q225 842 249 860 Q245 882 282 893 L471 896 Q501 889 503 856 Q519 847 512 822 L526 766 Q525 739 499 732Z"/>
+    <path id="pose-03-yarn-arm-left" d="M275 785 C246 799 245 841 274 839 C305 838 326 792 303 781 Q291 775 275 785Z"/>
+    <path id="pose-03-yarn-arm-right" d="M501 785 C476 811 489 837 513 832 C542 826 544 773 513 780Z"/>
+    <path id="pose-03-yarn-foot-left" d="M258 898 C258 866 313 857 326 889 C342 925 257 930 258 898Z"/>
+    <path id="pose-03-yarn-foot-right" d="M410 901 C414 876 469 853 482 883 C492 918 428 929 410 907Z"/>
+    <path id="pose-03-yarn-peel-left" d="M347 667 C331 619 265 592 220 623 C174 653 170 732 212 731 C249 731 238 679 257 685 Q277 690 287 710Z"/>
+    <path id="pose-03-yarn-peel-right" d="M411 626 C450 567 534 606 529 669 C527 698 501 704 488 683 Q468 650 454 673 L429 697Z"/>
+    <path id="pose-03-yarn-peel-center" d="M318 584 C329 589 323 617 310 631 L337 665 C287 685 250 718 257 752 L289 774 Q317 740 340 709 Q370 665 426 696 Q436 701 462 659 C425 636 419 606 366 569 L360 551Z"/>
+    <path id="pose-03-yarn-stem" d="M293 565 C295 548 327 539 344 541 Q367 542 366 569 Q347 581 318 585 Q291 587 293 565Z"/>
+    <defs>
+      <clipPath id="pose-03-yarn-bounds">
+        <use href="#pose-03-yarn-yarn-trail"/>
+        <use href="#pose-03-yarn-yarn-ball"/>
+        <use href="#pose-03-yarn-leaf-left"/>
+        <use href="#pose-03-yarn-leaf-right"/>
+        <use href="#pose-03-yarn-body"/>
+        <use href="#pose-03-yarn-yarn-back"/>
+        <use href="#pose-03-yarn-arm-left"/>
+        <use href="#pose-03-yarn-arm-right"/>
+        <use href="#pose-03-yarn-foot-left"/>
+        <use href="#pose-03-yarn-foot-right"/>
+        <use href="#pose-03-yarn-peel-left"/>
+        <use href="#pose-03-yarn-peel-right"/>
+        <use href="#pose-03-yarn-peel-center"/>
+        <use href="#pose-03-yarn-stem"/>
+      </clipPath>
+      <linearGradient id="pose-03-yarn-yarn-accessories-trail-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffb5c7"/>
+        <stop offset="0.5" stop-color="#ffc5d5"/>
+        <stop offset="1" stop-color="#fe9ebb"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-yarn-accessories-trail-light-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffe0e8"/>
+        <stop offset="0.5" stop-color="#fecdda"/>
+        <stop offset="1" stop-color="#ffc0d4"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-yarn-accessories-ball-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffd3df"/>
+        <stop offset="0.5" stop-color="#ffc0d3"/>
+        <stop offset="1" stop-color="#fda4bf"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-yarn-accessories-shadow-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffa7c2"/>
+        <stop offset="1" stop-color="#f993b0"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-yarn-accessories-strands-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#80381b"/>
+        <stop offset="0.5" stop-color="#8b4024"/>
+        <stop offset="1" stop-color="#712b14"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-yarn-accessories-gloss-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffe0e8"/>
+        <stop offset="0.5" stop-color="#fecdda"/>
+        <stop offset="1" stop-color="#ffc0d4"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-rear-leaf-left-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#a7c84d"/>
+        <stop offset="0.5" stop-color="#8eaf39"/>
+        <stop offset="1" stop-color="#708f28"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-rear-leaf-right-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#a7c84d"/>
+        <stop offset="0.5" stop-color="#8eaf39"/>
+        <stop offset="1" stop-color="#708f28"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-rear-base-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffd070"/>
+        <stop offset="0.5" stop-color="#ffe084"/>
+        <stop offset="1" stop-color="#fed975"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-rear-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#fff3ac"/>
+        <stop offset="0.5" stop-color="#feef9e"/>
+        <stop offset="1" stop-color="#ffea91"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-hair-under-paint" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="641" y2="754">
+        <stop offset="0" stop-color="#e09420"/>
+        <stop offset="0.3333" stop-color="#eda528"/>
+        <stop offset="0.6667" stop-color="#f3af2b"/>
+        <stop offset="1" stop-color="#f9bc35"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-hair-peel-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffdf55"/>
+        <stop offset="0.3333" stop-color="#fedd50"/>
+        <stop offset="0.6667" stop-color="#fddb48"/>
+        <stop offset="1" stop-color="#fed644"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-hair-stem-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#773713"/>
+        <stop offset="0.5" stop-color="#914c1c"/>
+        <stop offset="1" stop-color="#ab6124"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-hair-cap-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#d79049"/>
+        <stop offset="0.5" stop-color="#bc7539"/>
+        <stop offset="1" stop-color="#a85c27"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-hair-stem-shadow-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#fdd042"/>
+        <stop offset="1" stop-color="#f5ad21"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-hair-shine-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#fff6b4"/>
+        <stop offset="0.5" stop-color="#feeea0"/>
+        <stop offset="1" stop-color="#ffee94"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-mouth-inside-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#782a18"/>
+        <stop offset="0.5" stop-color="#9c4230"/>
+        <stop offset="1" stop-color="#b7594c"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-mouth-tongue-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffa09b"/>
+        <stop offset="0.5" stop-color="#fd948c"/>
+        <stop offset="1" stop-color="#fb817d"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-wrap-side-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffc3d8"/>
+        <stop offset="0.5" stop-color="#feb4cf"/>
+        <stop offset="1" stop-color="#f998b7"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-wrap-lower-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffc3d8"/>
+        <stop offset="0.5" stop-color="#feb4cf"/>
+        <stop offset="1" stop-color="#f998b7"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-wrap-lower-gloss-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffd6df"/>
+        <stop offset="1" stop-color="#ffc5d7"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-wrap-diagonal-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffc3d8"/>
+        <stop offset="0.5" stop-color="#feb4cf"/>
+        <stop offset="1" stop-color="#f998b7"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-wrap-diagonal-light-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffdce5"/>
+        <stop offset="0.5" stop-color="#feccda"/>
+        <stop offset="1" stop-color="#fbb3ce"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-wrap-front-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffc3d8"/>
+        <stop offset="0.5" stop-color="#feb4cf"/>
+        <stop offset="1" stop-color="#f998b7"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-wrap-front-light-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffe1eb"/>
+        <stop offset="0.5" stop-color="#ffccda"/>
+        <stop offset="1" stop-color="#ffc1d4"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-hands-left-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-hands-left-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-hands-right-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-hands-right-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <linearGradient id="pose-03-yarn-shoes-left-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-shoes-left-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-03-yarn-shoes-right-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-03-yarn-shoes-right-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+    </defs>
+    <g id="pose-03-yarn-details" inkscape:label="03 Details" clip-path="url(#pose-03-yarn-bounds)">
+      <g id="pose-03-yarn-yarn-accessories" inkscape:label="03 Yarn ball and trail">
+        <path id="pose-03-yarn-yarn-accessories-trail" fill="url(#pose-03-yarn-yarn-accessories-trail-paint)" d="M495 864 C533 881 518 908 571 894 L585 905 C518 933 523 884 490 877Z"/>
+        <path id="pose-03-yarn-yarn-accessories-trail-light" fill="url(#pose-03-yarn-yarn-accessories-trail-light-paint)" d="M499 865 C532 882 526 909 571 895 L577 901 C520 920 526 882 496 873Z"/>
+        <path id="pose-03-yarn-yarn-accessories-ball" fill="url(#pose-03-yarn-yarn-accessories-ball-paint)" d="M568 853 C570 815 600 785 637 784 C675 783 709 817 707 856 C705 891 673 918 636 917 C596 915 568 890 568 853Z"/>
+        <path id="pose-03-yarn-yarn-accessories-shadow" fill="url(#pose-03-yarn-yarn-accessories-shadow-paint)" d="M570 861 Q629 935 705 864 C686 937 584 932 570 861Z"/>
+        <g id="pose-03-yarn-yarn-accessories-strands" inkscape:label="03 Yarn strands" fill="url(#pose-03-yarn-yarn-accessories-strands-paint)">
+          <path id="pose-03-yarn-strand-1" d="M578 811 Q578 827 583 839 L586 836 Q581 818 583 808Z"/>
+          <path id="pose-03-yarn-strand-2" d="M600 824 Q601 794 624 783 Q610 797 604 824Z"/>
+          <path id="pose-03-yarn-strand-3" d="M570 870 Q589 804 661 789 L666 793 Q604 798 573 880Z"/>
+          <path id="pose-03-yarn-strand-4" d="M584 896 C588 848 660 793 694 810 L697 815 C652 797 588 863 589 900Z"/>
+          <path id="pose-03-yarn-strand-5" d="M612 845 Q628 866 654 872 L656 867 Q633 862 616 846Z"/>
+          <path id="pose-03-yarn-strand-6" d="M596 865 Q618 891 641 895 L644 890 Q621 886 599 865Z"/>
+          <path id="pose-03-yarn-strand-7" d="M610 874 Q605 894 618 908 L613 911 Q599 898 605 872Z"/>
+          <path id="pose-03-yarn-strand-8" d="M630 826 L662 845 L663 841 L635 824Z"/>
+          <path id="pose-03-yarn-strand-9" d="M658 811 C673 855 632 916 602 908 L609 914 C645 911 676 851 662 810Z"/>
+          <path id="pose-03-yarn-strand-10" d="M680 808 C698 853 659 921 628 917 L644 918 Q677 903 688 854 Q702 860 708 868 L709 861 Q703 853 689 849 Q693 833 685 811Z"/>
+          <path id="pose-03-yarn-strand-11" d="M678 879 Q691 884 694 894 L698 889 Q692 879 680 875Z"/>
+        </g>
+        <path id="pose-03-yarn-yarn-accessories-gloss" fill="url(#pose-03-yarn-yarn-accessories-gloss-paint)" d="M587 856 Q610 813 655 799 Q615 815 587 856Z M667 816 Q679 839 665 866 Q671 838 667 816Z"/>
+      </g>
+      <g id="pose-03-yarn-rear" inkscape:label="03 Back shapes">
+        <path id="pose-03-yarn-rear-leaf-left" fill="url(#pose-03-yarn-rear-leaf-left-paint)" d="M207 807 Q219 780 244 774 Q238 795 242 810 Q222 803 207 807Z"/>
+        <path id="pose-03-yarn-rear-leaf-right" fill="url(#pose-03-yarn-rear-leaf-right-paint)" d="M525 769 Q544 776 552 799 L531 798 L517 780Z"/>
+        <path id="pose-03-yarn-rear-base" fill="url(#pose-03-yarn-rear-base-paint)" d="M263 752 Q293 661 438 659 Q489 684 499 756 L474 880 Q371 931 275 868Z"/>
+        <path id="pose-03-yarn-rear-light" fill="url(#pose-03-yarn-rear-light-paint)" d="M299 778 Q319 747 338 717 Q366 664 431 699 L456 677 Q493 705 497 754 Q456 804 402 807Z"/>
+      </g>
+      <g id="pose-03-yarn-hair" inkscape:label="03 Banana peel and stem">
+        <path id="pose-03-yarn-hair-under" fill="url(#pose-03-yarn-hair-under-paint)" d="M197 708 Q208 670 253 678 Q245 683 233 709 Q216 737 196 716Z M264 745 Q264 721 282 703 L288 710 Q281 680 253 678 Q260 637 345 679 L286 758Z M468 657 Q485 660 495 678 C506 701 531 674 520 651 Q498 627 468 657Z"/>
+        <path id="pose-03-yarn-hair-peel" fill="url(#pose-03-yarn-hair-peel-paint)" d="M199 718 C172 661 241 586 319 630 Q339 603 327 581 L359 574 Q404 603 420 628 C457 575 527 623 522 669 Q515 636 483 643 Q459 646 430 690 Q370 661 338 700 C313 736 301 736 287 758 L264 747 Q280 720 327 690 Q283 644 223 679 Q202 686 199 718Z"/>
+        <path id="pose-03-yarn-hair-crease-fill" fill="url(#pose-03-yarn-hair-under-paint)" d="M203 702 Q217 655 288 667 L276 683 Q237 660 203 702Z"/>
+        <path id="pose-03-yarn-hair-fold" fill="#441902" d="M310 621 Q337 645 346 666 Q342 644 321 629Z M411 616 Q421 636 428 664 Q430 644 420 625Z M203 702 Q247 655 288 710 C273 663 222 666 203 702Z M286 759 Q298 742 312 733 C339 708 337 689 365 680 Q393 670 430 690 Q462 624 507 647 Q473 636 435 693 Q431 699 425 695 Q371 666 342 709 C322 741 304 740 292 764Z"/>
+        <path id="pose-03-yarn-hair-stem" fill="url(#pose-03-yarn-hair-stem-paint)" d="M301 573 L355 550 L359 574 L328 584 Q325 578 315 578Z"/>
+        <path id="pose-03-yarn-hair-cap" fill="url(#pose-03-yarn-hair-cap-paint)" d="M301 572 C295 554 347 539 355 552 Q344 568 301 572Z"/>
+        <path id="pose-03-yarn-hair-stem-shadow" fill="url(#pose-03-yarn-hair-stem-shadow-paint)" d="M332 582 Q345 601 340 649 L321 629 Q335 603 332 582Z"/>
+        <path id="pose-03-yarn-hair-shine" fill="url(#pose-03-yarn-hair-shine-paint)" d="M229 644 C241 625 267 619 289 629 Q296 635 282 635 C248 636 221 661 229 644Z M360 595 C382 599 408 660 381 647 Q368 644 366 619Z M437 625 Q451 603 476 615 Q485 621 463 624 Q431 639 437 625Z"/>
+      </g>
+      <g id="pose-03-yarn-eye-left" inkscape:label="03 Left eye">
+        <ellipse id="pose-03-yarn-eye-left-rim" fill="#441902" cx="382" cy="728" rx="34" ry="36.5"/>
+        <ellipse id="pose-03-yarn-eye-left-white" fill="#ffffff" cx="381.5" cy="728" rx="28" ry="30.5"/>
+        <ellipse id="pose-03-yarn-eye-left-pupil" fill="#441902" cx="400" cy="727" rx="12.5" ry="15.5"/>
+      </g>
+      <g id="pose-03-yarn-eye-right" inkscape:label="03 Right eye">
+        <path id="pose-03-yarn-eye-right-rim" fill="#441902" d="M445 687 C471 674 500 729 475 745 C445 761 423 704 445 687Z"/>
+        <path id="pose-03-yarn-eye-right-white" fill="#ffffff" d="M448 692 C468 680 492 726 472 740 C450 752 432 705 448 692Z"/>
+        <ellipse id="pose-03-yarn-eye-right-pupil" fill="#441902" cx="470" cy="714" rx="9.5" ry="13.5"/>
+      </g>
+      <g id="pose-03-yarn-mouth" inkscape:label="03 Mouth and tongue">
+        <path id="pose-03-yarn-mouth-rim" fill="#441902" d="M408 777 C416 744 451 735 461 765 Q468 786 445 783 Q434 783 419 791 Q405 796 408 777Z"/>
+        <path id="pose-03-yarn-mouth-inside" fill="url(#pose-03-yarn-mouth-inside-paint)" d="M413 779 Q416 755 437 752 Q458 751 458 773 L453 778 Q437 776 419 786 Q411 789 413 779Z"/>
+        <path id="pose-03-yarn-mouth-tongue" fill="url(#pose-03-yarn-mouth-tongue-paint)" d="M413 777 Q427 753 454 778 Q438 776 420 786 Q411 790 413 777Z"/>
+      </g>
+      <g id="pose-03-yarn-wrap" inkscape:label="03 Yarn around body">
+        <path id="pose-03-yarn-wrap-side" fill="url(#pose-03-yarn-wrap-side-paint)" d="M251 777 Q244 795 252 817 Q255 800 270 786Z"/>
+        <path id="pose-03-yarn-wrap-under" fill="#441902" d="M259 728 Q241 755 501 826 Q520 830 509 849 Q492 877 263 787 Q213 748 259 728Z"/>
+        <path id="pose-03-yarn-wrap-lower-rim" fill="#441902" d="M260 833 Q404 881 492 845 Q513 873 478 886 Q394 906 264 880 Q238 871 260 833Z"/>
+        <path id="pose-03-yarn-wrap-lower" fill="url(#pose-03-yarn-wrap-lower-paint)" d="M256 849 Q378 881 493 854 Q500 875 467 878 Q376 898 264 875 Q254 870 256 849Z"/>
+        <path id="pose-03-yarn-wrap-lower-gloss" fill="url(#pose-03-yarn-wrap-lower-gloss-paint)" d="M263 855 Q372 879 483 860 Q481 878 385 882 Q291 877 263 855Z"/>
+        <path id="pose-03-yarn-wrap-diagonal" fill="url(#pose-03-yarn-wrap-diagonal-paint)" d="M256 734 Q249 764 506 833 Q507 854 471 848 C402 838 249 785 243 758 Q240 742 256 734Z"/>
+        <path id="pose-03-yarn-wrap-diagonal-light" fill="url(#pose-03-yarn-wrap-diagonal-light-paint)" d="M250 741 Q263 775 503 833 Q499 846 468 840 C386 819 230 769 250 741Z"/>
+        <path id="pose-03-yarn-wrap-front-rim" fill="#441902" d="M242 815 Q265 837 334 818 C417 804 518 764 497 733 C539 740 531 783 494 801 C435 834 271 888 241 856 Q230 841 242 815Z"/>
+        <path id="pose-03-yarn-wrap-front" fill="url(#pose-03-yarn-wrap-front-paint)" d="M247 823 Q266 854 421 799 Q518 763 503 741 Q536 756 495 792 C449 824 264 881 245 848 Q241 838 247 823Z"/>
+        <path id="pose-03-yarn-wrap-front-light" fill="url(#pose-03-yarn-wrap-front-light-paint)" d="M252 828 Q275 850 420 802 Q515 770 505 745 C546 785 288 879 252 838Z"/>
+      </g>
+      <g id="pose-03-yarn-hands" inkscape:label="03 Hands">
+        <path id="pose-03-yarn-hands-left-rim" fill="#441902" d="M255 810 C264 767 321 771 312 806 C301 839 245 854 255 810Z"/>
+        <path id="pose-03-yarn-hands-left" fill="url(#pose-03-yarn-hands-left-paint)" d="M262 811 C270 781 307 778 306 800 C304 821 255 850 262 811Z"/>
+        <path id="pose-03-yarn-hands-left-shade" fill="url(#pose-03-yarn-hands-left-shade-paint)" d="M262 820 Q275 838 305 804 C293 835 265 837 262 820Z"/>
+        <path id="pose-03-yarn-hands-right-rim" fill="#441902" d="M487 805 C498 764 544 777 532 813 C520 845 478 836 487 805Z"/>
+        <path id="pose-03-yarn-hands-right" fill="url(#pose-03-yarn-hands-right-paint)" d="M495 806 C505 774 536 786 525 810 C515 835 489 825 495 806Z"/>
+        <path id="pose-03-yarn-hands-right-shade" fill="url(#pose-03-yarn-hands-right-shade-paint)" d="M495 810 Q504 828 525 807 Q510 838 495 810Z"/>
+      </g>
+      <g id="pose-03-yarn-shoes" inkscape:label="03 Feet">
+        <path id="pose-03-yarn-shoes-left-rim" fill="#441902" d="M259 899 C256 864 317 856 327 894 Q330 917 288 917 Q258 916 259 899Z"/>
+        <path id="pose-03-yarn-shoes-left" fill="url(#pose-03-yarn-shoes-left-paint)" d="M266 900 C262 875 309 865 320 895 Q326 909 293 911 Q267 913 266 900Z"/>
+        <path id="pose-03-yarn-shoes-left-light" fill="url(#pose-03-yarn-shoes-left-light-paint)" d="M266 900 Q264 878 288 877 Q306 876 314 887 Q309 910 266 900Z"/>
+        <path id="pose-03-yarn-shoes-right-rim" fill="#441902" d="M406 901 C432 863 477 856 483 888 Q484 912 439 915 Q417 914 406 901Z"/>
+        <path id="pose-03-yarn-shoes-right" fill="url(#pose-03-yarn-shoes-right-paint)" d="M417 902 C448 862 481 876 475 893 Q468 911 439 910 Q425 910 417 902Z"/>
+        <path id="pose-03-yarn-shoes-right-light" fill="url(#pose-03-yarn-shoes-right-light-paint)" d="M427 893 Q453 867 474 883 Q472 901 440 900Z"/>
+      </g>
+    </g>
+  </g>
+  <g id="pose-04-leap" inkscape:groupmode="layer" inkscape:label="04 Leap" fill="#441902">
+    <path id="pose-04-leap-leaf" d="M989 754 Q943 761 935 802 Q933 810 944 806 C971 799 982 822 1025 806Z"/>
+    <path id="pose-04-leap-arm-right" d="M1184 722 C1203 686 1244 672 1255 693 C1268 722 1220 735 1192 761Z"/>
+    <path id="pose-04-leap-body" d="M1002 660 C979 677 959 725 985 773 C1008 818 1053 834 1101 828 C1159 824 1202 780 1202 727 Q1202 681 1163 647 Q1082 592 1002 660Z"/>
+    <path id="pose-04-leap-foot-right" d="M1126 814 C1150 818 1144 845 1174 833 C1208 821 1227 776 1207 768 Q1186 759 1161 788Z"/>
+    <path id="pose-04-leap-foot-left" d="M1016 805 C990 852 1033 868 1063 832 C1100 789 1062 752 1016 805Z"/>
+    <path id="pose-04-leap-arm-left" d="M1029 748 C1015 710 933 685 922 728 C914 770 964 746 1014 760Z"/>
+    <path id="pose-04-leap-peel-left" d="M1057 649 C1028 574 938 565 898 625 C875 661 884 701 917 699 C951 697 947 650 964 658 Q985 664 1001 686Z"/>
+    <path id="pose-04-leap-peel-right" d="M1110 603 C1152 558 1237 594 1233 651 C1231 681 1202 685 1188 666 Q1172 636 1159 655 L1142 678Z"/>
+    <path id="pose-04-leap-peel-center" d="M1018 575 Q1031 578 1021 609 L1042 640 Q973 669 973 717 L1012 734 Q1042 711 1055 679 Q1077 647 1142 677 L1171 635 L1125 605 Q1103 568 1056 550 L1047 536Z"/>
+    <path id="pose-04-leap-stem" d="M983 558 C986 542 1018 525 1035 527 Q1050 527 1056 550 Q1036 571 1017 575 Q980 583 983 558Z"/>
+    <defs>
+      <clipPath id="pose-04-leap-bounds">
+        <use href="#pose-04-leap-leaf"/>
+        <use href="#pose-04-leap-arm-right"/>
+        <use href="#pose-04-leap-body"/>
+        <use href="#pose-04-leap-foot-right"/>
+        <use href="#pose-04-leap-foot-left"/>
+        <use href="#pose-04-leap-arm-left"/>
+        <use href="#pose-04-leap-peel-left"/>
+        <use href="#pose-04-leap-peel-right"/>
+        <use href="#pose-04-leap-peel-center"/>
+        <use href="#pose-04-leap-stem"/>
+      </clipPath>
+      <linearGradient id="pose-04-leap-rear-leaf-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#a7c84d"/>
+        <stop offset="0.5" stop-color="#8eaf39"/>
+        <stop offset="1" stop-color="#708f28"/>
+      </linearGradient>
+      <linearGradient id="pose-04-leap-rear-vein-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c2d95c"/>
+        <stop offset="1" stop-color="#9dbb3e"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-rear-arm-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-04-leap-rear-arm-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <linearGradient id="pose-04-leap-rear-foot-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-rear-foot-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-04-leap-face-base-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffd070"/>
+        <stop offset="0.5" stop-color="#ffe084"/>
+        <stop offset="1" stop-color="#fed975"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-face-light-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#fff3ac"/>
+        <stop offset="0.5" stop-color="#feef9e"/>
+        <stop offset="1" stop-color="#ffea91"/>
+      </radialGradient>
+      <linearGradient id="pose-04-leap-hair-under-paint" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="626" y2="739">
+        <stop offset="0" stop-color="#e09420"/>
+        <stop offset="0.3333" stop-color="#eda528"/>
+        <stop offset="0.6667" stop-color="#f3af2b"/>
+        <stop offset="1" stop-color="#f9bc35"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-hair-peel-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffdf55"/>
+        <stop offset="0.3333" stop-color="#fedd50"/>
+        <stop offset="0.6667" stop-color="#fddb48"/>
+        <stop offset="1" stop-color="#fed644"/>
+      </radialGradient>
+      <linearGradient id="pose-04-leap-hair-stem-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#773713"/>
+        <stop offset="0.5" stop-color="#914c1c"/>
+        <stop offset="1" stop-color="#ab6124"/>
+      </linearGradient>
+      <linearGradient id="pose-04-leap-hair-cap-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#d79049"/>
+        <stop offset="0.5" stop-color="#bc7539"/>
+        <stop offset="1" stop-color="#a85c27"/>
+      </linearGradient>
+      <linearGradient id="pose-04-leap-hair-stem-shadow-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#fdd042"/>
+        <stop offset="1" stop-color="#f5ad21"/>
+      </linearGradient>
+      <linearGradient id="pose-04-leap-hair-shine-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#fff6b4"/>
+        <stop offset="0.5" stop-color="#feeea0"/>
+        <stop offset="1" stop-color="#ffee94"/>
+      </linearGradient>
+      <linearGradient id="pose-04-leap-arm-front-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-arm-front-fill-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-04-leap-shoe-front-shade-paint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffc735"/>
+        <stop offset="0.5" stop-color="#f9b72c"/>
+        <stop offset="1" stop-color="#eea324"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-shoe-front-fill-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffe35a"/>
+        <stop offset="0.5" stop-color="#fedb49"/>
+        <stop offset="1" stop-color="#fdd441"/>
+      </radialGradient>
+      <linearGradient id="pose-04-leap-mouth-inside-paint" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#782a18"/>
+        <stop offset="0.5" stop-color="#9c4230"/>
+        <stop offset="1" stop-color="#b7594c"/>
+      </linearGradient>
+      <radialGradient id="pose-04-leap-mouth-tongue-paint" cx="46%" cy="36%" r="66%">
+        <stop offset="0" stop-color="#ffa09b"/>
+        <stop offset="0.5" stop-color="#fd948c"/>
+        <stop offset="1" stop-color="#fb817d"/>
+      </radialGradient>
+    </defs>
+    <g id="pose-04-leap-details" inkscape:label="04 Details" clip-path="url(#pose-04-leap-bounds)">
+      <g id="pose-04-leap-rear" inkscape:label="04 Back shapes">
+        <path id="pose-04-leap-rear-leaf" fill="url(#pose-04-leap-rear-leaf-paint)" d="M942 799 Q952 769 980 762 Q988 786 1006 801 Q991 807 970 800 Q953 795 942 799Z"/>
+        <path id="pose-04-leap-rear-vein" fill="url(#pose-04-leap-rear-vein-paint)" d="M945 793 Q957 770 980 763 L986 776 Q960 778 945 793Z"/>
+        <path id="pose-04-leap-rear-arm" fill="url(#pose-04-leap-rear-arm-paint)" d="M1201 715 C1241 670 1278 696 1220 728 L1200 744Z"/>
+        <path id="pose-04-leap-rear-arm-shade" fill="url(#pose-04-leap-rear-arm-shade-paint)" d="M1201 732 Q1234 722 1248 706 Q1244 718 1200 744Z"/>
+        <path id="pose-04-leap-rear-foot" fill="url(#pose-04-leap-rear-foot-paint)" d="M1144 814 Q1158 805 1169 789 C1207 755 1225 787 1188 814 Q1156 843 1144 814Z"/>
+        <path id="pose-04-leap-rear-foot-light" fill="url(#pose-04-leap-rear-foot-light-paint)" d="M1156 810 Q1179 774 1199 774 Q1212 775 1207 794 C1194 783 1154 835 1156 810Z"/>
+      </g>
+      <g id="pose-04-leap-face" inkscape:label="04 Face">
+        <path id="pose-04-leap-face-base" fill="url(#pose-04-leap-face-base-paint)" d="M981 710 C1000 645 1106 601 1163 654 C1238 730 1170 826 1073 821 Q980 812 981 710Z"/>
+        <path id="pose-04-leap-face-light" fill="url(#pose-04-leap-face-light-paint)" d="M1008 745 Q1044 715 1059 677 Q1080 651 1143 681 L1163 660 C1224 715 1180 797 1096 799 Q1030 797 1008 745Z"/>
+      </g>
+      <g id="pose-04-leap-hair" inkscape:label="04 Banana peel and stem">
+        <path id="pose-04-leap-hair-under" fill="url(#pose-04-leap-hair-under-paint)" d="M897 684 Q906 649 958 647 Q947 655 939 676 Q919 702 897 684Z M980 709 Q983 690 994 679 L1001 685 Q988 651 957 647 Q968 616 1043 659 L1009 722Z M1172 639 Q1187 640 1196 660 Q1212 683 1224 653 Q1215 617 1172 639Z"/>
+        <path id="pose-04-leap-hair-peel" fill="url(#pose-04-leap-hair-peel-paint)" d="M898 684 C872 626 957 562 1028 609 Q1037 584 1025 569 L1049 555 Q1094 570 1122 603 C1157 567 1233 611 1225 651 Q1208 615 1178 630 Q1158 639 1142 671 Q1082 639 1052 671 Q1026 718 1010 722 L980 708 Q981 704 1036 667 Q982 625 932 653 Q908 664 898 684Z"/>
+        <path id="pose-04-leap-hair-crease-fill" fill="url(#pose-04-leap-hair-under-paint)" d="M905 670 Q929 635 981 643 L978 651 Q944 637 905 670Z"/>
+        <path id="pose-04-leap-hair-fold" fill="#441902" d="M1011 595 Q1040 618 1057 649 Q1052 627 1028 606Z M1113 589 Q1126 613 1134 642 Q1133 618 1122 601Z M906 670 C923 646 976 644 1000 685 C986 636 929 637 906 670Z M1009 722 Q1034 707 1049 674 Q1075 639 1142 671 Q1176 605 1214 634 Q1182 618 1146 674 Q1144 679 1139 676 Q1081 648 1056 676 Q1039 712 1016 728Z"/>
+        <path id="pose-04-leap-hair-stem" fill="url(#pose-04-leap-hair-stem-paint)" d="M991 565 L1043 535 L1049 555 L1025 569 Q1021 565 1011 568 Q995 573 991 565Z"/>
+        <path id="pose-04-leap-hair-cap" fill="url(#pose-04-leap-hair-cap-paint)" d="M991 565 C983 551 1032 526 1042 536 Q1027 560 991 565Z"/>
+        <path id="pose-04-leap-hair-stem-shadow" fill="url(#pose-04-leap-hair-stem-shadow-paint)" d="M1032 566 Q1049 585 1049 629 L1028 607 Q1037 585 1025 569Z"/>
+        <path id="pose-04-leap-hair-shine" fill="url(#pose-04-leap-hair-shine-paint)" d="M935 618 Q947 596 982 601 Q1001 606 982 611 C953 615 930 631 935 618Z M1063 577 Q1089 587 1099 614 Q1103 634 1084 624 Q1076 619 1073 601Z M1140 605 Q1153 589 1187 602 Q1193 607 1178 608 Q1134 616 1140 605Z"/>
+      </g>
+      <g id="pose-04-leap-arm-front" inkscape:label="04 Front arm">
+        <path id="pose-04-leap-arm-front-rim" fill="#441902" d="M922 733 C923 683 1035 709 1028 749 Q1025 761 1014 760 Q995 752 949 754 Q922 754 922 733Z"/>
+        <path id="pose-04-leap-arm-front-shade" fill="url(#pose-04-leap-arm-front-shade-paint)" d="M928 734 C929 696 1008 711 1027 749 Q1023 760 1014 758 Q988 743 950 746 Q929 749 928 734Z"/>
+        <path id="pose-04-leap-arm-front-fill" fill="url(#pose-04-leap-arm-front-fill-paint)" d="M929 733 C934 694 1016 719 1027 748 L1019 756 Q986 736 950 741 Q928 743 929 733Z"/>
+      </g>
+      <g id="pose-04-leap-shoe-front" inkscape:label="04 Front foot">
+        <path id="pose-04-leap-shoe-front-rim" fill="#441902" d="M1010 824 C1015 790 1053 767 1072 786 C1096 813 1008 883 1010 824Z"/>
+        <path id="pose-04-leap-shoe-front-shade" fill="url(#pose-04-leap-shoe-front-shade-paint)" d="M1016 826 C1024 795 1059 775 1069 794 C1083 818 1007 870 1016 826Z"/>
+        <path id="pose-04-leap-shoe-front-fill" fill="url(#pose-04-leap-shoe-front-fill-paint)" d="M1017 833 Q1011 811 1044 791 Q1072 778 1070 806 Q1043 801 1017 833Z"/>
+      </g>
+      <g id="pose-04-leap-eye-left" inkscape:label="04 Left eye">
+        <path id="pose-04-leap-eye-left-rim" fill="#441902" d="M1068 688 Q1063 681 1069 681 L1130 698 Q1136 699 1127 714 C1106 743 1068 722 1068 688Z"/>
+        <path id="pose-04-leap-eye-left-white" fill="#ffffff" d="M1074 690 L1103 698 Q1099 712 1112 720 Q1081 729 1074 690Z"/>
+      </g>
+      <g id="pose-04-leap-eye-right" inkscape:label="04 Right eye">
+        <path id="pose-04-leap-eye-right-rim" fill="#441902" d="M1148 695 L1173 668 Q1196 708 1170 713 Q1158 716 1151 698 Q1146 699 1148 695Z"/>
+        <path id="pose-04-leap-eye-right-white" fill="#ffffff" d="M1151 698 L1161 687 Q1161 699 1171 706 Q1157 710 1151 698Z"/>
+      </g>
+      <g id="pose-04-leap-mouth" inkscape:label="04 Mouth and tongue">
+        <path id="pose-04-leap-mouth-rim" fill="#441902" d="M1118 731 Q1119 726 1125 728 Q1148 730 1162 720 Q1169 717 1165 728 C1154 769 1115 757 1118 731Z"/>
+        <path id="pose-04-leap-mouth-inside" fill="url(#pose-04-leap-mouth-inside-paint)" d="M1123 733 Q1148 736 1161 726 Q1154 748 1142 749 Q1128 751 1123 733Z"/>
+        <path id="pose-04-leap-mouth-tongue" fill="url(#pose-04-leap-mouth-tongue-paint)" d="M1125 739 Q1140 731 1154 743 Q1138 759 1125 739Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -28,6 +28,15 @@ export function saveWeekly(save) {
   try { localStorage.setItem(WEEKLY_SAVE_KEY, JSON.stringify(save)); } catch { /* โหมดส่วนตัว = แค่ไม่จำ */ }
 }
 
+// โหลที่ผู้เล่นเลือก (หน้าตาอย่างเดียว · รายชื่ออยู่ใน render/fish-jar.js) — แยกคีย์ เริ่มผจญภัยใหม่แล้วโหลยังอยู่
+const JAR_KEY = 'cookie-runner:weekly-jar';
+export function loadJarSkin() { try { return localStorage.getItem(JAR_KEY) || 'star'; } catch { return 'star'; } }
+const FISH_KEY = 'cookie-runner:weekly-fish';
+/** ลายปลาที่เลือก (gold-fish.js) */
+export function getFishSkin() { try { return localStorage.getItem(FISH_KEY) || 'gold'; } catch { return 'gold'; } }
+export function saveFishSkin(id) { try { localStorage.setItem(FISH_KEY, id); } catch { /* โหมดส่วนตัว = แค่ไม่จำ */ } }
+export function saveJarSkin(id) { try { localStorage.setItem(JAR_KEY, id); } catch { /* โหมดส่วนตัว = แค่ไม่จำ */ } }
+
 export function clearWeekly() {
   try { localStorage.removeItem(WEEKLY_SAVE_KEY); } catch { /* โหมดส่วนตัว */ }
 }

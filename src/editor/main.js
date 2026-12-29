@@ -57,7 +57,9 @@ import { drawHopeStar } from '../render/hope-star.js';
 import { drawBananaItem } from '../render/banana-kit.js';
 import { PUFFER_Y } from '../fish-train.js';
 import { drawPuffer } from '../render/puffer.js';
-import { drawBanana, loadBanana } from '../render/minions/banana.js';
+import { drawFishThief } from '../render/fish-thief.js';
+import { drawGoldFish } from '../render/gold-fish.js';
+import { loadFishArt } from '../render/fish-art.js';
 
 const A = AUTHOR;
 const { spike, bar, crate, chunkW } = LEVEL;
@@ -680,16 +682,18 @@ const thumbScratch = document.createElement('canvas');
 thumbScratch.width = W / 2;
 thumbScratch.height = H / 2;
 
-/** ภาพของหมุดระบบโหลปลา — ลูกสมุนเป็นไฟล์เวกเตอร์ วาดสดทุกเฟรมหนัก จึงวาดเก็บไว้ครั้งเดียว */
-let thiefPic = null;
-loadBanana().then(() => {
-  const c = document.createElement('canvas'); c.width = 270; c.height = 220;
-  const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 135, 206); drawBanana(g, 0, 0, 0.72, { state: 'taunt', st: 0.4, t: 0.4, shadow: false });
-  thiefPic = c; if (typeof document !== 'undefined') paintKitThumbs();
-}).catch(() => { /* ไม่มีภาพ = เหลือป้ายชื่อ */ });
+/** ภาพของระบบโหลปลา (ปลา ปลาปักเป้า ลูกสมุน) ชุดเดียวกับตอนเล่น */
+let fishArt = false;
+loadFishArt().then(() => { fishArt = true; if (typeof document !== 'undefined') paintKitThumbs(); }).catch(() => { /* ไม่มีภาพ = เหลือป้ายชื่อ */ });
+/** ปลาในด่านผจญภัย · false = ด่านปกติหรือภาพยังไม่พร้อม ให้วาดแบบเดิม */
+function drawWeeklyFish(c, list, st, cam, t) {
+  if (!fishArt || !mapStage(st.id)) return false;
+  for (const f of list) { const x = f.x - cam; if (!f.got && x > -30 && x < W + 30) drawGoldFish(c, x, f.y, f.r, { t, phase: f.x * 0.013 }); }
+  return true;
+}
 function fishPin(c, kind, x, t = 0) {
   if (kind === 'puffer') drawPuffer(c, x, PUFFER_Y, 18, { t });
-  else if (thiefPic) c.drawImage(thiefPic, x - 67.5, GROUND_Y - 103, 135, 110);
+  else drawFishThief(c, x, GROUND_Y, { pose: 'tongue', t, s: 1.06 });
 }
 /** ด่านผจญภัย: ของกินทุกอย่างเป็นปลาชนิดเดียวเหมือนตอนเล่นจริง */
 const asPlayed = (list, st) => (mapStage(st.id) ? list.map((f) => (f.kind ? { ...f, kind: undefined } : f)) : list);
@@ -723,7 +727,7 @@ function paintKitThumb(canvas, kit, src = null) {
     drawObstacles(c, sc.obs, 0, theme);
     drawFallers(c, (sc.fallers || []).map((f) => ({ ...f, warn: 0, y: FALL_Y })), 0, theme);
     drawHazards(c, (sc.hazards || []).map((h) => (h.kind === 'bee' ? { ...h, y: HAZARD.bee.midY } : h.kind === 'geyser' ? { ...h, k: h.t ? 1 : 0.62 } : h)), 0, 0, pal);
-    drawTreats(c, asPlayed(sc.fish, st), 0, 30);
+    if (!drawWeeklyFish(c, sc.fish, st, 0, 30)) drawTreats(c, asPlayed(sc.fish, st), 0, 30);
     const byKind = new Map();
     for (const p of sc.pickups || []) {
       if (!byKind.has(p.kind)) byKind.set(p.kind, []);
@@ -1536,7 +1540,7 @@ function draw() {
     drawTreats(c, rareTreats, cam, tick);
     drawItems(c, items, cam, true);
   }, outlineSpans([scene.obs, sp.fl, sp.hz, rareTreats, ...lined], cam, W));
-  drawTreats(ctx, plainFish, cam, tick, WET_SCENES.has(st.backdrop));
+  if (!drawWeeklyFish(ctx, plainFish, st, cam, tick)) drawTreats(ctx, plainFish, cam, tick, WET_SCENES.has(st.backdrop));
   drawItems(ctx, items, cam, false);
 
   // เงาท่อนถัดไปมีไว้ดูรอยต่อของท่อนเดียว — ทั้งด่านเห็นรอยต่อจริงอยู่แล้วไม่ต้องเดา
@@ -2156,7 +2160,7 @@ function drawStrip() {
       if (kind === 'glade') {
         sctx.fillStyle = 'rgba(255,214,102,.3)';
         const g = gladeOf(stage().id); sctx.fillRect(x + g.from * k, 0, (g.to - g.from) * k, SH);
-      } else if (FISH_PINS[kind]) { sctx.save(); sctx.translate(x, 38); if (kind === 'puffer') drawPuffer(sctx, 0, 0, 9, {}); else if (thiefPic) sctx.drawImage(thiefPic, -20, -19, 40, 32.6); sctx.restore(); }
+      } else if (FISH_PINS[kind]) { sctx.save(); sctx.translate(x, 38); if (kind === 'puffer') drawPuffer(sctx, 0, 0, 9, {}); else drawFishThief(sctx, 0, 14, { pose: 'tongue', s: 0.38 }); sctx.restore(); }
       else if (kind === 'star') drawHopeStar(sctx, x, 36, 11, 0, { fx: false, bob: false });
       else { sctx.save(); sctx.translate(x, 38); sctx.scale(.8, .8); drawBananaItem(sctx, 0, 0); sctx.restore(); }
     }

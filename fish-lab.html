@@ -21,7 +21,8 @@
       padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
     }
     main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
-    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; }
+    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; display: flex; align-items: center; gap: 8px; }
+    #mark { width: 35px; height: 28px; }
     .stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #BFE3F7; max-width: calc((100dvh - 210px) * var(--ratio, 2.2857)); width: 100%; margin: 0 auto; min-width: min(100%, 480px); }
     canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
@@ -47,7 +48,16 @@
     .big { font-size: 18px; padding: 10px 40px; touch-action: none; user-select: none; -webkit-user-select: none; }
     button:disabled { opacity: .5; cursor: default; }
       .card { align-content: start; }
-    #dye button { display: inline-flex; align-items: center; gap: 8px; }
+    #jars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    #jars button { border-radius: 18px; padding: 6px 4px 4px; display: grid; justify-items: center; line-height: 1.6; font-size: 14px; }
+    #jars canvas { width: 100%; max-width: 118px; aspect-ratio: 1; }
+    #fishes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    #fishes button { border-radius: 18px; padding: 8px 4px 4px; display: grid; justify-items: center; line-height: 1.6; font-size: 14px; }
+    #fishes canvas { width: 100%; max-width: 104px; aspect-ratio: 4 / 3; }
+    @media (max-width: 700px) { #fishes { grid-template-columns: repeat(3, 1fr); } #fishes button { font-size: 13px; } }
+    #throw { width: 100%; border-radius: 16px; background: linear-gradient(#F4E4FB 80%, #F3D9BE 80%); }
+    #show { width: 100%; border-radius: 16px; background: linear-gradient(#BFE6F7, #E9F8E2); }
+    @media (max-width: 420px), (min-width: 1000px) { #jars { grid-template-columns: repeat(2, 1fr); } }
     .toss { position: absolute; right: 3.4%; bottom: 25%; width: clamp(66px, 11%, 108px); aspect-ratio: 1; padding: 0; display: grid; place-content: center; justify-items: center; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; opacity: .72; }
     .toss canvas { width: 46%; min-width: 34px; }
     .toss span { font: 700 clamp(12px, 1.5vw, 16px)/1.6 Mali, Mitr, sans-serif; }
@@ -63,7 +73,7 @@
 </head>
 <body>
 <main>
-  <h1>🐟 โหลเก็บปลา</h1>
+  <h1><canvas id="mark" width="104" height="84" aria-hidden="true"></canvas>โหลเก็บปลา</h1>
   <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากวิ่ง แตะครึ่งซ้ายเพื่อกระโดด ครึ่งขวาเพื่อหมอบ"></canvas>
     <button type="button" class="toss" id="toss" data-aim="off" aria-label="ปาไหมพรม"><canvas id="tossC" width="80" height="80"></canvas><span id="tossT">รอก่อน</span></button>
     <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><b id="endN"></b><p id="endP"></p><button class="main" id="endB">เล่นอีกครั้ง</button></div></div>
@@ -83,20 +93,44 @@
       <div class="row">
         <button id="tPuff">ปลาปักเป้า</button>
         <button id="tThief">ลูกสมุนแย่งปลา</button>
+        <button id="tTie">ปาไหมพรมโดน</button>
         <button id="tHit">ชนให้ปลากระเด็น</button>
         <button id="tMore">เพิ่มปลา 20 ตัว</button>
       </div>
-      <p class="note">ระหว่างวิ่งปกติของพวกนี้จะโผล่มาเองด้วย</p>
+      <div class="row"><button id="zoom">ซูมตามลูกสมุน</button></div>
+      <p class="note">อยากดูชัด ๆ เปิด “ซูมตามลูกสมุน” คู่กับ “ภาพช้า” ด้านบน</p>
     </section>
     <section class="card">
       <h2>ลองปรับ</h2>
-      <div class="row" id="dye" role="group" aria-label="สีปลาที่เก็บแล้ว"></div>
       <div class="speeds">
         <label for="lose">ชนแล้วปลาหลุด</label><span>น้อย</span><input id="lose" type="range" min="10" max="60" step="5"><span>มาก</span><b id="loseV"></b>
         <label for="tease">เวลาให้ปา</label><span>สั้น</span><input id="tease" type="range" min="34" max="90" step="2"><span>นาน</span><b id="teaseV"></b>
         <label for="chances">ลูกสมุนยั่ว</label><span>น้อย</span><input id="chances" type="range" min="1" max="5"><span>มาก</span><b id="chancesV"></b>
       </div>
-      <p class="note">หน้านี้ยังไม่บันทึกค่า ชอบแบบไหนบอกในแชตได้เลย</p>
+      <p class="note">ค่าตรงนี้ยังไม่บันทึก ชอบแบบไหนบอกในแชตได้เลย</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>ลองท่าปาไหมพรม (ภาพตัวอย่าง)</h2>
+    <canvas id="throw" width="1680" height="560" aria-label="เทียบท่าปาตามภาพเดิมกับแบบเติมแรงส่ง"></canvas>
+    <div class="row"><button id="thSlow">ภาพช้า</button><button id="thStep">ดูทีละภาพ</button></div>
+    <div class="row" id="thUse" role="group" aria-label="ท่าปาที่ใช้ในเกมด้านบน"><span class="note">ในเกมด้านบนใช้</span><button data-u="push">ภาพตัวอย่าง + แรงส่ง</button><button data-u="raw">ภาพตัวอย่าง</button><button data-u="off">ท่าเดิม</button></div>
+    <p class="note">กด “ลูกสมุนแย่งปลา” แล้วปา เพื่อดูในเกม · ภาพนี้ใช้ในหน้าทดลองเท่านั้น</p>
+  </section>
+  <section class="card">
+    <h2>เลือกลายปลา</h2>
+    <div id="fishes" class="skins" role="group" aria-label="ลายปลา"></div>
+    <p class="note">ลายที่เลือกใช้ในโหมดผจญภัยบนเครื่องนี้ด้วย</p>
+  </section>
+  <div class="two">
+    <section class="card">
+      <h2>เลือกโหลของน้อง</h2>
+      <div id="jars" role="group" aria-label="แบบของโหล"></div>
+      <p class="note">โหลที่เลือกใช้ในโหมดผจญภัยบนเครื่องนี้ด้วย</p>
+    </section>
+    <section class="card">
+      <h2>ดูภาพใกล้ ๆ</h2>
+      <canvas id="show" width="1040" height="1120" aria-label="ภาพขยายของลูกสมุน ปลา ปลาปักเป้า ไหมพรม และถุงใส่ปลา"></canvas>
     </section>
   </div>
 </main>
@@ -104,22 +138,50 @@
   import { VIEW } from './src/config.js';
   import { Game, STATE } from './src/game.js';
   import { WEEKS } from './src/weekly-boss.js';
-  import { bakeThief, FishTrain, TRAIN, DYES } from './src/fish-train.js';
+  import { FishTrain, TRAIN } from './src/fish-train.js';
+  import { loadFishArt } from './src/render/fish-art.js';
+  import { drawFishJar, FISH_R, JAR_SKINS, SLOTS } from './src/render/fish-jar.js';
+  import { drawGoldFish, FISH_SKINS, loadFishSkin } from './src/render/gold-fish.js';
+  import { drawPuffer } from './src/render/puffer.js';
+  import { drawFishThief } from './src/render/fish-thief.js';
+  import { drawFishBag } from './src/render/fish-bag.js';
+  import { getFishSkin, loadJarSkin, saveFishSkin, saveJarSkin } from './src/weekly-save.js';
   import { drawYarnBall } from './src/render/yarn.js';
+  import { drawThrow, frameAt, HAND, loadThrow, RELEASE, THROW_LEN } from './src/lab/throw-sample.js';
   import { sfx, unlockAudio } from './src/audio.js';
   import { setMusicTrack, SILENT } from './src/music.js';
 
   const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW;
-  const S = { paused: false, slow: false, sound: true, pad: false, tune: { lose: TRAIN.lose, tease: TRAIN.tease, chances: TRAIN.chances, dye: TRAIN.dye } };
+  const S = { paused: false, slow: false, sound: true, pad: false, tune: { lose: TRAIN.lose, tease: TRAIN.tease, chances: TRAIN.chances } };
   const say = (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); };
   class LabGame extends Game {
     begin() {
       this.start(WEEKS[0], null, { week: WEEKS[0].week, index: 0, lives: 9, stars: 0, score: 0, items: {} });
-      this.fish = new FishTrain(this, { tune: S.tune, plan: this.weekly.fishPlan(), sound: say });
+      this.fish = new FishTrain(this, { tune: S.tune, plan: this.weekly.fishPlan(), sound: say }); useThrow();
     }
     syncMusic() { if (S.sound) super.syncMusic(); else setMusicTrack(SILENT); }
   }
   let G = null;
+  // ── ท่าปาไหมพรมจากภาพตัวอย่าง ──
+  const TH = { use: 'push', slow: false, step: -1, t: 0, last: 0 };
+  function useThrow() { if (G?.fish) G.fish.actor = TH.use === 'off' ? null : { release: RELEASE, len: THROW_LEN, hand: HAND, paint: (c, x, y, t, tick) => drawThrow(c, x, y, 1, { t, push: TH.use === 'push', tick }) }; for (const b of document.querySelectorAll('#thUse button')) { const on = b.dataset.u === TH.use; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+  $('thUse').onclick = (e) => { const u = e.target.dataset?.u; if (u) { TH.use = u; useThrow(); } };
+  $('thSlow').onclick = () => { TH.slow = !TH.slow; if (TH.step >= 0) { TH.step = 5; $('thStep').click(); } $('thSlow').classList.toggle('on', TH.slow); };
+  const STEPS = [-1, 2.9, 8.9, 11.9, 17.9, 23.9];
+  $('thStep').onclick = () => { TH.step = TH.step === 5 ? -1 : TH.step + 1; $('thStep').classList.toggle('on', TH.step >= 0); $('thStep').textContent = TH.step < 0 ? 'ดูทีละภาพ' : TH.step === 5 ? 'เล่นต่อ' : 'ภาพถัดไป'; };
+  function drawThrowCard(now) {
+    const c = $('throw').getContext('2d'), gap = 66; TH.t += Math.min(4, now - TH.last) * (TH.slow ? 0.2 : 1); TH.last = now;
+    const u = TH.step >= 0 ? STEPS[TH.step] : TH.t % (gap + THROW_LEN + 34) - gap, t = u < 0 ? null : u, f = t == null ? 0 : frameAt(t).f;
+    c.setTransform(4, 0, 0, 4, 0, 0); c.clearRect(0, 0, 420, 140);
+    [['ตามภาพเดิม', false], ['เติมแรงส่ง', true]].forEach(([name, push], i) => {
+      const x = 74 + i * 210; c.save(); c.beginPath(); c.rect(i * 210, 0, 210, 140); c.clip();
+      c.fillStyle = 'rgba(90,50,30,.14)'; c.beginPath(); c.ellipse(x, 121, 30, 3.2, 0, 0, 7); c.fill();
+      if (t == null || t < THROW_LEN || TH.step >= 0) drawThrow(c, x, 120, 1, { t, push, tick: TH.step >= 0 ? 0 : TH.t }); else drawThrow(c, x, 120, 1, { t: THROW_LEN, push });
+      const z = (t ?? 0) - RELEASE; if (z >= 0) { const q = z / 15, bx = x + HAND[0] + q * 100; if (q < 1.6) drawYarnBall(c, bx, 120 + HAND[1] - Math.sin(Math.min(1, q) * Math.PI) * 14, 9.5, z * 0.5); }
+      c.fillStyle = '#5B3A68'; c.font = '600 9px Mitr'; c.textAlign = 'center'; c.fillText(name, i * 210 + 105, 14); c.font = '500 8px Mitr'; c.fillText('ภาพ ' + f, i * 210 + 105, 135); c.restore();
+    });
+    c.fillStyle = 'rgba(120,80,150,.3)'; c.fillRect(209.6, 8, 0.8, 124);
+  }
   function begin() { $('end').hidden = true; G.begin(); play(); }
   function finish(w) {
     const T = G.fish, won = w.outcome === 'cleared';
@@ -127,9 +189,14 @@
     $('endP').textContent = `เก็บคืนได้ ${T.back} ตัว · หลุดไป ${T.lost} ตัว · แก้ป่วน ${T.caught} ครั้ง`; $('end').hidden = false;
   }
 
+  const Z = { on: false, k: 0, x: 0, y: 0 };
   function draw() {
-    const k = cv.width / W, top = cv.cover?.extTop || 0;
-    ctx.setTransform(k, 0, 0, k, 0, top * k); G.draw(ctx);
+    const k = cv.width / W, top = cv.cover?.extTop || 0, F = G.fish, who = F.thief && F.thief.st !== 'gone' && F.thief.x > 0 ? F.thief : null;
+    // ซูมตามลูกสมุน (เฉพาะหน้านี้): ค่อย ๆ เลื่อนกล้องเข้าหา รวมถุงที่ปลิวอยู่ด้วย
+    Z.k += ((Z.on && who ? 1 : 0) - Z.k) * 0.09; if (who) { const s = F.sack?.st === 'fly' ? F.sack : null, tx = s ? (who.x + s.x) / 2 : who.x + (['dip', 'bag', 'tie'].includes(who.st) ? 45 : 0), ty = s ? (who.y - 40 + s.y) / 2 : who.y - 45; if (Z.k < 0.03) { Z.x = tx; Z.y = ty; } Z.x += (tx - Z.x) * 0.16; Z.y += (ty - Z.y) * 0.16; }
+    const z = 1 + Z.k * 1.2, vw = W / z, vh = H / z, ox = Math.max(0, Math.min(W - vw, Z.x - vw / 2)), oy = Math.max(0, Math.min(H - vh, Z.y - vh / 2));
+    if (Z.k > 0.01) { ctx.setTransform(k * z, 0, 0, k * z, -ox * k * z, (top - oy * z) * k); } else ctx.setTransform(k, 0, 0, k, 0, top * k);
+    G.draw(ctx);
     const aim = G.fish.aim, b = $('toss'); if (b.dataset.aim !== aim) { b.dataset.aim = aim; $('tossT').textContent = aim === 'ready' ? 'ปาเลย!' : 'รอก่อน'; }
   }
 
@@ -156,16 +223,53 @@
   const more = (n) => { for (let i = 0; i < n; i++) T().add(-20 - i * 6, 240 + (i % 3) * 20); };
   tool('tPuff', () => T().spawnPuffer());
   tool('tThief', () => { if (T().count < 10) more(10); T().callThief(); });
+  let auto = false;          // เรียกลูกสมุนแล้วให้ปาโดนเองตอนมันหันมา
+  tool('tTie', () => { if (T().count < 10) more(10); T().callThief(); auto = true; });
+  $('zoom').onclick = () => { Z.on = !Z.on; $('zoom').classList.toggle('on', Z.on); $('zoom').setAttribute('aria-pressed', Z.on); };
   tool('tHit', () => { if (T().count < 10) more(10); const l = G.lives; G.invuln = 0; G.takeHit(G.camera + 230, 280); if (G.lives < l && G.lives > 0) G.lives = l; });
   tool('tMore', () => more(20));
   const UNIT = { lose: (v) => [v / 100, v + '%'], tease: (v) => [+v, (v / 60).toFixed(1) + ' วินาที'], chances: (v) => [+v, v + ' รอบ'] };
   for (const id in UNIT) { const el = $(id); el.value = id === 'lose' ? S.tune.lose * 100 : S.tune[id]; const set = () => { const [v, text] = UNIT[id](el.value); S.tune[id] = v; if (G?.fish) G.fish.tune[id] = v; $(id + 'V').textContent = text; }; el.oninput = set; set(); }
 
-  // ── เลือกวิธีเอาคืน กับสีปลา ──
-  const pickOne = (box, key, items) => { for (const [v, name, art] of items) { const b = document.createElement('button'); b.type = 'button'; if (art) b.append(art); b.append(name); b.onclick = () => { S.tune[key] = v; if (G?.fish) { G.fish.tune[key] = v; if (key === 'dye') G.fish.redye(); } for (const q of $(box).children) q.classList.toggle('on', q === b); }; b.classList.toggle('on', S.tune[key] === v); $(box).append(b); } };
-  const swatch = (id) => { const c = document.createElement('canvas'), n = DYES[id].length; c.width = 54 + 54 * (n - 1) * 0.62; c.height = 40; c.style.width = c.width / 2 + 'px'; c.style.height = '20px'; const x = c.getContext('2d'), T = Object.assign(Object.create(FishTrain.prototype), { f: 0 }); DYES[id].forEach((d, i) => T.fish(x, 29 + i * 33, 20, 14, 0, 1, 0, d, 1)); return c; };
-  pickOne('dye', 'dye', [['pink', 'ชมพู', swatch('pink')], ['purple', 'ม่วง', swatch('purple')], ['mixed', 'คละสี', swatch('mixed')]]);
-  drawYarnBall(($('tossC').getContext('2d').setTransform(2, 0, 0, 2, 0, 0), $('tossC').getContext('2d')), 20, 20, 15, 0.3);
+  // ── เลือกโหล + ภาพขยาย (ขยับตลอดแม้หยุดเกม) ──
+  const jars = [], fishes = [];
+  function setupArt() {
+    const m = $('mark').getContext('2d'); m.setTransform(3, 0, 0, 3, 0, 0); drawGoldFish(m, 17.5, 14, 10.5, { t: 0 });
+    drawYarnBall(($('tossC').getContext('2d').setTransform(2, 0, 0, 2, 0, 0), $('tossC').getContext('2d')), 19, 19, 15, 0);
+    const mine = () => { const now = loadJarSkin(); for (const j of jars) { j.b.classList.toggle('on', j.id === now); j.b.setAttribute('aria-pressed', j.id === now); } };
+    for (const { id, name } of JAR_SKINS) {
+      const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; c.width = c.height = 240; b.append(c, name); $('jars').append(b); jars.push({ id, b, c: c.getContext('2d') });
+      b.onclick = () => { saveJarSkin(id); if (G.fish) G.fish.skin = id; mine(); };
+    }
+    mine();
+    const mark = () => { const now = getFishSkin(); for (const j of fishes) { j.b.classList.toggle('on', j.id === now); j.b.setAttribute('aria-pressed', j.id === now); } };
+    for (const { id, name } of FISH_SKINS) {
+      const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; c.width = 208; c.height = 156; b.append(c, name); $('fishes').append(b); fishes.push({ id, b, c: c.getContext('2d') });
+      b.onclick = () => { saveFishSkin(id); G.fish?.setFish(id); mark(); };
+    }
+    mark(); loadFishSkin('mix').catch(() => { /* ลายไหนมาไม่ถึงเห็นเป็นปลาทอง */ });
+  }
+  function drawArt(t) {
+    drawThrowCard(t);
+    const look = getFishSkin();
+    fishes.forEach(({ id, c }, i) => {
+      c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 104, 78);
+      if (id === 'mix') [[30, 24], [74, 22], [28, 56], [74, 56]].forEach(([x, y], k) => drawGoldFish(c, x, y, 12, { t, phase: k, skin: 'mix', v: Math.floor(t / 90) * 4 + k * 3 }));
+      else drawGoldFish(c, 52, 39, 25, { t, phase: i, skin: id });
+    });
+    for (const { id, c } of jars) {
+      c.setTransform(2.05, 0, 0, 2.05, 122, 126); c.clearRect(-70, -70, 140, 140); const sw = Math.sin(t * 0.045) * 0.22;
+      drawFishJar(c, 0, 0, 1, { skin: id, t, fill: 0.62, swing: sw, slosh: -sw * 0.3, wave: 0.6, go: Math.max(0, Math.sin(t * 0.02)) ** 4, fish: (g) => { for (const body of [false, true]) for (let i = 0; i < 9; i++) { const [x, y] = SLOTS[i], u = t * 0.035 + i * 2.1; drawGoldFish(g, x + Math.sin(u) * 5, y + Math.sin(u * 1.7) * 2, FISH_R, { t, got: body ? 0 : 0.7, body, sx: Math.cos(u) > 0 ? 1 : -1, phase: i, skin: look, v: i }); } } });
+    }
+    const c = $('show').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 520, 560);
+    [['run', 66], ['leap', 182], ['tongue', 300], ['yarn', 412]].forEach(([pose, x]) => drawFishThief(c, x, 142 - (pose === 'leap' ? 10 + Math.abs(Math.sin(t * 0.05)) * 14 : 0), { pose, t, s: 1.36 }));
+    drawGoldFish(c, 62, 218, 24, { t, skin: look, v: 1 }); drawGoldFish(c, 162, 218, 24, { t, got: 1, skin: look, v: 1 });
+    const q = t % 200, puff = q < 90 ? 0 : q < 98 ? (q - 90) / 8 : q < 160 ? 1 : Math.max(0, 1 - (q - 160) / 12); drawPuffer(c, 300, 214, 23, { t, puff });
+    drawYarnBall(c, 440, 214, 34, Math.sin(t * 0.05) * 0.5, { swing: Math.sin(t * 0.09) * 0.25 });
+    [['reach', 90], ['raise', 262], ['fist', 430]].forEach(([pose, x]) => drawFishThief(c, x, 408, { pose, t, s: 1.18, shake: pose === 'raise' ? Math.max(0, Math.sin(t * 0.1)) : 0 }));
+    const inBag = (g, x, y, i, sx, rot) => drawGoldFish(g, x, y, 6.4, { t, rot, sx, phase: i, skin: look, v: i }), sw = Math.sin(t * 0.05) * 0.1;
+    [['open', 62], ['tied', 160], ['carry', 262], ['leak', 362], ['torn', 460]].forEach(([state, x], i) => drawFishBag(c, x, state === 'torn' ? 500 : 496, { state, by: 'mid', s: 1.22, rot: Math.sin(t * 0.05 + i) * 0.05, t, slosh: sw, water: state === 'torn' ? 0 : state === 'leak' ? 0.75 : 1, n: state === 'torn' ? 0 : 4 + (i % 3), fish: inBag }));
+  }
 
   function fit() {
     const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh);
@@ -175,11 +279,11 @@
   let last = 0, acc = 0;
   function loop(now) {
     requestAnimationFrame(loop); acc += Math.min(100, now - last) * (S.slow ? 0.35 : 1); last = now; let n = 0;
-    while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) G.update(1); }
-    if (n) draw();
+    while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) { G.update(1); const q = G.fish?.thief; if (auto && q?.st === 'tease' && q.t > 14 && G.fish.toss()) auto = false; } }
+    if (n) { draw(); if (scrollY > 60 || innerHeight > 900) drawArt(now * 0.06); }
   }
   G = new LabGame({ onWeeklyEnd: finish }); fit();
-  Promise.allSettled([bakeThief(), document.fonts.ready]).finally(() => { begin(); requestAnimationFrame((t) => { last = t; loop(t); }); });
+  Promise.allSettled([loadFishArt(), loadThrow(), document.fonts.ready]).finally(() => { begin(); setupArt(); drawArt(0); requestAnimationFrame((t) => { last = t; loop(t); }); });
   window.__lab = { S, draw, hold, play, begin, more, get G() { return G; } };
 </script>
 </body>

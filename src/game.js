@@ -1496,7 +1496,7 @@ export class Game {
       const touch = circleHitsRect(f.x, f.y, f.r * (def.scale || 1) * foodLook(f.kind) + 2, body);
       if (touch || Math.hypot(cx - f.x, cy - f.y) < f.r + pad) {
         f.got = true;
-        if (this.fish) this.fish.add(f.x - this.camera, f.y); else markGot(f, this.tick);      // เข้าโหล = ไม่หายวับ แต่ลอยไปหาโหล
+        if (this.fish) this.fish.add(f.x - this.camera, f.y, 1, 0, this.fish.kindAt(f.x)); else markGot(f, this.tick);      // เข้าโหล = ไม่หายวับ แต่ลอยไปหาโหล
         // อุ้งเท้าแมวคูณคะแนนของกินทุกชิ้น คูณหลังบวกโบนัสชุดแล้ว
         // ทั้งสองอย่างจึงทบกันได้จริงตามที่ตั้งใจ
         // คอมโบความอร่อย: เก็บต่อเนื่อง ตัวคูณขึ้นเป็นขั้น (ดู COMBO)
@@ -1513,7 +1513,7 @@ export class Game {
         // อุ้งเท้าทองคำ: ประกายทองเพิ่มตอนเก็บ ให้รู้ว่าชิ้นนี้ได้คะแนนคูณ
         if (this.skillTreatMult > 1) this.particles.burst(f.x, f.y, 8, 'letter', 4);
         this.treat += Math.round((def.points + this.foodBonus) * m);
-        this.particles.burst(f.x, f.y, def.burst[1], def.burst[0], def.burst[2]);
+        this.particles.burst(f.x, f.y, def.burst[1], this.fish ? 'goldfish' : def.burst[0], def.burst[2], this.fish?.tint(this.fish.kindAt(f.x))[1]);
         sfx[def.sfx]();
         // นับให้สมบัติที่ผูกกับการเก็บของ — midAir ตัดสินจากเท้าลอยพ้นพื้นจริง ๆ
         this.treasures.onTreat(this, midAir);
@@ -2983,7 +2983,7 @@ export class Game {
       drawCans(c, this.level.cans, this.camera, this.tick);
       drawShields(c, this.level.shields, this.camera);
     }, outlineSpans([this.level.obstacles, this.level.fallers, this.level.hazards, rareTreats, this.level.potions, this.level.magnets, this.level.letters, this.level.nips, this.level.cans, this.level.shields], this.camera, VIEW.W));
-    if (!this.fish?.drawFree(ctx, plainFish)) drawTreats(ctx, plainFish, this.camera, this.tick, WET_SCENES.has(this.scene.backdrop));
+    if (this.fish) this.fish.drawFree(ctx, plainFish); else drawTreats(ctx, plainFish, this.camera, this.tick, WET_SCENES.has(this.scene.backdrop));
     this.weekly?.drawCourse(ctx, this.camera - this.weekly.startX, this.tick);
     this.fish?.draw(ctx);
     mini?.draw(ctx);
@@ -3062,7 +3062,7 @@ export class Game {
       const runTired = this.big > 0 || pose ? 0 : lowK;
       const runGait = 1 + (BIGCAN.gait - 1) * this.bigK;
       // น้องแบบใหม่: ท่าวิ่งสี่จังหวะ/กระโดด/ตีลังกา/เหนื่อย/หมดแรง + ประกายจากชุด S (cat2-run.js) — ปิดได้ที่ CAT2.run
-      if (CAT2.run && useCat2Run(runSkin)) this.drawRunCat(ctx, runSkin, runMood, sucking || shout, catS, runTired, runGait, play ? mini.catOpt(runSkin) : undefined);
+      if (CAT2.run && useCat2Run(runSkin)) this.drawRunCat(ctx, runSkin, runMood, sucking || shout, catS, runTired, runGait, play ? mini.catOpt(runSkin) : this.hurtFlash > 0.2 ? undefined : this.fish?.catOpt);
       else drawPlayer(ctx, this.player, this.state === STATE.DEAD, runSkin, sucking || shout,
         pose === 'dance' ? this.tick : 0, runMood, catS, runGait,
         { tired: runTired, hurt: this.hurtFlash, hero: hero ? 1 : 0,
@@ -3315,7 +3315,7 @@ export class Game {
     const feet = faintSit ? GROUND_Y : P.y - (opt.hop || 0);
     const sc = catS * RUN_K;
     // opt.paint = ฉากมินิเกมวาดท่าเอง (ยืน / วิ่งถอยหลัง) บนชั้นเดียวกับท่าวิ่งปกติ
-    const paint = opt.paint || ((c, px, py, s, rr, tick) => drawCat2Run(c, px, py, s, skin, tick, rr, { face: mojiSkin(skin).face }));
+    const paint = opt.paint || ((c, px, py, s, rr, tick) => drawCat2Run(c, px, py, s, skin, tick, rr, { face: opt.face ? { ...mojiSkin(skin).face, ...opt.face } : mojiSkin(skin).face }));
     // เงาใต้ตัว จางลงตามความสูง (ค่าเดียวกับตัวเดิม · ตัวเดียวกับหน้าออกแบบด่าน)
     if (!dead || faintSit) drawRunShadow(ctx, x, P.y, catS);
     // ประกายจากชุด/หางคทา วาดตรงบนจอ (เป็นแสง ไม่หรี่ตาม) — ตัวน้องวาดลงชั้นแยกแล้วหรี่ (ข้างล่าง)

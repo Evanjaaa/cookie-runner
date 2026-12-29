@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1774" height="887" viewBox="0 0 1774 887">
+  <title>Pufferfish poses | Cleanup v01</title>
+  <g id="pose-01-normal" inkscape:groupmode="layer" inkscape:label="01 Normal" fill="url(#pose-01-normal-paint-outline)">
+    <defs>
+      <radialGradient id="pose-01-normal-paint-skin" gradientUnits="userSpaceOnUse" cx="265" cy="549" r="562" gradientTransform="translate(0 280) scale(1 .49)">
+        <stop offset="0" stop-color="#fbd48c"/>
+        <stop offset="0.5" stop-color="#fbc171"/>
+        <stop offset="1" stop-color="#f9a85b"/>
+      </radialGradient>
+      <radialGradient id="pose-01-normal-paint-cream" cx="53%" cy="77%" r="69%">
+        <stop offset="0" stop-color="#fce5bf"/>
+        <stop offset="0.5" stop-color="#fce1b6"/>
+        <stop offset="1" stop-color="#fbdfb1"/>
+      </radialGradient>
+      <radialGradient id="pose-01-normal-paint-cheek" gradientUnits="userSpaceOnUse" cx="224" cy="549" r="135">
+        <stop offset="0" stop-color="#fbd590"/>
+        <stop offset="0.5" stop-color="#fbd28b"/>
+        <stop offset="1" stop-color="#fbcb80"/>
+      </radialGradient>
+      <radialGradient id="pose-01-normal-paint-fin" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#fbb54f"/>
+        <stop offset="0.5" stop-color="#f8ac44"/>
+        <stop offset="1" stop-color="#f6a640"/>
+      </radialGradient>
+      <linearGradient id="pose-01-normal-paint-spot" x1="0" y1="0" x2="0.6" y2="1">
+        <stop offset="0" stop-color="#ef8d49"/>
+        <stop offset="1" stop-color="#f19550"/>
+      </linearGradient>
+      <linearGradient id="pose-01-normal-paint-eye" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4c2a19"/>
+        <stop offset="0.5" stop-color="#3b2015"/>
+        <stop offset="1" stop-color="#442416"/>
+      </linearGradient>
+      <radialGradient id="pose-01-normal-paint-blush" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#ffb780"/>
+        <stop offset="0.5" stop-color="#fdbc89"/>
+        <stop offset="1" stop-color="#ffbf8c"/>
+      </radialGradient>
+      <radialGradient id="pose-01-normal-paint-shine" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#ffebc7"/>
+        <stop offset="1" stop-color="#fce2b7"/>
+      </radialGradient>
+      <linearGradient id="pose-01-normal-paint-outline" x1="0" y1="290" x2="0" y2="710" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#814529"/>
+        <stop offset="0.5" stop-color="#793e27"/>
+        <stop offset="1" stop-color="#723b25"/>
+      </linearGradient>
+      <linearGradient id="pose-01-normal-paint-rays" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#c76913"/>
+        <stop offset="1" stop-color="#d5781c"/>
+      </linearGradient>
+    </defs>
+    <path id="pose-01-normal-tail" d="M642 461 C671 415 705 376 736 376 C787 376 810 455 780 497 C810 537 788 609 738 609 C707 609 671 579 644 546Z"/>
+    <path id="pose-01-normal-bump-1" d="M370 312 C388 273 445 271 449 320 L411 350Z"/>
+    <path id="pose-01-normal-bump-2" d="M485 345 C515 305 570 327 555 375 L519 391Z"/>
+    <path id="pose-01-normal-bump-3" d="M579 395 C619 370 657 402 636 435 L597 449Z"/>
+    <path id="pose-01-normal-bump-4" d="M514 653 C552 678 597 659 588 619 L546 605Z"/>
+    <path id="pose-01-normal-bump-5" d="M289 669 C327 722 400 739 404 677 L340 638Z"/>
+    <path id="pose-01-normal-body" d="M121 506 C121 390 235 283 380 299 C484 305 621 399 665 461 C729 548 584 669 404 685 C263 696 121 638 121 506Z"/>
+    <path id="pose-01-normal-mouth" d="M148 477 C125 438 89 476 114 503 C91 529 126 561 148 532Z"/>
+    <g id="pose-01-normal-tail-details">
+      <path id="pose-01-normal-tail-fill" fill="url(#pose-01-normal-paint-fin)" d="M660 460 C687 416 713 388 737 388 C779 388 794 462 766 494 Q763 498 768 502 C794 538 778 597 738 597 Q707 597 667 551 Q694 502 660 460Z"/>
+      <path id="pose-01-normal-tail-ray-upper" fill="none" stroke="url(#pose-01-normal-paint-rays)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M676.967 477.5 Q709.484 450.433 742 438"/>
+      <path id="pose-01-normal-tail-ray-middle" fill="none" stroke="url(#pose-01-normal-paint-rays)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M682.512 504.257 Q717.617 497 750 497"/>
+      <path id="pose-01-normal-tail-ray-lower" fill="none" stroke="url(#pose-01-normal-paint-rays)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M678.846 531.923 Q711.217 542.462 739 553"/>
+    </g>
+    <g id="pose-01-normal-lower-fins">
+      <path id="pose-01-normal-bump-4-fill" fill="url(#pose-01-normal-paint-fin)" d="M518 637 C556 665 587 654 575 616 L548 611Z"/>
+      <path id="pose-01-normal-bump-5-fill" fill="url(#pose-01-normal-paint-fin)" d="M303 667 C344 716 400 719 390 666 L344 642Z"/>
+    </g>
+    <g id="pose-01-normal-body-colors">
+      <path id="pose-01-normal-skin" fill="url(#pose-01-normal-paint-skin)" d="M137 469 C171 362 276 296 382 312 Q385 313 387 309 C404 287 434 293 436 320 Q436 325 443 324 Q471 332 496 345 Q499 348 503 344 C525 326 554 342 544 368 Q541 373 548 374 Q568 386 588 403 Q590 405 594 403 C616 390 639 409 625 431 Q621 436 628 439 C660 469 677 494 665 528 C650 566 613 599 579 618 Q526 641 519 646 C433 680 322 684 235 647 Q157 615 137 539 Q128 496 137 469Z"/>
+    </g>
+    <defs><clipPath id="pose-01-normal-skin-clip"><use href="#pose-01-normal-skin"/></clipPath></defs>
+    <g id="pose-01-normal-belly" clip-path="url(#pose-01-normal-skin-clip)">
+      <path id="pose-01-normal-belly-fill" fill="url(#pose-01-normal-paint-cream)" d="M130 523 C173 573 232 581 306 542 C341 524 361 553 398 555 C487 570 516 524 566 524 C607 524 623 569 678 521 L694 721 H117Z"/>
+    </g>
+    <g id="pose-01-normal-muzzle">
+      <path id="pose-01-normal-cheek-light" fill="url(#pose-01-normal-paint-cheek)" d="M143 464 C215 460 298 465 360 518 L368 550 C345 537 328 531 306 542 C232 581 173 573 133 532 L132 475Z"/>
+      <path id="pose-01-normal-mouth-fill" fill="url(#pose-01-normal-paint-cheek)" d="M150 480 C119 455 103 491 134 499 Q131 503 134 507 C103 515 124 544 146 525 L174 499Z"/>
+      <path id="pose-01-normal-lip-lines" fill="none" stroke="url(#pose-01-normal-paint-outline)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M128 503 L132 503 M130 467 Q140 467 148 478 M129 536 Q139 537 146 529"/>
+    </g>
+    <g id="pose-01-normal-spots">
+      <ellipse id="pose-01-normal-spot-1" fill="url(#pose-01-normal-paint-spot)" cx="406" cy="368" rx="18" ry="14.5" transform="rotate(-6 406 368)"/>
+      <ellipse id="pose-01-normal-spot-2" fill="url(#pose-01-normal-paint-spot)" cx="435" cy="429" rx="9.5" ry="9" transform="rotate(17 435 429)"/>
+      <ellipse id="pose-01-normal-spot-3" fill="url(#pose-01-normal-paint-spot)" cx="481" cy="405" rx="19" ry="14.5" transform="rotate(25 481 405)"/>
+      <ellipse id="pose-01-normal-spot-4" fill="url(#pose-01-normal-paint-spot)" cx="534" cy="432" rx="10.5" ry="9" transform="rotate(28 534 432)"/>
+      <ellipse id="pose-01-normal-spot-5" fill="url(#pose-01-normal-paint-spot)" cx="576.5" cy="464.5" rx="15" ry="12" transform="rotate(30 576.5 464.5)"/>
+      <ellipse id="pose-01-normal-spot-6" fill="url(#pose-01-normal-paint-spot)" cx="630" cy="507.5" rx="8.5" ry="7.5" transform="rotate(30 630 507.5)"/>
+    </g>
+    <g id="pose-01-normal-highlights">
+      <ellipse id="pose-01-normal-shine-large" fill="url(#pose-01-normal-paint-shine)" cx="268" cy="363" rx="36.5" ry="16.5" transform="rotate(-27 268 363)"/>
+      <ellipse id="pose-01-normal-shine-small" fill="url(#pose-01-normal-paint-shine)" cx="233.5" cy="399.5" rx="8.5" ry="8"/>
+    </g>
+    <g id="pose-01-normal-face">
+      <ellipse id="pose-01-normal-eye" fill="url(#pose-01-normal-paint-eye)" cx="217" cy="468.5" rx="21" ry="31" transform="rotate(6 217 468.5)"/>
+      <ellipse id="pose-01-normal-eye-glint" fill="#fffcfa" cx="215.5" cy="454.5" rx="8" ry="8.5"/>
+      <ellipse id="pose-01-normal-blush" fill="url(#pose-01-normal-paint-blush)" cx="254" cy="520" rx="37.5" ry="27.5"/>
+      <path id="pose-01-normal-blush-marks" fill="none" stroke="#ec783f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M233 525 L246.5 509 M252.5 528 L267 510"/>
+    </g>
+    <g id="pose-01-normal-side-fin">
+      <path id="pose-01-normal-fin-fill" fill="url(#pose-01-normal-paint-fin)" d="M362 516 C421 473 477 466 477 535 C477 601 431 628 363 579 Q373 548 362 516Z"/>
+      <path id="pose-01-normal-fin-ray-upper" fill="none" stroke="url(#pose-01-normal-paint-rays)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M370.437 536.575 Q406.68 525.932 441 522.5"/>
+      <path id="pose-01-normal-fin-ray-lower" fill="none" stroke="url(#pose-01-normal-paint-rays)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M371.291 557.149 Q405.59 561.129 437 568"/>
+      <path id="pose-01-normal-fin-rim" fill="none" stroke="url(#pose-01-normal-paint-outline)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M363 516 C420 473 477 466 477 535 C477 601 431 628 363 579"/>
+    </g>
+  </g>
+  <g id="pose-02-inflated" inkscape:groupmode="layer" inkscape:label="02 Inflated" fill="url(#pose-02-inflated-paint-outline)">
+    <defs>
+      <radialGradient id="pose-02-inflated-paint-cheek" cx="45%" cy="32%" r="70%">
+        <stop offset="0" stop-color="#fcdfa8"/>
+        <stop offset="0.5" stop-color="#fbdaa0"/>
+        <stop offset="1" stop-color="#fbd595"/>
+      </radialGradient>
+      <radialGradient id="pose-02-inflated-paint-fin" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#fbb54f"/>
+        <stop offset="0.5" stop-color="#f8ac44"/>
+        <stop offset="1" stop-color="#f6a640"/>
+      </radialGradient>
+      <linearGradient id="pose-02-inflated-paint-spot" x1="0" y1="0" x2="0.6" y2="1">
+        <stop offset="0" stop-color="#ef8d49"/>
+        <stop offset="1" stop-color="#f19550"/>
+      </linearGradient>
+      <linearGradient id="pose-02-inflated-paint-eye" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4c2a19"/>
+        <stop offset="0.5" stop-color="#3b2015"/>
+        <stop offset="1" stop-color="#442416"/>
+      </linearGradient>
+      <radialGradient id="pose-02-inflated-paint-blush" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#ffb780"/>
+        <stop offset="0.5" stop-color="#fdbc89"/>
+        <stop offset="1" stop-color="#ffbf8c"/>
+      </radialGradient>
+      <radialGradient id="pose-02-inflated-paint-shine" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#ffebc7"/>
+        <stop offset="1" stop-color="#fce2b7"/>
+      </radialGradient>
+      <linearGradient id="pose-02-inflated-paint-outline" x1="0" y1="130" x2="0" y2="765" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#814529"/>
+        <stop offset="0.5" stop-color="#793e27"/>
+        <stop offset="1" stop-color="#723b25"/>
+      </linearGradient>
+      <linearGradient id="pose-02-inflated-paint-rays" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#c76913"/>
+        <stop offset="1" stop-color="#d5781c"/>
+      </linearGradient>
+      <radialGradient id="pose-02-inflated-paint-underside" gradientUnits="userSpaceOnUse" cx="1007" cy="448" r="320">
+        <stop offset="0" stop-color="#fbdfaf"/>
+        <stop offset="0.3333333333333333" stop-color="#fce2b8"/>
+        <stop offset="0.6666666666666666" stop-color="#fce1b6"/>
+        <stop offset="1" stop-color="#fce1b6"/>
+      </radialGradient>
+      <radialGradient id="pose-02-inflated-paint-upper-spine" cx="43%" cy="49%" r="67%">
+        <stop offset="0" stop-color="#fbd073"/>
+        <stop offset="1" stop-color="#f8c367"/>
+      </radialGradient>
+      <radialGradient id="pose-02-inflated-paint-lower-spine" cx="47%" cy="0%" r="98%">
+        <stop offset="0" stop-color="#fcda98"/>
+        <stop offset="0.5" stop-color="#f9cd75"/>
+        <stop offset="1" stop-color="#f7c065"/>
+      </radialGradient>
+      <radialGradient id="pose-02-inflated-paint-back" gradientUnits="userSpaceOnUse" cx="986" cy="479" r="666" gradientTransform="translate(0 196) scale(1 .59)">
+        <stop offset="0" stop-color="#fbdda6"/>
+        <stop offset="0.3333333333333333" stop-color="#fbd598"/>
+        <stop offset="0.6666666666666666" stop-color="#fbc174"/>
+        <stop offset="1" stop-color="#f9aa60"/>
+      </radialGradient>
+    </defs>
+    <path id="pose-02-inflated-tail" d="M1551 458 C1586 407 1625 366 1659 371 C1704 377 1710 459 1681 497 C1711 544 1682 618 1631 604 C1599 596 1570 561 1547 529Z"/>
+    <path id="pose-02-inflated-spine-1" d="M1009 355 C958 290 975 267 1054 273 L1070 331Z"/>
+    <path id="pose-02-inflated-spine-2" d="M1093 240 C1084 151 1106 146 1173 193 L1151 243Z"/>
+    <path id="pose-02-inflated-spine-3" d="M1230 186 Q1256 128 1279 128.5 Q1301 129 1326 187 L1281 222Z"/>
+    <path id="pose-02-inflated-spine-4" d="M1374 201 C1443 142 1470 156 1455 244 L1408 255Z"/>
+    <path id="pose-02-inflated-spine-5" d="M1495 286 C1574 282 1596 296 1538 366 L1482 341Z"/>
+    <path id="pose-02-inflated-spine-6" d="M1534 556 C1585 621 1577 646 1491 633 L1477 581Z"/>
+    <path id="pose-02-inflated-spine-7" d="M1453 659 C1467 739 1445 749 1381 708 L1391 666Z"/>
+    <path id="pose-02-inflated-spine-8" d="M1296 730 Q1272 772 1249 772 Q1229 772 1207 728 L1251 698Z"/>
+    <path id="pose-02-inflated-spine-9" d="M1119 702 C1051 738 1038 723 1053 657 L1110 651Z"/>
+    <path id="pose-02-inflated-spine-10" d="M1027 626 C946 636 936 616 985 553 L1025 579Z"/>
+    <path id="pose-02-inflated-body" d="M966 459 C977 296 1110 166 1279 173 C1440 174 1569 305 1571 471 C1564 624 1424 750 1251 744 C1074 743 950 611 966 459Z"/>
+    <path id="pose-02-inflated-cheek" d="M1011 423 C921 392 895 552 988 549 L1041 483Z"/>
+    <path id="pose-02-inflated-tail-base" d="M1552 437 C1597 459 1595 524 1550 542 L1533 492Z"/>
+    <g id="pose-02-inflated-tail-details">
+      <path id="pose-02-inflated-tail-fill" fill="url(#pose-02-inflated-paint-fin)" d="M1572 451 C1603 407 1633 381 1656 384 C1691 388 1697 461 1667 493 Q1664 497 1669 502 C1696 542 1671 608 1628 590 Q1595 578 1567 532 C1590 508 1592 477 1572 451Z"/>
+      <path id="pose-02-inflated-tail-ray-upper" fill="none" stroke="url(#pose-02-inflated-paint-rays)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1585.74 470.019 Q1621.188 444.629 1652 435"/>
+      <path id="pose-02-inflated-tail-ray-middle" fill="none" stroke="url(#pose-02-inflated-paint-rays)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1588.859 494.821 Q1617.754 493.118 1653 495.5"/>
+      <path id="pose-02-inflated-tail-ray-lower" fill="none" stroke="url(#pose-02-inflated-paint-rays)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1580.445 519.542 Q1609.102 537.531 1635 550"/>
+    </g>
+    <g id="pose-02-inflated-body-colors">
+      <path id="pose-02-inflated-skin" fill="url(#pose-02-inflated-paint-back)" d="M981 430 C1008 297 1111 182 1277 185 C1427 186 1546 301 1558 449 C1587 470 1578 520 1547 533 C1512 653 1399 736 1251 732 C1111 731 1006 641 980 537 C928 531 931 446 981 430Z"/>
+    </g>
+    <defs><clipPath id="pose-02-inflated-skin-clip"><use href="#pose-02-inflated-skin"/></clipPath></defs>
+    <g id="pose-02-inflated-belly" clip-path="url(#pose-02-inflated-skin-clip)">
+      <path id="pose-02-inflated-belly-fill" fill="url(#pose-02-inflated-paint-underside)" d="M919 397 L983 428 Q1010 438 1022 453 C1103 456 1187 499 1237 521 C1280 539 1310 527 1359 530 C1416 533 1427 481 1486 514 Q1522 540 1555 508 L1597 492 L1570 780 H917Z"/>
+    </g>
+    <g id="pose-02-inflated-spines">
+      <path id="pose-02-inflated-spine-1-fill" fill="url(#pose-02-inflated-paint-upper-spine)" d="M1014 341 C973 290 991 281 1050 286 Q1036 311 1014 341Z"/>
+      <path id="pose-02-inflated-spine-2-fill" fill="url(#pose-02-inflated-paint-upper-spine)" d="M1105 240 C1098 162 1111 160 1169 206 Q1147 224 1105 240Z"/>
+      <path id="pose-02-inflated-spine-3-fill" fill="url(#pose-02-inflated-paint-upper-spine)" d="M1236 200 Q1262 140 1279 141 Q1296 141 1317 201 Q1279 217 1236 200Z"/>
+      <path id="pose-02-inflated-spine-4-fill" fill="url(#pose-02-inflated-paint-upper-spine)" d="M1373 217 C1436 158 1457 166 1440 255 Q1400 250 1373 217Z"/>
+      <path id="pose-02-inflated-spine-5-fill" fill="url(#pose-02-inflated-paint-upper-spine)" d="M1494 298 C1567 295 1579 303 1525 364 Q1496 339 1494 298Z"/>
+      <path id="pose-02-inflated-spine-6-fill" fill="url(#pose-02-inflated-paint-lower-spine)" d="M1526 565 C1572 620 1559 630 1494 621 Q1508 592 1526 565Z"/>
+      <path id="pose-02-inflated-spine-7-fill" fill="url(#pose-02-inflated-paint-lower-spine)" d="M1440 656 C1455 735 1434 730 1380 696 Q1402 670 1440 656Z"/>
+      <path id="pose-02-inflated-spine-8-fill" fill="url(#pose-02-inflated-paint-lower-spine)" d="M1286 719 Q1265 760 1249 760 Q1236 760 1213 717 Q1251 710 1286 719Z"/>
+      <path id="pose-02-inflated-spine-9-fill" fill="url(#pose-02-inflated-paint-lower-spine)" d="M1118 691 C1059 725 1048 715 1067 652 Q1096 669 1118 691Z"/>
+      <path id="pose-02-inflated-spine-10-fill" fill="url(#pose-02-inflated-paint-lower-spine)" d="M1020 614 C956 621 959 611 989 565 Q1010 581 1020 614Z"/>
+    </g>
+    <g id="pose-02-inflated-muzzle">
+      <ellipse id="pose-02-inflated-cheek-light" fill="url(#pose-02-inflated-paint-cheek)" cx="1151" cy="489" rx="96" ry="81" transform="rotate(-12 1151 489)"/>
+      <path id="pose-02-inflated-mouth" fill="none" stroke="url(#pose-02-inflated-paint-outline)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M1037 434 C1019 410 986 434 1019 454 L1022 455 C995 460 1002 499 1033 479"/>
+      <path id="pose-02-inflated-chin" fill="none" stroke="#f7ca80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M981 540 Q992 540 997 532"/>
+    </g>
+    <g id="pose-02-inflated-spots">
+      <ellipse id="pose-02-inflated-spot-1" fill="url(#pose-02-inflated-paint-spot)" cx="1246" cy="258" rx="14.5" ry="12" transform="rotate(-12 1246 258)"/>
+      <ellipse id="pose-02-inflated-spot-2" fill="url(#pose-02-inflated-paint-spot)" cx="1280" cy="325" rx="11.5" ry="10.5" transform="rotate(20 1280 325)"/>
+      <ellipse id="pose-02-inflated-spot-3" fill="url(#pose-02-inflated-paint-spot)" cx="1327.5" cy="295" rx="21" ry="16" transform="rotate(21 1327.5 295)"/>
+      <ellipse id="pose-02-inflated-spot-4" fill="url(#pose-02-inflated-paint-spot)" cx="1376.5" cy="351.5" rx="10.5" ry="9" transform="rotate(35 1376.5 351.5)"/>
+      <ellipse id="pose-02-inflated-spot-5" fill="url(#pose-02-inflated-paint-spot)" cx="1422" cy="308" rx="10.5" ry="9" transform="rotate(28 1422 308)"/>
+      <ellipse id="pose-02-inflated-spot-6" fill="url(#pose-02-inflated-paint-spot)" cx="1462" cy="338" rx="8.5" ry="7.5" transform="rotate(30 1462 338)"/>
+      <ellipse id="pose-02-inflated-spot-7" fill="url(#pose-02-inflated-paint-spot)" cx="1458" cy="387" rx="20" ry="15.5" transform="rotate(27 1458 387)"/>
+      <ellipse id="pose-02-inflated-spot-8" fill="url(#pose-02-inflated-paint-spot)" cx="1478.5" cy="458" rx="8.5" ry="8.5"/>
+      <ellipse id="pose-02-inflated-spot-9" fill="url(#pose-02-inflated-paint-spot)" cx="1514.5" cy="489.5" rx="8" ry="7.5" transform="rotate(25 1514.5 489.5)"/>
+    </g>
+    <g id="pose-02-inflated-highlights">
+      <ellipse id="pose-02-inflated-shine-large" fill="url(#pose-02-inflated-paint-shine)" cx="1129" cy="273" rx="46.5" ry="19.5" transform="rotate(-33 1129 273)"/>
+      <ellipse id="pose-02-inflated-shine-small" fill="url(#pose-02-inflated-paint-shine)" cx="1092.5" cy="321" rx="9" ry="8.5"/>
+    </g>
+    <g id="pose-02-inflated-face">
+      <ellipse id="pose-02-inflated-eye" fill="url(#pose-02-inflated-paint-eye)" cx="1094.5" cy="411" rx="21" ry="31.5" transform="rotate(6 1094.5 411)"/>
+      <ellipse id="pose-02-inflated-eye-glint" fill="#fffcfa" cx="1093.5" cy="397" rx="8" ry="8.5"/>
+      <ellipse id="pose-02-inflated-blush" fill="url(#pose-02-inflated-paint-blush)" cx="1138" cy="465" rx="37.5" ry="27.5"/>
+      <path id="pose-02-inflated-blush-marks" fill="none" stroke="#ec783f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1117 470 L1130 454 M1136 473 L1151 455"/>
+    </g>
+    <g id="pose-02-inflated-side-fin">
+      <path id="pose-02-inflated-fin-fill" fill="url(#pose-02-inflated-paint-fin)" d="M1279 481 C1345 431 1407 443 1389 517 C1376 572 1341 600 1281 551 Q1291 515 1279 481Z"/>
+      <path id="pose-02-inflated-fin-ray-upper" fill="none" stroke="url(#pose-02-inflated-paint-rays)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M1289.374 503.532 Q1320.793 492.936 1357 490"/>
+      <path id="pose-02-inflated-fin-ray-lower" fill="none" stroke="url(#pose-02-inflated-paint-rays)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M1290.487 526.167 Q1325.538 530.145 1351 537"/>
+      <path id="pose-02-inflated-fin-rim" fill="none" stroke="url(#pose-02-inflated-paint-outline)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M1280 481 C1345 431 1407 443 1389 517 C1376 572 1341 600 1281 551"/>
+    </g>
+  </g>
+</svg>

@@ -8644,7 +8644,7 @@ function wkFrame(now) {
 /** บอสกับมินิเกมของด่านประจำสัปดาห์ โหลดเฉพาะตอนจะเล่น */
 /** โหลเก็บปลา + ภาพลูกสมุนที่ต้องเตรียมไว้ก่อนวิ่ง — เริ่มเตรียมตั้งแต่เปิดหน้าเลือกด่าน กดเล่นแล้วจะได้ไม่ต้องรอ */
 function loadFish() {
-  return wk.fish ??= import('./fish-train.js').then(async (m) => { await m.bakeThief(); game.FishTrain = m.FishTrain; }).catch((e) => { wk.fish = null; throw e; });
+  return wk.fish ??= import('./fish-train.js').then(async (m) => { await (await import('./render/fish-art.js')).loadFishArt(); game.FishTrain = m.FishTrain; }).catch((e) => { wk.fish = null; throw e; });
 }
 async function loadWeeklyParts() {
   const ready = loadFish();
@@ -11509,7 +11509,7 @@ function paintWeeklyIcons() {
   const h = document.getElementById('wrHeart').getContext('2d'), s = document.getElementById('wrStar').getContext('2d');
   h.clearRect(0, 0, 64, 64); drawHeart(h, 32, 32, 22);
   s.clearRect(0, 0, 64, 64); drawHopeStar(s, 32, 33, 26, 0, { bob: false, fx: false });
-  const f = document.getElementById('wrFishIco').getContext('2d'); f.clearRect(0, 0, 64, 64); drawFish(f, 32, 32, 19);
+  const f = document.getElementById('wrFishIco').getContext('2d'); f.clearRect(0, 0, 64, 64); import('./render/gold-fish.js').then((m) => m.drawGoldFish(f, 32, 32, 18, { skin: game.fish?.fishSkin }));
 }
 
 const askWeeklyFresh = () => confirmBox({
@@ -11934,7 +11934,7 @@ let yarnAim = 'off';
 function updateYarnPad() {
   const aim = game.fish && game.state === STATE.RUN && !game.mini?.live ? game.fish.aim : 'off';
   if (aim === yarnAim) return;
-  if (yarnAim === 'off') { const c = document.getElementById('yarnIco').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96); import('./render/yarn.js').then((m) => m.drawYarnBall(c, 48, 48, 38, 0.3)); }
+  if (yarnAim === 'off') { const c = document.getElementById('yarnIco').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96); import('./render/yarn.js').then((m) => m.drawYarnBall(c, 44, 46, 35, 0)); }
   yarnAim = aim;
   document.getElementById('yarnPad').classList.toggle('off', aim === 'off');
   document.getElementById('btnYarn').dataset.aim = aim;

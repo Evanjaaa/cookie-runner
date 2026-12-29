@@ -3179,7 +3179,7 @@ function twinkle(ctx, x, y, r, t, color) {
 }
 
 /** ท่า "ถูกเก็บ" ยาวกี่เฟรม (≈ 0.37 วิ) — สั้นพอไม่ให้ของที่เก็บแล้วค้างบังของชิ้นถัดไป */
-const GOT_FRAMES = 22;
+export const GOT_FRAMES = 22;
 
 /** สีประกายตอนเก็บ ตามชนิดของกิน [สีหลัก, สีอ่อน] — ชุดเดียวกับตัวเม็ด (COLORS) */
 const GOT_TINT = {
@@ -3196,12 +3196,12 @@ const GOT_TINT = {
  * แคชแล้วแต่ละเม็ดเหลือแค่ drawImage ครั้งเดียว ไม่มี shadowBlur ไม่มี gradient ต่อเฟรม
  */
 const GOT_DOTS = new Map();
-function glowDot(kind) {
+function glowDot(kind, tint) {
   // แคชของตัวเอง ไม่ใช้ SPRITES — แคชรวมล้างทิ้งทั้งก้อนเมื่อเกิน 48 ภาพ ตอนเก็บของหลายชนิดรัว ๆ
   // จะโดนล้างแล้วสร้างไล่สีใหม่ซ้ำทุกเฟรม (ต้นเหตุของการหน่วง) — ห้าชนิดห้าภาพ เก็บไว้ตลอด
   const hit = GOT_DOTS.get(kind);
   if (hit) return hit;
-  const [main, lite] = GOT_TINT[kind] || GOT_TINT.fish;
+  const [main, lite] = tint || GOT_TINT[kind] || GOT_TINT.fish;
   const cv = document.createElement('canvas');
   // 24px พอ — ภาพฟุ้งไม่มีขอบคมให้เห็นความละเอียด ภาพเล็กวาดซ้ำหลายร้อยครั้งต่อเฟรมได้เร็วกว่ามาก
   cv.width = cv.height = 24;
@@ -3230,15 +3230,16 @@ function fadeHex(hex, a) {
 /**
  * ประกายตอนเก็บเม็ด — ออร่าสีของกินชนิดนั้นวาบขึ้นแล้วจาง + เม็ดแสงเล็ก ๆ กระจายออกวิบวับ
  * k = 0..1 ตลอดท่า · r = ขนาดเม็ด · seed = ให้แต่ละเม็ดหมุนคนละมุม ไม่เหมือนกันทุกเม็ด
+ * tint = [สีหลัก, สีอ่อน] ของชนิดที่ไม่อยู่ในตาราง (ปลาของโหลเก็บปลา — kind คือชื่อลาย ใช้เป็นคีย์แคช)
  * วาดเฉพาะตอน GLOW.on — ชั้นเงาของเส้นขอบ (render/outline.js) จะได้ไม่เห็นประกายเป็นก้อนทึบ
  */
-function gotSparkle(ctx, x, y, r, k, seed, kind) {
+export function gotSparkle(ctx, x, y, r, k, seed, kind, tint, soft = 1) {
   if (!GLOW.on) return;
-  const dot = glowDot(kind);
+  const dot = glowDot(kind, tint);
   const a0 = ctx.globalAlpha;
   // ออร่ากลาง: พองออกแล้วจาง
   const aura = Math.sin(Math.min(1, k / 0.7) * Math.PI);
-  ctx.globalAlpha = a0 * aura * 0.85;
+  ctx.globalAlpha = a0 * aura * 0.85 * soft;          // soft = ความเข้มของแสงก้อนกลาง (เม็ดแสงไม่ลดตาม)
   const as = (r * 2.6 * (0.7 + k * 0.6)) / 16;
   blit(ctx, dot, x, y, as, as);
   // เม็ดแสงห้าเม็ดลอยออกเป็นวง วิบขึ้นลงไม่พร้อมกัน

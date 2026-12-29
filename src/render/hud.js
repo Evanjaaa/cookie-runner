@@ -168,7 +168,7 @@ export function drawHUD(ctx, game) {
   // วัดจากเลข 0-9 ล้วน ไม่ใช่ข้อความจริง — จุลภาคห้อยต่ำกว่าเส้นฐาน ถ้านับด้วยจะดึงกึ่งกลางลง
   const ink = ctx.measureText('0123456789');
   const inkMid = ((ink.actualBoundingBoxDescent || 0) - (ink.actualBoundingBoxAscent || 0)) / 2;
-  drawFish(ctx, treatX - treatW - TREAT_ICON_GAP - 2, TREAT_TOP + 16 + inkMid, 12);
+  if (game.fish) game.fish.icon(ctx, treatX - treatW - TREAT_ICON_GAP - 7, TREAT_TOP + 16 + inkMid, 10.5); else drawFish(ctx, treatX - treatW - TREAT_ICON_GAP - 2, TREAT_TOP + 16 + inkMid, 12);
 
   ctx.textAlign = 'left';
 
