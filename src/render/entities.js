@@ -51,6 +51,7 @@ function drawOneObstacle(ctx, o, x, y, theme) {
       // ภาพอย่างเดียว กล่องชนไม่ขยับ — ระยะแกว่งเล็กพอที่ขอบภาพยังตรงกับกล่องชน
       const t = performance.now() / 1000 + (o.x % 997) * 0.013;
       ctx.save();
+      if (o.rise) { const mx = x + o.w / 2; ctx.translate(mx, GROUND_Y); ctx.scale(o.rise[0], o.rise[1]); ctx.translate(-mx, -GROUND_Y); }      // กับดักเวทกำลังผุด/หุบ (blossom-mage.js)
       if (PROP_OBSTACLES[o.art]?.still) {
         // ซุ้มมีเสายืนบนพื้น — แกว่งแล้วเสาจะลอย
       } else if (o.low) {
@@ -554,6 +555,7 @@ const FALLER_TINT = {
 // สิ่งที่ทุกชนิดต้องมีเหมือนกันคือ "อ่านสถานะได้ก่อนถึงตัว"
 export function drawHazards(ctx, hazards, camera, tick, pal) {
   for (const h of hazards) {
+    if (h.kind === 'wave') continue;          // คลื่นแตรของเจ้ากล้วยยาม วาดเองใน horn-guard.js
     const x = h.x - camera;
     // เผื่อขอบกว้างกว่าเดิม ชิ้นที่กระเด็นอยู่จะได้ไม่หายวับตอนยังเห็นได้
     if (x > W + 130 || x + h.w < -130) continue;
@@ -3219,6 +3221,15 @@ function glowDot(kind, tint) {
     g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill();
   })(g);
   return out;
+}
+
+/** เม็ดแสงเม็ดเดียวแบบเดียวกับประกายตอนเก็บ · r = รัศมีรวมส่วนฟุ้ง (ดวงออร่าที่ลอยขึ้นโหลปลา) */
+export function glowMote(ctx, x, y, r, kind, tint, alpha = 1) {
+  if (!GLOW.on || alpha <= 0.02 || r <= 0) return;
+  const a0 = ctx.globalAlpha;
+  ctx.globalAlpha = a0 * alpha;
+  blit(ctx, glowDot(kind, tint), x, y, r / 16, r / 16);
+  ctx.globalAlpha = a0;
 }
 
 /** สี hex + ความโปร่ง → rgba (ใช้ตอนสร้างภาพแคชเท่านั้น) */

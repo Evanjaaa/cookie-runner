@@ -12,6 +12,8 @@ import { drawGroveBackdrop, drawGroveGround } from './grove.js';
 import { drawBananaBackdrop, drawBananaGround } from './banana-grove.js';
 import { drawJungleBackdrop, drawJungleGround, drawJungleRoof } from './jungle.js';
 import { drawRiverBackdrop, drawRiverGround, drawRiverRoof } from './river.js';
+import { drawValleyBackdrop, drawValleyGround, drawValleyRoof } from './valley.js';
+import { drawThroneBackdrop, drawThroneGround, drawThroneRoof } from './throne.js';
 
 const { W, H } = VIEW;
 
@@ -91,6 +93,8 @@ export const BACKDROPS = {
   banana: (ctx, camera, tick, span) => drawBananaBackdrop(ctx, camera, tick, span),
   jungle: (ctx, camera, tick, span) => drawJungleBackdrop(ctx, camera, tick, span),   // ป่ากล้วยลึกลับ (รายสัปดาห์ ด่าน 2)
   river: (ctx, camera, tick, span) => drawRiverBackdrop(ctx, camera, tick, span),   // เส้นทางหลบหนีริมแม่น้ำ (รายสัปดาห์ ด่าน 3)
+  valley: (ctx, camera, tick, span) => drawValleyBackdrop(ctx, camera, tick, span),   // หุบเขากล้วยต้องคำสาป (รายสัปดาห์ ด่าน 4)
+  throne: (ctx, camera, tick, span) => drawThroneBackdrop(ctx, camera, tick, span),   // ลานบัลลังก์ราชากล้วย (สนามบอสรายสัปดาห์ ด่าน 5)
   grove: (ctx, camera, tick) => drawGroveBackdrop(ctx, camera, tick),   // ป่าผลึก (ถิ่นภูตตอไม้ · 21 พ.ย.)
 };
 
@@ -102,9 +106,9 @@ export const BACKDROPS = {
  * ทุกด่านจึงเป็นเนินม่วงเหมือนกันหมด ทั้งที่ในเกมเป็นครัว สวน ถ้ำ ทะเล อวกาศ หิมะ
  * ช่วงสลับฉากกลางตา (fade) ยังเป็นของ Game เพราะหน้าออกแบบไม่มีการเปลี่ยนฉาก
  */
-export function drawStageBackdrop(ctx, camera, scene, pal, tick) {
+export function drawStageBackdrop(ctx, camera, scene, pal, tick, span) {
   const paint = BACKDROPS[scene.backdrop];
-  if (paint) paint(ctx, camera, tick);
+  if (paint) paint(ctx, camera, tick, span);
   else drawSky(ctx, camera, pal);
   drawProps(ctx, camera, scene.layers, 'far', pal, tick);
   if (!paint) drawHills(ctx, camera, pal);
@@ -572,10 +576,12 @@ export const GROUND_ART = {
   banana: drawBananaGround,
   jungle: drawJungleGround,
   river: drawRiverGround,
+  valley: drawValleyGround,
+  throne: drawThroneGround,
 };
 
 /** จอ iPad: ฉากที่มีของจริงเหนือขอบบน วาดต่อเองแทนการยืดแถวขอบ (ctx, กล้อง, ความสูงที่ต่อ, tick, span) — เรียกหลัง fillCoverExt */
-export const ROOF_ART = { jungle: drawJungleRoof, river: drawRiverRoof };
+export const ROOF_ART = { jungle: drawJungleRoof, river: drawRiverRoof, valley: drawValleyRoof, throne: drawThroneRoof };
 
 export function drawGround(ctx, pits, camera, pal, detail) {
   // เติมเงาลงในช่องหลุมก่อน — ถ้าไม่ทำ ช่องว่างจะโชว์เนินเขาที่วาดไว้ก่อนหน้า
@@ -587,7 +593,7 @@ export function drawGround(ctx, pits, camera, pal, detail) {
     const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
     grad.addColorStop(0, pal.pitFill);
     grad.addColorStop(1, pal.pitDeep);
-    ctx.fillStyle = grad;
+    ctx.fillStyle = detail?.basin ? pal.ground : grad;   // แอ่งที่มีก้น (ริมแม่น้ำ) รองด้วยสีดินเหมือนพื้นตัน (ไม่งั้นแถวขอบล่างเข้มกว่า จอ iPad ต่อลงไปเป็นเงาสี่เหลี่ยม)
     ctx.fillRect(a, GROUND_Y, p.w, H - GROUND_Y);
   }
 

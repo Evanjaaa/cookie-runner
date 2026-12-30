@@ -12,6 +12,8 @@ export const BANANA_SAVES = {
   '/__vine-speed': { file: at('vine-speed-saved.js'), name: 'SAVED_VINE_SPEED', mod: '/src/vine-setup.js', clean: 'cleanVineSpeed', head: '// จังหวะมินิเกมเถาวัลย์ที่ผู้ใช้เลือกจากหน้าแล็บ (swing-lab.html → จังหวะ → บันทึก) — ไฟล์นี้หน้าแล็บเขียนทับเอง' },
   '/__raft-lines': { file: at('raft-lines-saved.js'), name: 'SAVED_RAFT_LINES', mod: '/src/raft-setup.js', clean: 'cleanRaftLines', head: '// คำพูดมินิเกมแพกล้วยที่แก้จากหน้าแล็บ (raft-lab.html → แก้บทพูด → บันทึก) — ไฟล์นี้หน้าแล็บเขียนทับเอง เก็บเฉพาะประโยคที่ต่างจากคำเดิม' },
   '/__raft-speed': { file: at('raft-speed-saved.js'), name: 'SAVED_RAFT_SPEED', mod: '/src/raft-setup.js', clean: 'cleanRaftSpeed', head: '// จังหวะมินิเกมแพกล้วยที่ผู้ใช้เลือกจากหน้าแล็บ (raft-lab.html → จังหวะ → บันทึก) — ไฟล์นี้หน้าแล็บเขียนทับเอง' },
+  '/__seal-lines': { file: at('seal-lines-saved.js'), name: 'SAVED_SEAL_LINES', mod: '/src/seal-setup.js', clean: 'cleanSealLines', head: '// คำพูดมินิเกมปลดผนึกดาวที่แก้จากหน้าแล็บ (seal-lab.html → แก้บทพูด → บันทึก) — ไฟล์นี้หน้าแล็บเขียนทับเอง เก็บเฉพาะประโยคที่ต่างจากคำเดิม' },
+  '/__seal-speed': { file: at('seal-speed-saved.js'), name: 'SAVED_SEAL_SPEED', mod: '/src/seal-setup.js', clean: 'cleanSealSpeed', head: '// จังหวะมินิเกมปลดผนึกดาวที่ผู้ใช้เลือกจากหน้าแล็บ (seal-lab.html → จังหวะ → บันทึก) — ไฟล์นี้หน้าแล็บเขียนทับเอง' },
   '/__weekly-map': { file: at('weekly-map-saved.js'), name: 'SAVED_MAP', mod: '/src/weekly-map.js', clean: 'checkMaps', max: 600000, space: 0, head: '// แมพด่านประจำสัปดาห์ที่ผู้ใช้จัดเองในหน้าออกแบบด่าน (editor.html → บันทึกลงเกม) — ไฟล์นี้หน้าออกแบบเขียนทับเอง · {} = ใช้แมพตั้งต้น' },
 };
 // เริ่มหลัง export const: บรรทัดหมายเหตุข้างบนมีปีกกาได้

@@ -35,6 +35,15 @@ export function spriteStore(density = 2) {
 
 // ── ชุดสี ──
 /** จานสีพื้นของด่าน (ช่องเดียวกับ stage.palette ที่ drawGround ใช้) */
+/**
+ * แถบภาพต่อซ้ำตามแนวนอน (หมอก ฟ้า ลาน): รอยต่อลงพิกเซลจอพอดีและไม่ทับกัน ภาพโปร่งแสงจึงไม่มีเส้นตั้งตรงรอยต่อ
+ * T = { Q ความละเอียด, P ความยาวหนึ่งรอบ, at แถวบนในภาพ, h ความสูง } · shift = เลื่อนไปทางซ้ายเท่าไหร่
+ */
+export function tileAcross(ctx, im, T, shift, y, W) {
+  const m = ctx.getTransform(), px = (x) => (Math.round(x * m.a + m.e) - m.e) / m.a, { Q, P, at = 0, h } = T, r = (shift + 12) % P;
+  for (let x = -12 - (r < 0 ? r + P : r); x < W + 12; x += P) { const a = px(Math.max(-12, x)), b = px(Math.min(W + 12, x + P)); if (b <= a) continue; const s = Math.max(0, (a - x) * Q); ctx.drawImage(im, s, at * Q, Math.min(P * Q - s, (b - a) * Q), h * Q, a, y, b - a, h); }
+}
+
 export const BANANA_PAL = {
   ground: '#D87B42', crust: '#8FCF2C', crustTop: '#DDF56A', crumb: '#D87B42',
   pitEdge: '#8A4322', pitFill: 'rgba(104,48,24,.94)', pitDeep: 'rgba(52,22,14,.98)',
@@ -193,9 +202,19 @@ export function paintGround(c, w, h, S = DAY_GROUND) {
   g.addColorStop(0, S.soil[0]); g.addColorStop(0.2, S.soil[1]); g.addColorStop(0.6, S.soil[2]); g.addColorStop(1, S.soil[3]);
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   const seam = (x, r, fn) => { fn(x); if (x - r < 0) fn(x + w); if (x + r > w) fn(x - w); };
+  const big = [];
+  if (S.boulders) for (let i = 0; i < 9; i++) {   // หินก้อนใหญ่ฝังดิน (ด่าน 4) หน้าบนสว่าง หน้าล่างเงา
+    const [top, mid, low, shine, shade] = S.boulders, x = (i + 0.25 + hash(i * 4.3) * 0.5) * (w / 9), r = 21 + hash(i * 2.3) * 17, k = 0.5 + hash(i * 8.1) * 0.12, y = Math.min(52 + hash(i * 6.7) * 26, h - 6 - r * k); big.push([x, y, r, r * k]);
+    seam(x, r + 6, (px) => {
+      const p = (o, s) => { c.beginPath(); for (let j = 0; j <= 9; j++) { const a = j / 9 * TAU, q = s * (0.9 + 0.16 * hash(i * 3 + (j % 9) * 5.1)); c.lineTo(px + o + Math.cos(a) * r * q, y + o + Math.sin(a) * r * k * q); } c.closePath(); };
+      c.lineJoin = 'round'; p(2, 1.02); c.fillStyle = shade; c.fill(); p(0, 1); const bg = c.createLinearGradient(px - r * 0.4, y - r * k, px + r * 0.4, y + r * k); bg.addColorStop(0, top); bg.addColorStop(0.5, mid); bg.addColorStop(1, low); c.fillStyle = bg; c.strokeStyle = bg; c.lineWidth = 5; c.fill(); c.stroke();
+      c.save(); p(0, 1.04); c.clip(); c.fillStyle = shine; c.beginPath(); c.moveTo(px - r * 0.8, y - r * k * 0.3); c.lineTo(px - r * 0.36, y - r * k * 1.1); c.lineTo(px + r * 0.6, y - r * k * 1.1); c.lineTo(px + r * 0.24, y - r * k * 0.34); c.lineTo(px - r * 0.3, y - r * k * 0.16); c.closePath(); c.fill(); c.restore();
+    });
+  }
   for (let i = 0; i < 24; i++) {
     const x = (i + 0.2 + hash(i * 3.7) * 0.6) * (w / 24), r = 5 + hash(i * 2.9) * 11;
     const y = Math.min(42 + ((i * 37) % 52) + hash(i) * 5, h - 4 - r * 0.75);   // ไม่แตะแถวล่างสุด (iPad ต่อดินลงไปจากแถวนั้น)
+    if (big.some(([X, Y, a, b]) => Math.min(Math.abs(X - x), w - Math.abs(X - x)) < a + r && Math.abs(Y - y) < b + r * 0.6)) continue;
     seam(x, 24, (px) => {
       c.fillStyle = S.stone[0]; c.beginPath(); c.ellipse(px + 0.6, y + r * 0.16, r * 1.04, r * 0.55, 0.04, 0, TAU); c.fill();
       const pg = c.createLinearGradient(0, y - r * 0.5, 0, y + r * 0.5); pg.addColorStop(0, S.stone[1]); pg.addColorStop(1, S.stone[2]);

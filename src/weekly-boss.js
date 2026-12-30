@@ -25,7 +25,7 @@ export const WEEKS = [
       scene: 'garden',
       item: { id: 'banana-sample' },
       stages: [
-        // ด่าน 1 = ของจริง (ฉากกับเส้นทางของตัวเองใน stages.js WEEKLY_STAGES) · ด่าน 2 (jungle) กับด่าน 3 (river) มีแมพตั้งต้นสั้น ๆ รอผู้ใช้จัดต่อ · เส้นทางด่าน 4 ยังเป็นของลองระบบ
+        // ด่าน 1 = ของจริง (ฉากกับเส้นทางของตัวเองใน stages.js WEEKLY_STAGES) · ด่าน 2 (jungle) ด่าน 3 (river) ด่าน 4 (valley) มีแมพตั้งต้นสั้น ๆ รอผู้ใช้จัดต่อ · เส้นทางด่าน 4 ยังเป็นของลองระบบ
         // ตำแหน่ง { step, x } = ท่อนที่เท่าไหร่ของ route + ระยะจากหัวท่อน · fall = ร่วงลงมาจากฟ้าตอนวิ่งเข้าใกล้
         // glade = ลานโล่งของมินิเกม (ที่ว่างที่ต้องเว้นดู GLADES ใน weekly-map.js) ฉากจัดต้นไม้ล้อมลานไว้ตรงจุดนี้
         {
@@ -34,17 +34,21 @@ export const WEEKS = [
           itemAt: { step: 13, x: 1180 }, glade: { step: 18, x: 620, game: 'bananaShuffle' },     // ดาวดวงที่สองได้จากมินิเกมตรงลานนี้
         },
         {
-          name: 'ป่ากล้วยลึกลับ', scene: 'jungle',
+          name: 'ป่ากล้วยลึกลับ', scene: 'jungle', foe: 'blossom',          // foe = ลูกสมุนป่วนประจำด่าน (fish-train.js callFoe) ไม่ระบุ = กล้วยแย่งปลา
           stars: [{ step: 3, x: 1010, fall: true }],
           itemAt: { step: 8, x: 560 }, glade: { step: 9, x: 960, game: 'vineSwing' },
         },
         {
-          name: 'เส้นทางหลบหนีริมแม่น้ำ', scene: 'river',
+          name: 'เส้นทางหลบหนีริมแม่น้ำ', scene: 'river', foe: 'flyer',
           stars: [{ step: 3, x: 960, fall: true }, { step: 8, x: 1060, fall: true }],     // ดวงที่สามได้จากแพ
           itemAt: { step: 10, x: 560 }, glade: { step: 11, x: 1240, game: 'raftRun' },
         },
-        { name: 'หุบเขากล้วยต้องคำสาป', patterns: [0, 4, 0], stars: [330, 410], itemAt: 480 },
-        { name: 'อาณาจักรของราชากล้วย', boss: 'banana', patterns: [], stars: [] },
+        {
+          name: 'หุบเขากล้วยต้องคำสาป', scene: 'valley', foe: 'guard',
+          stars: [{ step: 4, x: 1010, fall: true }],     // ดวงที่สองได้จากแท่นบูชา
+          itemAt: { step: 11, x: 560 }, glade: { step: 12, x: 1240, game: 'starSeal' },
+        },
+        { name: 'อาณาจักรของราชากล้วย', scene: 'throne', boss: 'banana', patterns: [], stars: [] },     // ลานบัลลังก์ (WEEKLY_ARENAS ใน stages.js) ไม่มีมินิเกม
       ],
     },
     // เส้นทางปราบบอส: 4 ด่านวิ่ง แล้วด่านบอส (stage = ฉากของด่านนั้นใน stages.js · ยังไม่ผูกกับเกมจริง)

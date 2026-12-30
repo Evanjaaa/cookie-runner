@@ -4,7 +4,7 @@
 //   แตะชิ้นในสนาม → ปุ่มลอยข้างชิ้น · ปุ่ม "ท่อน" = จัดการท่อน · "ลองเล่นตรงนี้" · "บันทึกลงเกม" · เมนู
 // ไฟล์นี้มีแค่ปุ่ม การแก้ข้อมูลทั้งหมดอยู่ใน main.js (ED) — ไม่มีสูตรตำแหน่ง/ขนาดของตัวเอง
 // ─────────────────────────────────────────────────────────────
-import { VIEW } from '../config.js';
+import { GROUND_Y, VIEW } from '../config.js';
 import { TRY_KEY, cleanMap } from '../weekly-map.js';
 import { ED } from './main.js';
 
@@ -16,7 +16,7 @@ const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 const ICON = {
   left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', minus: 'M5 12h14', plus: 'M12 5v14M5 12h14',
   copy: 'M9 9h10v10H9zM5 15V5h10', del: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5',
-  set: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', more: 'M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5v5M8.5 14.5v5',
+  set: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', sky: 'M3.5 18c1.5-8 5-12 8.5-12s7 4 8.5 12M8 18c.8-4 2.2-6.5 4-6.5s3.200 2.500 4 6.500', more: 'M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5v5M8.5 14.5v5',
 };
 
 // ── ข้อความแจ้งด้านบน ──
@@ -49,7 +49,7 @@ ui.innerHTML = `
   <button type="button" class="fieldgo r" aria-label="เลื่อนไปทางขวา">${svg(ICON.right)}</button>
   <div class="fieldhint"></div>
   <div class="selbar" hidden>${btn('l', 'left', 'ซ้าย', 'ขยับไปทางซ้าย')}${btn('r', 'right', 'ขวา', 'ขยับไปทางขวา')}<i></i>${
-    btn('shrink', 'minus', 'ลด', 'ทำให้สั้นลงหรือลดจำนวน')}${btn('grow', 'plus', 'เพิ่ม', 'ทำให้ยาวขึ้นหรือเพิ่มจำนวน')}${
+    btn('shrink', 'minus', 'ลด', 'ทำให้สั้นลงหรือลดจำนวน')}${btn('grow', 'plus', 'เพิ่ม', 'ทำให้ยาวขึ้นหรือเพิ่มจำนวน')}${btn('sky', 'sky', 'ลาย', 'เลือกลายปลากระโดดสองชั้น')}${
     btn('set', 'set', 'ทั้งชุด', 'เลือกทั้งชุดที่ผูกกัน')}${btn('copy', 'copy', 'สำเนา', 'ทำสำเนา')}${
     btn('del', 'del', 'ลบ', 'ลบ')}<i></i>${btn('more', 'more', 'ละเอียด', 'ปรับละเอียด')}</div>`;
 const bar = ui.querySelector('.selbar'), hint = ui.querySelector('.fieldhint'), goL = ui.querySelector('.l'), goR = ui.querySelector('.r');
@@ -97,7 +97,7 @@ ED.onFrame = () => {
   const on = !!s && s.x + s.w > 0 && s.x < VIEW.W;
   if (bar.hidden === on) bar.hidden = !on;
   if (on) {
-    for (const [key, show] of [['shrink', s.size], ['grow', s.size], ['set', s.cluster], ['more', !s.pin]]) if (act(key).hidden === !!show) act(key).hidden = !show;
+    for (const [key, show] of [['shrink', s.size], ['grow', s.size], ['sky', s.sky], ['set', s.cluster], ['more', !s.pin]]) if (act(key).hidden === !!show) act(key).hidden = !show;
     const bw = bar.offsetWidth, bh = bar.offsetHeight, above = s.y * k - bh - 16;
     const x = Math.max(6, Math.min(W - bw - 6, (s.x + s.w / 2) * k - bw / 2));
     // ชิดบน = ย้ายไปใต้พื้น ไม่บังชิ้นที่เลือก
@@ -113,10 +113,40 @@ ED.onFrame = () => {
   setText(slotBtn, `ท่อน ${i + 1} จาก ${ED.slots.length}`);
 };
 
+// ── ลายปลากระโดดสองชั้น: แตะเปลี่ยนลายได้เลย เห็นผลในสนามทันที ──
+const skyBtn = act('sky'), skyMenu = document.createElement('div');
+skyMenu.className = 'popmenu skymenu hidden';
+skyMenu.innerHTML = `<div class="skies">${Object.entries(ED.SKY_SHAPES).map(([k, s]) => `<button type="button" data-sky="${k}"><canvas></canvas><span>${s.name}</span></button>`).join('')}</div>
+  <div class="skyrows">${[['lead', 'ก่อนกระโดด'], ['tail', 'ตอนลงพื้น']].map(([k, t]) => `<div data-row="${k}"><span>${t}</span><button type="button" data-k="${k}" data-by="-1" aria-label="${t} ลดหนึ่งตัว">${svg(ICON.minus)}</button><b></b><button type="button" data-k="${k}" data-by="1" aria-label="${t} เพิ่มหนึ่งตัว">${svg(ICON.plus)}</button></div>`).join('')}</div>`;
+body.append(skyMenu);
+function paintSky() {
+  const s = ED.sky;
+  if (!s) return closeMenus();
+  for (const b of skyMenu.querySelectorAll('[data-sky]')) { b.classList.toggle('on', b.dataset.sky === s.kind); b.setAttribute('aria-pressed', String(b.dataset.sky === s.kind)); }
+  for (const r of skyMenu.querySelectorAll('[data-row]')) r.querySelector('b').textContent = `${s[r.dataset.row]} ตัว`;
+}
+skyBtn.onclick = () => {
+  openMenu(skyMenu, skyBtn);
+  if (skyMenu.classList.contains('hidden')) return;
+  for (const b of skyMenu.querySelectorAll('[data-sky]')) ED.skyThumb(b.firstElementChild, b.dataset.sky);
+  paintSky();
+  // วางบนแถบพื้นของสนาม ไม่บังปลาที่กำลังเลือกลาย
+  const r = ui.getBoundingClientRect(), h = skyMenu.offsetHeight, w = skyMenu.offsetWidth, b = skyBtn.getBoundingClientRect();
+  skyMenu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2))}px`;
+  skyMenu.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height * (GROUND_Y + 34) / VIEW.H))}px`;
+};
+skyMenu.addEventListener('click', (e) => {
+  const b = e.target.closest('button'), s = ED.sky;
+  if (!b || !s) return;
+  ED.setSky(b.dataset.sky ? { kind: b.dataset.sky } : { [b.dataset.k]: s[b.dataset.k] + Number(b.dataset.by) });
+  paintSky();
+});
+ED.onSay = (t) => toast(t, { sub: 'ไม่ชอบกดย้อนกลับได้', tone: 'good' });
+
 // ── เมนู ──
 const moreMenu = $('moreMenu'), slotMenu = $('slotMenu'), moreBtn = $('moreBtn'), slotBtn = $('slotBtn');
 function closeMenus() {
-  for (const [m, b] of [[moreMenu, moreBtn], [slotMenu, slotBtn]]) { m.classList.add('hidden'); b.setAttribute('aria-expanded', 'false'); }
+  for (const [m, b] of [[moreMenu, moreBtn], [slotMenu, slotBtn], [skyMenu, skyBtn]]) { m.classList.add('hidden'); b.setAttribute('aria-expanded', 'false'); }
 }
 function openMenu(m, b, up) {
   const was = !m.classList.contains('hidden');
@@ -128,7 +158,7 @@ function openMenu(m, b, up) {
   m.style.left = `${Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left))}px`;
   m.style.top = `${Math.max(8, up ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8))}px`;
 }
-addEventListener('pointerdown', (e) => { if (!e.target.closest('.popmenu, #moreBtn, #slotBtn')) closeMenus(); }, true);
+addEventListener('pointerdown', (e) => { if (!e.target.closest('.popmenu, #moreBtn, #slotBtn, [data-do="sky"]')) closeMenus(); }, true);
 addEventListener('keydown', (e) => { if (e.code === 'Escape') { closeMenus(); closeTry(); } });
 
 const openSide = (tab) => { body.classList.remove('check-open'); body.classList.add('side-open'); document.querySelector(`#rTabs [data-tab="${tab}"]`)?.click(); };
@@ -138,6 +168,14 @@ const MENU = {
   help: () => showHelp(),
   layers: () => openSide('list'),
   check: () => { body.classList.remove('side-open'); body.classList.add('check-open'); $('runCheck').click(); },
+  skies: () => {
+    const n = ED.tidySky();
+    toast(n ? `จัดปลากระโดดสองชั้นใหม่ให้ ${n} จุด` : 'ด่านนี้ไม่มีจุดกระโดดสองชั้นที่ต้องจัดเพิ่มแล้ว', n ? { sub: 'เลื่อนดูทั้งด่านได้เลย', tone: 'good', acts: [['โอเค'], ['ย้อนกลับ', ED.undo]] } : {});
+  },
+  gaps: () => {
+    const n = ED.tidyGaps();
+    toast(n ? `เว้นระยะปลาเป็น ${ED.FISH_GAP} ให้ ${n} แถว` : `ปลาในด่านนี้ห่างกัน ${ED.FISH_GAP} ขึ้นไปทุกแถวแล้ว`, n ? { sub: 'เลื่อนดูทั้งด่านได้เลย', tone: 'good', acts: [['โอเค'], ['ย้อนกลับ', ED.undo]] } : { tone: 'good' });
+  },
   arcs: () => $('optArc').click(),
   grid: () => $('optGrid').click(),
   file: () => $('dlJson').click(),
@@ -295,8 +333,9 @@ help.innerHTML = `<div role="dialog" aria-label="วิธีใช้"><h2>จ�
   <li>เลือกของจากถาดด้านล่าง แล้วลากขึ้นไปวางในสนาม</li>
   <li>แตะของในสนามเพื่อเลือก ลากเพื่อย้าย มีปุ่มสำเนาและลบขึ้นข้าง ๆ</li>
   <li>เลื่อนดูทั้งด่านด้วยแถบยาวใต้สนาม หรือลากตรงที่ว่าง</li>
+  <li>ปลากระโดดสองชั้น: แตะชิปหนึ่งที ระบบวางคร่อมสิ่งกีดขวางที่ต้องกระโดดสองชั้นให้เอง กดปุ่ม “ลาย” เพื่อเปลี่ยนแบบ</li>
   <li>ดาว ไอเทม และลานมินิเกม ลากย้ายได้เหมือนกัน</li>
-  <li>ปลาปักเป้ากับลูกสมุนแย่งปลา อยู่ในถาดหมวด “โหลเก็บปลา” เพิ่มหรือลบได้</li>
+  <li>ปลาปักเป้ากับลูกสมุนป่วน อยู่ในถาดหมวด “โหลเก็บปลา” เพิ่มหรือลบได้</li>
   <li>กด “ลองเล่นตรงนี้” เพื่อเล่นจากจุดที่มองอยู่</li>
   <li>พอใจแล้วกด “บันทึกลงเกม” วางพลาดก็กดย้อนกลับได้</li>
 </ol><button type="button" class="btn">เข้าใจแล้ว</button></div>`;

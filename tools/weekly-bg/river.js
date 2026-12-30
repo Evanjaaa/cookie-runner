@@ -14,17 +14,17 @@ const GREEN = ramp([[0, '#14694A'], [0.25, '#23864C'], [0.5, '#4FB04C'], [0.75, 
 const lattice = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 /** เหลี่ยมหินหักมุม (เซลล์ยืดตามแนวตั้ง) → [ความสว่างประจำหน้า, ระยะถึงรอยต่อ, เยื้องในหน้า x, y] */
-function facet(x, y, w, h, s) {
+export function facet(x, y, w, h, s) {
   const X = x / w + s * 3.17, Y = y / h + s * 1.73, i0 = Math.floor(X), j0 = Math.floor(Y); let b0 = 9, b1 = 9, f = 0, ox = 0, oy = 0;
   for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const dx = X - i - 0.12 - 0.76 * lattice(i, j), dy = Y - j - 0.12 - 0.76 * lattice(i + 97, j + 31), d = Math.abs(dx) * 0.55 + Math.hypot(dx, dy) * 0.6; if (d < b0) { b1 = b0; b0 = d; f = lattice(i + 11, j + 53); ox = dx; oy = dy; } else if (d < b1) b1 = d; }
   return [f, b1 - b0, ox, oy];
 }
 // ── ผา: ระบายทีละพิกเซล เหลี่ยมหินหักมุม ฝาหญ้าย้อยลงมา โคนจมละอองน้ำ ──
-/** m = { x0, x1, top, base, seed, k หมอก, lit, cap ความหนาหญ้า, fade ละอองที่โคน, fw ความกว้างแท่งหิน } พิกัดเทียบหมุด (ox, oy) */
-function mesas(c, q, ox, oy, list) {
+/** m = { x0, x1, top, base, seed, k หมอก, lit, cap ความหนาหญ้า, fade ละอองที่โคน, fw ความกว้างแท่งหิน, tone ชุดสีของด่านอื่น { cliff, cap, tint } } พิกัดเทียบหมุด (ox, oy) */
+export function mesas(c, q, ox, oy, list) {
   const w = c.canvas.width, h = c.canvas.height, img = c.getImageData(0, 0, w, h), D = img.data;
   for (const m of list) {
-    const { x0, x1, top, base = 4, seed = 1, k = 0, lit = 0, cap = 8, fade = 34, fw = 25, haze = AIR } = m, span = x1 - x0;
+    const { x0, x1, top, base = 4, seed = 1, k = 0, lit = 0, cap = 8, fade = 34, fw = 25, haze = AIR, tone } = m, span = x1 - x0, ROCKS = tone?.cliff || CLIFF, TURFS = tone?.cap || CAP, TINT = rgb(tone?.tint || '#7FB58C');
     const crest = (x) => { const e = Math.min(x - x0, x1 - x); return top + (1 - smooth(0, 16, e)) * 15 + (fbm(x * 0.045 + seed * 3, seed, 3) - 0.5) * 13 + (noise(x * 0.34, seed) - 0.5) * 1.6; };
     for (let X = Math.max(0, Math.floor((x0 - 26 + ox) * q)); X < Math.min(w, (x1 + 26 + ox) * q); X++) {
       const x = X / q - ox, yT = crest(clamp(x, x0 + 1, x1 - 1)), hang = cap * (0.55 + 0.75 * noise(x * 0.07 + seed, 3)) + cap * 1.1 * Math.pow(noise(x * 0.21 + seed * 5, 9), 2.6);
@@ -34,8 +34,8 @@ function mesas(c, q, ox, oy, list) {
         const wx = x + 7 * (fbm(x * 0.05 + seed, y * 0.03, 3) - 0.5), [f, e1, ax, ay] = facet(wx, y + x * 0.22, fw, fw * 2.5, seed), [g, e2, bx] = facet(wx + 40, y - x * 0.3, fw * 0.42, fw * 0.95, seed + 4), u = (x - x0) / span;
         let l = 0.66 + 0.3 * (f - 0.5) - 0.17 * ax - 0.1 * ay + 0.1 * (g - 0.5) - 0.05 * bx - 0.17 * Math.exp(-((e1 / 0.05) ** 2)) - 0.05 * Math.exp(-((e2 / 0.07) ** 2)) + (fbm(x * 0.12, y * 0.09 + seed, 3) - 0.5) * 0.16 + 0.12 * (1 - 2 * u) - 0.24 * smooth(0.8, 1, u) - 0.1 * smooth(20, 130, d) + lit;
         l -= 0.26 * Math.exp(-(((d - hang) / 5) ** 2)) * (d > hang ? 1 : 0);                                // เงาใต้หญ้า
-        let col = mixc(CLIFF(clamp(l)), rgb('#7FB58C'), 0.3 * smooth(0.58, 0.72, fbm(x * 0.04 + seed * 9, y * 0.03, 3)));
-        if (d < hang) { const t = d / hang; col = CAP(clamp(0.96 - 0.72 * t + (noise(x * 0.42, y * 0.5) - 0.5) * 0.34 + 0.1 * (1 - 2 * u) + lit * 0.6)); }
+        let col = mixc(ROCKS(clamp(l)), TINT, 0.3 * smooth(0.58, 0.72, fbm(x * 0.04 + seed * 9, y * 0.03, 3)));
+        if (d < hang) { const t = d / hang; col = TURFS(clamp(0.96 - 0.72 * t + (noise(x * 0.42, y * 0.5) - 0.5) * 0.34 + 0.1 * (1 - 2 * u) + lit * 0.6)); }
         const t = clamp(k + smooth(base - fade, base, y) * 0.62 + 0.14 * k * smooth(0, 90, d)); col = mixc(col, haze, t);
         const a = cover, i = (Y * w + X) * 4, A = D[i + 3] / 255, o = a + A * (1 - a);
         for (let j = 0; j < 3; j++) D[i + j] = (col[j] * a + D[i + j] * A * (1 - a)) / o; D[i + 3] = o * 255;
@@ -135,7 +135,7 @@ export function paintPeaks(q) {
 
 // ── ผิวน้ำ ──
 /** นอยส์ที่ซ้ำทุก n ช่องตามแนวนอน */
-function loop(x, y, n, s) { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), g = (i, j) => lattice((((X + i) % n) + n) % n + s * 131, Y + j + s * 17); return mix(mix(g(0, 0), g(1, 0), a), mix(g(0, 1), g(1, 1), a), b); }
+export function loop(x, y, n, s) { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), g = (i, j) => lattice((((X + i) % n) + n) % n + s * 131, Y + j + s * 17); return mix(mix(g(0, 0), g(1, 0), a), mix(g(0, 1), g(1, 1), a), b); }
 export function paintWater(q) {
   const { P, rows, soft } = WATER, c = sheet(P, rows.at(-1).at + rows.at(-1).h, q), img = c.createImageData(c.canvas.width, c.canvas.height), D = img.data, WW = c.canvas.width;
   const deep = ramp([[0, '#C6F4F0'], [0.1, '#8AE6E4'], [0.28, '#4FD3DA'], [0.55, '#2BBFD0'], [0.8, '#25B3C8'], [1, '#33BCCB']]);

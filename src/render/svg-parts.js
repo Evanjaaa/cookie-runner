@@ -1,7 +1,7 @@
 /**
  * แยกชิ้นส่วนจากไฟล์ SVG ของนักวาดมาเป็นภาพทีละชิ้น เพื่อเอาไปขยับเป็นหุ่น — ไม่แก้ไฟล์ต้นฉบับ
  *   openSvg(text, group)   เปิดไฟล์ เหลือเฉพาะกลุ่มที่ใช้
- *   bakePart(root, {...})  วาดเฉพาะชิ้นที่ระบุลงแคนวาสครั้งเดียว
+ *   bakePart(root, {...})  วาดเฉพาะชิ้นที่ระบุลงแคนวาสครั้งเดียว (trim = ตัดขอบว่างทิ้ง ประหยัดความจำ ภาพเท่าเดิม)
  *   put(ctx, part)         แปะกลับที่เดิม (พิกัดเดียวกับในไฟล์)
  */
 const NS = 'http://www.w3.org/2000/svg', KEEP = new Set(['defs', 'clipPath', 'title', 'style']);
@@ -13,7 +13,7 @@ export function openSvg(text, group) {
 }
 
 /** show = id ของชิ้นที่จะวาด · box = [x, y, w, h] ในพิกัดไฟล์ · k = พิกเซลต่อหน่วย · move = { id: transform } */
-export async function bakePart(root, { show, box, k, move = {} }) {
+export async function bakePart(root, { show, box, k, move = {}, trim = false }) {
   const r = root.cloneNode(true), at = (id) => r.querySelector('#' + CSS.escape(id)), want = new Set(show.map((id) => { const el = at(id); if (!el) throw new Error('ไม่มีชิ้น ' + id); return el; }));
   // กรอบตัดรวมของทั้งตัว → เหลือเฉพาะเงาของชิ้นนี้ ขยับแล้วเนื้อในจะได้ไม่ล้นขอบ
   for (const cp of r.querySelectorAll('clipPath')) {
@@ -29,8 +29,16 @@ export async function bakePart(root, { show, box, k, move = {} }) {
   const [x, y, w, h] = box, cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
   r.setAttribute('viewBox', box.join(' ')); r.setAttribute('width', cv.width); r.setAttribute('height', cv.height); r.setAttribute('preserveAspectRatio', 'none');
   const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(r)); await im.decode();
-  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-  return { cv, x, y, w, h };
+  cv.getContext('2d', { willReadFrequently: trim }).drawImage(im, 0, 0, cv.width, cv.height);
+  return trim ? crop({ cv, x, y, w, h }) : { cv, x, y, w, h };
+}
+/** ตัดขอบว่างรอบภาพ เหลือเฉพาะเนื้อ ตำแหน่งเดิมทุกพิกเซล */
+function crop(p) {
+  const { width: W, height: H } = p.cv, d = p.cv.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+  if (x1 < 0) return p; x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(H - 1, y1 + 1);
+  const cv = document.createElement('canvas'), u = p.w / W, v = p.h / H; cv.width = x1 - x0 + 1; cv.height = y1 - y0 + 1; cv.getContext('2d').drawImage(p.cv, -x0, -y0);
+  return { cv, x: p.x + x0 * u, y: p.y + y0 * v, w: cv.width * u, h: cv.height * v };
 }
 export const put = (c, p) => c.drawImage(p.cv, p.x, p.y, p.w, p.h);
 /** แปะโดยหมุน/ยืดรอบจุดยึด (px, py) */

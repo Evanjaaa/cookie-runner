@@ -41,6 +41,9 @@ export const LEDGE_SKINS = [
   { id: 'riverRaft', theme: 'banana', stage: 'river', name: 'แพไม้ลอยน้ำ', water: true, lift: 40 },
   { id: 'riverStone', theme: 'banana', stage: 'river', name: 'แท่นหินกลางน้ำ', water: true, lift: 56 },
   { id: 'riverLily', theme: 'banana', stage: 'river', name: 'ใบบัวขนาดใหญ่', water: true, lift: 40 },
+  { id: 'valleyStone', theme: 'banana', stage: 'valley', name: 'แท่นหินลอย', lift: 84 },
+  { id: 'valleyCrystal', theme: 'banana', stage: 'valley', name: 'แท่นผลึกเวทมนตร์', lift: 90 },
+  { id: 'valleyBoat', theme: 'banana', stage: 'valley', name: 'แท่นกล้วยหิน', lift: 84 },
 ];
 
 /** ความกว้างฝาหัว-ท้ายของพื้นลอย — คงที่ทุกความยาว */

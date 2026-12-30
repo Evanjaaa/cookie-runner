@@ -9,7 +9,7 @@
  */
 const PX = 20, H = 34, ONE = 216, GAP = 28;      // ONE = กว้างสุดของบรรทัดเดียว · GAP = ระยะระหว่างสองบรรทัด
 const FONT = `700 ${PX}px Mali, Mitr, sans-serif`;
-const TONE = { cat: { edge: '#EE9DBE', low: '#FFE9F2', text: '#6B2B55' }, tree: { edge: '#86AE3C', low: '#EEF8D2', text: '#45521A' } };
+const TONE = { cat: { edge: '#EE9DBE', low: '#FFE9F2', text: '#6B2B55' }, tree: { edge: '#86AE3C', low: '#EEF8D2', text: '#45521A' }, sun: { edge: '#E8A21A', low: '#FFF0B0', text: '#6B3F05' }, king: { edge: '#A777E8', high: '#5A3490', low: '#371A64', text: '#FBEBFF' } };   // king = เงาราชากล้วย (ด่าน 4) กล่องเข้ม
 
 const SPLIT = new Map(), seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
 /** แบ่งข้อความ → { rows, w } (จำผลไว้ ไม่วัดซ้ำทุกเฟรม) */
@@ -64,8 +64,8 @@ export function drawCloudTalk(ctx, { text, x, y, tx, ty, k = 1, tone = 'cat', t 
   c.translate(x, y + Math.sin(t * 0.07) * 1.4);
   c.save(); c.translate(0, 5); c.fillStyle = 'rgba(70,36,84,.13)'; body(4); c.restore();     // เงาฟุ้งบางใต้เมฆ
   c.fillStyle = C.edge; tail(2.6); body(2.6);
-  const g = c.createLinearGradient(0, -H / 2 - 14 - v, 0, H / 2 + 16 + v); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.55, '#FFFFFF'); g.addColorStop(1, C.low);
-  c.fillStyle = g; body(0); c.fillStyle = Math.abs(by) > 30 ? C.low : '#FFFFFF'; tail(0); c.fillStyle = g; body(0);
+  const g = c.createLinearGradient(0, -H / 2 - 14 - v, 0, H / 2 + 16 + v); g.addColorStop(0, C.high || '#FFFFFF'); g.addColorStop(0.55, C.high || '#FFFFFF'); g.addColorStop(1, C.low);
+  c.fillStyle = g; body(0); c.fillStyle = Math.abs(by) > 30 ? C.low : C.high || '#FFFFFF'; tail(0); c.fillStyle = g; body(0);
   c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = C.text; rows.forEach((s, i) => c.fillText(s, 0, 2 - v + i * GAP));
   c.restore();
 }

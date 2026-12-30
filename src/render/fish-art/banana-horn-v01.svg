@@ -1,0 +1,634 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1536" height="1024" viewBox="0 0 1536 1024">
+<title>Golden horn quartet</title>
+<g id="background_white" inkscape:groupmode="layer" inkscape:label="background_white"><rect width="1536" height="1024" fill="#fefefe"/></g>
+<g id="hold_horn" inkscape:groupmode="layer" inkscape:label="hold_horn">
+<defs>
+<linearGradient id="hold_horn_yellow" x2=".2" y2="1"><stop stop-color="#ffe44b"/><stop offset="1" stop-color="#ffb600"/></linearGradient>
+<linearGradient id="hold_horn_light" x2=".2" y2="1"><stop stop-color="#ffe85b"/><stop offset="1" stop-color="#ffd531"/></linearGradient>
+<linearGradient id="hold_horn_cream" x2=".2" y2="1"><stop stop-color="#ffeaa4"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>
+<linearGradient id="hold_horn_purple" x2=".2" y2="1"><stop stop-color="#ca62bf"/><stop offset="1" stop-color="#aa349f"/></linearGradient>
+<linearGradient id="hold_horn_plum" x2=".2" y2="1"><stop stop-color="#732556"/><stop offset="1" stop-color="#903067"/></linearGradient>
+<linearGradient id="hold_horn_lime" x2=".2" y2="1"><stop stop-color="#a4cf24"/><stop offset="1" stop-color="#77a315"/></linearGradient>
+<clipPath id="hold_horn_cape_clip"><use href="#hold_horn_cape_base"/></clipPath>
+<clipPath id="hold_horn_leaf_clip"><use href="#hold_horn_leaf_base"/></clipPath>
+<clipPath id="hold_horn_stem_clip"><use href="#hold_horn_stem_base"/></clipPath>
+<linearGradient id="hold_horn_caramel" x2=".2" y2="1"><stop stop-color="#e6980c"/><stop offset="1" stop-color="#ad5400"/></linearGradient>
+<clipPath id="hold_horn_foot_left_clip"><use href="#hold_horn_foot_left_base"/></clipPath>
+<clipPath id="hold_horn_foot_right_clip"><use href="#hold_horn_foot_right_base"/></clipPath>
+<clipPath id="hold_horn_body_clip"><use href="#hold_horn_body_base"/></clipPath>
+<linearGradient id="hold_horn_sun" x2=".2" y2="1"><stop stop-color="#ffb805"/><stop offset="1" stop-color="#ffd42b"/></linearGradient>
+<clipPath id="hold_horn_skin_clip"><use href="#hold_horn_body_base"/></clipPath>
+<clipPath id="hold_horn_eye_left_crop"><use href="#hold_horn_eye_left_white"/></clipPath>
+<clipPath id="hold_horn_eye_right_crop"><use href="#hold_horn_eye_right_white"/></clipPath>
+<clipPath id="hold_horn_hood_clip"><use href="#hold_horn_hood_base"/></clipPath>
+<linearGradient id="hold_horn_sheen" x2=".2" y2="1"><stop stop-color="#c957bb"/><stop offset="1" stop-color="#ae42a6"/></linearGradient>
+<clipPath id="hold_horn_gem_clip"><use href="#hold_horn_gem_base"/></clipPath>
+<clipPath id="hold_horn_hand_right_clip"><use href="#hold_horn_hand_right_base"/></clipPath>
+<clipPath id="hold_horn_handle_clip"><use href="#hold_horn_handle_base"/></clipPath>
+<clipPath id="hold_horn_bell_clip"><use href="#hold_horn_bell_base"/></clipPath>
+<linearGradient id="hold_horn_brass" x2=".2" y2="1"><stop stop-color="#cd8204"/><stop offset="1" stop-color="#ad5e00"/></linearGradient>
+<clipPath id="hold_horn_ring_clip"><use href="#hold_horn_ring_base"/></clipPath>
+<clipPath id="hold_horn_hand_left_clip"><use href="#hold_horn_hand_left_base"/></clipPath>
+</defs>
+<g id="hold_horn_cape" inkscape:groupmode="layer" inkscape:label="hold_horn_cape">
+<path id="hold_horn_cape_base" fill="url(#hold_horn_plum)" d="M254 305 Q208 470 324 413 L465 411 Q499 470 522 435 Q567 457 578 413 Q617 423 631 381 Q572 372 540 281Z" />
+<path id="hold_horn_cape_fold" fill="url(#hold_horn_purple)" d="M509 455 Q548 392 557 319 Q597 368 645 382 L609 459Z" clip-path="url(#hold_horn_cape_clip)"/>
+<linearGradient id="hold_horn_cape_fade" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#81275e"/><stop offset="1" stop-color="#973781"/></linearGradient>
+<path id="hold_horn_cape_shade" fill="url(#hold_horn_cape_fade)" d="M534 296 L584 347 Q548 369 575 407 Q560 399 548 386 L536 399Z" clip-path="url(#hold_horn_cape_clip)"/>
+<path id="hold_horn_cape_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M254 305 Q208 470 324 413 L465 411 Q499 470 522 435 Q567 457 578 413 Q617 423 631 381 Q572 372 540 281Z" />
+</g>
+<g id="hold_horn_leaf" inkscape:groupmode="layer" inkscape:label="hold_horn_leaf">
+<path id="hold_horn_leaf_base" fill="url(#hold_horn_lime)" d="M494 125 C510 27 624 36 636 126 Q612 113 584 117 C607 167 550 117 513 140Z" />
+<path id="hold_horn_leaf_blade" fill="#9dc528" d="M512 111 Q575 66 617 125 L577 110 L589 134 Q552 108 516 122Z" clip-path="url(#hold_horn_leaf_clip)"/>
+<path id="hold_horn_leaf_midrib" fill="#5a8007" d="M505 127 Q542 61 603 90 Q551 70 512 132Z" clip-path="url(#hold_horn_leaf_clip)"/>
+<path id="hold_horn_leaf_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M494 125 C510 27 624 36 636 126 Q612 113 584 117 C607 167 550 117 513 140Z" />
+</g>
+<g id="hold_horn_stem">
+<path id="hold_horn_stem_base" fill="url(#hold_horn_yellow)" d="M406 99 Q456 68 438 34 C427 12 484 5 490 26 Q501 75 483 121Z" />
+<path id="hold_horn_stem_shaft" fill="url(#hold_horn_light)" d="M422 89 Q461 65 442 30 L474 24 Q485 58 470 110Z" clip-path="url(#hold_horn_stem_clip)"/>
+<path id="hold_horn_stem_tip" fill="url(#hold_horn_caramel)" d="M437 21 Q466 15 490 17 L491 43 Q473 34 440 44Z" clip-path="url(#hold_horn_stem_clip)"/>
+<path id="hold_horn_stem_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M406 99 Q456 68 438 34 C427 12 484 5 490 26 Q501 75 483 121Z" />
+</g>
+<g id="hold_horn_foot_left">
+<path id="hold_horn_foot_left_base" fill="url(#hold_horn_yellow)" d="M290 403 C282 432 249 424 248 452 Q246 471 312 464 Q325 464 327 454 L341 424Z" />
+<g clip-path="url(#hold_horn_foot_left_clip)">
+<path id="hold_horn_foot_left_light" fill="url(#hold_horn_light)" d="M290 403 C282 432 249 424 248 452 Q246 471 312 464 Q325 464 327 454 L341 424Z" transform="translate(-7 18)"/>
+</g>
+<path id="hold_horn_foot_left_shade" fill="#ffb600" d="M290 403 C282 432 249 424 248 452 Q246 471 312 464 Q325 464 327 454 L341 424Z" clip-path="url(#hold_horn_foot_left_clip)"/>
+<ellipse id="hold_horn_foot_left_toe" fill="url(#hold_horn_light)" cx="282" cy="459" rx="36" ry="30" transform="rotate(0 282 459)" clip-path="url(#hold_horn_foot_left_clip)"/>
+<path id="hold_horn_foot_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M290 403 C282 432 249 424 248 452 Q246 471 312 464 Q325 464 327 454 L341 424Z" />
+</g>
+<g id="hold_horn_foot_right">
+<path id="hold_horn_foot_right_base" fill="url(#hold_horn_yellow)" d="M415 425 Q421 460 428 463 C444 471 504 471 501 452 Q500 439 484 430 L469 404Z" />
+<g clip-path="url(#hold_horn_foot_right_clip)">
+<path id="hold_horn_foot_right_light" fill="url(#hold_horn_light)" d="M415 425 Q421 460 428 463 C444 471 504 471 501 452 Q500 439 484 430 L469 404Z" transform="translate(8 17)"/>
+</g>
+<path id="hold_horn_foot_right_shade" fill="#ffb600" d="M415 425 Q421 460 428 463 C444 471 504 471 501 452 Q500 439 484 430 L469 404Z" clip-path="url(#hold_horn_foot_right_clip)"/>
+<ellipse id="hold_horn_foot_right_toe" fill="url(#hold_horn_light)" cx="466" cy="460" rx="36" ry="30" transform="rotate(0 466 460)" clip-path="url(#hold_horn_foot_right_clip)"/>
+<path id="hold_horn_foot_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M415 425 Q421 460 428 463 C444 471 504 471 501 452 Q500 439 484 430 L469 404Z" />
+</g>
+<g id="hold_horn_body">
+<path id="hold_horn_body_base" fill="url(#hold_horn_yellow)" d="M319 204 C225 277 218 448 388 442 C558 437 604 273 465 187Z" />
+<path id="hold_horn_body_sun" fill="url(#hold_horn_sun)" d="M247 337 C276 450 514 450 556 294 V167 H259Z" clip-path="url(#hold_horn_body_clip)"/>
+<path id="hold_horn_body_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M319 204 C225 277 218 448 388 442 C558 437 604 273 465 187Z" />
+</g>
+<g id="hold_horn_face">
+<path id="hold_horn_skin" fill="url(#hold_horn_cream)" d="M277 304 C280 256 334 206 377 209 Q397 224 420 214 C533 236 524 379 384 383 C323 384 268 357 277 304Z" clip-path="url(#hold_horn_skin_clip)"/>
+<ellipse id="hold_horn_cheek_0" fill="#ffb974" cx="297" cy="297" rx="15" ry="12" transform="rotate(10 297 297)" />
+<ellipse id="hold_horn_cheek_1" fill="#ffb974" cx="462" cy="317" rx="18" ry="12" transform="rotate(10 462 317)" />
+</g>
+<g id="hold_horn_eye_left">
+<ellipse id="hold_horn_eye_left_white" fill="#fffefe" cx="334" cy="273" rx="28" ry="30" transform="rotate(8 334 273)" />
+<g clip-path="url(#hold_horn_eye_left_crop)">
+<ellipse id="hold_horn_eye_left_iris" fill="#441303" cx="338" cy="273" rx="21" ry="29" transform="rotate(8 338 273)" />
+</g>
+<ellipse id="hold_horn_eye_left_sparkle" fill="#fff" cx="345" cy="269" rx="7.5" ry="8" transform="rotate(8 345 269)" />
+<path id="hold_horn_eye_left_brow" fill="none" stroke="#461504" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M324 234 Q342 248 359 261" />
+</g>
+<g id="hold_horn_eye_right">
+<path id="hold_horn_eye_right_white" fill="#fffefe" d="M402 268 Q427 262 457 255 C476 282 457 316 430 312 Q395 308 402 268Z"/>
+<g clip-path="url(#hold_horn_eye_right_crop)">
+<ellipse id="hold_horn_eye_right_iris" fill="#441303" cx="440" cy="281" rx="24" ry="31" transform="rotate(14 440 281)" />
+</g>
+<ellipse id="hold_horn_eye_right_sparkle" fill="#fff" cx="448" cy="276" rx="7.5" ry="8" transform="rotate(8 448 276)" />
+<linearGradient id="hold_horn_crease_gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#efb35d"/><stop offset="1" stop-color="#9e4718"/></linearGradient>
+<path id="hold_horn_brow_crease" fill="url(#hold_horn_crease_gold)" d="M398 271 Q389 264 394 255 Q395 265 403 266Z"/>
+<path id="hold_horn_eye_right_brow" fill="#461504" d="M396 265 Q430 256 463 248 C472 246 475 257 467 259 Q435 266 405 272 Q395 274 396 265Z"/>
+</g>
+<g id="hold_horn_mouth">
+<path id="hold_horn_smile" fill="none" stroke="#622002" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" d="M356 309 C363 322 384 323 394 308" />
+</g>
+<g id="hold_horn_hood" inkscape:groupmode="layer" inkscape:label="hold_horn_hood">
+<path id="hold_horn_hood_base" fill="url(#hold_horn_plum)" d="M259 191 Q260 185 269 188 C339 198 338 83 437 93 C563 104 513 226 596 230 Q603 230 602 239 Q596 281 546 285 L538 262 L421 185 L307 218 L287 241 Q251 225 259 191Z" />
+<path id="hold_horn_hood_top" fill="url(#hold_horn_purple)" d="M259 191 Q260 185 269 188 C339 198 338 83 437 93 C563 104 513 226 596 230 L599 252 L421 188 L260 210Z" clip-path="url(#hold_horn_hood_clip)"/>
+<path id="hold_horn_hood_sheen" fill="url(#hold_horn_sheen)" d="M368 99 C423 70 511 140 534 183 Q551 219 585 231 Q520 242 466 182 L392 144 C354 157 341 211 263 193 Q321 176 368 99Z" clip-path="url(#hold_horn_hood_clip)"/>
+<ellipse id="hold_horn_glint" fill="#ffdbfa" cx="390" cy="117" rx="19" ry="6" transform="rotate(-33 390 117)" />
+<path id="hold_horn_hood_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M259 191 Q260 185 269 188 C339 198 338 83 437 93 C563 104 513 226 596 230 Q603 230 602 239 Q596 281 546 285 L538 262 L421 185 L307 218 L287 241 Q251 225 259 191Z" />
+<g id="hold_horn_trim">
+<path id="hold_horn_trim_band" fill="url(#hold_horn_light)" d="M263 192 Q305 216 378 165 L433 160 Q508 244 601 230 L598 243 Q526 297 426 195 Q402 210 394 207 L378 189 Q296 241 259 203Z" />
+<path id="hold_horn_trim_border" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M598 243 Q526 297 426 195 Q402 210 394 207 L378 189 Q296 241 259 203" />
+</g>
+</g>
+<g id="hold_horn_gem" inkscape:groupmode="layer" inkscape:label="hold_horn_gem">
+<path id="hold_horn_gem_base" fill="url(#hold_horn_light)" d="M379 174 Q370 158 380 153 C403 142 416 107 422 126 Q430 153 442 165 Q447 171 433 181 L406 200 Q393 208 386 192Z" />
+<path id="hold_horn_gem_cut" fill="#ffb508" stroke="#d58300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M380 156 L399 187 Q417 169 439 168 Q411 147 400 177Z" clip-path="url(#hold_horn_gem_clip)"/>
+<path id="hold_horn_gem_shine" fill="#fffad7" d="M380 156 Q405 163 407 153 L418 124Z" clip-path="url(#hold_horn_gem_clip)"/>
+<path id="hold_horn_gem_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M379 174 Q370 158 380 153 C403 142 416 107 422 126 Q430 153 442 165 Q447 171 433 181 L406 200 Q393 208 386 192Z" />
+</g>
+<g id="hold_horn_hand_right">
+<path id="hold_horn_hand_right_base" fill="url(#hold_horn_yellow)" d="M499 360 C506 325 555 349 544 382 C533 418 469 427 468 384 Q472 358 499 360Z" />
+<g clip-path="url(#hold_horn_hand_right_clip)">
+<path id="hold_horn_hand_right_light" fill="url(#hold_horn_light)" d="M499 360 C506 325 555 349 544 382 C533 418 469 427 468 384 Q472 358 499 360Z" transform="translate(-7 -13)"/>
+</g>
+<path id="hold_horn_hand_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M499 360 C506 325 555 349 544 382 C533 418 469 427 468 384 Q472 358 499 360Z" />
+</g>
+<g id="hold_horn_horn" inkscape:groupmode="layer" inkscape:label="hold_horn_horn">
+<g id="hold_horn_handle">
+<path id="hold_horn_handle_base" fill="url(#hold_horn_plum)" d="M208 292 L241 279 Q251 324 268 400 C276 425 228 433 235 400Z" />
+<g clip-path="url(#hold_horn_handle_clip)">
+<path id="hold_horn_handle_light" fill="url(#hold_horn_purple)" d="M208 292 L241 279 Q251 324 268 400 C276 425 228 433 235 400Z" transform="translate(0 -6)"/>
+</g>
+<path id="hold_horn_handle_rim" fill="none" stroke="#461504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M208 292 L241 279 Q251 324 268 400 C276 425 228 433 235 400Z" />
+</g>
+<g id="hold_horn_bell">
+<path id="hold_horn_bell_base" fill="url(#hold_horn_yellow)" d="M122 201 C130 157 232 116 257 148 Q264 157 249 175 C231 205 227 238 238 272 L205 287 C156 260 172 224 131 217 Q118 215 122 201Z" />
+<path id="hold_horn_bell_metal" fill="url(#hold_horn_light)" d="M147 208 Q183 218 202 272 L220 285 L241 166Z" clip-path="url(#hold_horn_bell_clip)"/>
+<path id="hold_horn_bell_sheen" fill="#fff39a" d="M169 207 Q187 218 201 268 Q184 216 215 189Z" clip-path="url(#hold_horn_bell_clip)"/>
+<path id="hold_horn_bell_glint" fill="#fffddc" d="M182 213 Q183 204 193 205 Q190 222 196 237 Q182 228 182 213Z" clip-path="url(#hold_horn_bell_clip)"/>
+<g clip-path="url(#hold_horn_bell_clip)">
+<ellipse id="hold_horn_brass_rim" fill="#ffea5a" cx="190" cy="176" rx="66" ry="22" transform="rotate(-24 190 176)" />
+<ellipse id="hold_horn_opening" fill="url(#hold_horn_brass)" cx="190" cy="176" rx="57" ry="17" transform="rotate(-24 190 176)" />
+</g>
+<path id="hold_horn_bell_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M122 201 C130 157 232 116 257 148 Q264 157 249 175 C231 205 227 238 238 272 L205 287 C156 260 172 224 131 217 Q118 215 122 201Z" />
+</g>
+<g id="hold_horn_ring">
+<path id="hold_horn_ring_base" fill="url(#hold_horn_purple)" d="M196 289 Q195 283 203 282 Q224 280 237 266 C246 259 256 282 245 290 C232 303 196 309 196 289Z" />
+<g clip-path="url(#hold_horn_ring_clip)">
+<path id="hold_horn_ring_light" fill="url(#hold_horn_purple)" d="M196 289 Q195 283 203 282 Q224 280 237 266 C246 259 256 282 245 290 C232 303 196 309 196 289Z" transform="translate(0 -6)"/>
+</g>
+<ellipse id="hold_horn_ring_glint" fill="#f1b7ed" cx="232" cy="281" rx="8" ry="4" transform="rotate(-20 232 281)" clip-path="url(#hold_horn_ring_clip)"/>
+<path id="hold_horn_ring_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M196 289 Q195 283 203 282 Q224 280 237 266 C246 259 256 282 245 290 C232 303 196 309 196 289Z" />
+</g>
+</g>
+<g id="hold_horn_hand_left">
+<path id="hold_horn_hand_left_base" fill="url(#hold_horn_yellow)" d="M235 395 C177 386 185 300 235 314 C271 324 265 375 229 376Z" />
+<g clip-path="url(#hold_horn_hand_left_clip)">
+<path id="hold_horn_hand_left_light" fill="url(#hold_horn_light)" d="M235 395 C177 386 185 300 235 314 C271 324 265 375 229 376Z" transform="translate(-7 -13)"/>
+</g>
+<path id="hold_horn_hand_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M235 395 C177 386 185 300 235 314 C271 324 265 375 229 376Z" />
+</g>
+</g>
+<g id="blow_horn" inkscape:groupmode="layer" inkscape:label="blow_horn">
+<defs>
+<linearGradient id="blow_horn_yellow" x2=".2" y2="1"><stop stop-color="#ffe44b"/><stop offset="1" stop-color="#ffb600"/></linearGradient>
+<linearGradient id="blow_horn_light" x2=".2" y2="1"><stop stop-color="#ffe85b"/><stop offset="1" stop-color="#ffd531"/></linearGradient>
+<linearGradient id="blow_horn_cream" x2=".2" y2="1"><stop stop-color="#ffeaa4"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>
+<linearGradient id="blow_horn_purple" x2=".2" y2="1"><stop stop-color="#ca62bf"/><stop offset="1" stop-color="#aa349f"/></linearGradient>
+<linearGradient id="blow_horn_plum" x2=".2" y2="1"><stop stop-color="#732556"/><stop offset="1" stop-color="#903067"/></linearGradient>
+<linearGradient id="blow_horn_lime" x2=".2" y2="1"><stop stop-color="#a4cf24"/><stop offset="1" stop-color="#77a315"/></linearGradient>
+<clipPath id="blow_horn_cape_clip"><use href="#blow_horn_cape_base"/></clipPath>
+<clipPath id="blow_horn_leaf_clip"><use href="#blow_horn_leaf_base"/></clipPath>
+<clipPath id="blow_horn_stem_clip"><use href="#blow_horn_stem_base"/></clipPath>
+<linearGradient id="blow_horn_caramel" x2=".2" y2="1"><stop stop-color="#e6980c"/><stop offset="1" stop-color="#ad5400"/></linearGradient>
+<clipPath id="blow_horn_foot_left_clip"><use href="#blow_horn_foot_left_base"/></clipPath>
+<clipPath id="blow_horn_foot_right_clip"><use href="#blow_horn_foot_right_base"/></clipPath>
+<clipPath id="blow_horn_body_clip"><use href="#blow_horn_body_base"/></clipPath>
+<linearGradient id="blow_horn_sun" x2=".2" y2="1"><stop stop-color="#ffb805"/><stop offset="1" stop-color="#ffd42b"/></linearGradient>
+<clipPath id="blow_horn_skin_clip"><use href="#blow_horn_body_base"/></clipPath>
+<clipPath id="blow_horn_hood_clip"><use href="#blow_horn_hood_base"/></clipPath>
+<linearGradient id="blow_horn_sheen" x2=".2" y2="1"><stop stop-color="#c957bb"/><stop offset="1" stop-color="#ae42a6"/></linearGradient>
+<clipPath id="blow_horn_gem_clip"><use href="#blow_horn_gem_base"/></clipPath>
+<clipPath id="blow_horn_hand_left_clip"><use href="#blow_horn_hand_left_base"/></clipPath>
+<clipPath id="blow_horn_handle_clip"><use href="#blow_horn_handle_base"/></clipPath>
+<clipPath id="blow_horn_bell_clip"><use href="#blow_horn_bell_base"/></clipPath>
+<linearGradient id="blow_horn_brass" x2=".2" y2="1"><stop stop-color="#cd8204"/><stop offset="1" stop-color="#ad5e00"/></linearGradient>
+<clipPath id="blow_horn_ring_clip"><use href="#blow_horn_ring_base"/></clipPath>
+<clipPath id="blow_horn_hand_right_clip"><use href="#blow_horn_hand_right_base"/></clipPath>
+</defs>
+<g id="blow_horn_cape" inkscape:groupmode="layer" inkscape:label="blow_horn_cape">
+<path id="blow_horn_cape_base" fill="url(#blow_horn_plum)" d="M990 326 Q995 382 1057 412 L1167 411 Q1192 466 1225 433 Q1268 460 1284 416 Q1320 433 1341 389 Q1283 372 1252 291Z" />
+<path id="blow_horn_cape_fold" fill="url(#blow_horn_purple)" d="M1214 451 Q1243 414 1253 383 Q1273 356 1283 340 L1352 386 L1325 463Z" clip-path="url(#blow_horn_cape_clip)"/>
+<linearGradient id="blow_horn_fold_tone" x1="0" y1=".35" x2="1" y2=".55"><stop stop-color="#812956"/><stop offset="1" stop-color="#943480"/></linearGradient>
+<path id="blow_horn_cape_shade" fill="url(#blow_horn_fold_tone)" d="M1247 289 L1292 342 Q1259 367 1280 410 Q1265 400 1253 383 Q1245 399 1228 415 L1222 389Z" clip-path="url(#blow_horn_cape_clip)"/>
+<path id="blow_horn_cape_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M990 326 Q995 382 1057 412 L1167 411 Q1192 466 1225 433 Q1268 460 1284 416 Q1320 433 1341 389 Q1283 372 1252 291Z" />
+</g>
+<g id="blow_horn_leaf" inkscape:groupmode="layer" inkscape:label="blow_horn_leaf">
+<path id="blow_horn_leaf_base" fill="url(#blow_horn_lime)" d="M1200 125 C1218 28 1338 49 1347 136 Q1326 124 1297 126 C1316 180 1253 120 1221 149Z" />
+<path id="blow_horn_leaf_blade" fill="#9dc528" d="M1214 123 Q1268 77 1331 128 L1283 116 L1298 144 Q1250 109 1214 132Z" clip-path="url(#blow_horn_leaf_clip)"/>
+<path id="blow_horn_leaf_midrib" fill="#5a8007" d="M1208 133 Q1248 70 1313 99 Q1251 85 1214 138Z" clip-path="url(#blow_horn_leaf_clip)"/>
+<path id="blow_horn_leaf_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M1200 125 C1218 28 1338 49 1347 136 Q1326 124 1297 126 C1316 180 1253 120 1221 149Z" />
+</g>
+<g id="blow_horn_stem">
+<path id="blow_horn_stem_base" fill="url(#blow_horn_yellow)" d="M1115 103 Q1165 68 1146 37 C1135 15 1195 7 1199 30 Q1210 79 1194 123Z" />
+<path id="blow_horn_stem_shaft" fill="url(#blow_horn_light)" d="M1127 96 Q1164 73 1153 24 L1185 23 Q1197 62 1178 116Z" clip-path="url(#blow_horn_stem_clip)"/>
+<path id="blow_horn_stem_tip" fill="url(#blow_horn_caramel)" d="M1145 20 H1200 L1205 46 Q1173 38 1146 48Z" clip-path="url(#blow_horn_stem_clip)"/>
+<path id="blow_horn_stem_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M1115 103 Q1165 68 1146 37 C1135 15 1195 7 1199 30 Q1210 79 1194 123Z" />
+</g>
+<g id="blow_horn_foot_left">
+<path id="blow_horn_foot_left_base" fill="url(#blow_horn_yellow)" d="M1016 402 Q1009 423 1001 427 C974 437 966 465 1000 466 Q1044 471 1051 458 L1064 425Z" />
+<g clip-path="url(#blow_horn_foot_left_clip)">
+<path id="blow_horn_foot_left_light" fill="url(#blow_horn_light)" d="M1016 402 Q1009 423 1001 427 C974 437 966 465 1000 466 Q1044 471 1051 458 L1064 425Z" transform="translate(-7 18)"/>
+</g>
+<path id="blow_horn_foot_left_shade" fill="#ffb600" d="M1016 402 Q1009 423 1001 427 C974 437 966 465 1000 466 Q1044 471 1051 458 L1064 425Z" clip-path="url(#blow_horn_foot_left_clip)"/>
+<ellipse id="blow_horn_foot_left_toe" fill="url(#blow_horn_light)" cx="1012" cy="460" rx="36" ry="30" transform="rotate(0 1012 460)" clip-path="url(#blow_horn_foot_left_clip)"/>
+<path id="blow_horn_foot_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1016 402 Q1009 423 1001 427 C974 437 966 465 1000 466 Q1044 471 1051 458 L1064 425Z" />
+</g>
+<g id="blow_horn_foot_right">
+<path id="blow_horn_foot_right_base" fill="url(#blow_horn_yellow)" d="M1137 426 Q1140 458 1148 463 C1162 471 1219 470 1215 452 Q1213 438 1201 432 L1187 404Z" />
+<g clip-path="url(#blow_horn_foot_right_clip)">
+<path id="blow_horn_foot_right_light" fill="url(#blow_horn_light)" d="M1137 426 Q1140 458 1148 463 C1162 471 1219 470 1215 452 Q1213 438 1201 432 L1187 404Z" transform="translate(8 17)"/>
+</g>
+<path id="blow_horn_foot_right_shade" fill="#ffb600" d="M1137 426 Q1140 458 1148 463 C1162 471 1219 470 1215 452 Q1213 438 1201 432 L1187 404Z" clip-path="url(#blow_horn_foot_right_clip)"/>
+<ellipse id="blow_horn_foot_right_toe" fill="url(#blow_horn_light)" cx="1179" cy="462" rx="36" ry="30" transform="rotate(0 1179 462)" clip-path="url(#blow_horn_foot_right_clip)"/>
+<path id="blow_horn_foot_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1137 426 Q1140 458 1148 463 C1162 471 1219 470 1215 452 Q1213 438 1201 432 L1187 404Z" />
+</g>
+<g id="blow_horn_body">
+<path id="blow_horn_body_base" fill="url(#blow_horn_yellow)" d="M1018 205 C918 292 936 452 1103 441 C1255 434 1315 286 1182 192Z" />
+<path id="blow_horn_body_sun" fill="url(#blow_horn_sun)" d="M950 327 C972 456 1226 448 1261 305 V170 H950Z" clip-path="url(#blow_horn_body_clip)"/>
+<path id="blow_horn_body_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1018 205 C918 292 936 452 1103 441 C1255 434 1315 286 1182 192Z" />
+</g>
+<g id="blow_horn_face">
+<path id="blow_horn_skin" fill="url(#blow_horn_cream)" d="M1001 310 C1006 246 1053 213 1080 210 Q1102 225 1125 217 C1212 237 1230 346 1149 374 Q1003 411 1001 310Z" clip-path="url(#blow_horn_skin_clip)"/>
+<ellipse id="blow_horn_cheek_0" fill="#ffb974" cx="1002" cy="281" rx="15" ry="11" transform="rotate(10 1002 281)" />
+<ellipse id="blow_horn_cheek_1" fill="#ffb974" cx="1166" cy="309" rx="16" ry="12" transform="rotate(10 1166 309)" />
+</g>
+<g id="blow_horn_eye_left">
+<path id="blow_horn_eye_left_closed" fill="none" stroke="#461504" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M1029 236 Q1046 251 1059 272 Q1036 264 1017 266" />
+</g>
+<g id="blow_horn_eye_right">
+<path id="blow_horn_eye_right_closed" fill="none" stroke="#461504" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M1154 251 Q1122 259 1098 276 Q1123 271 1154 286" />
+</g>
+<g id="blow_horn_mouth">
+<path id="blow_horn_puff" fill="#ffe097" d="M1055 344 C1052 266 1156 263 1166 323 C1177 389 1074 403 1055 344Z" />
+<ellipse id="blow_horn_puff_light" fill="url(#blow_horn_cream)" cx="1111" cy="326" rx="52" ry="44" transform="rotate(12 1111 326)" />
+<ellipse id="blow_horn_puff_glint" fill="#fff8cf" cx="1094" cy="299" rx="14" ry="6" transform="rotate(-26 1094 299)" />
+<path id="blow_horn_puff_rim" fill="#6a2105" d="M1082 369 C1042 356 1045 298 1090 281 Q1104 278 1109 282 C1067 282 1042 335 1082 369Z" />
+</g>
+<g id="blow_horn_hood" inkscape:groupmode="layer" inkscape:label="blow_horn_hood">
+<path id="blow_horn_hood_base" fill="url(#blow_horn_plum)" d="M960 189 Q961 182 969 185 C1032 199 1045 84 1142 96 C1265 109 1220 240 1306 241 Q1315 240 1312 254 Q1306 291 1253 295 L1247 267 L1122 185 L1002 216 L985 240 Q952 222 960 189Z" />
+<path id="blow_horn_hood_top" fill="url(#blow_horn_purple)" d="M960 189 Q961 182 969 185 C1032 199 1045 84 1142 96 C1265 109 1220 240 1306 241 L1311 257 L1110 198 L961 211Z" clip-path="url(#blow_horn_hood_clip)"/>
+<path id="blow_horn_hood_sheen" fill="url(#blow_horn_sheen)" d="M966 188 Q1014 187 1057 135 Q1149 43 1232 179 Q1254 231 1298 241 Q1215 243 1153 183 Q1116 148 1081 164 Q1010 211 966 188Z" clip-path="url(#blow_horn_hood_clip)"/>
+<ellipse id="blow_horn_glint" fill="#ffdbfa" cx="1095" cy="119" rx="19" ry="6" transform="rotate(-32 1095 119)" />
+<path id="blow_horn_hood_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M960 189 Q961 182 969 185 C1032 199 1045 84 1142 96 C1265 109 1220 240 1306 241 Q1315 240 1312 254 Q1306 291 1253 295 L1247 267 L1122 185 L1002 216 L985 240 Q952 222 960 189Z" />
+<g id="blow_horn_trim">
+<path id="blow_horn_trim_band" fill="url(#blow_horn_light)" d="M964 190 Q1006 217 1081 165 L1135 160 Q1216 246 1313 241 L1309 254 Q1238 305 1129 198 Q1108 211 1099 210 L1082 190 Q996 240 960 201Z" />
+<path id="blow_horn_trim_border" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1309 254 Q1238 305 1129 198 Q1108 211 1099 210 L1082 190 Q996 240 960 201" />
+</g>
+</g>
+<g id="blow_horn_gem" inkscape:groupmode="layer" inkscape:label="blow_horn_gem">
+<path id="blow_horn_gem_base" fill="url(#blow_horn_light)" d="M1082 177 Q1075 158 1084 154 C1108 140 1121 109 1127 130 Q1134 157 1147 168 Q1151 174 1139 182 L1112 202 Q1101 211 1093 197Z" />
+<path id="blow_horn_gem_cut" fill="#ffb508" stroke="#d58300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1086 157 L1104 189 Q1124 172 1145 170 Q1119 150 1105 179Z" clip-path="url(#blow_horn_gem_clip)"/>
+<path id="blow_horn_gem_shine" fill="#fffad7" d="M1086 156 Q1104 166 1112 158 L1124 127Z" clip-path="url(#blow_horn_gem_clip)"/>
+<path id="blow_horn_gem_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1082 177 Q1075 158 1084 154 C1108 140 1121 109 1127 130 Q1134 157 1147 168 Q1151 174 1139 182 L1112 202 Q1101 211 1093 197Z" />
+</g>
+<g id="blow_horn_hand_left">
+<path id="blow_horn_hand_left_base" fill="url(#blow_horn_yellow)" d="M1008 380 C989 430 932 400 950 358 Q988 327 1008 380Z" />
+<g clip-path="url(#blow_horn_hand_left_clip)">
+<path id="blow_horn_hand_left_light" fill="url(#blow_horn_light)" d="M1008 380 C989 430 932 400 950 358 Q988 327 1008 380Z" transform="translate(-7 -13)"/>
+</g>
+<path id="blow_horn_hand_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1008 380 C989 430 932 400 950 358 Q988 327 1008 380Z" />
+</g>
+<g id="blow_horn_horn" inkscape:groupmode="layer" inkscape:label="blow_horn_horn">
+<g id="blow_horn_handle">
+<path id="blow_horn_handle_base" fill="url(#blow_horn_plum)" d="M1000 302 Q1026 305 1036 300 C1057 282 1065 341 1045 346 L997 343Z" />
+<g clip-path="url(#blow_horn_handle_clip)">
+<path id="blow_horn_handle_light" fill="url(#blow_horn_purple)" d="M1000 302 Q1026 305 1036 300 C1057 282 1065 341 1045 346 L997 343Z" transform="translate(0 -6)"/>
+</g>
+<path id="blow_horn_handle_rim" fill="none" stroke="#461504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1000 302 Q1026 305 1036 300 C1057 282 1065 341 1045 346 L997 343Z" />
+</g>
+<g id="blow_horn_bell">
+<path id="blow_horn_bell_base" fill="url(#blow_horn_yellow)" d="M863 216 C840 155 777 276 793 330 Q801 359 828 345 C849 332 885 377 993 346 L995 301 Q893 292 863 216Z" />
+<path id="blow_horn_bell_metal" fill="url(#blow_horn_light)" d="M830 305 Q897 355 994 326 L987 295 L849 224Z" clip-path="url(#blow_horn_bell_clip)"/>
+<path id="blow_horn_bell_sheen" fill="#fff39a" d="M850 227 Q883 302 982 305 Q909 307 851 261Z" clip-path="url(#blow_horn_bell_clip)"/>
+<path id="blow_horn_bell_glint" fill="#fffddc" d="M852 235 Q888 280 911 290 Q927 304 902 298 Q866 284 851 257Z" clip-path="url(#blow_horn_bell_clip)"/>
+<g clip-path="url(#blow_horn_bell_clip)">
+<ellipse id="blow_horn_brass_rim" fill="#ffea5a" cx="827" cy="273" rx="69" ry="29" transform="rotate(-73 827 273)" />
+<ellipse id="blow_horn_opening" fill="url(#blow_horn_brass)" cx="827" cy="273" rx="60" ry="24" transform="rotate(-73 827 273)" />
+</g>
+<path id="blow_horn_bell_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M863 216 C840 155 777 276 793 330 Q801 359 828 345 C849 332 885 377 993 346 L995 301 Q893 292 863 216Z" />
+</g>
+<g id="blow_horn_ring">
+<path id="blow_horn_ring_base" fill="url(#blow_horn_purple)" d="M977 298 C1011 276 1024 320 1010 345 Q1001 358 977 348 Q996 325 977 298Z" />
+<g clip-path="url(#blow_horn_ring_clip)">
+<path id="blow_horn_ring_light" fill="url(#blow_horn_purple)" d="M977 298 C1011 276 1024 320 1010 345 Q1001 358 977 348 Q996 325 977 298Z" transform="translate(0 -6)"/>
+</g>
+<ellipse id="blow_horn_ring_glint" fill="#f1b7ed" cx="1002" cy="307" rx="8" ry="4" transform="rotate(30 1002 307)" clip-path="url(#blow_horn_ring_clip)"/>
+<path id="blow_horn_ring_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M977 298 C1011 276 1024 320 1010 345 Q1001 358 977 348 Q996 325 977 298Z" />
+</g>
+</g>
+<g id="blow_horn_hand_right">
+<path id="blow_horn_hand_right_base" fill="url(#blow_horn_yellow)" d="M1059 349 C1046 316 995 320 990 352 C985 397 1043 416 1062 385 Q1067 377 1059 349Z" />
+<g clip-path="url(#blow_horn_hand_right_clip)">
+<path id="blow_horn_hand_right_light" fill="url(#blow_horn_light)" d="M1059 349 C1046 316 995 320 990 352 C985 397 1043 416 1062 385 Q1067 377 1059 349Z" transform="translate(-7 -13)"/>
+</g>
+<path id="blow_horn_hand_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1059 349 C1046 316 995 320 990 352 C985 397 1043 416 1062 385 Q1067 377 1059 349Z" />
+</g>
+</g>
+<g id="laugh" inkscape:groupmode="layer" inkscape:label="laugh">
+<defs>
+<linearGradient id="laugh_yellow" x2=".2" y2="1"><stop stop-color="#ffe44b"/><stop offset="1" stop-color="#ffb600"/></linearGradient>
+<linearGradient id="laugh_light" x2=".2" y2="1"><stop stop-color="#ffe85b"/><stop offset="1" stop-color="#ffd531"/></linearGradient>
+<linearGradient id="laugh_cream" x2=".2" y2="1"><stop stop-color="#ffeaa4"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>
+<linearGradient id="laugh_purple" x2=".2" y2="1"><stop stop-color="#ca62bf"/><stop offset="1" stop-color="#aa349f"/></linearGradient>
+<linearGradient id="laugh_plum" x2=".2" y2="1"><stop stop-color="#732556"/><stop offset="1" stop-color="#903067"/></linearGradient>
+<linearGradient id="laugh_lime" x2=".2" y2="1"><stop stop-color="#a4cf24"/><stop offset="1" stop-color="#77a315"/></linearGradient>
+<clipPath id="laugh_cape_clip"><use href="#laugh_cape_base"/></clipPath>
+<clipPath id="laugh_leaf_clip"><use href="#laugh_leaf_base"/></clipPath>
+<clipPath id="laugh_stem_clip"><use href="#laugh_stem_base"/></clipPath>
+<linearGradient id="laugh_caramel" x2=".2" y2="1"><stop stop-color="#e6980c"/><stop offset="1" stop-color="#ad5400"/></linearGradient>
+<clipPath id="laugh_hand_right_clip"><use href="#laugh_hand_right_base"/></clipPath>
+<clipPath id="laugh_foot_left_clip"><use href="#laugh_foot_left_base"/></clipPath>
+<clipPath id="laugh_foot_right_clip"><use href="#laugh_foot_right_base"/></clipPath>
+<clipPath id="laugh_body_clip"><use href="#laugh_body_base"/></clipPath>
+<linearGradient id="laugh_sun" x2=".2" y2="1"><stop stop-color="#ffb805"/><stop offset="1" stop-color="#ffd42b"/></linearGradient>
+<clipPath id="laugh_skin_clip"><use href="#laugh_body_base"/></clipPath>
+<clipPath id="laugh_eye_left_crop"><use href="#laugh_eye_left_white"/></clipPath>
+<clipPath id="laugh_eye_right_crop"><use href="#laugh_eye_right_white"/></clipPath>
+<clipPath id="laugh_lip_crop"><use href="#laugh_open"/></clipPath>
+<clipPath id="laugh_hood_clip"><use href="#laugh_hood_base"/></clipPath>
+<linearGradient id="laugh_sheen" x2=".2" y2="1"><stop stop-color="#c957bb"/><stop offset="1" stop-color="#ae42a6"/></linearGradient>
+<clipPath id="laugh_gem_clip"><use href="#laugh_gem_base"/></clipPath>
+<clipPath id="laugh_handle_clip"><use href="#laugh_handle_base"/></clipPath>
+<clipPath id="laugh_bell_clip"><use href="#laugh_bell_base"/></clipPath>
+<linearGradient id="laugh_brass" x2=".2" y2="1"><stop stop-color="#cd8204"/><stop offset="1" stop-color="#ad5e00"/></linearGradient>
+<clipPath id="laugh_ring_clip"><use href="#laugh_ring_base"/></clipPath>
+<clipPath id="laugh_hand_left_clip"><use href="#laugh_hand_left_base"/></clipPath>
+</defs>
+<g id="laugh_cape" inkscape:groupmode="layer" inkscape:label="laugh_cape">
+<path id="laugh_cape_base" fill="url(#laugh_plum)" d="M251 784 L212 924 Q202 970 265 953 L450 956 Q464 964 482 939 Q521 956 536 920 Q571 934 591 899 Q549 889 525 820Z" />
+<path id="laugh_cape_fold" fill="url(#laugh_purple)" d="M474 948 Q499 918 513 891 L554 861 L611 893 L578 954Z" clip-path="url(#laugh_cape_clip)"/>
+<linearGradient id="laugh_fold_tone" x1="0" y1=".35" x2="1" y2=".55"><stop stop-color="#812956"/><stop offset="1" stop-color="#943480"/></linearGradient>
+<path id="laugh_cape_shade" fill="url(#laugh_fold_tone)" d="M487 836 L557 869 Q520 879 536 912 Q524 904 513 891 Q501 910 483 930 L471 899Z" clip-path="url(#laugh_cape_clip)"/>
+<path id="laugh_cape_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M251 784 L212 924 Q202 970 265 953 L450 956 Q464 964 482 939 Q521 956 536 920 Q571 934 591 899 Q549 889 525 820Z" />
+</g>
+<g id="laugh_leaf" inkscape:groupmode="layer" inkscape:label="laugh_leaf">
+<path id="laugh_leaf_base" fill="url(#laugh_lime)" d="M440 610 C457 502 569 519 578 597 Q554 589 531 595 C558 644 492 596 465 623Z" />
+<path id="laugh_leaf_blade" fill="#9dc528" d="M451 604 Q501 544 561 590 L517 585 L534 612 Q496 586 457 609Z" clip-path="url(#laugh_leaf_clip)"/>
+<path id="laugh_leaf_midrib" fill="#5a8007" d="M447 611 Q481 538 544 564 Q487 551 452 617Z" clip-path="url(#laugh_leaf_clip)"/>
+<path id="laugh_leaf_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M440 610 C457 502 569 519 578 597 Q554 589 531 595 C558 644 492 596 465 623Z" />
+</g>
+<g id="laugh_stem">
+<path id="laugh_stem_base" fill="url(#laugh_yellow)" d="M359 590 Q400 559 378 522 C366 501 421 490 428 511 Q443 551 434 603Z" />
+<path id="laugh_stem_shaft" fill="url(#laugh_light)" d="M359 600 Q401 560 379 516 L418 511 Q428 547 417 603Z" clip-path="url(#laugh_stem_clip)"/>
+<path id="laugh_stem_tip" fill="url(#laugh_caramel)" d="M371 500 L433 490 L430 524 Q406 521 380 531Z" clip-path="url(#laugh_stem_clip)"/>
+<path id="laugh_stem_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M359 590 Q400 559 378 522 C366 501 421 490 428 511 Q443 551 434 603Z" />
+</g>
+<g id="laugh_hand_right">
+<path id="laugh_hand_right_base" fill="url(#laugh_yellow)" d="M501 782 Q537 813 543 797 C553 740 596 758 582 783 C638 759 656 812 608 822 C583 828 580 863 506 847Z" />
+<g clip-path="url(#laugh_hand_right_clip)">
+<path id="laugh_hand_right_light" fill="url(#laugh_light)" d="M501 782 Q537 813 543 797 C553 740 596 758 582 783 C638 759 656 812 608 822 C583 828 580 863 506 847Z" transform="translate(-7 -13)"/>
+</g>
+<path id="laugh_hand_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M501 782 Q537 813 543 797 C553 740 596 758 582 783 C638 759 656 812 608 822 C583 828 580 863 506 847Z" />
+</g>
+<g id="laugh_foot_left">
+<path id="laugh_foot_left_base" fill="url(#laugh_yellow)" d="M282 912 L264 940 C241 946 228 973 257 978 Q309 985 316 968 L330 932Z" />
+<g clip-path="url(#laugh_foot_left_clip)">
+<path id="laugh_foot_left_light" fill="url(#laugh_light)" d="M282 912 L264 940 C241 946 228 973 257 978 Q309 985 316 968 L330 932Z" transform="translate(-7 18)"/>
+</g>
+<path id="laugh_foot_left_shade" fill="#ffb600" d="M282 912 L264 940 C241 946 228 973 257 978 Q309 985 316 968 L330 932Z" clip-path="url(#laugh_foot_left_clip)"/>
+<ellipse id="laugh_foot_left_toe" fill="url(#laugh_light)" cx="278" cy="973" rx="36" ry="30" transform="rotate(0 278 973)" clip-path="url(#laugh_foot_left_clip)"/>
+<path id="laugh_foot_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M282 912 L264 940 C241 946 228 973 257 978 Q309 985 316 968 L330 932Z" />
+</g>
+<g id="laugh_foot_right">
+<path id="laugh_foot_right_base" fill="url(#laugh_yellow)" d="M401 937 L411 968 Q416 983 471 977 Q501 973 476 947 L468 942 L454 911Z" />
+<g clip-path="url(#laugh_foot_right_clip)">
+<path id="laugh_foot_right_light" fill="url(#laugh_light)" d="M401 937 L411 968 Q416 983 471 977 Q501 973 476 947 L468 942 L454 911Z" transform="translate(8 17)"/>
+</g>
+<path id="laugh_foot_right_shade" fill="#ffb600" d="M401 937 L411 968 Q416 983 471 977 Q501 973 476 947 L468 942 L454 911Z" clip-path="url(#laugh_foot_right_clip)"/>
+<ellipse id="laugh_foot_right_toe" fill="url(#laugh_light)" cx="447" cy="971" rx="36" ry="30" transform="rotate(0 447 971)" clip-path="url(#laugh_foot_right_clip)"/>
+<path id="laugh_foot_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M401 937 L411 968 Q416 983 471 977 Q501 973 476 947 L468 942 L454 911Z" />
+</g>
+<g id="laugh_body">
+<path id="laugh_body_base" fill="url(#laugh_yellow)" d="M305 684 C202 743 201 955 375 950 C535 946 559 777 458 690 L385 647Z" />
+<path id="laugh_body_sun" fill="url(#laugh_sun)" d="M224 812 C239 982 513 958 522 784 V637 H224Z" clip-path="url(#laugh_body_clip)"/>
+<path id="laugh_body_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M305 684 C202 743 201 955 375 950 C535 946 559 777 458 690 L385 647Z" />
+</g>
+<g id="laugh_face">
+<path id="laugh_skin" fill="url(#laugh_cream)" d="M271 810 Q270 731 362 702 Q387 714 409 705 C530 749 528 902 383 894 Q270 892 271 810Z" clip-path="url(#laugh_skin_clip)"/>
+<ellipse id="laugh_cheek_0" fill="#ffb974" cx="307" cy="818" rx="19" ry="12" transform="rotate(10 307 818)" />
+<ellipse id="laugh_cheek_1" fill="#ffb974" cx="483" cy="801" rx="16" ry="12" transform="rotate(10 483 801)" />
+</g>
+<g id="laugh_eye_left">
+<path id="laugh_eye_left_white" fill="#fffefe" d="M312 765 L375 771 C386 809 355 825 328 815 Q303 804 312 765Z"/>
+<g clip-path="url(#laugh_eye_left_crop)">
+<ellipse id="laugh_eye_left_iris" fill="#441303" cx="355" cy="785" rx="23" ry="29" transform="rotate(4 355 785)" />
+</g>
+<ellipse id="laugh_eye_left_sparkle" fill="#fff" cx="355" cy="782" rx="6" ry="6" transform="rotate(8 355 782)" />
+<path id="laugh_eye_left_crease" fill="#eeae66" d="M377 774 Q388 770 385 755 Q396 762 384 773Z M309 766 Q306 772 309 781 Q310 773 313 766Z"/>
+<path id="laugh_eye_left_brow" fill="none" stroke="#461504" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M308 764 L379 771" />
+</g>
+<g id="laugh_eye_right">
+<ellipse id="laugh_eye_right_white" fill="#fffefe" cx="449" cy="771" rx="29" ry="32" transform="rotate(8 449 771)" />
+<g clip-path="url(#laugh_eye_right_crop)">
+<ellipse id="laugh_eye_right_iris" fill="#441303" cx="457" cy="770" rx="20" ry="30" transform="rotate(8 457 770)" />
+</g>
+<ellipse id="laugh_eye_right_sparkle" fill="#fff" cx="450" cy="764" rx="7.5" ry="8" transform="rotate(8 450 764)" />
+<path id="laugh_eye_right_brow" fill="none" stroke="#461504" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M418 761 Q441 740 461 733" />
+</g>
+<g id="laugh_mouth">
+<path id="laugh_open" fill="#c64438" d="M381 814 Q407 823 430 810 C425 875 378 856 381 814Z" />
+<path id="laugh_tongue" fill="#ff847a" d="M385 828 Q400 812 424 845 L406 864Z" clip-path="url(#laugh_lip_crop)"/>
+<path id="laugh_lip" fill="none" stroke="#641905" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M381 814 Q407 823 430 810 C425 875 378 856 381 814Z" />
+</g>
+<g id="laugh_hood" inkscape:groupmode="layer" inkscape:label="laugh_hood">
+<path id="laugh_hood_base" fill="url(#laugh_plum)" d="M212 696 Q213 691 220 693 C302 699 276 570 396 582 C508 593 472 711 553 709 Q561 709 559 720 Q553 754 510 762 L501 737 L399 674 L267 716 L250 749 Q203 733 212 696Z" />
+<path id="laugh_hood_top" fill="url(#laugh_purple)" d="M212 696 Q213 691 220 693 C302 699 276 570 396 582 C508 593 472 711 553 709 L558 726 L391 689 L211 719Z" clip-path="url(#laugh_hood_clip)"/>
+<path id="laugh_hood_sheen" fill="url(#laugh_sheen)" d="M219 695 Q255 702 308 625 Q387 526 481 637 Q508 701 542 705 Q491 711 435 655 Q376 614 325 675 Q263 716 219 695Z" clip-path="url(#laugh_hood_clip)"/>
+<ellipse id="laugh_glint" fill="#ffdbfa" cx="346" cy="610" rx="21" ry="7" transform="rotate(-34 346 610)" />
+<path id="laugh_hood_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M212 696 Q213 691 220 693 C302 699 276 570 396 582 C508 593 472 711 553 709 Q561 709 559 720 Q553 754 510 762 L501 737 L399 674 L267 716 L250 749 Q203 733 212 696Z" />
+<g id="laugh_trim">
+<path id="laugh_trim_band" fill="url(#laugh_light)" d="M215 696 Q275 719 362 649 L416 650 Q485 732 559 710 L555 722 Q499 770 414 684 L393 697 Q388 700 367 679 Q281 744 212 716Z" />
+<path id="laugh_trim_border" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M555 722 Q499 770 414 684 L393 697 Q388 700 367 679 Q281 744 212 716" />
+</g>
+</g>
+<g id="laugh_gem" inkscape:groupmode="layer" inkscape:label="laugh_gem">
+<path id="laugh_gem_base" fill="url(#laugh_light)" d="M357 653 C357 648 372 644 389 612 Q393 606 398 614 Q411 639 423 650 C433 659 419 671 412 678 Q400 687 391 692 Q384 691 363 671Z" />
+<linearGradient id="laugh_gem_facet" x1=".3" y1="0" x2=".8" y2="1"><stop stop-color="#ffde41"/><stop offset="1" stop-color="#ffaf00"/></linearGradient>
+<path id="laugh_gem_cut" fill="url(#laugh_gem_facet)" d="M361 649 L401 649 Q414 649 422 655 Q402 662 390 675 Q375 653 361 649Z"/>
+<path id="laugh_gem_bevel" fill="#bc7105" d="M361 649 Q372 648 390 672 Q405 656 422 653 L422 657 Q409 660 392 675 Q390 677 388 675 Q368 650 361 649Z"/>
+<path id="laugh_gem_shine" fill="#fffad7" d="M364 649 Q378 635 393 614 C390 654 390 648 364 649Z" clip-path="url(#laugh_gem_clip)"/>
+<path id="laugh_gem_rim" fill="#461504" fill-rule="evenodd" d="M367 667 C362 669 351 655 354 649 C356 643 366 646 384 611 Q392 598 400 611 Q417 640 428 649 C434 656 422 667 415 667 Q424 655 420 652 Q405 636 395 617 Q393 611 390 617 Q372 644 362 650 Q359 652 367 667Z"/>
+</g>
+<g id="laugh_horn" inkscape:groupmode="layer" inkscape:label="laugh_horn">
+<g id="laugh_handle">
+<path id="laugh_handle_base" fill="url(#laugh_plum)" d="M186 884 L201 855 L235 866 L219 904Z" />
+<g clip-path="url(#laugh_handle_clip)">
+<path id="laugh_handle_light" fill="url(#laugh_purple)" d="M186 884 L201 855 L235 866 L219 904Z" transform="translate(0 -6)"/>
+</g>
+<path id="laugh_handle_rim" fill="none" stroke="#461504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M186 884 L201 855 L235 866 L219 904Z" />
+</g>
+<g id="laugh_bell">
+<path id="laugh_bell_base" fill="url(#laugh_yellow)" d="M194 884 Q160 928 121 925 C66 917 133 1021 187 1000 Q195 997 195 978 Q222 949 217 901Z" />
+<path id="laugh_bell_metal" fill="url(#laugh_light)" d="M110 930 Q151 943 192 978 L209 883Z" clip-path="url(#laugh_bell_clip)"/>
+<path id="laugh_bell_sheen" fill="#fff39a" d="M129 936 Q173 918 190 888 Q188 934 152 950Z" clip-path="url(#laugh_bell_clip)"/>
+<path id="laugh_bell_glint" fill="#fffddc" d="M140 936 Q166 930 181 913 Q194 908 181 925 Q161 946 140 936Z" clip-path="url(#laugh_bell_clip)"/>
+<g clip-path="url(#laugh_bell_clip)">
+<ellipse id="laugh_brass_rim" fill="#ffea5a" cx="148" cy="964" rx="54" ry="26" transform="rotate(36 148 964)" />
+<ellipse id="laugh_opening" fill="url(#laugh_brass)" cx="148" cy="964" rx="45" ry="21" transform="rotate(36 148 964)" />
+</g>
+<path id="laugh_bell_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M194 884 Q160 928 121 925 C66 917 133 1021 187 1000 Q195 997 195 978 Q222 949 217 901Z" />
+</g>
+<g id="laugh_ring">
+<path id="laugh_ring_base" fill="url(#laugh_purple)" d="M183 894 C180 863 229 869 226 897 Q225 905 216 908 Q208 886 183 894Z" />
+<g clip-path="url(#laugh_ring_clip)">
+<path id="laugh_ring_light" fill="url(#laugh_purple)" d="M183 894 C180 863 229 869 226 897 Q225 905 216 908 Q208 886 183 894Z" transform="translate(0 -6)"/>
+</g>
+<ellipse id="laugh_ring_glint" fill="#f1b7ed" cx="200" cy="883" rx="8" ry="4" transform="rotate(12 200 883)" clip-path="url(#laugh_ring_clip)"/>
+<path id="laugh_ring_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M183 894 C180 863 229 869 226 897 Q225 905 216 908 Q208 886 183 894Z" />
+</g>
+</g>
+<g id="laugh_hand_left">
+<path id="laugh_hand_left_wrist" fill="url(#laugh_sun)" d="M217 829 Q231 815 252 812 L256 843 L241 868Z"/>
+<path id="laugh_hand_left_cuff" fill="#461504" d="M211 829 Q239 805 253 811 Q235 819 224 829Z M241 862 Q254 853 257 837 Q261 857 243 875Z"/>
+<path id="laugh_hand_left_base" fill="url(#laugh_yellow)" d="M186 869 C165 823 236 804 247 851 C252 878 223 890 205 881 Q191 879 186 869Z" />
+<g clip-path="url(#laugh_hand_left_clip)">
+<path id="laugh_hand_left_light" fill="url(#laugh_light)" d="M184 852 C183 821 231 815 236 843 C240 868 189 871 184 852Z"/>
+</g>
+<ellipse id="laugh_grip_shine" fill="#fff59a" cx="207" cy="840" rx="9" ry="5" transform="rotate(-22 207 840)" />
+<path id="laugh_hand_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M186 869 C165 823 236 804 247 851 C252 878 223 890 205 881 Q191 879 186 869Z" />
+</g>
+</g>
+<g id="drop_horn" inkscape:groupmode="layer" inkscape:label="drop_horn">
+<defs>
+<linearGradient id="drop_horn_yellow" x2=".2" y2="1"><stop stop-color="#ffe44b"/><stop offset="1" stop-color="#ffb600"/></linearGradient>
+<linearGradient id="drop_horn_light" x2=".2" y2="1"><stop stop-color="#ffe85b"/><stop offset="1" stop-color="#ffd531"/></linearGradient>
+<linearGradient id="drop_horn_cream" x2=".2" y2="1"><stop stop-color="#ffeaa4"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>
+<linearGradient id="drop_horn_purple" x2=".2" y2="1"><stop stop-color="#ca62bf"/><stop offset="1" stop-color="#aa349f"/></linearGradient>
+<linearGradient id="drop_horn_plum" x2=".2" y2="1"><stop stop-color="#732556"/><stop offset="1" stop-color="#903067"/></linearGradient>
+<linearGradient id="drop_horn_lime" x2=".2" y2="1"><stop stop-color="#a4cf24"/><stop offset="1" stop-color="#77a315"/></linearGradient>
+<clipPath id="drop_horn_cape_clip"><use href="#drop_horn_cape_base"/></clipPath>
+<clipPath id="drop_horn_leaf_clip"><use href="#drop_horn_leaf_base"/></clipPath>
+<clipPath id="drop_horn_stem_clip"><use href="#drop_horn_stem_base"/></clipPath>
+<linearGradient id="drop_horn_caramel" x2=".2" y2="1"><stop stop-color="#e6980c"/><stop offset="1" stop-color="#ad5400"/></linearGradient>
+<clipPath id="drop_horn_hand_right_clip"><use href="#drop_horn_hand_right_base"/></clipPath>
+<clipPath id="drop_horn_body_clip"><use href="#drop_horn_body_base"/></clipPath>
+<linearGradient id="drop_horn_sun" x2=".2" y2="1"><stop stop-color="#ffb805"/><stop offset="1" stop-color="#ffd42b"/></linearGradient>
+<clipPath id="drop_horn_foot_left_clip"><use href="#drop_horn_foot_left_base"/></clipPath>
+<clipPath id="drop_horn_foot_right_clip"><use href="#drop_horn_foot_right_base"/></clipPath>
+<clipPath id="drop_horn_skin_clip"><use href="#drop_horn_body_base"/></clipPath>
+<clipPath id="drop_horn_eye_left_crop"><use href="#drop_horn_eye_left_white"/></clipPath>
+<clipPath id="drop_horn_eye_right_crop"><use href="#drop_horn_eye_right_white"/></clipPath>
+<clipPath id="drop_horn_lip_crop"><use href="#drop_horn_open"/></clipPath>
+<clipPath id="drop_horn_hood_clip"><use href="#drop_horn_hood_base"/></clipPath>
+<linearGradient id="drop_horn_sheen" x2=".2" y2="1"><stop stop-color="#c957bb"/><stop offset="1" stop-color="#ae42a6"/></linearGradient>
+<clipPath id="drop_horn_gem_clip"><use href="#drop_horn_gem_base"/></clipPath>
+<clipPath id="drop_horn_handle_clip"><use href="#drop_horn_handle_base"/></clipPath>
+<clipPath id="drop_horn_bell_clip"><use href="#drop_horn_bell_base"/></clipPath>
+<linearGradient id="drop_horn_brass" x2=".2" y2="1"><stop stop-color="#cd8204"/><stop offset="1" stop-color="#ad5e00"/></linearGradient>
+<clipPath id="drop_horn_ring_clip"><use href="#drop_horn_ring_base"/></clipPath>
+<clipPath id="drop_horn_hand_left_clip"><use href="#drop_horn_hand_left_base"/></clipPath>
+</defs>
+<g id="drop_horn_cape" inkscape:groupmode="layer" inkscape:label="drop_horn_cape">
+<path id="drop_horn_cape_base" fill="url(#drop_horn_plum)" d="M915 803 Q872 878 828 883 Q840 924 882 915 Q890 964 940 939 Q965 971 1005 925Z" />
+<path id="drop_horn_cape_fold" fill="url(#drop_horn_purple)" d="M819 883 Q875 877 899 839 Q917 857 889 909 L924 880 L941 958 H825Z" clip-path="url(#drop_horn_cape_clip)"/>
+<path id="drop_horn_cape_shade" fill="#893081" d="M890 905 Q917 892 922 882 L936 936 L949 946 L933 846Z" clip-path="url(#drop_horn_cape_clip)"/>
+<path id="drop_horn_cape_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M915 803 Q872 878 828 883 Q840 924 882 915 Q890 964 940 939 Q965 971 1005 925Z" />
+</g>
+<g id="drop_horn_leaf" inkscape:groupmode="layer" inkscape:label="drop_horn_leaf">
+<path id="drop_horn_leaf_base" fill="url(#drop_horn_lime)" d="M942 607 C893 532 789 572 802 656 Q825 640 852 635 C842 691 892 618 930 642Z" />
+<path id="drop_horn_leaf_blade" fill="#9dc528" d="M812 647 Q856 589 914 621 Q876 613 853 653 L861 620Z" clip-path="url(#drop_horn_leaf_clip)"/>
+<path id="drop_horn_leaf_midrib" fill="#5a8007" d="M824 616 Q867 566 934 619 Q867 584 824 616Z" clip-path="url(#drop_horn_leaf_clip)"/>
+<path id="drop_horn_leaf_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M942 607 C893 532 789 572 802 656 Q825 640 852 635 C842 691 892 618 930 642Z" />
+</g>
+<g id="drop_horn_stem">
+<path id="drop_horn_stem_base" fill="url(#drop_horn_yellow)" d="M948 617 Q914 565 908 528 C904 506 967 483 963 518 Q967 553 1016 565Z" />
+<path id="drop_horn_stem_shaft" fill="url(#drop_horn_light)" d="M916 503 Q934 567 970 591 L1022 566 L959 488Z" clip-path="url(#drop_horn_stem_clip)"/>
+<path id="drop_horn_stem_tip" fill="url(#drop_horn_caramel)" d="M901 506 L964 490 L965 524 Q944 523 906 545Z" clip-path="url(#drop_horn_stem_clip)"/>
+<path id="drop_horn_stem_rim" fill="none" stroke="#461504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M948 617 Q914 565 908 528 C904 506 967 483 963 518 Q967 553 1016 565Z" />
+</g>
+<g id="drop_horn_hand_right">
+<path id="drop_horn_hand_right_base" fill="url(#drop_horn_yellow)" d="M1190 725 Q1197 700 1190 693 C1162 661 1196 623 1224 651 C1258 683 1239 747 1210 769Z" />
+<g clip-path="url(#drop_horn_hand_right_clip)">
+<path id="drop_horn_hand_right_light" fill="url(#drop_horn_light)" d="M1190 725 Q1197 700 1190 693 C1162 661 1196 623 1224 651 C1258 683 1239 747 1210 769Z" transform="translate(-7 -13)"/>
+</g>
+<path id="drop_horn_hand_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1190 725 Q1197 700 1190 693 C1162 661 1196 623 1224 651 C1258 683 1239 747 1210 769Z" />
+</g>
+<g id="drop_horn_body">
+<path id="drop_horn_body_base" fill="url(#drop_horn_yellow)" d="M949 728 C898 849 962 958 1096 938 C1241 920 1267 750 1125 657 L1067 617 L1026 633Z" />
+<path id="drop_horn_body_sun" fill="url(#drop_horn_sun)" d="M924 738 C956 1023 1293 927 1217 731 L1134 619 H970Z" clip-path="url(#drop_horn_body_clip)"/>
+<path id="drop_horn_body_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M949 728 C898 849 962 958 1096 938 C1241 920 1267 750 1125 657 L1067 617 L1026 633Z" />
+</g>
+<g id="drop_horn_foot_left">
+<path id="drop_horn_foot_left_base" fill="url(#drop_horn_yellow)" d="M1037 936 C1020 899 966 905 962 958 C959 1007 1027 972 1037 936Z" />
+<g clip-path="url(#drop_horn_foot_left_clip)">
+<path id="drop_horn_foot_left_light" fill="url(#drop_horn_light)" d="M1037 936 C1020 899 966 905 962 958 C959 1007 1027 972 1037 936Z" transform="translate(-7 11)"/>
+</g>
+<path id="drop_horn_foot_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1037 936 C1020 899 966 905 962 958 C959 1007 1027 972 1037 936Z" />
+</g>
+<g id="drop_horn_foot_right">
+<path id="drop_horn_foot_right_base" fill="url(#drop_horn_yellow)" d="M1106 936 C1145 991 1222 982 1170 911 Q1145 929 1106 936Z" />
+<g clip-path="url(#drop_horn_foot_right_clip)">
+<path id="drop_horn_foot_right_light" fill="url(#drop_horn_light)" d="M1106 936 C1145 991 1222 982 1170 911 Q1145 929 1106 936Z" transform="translate(-7 11)"/>
+</g>
+<path id="drop_horn_foot_right_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1106 936 C1145 991 1222 982 1170 911 Q1145 929 1106 936Z" />
+</g>
+<g id="drop_horn_face">
+<path id="drop_horn_skin" fill="url(#drop_horn_cream)" d="M975 795 Q974 731 1055 690 Q1085 676 1116 688 C1234 720 1226 875 1083 880 Q976 881 975 795Z" clip-path="url(#drop_horn_skin_clip)"/>
+<ellipse id="drop_horn_cheek_0" fill="#ffb974" cx="1011" cy="812" rx="19" ry="12" transform="rotate(-18 1011 812)" />
+<ellipse id="drop_horn_cheek_1" fill="#ffb974" cx="1179" cy="765" rx="16" ry="12" transform="rotate(-18 1179 765)" />
+</g>
+<g id="drop_horn_eye_left">
+<ellipse id="drop_horn_eye_left_white" fill="#fffefe" cx="1035" cy="767" rx="38" ry="38" transform="rotate(-24 1035 767)" />
+<path id="drop_horn_eye_left_upper" fill="#461504" d="M1011 794 C970 755 1027 697 1064 747 C1028 714 989 759 1011 794Z" />
+<g clip-path="url(#drop_horn_eye_left_crop)">
+<ellipse id="drop_horn_eye_left_iris" fill="#441303" cx="1048" cy="770" rx="25" ry="29" transform="rotate(-24 1048 770)" />
+</g>
+<ellipse id="drop_horn_eye_left_sparkle" fill="#fff" cx="1047" cy="762" rx="7.5" ry="8" transform="rotate(-24 1047 762)" />
+<path id="drop_horn_eye_left_brow" fill="#a54d12" d="M1023 716 Q1046 715 1052 698 C1058 709 1043 725 1023 716Z" />
+</g>
+<g id="drop_horn_eye_right">
+<ellipse id="drop_horn_eye_right_white" fill="#fffefe" cx="1140" cy="738" rx="29" ry="35" transform="rotate(-24 1140 738)" />
+<path id="drop_horn_eye_right_upper" fill="#461504" d="M1114 729 C1117 696 1163 691 1171 743 C1159 708 1129 696 1114 729Z" />
+<g clip-path="url(#drop_horn_eye_right_crop)">
+<ellipse id="drop_horn_eye_right_iris" fill="#441303" cx="1135" cy="744" rx="23" ry="28" transform="rotate(-24 1135 744)" />
+</g>
+<ellipse id="drop_horn_eye_right_sparkle" fill="#fff" cx="1130" cy="739" rx="7.5" ry="8" transform="rotate(-24 1130 739)" />
+<path id="drop_horn_eye_right_brow" fill="#a54d12" d="M1100 684 Q1097 677 1107 682 Q1125 693 1137 686 Q1128 700 1100 684Z" />
+</g>
+<g id="drop_horn_mouth">
+<path id="drop_horn_open" fill="#c64438" d="M1086 804 C1099 758 1137 783 1137 817 C1137 850 1070 859 1086 804Z" />
+<path id="drop_horn_tongue" fill="#ff847a" d="M1081 812 Q1113 787 1136 830 L1111 859 H1081Z" clip-path="url(#drop_horn_lip_crop)"/>
+<path id="drop_horn_lip" fill="none" stroke="#641905" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M1086 804 C1099 758 1137 783 1137 817 C1137 850 1070 859 1086 804Z" />
+</g>
+<g id="drop_horn_hood" inkscape:groupmode="layer" inkscape:label="drop_horn_hood">
+<path id="drop_horn_hood_base" fill="url(#drop_horn_plum)" d="M865 736 C949 723 862 616 993 566 C1076 542 1110 644 1182 608 Q1190 604 1195 620 Q1207 668 1176 698 L1060 643 L886 779 Q852 743 865 736Z" />
+<path id="drop_horn_hood_top" fill="url(#drop_horn_purple)" d="M865 736 C949 723 862 616 993 566 C1076 542 1110 644 1182 608 L1190 642 L1047 633 L980 709 L862 750Z" clip-path="url(#drop_horn_hood_clip)"/>
+<path id="drop_horn_hood_sheen" fill="url(#drop_horn_sheen)" d="M882 733 Q909 718 924 634 Q981 523 1082 588 Q1140 626 1184 612 Q1134 646 1061 604 Q1012 587 972 642 Q927 726 882 733Z" clip-path="url(#drop_horn_hood_clip)"/>
+<ellipse id="drop_horn_glint" fill="#ffdbfa" cx="1041" cy="574" rx="27" ry="3" transform="rotate(13 1041 574)" />
+<path id="drop_horn_hood_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M865 736 C949 723 862 616 993 566 C1076 542 1110 644 1182 608 Q1190 604 1195 620 Q1207 668 1176 698 L1060 643 L886 779 Q852 743 865 736Z" />
+<g id="drop_horn_trim">
+<path id="drop_horn_trim_band" fill="url(#drop_horn_light)" d="M863 736 Q983 725 1019 628 L1068 609 Q1142 650 1188 609 L1193 618 Q1176 672 1077 646 Q1076 667 1038 657 Q996 750 899 761 L869 760Z" />
+<path id="drop_horn_trim_border" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1193 618 Q1176 672 1077 646 Q1076 667 1038 657 Q996 750 899 761 L869 760" />
+</g>
+</g>
+<g id="drop_horn_gem" inkscape:groupmode="layer" inkscape:label="drop_horn_gem">
+<path id="drop_horn_gem_base" fill="url(#drop_horn_light)" d="M1016 630 C1029 616 1015 578 1028 586 L1065 604 Q1077 605 1076 630 L1074 652 Q1071 663 1036 654 Q1009 643 1016 630Z" />
+<path id="drop_horn_gem_cut" fill="#ffb508" stroke="#d58300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1025 631 Q1047 632 1063 642 L1067 609Z" clip-path="url(#drop_horn_gem_clip)"/>
+<path id="drop_horn_gem_shine" fill="#fffad7" d="M1025 589 L1051 618 L1066 607Z" clip-path="url(#drop_horn_gem_clip)"/>
+<path id="drop_horn_gem_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1016 630 C1029 616 1015 578 1028 586 L1065 604 Q1077 605 1076 630 L1074 652 Q1071 663 1036 654 Q1009 643 1016 630Z" />
+</g>
+<g id="drop_horn_horn" inkscape:groupmode="layer" inkscape:label="drop_horn_horn">
+<g id="drop_horn_handle">
+<path id="drop_horn_handle_base" fill="url(#drop_horn_plum)" d="M1289 902 Q1277 900 1272 886 C1259 863 1223 903 1253 914 Q1261 915 1267 931Z" />
+<g clip-path="url(#drop_horn_handle_clip)">
+<path id="drop_horn_handle_light" fill="url(#drop_horn_purple)" d="M1289 902 Q1277 900 1272 886 C1259 863 1223 903 1253 914 Q1261 915 1267 931Z" transform="translate(0 -6)"/>
+</g>
+<path id="drop_horn_handle_rim" fill="none" stroke="#461504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1289 902 Q1277 900 1272 886 C1259 863 1223 903 1253 914 Q1261 915 1267 931Z" />
+</g>
+<g id="drop_horn_bell">
+<path id="drop_horn_bell_base" fill="url(#drop_horn_yellow)" d="M1282 902 Q1354 922 1388 868 C1425 818 1456 986 1402 971 Q1387 960 1369 965 Q1311 974 1273 934Z" />
+<path id="drop_horn_bell_metal" fill="url(#drop_horn_light)" d="M1274 912 Q1326 974 1400 937 L1388 879Z" clip-path="url(#drop_horn_bell_clip)"/>
+<path id="drop_horn_bell_sheen" fill="#fff39a" d="M1294 913 Q1355 935 1391 898 L1383 880 Q1344 912 1294 913Z" clip-path="url(#drop_horn_bell_clip)"/>
+<path id="drop_horn_bell_glint" fill="#fffddc" d="M1334 914 Q1366 909 1384 887 Q1387 908 1349 920 Q1323 927 1334 914Z" clip-path="url(#drop_horn_bell_clip)"/>
+<g clip-path="url(#drop_horn_bell_clip)">
+<ellipse id="drop_horn_brass_rim" fill="#ffea5a" cx="1407" cy="915" rx="52" ry="24" transform="rotate(83 1407 915)" />
+<ellipse id="drop_horn_opening" fill="url(#drop_horn_brass)" cx="1407" cy="915" rx="43" ry="19" transform="rotate(83 1407 915)" />
+</g>
+<path id="drop_horn_bell_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M1282 902 Q1354 922 1388 868 C1425 818 1456 986 1402 971 Q1387 960 1369 965 Q1311 974 1273 934Z" />
+</g>
+<g id="drop_horn_ring">
+<path id="drop_horn_ring_base" fill="url(#drop_horn_purple)" d="M1271 936 Q1255 925 1275 901 Q1281 893 1297 904 Q1279 916 1279 937Z" />
+<g clip-path="url(#drop_horn_ring_clip)">
+<path id="drop_horn_ring_light" fill="url(#drop_horn_purple)" d="M1271 936 Q1255 925 1275 901 Q1281 893 1297 904 Q1279 916 1279 937Z" transform="translate(0 -6)"/>
+</g>
+<ellipse id="drop_horn_ring_glint" fill="#f1b7ed" cx="1259" cy="888" rx="8" ry="4" transform="rotate(-33 1259 888)" clip-path="url(#drop_horn_ring_clip)"/>
+<path id="drop_horn_ring_rim" fill="none" stroke="#461504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1271 936 Q1255 925 1275 901 Q1281 893 1297 904 Q1279 916 1279 937Z" />
+</g>
+</g>
+<g id="drop_horn_hand_left">
+<path id="drop_horn_hand_left_base" fill="url(#drop_horn_yellow)" d="M944 845 C903 842 879 807 881 771 C863 721 929 700 938 730 C969 724 971 776 934 785 Q943 797 946 810Z" />
+<g clip-path="url(#drop_horn_hand_left_clip)">
+<path id="drop_horn_hand_left_light" fill="url(#drop_horn_light)" d="M944 845 C903 842 879 807 881 771 C863 721 929 700 938 730 C969 724 971 776 934 785 Q943 797 946 810Z" transform="translate(-7 -13)"/>
+</g>
+<path id="drop_horn_hand_left_rim" fill="none" stroke="#461504" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M944 845 C903 842 879 807 881 771 C863 721 929 700 938 730 C969 724 971 776 934 785" />
+<path id="drop_horn_wrist" fill="#461504" d="M927 781 Q940 792 947 809 Q936 806 927 781Z" />
+<path id="drop_horn_palm" fill="#461504" d="M930 729 Q920 733 926 736 L942 732Z" />
+</g>
+<g id="drop_horn_surprise" inkscape:groupmode="layer" inkscape:label="drop_horn_surprise">
+<path id="drop_horn_rays" fill="#ffbc00" d="M1241 617 L1247 575 Q1248 568 1255 570 L1274 577 Q1281 579 1277 586 L1251 623 Q1239 630 1241 617Z M1261 633 L1291 596 Q1296 590 1301 596 L1314 612 Q1319 619 1311 622 L1268 642 Q1255 646 1261 633Z M1270 657 L1298 644 Q1304 641 1305 648 L1307 664 Q1308 671 1300 670 L1271 666 Q1262 664 1270 657Z" />
+</g>
+<g id="drop_horn_motion" inkscape:groupmode="layer" inkscape:label="drop_horn_motion">
+<path id="drop_horn_arcs" fill="none" stroke="#632108" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1282 815 Q1314 814 1326 844 M1270 837 Q1296 835 1309 863" />
+</g>
+</g>
+</svg>

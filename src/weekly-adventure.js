@@ -3,7 +3,7 @@ import { PATTERNS, spreadChunk } from './level.js';
 import { stageById } from './stages.js';
 import { drawHopeStar, drawHopeStarFall, HOPE_FALL } from './render/hope-star.js';
 import { drawBananaItem } from './render/banana-kit.js';
-import { fishPins, gladeOf, weeklyMap } from './weekly-map.js';
+import { fishPins, gladeOf, sceneSpan, weeklyMap } from './weekly-map.js';
 
 export const CLASH_COST = 5;
 const MISS_REFUND = 3;
@@ -91,13 +91,14 @@ export class WeeklyAdventure {
       end += spreadChunk(chunk, 0, chunk.width || LEVEL.chunkW);
       for (const p of mine) p.x += from;
     });
+    this.got = [];          // ที่ที่เพิ่งเก็บดาวบนทางได้ — แถบดาว (render/star-tray.js) หยิบไปเริ่มบิน
     this.pickups = starPins.map(({ x, fall }) => ({ x, kind: 'star', fall }));
     if (itemPin) this.pickups.push({ x: itemPin.x, kind: 'item', id: item.id });
-    this.stage = { name: def.name, boss: def.boss, scene, start: 0, end };
+    this.stage = { name: def.name, boss: def.boss, foe: def.foe, scene, start: 0, end };
     this.gladeX = glade?.x;
     // จุดปลาปักเป้ากับลูกสมุนแย่งปลา — แมพที่บันทึกไว้ก่อนมีระบบนี้จะไม่มีช่องนี้ = วางให้เอง
     const where = (x) => { let step = heads.length - 1; while (step && heads[step] > x) step--; return { step, x: x - heads[step] }; };
-    const auto = fishPins(this.route, glade && { ...where(glade.x), from: gladeOf(scene).from }, this.pickups.map((p) => where(p.x)));
+    const auto = fishPins(this.route, glade && { ...where(glade.x), from: gladeOf(scene).from }, this.pickups.map((p) => where(p.x)), def.foe);
     this.fishPins = ['puffers', 'thieves'].flatMap((k) => (at[k] || auto[k]).map((p) => ({ kind: k === 'puffers' ? 'puffer' : 'thief', x: heads[p.step] + p.x })));
     this.minigame = def.glade?.game ? { id: def.glade.game, used: false } : null;   // เกิดครั้งเดียวต่อรอบ
     this.place(0);
@@ -106,11 +107,8 @@ export class WeeklyAdventure {
   /** ท่อนแรกเริ่มที่พิกัดไหนของสนาม — ฉากหลังใช้ span ไล่ช่วงของด่านตามระยะกล้องจริง */
   place(startX) {
     this.startX = startX;
-    // มินิเกมแพเลื่อนฉากหลังเพิ่มเองระหว่างที่ระยะของด่านหยุดรอ — ความยาวของฉากจึงรวมช่วงนั้นด้วย
-    const g = this.gladeX == null ? null : gladeOf(this.stage.scene), more = g?.shift || 0, at = this.gladeX + startX - PLAYER_X;
-    const camAt = (x) => startX + x - PLAYER_X, end = Math.max(1, camAt(this.stage.end) + more);
     this.shift = 0;
-    this.span = { end, clearAt: this.gladeX == null || more ? undefined : at / end, ...(more ? { river: [at + g.river[0], at + g.river[1]] } : {}) };
+    this.span = sceneSpan(this.stage.scene, this.gladeX, this.stage.end, startX);
   }
 
   /** ของที่ปักไว้ของระบบโหลปลา เป็นพิกัดสนามจริง เรียงตามระยะ (from = นับจากจุดนี้ไป) */
@@ -172,7 +170,7 @@ export class WeeklyAdventure {
       if (pickup.fall && !(pickup.ft >= HOPE_FALL.T * HOPE_FALL.ready)) continue;   // ยังลงมาไม่ถึง
       if (pickup.got || !hits(pickup.x, PICKUP_Y, PICKUP_R)) continue;
       pickup.got = true;
-      if (pickup.kind === 'star') this.stars++;
+      if (pickup.kind === 'star') { this.stars++; this.got.push({ x: pickup.x, y: PICKUP_Y }); }
       else this.items[pickup.id] = (this.items[pickup.id] || 0) + 1;
     }
   }
@@ -189,25 +187,5 @@ export class WeeklyAdventure {
     const x = this.stage.end - camera;
     if (x < 0 || x > VIEW.W) return;
     drawFinishFlag(ctx, x, tick);
-  }
-
-  drawHud(ctx, score) {
-    ctx.save();
-    // แผ่นวุ้นม่วงใสขอบครีม ฟอนต์เดียวกับแถบอื่นในเกม
-    ctx.beginPath();
-    ctx.roundRect(VIEW.W / 2 - 152, VIEW.H - 51, 304, 43, 21.5);
-    ctx.fillStyle = 'rgba(78, 44, 88, .66)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 240, 226, .7)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.font = '700 14.5px Mali, sans-serif';
-    ctx.fillText(`ด่าน ${this.index + 1}/${this.stages.length} · ${this.stage.name}`, VIEW.W / 2, VIEW.H - 32);
-    ctx.fillStyle = '#FFE9B8';
-    ctx.font = '700 12.5px Mali, sans-serif';
-    ctx.fillText(`ดาว ${this.stars} · ไอเทม ${this.itemCount} · คะแนน ${score.toLocaleString('en-US')}`, VIEW.W / 2, VIEW.H - 16);
-    ctx.restore();
   }
 }

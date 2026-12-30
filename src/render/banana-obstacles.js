@@ -14,6 +14,8 @@ import { NEAR, TAU, hash, spriteStore, banana, bunch, blade } from './banana-kit
 import { TOON, TOON_STEPS, paintToon } from './banana-toon.js';
 import { JUNGLE_TOON, JUNGLE_STEPS } from './jungle-toon.js';
 import { RIVER_TOON, RIVER_STEPS, ripples } from './river-toon.js';
+import { VALLEY_TOON, VALLEY_STEPS } from './valley-toon.js';
+import { TRAP_TOON } from './blossom-trap.js';
 
 const sprite = spriteStore(3);
 const PAD = 8;
@@ -129,8 +131,10 @@ export function bananaBar(ctx, x, y, w, h) {
 
 // ── ชุดที่ผู้ใช้ออกแบบ (รูปทรงอยู่ใน banana-toon.js) ──
 /** อบภาพครั้งเดียว แล้ววางให้ขอบล่างกับแกนกลางตรงกล่องชน */
+/** เปลือกกล้วยยักษ์ของเจ้ากล้วยจอมบิน (ด่าน 3) = ลายเปลือกกล้วยด่าน 1 ขยายใหญ่ */
+const PEEL_TOON = { rPeel: { ...TOON.peel, s: 0.0906 } };
 function toon(name) {
-  const T1 = TOON[name] || JUNGLE_TOON[name] || RIVER_TOON[name], { s, cx, by, box: [bw, bh] = [1000, 700] } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
+  const T1 = TOON[name] || JUNGLE_TOON[name] || RIVER_TOON[name] || VALLEY_TOON[name] || TRAP_TOON[name] || PEEL_TOON[name], { s, cx, by, box: [bw, bh] = [1000, 700] } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
   const image = (n, B = JUNGLE_TOON[n]) => sprite(`toon-${n}`, (B.box[0] + M * 2) * B.s, (B.box[1] + M * 2) * B.s, (c) => { c.scale(B.s, B.s); c.translate(M, M); B.paint(c); }, 4);
   return (ctx, x, y, w, h) => {
     const ox = x + w / 2 - cx * s, oy = y + h - by * s;
@@ -145,6 +149,7 @@ function toon(name) {
     }
     const im = sprite(`toon-${name}`, (bw + M * 2) * s, (bh + M * 2) * s, (c) => { c.scale(s, s); c.translate(M, M); if (TOON[name]) paintToon(c, name); else T1.paint(c); }, 4);
     ctx.drawImage(im, ox - M * s, oy - M * s, im.lw, im.lh);
+    if (T1.live) { ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s); T1.live(ctx, performance.now() / 1000); ctx.restore(); }   // แสงเต้น ไอลอย (ด่าน 4)
   };
 }
 /** เถาเส้นเดียวมีใบ ปลายล่างอยู่ที่ y = 250 — ตัดเอาเฉพาะช่วงล่างตามระยะถึงขอบจอ */
@@ -161,12 +166,19 @@ export const BANANA_PROPS = Object.fromEntries(Object.entries({
 export const JUNGLE_PROPS = Object.fromEntries(Object.entries({
   Single_01: 'jRoot', Single_02: 'jRocks', Single_03: 'jThorns', Single_04: 'jLog', Single_05: 'jFruit', Single_06: 'jStumps',
   Crouch_01: 'jVines', Crouch_02: 'jPods', Crouch_03: 'jLeaf',
+  Single_07: 'bSprout', Single_08: 'bCoil', Crouch_04: 'bGate',
 }).map(([k, v]) => [`bananaJungle_Obstacle_${k}`, toon(v)]));
 /** ด่าน 3 ริมแม่น้ำ (รูปทรงอยู่ใน river-toon.js) */
 export const RIVER_PROPS = Object.fromEntries(Object.entries({
-  Single_01: 'rRocks', Single_02: 'rLog', Single_03: 'rBridge', Single_04: 'rBranches',
+  Single_01: 'rRocks', Single_02: 'rLog', Single_03: 'rBridge', Single_04: 'rBranches', Single_05: 'rPeel',
   Crouch_01: 'rBeam', Crouch_02: 'rVines', Crouch_03: 'rBranch',
 }).map(([k, v]) => [`bananaRiver_Obstacle_${k}`, toon(v)]));
+
+/** ด่าน 4 หุบเขาต้องคำสาป (รูปทรงอยู่ใน valley-toon.js) */
+export const VALLEY_PROPS = Object.fromEntries(Object.entries({
+  Single_01: 'vColumn', Single_02: 'vCrystal', Single_03: 'vRoot', Single_04: 'vSeal', Single_05: 'vHorn', Single_06: 'vCurse',
+  Crouch_01: 'vBeam', Crouch_02: 'vVines', Crouch_03: 'vOver',
+}).map(([k, v]) => [`bananaValley_Obstacle_${k}`, toon(v)]));
 
 // ─────────────────────────────────────────────────────────────
 // พื้นเหยียบ — หน้าตาต่อเนื่องกับพื้นด่าน (หญ้าขอบหยัก + ดินส้ม + กรวดรูปไข่)
@@ -177,7 +189,7 @@ const { ledgeThick: T } = LEVEL;
  * ลากปรับความกว้างในหน้าออกแบบได้ความกว้างใหม่เรื่อย ๆ จึงเก็บแค่ 24 ภาพล่าสุด
  */
 const steps = new Map();
-export const bananaSteps = Object.fromEntries(Object.entries({ ...TOON_STEPS, ...JUNGLE_STEPS, ...RIVER_STEPS }).map(([id, S]) => {
+export const bananaSteps = Object.fromEntries(Object.entries({ ...TOON_STEPS, ...JUNGLE_STEPS, ...RIVER_STEPS, ...VALLEY_STEPS }).map(([id, S]) => {
   const ledge = (ctx, x, y, w) => {
     // แท่นหินกลางน้ำสูงตามระยะลงถึงผิวน้ำ (h เป็นฟังก์ชัน) แบบอื่นสูงคงที่
     const tall = typeof S.h === 'function', drop = tall ? Math.round((GROUND_Y - y) / S.s) : 0, high = tall ? S.h(drop) : S.h;
@@ -191,7 +203,7 @@ export const bananaSteps = Object.fromEntries(Object.entries({ ...TOON_STEPS, ..
     steps.set(key, im); ctx.drawImage(im, x - M, y - S.y * S.s, im.width / Q, im.height / Q);
     if (S.foot === 'water') ripples(ctx, x + 5, GROUND_Y - 5, w - 10); else if (S.foot && GROUND_Y - y <= 60) ripples(ctx, x + 4, y + (S.foot - S.y) * S.s - 5, w - 8);   // ลอยอยู่บนน้ำ
   };
-  ledge.shadow = typeof S.h === 'function' ? 'rgba(10,84,96,.2)' : 'rgba(70,96,10,.24)';
+  ledge.shadow = S.air ? 'rgba(58,24,74,.22)' : typeof S.h === 'function' ? 'rgba(10,84,96,.2)' : 'rgba(70,96,10,.24)';
   return [id, ledge];
 }));
 function pebble(ctx, x, y, r) {

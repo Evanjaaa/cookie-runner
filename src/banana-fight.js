@@ -21,10 +21,12 @@ export function createBananaFight({
   box, overlap, circHit, game, play, fx, burst, dust, note, mark, shake, hurt,
   stepFx, jumpFx, breakCombo, toIdle, stepBossStars, hopeStart, showCard,
   addHope = (B, state) => { B.hope++; state.starsTotal++; },
-  canClash = (B) => B.hope >= cfg.need, renderedHand = true,
+  canClash = (B) => B.hope >= cfg.need, renderedHand = true, helpers = null, drawLane = drawStumpLane, rageAt = 2,
 }) {
   let S, ctx, BAN_S;
   const MIN_S = (CAT_H * BANANA.ratio) / BANANA.H;
+  // ลูกสมุนช่วยรุมแบบเพิ่ม (โหมดผจญภัยรายสัปดาห์ส่ง createThroneTeam เข้ามา · แล็บไม่ส่ง = ท่าเดิมทั้งหมด)
+  const team = helpers?.({ CAT_H, scale: MIN_S, PX, play, fx, burst, dust, note, shake, hurt, circHit, hope: () => addHope(S.boss, S) });
   const setFrame = (state) => { S = state; BAN_S = (CAT_H * cfg.ratio) / BANANA_BOSS.H; };
   const hitbox = (r, color) => { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.restore(); };
   const ink = (txt, x, y, stroke, w, fill) => {
@@ -43,7 +45,7 @@ export function createBananaFight({
     cling: 3.0,                               // ลูกสมุนเกาะนานสุดก่อนกัด (วิ)
   };
   // ลำดับท่าตามเฟส · ท่าคว้าไม่ติดกัน (ผู้เล่นไม่รู้สึกโดนขังนาน) · ขึ้นเฟสใหม่เริ่มนับใหม่
-  const BAN_PLAN = [
+  const BAN_PLAN = team?.plan || [
     // ไม่มีท่ากระแทกพื้นแล้ว (ผู้ใช้ 28 พ.ย.: มีท่าตอผุดแทน) — โค้ดท่ายังอยู่ (case 'slam') เผื่อเปิดคืน
     ['throw', 'grabLow', 'plant', 'grabHigh', 'laser'],
     ['grabAbove', 'throw', 'laser', 'cling', 'plant', 'grabLow:pull', 'throw', 'grabHigh'],
@@ -58,6 +60,7 @@ export function createBananaFight({
     cling: 'ลูกสมุนวิ่งตามมา! กระโดดหลบตอนมันกระโจน',
     laser: 'เลเซอร์หัวปลี: เส้นชมพู = หมอบหลบใต้ลำแสง!',
     plant: 'ปลูกกล้วยตอผุด: พื้นนูนตรงไหน ตอผุดตรงนั้น — กระโดดข้ามทีละต้น',
+    ...team?.hints,
   };
   // เสียงตามเวลาในท่า (ชุดเดียวกับ monster-lab) — ยิงตอนเวลาในท่าข้ามจุดนั้น
   const BAN_CUE = {
@@ -76,11 +79,11 @@ export function createBananaFight({
   const nanaFrom = (B) => banPt(B, BANANA_BOSS_PT.banana);                 // จุดเริ่มกล้วยที่ปา (ตรงกับท่าปาในไฟล์)
   const mashNeed = (B) => Math.round(cfg.mash * (B.rage ? BG.rageNeed : 1));
   function clearBanana(B) {
-    B.nanas = []; B.waves = []; B.peels = []; B.mobs = []; B.stumps = []; B.stumpPlan = null; B.aim = null; B.grab = null; B.hand = null; B.force = null;
+    B.nanas = []; B.waves = []; B.peels = []; B.mobs = []; B.stumps = []; B.stumpPlan = null; B.aim = null; B.grab = null; B.hand = null; B.force = null; team?.clear();
     S.grab = null; S.cling = null; S.gx = 0; S.peelFly = null; S.peelCatch = null; S.P.mods = S.baseMods;
   }
   function bananaNext(B) {
-    const list = BAN_PLAN[Math.min(2, B.crack)];
+    const list = BAN_PLAN[Math.min(BAN_PLAN.length - 1, B.crack)];
     const raw = B.force || list[B.cycle % list.length];
     if (!B.force) B.cycle++;
     B.force = null;
@@ -91,6 +94,7 @@ export function createBananaFight({
       B.grab = { kind: id, style: style || 'lift', ph: 'warn', f: 0, age: 0, tx: PX + (S.gx || 0) };
       play('bananaGrabWarn');
     } else if (id === 'cling') { B.state = 'summon'; play('bananaCall'); }
+    else if (team?.has(id)) { B.state = 'team'; team.start(id, B.rage); }
     else B.state = id;
     if (id === 'throw') { B.throwN = (B.throwN || 0) + 1; const a = B.throwN % 2 ? 'low' : 'mid'; B.lanes = B.rage ? [a, a === 'low' ? 'mid' : 'low'] : [a]; }
     if (!B.seen[id]) { B.seen[id] = 1; note(BAN_HINT[id], 170); }
@@ -106,7 +110,7 @@ export function createBananaFight({
     if (B.hitT != null) B.hitT += 1 / 60;
     const st = B.st, prev = st - 1 / 60;
     for (const [ts, k] of BAN_CUE[B.state] || []) if (st >= ts && prev < ts + 1e-9) play(k);
-    B.rage = B.crack >= 2;
+    B.rage = B.crack >= rageAt;
     if (B.rage && !B.rageS && B.state === 'idle') { B.rageS = true; play('bananaRoar'); }
     const k = cfg.atkK * (B.rage ? 1.15 : 1);
     const Wt = B.W = cfg.warnT * (B.rage ? BG.rageWarn : 1);
@@ -172,6 +176,7 @@ export function createBananaFight({
       case 'grabWind': stepGrabWarn(B, Wt); break;
       case 'grabLow': case 'grabHigh': case 'grabAbove': stepReach(B, b, k); break;
       case 'summon': stepSummon(B); break;
+      case 'team': B.x += (BOSS_X - B.x) * 0.06; if (team.step(S, B, b)) toIdle(B); break;
       case 'stun': if (st > BG.stun) toIdle(B); break;
       // hold / pull / shakeHold / toss = stepGrab คุมเอง
     }
@@ -521,23 +526,23 @@ export function createBananaFight({
     const jx = g.kick ? Math.sin(g.kick * 2.1) * 3 : 0;
     drawGrabCat(hx + jx, hy + CAT_H * 0.34, pose, 0, { kick: g.kick / 8 });   // กำรอบตัว หัวโผล่พ้นกำมือ (อ่านสีหน้าออก) ขาห้อยดิ้นใต้มือ
   }
-  const BAN_POSE = { summon: 'idle' };   // สถานะเกมที่ใช้ท่าวาดชื่ออื่น
+  const BAN_POSE = { summon: 'idle', team: 'idle' };   // สถานะเกมที่ใช้ท่าวาดชื่ออื่น
   function drawBananaFight(B) {
     const tt = S.f / 60, g = B.grab;
     // เตือนท่าคว้า: เงามือเหลืองใต้น้อง (E1) + เส้นเลน (ฟ้า = กระโดด · ชมพู = หมอบ) · ตะครุบ = เงาโตขึ้นจนถึงจังหวะฟาด
     if (g) {
       const total = B.W + (g.kind === 'grabAbove' ? BG.rise + BG.slam : BG.reach * 0.75);
       const kk = clamp(g.age / 60 / total, 0, 1);
-      if (g.kind !== 'grabAbove' && g.ph === 'warn') drawStumpLane(ctx, B.x - 50 * BAN_S, -20, g.kind === 'grabLow' ? G - 14 : G - 38, kk, tt, g.kind === 'grabLow' ? 'low' : 'mid');
+      if (g.kind !== 'grabAbove' && g.ph === 'warn') drawLane(ctx, B.x - 50 * BAN_S, -20, g.kind === 'grabLow' ? G - 14 : G - 38, kk, tt, g.kind === 'grabLow' ? 'low' : 'mid');
       if (g.ph === 'warn' || g.ph === 'out' || g.ph === 'slam') drawHandShadow(ctx, g.kind === 'grabAbove' ? g.tx : PX + (S.gx || 0), G + 2, kk, tt, g.kind === 'grabAbove' ? 52 : 46);
     }
     if (B.state === 'throw' && B.lanes) for (let i = B.fired; i < B.lanes.length; i++) {
       const left = BANANA_BOSS_ACT.throw.release + i * 0.3 - B.st;
-      if (left > 0 && left < 0.6) drawStumpLane(ctx, nanaFrom(B)[0], -20, LANE_Y[B.lanes[i]], 1 - left / 0.6, tt, B.lanes[i]);
+      if (left > 0 && left < 0.6) drawLane(ctx, nanaFrom(B)[0], -20, LANE_Y[B.lanes[i]], 1 - left / 0.6, tt, B.lanes[i]);
     }
     if (B.state === 'laser' && B.st < BANANA_BOSS_ACT.laser.fire && B.st > 0.5) {
       const left = BANANA_BOSS_ACT.laser.fire - B.st;
-      drawStumpLane(ctx, banPt(B, BANANA_BOSS_PT.laserOrb)[0], -20, LASER_Y(), 1 - Math.min(1, left / (BANANA_BOSS_ACT.laser.fire - 0.5)), tt, 'mid');
+      drawLane(ctx, banPt(B, BANANA_BOSS_PT.laserOrb)[0], -20, LASER_Y(), 1 - Math.min(1, left / (BANANA_BOSS_ACT.laser.fire - 0.5)), tt, 'mid');
     }
     for (const r of B.waves) drawBananaQuake(ctx, r.cx - r.r, G, r.h, tt);
     for (const p of B.stumps) {
@@ -556,6 +561,7 @@ export function createBananaFight({
       held: held ? drawHeldCat : null,
     });
     for (const s of B.nanas) { drawBananaThrown(ctx, s.x, s.y, BAN_S * 0.62, s.rot); if (cfg.hit) { ctx.strokeStyle = 'red'; ctx.beginPath(); ctx.arc(s.x, s.y, s.ln === 'low' ? 11 : 10, 0, TAU); ctx.stroke(); } }
+    team?.drawBack(ctx, S);
     for (const s of B.stars) drawHopeStarFall(ctx, s.x, s.y, s.ft ?? HOPE_FALL.T, S.f / 60, s.seed || 0, STAR_R);
     if (cfg.hit && B.hand && B.grab) {
       ctx.strokeStyle = 'yellow';
@@ -574,6 +580,7 @@ export function createBananaFight({
   }
   function drawBananaFront(B) {
     const tt = S.f / 60;
+    team?.drawFront(ctx, S);
     for (const m of B.mobs) {
       const T = m.f / 60;
       if (m.ph === 'warn') { drawBehindWarn(ctx, 28, G - 46, T / 0.75, tt); continue; }
@@ -626,6 +633,7 @@ export function createBananaFight({
     }
   }
   return {
+    team,
     step(state) { setFrame(state); bananaStep(); },
     clear(state) { setFrame(state); clearBanana(S.boss); },
     catchCat(state, style) { setFrame(state); catchCat(S.boss, style); },
@@ -633,6 +641,8 @@ export function createBananaFight({
     shakeCling(state) { setFrame(state); clingShake(); },
     drawFight(canvas, state) { ctx = canvas; setFrame(state); drawBananaFight(S.boss); },
     drawFront(canvas, state) { ctx = canvas; setFrame(state); drawBananaFront(S.boss); },
+    /** จอ iPad: ของที่ยื่นขึ้นเหนือขอบบนของฉาก (คนเรียกตัดขอบให้แล้ว) */
+    drawRoof(canvas, state) { ctx = canvas; setFrame(state); if (S.boss.state === 'enter') drawBananaFight(S.boss); team?.drawRoof(ctx, S); },
     drawGrabCat(canvas, state, ...args) { ctx = canvas; setFrame(state); drawGrabCat(...args); },
   };
 }

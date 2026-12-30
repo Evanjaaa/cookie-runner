@@ -68,7 +68,7 @@ export function xOf(d, it, depth = 0) {
 export function countOf(d, it) {
   if (it.t === 'fishRun' && it.runTo) {
     const j = byId(d, it.runTo);
-    if (j) return Math.max(0, Math.floor((xOf(d, j) - xOf(d, it)) / it.gap));
+    if (j) return A.leadCount(xOf(d, j) - xOf(d, it), it.gap);
   }
   return it.n;
 }
@@ -83,6 +83,7 @@ export function build(d, off = 0) {
   const hazards = [];
   const plats = [];
   const pickups = [];
+  const taps = [];      // จุดกดของลายกระโดดสองชั้น — อยู่ในตัวลายเอง ไม่ต้องวางจุดกดแยก
 
   // พื้นเหยียบต้องมาก่อน แถวที่ "เกาะผิว" จะได้รู้ว่าผิวอยู่ตรงไหน ไม่ว่าวางชิ้นไหนก่อน
   for (const it of d.items) {
@@ -113,10 +114,12 @@ export function build(d, off = 0) {
       case 'crate': obs.push(tag(A.crateStack(x, it.rows), it)); break;
       case 'prop': obs.push(tag(A.propObs(x, it.kind), it)); break;
       case 'pit': pit.push(tag({ x, w: it.w }, it)); break;
-      case 'fishJump': made = safeArc(A.fishJump, x, n); break;
+      // โค้งเดี่ยวที่มี gap = ห่างเท่ากันทุกตัว (ค่าตั้งต้น FISH_GAP) · ไม่มี = แบบเก่าที่เรียงตามเฟรม
+      case 'fishJump': made = it.gap ? A.fishArc(x, n, it.gap) : safeArc(A.fishJump, x, n); break;
       case 'fishDouble': made = safeArc(A.fishDouble, x, n); break;
-      case 'arcMid': made = safeArc(A.arcMid, x, n); break;
+      case 'arcMid': made = it.gap ? A.fishArc(x, n, it.gap) : safeArc(A.arcMid, x, n); break;
       case 'arcHigh': made = safeArc(A.arcHigh, x, n); break;
+      case 'fishSky': made = A.fishSky(x, it.kind, n, it.lead, it.tail); taps.push(x, x + ANCHORS.DOUBLE.v); break;
       case 'fishWave': made = safeArc((xx, nn) => A.fishWave(xx, nn, it.gap, it.humps), x, n); break;
       case 'fishFlake': made = A.fishFlake(x, it.arm); break;
       case 'fishDots': made = A.fishDots(x, it.pts || []); break;
@@ -166,9 +169,19 @@ export function build(d, off = 0) {
     }
   }
 
+  // ลายกระโดดสองชั้น: ตัวที่วิ่งเก็บบนพื้นหลบสิ่งกีดขวางกับหลุมเอง · มีจุดกดเดิมตรงนั้นอยู่แล้วไม่ใส่ซ้ำ
+  // และหลบปลาของลายข้าง ๆ (สองลายใกล้กัน แถวลงของลายแรกกับแถวก่อนกดของลายถัดไปต้องไม่ซ้อน)
+  const food = fish.filter((f) => !f.edge), near = A.FISH_GAP * 0.7;
+  for (const f of fish) if (f.edge && !hitsGround(f, obs, pit) && !food.some((q) => q.keep && Math.hypot(q.x - f.x, q.y - f.y) < near)) food.push(f);
+  for (const t of taps) if (!jumps.some((j) => Math.abs(j - t) < SPEED.run)) jumps.push(t);
   jumps.sort((a, b) => a - b);
   // ความแน่นของกินแบบเดียวกับตอนปูท่อนในเกม (thinFood) — เห็นในหน้านี้เท่ากับที่ผู้เล่นเจอจริง
-  return { obs, pit, fish: thinFood(fish), jumps, fallers, hazards, plats, pickups };
+  return { obs, pit, fish: thinFood(food), jumps, taps, fallers, hazards, plats, pickups };
+}
+
+/** ปลาบนพื้นตัวนี้อยู่ตรงสิ่งกีดขวางหรือปากหลุมไหม (วิ่งเก็บไม่ได้) */
+export function hitsGround(f, obs, pit) {
+  return [...obs, ...pit].some((o) => f.x > o.x - BODY.standW / 2 - f.r && f.x < o.x + o.w + BODY.standW / 2 + f.r);
 }
 
 /** เฟสเริ่มแกว่งของผึ้ง (เรเดียน) — เก็บในเอกสารเป็นองศาให้คนอ่านง่าย */

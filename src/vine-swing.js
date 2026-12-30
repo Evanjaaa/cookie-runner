@@ -292,7 +292,7 @@ export class VineSwing {
 }
 
 /** เถาวัลย์เส้นที่โหน: เส้นหนาขอบเข้ม โค้งตามแรงเหวี่ยง ปลายม้วนงอ มีใบสลับข้าง */
-function drawVine(c, x0, y0, x1, y1, v, tail, f) {
+export function drawVine(c, x0, y0, x1, y1, v, tail, f) {
   const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, bow = clamp(v * 900, -26, 26) + 3 * Math.sin(f * 0.04);
   const at = (t) => { const b = Math.sin(t * Math.PI) * bow; return [x0 + ux * L * t + nx * b, y0 + uy * L * t + ny * b]; };
   const curl = clamp(-v * 700, -14, 14) + 5;

@@ -100,7 +100,7 @@ export class BananaShuffle {
   // ── ต้นกล้วย ──
   spawn(slot) {
     const t = createTree('emerge');
-    Object.assign(t, { slot, x: SHUFFLE_RUNIN + this.o.slots[slot], dy: 0, k: 1, depth: 0, sink: 1, bed: 0.35, rise: 0, sqv: 0, down: 0, id: this.trees.length });
+    Object.assign(t, { slot, x: SHUFFLE_RUNIN + this.o.slots[slot], dy: 0, k: 1, z: 0, sink: 1, bed: 0.35, rise: 0, sqv: 0, down: 0, id: this.trees.length });
     t.grow = 0;
     this.trees.push(t);
     this.spray(t.x, 16, 1.25, 0); this.dust(t.x, 5, 1);
@@ -272,10 +272,11 @@ export class BananaShuffle {
     if (s) {
       const k = clamp((this.sf - this.o.rest) / s.dur), e = ease(k), arc = Math.sin(k * Math.PI);
       const xa = SHUFFLE_RUNIN + this.o.slots[s.a], xb = SHUFFLE_RUNIN + this.o.slots[s.b];
-      if (this.sf - dt < this.o.rest && this.sf >= this.o.rest) { this.say('swish'); this.say('bananaRustle', 0.05); }
-      for (const [t, from, to, front] of [[s.L, xa, xb, s.front], [s.R, xb, xa, !s.front]]) {
+      if (this.sf - dt < this.o.rest && this.sf >= this.o.rest) {
+        for (const t of this.trees) t.z = t === s.L || t === s.R ? ((t === s.L) === s.front ? 2 : 1) : 0;      // ใครบังใครตอนสวนกัน (ต้นที่ยืนรออยู่หลังสุด)
+        this.say('swish'); this.say('bananaRustle', 0.05); }
+      for (const [t, from, to] of [[s.L, xa, xb], [s.R, xb, xa]]) {     // สวนกันบนแนวพื้นเดียวกัน ขนาดเท่าเดิม ไม่อ้อมหน้าหลัง (ผู้ใช้สั่ง 30 ธ.ค.)
         t.x = from + (to - from) * e;
-        t.depth = front ? arc : -arc;                       // คนละแนว: ต้นหนึ่งอ้อมหน้า อีกต้นอ้อมหลัง
         const dir = Math.sign(to - from), v = arc;
         t.sway = dir * 0.1 * Math.sin(k * TAU * 0.98);       // เอนตอนออกตัว ไถตอนเบรก
         t.dy = -Math.abs(Math.sin(k * Math.PI * 4)) * 5 * v; // วิ่งดึ๋ง ๆ
@@ -288,7 +289,7 @@ export class BananaShuffle {
       this.quake = Math.max(this.quake, arc * 0.9);
       if (k >= 1) {
         s.L.slot = s.b; s.R.slot = s.a;
-        for (const t of [s.L, s.R]) { t.depth = 0; t.dy = 0; t.sway = 0; t.wind = 1; t.sqv = -0.045; this.spray(t.x, 4, 0.5); this.dust(t.x, 2, 0.8); }
+        for (const t of [s.L, s.R]) { t.dy = 0; t.sway = 0; t.wind = 1; t.sqv = -0.045; this.spray(t.x, 4, 0.5); this.dust(t.x, 2, 0.8); }
         this.say('thump');
         this.si++; this.sf = 0; this.lead();
       }
@@ -463,10 +464,10 @@ export class BananaShuffle {
       drawMagicBanana(c, b.x, G + 2, s, t);
     }
     this.aura(c, this.f / 60);
-    const line = [...this.trees].sort((a, b) => a.depth - b.depth);
+    const line = [...this.trees].sort((a, b) => a.z - b.z);
     for (const t of line) {
       if (t.down >= 1 && t.bed < 0.05) continue;
-      const y = G + 2 + t.depth * (t.depth > 0 ? 13 : 10), k = s * (1 + t.depth * 0.07);
+      const y = G + 2, k = s;
       // เงาบนหญ้า
       c.fillStyle = 'rgba(58,92,16,.2)'; c.beginPath(); c.ellipse(t.x, y + 3, 168 * k * (0.5 + 0.5 * t.bed), 7, 0, 0, TAU); c.fill();
       if (this.ph === 'pick') this.halo(c, t);

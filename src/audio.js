@@ -1067,6 +1067,11 @@ function beast({ dur = 1, f0 = 90, f1 = 130, f2 = 70, vol = 0.2, flutter = 28, d
   if (breath) noise({ dur, vol: vol * breath * 0.45, freq: 900, freqTo: 420, q: 0.8, attack: 0.05 });
 }
 /** กระแทกหนัก "ตูม" — ทุ้มลึกไถลง + ซ่ากรองกลาง (เนื้อกระแทก) + แตกสั้นด้านบน (ผิวกระทบ) */
+/** แตรกล้วยเวทมนตร์ "แปร๊น": เสียงทองเหลืองไต่เข้าหาโน้ต + ลมพุ่ง */
+function hornToot(f, vol = 0.03, dur = 0.36) {
+  tone(f * 0.86, f, 0.07, 'sawtooth', vol); noise({ dur: dur * 0.9, vol: vol * 1.7, freq: f * 4, freqTo: f * 9, q: 0.9, attack: 0.05 });
+  later(() => { tone(f, f * 0.985, dur, 'sawtooth', vol); tone(f * 1.006, null, dur, 'square', vol * 0.24); tone(f * 2, null, dur * 0.8, 'triangle', vol * 0.6); glassBell(f * 4, 0.4, vol * 0.5); }, 55);
+}
 function impact(vol = 0.25, deep = 1) {
   vol *= 0.5;   // วัดแล้ว: ทุ้มลึกกินพลังงานมาก ที่ 1 เท่าดังกว่าเสียงโดนชน 5 เท่า (ลำโพงมือถือแตก)
   tone(120 * deep, 34 * deep, 0.6, 'sine', vol);
@@ -2722,6 +2727,28 @@ export const sfx = {
     later(() => [1567.98, 2093].forEach((f, i) => later(() => glassBell(f, 0.25, 0.02), i * 60)), 120);
   },
   mobBite: () => { woodKnock(360, 0.1); tone(300, 140, 0.12, 'square', 0.05); },
+  // ลูกสมุนผลักลัง (ด่าน 5 รายสัปดาห์): ฮึบผลัก · ลังกลิ้งกระทบพื้นทีละมุม · ลังแตก · ตกใจโดดหนี
+  cratePush: () => { woodKnock(300, 0.12); tone(420, 700, 0.09, 'triangle', 0.06); },
+  crateRoll: () => { woodKnock(210 + Math.random() * 40, 0.075); noise({ dur: 0.05, vol: 0.03, type: 'lowpass', freq: 600 }); },
+  crateBreak: () => { woodThud(0.12); [420, 560, 340].forEach((f, i) => later(() => woodKnock(f, 0.08), i * 45)); noise({ dur: 0.12, vol: 0.08, freq: 1800, q: 0.8, attack: 0.001 }); },
+  // แก๊งตัวอ้วน (ด่าน 5): ฉกดาว "ฟุ่บ-กริ๊ง" · ลูกบอลเด้งดึ๋ง · ลูกบอลกลิ้งตุบ ๆ
+  starSnatch: () => { noise({ dur: 0.1, vol: 0.06, freq: 1400, freqTo: 3200, q: 1.2 }); later(() => [1318.5, 1046.5, 784].forEach((f, i) => later(() => glassBell(f, 0.22, 0.035), i * 70)), 60); },
+  ballBoing: () => { tone(190, 430, 0.13, 'sine', 0.09); later(() => tone(430, 300, 0.09, 'triangle', 0.035), 90); },
+  // เจ้ากล้วยยาม (ด่าน 4): ตะโกน "หยุด!" · สูดลม · แตรต่ำ/กลาง/สูง · ฮึดฮัด · สูดสุดแรง · แตรอัดแน่น · ระเบิดใส่หน้า · แตรตกพื้น · น้องเหยียบแตร · ประตูปิดปัง
+  guardShout: () => { [0, 170].forEach((ms, i) => later(() => beast({ dur: 0.17 + i * 0.1, f0: 230 + i * 40, f1: 330, f2: 250, vol: 0.1, flutter: 20, drive: 3.6, vowel: [860, 1360], vowelTo: [700, 1150], breath: 0.4, sub: 0.15 }), ms)); },
+  hornInhale: () => { noise({ dur: 0.7, vol: 0.055, freq: 520, freqTo: 2700, q: 1.3, attack: 0.5 }); tone(190, 330, 0.66, 'sine', 0.018); },
+  hornLow: () => hornToot(165),
+  hornMid: () => hornToot(262),
+  hornHigh: () => hornToot(415),
+  hornFume: () => { beast({ dur: 0.5, f0: 200, f1: 300, f2: 340, vol: 0.12, flutter: 34, drive: 4.6, vowel: [780, 1240], vowelTo: [980, 1500] }); [380, 620, 860].forEach((ms) => later(() => noise({ dur: 0.16, vol: 0.05, type: 'highpass', freq: 3600, attack: 0.02 }), ms)); },
+  hornSuck: () => { noise({ dur: 1.05, vol: 0.1, freq: 340, freqTo: 3400, q: 1.1, attack: 0.85 }); tone(110, 440, 1, 'sawtooth', 0.014); },
+  hornJam: () => { [0, 1, 2, 3, 4, 5, 6].forEach((i) => later(() => tone(260 + i * 70, 300 + i * 80, 0.08, 'sawtooth', 0.022 + i * 0.002), i * 85)); noise({ dur: 0.65, vol: 0.05, freq: 900, freqTo: 2600, q: 3, attack: 0.5 }); },
+  hornBoom: () => { impact(0.26, 0.8); hornToot(131, 0.05, 0.5); tone(740, 120, 0.5, 'sawtooth', 0.035); noise({ dur: 0.3, vol: 0.13, freq: 2600, freqTo: 400, q: 0.8, attack: 0.002 }); later(() => tone(420, 1100, 0.3, 'sine', 0.05), 90); },
+  hornClank: () => { woodKnock(760, 0.05); glassBell(1174.66, 0.24, 0.028); },
+  hornHonk: () => { tone(392, 440, 0.1, 'sawtooth', 0.035); later(() => tone(330, 262, 0.16, 'sawtooth', 0.032), 100); },
+  doorSlam: () => { impact(0.2, 0.7); woodKnock(170, 0.16); later(() => woodKnock(130, 0.09), 80); later(() => woodKnock(210, 0.05), 190); },
+  ballRoll: () => { tone(150, 110, 0.06, 'sine', 0.05); noise({ dur: 0.04, vol: 0.02, type: 'lowpass', freq: 700 }); },
+  mobJump: () => { tone(420, 940, 0.16, 'sine', 0.07); noise({ dur: 0.08, vol: 0.03, freq: 2200, q: 1.5 }); },
 
   // โดนเหยียบ: "ปุ๊" นุ่ม + ไม้ป๊อก + คริสตัลบนหัวแตกกริ๊ง + สลายเป็นหมอกฟู่
   mobStomp: () => {

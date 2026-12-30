@@ -2,7 +2,7 @@
 import {
   GROUND_Y, LEVEL, VIEW, SHIELD, POTION, PHYSICS, BODY, SPEED, KIBBLE, SHRIMP, MAGNET, LETTER,
   SPEEDUP, BIGCAN, FALLER, HAZARD, PLAYER_X, CRYSTAL,
-  FOOD_SPACING, MAP_SPREAD, gravityAt,
+  FISH_GAP, FOOD_SPACING, MAP_SPREAD, gravityAt,
 } from './config.js';
 import { PROP_OBSTACLES, isLowObstacle } from './obstacles.js';
 
@@ -90,6 +90,87 @@ function fishAlongEven(path, x, count, from = 0.07, to = 0.93) {
 }
 
 const fishDouble = (x, count) => fishAlongEven(JUMP_DBL, x, count);
+
+/** เส้นหนึ่งเส้นที่ถามจุดด้วย "ระยะตามเส้น" ได้ · out = ขยับตั้งฉากกับเส้น (บวก = ออกข้างนอก/ขึ้นบน) */
+function lineOf(pts) {
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const total = len[len.length - 1];
+  const at = (s0, out = 0) => {
+    const s = Math.max(0, Math.min(total, s0));
+    let i = 1;
+    while (i < len.length - 1 && len[i] < s) i++;
+    const a = pts[i - 1], b = pts[i], d = len[i] - len[i - 1], k = (s - len[i - 1]) / d, tx = (b.x - a.x) / d, ty = (b.y - a.y) / d;
+    return { x: a.x + (b.x - a.x) * k + ty * out, y: a.y + (b.y - a.y) * k - tx * out };
+  };
+  return { at, total };
+}
+/** ระยะแนวนอนที่ทำให้ปลาบนพื้นห่างจากปลาตัวนี้เท่าช่องไฟพอดี */
+const stepOff = (p, gap = FISH_GAP) => Math.sqrt(Math.max(gap ** 2 - (GROUND_Y - BODY.standH / 2 - p.y) ** 2, (gap * 2 / 3) ** 2));
+
+/**
+ * ปลาตามทางกระโดดเดี่ยว ห่างกัน gap เท่ากันทุกตัว นับจากกลางโค้งออกไปสองข้าง
+ * n มากกว่าที่โค้งรับได้ = เต็มโค้ง (ระยะห่างไม่ลดลง)
+ */
+const HOP = lineOf([{ x: 0, y: GROUND_Y - BODY.standH / 2 }, ...JUMP.map((p) => ({ x: p.dx, y: p.y }))]);
+const arcMax = (gap = FISH_GAP) => Math.floor((HOP.total - 24) / gap) + 1;
+const fishArc = (x, n, gap = FISH_GAP) => {
+  const c = Math.max(1, Math.min(n, arcMax(gap)));
+  return Array.from({ length: c }, (_, i) => { const p = HOP.at(HOP.total / 2 + (i - (c - 1) / 2) * gap); return { x: x + p.x, y: p.y, r: fishR, got: false, kind: 'fish' }; });
+};
+/** ปลาบนพื้นตัวสุดท้ายก่อนกด / ตัวแรกหลังลง ที่ต่อกับโค้งเต็มพอดีช่องไฟ (นับจากจุดกด) */
+const [HOP_IN, HOP_OUT] = (() => { const f = fishArc(0, 9), a = f[0], b = f[f.length - 1]; return [a.x - stepOff(a), b.x + stepOff(b)]; })();
+/** จำนวนปลาของแถวที่ยืดไปถึงจุดกด (dist = ระยะจากตัวแรกถึงจุดกด) — แถวห่างเข้าใกล้จุดกดได้อีกนิดให้ต่อกับโค้งพอดี */
+const leadCount = (dist, gap) => Math.max(0, Math.floor((dist + (gap >= FISH_GAP ? gap + HOP_IN + 0.5 : 0)) / gap));
+
+/**
+ * ลายปลาของกระโดดสองชั้น (หน้าออกแบบด่าน 29 ธ.ค. 2026) — ชิ้นเดียวครบ: แถวก่อนกด + ลายบนฟ้า + แถวตอนลง
+ *
+ * ทางกระโดดจริงบุ๋มตรงที่กดซ้ำและขาลงชันกว่าขาขึ้น เรียงตามเส้นนั้นตรง ๆ โค้งจึงเบี้ยว
+ * ที่นี่ใช้โค้งซ้ายขวาเท่ากันที่แนบทางกระโดดจริงห่างไม่เกิน ~10px แล้ววางลายรอบเส้นนี้ข้างละไม่เกิน 20
+ * ระยะเก็บคือ fishR + 22 = 33 กดตรงจังหวะจึงได้ครบทุกตัว
+ *   ทุกลายเว้นห่างกันราว FISH_GAP ลายส่วนใหญ่จึงมีจำนวนพอดีแบบเดียว (min = max) มีแค่โค้งสายรุ้งที่เพิ่มลดได้
+ *   n = จำนวนบนฟ้า (ความหมายตามลาย) · lead / tail = จำนวนตัวก่อนกด / ตอนลงพื้น
+ *   ปลาทุกตัวติด keep: ระยะห่างจัดไว้แล้ว thinFood ห้ามตัด (ตัดแล้วลายแหว่ง) · edge = ตัวที่อยู่บนพื้น
+ */
+export const SKY_SHAPES = {
+  arch:  { name: 'โค้งสายรุ้ง',   n: 7,  min: 5, max: 7 },
+  twin:  { name: 'สายรุ้งสองแถว', n: 4,  min: 4, max: 4 },
+  pairs: { name: 'ว่ายเป็นคู่',    n: 3,  min: 3, max: 3 },
+  trio:  { name: 'พวงสามตัว',    n: 3,  min: 3, max: 3 },
+  steps: { name: 'บันไดเมฆ',     n: 2,  min: 2, max: 2 },
+};
+const SKY_ARC = (() => {
+  const cx = (DBL_PEAK + DBL_SPAN / 2) / 2, hw = DBL_SPAN * 0.45;
+  const base = GROUND_Y - BODY.standH / 2 - 32, top = Math.min(...JUMP_DBL.map((p) => p.y)) + 6;
+  return lineOf(Array.from({ length: 241 }, (_, i) => { const t = i / 120 - 1; return { x: cx + t * hw, y: base - (base - top) * (1 - Math.abs(t) ** 1.8) }; }));
+})();
+
+function fishSky(x, shape, n, lead = 0, tail = 0) {
+  const S = SKY_SHAPES[shape] || SKY_SHAPES.arch, { at, total } = SKY_ARC, G = FISH_GAP, mid = total / 2;
+  const c = Math.max(S.min, Math.min(S.max, Math.round(n || S.n))), sky = [];
+  if (shape === 'twin') {              // สองแถวสลับฟันปลา แถวในน้อยกว่าหนึ่งตัว ปลายสองข้างปิดด้วยตัวเดียว
+    sky.push(at(0));
+    for (let i = 0; i < c * 2 - 1; i++) sky.push(at(mid + (i - c + 1) * 48, i % 2 ? -22 : 22));
+    sky.push(at(total));
+  } else if (shape === 'pairs') {      // จูงกันไปทีละสองตัว เว้นช่องระหว่างคู่
+    for (let i = 0; i < c; i++) { const u = (i * (total - G)) / (c - 1); sky.push(at(u), at(u + G)); }
+  } else if (shape === 'trio') {       // พวงละสามตัว: บนหนึ่ง ล่างสอง เอียงตามโค้ง
+    for (let i = 0; i < c; i++) { const u = 44 + (i * (total - 88)) / (c - 1); sky.push(at(u - 44, -20), at(u, 20), at(u + 44, -20)); }
+  } else if (shape === 'steps') {      // ขั้นละสองตัววางราบ ขึ้นหนึ่งขั้น ยอดสามตัว ลงหนึ่งขั้น
+    const flat = (u, k) => { const m = at(u * total); for (let i = 0; i < k; i++) sky.push({ x: m.x + (i - (k - 1) / 2) * G, y: m.y }); };
+    flat(0.18, 2); flat(0.5, 3); flat(0.82, 2);
+  } else for (let i = 0; i < c; i++) sky.push(at(mid + (i - (c - 1) / 2) * G));
+  // แถวบนพื้นต่อจากตัวแรก/ตัวสุดท้ายของลาย: อยู่ก่อนจุดกดและหลังจุดลงเสมอ จะได้วิ่งเก็บครบ
+  const run = GROUND_Y - BODY.standH / 2, a = sky[0], b = sky[sky.length - 1];
+  const from = Math.min(-6, a.x - stepOff(a)), to = Math.max(DBL_SPAN + 6, b.x + stepOff(b));
+  const fish = (p, edge) => ({ x: x + p.x, y: p.y, r: fishR, got: false, kind: 'fish', keep: true, ...(edge ? { edge: true } : {}) });
+  return [
+    ...Array.from({ length: lead }, (_, i) => fish({ x: from - (lead - 1 - i) * G, y: run }, true)),
+    ...sky.map((p) => fish(p)),
+    ...Array.from({ length: tail }, (_, i) => fish({ x: to + i * G, y: run }, true)),
+  ];
+}
 
 /**
  * เปลี่ยนบางเม็ดในท่อนให้เป็นอาหารเม็ดกลม — แก้เฉพาะ kind
@@ -231,6 +312,21 @@ const jungleObs = (j, key) => { const id = 'bananaJungle_Obstacle_' + key; retur
 /** สิ่งกีดขวางของเส้นทางริมแม่น้ำ วางกลางส่วนโค้งของจุดกด j */
 const riverObs = (j, key) => { const id = 'bananaRiver_Obstacle_' + key; return propObs(j + HALF - PROP_OBSTACLES[id].w / 2, id); };
 
+/** สิ่งกีดขวางของหุบเขาต้องคำสาป วางใต้จุดสูงสุดของการกระโดดจากจุดกด j (ชิ้นสูง = ยอดของกระโดดสองชั้น) */
+const valleyObs = (j, key) => { const id = 'bananaValley_Obstacle_' + key, o = PROP_OBSTACLES[id]; return propObs(j + (o.type === 'doubleJump' ? DBL_PEAK : HALF) - o.w / 2, id); };
+
+// ── แถวปลาของแมพตั้งต้นผจญภัยรายสัปดาห์: ห่างกัน FISH_GAP ทุกตัว (ท่อน 130–192 · จัดระยะจริงที่ airy ข้างล่าง) ──
+const airHop = (j) => fishArc(j, 9);
+const airSky = (j) => fishSky(j, 'arch', SKY_SHAPES.arch.n);
+/** แถวใต้คาน กึ่งกลางที่ c */
+const airLow = (c) => fishLow(c - FISH_GAP * 1.5, 4, FISH_GAP);
+/** บนเนิน/แท่น จัดกึ่งกลางผิว */
+const airOn = (p) => { const n = Math.max(1, Math.floor((p.w - 40) / FISH_GAP) + 1); return fishOn(p, n, (p.w - (n - 1) * FISH_GAP) / 2, FISH_GAP); };
+/** แถวพื้น n ตัว (wave = เป็นคลื่น) — ติดป้าย row ไว้ให้ airy เรียงต่อกับของข้าง ๆ */
+const airRow = (x, n, wave = false) => { const row = { wave }; return fishRun(x, n, FISH_GAP).map((f) => ({ ...f, row })); };
+/** แถวนำทางไปถึง end */
+const airTo = (x, end) => airRow(x, Math.max(1, Math.floor((end + HOP_IN - x) / FISH_GAP) + 1));
+
 /** แถวบนผิวพื้นเหยียบ (เนิน/พื้นลอย) — ลอยเหนือผิวเท่าระดับวิ่ง เดินผ่านก็เก็บครบ · from = ระยะจากขอบซ้ายของพื้น */
 const fishOn = (p, count, from = 30, gap = 44) => Array.from({ length: count }, (_, i) => {
   const x = p.x + from + i * gap;
@@ -329,7 +425,7 @@ function fishAbove(path, x, count, clearance) {
  * แถมยังกันไม่ให้พื้นด้านล่างส่วนโค้งโล่งจนองค์ประกอบดูเบี้ยว
  */
 function fishRunTo(x, endX, gap = 34) {
-  return fishRun(x, Math.max(0, Math.floor((endX - x) / gap)), gap);
+  return fishRun(x, leadCount(endX - x, gap), gap);
 }
 
 /** ชั้นกลาง — กระโดดเดี่ยวถึง */
@@ -536,8 +632,10 @@ function footTop(p, x) {
 export function thinFood(items) {
   // ไม่แตะ: กุ้งทอง/คริสตัล (ของหายากชิ้นเดี่ยว) และเยลลี่ — เยลลี่ใช้วาดเป็นตัวอักษร/ลาย
   // ตัดเม็ดออกแล้วลายอ่านไม่ออก จึงคงไว้ครบตามที่วาดทุกเม็ด
+  // keep = ลายที่จัดระยะไว้แล้ว (fishSky) อยู่ครบทุกตัว ของแถวอื่นที่เบียดเข้ามาหลบให้
   const rare = (it) => it.kind === 'shrimp' || it.kind === 'crystal';
-  const fixed = (it) => rare(it) || it.kind === 'jelly';
+  const fixed = (it) => rare(it) || it.kind === 'jelly' || it.keep;
+  const set = items.filter((it) => it.keep && !rare(it));
   const pool = items.filter((it) => !fixed(it)).sort((a, b) => a.x - b.x || a.y - b.y);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const S = FOOD_SPACING;
@@ -557,6 +655,7 @@ export function thinFood(items) {
     }
     let a = prev ? acc.get(prev) + pd : S;
     if (a >= S && !items.some((r) => rare(r) && dist(r, f) < S)
+        && !set.some((k) => dist(k, f) < 38)
         && !kept.slice(-12).some((k) => dist(k, f) < MIN)) {
       kept.push(f);
       a -= S;
@@ -663,7 +762,7 @@ export const AUTHOR = {
   JUMP, JUMP_DBL, JUMP_SPAN, HALF, JUMP_PEAK, DBL_SPAN, DBL_PEAK, DOUBLE_AT,
   RUN_Y, RUN_REACH, GAP_W,
   fishAlong, fishJump, fishDouble, fishLow, fishRun, fishWave, fishAbove, fishRunTo,
-  fishFlake, fishDots,
+  fishFlake, fishDots, fishSky, fishArc, arcMax, leadCount, HOP_IN, HOP_OUT, FISH_GAP,
   arcMid, arcHigh, groundSpike, lowBar, crateStack, propObs, isLowObstacle, makeShrimp, makeKibble,
   withShrimp, withKibble, withTreat, lift,
   platTop, highestTop, platBox, footing, ledgeThick,
@@ -3282,7 +3381,7 @@ export const PATTERNS = [
   // 130 — ทุ่งกล้วย A1 · วิ่งเก็บเฉย ๆ
   (x) => ({
     obs: [], pit: [],
-    fish: [...fishRun(x + 40, 9, 44), ...fishWave(x + 500, 9, 44, 2)],
+    fish: [...airRow(x + 40, 6), ...airRow(x + 500, 6, true)],
     jumps: [], width: 960,
   }),
   // 131 — ทุ่งกล้วย A2 · เปลือกกล้วยลูกแรก
@@ -3290,7 +3389,7 @@ export const PATTERNS = [
     const j = x + 330;
     return {
       obs: [propObs(j + HALF - 23, 'bananaField_Obstacle_Single_01')], pit: [],
-      fish: [...fishRunTo(x + 60, j, 44), ...fishJump(j, 8), ...fishRun(j + JUMP_SPAN + 40, 5, 44)],
+      fish: [...airTo(x + 60, j), ...airHop(j), ...airRow(j + JUMP_SPAN + 40, 4)],
       jumps: [j], width: 940,
     };
   },
@@ -3299,7 +3398,7 @@ export const PATTERNS = [
     const hill = { kind: 'hill', x: x + 240, w: 420, h: 72 };
     return {
       obs: [], pit: [], plats: [hill],
-      fish: [...fishRun(x + 60, 4, 44), ...fishOn(hill, 8, 50), ...fishRun(x + 720, 5, 44)],
+      fish: [...airRow(x + 60, 3), ...airOn(hill), ...airRow(x + 720, 4)],
       jumps: [], width: 1040,
     };
   },
@@ -3308,14 +3407,14 @@ export const PATTERNS = [
     const j = x + 260;
     return {
       obs: [groundSpike(j + HALF - spike.w / 2)], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishWave(j + JUMP_SPAN + 60, 9, 44, 2)],
+      fish: [...airTo(x + 40, j), ...airHop(j), ...airRow(j + JUMP_SPAN + 60, 6, true)],
       jumps: [j], width: 1040,
     };
   },
   // 134 — ทุ่งกล้วย A5 · หมอบครั้งแรก ทางเข้าคานโล่งยาวให้เห็นก่อน
   (x) => ({
     obs: [lowBar(x + 470)], pit: [],
-    fish: [...fishRunTo(x + 60, x + 400, 44), ...fishLow(x + 462, 5, 44), ...fishRun(x + 720, 5, 44)],
+    fish: [...airTo(x + 60, x + 400), ...airLow(x + 550), ...airRow(x + 720, 4)],
     jumps: [], width: 1020,
   }),
   // 135 — ทุ่งกล้วย A6 · ลังกล้วยหนึ่งใบ
@@ -3323,7 +3422,7 @@ export const PATTERNS = [
     const j = x + 280;
     return {
       obs: [crateStack(j + HALF - crate.w / 2, 1)], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishRun(j + JUMP_SPAN + 40, 6, 44)],
+      fish: [...airTo(x + 40, j), ...airHop(j), ...airRow(j + JUMP_SPAN + 40, 4)],
       jumps: [j], width: 960,
     };
   },
@@ -3332,16 +3431,16 @@ export const PATTERNS = [
     const j1 = x + 240, j2 = j1 + JUMP_SPAN + 330;
     return {
       obs: [propObs(j1 + HALF - 23, 'bananaField_Obstacle_Single_01'), propObs(j2 + HALF - 23, 'bananaField_Obstacle_Single_01')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...fishJump(j2, 8)],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...airHop(j2)],
       jumps: [j1, j2], width: 1240,
     };
   },
-  // 137 — ทุ่งกล้วย A8 · รูปหัวใจอาหารปลา ปิดช่วงทุ่งโล่ง
+  // 137 — ทุ่งกล้วย A8 · โค้งเม็ดอาหาร ปิดช่วงทุ่งโล่ง
   (x) => {
     const j = x + 300;
     return {
       obs: [], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...withKibble(fishFlake(j, 24), 'all'), ...fishRun(j + JUMP_SPAN + 30, 8, 44)],
+      fish: [...airTo(x + 40, j), ...withKibble(airHop(j), 'all'), ...airRow(j + JUMP_SPAN + 30, 6)],
       jumps: [j], width: 960,
     };
   },
@@ -3349,7 +3448,7 @@ export const PATTERNS = [
   // 138 — สวนกล้วย B1 · ทางโล่ง ดาวแห่งความหวังดวงแรกร่วงลงมาให้เก็บ (ตำแหน่งดาวอยู่ใน weekly-boss.js)
   (x) => ({
     obs: [], pit: [],
-    fish: [...fishRun(x + 60, 7, 44), ...fishRun(x + 720, 7, 44)],
+    fish: [...airRow(x + 60, 5), ...airRow(x + 720, 5)],
     jumps: [], width: 1080,
   }),
   // 139 — สวนกล้วย B2 · แท่นลอยสองแผ่น (ไม่ขึ้นก็วิ่งลอดได้)
@@ -3357,7 +3456,7 @@ export const PATTERNS = [
     const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 260, lift: 84 }, b = { kind: 'ledge', x: x + 730, w: 260, lift: 84 };
     return {
       obs: [], pit: [], plats: [a, b],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishOn(a, 5), ...fishOn(b, 5), ...fishRun(x + 1080, 5, 44)],
+      fish: [...airTo(x + 40, j), ...airOn(a), ...airOn(b), ...airRow(x + 1080, 4)],
       jumps: [j], width: 1380,
     };
   },
@@ -3366,7 +3465,7 @@ export const PATTERNS = [
     const j1 = x + 220, j2 = j1 + JUMP_SPAN + 260;
     return {
       obs: [crateStack(j1 + HALF - crate.w / 2, 1), crateStack(j2 + HALF - crate.w / 2, 1)], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withKibble(fishJump(j2, 8), 'cluster')],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withKibble(airHop(j2), 'cluster')],
       jumps: [j1, j2], width: 1180,
     };
   },
@@ -3375,7 +3474,7 @@ export const PATTERNS = [
     const barX = x + 280, j = barX + bar.w + 260;
     return {
       obs: [lowBar(barX), groundSpike(j + HALF - spike.w / 2)], pit: [],
-      fish: [...fishRunTo(x + 40, x + 230, 44), ...fishLow(barX - 6, 5, 44), ...fishRunTo(barX + bar.w + 50, j, 44), ...fishJump(j, 8)],
+      fish: [...airTo(x + 40, x + 230), ...airLow(barX + 82), ...airTo(barX + bar.w + 50, j), ...airHop(j)],
       jumps: [j], width: 1220,
     };
   },
@@ -3384,7 +3483,7 @@ export const PATTERNS = [
     const j = x + 280;
     return {
       obs: [propObs(j + DBL_PEAK - 55, 'bananaField_Obstacle_Single_02')], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...withShrimp(fishDouble(j, 11)), ...fishWave(j + DBL_SPAN + 50, 8, 44, 2)],
+      fish: [...airTo(x + 40, j), ...withShrimp(airSky(j)), ...airRow(j + DBL_SPAN + 50, 6, true)],
       jumps: [j], width: 1160,
     };
   },
@@ -3393,7 +3492,7 @@ export const PATTERNS = [
     const a = { kind: 'hill', x: x + 160, w: 360, h: 62 }, b = { kind: 'hill', x: x + 560, w: 420, h: 84 };
     return {
       obs: [], pit: [], plats: [a, b],
-      fish: [...fishOn(a, 6, 50), ...withTreat(fishOn(b, 8, 50), 'jelly'), ...fishRun(x + 1030, 4, 44)],
+      fish: [...airOn(a), ...withTreat(airOn(b), 'jelly'), ...airRow(x + 1030, 3)],
       jumps: [], width: 1260,
     };
   },
@@ -3402,7 +3501,7 @@ export const PATTERNS = [
     const step = JUMP_SPAN + 250, js = [x + 200, x + 200 + step, x + 200 + step * 2];
     return {
       obs: [propObs(js[0] + HALF - 23, 'bananaField_Obstacle_Single_01'), crateStack(js[1] + HALF - crate.w / 2, 1), groundSpike(js[2] + HALF - spike.w / 2)], pit: [],
-      fish: [...fishRunTo(x + 40, js[0], 44), ...js.flatMap((j, i) => [...fishJump(j, 8), ...(i < 2 ? fishRunTo(j + JUMP_SPAN + 40, js[i + 1], 44) : [])])],
+      fish: [...airTo(x + 40, js[0]), ...js.flatMap((j, i) => [...airHop(j), ...(i < 2 ? airTo(j + JUMP_SPAN + 40, js[i + 1]) : [])])],
       jumps: js, width: 1660,
     };
   },
@@ -3411,14 +3510,14 @@ export const PATTERNS = [
     const j = x + 220, p = { kind: 'ledge', x: x + 330, w: 420, lift: 88 }, j2 = x + 930;
     return {
       obs: [propObs(j2 + DBL_PEAK - 55, 'bananaField_Obstacle_Single_02')], pit: [], plats: [p],
-      fish: [...fishRunTo(x + 40, j, 44), ...withTreat(fishOn(p, 9), 'jelly'), ...fishDouble(j2, 11)],
+      fish: [...airTo(x + 40, j), ...withTreat(airOn(p), 'jelly'), ...airSky(j2)],
       jumps: [j, j2], width: 1520,
     };
   },
   // 146 — สวนกล้วย B9 · หมอบสองครั้ง ห่างกันพอให้ลุก
   (x) => ({
     obs: [lowBar(x + 260), lowBar(x + 760)], pit: [],
-    fish: [...fishRun(x + 40, 4, 44), ...fishLow(x + 254, 5, 44), ...fishRun(x + 500, 5, 44), ...fishLow(x + 754, 5, 44)],
+    fish: [...airRow(x + 40, 3), ...airLow(x + 342), ...airRow(x + 500, 4), ...airLow(x + 842)],
     jumps: [], width: 1160,
   }),
   // ช่วง C ลานต้นกล้วยปริศนา: ทางเข้า → ลานโล่ง (มินิเกม) → วิ่งต่อจนจบ
@@ -3427,7 +3526,7 @@ export const PATTERNS = [
     const j = x + 320;
     return {
       obs: [groundSpike(j + HALF - spike.w / 2)], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishWave(j + JUMP_SPAN + 60, 9, 44, 2)],
+      fish: [...airTo(x + 40, j), ...airHop(j), ...airRow(j + JUMP_SPAN + 60, 6, true)],
       jumps: [j], width: 1100,
     };
   },
@@ -3438,7 +3537,7 @@ export const PATTERNS = [
     const j = x + 240, barX = j + JUMP_SPAN + 300;
     return {
       obs: [crateStack(j + HALF - crate.w / 2, 1), lowBar(barX)], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishRunTo(j + JUMP_SPAN + 40, barX - 50, 44), ...fishLow(barX - 6, 5, 44), ...fishRun(barX + bar.w + 50, 4, 44)],
+      fish: [...airTo(x + 40, j), ...airHop(j), ...airTo(j + JUMP_SPAN + 40, barX - 50), ...airLow(barX + 82), ...airRow(barX + bar.w + 50, 3)],
       jumps: [j], width: 1240,
     };
   },
@@ -3447,7 +3546,7 @@ export const PATTERNS = [
     const h = { kind: 'hill', x: x + 140, w: 420, h: 84 }, p = { kind: 'ledge', x: x + 760, w: 300, lift: 88 }, j = x + 650;
     return {
       obs: [], pit: [], plats: [h, p],
-      fish: [...fishOn(h, 8, 50), ...withKibble(fishOn(p, 6), 'alternate')],
+      fish: [...airOn(h), ...withKibble(airOn(p), 'alternate')],
       jumps: [j], width: 1240,
     };
   },
@@ -3456,7 +3555,7 @@ export const PATTERNS = [
     const j1 = x + 220, j2 = j1 + JUMP_SPAN + 280;
     return {
       obs: [propObs(j1 + HALF - 23, 'bananaField_Obstacle_Single_01'), propObs(j2 + DBL_PEAK - 55, 'bananaField_Obstacle_Single_02')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withShrimp(fishDouble(j2, 11)), ...fishRun(j2 + DBL_SPAN + 40, 8, 44)],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withShrimp(airSky(j2)), ...airRow(j2 + DBL_SPAN + 40, 6)],
       jumps: [j1, j2], width: 1540,
     };
   },
@@ -3464,7 +3563,7 @@ export const PATTERNS = [
   // 152 — ป่ากล้วย 1 · ปากป่า วิ่งเก็บเฉย ๆ
   (x) => ({
     obs: [], pit: [],
-    fish: [...fishRun(x + 60, 8, 44), ...fishWave(x + 480, 9, 44, 2)],
+    fish: [...airRow(x + 60, 6), ...airRow(x + 480, 6, true)],
     jumps: [], width: 960,
   }),
   // 153 — ป่ากล้วย 2 · รากไม้โผล่ แล้วก้อนหินมอส
@@ -3472,14 +3571,14 @@ export const PATTERNS = [
     const j1 = x + 260, j2 = j1 + JUMP_SPAN + 300;
     return {
       obs: [jungleObs(j1, 'Single_01'), jungleObs(j2, 'Single_02')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...fishJump(j2, 8)],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...airHop(j2)],
       jumps: [j1, j2], width: 1220,
     };
   },
   // 154 — ป่ากล้วย 3 · เถาวัลย์ห้อยต่ำ หมอบครั้งแรก
   (x) => ({
     obs: [propObs(x + 470, 'bananaJungle_Obstacle_Crouch_01')], pit: [],
-    fish: [...fishRunTo(x + 60, x + 400, 44), ...fishLow(x + 440, 5, 44), ...fishRun(x + 720, 5, 44)],
+    fish: [...airTo(x + 60, x + 400), ...airLow(x + 528), ...airRow(x + 720, 4)],
     jumps: [], width: 1020,
   }),
   // 155 — ป่ากล้วย 4 · แท่นรากไม้ แล้วทางโล่งให้ดาวร่วงลงมา
@@ -3487,7 +3586,7 @@ export const PATTERNS = [
     const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 340, lift: 84, art: 'jungleRoot' };
     return {
       obs: [], pit: [], plats: [a],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishOn(a, 7), ...fishRun(x + 1140, 3, 44)],
+      fish: [...airTo(x + 40, j), ...airOn(a), ...airRow(x + 1140, 2)],
       jumps: [j], width: 1320,
     };
   },
@@ -3496,7 +3595,7 @@ export const PATTERNS = [
     const j1 = x + 240, j2 = j1 + JUMP_SPAN + 320;
     return {
       obs: [jungleObs(j1, 'Single_03'), jungleObs(j2, 'Single_04')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withKibble(fishJump(j2, 8), 'cluster')],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withKibble(airHop(j2), 'cluster')],
       jumps: [j1, j2], width: 1260,
     };
   },
@@ -3505,7 +3604,7 @@ export const PATTERNS = [
     const low = x + 280, j = low + 112 + 280;
     return {
       obs: [propObs(low, 'bananaJungle_Obstacle_Crouch_03'), jungleObs(j, 'Single_05')], pit: [],
-      fish: [...fishRunTo(x + 40, x + 230, 44), ...fishLow(low - 30, 5, 44), ...fishRunTo(low + 170, j, 44), ...fishJump(j, 8)],
+      fish: [...airTo(x + 40, x + 230), ...airLow(low + 58), ...airTo(low + 170, j), ...airHop(j)],
       jumps: [j], width: 1260,
     };
   },
@@ -3514,7 +3613,7 @@ export const PATTERNS = [
     const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 240, lift: 80, art: 'jungleShroom' }, b = { kind: 'ledge', x: x + 700, w: 280, lift: 92, art: 'jungleShroom' };
     return {
       obs: [], pit: [], plats: [a, b],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishOn(a, 5), ...withTreat(fishOn(b, 6), 'jelly'), ...fishRun(x + 1070, 5, 44)],
+      fish: [...airTo(x + 40, j), ...airOn(a), ...withTreat(airOn(b), 'jelly'), ...airRow(x + 1070, 4)],
       jumps: [j], width: 1360,
     };
   },
@@ -3523,14 +3622,14 @@ export const PATTERNS = [
     const j = x + 240, low = j + JUMP_SPAN + 320;
     return {
       obs: [jungleObs(j, 'Single_06'), propObs(low, 'bananaJungle_Obstacle_Crouch_02')], pit: [],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishRunTo(j + JUMP_SPAN + 40, low - 60, 44), ...fishLow(low - 34, 5, 44), ...fishRun(low + 230, 4, 44)],
+      fish: [...airTo(x + 40, j), ...airHop(j), ...airTo(j + JUMP_SPAN + 40, low - 60), ...airLow(low + 54), ...airRow(low + 230, 3)],
       jumps: [j], width: 1320,
     };
   },
   // 160 — ป่ากล้วย 9 · ทางเข้าลาน ไอเทมประจำสัปดาห์
   (x) => ({
     obs: [], pit: [],
-    fish: [...fishRun(x + 60, 9, 44), ...fishRun(x + 660, 5, 44)],
+    fish: [...airRow(x + 60, 6), ...airRow(x + 660, 4)],
     jumps: [], width: 900,
   }),
   // 161 — ป่ากล้วย 10 · ลานเถาวัลย์ ห้ามวางอะไรเลย (มินิเกมลูกสมุนโหนเถา)
@@ -3540,7 +3639,7 @@ export const PATTERNS = [
     const j = x + 220, p = { kind: 'ledge', x: x + 330, w: 420, lift: 88, art: 'jungleNana' }, j2 = x + 930;
     return {
       obs: [jungleObs(j2, 'Single_02')], pit: [], plats: [p],
-      fish: [...fishRunTo(x + 40, j, 44), ...withTreat(fishOn(p, 9), 'jelly'), ...fishJump(j2, 8)],
+      fish: [...airTo(x + 40, j), ...withTreat(airOn(p), 'jelly'), ...airHop(j2)],
       jumps: [j, j2], width: 1400,
     };
   },
@@ -3549,7 +3648,7 @@ export const PATTERNS = [
     const j1 = x + 220, j2 = j1 + JUMP_SPAN + 300;
     return {
       obs: [jungleObs(j1, 'Single_01'), jungleObs(j2, 'Single_04')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withShrimp(fishJump(j2, 9)), ...fishRun(j2 + JUMP_SPAN + 40, 8, 44)],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withShrimp(airHop(j2)), ...airRow(j2 + JUMP_SPAN + 40, 6)],
       jumps: [j1, j2], width: 1440,
     };
   },
@@ -3557,7 +3656,7 @@ export const PATTERNS = [
   // 164 — ริมแม่น้ำ 1 · พ้นชายป่า วิ่งเก็บเฉย ๆ
   (x) => ({
     obs: [], pit: [],
-    fish: [...fishRun(x + 60, 8, 44), ...fishWave(x + 480, 9, 44, 2)],
+    fish: [...airRow(x + 60, 6), ...airRow(x + 480, 6, true)],
     jumps: [], width: 960,
   }),
   // 165 — ริมแม่น้ำ 2 · โขดหินริมฝั่ง แล้วกองกิ่งไม้
@@ -3565,14 +3664,14 @@ export const PATTERNS = [
     const j1 = x + 260, j2 = j1 + JUMP_SPAN + 300;
     return {
       obs: [riverObs(j1, 'Single_01'), riverObs(j2, 'Single_04')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...fishJump(j2, 8)],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...airHop(j2)],
       jumps: [j1, j2], width: 1220,
     };
   },
   // 166 — ริมแม่น้ำ 3 · คานสะพานหัก หมอบครั้งแรก
   (x) => ({
     obs: [propObs(x + 460, 'bananaRiver_Obstacle_Crouch_01')], pit: [],
-    fish: [...fishRunTo(x + 60, x + 400, 44), ...fishLow(x + 440, 5, 44), ...fishRun(x + 740, 5, 44)],
+    fish: [...airTo(x + 60, x + 400), ...airLow(x + 528), ...airRow(x + 740, 4)],
     jumps: [], width: 1020,
   }),
   // 167 — ริมแม่น้ำ 4 · แพไม้ลอยน้ำ แล้วทางโล่งให้ดาวร่วงลงมา
@@ -3580,7 +3679,7 @@ export const PATTERNS = [
     const j = x + 230, a = { kind: 'ledge', x: j + 130, w: 320, lift: 40, art: 'riverRaft' };
     return {
       obs: [], pit: [{ x: j + 50, w: 440 }], plats: [a],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishOn(a, 6, 50), ...fishRun(x + 1160, 3, 44)],
+      fish: [...airTo(x + 40, j), ...airOn(a), ...airRow(x + 1160, 2)],
       jumps: [j], width: 1340,
     };
   },
@@ -3589,7 +3688,7 @@ export const PATTERNS = [
     const j1 = x + 240, j2 = j1 + JUMP_SPAN + 320;
     return {
       obs: [riverObs(j2, 'Single_02')], pit: [{ x: j1 + HALF - 62, w: 124 }],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withKibble(fishJump(j2, 8), 'cluster')],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withKibble(airHop(j2), 'cluster')],
       jumps: [j1, j2], width: 1260,
     };
   },
@@ -3598,7 +3697,7 @@ export const PATTERNS = [
     const j = x + 240, plats = [0, 1, 2].map((i) => ({ kind: 'ledge', x: j + 120 + i * 240, w: 150, lift: 56, art: 'riverStone' }));
     return {
       obs: [], pit: [{ x: j + 50, w: 750 }], plats,
-      fish: [...fishRunTo(x + 40, j, 44), ...plats.flatMap((p) => withTreat(fishOn(p, 3, 31), 'jelly')), ...fishRun(x + 1160, 7, 44)],
+      fish: [...airTo(x + 40, j), ...plats.flatMap((p) => withTreat(airOn(p), 'jelly')), ...airRow(x + 1160, 5)],
       jumps: [j, j + 230, j + 470], width: 1520,
     };
   },
@@ -3607,7 +3706,7 @@ export const PATTERNS = [
     const low = x + 280, j = low + 124 + 280;
     return {
       obs: [propObs(low, 'bananaRiver_Obstacle_Crouch_02'), riverObs(j, 'Single_03')], pit: [],
-      fish: [...fishRunTo(x + 40, x + 230, 44), ...fishLow(low - 30, 5, 44), ...fishRunTo(low + 180, j, 44), ...fishJump(j, 8)],
+      fish: [...airTo(x + 40, x + 230), ...airLow(low + 58), ...airTo(low + 180, j), ...airHop(j)],
       jumps: [j], width: 1280,
     };
   },
@@ -3616,7 +3715,7 @@ export const PATTERNS = [
     const j = x + 420;
     return {
       obs: [], pit: [], hazards: [{ kind: 'geyser', x: j + HALF - 23, phase: 0 }],
-      fish: [...fishRunTo(x + 40, j, 44), ...fishJump(j, 8), ...fishRun(j + JUMP_SPAN + 60, 9, 44)],
+      fish: [...airTo(x + 40, j), ...airHop(j), ...airRow(j + JUMP_SPAN + 60, 6)],
       jumps: [j], width: 1200,
     };
   },
@@ -3625,7 +3724,7 @@ export const PATTERNS = [
     const j = x + 230, plats = [0, 1].map((i) => ({ kind: 'ledge', x: j + 120 + i * 245, w: 170, lift: 40, art: 'riverLily' }));
     return {
       obs: [], pit: [{ x: j + 50, w: 525 }], plats,
-      fish: [...fishRunTo(x + 40, j, 44), ...plats.flatMap((p) => withKibble(fishOn(p, 3, 41), 'all')), ...fishRun(x + 1220, 4, 44)],
+      fish: [...airTo(x + 40, j), ...plats.flatMap((p) => withKibble(airOn(p), 'all')), ...airRow(x + 1220, 3)],
       jumps: [j, j + 235], width: 1440,
     };
   },
@@ -3634,14 +3733,14 @@ export const PATTERNS = [
     const low = x + 280, j = low + 140 + 380;
     return {
       obs: [propObs(low, 'bananaRiver_Obstacle_Crouch_03')], pit: [], hazards: [{ kind: 'geyser', x: j + HALF - 23, phase: 0 }],
-      fish: [...fishRunTo(x + 40, x + 230, 44), ...fishLow(low - 26, 5, 44), ...fishRunTo(low + 200, j, 44), ...withTreat(fishJump(j, 8), 'jelly'), ...fishRun(j + JUMP_SPAN + 100, 5, 44)],
+      fish: [...airTo(x + 40, x + 230), ...airLow(low + 62), ...airTo(low + 200, j), ...withTreat(airHop(j), 'jelly'), ...airRow(j + JUMP_SPAN + 100, 4)],
       jumps: [j], width: 1400,
     };
   },
   // 174 — ริมแม่น้ำ 11 · ทางเข้าท่าแพ ไอเทมประจำสัปดาห์
   (x) => ({
     obs: [], pit: [],
-    fish: [...fishRun(x + 60, 9, 44), ...fishRun(x + 660, 5, 44)],
+    fish: [...airRow(x + 60, 6), ...airRow(x + 660, 4)],
     jumps: [], width: 900,
   }),
   // 175 — ริมแม่น้ำ 12 · ท่าแพ ห้ามวางอะไรเลย (มินิเกมแพกล้วยหนีแก่ง)
@@ -3651,7 +3750,7 @@ export const PATTERNS = [
     const j1 = x + 220, j2 = j1 + JUMP_SPAN + 300;
     return {
       obs: [riverObs(j2, 'Single_01')], pit: [{ x: j1 + HALF - 62, w: 124 }],
-      fish: [...fishRunTo(x + 40, j1, 44), ...withTreat(fishJump(j1, 8), 'jelly'), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...fishJump(j2, 8)],
+      fish: [...airTo(x + 40, j1), ...withTreat(airHop(j1), 'jelly'), ...airTo(j1 + JUMP_SPAN + 40, j2), ...airHop(j2)],
       jumps: [j1, j2], width: 1220,
     };
   },
@@ -3660,11 +3759,157 @@ export const PATTERNS = [
     const j1 = x + 220, j2 = j1 + JUMP_SPAN + 300;
     return {
       obs: [riverObs(j1, 'Single_03'), riverObs(j2, 'Single_02')], pit: [],
-      fish: [...fishRunTo(x + 40, j1, 44), ...fishJump(j1, 8), ...fishRunTo(j1 + JUMP_SPAN + 40, j2, 44), ...withShrimp(fishJump(j2, 9)), ...fishRun(j2 + JUMP_SPAN + 40, 8, 44)],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withShrimp(airHop(j2)), ...airRow(j2 + JUMP_SPAN + 40, 6)],
       jumps: [j1, j2], width: 1440,
     };
   },
+  // ── ด่าน "หุบเขากล้วยต้องคำสาป" (ผจญภัยรายสัปดาห์ ด่าน 4) — แมพตั้งต้นสั้น ๆ มีของของด่านครบทุกชิ้น ผู้ใช้จัดต่อเอง ──
+  // 178 — หุบเขาต้องคำสาป 1 · ปากหุบเขา วิ่งเก็บเฉย ๆ
+  (x) => ({
+    obs: [], pit: [],
+    fish: [...airRow(x + 60, 6), ...airRow(x + 480, 6, true)],
+    jumps: [], width: 960,
+  }),
+  // 179 — หุบเขาต้องคำสาป 2 · เศษเสาหิน แล้วรากไม้กลายพันธุ์
+  (x) => {
+    const j1 = x + 260, j2 = j1 + JUMP_SPAN + 300;
+    return {
+      obs: [valleyObs(j1, 'Single_01'), valleyObs(j2, 'Single_03')], pit: [],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...airHop(j2)],
+      jumps: [j1, j2], width: 1220,
+    };
+  },
+  // 180 — หุบเขาต้องคำสาป 3 · คานหินโบราณ หมอบครั้งแรก
+  (x) => ({
+    obs: [propObs(x + 460, 'bananaValley_Obstacle_Crouch_01')], pit: [],
+    fish: [...airTo(x + 60, x + 400), ...airLow(x + 550), ...airRow(x + 760, 4)],
+    jumps: [], width: 1040,
+  }),
+  // 181 — หุบเขาต้องคำสาป 4 · พื้นพลังคำสาป แล้วหนามกล้วย
+  (x) => {
+    const j1 = x + 240, j2 = j1 + JUMP_SPAN + 320;
+    return {
+      obs: [valleyObs(j1, 'Single_06'), valleyObs(j2, 'Single_05')], pit: [],
+      fish: [...airTo(x + 40, j1), ...airHop(j1), ...airTo(j1 + JUMP_SPAN + 40, j2), ...withKibble(airHop(j2), 'cluster')],
+      jumps: [j1, j2], width: 1260,
+    };
+  },
+  // 182 — หุบเขาต้องคำสาป 5 · ผลึกคำสาป กระโดดสองชั้น แล้วทางโล่งให้ดาวร่วงลงมา
+  (x) => {
+    const j = x + 320;
+    return {
+      obs: [valleyObs(j, 'Single_02')], pit: [],
+      fish: [...airTo(x + 40, j), ...airSky(j), ...airRow(j + DBL_SPAN + 480, 3)],
+      jumps: [j], width: 1420,
+    };
+  },
+  // 183 — หุบเขาต้องคำสาป 6 · แท่นหินลอยเหนือเหวหมอก
+  (x) => {
+    const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 340, lift: 84, art: 'valleyStone' };
+    return {
+      obs: [], pit: [{ x: x + 290, w: 420 }], plats: [a],
+      fish: [...airTo(x + 40, j), ...withTreat(airOn(a), 'jelly'), ...airRow(x + 900, 4)],
+      jumps: [j], width: 1240,
+    };
+  },
+  // 184 — หุบเขาต้องคำสาป 7 · เถาวัลย์คำสาป หมอบแล้วค่อยกระโดดเศษเสา
+  (x) => {
+    const low = x + 280, j = low + 104 + 280;
+    return {
+      obs: [propObs(low, 'bananaValley_Obstacle_Crouch_02'), valleyObs(j, 'Single_01')], pit: [],
+      fish: [...airTo(x + 40, x + 230), ...airLow(low + 52), ...airTo(low + 170, j), ...airHop(j)],
+      jumps: [j], width: 1260,
+    };
+  },
+  // 185 — หุบเขาต้องคำสาป 8 · ก้อนหินผนึกเวท กระโดดสองชั้น
+  (x) => {
+    const j = x + 340;
+    return {
+      obs: [valleyObs(j, 'Single_04')], pit: [],
+      fish: [...airTo(x + 40, j), ...withKibble(airSky(j), 'all'), ...airRow(j + DBL_SPAN + 60, 4)],
+      jumps: [j], width: 1160,
+    };
+  },
+  // 186 — หุบเขาต้องคำสาป 9 · แท่นผลึกเวทมนตร์สองแท่น ข้ามเหวหมอก
+  (x) => {
+    const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 260, lift: 84, art: 'valleyCrystal' }, b = { kind: 'ledge', x: x + 730, w: 280, lift: 96, art: 'valleyCrystal' };
+    return {
+      obs: [], pit: [{ x: x + 290, w: 760 }], plats: [a, b],
+      fish: [...airTo(x + 40, j), ...airOn(a), ...airOn(b), ...airRow(x + 1240, 4)],
+      jumps: [j, x + 580], width: 1540,
+    };
+  },
+  // 187 — หุบเขาต้องคำสาป 10 · ผลึกห้อยจากผา แล้วพื้นพลังคำสาป
+  (x) => {
+    const low = x + 280, j = low + 136 + 340;
+    return {
+      obs: [propObs(low, 'bananaValley_Obstacle_Crouch_03'), valleyObs(j, 'Single_06')], pit: [],
+      fish: [...airTo(x + 40, x + 230), ...airLow(low + 62), ...airTo(low + 220, j), ...withTreat(airHop(j), 'jelly'), ...airRow(j + JUMP_SPAN + 80, 4)],
+      jumps: [j], width: 1340,
+    };
+  },
+  // 188 — หุบเขาต้องคำสาป 11 · แท่นกล้วยหิน แล้วรากไม้กลายพันธุ์
+  (x) => {
+    const j = x + 230, a = { kind: 'ledge', x: x + 330, w: 400, lift: 84, art: 'valleyBoat' }, j2 = x + 940;
+    return {
+      obs: [valleyObs(j2, 'Single_03')], pit: [{ x: x + 300, w: 420 }], plats: [a],
+      fish: [...airTo(x + 40, j), ...withKibble(airOn(a), 'all'), ...airHop(j2), ...airRow(j2 + JUMP_SPAN + 50, 3)],
+      jumps: [j, j2], width: 1420,
+    };
+  },
+  // 189 — หุบเขาต้องคำสาป 12 · ทางเข้าซากแท่นบูชา ไอเทมประจำสัปดาห์
+  (x) => ({
+    obs: [], pit: [],
+    fish: [...airRow(x + 60, 6), ...airRow(x + 660, 4)],
+    jumps: [], width: 900,
+  }),
+  // 190 — หุบเขาต้องคำสาป 13 · ลานแท่นบูชา ห้ามวางอะไรเลย (มินิเกมปลดผนึกดาว + เงาราชากล้วย)
+  (x) => ({ obs: [], pit: [], fish: [], jumps: [], width: 2000 }),
+  // 191 — หุบเขาต้องคำสาป 14 · หนามกล้วย แล้วเถาวัลย์คำสาป
+  (x) => {
+    const j = x + 240, low = j + JUMP_SPAN + 320;
+    return {
+      obs: [valleyObs(j, 'Single_05'), propObs(low, 'bananaValley_Obstacle_Crouch_02')], pit: [],
+      fish: [...airTo(x + 40, j), ...withTreat(airHop(j), 'jelly'), ...airTo(j + JUMP_SPAN + 40, low - 50), ...airLow(low + 52)],
+      jumps: [j], width: 1200,
+    };
+  },
+  // 192 — หุบเขาต้องคำสาป 15 · ข้ามเหวหมอก แล้ววิ่งเข้าประตูอาณาจักรราชากล้วย
+  (x) => {
+    const j = x + 240;
+    return {
+      obs: [], pit: [{ x: j + HALF - 62, w: 124 }],
+      fish: [...airTo(x + 40, j), ...withShrimp(airHop(j)), ...airRow(j + JUMP_SPAN + 40, 11)],
+      jumps: [j], width: 1500,
+    };
+  },
 ];
+
+/**
+ * ท่อนของผจญภัยรายสัปดาห์: ขยายความกว้างให้เสร็จก่อน (spreadChunk) แล้วเรียงแถวพื้นใหม่ให้ห่าง FISH_GAP เท่ากันทุกตัว
+ * ต่อกับโค้ง/แถวใต้คานข้าง ๆ พอดีช่อง — ถ้าขยายทีหลัง ที่ว่างที่แทรกจะไปโผล่กลางแถว ปลาห่างไม่เท่ากัน
+ */
+const airy = (make) => (x0) => {
+  const c = make(x0), rows = new Map();
+  c.width = spreadChunk(c, x0, c.width);
+  c.exact = true;                       // ขยายแล้ว เกมไม่ต้องขยายซ้ำ
+  for (const f of c.fish) if (f.row) rows.set(f.row, [...(rows.get(f.row) || []), f.x]);
+  const still = c.fish.filter((f) => !f.row && Math.abs(f.y - RUN_Y) < 45), lay = new Map();
+  for (const [row, xs] of rows) {
+    const a = Math.min(...xs), b = Math.max(...xs);
+    const prev = still.filter((f) => f.x < a && a - f.x < 200).sort((p, q) => q.x - p.x)[0];
+    const next = still.filter((f) => f.x > b && f.x - b < 200).sort((p, q) => p.x - q.x)[0];
+    const from = prev ? prev.x + stepOff(prev) : a, to = next ? next.x - stepOff(next) : b;
+    const n = Math.max(1, Math.floor((to - from) / FISH_GAP + 0.02) + 1), start = next ? to - (n - 1) * FISH_GAP : from;
+    lay.set(row, row.wave && n > 3 ? fishWave(start, n, FISH_GAP, Math.max(1, Math.round((n - 1) / 4))) : fishRun(start, n, FISH_GAP));
+  }
+  c.fish = c.fish.flatMap((f) => { if (!f.row) return [f]; const got = lay.get(f.row) || []; lay.delete(f.row); return got; });
+  // เฉลยของลายกระโดดสองชั้น = กดสองครั้ง (หน้าออกแบบใช้จำลองการวิ่ง)
+  for (const j of c.jumps.slice()) if (c.fish.some((f) => f.keep && f.x > j && f.x < j + DBL_SPAN)) c.jumps.push(j + DOUBLE_AT * SPEED.run);
+  return c;
+};
+for (let i = 130; i <= 192; i++) PATTERNS[i] = airy(PATTERNS[i]);
+
 
 // ─────────────────────────────────────────────────────────────
 // ชนิดกับความยากของแต่ละท่อน — ใช้ให้ตัวประกอบเส้นทางเลือกได้อย่างมีกฎ
@@ -3866,6 +4111,23 @@ export const PATTERN_META = [
   { kind: 'safe', diff: 1 },          // 175 ริมแม่น้ำ · ท่อน 12
   { kind: 'obstacle', diff: 2 },      // 176 ริมแม่น้ำ · ท่อน 13
   { kind: 'obstacle', diff: 2 },      // 177 ริมแม่น้ำ · ท่อน 14
+
+  // ── หุบเขากล้วยต้องคำสาป (ผจญภัยรายสัปดาห์ ด่าน 4) ──
+  { kind: 'safe', diff: 1 },          // 178 หุบเขาต้องคำสาป · ท่อน 1
+  { kind: 'obstacle', diff: 2 },      // 179 หุบเขาต้องคำสาป · ท่อน 2
+  { kind: 'obstacle', diff: 2 },      // 180 หุบเขาต้องคำสาป · ท่อน 3
+  { kind: 'obstacle', diff: 2 },      // 181 หุบเขาต้องคำสาป · ท่อน 4
+  { kind: 'obstacle', diff: 3 },      // 182 หุบเขาต้องคำสาป · ท่อน 5
+  { kind: 'recovery', diff: 2 },      // 183 หุบเขาต้องคำสาป · ท่อน 6
+  { kind: 'obstacle', diff: 2 },      // 184 หุบเขาต้องคำสาป · ท่อน 7
+  { kind: 'obstacle', diff: 3 },      // 185 หุบเขาต้องคำสาป · ท่อน 8
+  { kind: 'obstacle', diff: 3 },      // 186 หุบเขาต้องคำสาป · ท่อน 9
+  { kind: 'obstacle', diff: 3 },      // 187 หุบเขาต้องคำสาป · ท่อน 10
+  { kind: 'obstacle', diff: 2 },      // 188 หุบเขาต้องคำสาป · ท่อน 11
+  { kind: 'safe', diff: 1 },          // 189 หุบเขาต้องคำสาป · ท่อน 12
+  { kind: 'safe', diff: 1 },          // 190 หุบเขาต้องคำสาป · ท่อน 13
+  { kind: 'obstacle', diff: 2 },      // 191 หุบเขาต้องคำสาป · ท่อน 14
+  { kind: 'obstacle', diff: 2 },      // 192 หุบเขาต้องคำสาป · ท่อน 15
 ];
 
 /**

@@ -17,6 +17,7 @@ import { WEEKS } from './weekly-boss.js';
 import { SAVED_MAP } from './weekly-map-saved.js';
 import { VINE_RUNIN } from './vine-setup.js';
 import { RAFT_MAP, RAFT_RUNIN, RAFT_SHIFT } from './raft-setup.js';
+import { SEAL_RUNIN } from './seal-setup.js';
 
 /** ด่านที่จัดแมพเองได้ = ด่านรายสัปดาห์ที่มีฉากกับเส้นทางของตัวเอง */
 export const MAP_STAGES = WEEKS.flatMap((w) => w.previewAdventure?.stages || []).filter((s) => s.scene && !s.patterns && !s.boss);
@@ -24,10 +25,10 @@ export const mapStage = (id) => MAP_STAGES.find((s) => s.scene === id) || null;
 
 const FLAGS = ['shrimp', 'shield', 'magnet', 'letter', 'nip', 'can'];
 const OBS = new Set(['jump', 'spike', 'spikeRow', 'bar', 'crate', 'prop', 'pit', 'faller', 'bee', 'ball', 'geyser', 'item']);
-const FOOD = new Set(['fishRun', 'fishJump', 'fishDouble', 'arcMid', 'arcHigh', 'fishWave', 'fishLow', 'fishFlake', 'fishDots']);
+const FOOD = new Set(['fishRun', 'fishJump', 'fishDouble', 'arcMid', 'arcHigh', 'fishWave', 'fishLow', 'fishFlake', 'fishDots', 'fishSky']);
 const NUM = {   // ช่องตัวเลขของชิ้น: [ต่ำสุด, สูงสุด]
   x: [-2000, 6000], w: [10, 3000], h: [5, 300], lift: [0, 400], n: [0, 60], gap: [4, 200], humps: [1, 12],
-  rows: [1, 3], rise: [-60, 400], arm: [4, 120], warn: [0, FALLER.warnFrames * 6], phase: [-360, 720], letter: [0, 20],
+  rows: [1, 3], rise: [-60, 400], arm: [4, 120], lead: [0, 12], tail: [0, 12], warn: [0, FALLER.warnFrames * 6], phase: [-360, 720], letter: [0, 20],
 };
 const GROUP = new Set(['jump', 'obs', 'item', 'sp', 'arc', 'free', 'plat']);
 const ID = /^[\w-]{1,24}$/;
@@ -107,7 +108,7 @@ export const liveRoute = (route, docById) => route.map((s) => {
  * จุดตั้งต้นของปลาปักเป้ากับลูกสมุนแย่งปลา กระจายตามความยาวก่อนถึงลานมินิเกม (ลูกสมุนมาครั้งหนึ่งกินทางราว 4,000 หน่วย จบก่อนถึงลาน)
  * steps = เส้นทางที่ Level ใช้ได้ (liveRoute) · busy = [{ step, x }] ดาวกับไอเทมที่ห้ามทับ
  */
-export function fishPins(steps, glade, busy = []) {
+export function fishPins(steps, glade, busy = [], foe) {
   const hit = [], at = []; let end = 0;
   for (const s of steps) {
     const c = (s.fn || PATTERNS[s.p])(0), w = spreadChunk(c, 0, c.width || LEVEL.chunkW); at.push(end);
@@ -119,7 +120,9 @@ export function fishPins(steps, glade, busy = []) {
   const pin = (x) => { let step = at.length - 1; while (step && at[step] > x) step--; return { step, x: Math.round(x - at[step]) }; };
   if (far < 5000) return out;
   for (const k of [0.1, 0.45, 0.8]) for (let x = far * k; x < far - 500; x += 20) if (!hit.some(([a, b]) => x > a && x < b)) { out.puffers.push(pin(x)); break; }
-  for (const k of [0.24, 0.6]) if (far * k < far - 4400) out.thieves.push(pin(far * k));
+  const late = () => { let x = Math.max(far * 0.24, far - 9800); while (x < far - 6000 && hit.some(([a, b]) => x > a && x < b)) x += 20; return x; };          // เจ้ากล้วยยามเฝ้าหน้าปราสาท จึงมาช่วงท้ายด่าน และยืนบนพื้นโล่ง
+  for (const k of foe ? [0.24] : [0.24, 0.6]) if (          // ลูกสมุนที่มีระบบของตัวเองอยู่นาน ด่านละตัวพอ
+    far * k < far - 4400) out.thieves.push(pin(foe === 'guard' ? late() : far * k));
   return out;
 }
 
@@ -140,8 +143,10 @@ export function defaultPins(id, route, steps = null) {
     return { step: p.step, x: Math.round(mark.x) };
   };
   const out = { stars: def.stars.map((p) => ({ ...real(p), fall: p.fall !== false })), ...(def.itemAt ? { itemAt: real(def.itemAt) } : {}), ...(def.glade ? { glade: real(def.glade) } : {}) };
-  return steps ? { ...out, ...fishPins(steps, out.glade && { ...out.glade, from: gladeOf(id).from }, [...out.stars, ...(out.itemAt ? [out.itemAt] : [])]) } : out;
+  return steps ? { ...out, ...autoFish(id, steps, out) } : out;
 }
+/** จุดปลาปักเป้ากับลูกสมุนที่วางให้เองบนแมพ steps · foe = ลูกสมุนประจำด่าน (null = กติกาเดิมก่อนด่านนั้นมีลูกสมุนของตัวเอง) */
+export const autoFish = (id, steps, p, foe = mapStage(id).foe) => fishPins(steps, p.glade && { ...p.glade, from: gladeOf(id).from }, [...p.stars, ...(p.itemAt ? [p.itemAt] : [])], foe);
 
 /**
  * ลานของแต่ละมินิเกม — from/to = ช่วงที่ต้องโล่ง (ระยะเทียบกับจุดที่น้องยืนกลางลาน)
@@ -152,15 +157,28 @@ const GLADES = {
   vineSwing: { name: 'ลูกสมุนโหนเถาวัลย์', from: -Math.ceil(VINE_RUNIN / 10) * 10 - 20, to: VIEW.W - PLAYER_X },
   // shift = ฉากหลังเลื่อนเพิ่มระหว่างอยู่บนแพ · river = ช่วงกล้องที่ผืนแม่น้ำอยู่ในจอ (ฉากหลังไม่วางของริมตลิ่งตรงนั้น)
   raftRun: { name: 'แพกล้วยหนีแก่ง', from: -Math.ceil(RAFT_RUNIN / 10) * 10 - 20, to: VIEW.W - PLAYER_X, shift: RAFT_SHIFT, river: [RAFT_MAP.from, RAFT_MAP.to].map((x) => x + PLAYER_X + 20 - VIEW.W) },
+  starSeal: { name: 'ปลดผนึกดาวแห่งความหวัง', from: -Math.ceil(SEAL_RUNIN / 10) * 10 - 20, to: VIEW.W - PLAYER_X },
 };
 export const gladeOf = (id) => GLADES[mapStage(id)?.glade?.game] || null;
 
+/** ข้อมูลที่ฉากหลังใช้ไล่ช่วงของด่าน: ความยาวเป็นระยะกล้อง + จุดลานมินิเกมที่ต้องเว้นของตกแต่งไว้ (เกมกับหน้าออกแบบใช้ตัวเดียวกัน)
+ *  @param gladeX, endX ระยะในด่าน (นับจากหัวท่อนแรก) @param startX ท่อนแรกเริ่มที่พิกัดไหนของสนาม */
+export function sceneSpan(id, gladeX, endX, startX = 0) {
+  // มินิเกมแพเลื่อนฉากหลังเพิ่มเองระหว่างที่ระยะของด่านหยุดรอ — ความยาวของฉากจึงรวมช่วงนั้นด้วย
+  const g = gladeX == null ? null : gladeOf(id), more = g?.shift || 0, cam = (x) => startX + x - PLAYER_X;
+  const end = Math.max(1, cam(endX) + more), at = cam(gladeX);
+  return { end, clearAt: gladeX == null || more ? undefined : at / end, ...(more ? { river: [at + g.river[0], at + g.river[1]] } : {}) };
+}
+
 // ── ลองเล่นแมพที่ยังไม่ได้บันทึก (ปุ่ม "ลองเล่น" ในหน้าออกแบบ เปิดเกมด้วย ?weekly=1&try=1) ──
 export const TRY_KEY = 'mz-weekly-try';
-export const TRYING = typeof location !== 'undefined' && new URLSearchParams(location.search).get('try') === '1';
+const TRY_Q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+/** ?weekly=1&boss=1 = เข้าสนามบอสด่าน 5 เลย (หัวใจเต็ม ไม่บันทึกความคืบหน้า) */
+export const TRY_BOSS = TRY_Q.get('boss') === '1';
+export const TRYING = TRY_BOSS || TRY_Q.get('try') === '1';
 let draft;
 export function tryDraft() {
-  if (!TRYING) return null;
+  if (!TRYING || TRY_BOSS) return null;
   if (draft === undefined) { try { draft = JSON.parse(localStorage.getItem(TRY_KEY)); } catch { draft = null; } }
   return draft;
 }

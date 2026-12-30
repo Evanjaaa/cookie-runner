@@ -14,6 +14,11 @@ import { drawHopeStarBurst, HOPE_FALL, hopeFallAt } from './render/hope-star.js'
 import { HOPE, HOPE_CUT, drawHopeRush, drawHopeStrike, drawHopeCounter, drawHopeLetterbox, drawHopeFlash, drawHopeCut } from './render/hope-power.js';
 import { BANANA_BOSS, BANANA_BOSS_PT, loadBananaBoss } from './render/bosses/banana.js';
 import { loadBanana } from './render/minions/banana.js';
+import { coverExt } from './render/cover-ext.js';
+import { warmThroneArt } from './render/throne.js';
+import { drawNightLane, warmTeam } from './render/throne-team.js';
+import { ThroneMood } from './throne-scene.js';
+import { createThroneTeam, MIN_MOVES, PHASE_NOTES, PHASES, RAGE_AT } from './throne-team.js';
 
 const { W, H } = VIEW;
 const PX = PLAYER_X + BODY.standW / 2;
@@ -24,6 +29,12 @@ const floor = { speed: SPEED.run, camera: 0, pitsSolid: true, level: { surfaceAt
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const circHit = (b, x, y, r) => (x - clamp(x, b.x, b.x + b.w)) ** 2 + (y - clamp(y, b.y, b.y + b.h)) ** 2 < r * r;
+
+/** มงกุฎเล็กบนป้ายบอส · on = เฟสที่ยังเหลือ */
+function crown(ctx, x, y, on, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-7.5, 5); ctx.lineTo(-8.5, -4); ctx.lineTo(-3.6, -0.6); ctx.lineTo(0, -6.4); ctx.lineTo(3.6, -0.6); ctx.lineTo(8.5, -4); ctx.lineTo(7.5, 5); ctx.closePath();
+  ctx.fillStyle = on ? '#FFC94A' : 'rgba(150,120,170,.35)'; ctx.fill(); if (on) { ctx.fillStyle = 'rgba(255,248,206,.85)'; ctx.fillRect(-6, 1.6, 12, 1.5); } ctx.restore();
+}
 
 const HOPE_POSE = {
   charge: { clasp: 1, crouch: 0.35, mood: 'hurt', mouth: 0.55 },
@@ -70,6 +81,12 @@ export class BananaEncounter {
     this.effects = [];
     this.missedStars = 0;
     this.attempt = null;
+    this.phases = PHASES;      // บอสต้องโดนกี่ครั้ง (ด่าน 5 = 5 เฟส · แล็บบอสยังเป็น 3)
+    this.retry = false;        // เพิ่งปะทะพลาดในเฟสนี้ = ไม่ต้องรอครบท่าขั้นต่ำอีก
+    // แสงของลานบัลลังก์ตามอาการบอส + กองเชียร์บนกำแพง (ฉากหลังอ่านผ่าน weekly.span)
+    this.mood = new ThroneMood();
+    this.ouch = false;
+    this.weekly.span = { from: runner.camera, mood: this.mood };
 
     const P = runner.player;
     P.reset();
@@ -96,6 +113,7 @@ export class BananaEncounter {
       if (S.inv > 0 || S.phase !== 'boss') return;
       S.inv = 70;
       S.hurt = 1;
+      this.ouch = true;
       shake(6);
       runner.loseLife();
       burst(PX + S.cam, P.y - 30, 14, 'crumb', 6);
@@ -111,8 +129,8 @@ export class BananaEncounter {
       ...shared,
       frontGap: () => 84 * this.scale,
       crystalAt: (B) => this.target(B),
-      crackNote: (B) => B.crack === 2 ? 'บอสโดน 2/3 · โกรธแล้ว!' : `บอสโดน ${B.crack}/3`,
-      recordResult: (ok) => { this.weekly.resolveClash(this.attempt, ok); this.attempt = null; },
+      crackNote: (B) => PHASE_NOTES[B.crack], hits: PHASES,
+      recordResult: (ok) => { this.weekly.resolveClash(this.attempt, ok); this.attempt = null; this.retry = !ok; },
     });
 
     this.jumpFx = (kind) => {
@@ -154,18 +172,26 @@ export class BananaEncounter {
           return false;
         });
       },
-      // ให้บอสเล่นอย่างน้อยหนึ่งท่าต่อเฟส และเปิดปะทะตอนกลับมาพัก
-      canClash: (B) => B.state === 'idle' && B.cycle > 0 && !S.peelFly && this.weekly.canClash,
+      // ให้บอสออกท่าครบขั้นต่ำของเฟสก่อน และเปิดปะทะตอนกลับมาพัก
+      canClash: (B) => B.state === 'idle' && B.cycle >= this.moves && !S.peelFly && this.weekly.canClash,
+      rageAt: RAGE_AT,
       hopeStart: () => {
         this.attempt = this.weekly.beginClash();
         if (this.attempt) this.hope.start(S);
       },
       showCard: () => runner.finishWeekly('won'),
+      drawLane: drawNightLane,
+      helpers: (env) => createThroneTeam({ ...env, send: (gang) => this.mood.send(gang) }),
     });
+    warmThroneArt();
+    warmTeam();
     loadBananaBoss();
     loadBanana();
     note('บอสกล้วย · เก็บดาว 5 ดวงเพื่อปะทะ', 170);
   }
+
+  /** เฟสนี้บอสต้องออกกี่ท่าก่อนจะเวียนหัวได้ */
+  get moves() { return this.retry ? 1 : MIN_MOVES[this.state.boss.crack] ?? 1; }
 
   target(B) {
     const [x, y] = BANANA_BOSS_PT.face;
@@ -216,6 +242,8 @@ export class BananaEncounter {
       if (game.lifeLost > 0) game.lifeLost--;
       if (S.sp) this.hope.step(S);
       else this.fight.step(S);
+      this.mood.step(S.boss, this.ouch);
+      this.ouch = false;
       game.camera = S.cam;
       game.particles.update(1);
       this.effects = this.effects.filter(e => ++e.age < 26);
@@ -268,7 +296,7 @@ export class BananaEncounter {
     ctx.restore();
   }
 
-  draw(ctx, drawBackdrop, drawHUD) {
+  draw(ctx, drawBackdrop, drawHUD, drawRoof) {
     const S = this.state, skin = getSkin(), sp = S.sp;
     ctx.save();
     if (S.shake > 0.4) ctx.translate(Math.sin(S.f * 1.8) * S.shake / 2, Math.cos(S.f * 2.2) * S.shake / 2);
@@ -293,6 +321,12 @@ export class BananaEncounter {
       if (sp.ph === 'counter') drawHopeCounter(ctx, sp, { catX, headY: S.P.y - 78, W, H, t });
     }
     ctx.restore();
+    const over = drawRoof?.() || 0;      // iPad: ฉากต่อเหนือขอบบนแล้ว วาดของที่ยื่นขึ้นไปทับอีกชั้น
+    if (over > 0) {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, -over, W, over); ctx.clip();
+      this.fight.drawRoof(ctx, S);
+      ctx.restore();
+    }
 
     const cut = sp && HOPE_CUT.includes(sp.ph);
     ctx.save();
@@ -309,16 +343,18 @@ export class BananaEncounter {
   }
 
   drawMeter(ctx) {
-    const { stars } = this.weekly;
-    const x = W / 2, y = 74;
+    const { stars } = this.weekly, { boss, sp } = this.state, won = boss.state === 'defeat';
+    const x = W / 2 - 60, y = 30 - coverExt(ctx).top, wait = !won && !sp && stars >= CLASH_COST && boss.cycle < this.moves;
     ctx.save();
     ctx.fillStyle = 'rgba(51,32,58,.88)';
-    ctx.beginPath(); ctx.roundRect(x - 139, y - 14, 278, 34, 10); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x - 139, y - 14, 278, 38, 11); ctx.fill();
     ctx.font = 'bold 13px Mali, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4dc';
-    ctx.fillText(`พลังแห่งความหวัง · ${stars} ดาว · โจมตี ${this.state.boss.crack}/3`, x, y);
+    ctx.textAlign = 'left'; ctx.fillText(wait ? 'ดาวครบแล้ว! รอบอสเผลอ' : `ความหวัง ${stars} ดาว`, x - 126, y + 1);
+    // เฟสของบอส: มงกุฎทองหนึ่งอันต่อหนึ่งเฟส โดนแล้วหม่นลง อันที่กำลังสู้อยู่เต้นเบา ๆ
+    for (let i = 0; i < PHASES; i++) crown(ctx, x + 51 + i * 18.6, y - 4, i < boss.crack ? 0 : 1, i === boss.crack && !won ? 1 + 0.1 * Math.sin(this.state.f * 0.12) : 0.84);
     for (let i = 0; i < CLASH_COST; i++) {
       ctx.fillStyle = i < stars ? '#ffc359' : '#735c83';
-      ctx.fillRect(x - 103 + i * 42, y + 7, 38, 5);
+      ctx.beginPath(); ctx.roundRect(x - 126 + i * 51, y + 10, 48, 6, 3); ctx.fill();
     }
     ctx.restore();
   }

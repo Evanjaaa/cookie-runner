@@ -1,0 +1,742 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1774" height="887" viewBox="0 0 1774 887">
+<title>Purple banana blossom</title>
+<g id="background_white" inkscape:groupmode="layer" inkscape:label="background_white"><rect width="1774" height="887" fill="#fefefe"/></g>
+<g id="peek" inkscape:groupmode="layer" inkscape:label="peek">
+<defs>
+<linearGradient id="peek_yellow" x2=".2" y2="1"><stop stop-color="#fff484"/><stop offset="1" stop-color="#ffea6e"/></linearGradient>
+<linearGradient id="peek_pink" x2=".2" y2="1"><stop stop-color="#fc73b5"/><stop offset="1" stop-color="#ff94ce"/></linearGradient>
+<linearGradient id="peek_purple" x2=".2" y2="1"><stop stop-color="#ce3b91"/><stop offset="1" stop-color="#db469e"/></linearGradient>
+<linearGradient id="peek_green" x2=".2" y2="1"><stop stop-color="#8aba03"/><stop offset="1" stop-color="#5f9101"/></linearGradient>
+<linearGradient id="peek_lime" x2=".2" y2="1"><stop stop-color="#a7ce0f"/><stop offset="1" stop-color="#78af01"/></linearGradient>
+<clipPath id="peek_body_clip"><use href="#peek_body_base"/></clipPath>
+<clipPath id="peek_collar_clip"><use href="#peek_collar_base"/></clipPath>
+<clipPath id="peek_hood_clip"><use href="#peek_hood_base"/></clipPath>
+<clipPath id="peek_face_clip"><use href="#peek_face_base"/></clipPath>
+<clipPath id="peek_cheek_crop_0"><use href="#peek_face_base"/></clipPath>
+<clipPath id="peek_cheek_crop_1"><use href="#peek_face_base"/></clipPath>
+<clipPath id="peek_fold_clip"><use href="#peek_fold_base"/></clipPath>
+<clipPath id="peek_eye_left_lid_clip"><path d="M287 258 L334 252v55h-55Z"/></clipPath>
+<clipPath id="peek_eye_right_lid_clip"><path d="M364 247 L404 239v55h-55Z"/></clipPath>
+<clipPath id="peek_brows_crop"><use href="#peek_face_base"/></clipPath>
+<clipPath id="peek_bush_left_leaf_clip"><use href="#peek_bush_left_leaf_base"/></clipPath>
+<clipPath id="peek_bush_left_crown_clip"><use href="#peek_bush_left_crown_base"/></clipPath>
+<clipPath id="peek_bush_right_leaf_clip"><use href="#peek_bush_right_leaf_base"/></clipPath>
+<clipPath id="peek_bush_right_crown_clip"><use href="#peek_bush_right_crown_base"/></clipPath>
+<clipPath id="peek_hand_left_clip"><use href="#peek_hand_left_base"/></clipPath>
+<clipPath id="peek_hand_right_clip"><use href="#peek_hand_right_base"/></clipPath>
+</defs>
+<g id="peek_body">
+<path id="peek_body_base" fill="url(#peek_purple)" d="M258 321 Q251 374 289 416 H394 Q434 370 410 315Z" />
+<path id="peek_body_depth" fill="#af226d" d="M258 321 Q251 374 289 416 H394 Q434 370 410 315Z" clip-path="url(#peek_body_clip)"/>
+<path id="peek_body_light" fill="url(#peek_purple)" d="M291 377 Q323 361 344 333 Q358 358 389 377 L360 422 H314Z" clip-path="url(#peek_body_clip)"/>
+<path id="peek_body_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M258 321 Q251 374 289 416 H394 Q434 370 410 315Z" />
+</g>
+<g id="peek_collar">
+<path id="peek_collar_base" fill="url(#peek_green)" d="M191 364 Q204 296 298 302 L402 300 Q449 320 462 364 L405 339 Q385 334 370 350 Q354 346 344 326 Q321 368 250 348Z" />
+<path id="peek_collar_veins" fill="#527c01" d="M199 363 Q229 308 293 326 Q247 310 228 340 M374 320 Q391 321 398 330 L401 326 Q390 318 374 320Z" clip-path="url(#peek_collar_clip)"/>
+<path id="peek_collar_lit" d="M348 325 Q368 323 396 330 L397 338 Q377 339 366 350Z" fill="#7bb006" clip-path="url(#peek_collar_clip)"/>
+<path id="peek_collar_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M191 364 Q204 296 298 302 L402 300 Q449 320 462 364 L405 339 Q385 334 370 350 Q354 346 344 326 Q321 368 250 348Z" />
+</g>
+<g id="peek_hood">
+<path id="peek_hood_base" fill="url(#peek_purple)" d="M299 36 C315 80 202 121 186 213 C172 286 233 322 307 320 C456 317 521 202 370 97 C360 41 286 9 299 36Z" />
+<path id="peek_hood_depth" fill="#ae226f" d="M210 208 Q188 286 276 306 L405 281 L463 322 H182 Q181 243 210 208Z" clip-path="url(#peek_hood_clip)"/>
+<linearGradient id="peek_shadow_blend" x1="0" x2="1" y1="0" y2=".4"><stop stop-color="#b92776"/><stop offset="1" stop-color="#c22e82"/></linearGradient>
+<path id="peek_hood_turn" d="M341 171 L361 119 C372 176 413 195 433 237 Q446 221 451 188 L459 271 L408 299Z" fill="url(#peek_shadow_blend)" clip-path="url(#peek_hood_clip)"/>
+<path id="peek_hood_inner" d="M344 176 L363 145 Q363 181 391 198 L357 191Z" fill="#ac236e" clip-path="url(#peek_hood_clip)"/>
+<path id="peek_curl" d="M249 279 Q255 301 274 313 Q236 311 249 279Z" fill="#bd2978" clip-path="url(#peek_hood_clip)"/>
+<path id="peek_curl_edge" d="M242 290 Q238 310 261 315 L270 312 Q243 309 247 281Z" fill="#511504" clip-path="url(#peek_hood_clip)"/>
+<path id="peek_hood_tip" fill="url(#peek_pink)" stroke="#94204c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M300 25 Q352 76 301 157 Q346 108 353 89 L375 100 L351 31Z" clip-path="url(#peek_hood_clip)"/>
+<path id="peek_hood_seam" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M349 93 Q356 84 370 97" clip-path="url(#peek_hood_clip)"/>
+<ellipse id="peek_glint_long" fill="#ff97ce" cx="261" cy="140" rx="25" ry="11" transform="rotate(-46 261 140)" />
+<ellipse id="peek_glint_short" fill="#ff97ce" cx="233" cy="174" rx="10" ry="7" transform="rotate(-47 233 174)" />
+<path id="peek_hood_rim" fill="none" stroke="#511504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M299 36 C315 80 202 121 186 213 C172 286 233 322 307 320 C456 317 521 202 370 97 C360 41 286 9 299 36Z" />
+</g>
+<g id="peek_face">
+<path id="peek_face_base" fill="url(#peek_yellow)" d="M249 267 C260 357 427 326 425 259 C424 225 390 193 349 180Z" />
+<path id="peek_face_shadow" fill="#ffc541" d="M249 267 C260 357 427 326 425 259 C424 225 390 193 349 180Z" clip-path="url(#peek_face_clip)"/>
+<g clip-path="url(#peek_face_clip)">
+<path id="peek_face_light" fill="url(#peek_yellow)" d="M266 305 C244 257 322 241 362 195 Q428 217 434 275 L411 331 H268Z"/>
+</g>
+<ellipse id="peek_cheek_left" fill="#ffc541" cx="286" cy="292" rx="19" ry="16" transform="rotate(0 286 292)" clip-path="url(#peek_cheek_crop_0)"/>
+<ellipse id="peek_cheek_right" fill="#ffc541" cx="409" cy="269" rx="14" ry="16" transform="rotate(0 409 269)" clip-path="url(#peek_cheek_crop_1)"/>
+<path id="peek_face_rim" fill="none" stroke="#511504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M249 267 C260 357 427 326 425 259 C424 225 390 193 349 180Z" />
+</g>
+<g id="peek_fold">
+<path id="peek_fold_base" fill="url(#peek_pink)" d="M246 306 C191 229 328 151 349 94 Q353 84 359 104 C380 179 327 210 286 238 C255 258 237 283 246 306Z" />
+<path id="peek_fold_edge" fill="#ffb9dd" d="M246 306 C191 229 328 151 349 94 Q353 84 359 104 C380 179 327 210 286 238 C255 258 237 283 246 306Z" clip-path="url(#peek_fold_clip)"/>
+<g clip-path="url(#peek_fold_clip)">
+<path id="peek_fold_light" fill="url(#peek_pink)" d="M246 306 C191 229 328 151 349 94 Q353 84 359 104 C380 179 327 210 286 238 C255 258 237 283 246 306Z" transform="translate(-4 -7)"/>
+</g>
+<path id="peek_fold_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M246 306 C191 229 328 151 349 94 Q353 84 359 104 C380 179 327 210 286 238 C255 258 237 283 246 306Z" />
+</g>
+<g id="peek_eye_left">
+<g clip-path="url(#peek_eye_left_lid_clip)">
+<ellipse id="peek_eye_left_iris" fill="#591c04" cx="315" cy="262" rx="16" ry="17" transform="rotate(0 315 262)" />
+</g>
+<path id="peek_eye_left_lid" fill="none" stroke="#591c04" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M287 258 L334 252" />
+</g>
+<g id="peek_eye_right">
+<g clip-path="url(#peek_eye_right_lid_clip)">
+<ellipse id="peek_eye_right_iris" fill="#591c04" cx="385" cy="250" rx="14" ry="16" transform="rotate(0 385 250)" />
+</g>
+<path id="peek_eye_right_lid" fill="none" stroke="#591c04" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M364 247 L404 239" />
+</g>
+<path id="peek_brows" fill="#591c04" d="M297 226 Q313 232 324 232 Q314 221 297 226 M359 224 Q369 199 392 214 Q396 220 388 216 Q375 210 363 225 Q360 227 359 224" clip-path="url(#peek_brows_crop)"/>
+<g id="peek_mouth">
+<path id="peek_mouth_line" fill="none" stroke="#591c04" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" d="M341 282 Q359 290 372 274" />
+</g>
+<g id="peek_bush_left" inkscape:groupmode="layer" inkscape:label="peek_bush_left">
+<g id="peek_bush_left_leaf">
+<path id="peek_bush_left_leaf_base" fill="url(#peek_lime)" d="M196 352 Q158 360 155 330 C154 314 191 319 196 352Z" />
+<path id="peek_bush_left_leaf_vein" fill="#517c00" d="M158 326 Q181 332 196 351Z" clip-path="url(#peek_bush_left_leaf_clip)"/>
+<path id="peek_bush_left_leaf_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M196 352 Q158 360 155 330 C154 314 191 319 196 352Z" />
+</g>
+<g id="peek_bush_left_crown">
+<path id="peek_bush_left_crown_base" fill="url(#peek_lime)" d="M161 417 C128 415 130 362 173 370 Q174 350 193 352 Q200 337 222 342 L281 349 Q307 357 299 385 C326 383 332 417 310 417Z" />
+<path id="peek_bush_left_crown_bottom" fill="#6a9e00" d="M133 383 Q159 408 182 399 Q177 380 196 391 Q230 415 259 385 Q277 377 259 400 Q292 390 302 402 Q321 389 325 410 L321 425 H128Z" clip-path="url(#peek_bush_left_crown_clip)"/>
+<path id="peek_bush_left_crown_tufts" fill="#94c90c" d="M142 392 Q146 363 181 389 Q171 352 201 358 Q205 337 229 350 Q209 360 210 373 Q183 376 181 397Z M252 395 Q264 359 285 378 Q261 378 252 395" clip-path="url(#peek_bush_left_crown_clip)"/>
+<ellipse id="peek_bush_left_crown_shine" fill="#9dce10" cx="218" cy="393" rx="21" ry="15" transform="rotate(-25 218 393)" />
+<path id="peek_bush_left_crown_rim" fill="none" stroke="#511504" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M161 417 C128 415 130 362 173 370 Q174 350 193 352 Q200 337 222 342 L281 349 Q307 357 299 385 C326 383 332 417 310 417Z" />
+</g>
+</g>
+<g id="peek_bush_right" inkscape:groupmode="layer" inkscape:label="peek_bush_right">
+<g id="peek_bush_right_leaf">
+<path id="peek_bush_right_leaf_base" fill="url(#peek_lime)" d="M466 347 C465 318 501 309 506 321 Q505 349 466 347Z" />
+<path id="peek_bush_right_leaf_vein" fill="#517c00" d="M466 346 Q483 327 501 322Z" clip-path="url(#peek_bush_right_leaf_clip)"/>
+<path id="peek_bush_right_leaf_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M466 347 C465 318 501 309 506 321 Q505 349 466 347Z" />
+</g>
+<g id="peek_bush_right_crown">
+<path id="peek_bush_right_crown_base" fill="url(#peek_lime)" d="M355 417 C329 416 329 374 360 375 Q355 350 390 343 Q440 313 467 351 C492 346 511 363 500 385 C531 382 532 417 512 417Z" />
+<path id="peek_bush_right_crown_bottom" fill="#6a9e00" d="M334 388 Q349 402 374 402 Q381 382 401 394 Q419 413 441 392 Q460 366 460 397 Q495 382 486 405 Q503 411 531 400 V423 H330Z" clip-path="url(#peek_bush_right_crown_clip)"/>
+<path id="peek_bush_right_crown_tufts" fill="#94c90c" d="M341 400 Q344 372 366 382 Q354 349 397 347 Q376 352 375 374 Q387 371 392 385 Q371 378 372 397 Q349 384 341 400 M465 368 Q488 339 502 381 Q486 354 465 368" clip-path="url(#peek_bush_right_crown_clip)"/>
+<ellipse id="peek_bush_right_crown_shine" fill="#9dce10" cx="420" cy="393" rx="21" ry="15" transform="rotate(-25 420 393)" />
+<path id="peek_bush_right_crown_rim" fill="none" stroke="#511504" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M355 417 C329 416 329 374 360 375 Q355 350 390 343 Q440 313 467 351 C492 346 511 363 500 385 C531 382 532 417 512 417Z" />
+</g>
+</g>
+<g id="peek_hand_left">
+<path id="peek_hand_left_base" fill="url(#peek_yellow)" d="M226 353 C224 317 284 319 282 352 C279 379 226 383 226 353Z" />
+<path id="peek_hand_left_shadow" fill="#ffc541" d="M226 353 C224 317 284 319 282 352 C279 379 226 383 226 353Z" clip-path="url(#peek_hand_left_clip)"/>
+<g clip-path="url(#peek_hand_left_clip)">
+<path id="peek_hand_left_light" fill="url(#peek_yellow)" d="M226 353 C224 317 284 319 282 352 C279 379 226 383 226 353Z" transform="translate(-2 -11)"/>
+</g>
+<path id="peek_hand_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M226 353 C224 317 284 319 282 352 C279 379 226 383 226 353Z" />
+</g>
+<g id="peek_hand_right">
+<path id="peek_hand_right_base" fill="url(#peek_yellow)" d="M397 331 C399 298 452 301 453 330 C454 361 396 370 397 331Z" />
+<path id="peek_hand_right_shadow" fill="#ffc541" d="M397 331 C399 298 452 301 453 330 C454 361 396 370 397 331Z" clip-path="url(#peek_hand_right_clip)"/>
+<g clip-path="url(#peek_hand_right_clip)">
+<path id="peek_hand_right_light" fill="url(#peek_yellow)" d="M397 331 C399 298 452 301 453 330 C454 361 396 370 397 331Z" transform="translate(1 -10)"/>
+</g>
+<path id="peek_hand_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M397 331 C399 298 452 301 453 330 C454 361 396 370 397 331Z" />
+</g>
+</g>
+<g id="run" inkscape:groupmode="layer" inkscape:label="run">
+<defs>
+<linearGradient id="run_yellow" x2=".2" y2="1"><stop stop-color="#fff484"/><stop offset="1" stop-color="#ffea6e"/></linearGradient>
+<linearGradient id="run_pink" x2=".2" y2="1"><stop stop-color="#fc73b5"/><stop offset="1" stop-color="#ff94ce"/></linearGradient>
+<linearGradient id="run_purple" x2=".2" y2="1"><stop stop-color="#ce3b91"/><stop offset="1" stop-color="#db469e"/></linearGradient>
+<linearGradient id="run_green" x2=".2" y2="1"><stop stop-color="#8aba03"/><stop offset="1" stop-color="#5f9101"/></linearGradient>
+<linearGradient id="run_lime" x2=".2" y2="1"><stop stop-color="#a7ce0f"/><stop offset="1" stop-color="#78af01"/></linearGradient>
+<clipPath id="run_foot_left_clip"><use href="#run_foot_left_base"/></clipPath>
+<clipPath id="run_foot_right_clip"><use href="#run_foot_right_base"/></clipPath>
+<clipPath id="run_hand_right_clip"><use href="#run_hand_right_base"/></clipPath>
+<clipPath id="run_body_clip"><use href="#run_body_base"/></clipPath>
+<clipPath id="run_collar_clip"><use href="#run_collar_base"/></clipPath>
+<clipPath id="run_hood_clip"><use href="#run_hood_base"/></clipPath>
+<clipPath id="run_face_clip"><use href="#run_face_base"/></clipPath>
+<clipPath id="run_cheek_crop_0"><use href="#run_face_base"/></clipPath>
+<clipPath id="run_cheek_crop_1"><use href="#run_face_base"/></clipPath>
+<clipPath id="run_fold_clip"><use href="#run_fold_base"/></clipPath>
+<clipPath id="run_eye_left_lid_clip"><path d="M878 234 L927 231v55h-55Z"/></clipPath>
+<clipPath id="run_eye_right_lid_clip"><path d="M958 226 L996 222v55h-55Z"/></clipPath>
+<clipPath id="run_brows_crop"><use href="#run_face_base"/></clipPath>
+<clipPath id="run_mouth_clip"><use href="#run_mouth_base"/></clipPath>
+<clipPath id="run_hand_left_clip"><use href="#run_hand_left_base"/></clipPath>
+</defs>
+<g id="run_foot_left">
+<path id="run_foot_left_base" fill="url(#run_yellow)" d="M810 357 C751 412 785 438 836 382Z" />
+<path id="run_foot_left_shadow" fill="#ffc541" d="M810 357 C751 412 785 438 836 382Z" clip-path="url(#run_foot_left_clip)"/>
+<g clip-path="url(#run_foot_left_clip)">
+<path id="run_foot_left_light" fill="url(#run_yellow)" d="M810 357 C751 412 785 438 836 382Z" transform="translate(-2 -11)"/>
+</g>
+<path id="run_foot_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M810 357 C751 412 785 438 836 382Z" />
+</g>
+<g id="run_foot_right">
+<path id="run_foot_right_base" fill="url(#run_yellow)" d="M908 396 C923 404 907 437 948 419 C1007 389 957 363 934 383Z" />
+<path id="run_foot_right_shadow" fill="#ffc541" d="M908 396 C923 404 907 437 948 419 C1007 389 957 363 934 383Z" clip-path="url(#run_foot_right_clip)"/>
+<g clip-path="url(#run_foot_right_clip)">
+<path id="run_foot_right_light" fill="url(#run_yellow)" d="M908 396 C923 404 907 437 948 419 C1007 389 957 363 934 383Z" transform="translate(-2 -11)"/>
+</g>
+<path id="run_foot_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M908 396 C923 404 907 437 948 419 C1007 389 957 363 934 383Z" />
+</g>
+<g id="run_hand_right">
+<path id="run_hand_right_base" fill="url(#run_yellow)" d="M955 322 L980 315 C987 278 1038 295 1029 324 Q1015 354 954 347Z" />
+<path id="run_hand_right_shadow" fill="#ffc541" d="M955 322 L980 315 C987 278 1038 295 1029 324 Q1015 354 954 347Z" clip-path="url(#run_hand_right_clip)"/>
+<g clip-path="url(#run_hand_right_clip)">
+<path id="run_hand_right_light" fill="url(#run_yellow)" d="M955 322 L980 315 C987 278 1038 295 1029 324 Q1015 354 954 347Z" transform="translate(-2 -11)"/>
+</g>
+<path id="run_hand_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M955 322 L980 315 C987 278 1038 295 1029 324 Q1015 354 954 347Z" />
+</g>
+<g id="run_body">
+<path id="run_body_base" fill="url(#run_purple)" d="M803 330 C809 414 930 435 957 348 L922 293Z" />
+<path id="run_body_depth" fill="#af226d" d="M803 330 C809 414 930 435 957 348 L922 293Z" clip-path="url(#run_body_clip)"/>
+<path id="run_body_light" fill="url(#run_purple)" d="M850 340 Q896 355 924 326 L946 365 Q928 410 870 379 Q844 365 850 340Z" clip-path="url(#run_body_clip)"/>
+<path id="run_body_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M803 330 C809 414 930 435 957 348 L922 293Z" />
+</g>
+<g id="run_collar">
+<path id="run_collar_base" fill="url(#run_green)" d="M840 301 C795 260 734 260 713 286 Q708 292 718 293 C747 299 751 314 769 315 Q745 351 772 347 L818 345 L849 323 Q895 351 927 317 Q928 339 962 362 Q983 336 967 302Z" />
+<path id="run_collar_veins" fill="#527c01" d="M722 286 Q760 265 810 296 Q772 307 765 342 Q789 309 833 293 Q797 275 722 286 M937 311 Q960 318 966 350 Q965 310 937 311" clip-path="url(#run_collar_clip)"/>
+<path id="run_collar_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M840 301 C795 260 734 260 713 286 Q708 292 718 293 C747 299 751 314 769 315 Q745 351 772 347 L818 345 L849 323 Q895 351 927 317 Q928 339 962 362 Q983 336 967 302Z" />
+</g>
+<g id="run_hood">
+<path id="run_hood_base" fill="url(#run_purple)" d="M908 26 C936 74 783 88 766 203 C753 277 830 306 922 303 C1033 304 1074 180 974 94 C975 40 899 1 908 26Z" />
+<path id="run_hood_depth" fill="#ae226f" d="M796 179 Q765 253 851 279 L1001 265 L1041 327 H766 Q764 211 796 179Z" clip-path="url(#run_hood_clip)"/>
+<linearGradient id="run_shadow_blend" x1="0" x2="1" y1="0" y2=".4"><stop stop-color="#b92776"/><stop offset="1" stop-color="#c22e82"/></linearGradient>
+<path id="run_hood_turn" d="M931 149 L965 111 C970 160 998 180 1020 219 Q1029 204 1030 187 L1036 260 L1001 279Z" fill="url(#run_shadow_blend)" clip-path="url(#run_hood_clip)"/>
+<path id="run_hood_inner" d="M942 163 L963 132 Q960 162 984 182Z" fill="#ac236e" clip-path="url(#run_hood_clip)"/>
+<path id="run_curl" d="M829 247 Q834 274 858 288 Q810 285 829 247Z" fill="#b62a76" clip-path="url(#run_hood_clip)"/>
+<path id="run_curl_edge" d="M820 263 Q818 281 839 292 L851 291 Q817 284 826 252Z" fill="#511504" clip-path="url(#run_hood_clip)"/>
+<path id="run_hood_tip" fill="url(#run_pink)" stroke="#94204c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M910 12 Q958 64 901 135 L961 81 L978 99 L959 24Z" clip-path="url(#run_hood_clip)"/>
+<path id="run_hood_seam" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M954 87 Q959 75 974 94" clip-path="url(#run_hood_clip)"/>
+<ellipse id="run_glint_long" fill="#ff97ce" cx="862" cy="120" rx="25" ry="11" transform="rotate(-38 862 120)" />
+<ellipse id="run_glint_short" fill="#ff97ce" cx="827" cy="150" rx="10" ry="7" transform="rotate(-47 827 150)" />
+<path id="run_hood_rim" fill="none" stroke="#511504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M908 26 C936 74 783 88 766 203 C753 277 830 306 922 303 C1033 304 1074 180 974 94 C975 40 899 1 908 26Z" />
+</g>
+<g id="run_face">
+<path id="run_face_base" fill="url(#run_yellow)" d="M831 236 C832 328 1004 338 1014 254 C1018 216 988 183 945 163Z" />
+<path id="run_face_shadow" fill="#ffc541" d="M831 236 C832 328 1004 338 1014 254 C1018 216 988 183 945 163Z" clip-path="url(#run_face_clip)"/>
+<g clip-path="url(#run_face_clip)">
+<path id="run_face_light" fill="url(#run_yellow)" d="M857 288 C811 222 917 218 954 179 Q1013 211 1024 265 L998 342 H895Z"/>
+</g>
+<ellipse id="run_cheek_left" fill="#ffc541" cx="872" cy="270" rx="20" ry="16" transform="rotate(0 872 270)" clip-path="url(#run_cheek_crop_0)"/>
+<ellipse id="run_cheek_right" fill="#ffc541" cx="1000" cy="260" rx="13" ry="16" transform="rotate(0 1000 260)" clip-path="url(#run_cheek_crop_1)"/>
+<path id="run_face_rim" fill="none" stroke="#511504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M831 236 C832 328 1004 338 1014 254 C1018 216 988 183 945 163Z" />
+</g>
+<g id="run_fold">
+<path id="run_fold_base" fill="url(#run_pink)" d="M826 282 C770 201 901 147 955 85 Q960 77 965 89 C986 206 791 204 826 282Z" />
+<path id="run_fold_edge" fill="#ffb9dd" d="M826 282 C770 201 901 147 955 85 Q960 77 965 89 C986 206 791 204 826 282Z" clip-path="url(#run_fold_clip)"/>
+<g clip-path="url(#run_fold_clip)">
+<path id="run_fold_light" fill="url(#run_pink)" d="M826 282 C770 201 901 147 955 85 Q960 77 965 89 C986 206 791 204 826 282Z" transform="translate(-4 -7)"/>
+</g>
+<path id="run_fold_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M826 282 C770 201 901 147 955 85 Q960 77 965 89 C986 206 791 204 826 282Z" />
+</g>
+<g id="run_eye_left">
+<g clip-path="url(#run_eye_left_lid_clip)">
+<ellipse id="run_eye_left_white" fill="#fffefe" cx="903" cy="240" rx="21" ry="22" transform="rotate(0 903 240)" />
+<ellipse id="run_eye_left_iris" fill="#591c04" cx="894" cy="243" rx="15" ry="16" transform="rotate(0 894 243)" />
+</g>
+<path id="run_eye_left_lid" fill="none" stroke="#591c04" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M878 234 L927 231" />
+</g>
+<g id="run_eye_right">
+<g clip-path="url(#run_eye_right_lid_clip)">
+<ellipse id="run_eye_right_white" fill="#fffefe" cx="978" cy="232" rx="21" ry="22" transform="rotate(0 978 232)" />
+<ellipse id="run_eye_right_iris" fill="#591c04" cx="969" cy="237" rx="13" ry="15" transform="rotate(0 969 237)" />
+</g>
+<path id="run_eye_right_lid" fill="none" stroke="#591c04" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M958 226 L996 222" />
+</g>
+<path id="run_brows" fill="#591c04" d="M888 211 Q908 194 921 203 Q925 208 916 206 Q903 203 888 211 M954 200 Q968 180 985 199 Q987 204 979 200 Q967 192 959 202 Q956 205 954 200" clip-path="url(#run_brows_crop)"/>
+<g id="run_mouth">
+<path id="run_mouth_base" fill="#a5331b" d="M928 263 Q946 267 962 259 C953 299 930 298 928 263Z" />
+<path id="run_tongue" fill="#ff7787" d="M929 269 Q944 264 955 287 L940 297Z" clip-path="url(#run_mouth_clip)"/>
+<path id="run_mouth_line" fill="none" stroke="#591c04" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M928 263 Q946 267 962 259 C953 299 930 298 928 263Z" />
+</g>
+<g id="run_hand_left">
+<path id="run_hand_left_base" fill="url(#run_yellow)" d="M852 326 C845 294 790 294 781 330 C775 358 827 375 832 333 Q841 327 852 326Z" />
+<path id="run_hand_left_shadow" fill="#ffc541" d="M852 326 C845 294 790 294 781 330 C775 358 827 375 832 333 Q841 327 852 326Z" clip-path="url(#run_hand_left_clip)"/>
+<g clip-path="url(#run_hand_left_clip)">
+<path id="run_hand_left_light" fill="url(#run_yellow)" d="M852 326 C845 294 790 294 781 330 C775 358 827 375 832 333 Q841 327 852 326Z" transform="translate(-2 -11)"/>
+</g>
+<path id="run_hand_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M852 326 C845 294 790 294 781 330 C775 358 827 375 832 333 Q841 327 852 326Z" />
+</g>
+</g>
+<g id="cast_magic" inkscape:groupmode="layer" inkscape:label="cast_magic">
+<defs>
+<linearGradient id="cast_magic_yellow" x2=".2" y2="1"><stop stop-color="#fff484"/><stop offset="1" stop-color="#ffea6e"/></linearGradient>
+<linearGradient id="cast_magic_pink" x2=".2" y2="1"><stop stop-color="#fc73b5"/><stop offset="1" stop-color="#ff94ce"/></linearGradient>
+<linearGradient id="cast_magic_purple" x2=".2" y2="1"><stop stop-color="#ce3b91"/><stop offset="1" stop-color="#db469e"/></linearGradient>
+<linearGradient id="cast_magic_green" x2=".2" y2="1"><stop stop-color="#8aba03"/><stop offset="1" stop-color="#5f9101"/></linearGradient>
+<linearGradient id="cast_magic_lime" x2=".2" y2="1"><stop stop-color="#a7ce0f"/><stop offset="1" stop-color="#78af01"/></linearGradient>
+<clipPath id="cast_magic_foot_left_clip"><use href="#cast_magic_foot_left_base"/></clipPath>
+<clipPath id="cast_magic_foot_right_clip"><use href="#cast_magic_foot_right_base"/></clipPath>
+<clipPath id="cast_magic_hand_right_clip"><use href="#cast_magic_hand_right_base"/></clipPath>
+<clipPath id="cast_magic_fingers_clip"><use href="#cast_magic_fingers_base"/></clipPath>
+<clipPath id="cast_magic_hand_left_clip"><use href="#cast_magic_hand_left_base"/></clipPath>
+<clipPath id="cast_magic_body_clip"><use href="#cast_magic_body_base"/></clipPath>
+<clipPath id="cast_magic_collar_clip"><use href="#cast_magic_collar_base"/></clipPath>
+<clipPath id="cast_magic_hood_clip"><use href="#cast_magic_hood_base"/></clipPath>
+<clipPath id="cast_magic_face_clip"><use href="#cast_magic_face_base"/></clipPath>
+<clipPath id="cast_magic_cheek_crop_0"><use href="#cast_magic_face_base"/></clipPath>
+<clipPath id="cast_magic_cheek_crop_1"><use href="#cast_magic_face_base"/></clipPath>
+<clipPath id="cast_magic_fold_clip"><use href="#cast_magic_fold_base"/></clipPath>
+<clipPath id="cast_magic_eye_left_lid_clip"><path d="M1405 261 L1449 257v55h-55Z"/></clipPath>
+<clipPath id="cast_magic_eye_right_lid_clip"><path d="M1478 252 L1526 239v55h-55Z"/></clipPath>
+<clipPath id="cast_magic_brows_crop"><use href="#cast_magic_face_base"/></clipPath>
+<radialGradient id="cast_magic_aura"><stop stop-color="#e69aff"/><stop offset=".56" stop-color="#df89ff"/><stop offset="1" stop-color="#d66cff" stop-opacity="0"/></radialGradient><radialGradient id="cast_magic_energy"><stop stop-color="#fff5ff"/><stop offset=".28" stop-color="#fee5ff"/><stop offset=".73" stop-color="#cf73ff"/><stop offset="1" stop-color="#b543ef"/></radialGradient>
+</defs>
+<g id="cast_magic_foot_left">
+<path id="cast_magic_foot_left_base" fill="url(#cast_magic_yellow)" d="M1413 389 C1376 392 1351 431 1416 423 Q1440 421 1435 399Z" />
+<path id="cast_magic_foot_left_shadow" fill="#ffc541" d="M1413 389 C1376 392 1351 431 1416 423 Q1440 421 1435 399Z" clip-path="url(#cast_magic_foot_left_clip)"/>
+<g clip-path="url(#cast_magic_foot_left_clip)">
+<path id="cast_magic_foot_left_light" fill="url(#cast_magic_yellow)" d="M1413 389 C1376 392 1351 431 1416 423 Q1440 421 1435 399Z" transform="translate(-2 -11)"/>
+</g>
+<path id="cast_magic_foot_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1413 389 C1376 392 1351 431 1416 423 Q1440 421 1435 399Z" />
+</g>
+<g id="cast_magic_foot_right">
+<path id="cast_magic_foot_right_base" fill="url(#cast_magic_yellow)" d="M1507 401 Q1506 425 1550 423 C1586 422 1562 390 1534 388Z" />
+<path id="cast_magic_foot_right_shadow" fill="#ffc541" d="M1507 401 Q1506 425 1550 423 C1586 422 1562 390 1534 388Z" clip-path="url(#cast_magic_foot_right_clip)"/>
+<g clip-path="url(#cast_magic_foot_right_clip)">
+<path id="cast_magic_foot_right_light" fill="url(#cast_magic_yellow)" d="M1507 401 Q1506 425 1550 423 C1586 422 1562 390 1534 388Z" transform="translate(-2 -11)"/>
+</g>
+<path id="cast_magic_foot_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1507 401 Q1506 425 1550 423 C1586 422 1562 390 1534 388Z" />
+</g>
+<g id="cast_magic_hand_right">
+<path id="cast_magic_hand_right_base" fill="url(#cast_magic_yellow)" d="M1540 297 Q1572 224 1607 239 C1640 253 1616 301 1558 311Z" />
+<path id="cast_magic_hand_right_shadow" fill="#ffc541" d="M1540 297 Q1572 224 1607 239 C1640 253 1616 301 1558 311Z" clip-path="url(#cast_magic_hand_right_clip)"/>
+<g clip-path="url(#cast_magic_hand_right_clip)">
+<path id="cast_magic_hand_right_light" fill="url(#cast_magic_yellow)" d="M1540 297 Q1572 224 1607 239 C1640 253 1616 301 1558 311Z" transform="translate(-2 -11)"/>
+</g>
+<path id="cast_magic_hand_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1540 297 Q1572 224 1607 239 C1640 253 1616 301 1558 311Z" />
+</g>
+<g id="cast_magic_fingers">
+<path id="cast_magic_fingers_base" fill="url(#cast_magic_yellow)" d="M1575 261 C1586 215 1641 246 1617 274 Q1594 286 1587 269 Q1579 271 1575 261Z" />
+<path id="cast_magic_fingers_shadow" fill="#ffc541" d="M1575 261 C1586 215 1641 246 1617 274 Q1594 286 1587 269 Q1579 271 1575 261Z" clip-path="url(#cast_magic_fingers_clip)"/>
+<g clip-path="url(#cast_magic_fingers_clip)">
+<path id="cast_magic_fingers_light" fill="url(#cast_magic_yellow)" d="M1575 261 C1586 215 1641 246 1617 274 Q1594 286 1587 269 Q1579 271 1575 261Z" transform="translate(-2 -11)"/>
+</g>
+<path id="cast_magic_fingers_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M1575 261 C1586 215 1641 246 1617 274 Q1594 286 1587 269 Q1579 271 1575 261Z" />
+</g>
+<g id="cast_magic_hand_left">
+<path id="cast_magic_hand_left_base" fill="url(#cast_magic_yellow)" d="M1396 335 C1364 300 1315 311 1314 332 Q1313 341 1335 345 C1311 367 1349 365 1361 348 Q1384 345 1396 335Z" />
+<path id="cast_magic_hand_left_shadow" fill="#ffc541" d="M1396 335 C1364 300 1315 311 1314 332 Q1313 341 1335 345 C1311 367 1349 365 1361 348 Q1384 345 1396 335Z" clip-path="url(#cast_magic_hand_left_clip)"/>
+<g clip-path="url(#cast_magic_hand_left_clip)">
+<path id="cast_magic_hand_left_light" fill="url(#cast_magic_yellow)" d="M1396 335 C1364 300 1315 311 1314 332 Q1313 341 1335 345 C1311 367 1349 365 1361 348 Q1384 345 1396 335Z" transform="translate(-2 -11)"/>
+</g>
+<path id="cast_magic_hand_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1396 335 C1364 300 1315 311 1314 332 Q1313 341 1335 345 C1311 367 1349 365 1361 348 Q1384 345 1396 335Z" />
+</g>
+<g id="cast_magic_body">
+<path id="cast_magic_body_base" fill="url(#cast_magic_purple)" d="M1386 337 Q1380 395 1477 415 Q1552 398 1557 340 L1484 291Z" />
+<path id="cast_magic_body_depth" fill="#af226d" d="M1386 337 Q1380 395 1477 415 Q1552 398 1557 340 L1484 291Z" clip-path="url(#cast_magic_body_clip)"/>
+<path id="cast_magic_body_light" fill="url(#cast_magic_purple)" d="M1407 352 Q1455 371 1489 327 Q1504 346 1523 355 Q1516 398 1477 409 Q1391 383 1407 352Z" clip-path="url(#cast_magic_body_clip)"/>
+<path id="cast_magic_body_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1386 337 Q1380 395 1477 415 Q1552 398 1557 340 L1484 291Z" />
+</g>
+<g id="cast_magic_collar">
+<path id="cast_magic_collar_base" fill="url(#cast_magic_green)" d="M1348 316 Q1366 297 1414 302 L1536 280 Q1599 309 1581 367 C1557 347 1508 352 1490 316 Q1438 378 1348 316Z" />
+<path id="cast_magic_collar_veins" fill="#527c01" d="M1350 304 Q1411 329 1488 319 Q1402 297 1350 304 M1506 301 Q1544 297 1562 332 Q1541 310 1506 301" clip-path="url(#cast_magic_collar_clip)"/>
+<path id="cast_magic_collar_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1348 316 Q1366 297 1414 302 L1536 280 Q1599 309 1581 367 C1557 347 1508 352 1490 316 Q1438 378 1348 316Z" />
+</g>
+<g id="cast_magic_hood">
+<path id="cast_magic_hood_base" fill="url(#cast_magic_purple)" d="M1438 28 C1464 77 1316 117 1322 226 C1324 281 1381 316 1458 312 C1581 315 1654 178 1511 92 C1499 35 1424 3 1438 28Z" />
+<path id="cast_magic_hood_depth" fill="#ae226f" d="M1349 195 Q1323 265 1419 300 L1551 277 L1596 323 H1310 Q1312 234 1349 195Z" clip-path="url(#cast_magic_hood_clip)"/>
+<linearGradient id="cast_magic_shadow_blend" x1="0" x2="1" y1="0" y2=".4"><stop stop-color="#b92776"/><stop offset="1" stop-color="#c22e82"/></linearGradient>
+<path id="cast_magic_hood_turn" d="M1473 171 L1506 118 C1511 177 1545 198 1566 236 Q1582 219 1587 192 L1595 277 L1543 280Z" fill="url(#cast_magic_shadow_blend)" clip-path="url(#cast_magic_hood_clip)"/>
+<path id="cast_magic_hood_inner" d="M1479 178 L1503 147 Q1499 179 1527 206Z" fill="#ac236e" clip-path="url(#cast_magic_hood_clip)"/>
+<path id="cast_magic_hood_tip" fill="url(#cast_magic_pink)" stroke="#94204c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M1440 13 Q1494 67 1440 156 L1495 84 L1517 96 L1499 21Z" clip-path="url(#cast_magic_hood_clip)"/>
+<path id="cast_magic_hood_seam" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M1488 95 Q1492 76 1511 92" clip-path="url(#cast_magic_hood_clip)"/>
+<ellipse id="cast_magic_glint_long" fill="#ff97ce" cx="1402" cy="130" rx="25" ry="11" transform="rotate(-46 1402 130)" />
+<ellipse id="cast_magic_glint_short" fill="#ff97ce" cx="1372" cy="164" rx="10" ry="7" transform="rotate(-47 1372 164)" />
+<path id="cast_magic_hood_rim" fill="none" stroke="#511504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M1438 28 C1464 77 1316 117 1322 226 C1324 281 1381 316 1458 312 C1581 315 1654 178 1511 92 C1499 35 1424 3 1438 28Z" />
+</g>
+<g id="cast_magic_face">
+<path id="cast_magic_face_base" fill="url(#cast_magic_yellow)" d="M1383 255 C1389 349 1553 323 1558 263 C1560 232 1528 208 1486 182Z" />
+<path id="cast_magic_face_shadow" fill="#ffc541" d="M1383 255 C1389 349 1553 323 1558 263 C1560 232 1528 208 1486 182Z" clip-path="url(#cast_magic_face_clip)"/>
+<g clip-path="url(#cast_magic_face_clip)">
+<path id="cast_magic_face_light" fill="url(#cast_magic_yellow)" d="M1383 255 C1389 349 1553 323 1558 263 C1560 232 1528 208 1486 182Z" transform="translate(12 14)"/>
+</g>
+<ellipse id="cast_magic_cheek_left" fill="#ffc541" cx="1408" cy="291" rx="17" ry="14" transform="rotate(0 1408 291)" clip-path="url(#cast_magic_cheek_crop_0)"/>
+<ellipse id="cast_magic_cheek_right" fill="#ffc541" cx="1536" cy="269" rx="18" ry="15" transform="rotate(0 1536 269)" clip-path="url(#cast_magic_cheek_crop_1)"/>
+<path id="cast_magic_face_rim" fill="none" stroke="#511504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1383 255 C1389 349 1553 323 1558 263 C1560 232 1528 208 1486 182Z" />
+</g>
+<g id="cast_magic_fold">
+<path id="cast_magic_fold_base" fill="url(#cast_magic_pink)" d="M1382 298 C1324 207 1462 154 1490 91 Q1494 80 1499 88 C1543 208 1364 224 1382 298Z" />
+<path id="cast_magic_fold_edge" fill="#ffb9dd" d="M1382 298 C1324 207 1462 154 1490 91 Q1494 80 1499 88 C1543 208 1364 224 1382 298Z" clip-path="url(#cast_magic_fold_clip)"/>
+<g clip-path="url(#cast_magic_fold_clip)">
+<path id="cast_magic_fold_light" fill="url(#cast_magic_pink)" d="M1382 298 C1324 207 1462 154 1490 91 Q1494 80 1499 88 C1543 208 1364 224 1382 298Z" transform="translate(-4 -7)"/>
+</g>
+<path id="cast_magic_fold_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M1382 298 C1324 207 1462 154 1490 91 Q1494 80 1499 88 C1543 208 1364 224 1382 298Z" />
+</g>
+<g id="cast_magic_eye_left">
+<g clip-path="url(#cast_magic_eye_left_lid_clip)">
+<ellipse id="cast_magic_eye_left_iris" fill="#591c04" cx="1423" cy="267" rx="15" ry="15" transform="rotate(0 1423 267)" />
+</g>
+<path id="cast_magic_eye_left_lid" fill="none" stroke="#591c04" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M1405 261 L1449 257" />
+</g>
+<g id="cast_magic_eye_right">
+<g clip-path="url(#cast_magic_eye_right_lid_clip)">
+<ellipse id="cast_magic_eye_right_iris" fill="#591c04" cx="1497" cy="254" rx="15" ry="16" transform="rotate(0 1497 254)" />
+</g>
+<path id="cast_magic_eye_right_lid" fill="none" stroke="#591c04" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M1478 252 L1526 239" />
+</g>
+<path id="cast_magic_brows" fill="#591c04" d="M1418 230 Q1434 236 1444 239 Q1455 245 1442 245 L1418 236Z M1472 234 C1480 236 1496 212 1505 216 Q1509 219 1501 223 Q1474 248 1472 234" clip-path="url(#cast_magic_brows_crop)"/>
+<g id="cast_magic_mouth">
+<path id="cast_magic_mouth_line" fill="none" stroke="#591c04" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" d="M1455 285 Q1471 292 1485 279" />
+</g>
+<path id="cast_magic_thumb" fill="#511504" stroke="#511504" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M1587 268 Q1585 263 1589 259 Q1587 266 1592 273Z" />
+<g id="cast_magic_glow" inkscape:groupmode="layer" inkscape:label="cast_magic_glow">
+<ellipse id="cast_magic_halo" fill="url(#cast_magic_aura)" cx="1279" cy="372" rx="44" ry="40" transform="rotate(0 1279 372)" />
+</g>
+<g id="cast_magic_orb" inkscape:groupmode="layer" inkscape:label="cast_magic_orb">
+<ellipse id="cast_magic_orb_core" fill="url(#cast_magic_energy)" stroke="#962bcd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" cx="1279" cy="372" rx="32" ry="28" transform="rotate(0 1279 372)" />
+</g>
+<g id="cast_magic_spark_top" inkscape:groupmode="layer" inkscape:label="cast_magic_spark_top">
+<path id="cast_magic_spark_top_star" fill="#fff" stroke="#b441ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M1247 307 q3 11 15 15 q-11 3 -15 15 q-4 -11 -15 -15 q12 -4 15 -15Z" />
+</g>
+<g id="cast_magic_spark_bottom" inkscape:groupmode="layer" inkscape:label="cast_magic_spark_bottom">
+<path id="cast_magic_spark_bottom_star" fill="#fff" stroke="#b441ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M1321 393 q3 8 12 12 q-8 3 -12 12 q-4 -8 -12 -12 q9 -4 12 -12Z" />
+</g>
+</g>
+<g id="taunt" inkscape:groupmode="layer" inkscape:label="taunt">
+<defs>
+<linearGradient id="taunt_yellow" x2=".2" y2="1"><stop stop-color="#fff484"/><stop offset="1" stop-color="#ffea6e"/></linearGradient>
+<linearGradient id="taunt_pink" x2=".2" y2="1"><stop stop-color="#fc73b5"/><stop offset="1" stop-color="#ff94ce"/></linearGradient>
+<linearGradient id="taunt_purple" x2=".2" y2="1"><stop stop-color="#ce3b91"/><stop offset="1" stop-color="#db469e"/></linearGradient>
+<linearGradient id="taunt_green" x2=".2" y2="1"><stop stop-color="#8aba03"/><stop offset="1" stop-color="#5f9101"/></linearGradient>
+<linearGradient id="taunt_lime" x2=".2" y2="1"><stop stop-color="#a7ce0f"/><stop offset="1" stop-color="#78af01"/></linearGradient>
+<clipPath id="taunt_foot_left_clip"><use href="#taunt_foot_left_base"/></clipPath>
+<clipPath id="taunt_foot_right_clip"><use href="#taunt_foot_right_base"/></clipPath>
+<clipPath id="taunt_body_clip"><use href="#taunt_body_base"/></clipPath>
+<clipPath id="taunt_collar_clip"><use href="#taunt_collar_base"/></clipPath>
+<clipPath id="taunt_hood_clip"><use href="#taunt_hood_base"/></clipPath>
+<clipPath id="taunt_face_clip"><use href="#taunt_face_base"/></clipPath>
+<clipPath id="taunt_cheek_crop_0"><use href="#taunt_face_base"/></clipPath>
+<clipPath id="taunt_cheek_crop_1"><use href="#taunt_face_base"/></clipPath>
+<clipPath id="taunt_fold_clip"><use href="#taunt_fold_base"/></clipPath>
+<clipPath id="taunt_brows_crop"><use href="#taunt_face_base"/></clipPath>
+<clipPath id="taunt_mouth_clip"><use href="#taunt_mouth_base"/></clipPath>
+<clipPath id="taunt_hand_left_clip"><use href="#taunt_hand_left_base"/></clipPath>
+<clipPath id="taunt_hand_right_clip"><use href="#taunt_hand_right_base"/></clipPath>
+</defs>
+<g id="taunt_foot_left">
+<path id="taunt_foot_left_base" fill="url(#taunt_yellow)" d="M282 827 C250 834 237 870 292 865 Q320 863 316 837Z" />
+<path id="taunt_foot_left_shadow" fill="#ffc541" d="M282 827 C250 834 237 870 292 865 Q320 863 316 837Z" clip-path="url(#taunt_foot_left_clip)"/>
+<g clip-path="url(#taunt_foot_left_clip)">
+<path id="taunt_foot_left_light" fill="url(#taunt_yellow)" d="M282 827 C250 834 237 870 292 865 Q320 863 316 837Z" transform="translate(-2 -11)"/>
+</g>
+<path id="taunt_foot_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M282 827 C250 834 237 870 292 865 Q320 863 316 837Z" />
+</g>
+<g id="taunt_foot_right">
+<path id="taunt_foot_right_base" fill="url(#taunt_yellow)" d="M353 839 Q349 866 393 864 C435 863 406 828 383 829Z" />
+<path id="taunt_foot_right_shadow" fill="#ffc541" d="M353 839 Q349 866 393 864 C435 863 406 828 383 829Z" clip-path="url(#taunt_foot_right_clip)"/>
+<g clip-path="url(#taunt_foot_right_clip)">
+<path id="taunt_foot_right_light" fill="url(#taunt_yellow)" d="M353 839 Q349 866 393 864 C435 863 406 828 383 829Z" transform="translate(-2 -11)"/>
+</g>
+<path id="taunt_foot_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M353 839 Q349 866 393 864 C435 863 406 828 383 829Z" />
+</g>
+<g id="taunt_body">
+<path id="taunt_body_base" fill="url(#taunt_purple)" d="M250 744 Q237 825 343 843 Q424 830 416 752 L338 698Z" />
+<path id="taunt_body_depth" fill="#af226d" d="M250 744 Q237 825 343 843 Q424 830 416 752 L338 698Z" clip-path="url(#taunt_body_clip)"/>
+<path id="taunt_body_light" fill="url(#taunt_purple)" d="M281 761 Q329 775 352 731 Q373 760 400 771 Q401 813 344 836 Q282 821 281 761Z" clip-path="url(#taunt_body_clip)"/>
+<path id="taunt_body_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M250 744 Q237 825 343 843 Q424 830 416 752 L338 698Z" />
+</g>
+<g id="taunt_collar">
+<path id="taunt_collar_base" fill="#77ad04" d="M189 778 Q208 710 290 713 L394 713 C439 725 468 762 449 802 Q447 806 439 800 Q428 792 414 790 L416 768 Q375 754 353 721 Q327 764 283 754 Q254 800 195 791 Q185 790 189 778Z" />
+<path id="taunt_collar_veins" fill="#527c01" d="M190 788 Q221 760 248 744 L225 789Z M393 733 Q423 755 435 773 L415 742Z M401 760 Q432 767 444 800 L410 791Z" clip-path="url(#taunt_collar_clip)"/>
+<path id="taunt_collar_highlight" d="M193 784 Q208 737 261 723 Q226 738 193 784Z M254 745 Q282 718 322 729 Q284 728 254 745Z M428 736 Q459 758 449 797 Q448 763 428 736Z" fill="#93c413" clip-path="url(#taunt_collar_clip)"/>
+<path id="taunt_collar_split" d="M241 750 Q242 732 264 722 L286 721 Q258 726 245 750Z M410 763 Q441 777 445 802 Q434 779 411 774Z" fill="#512000" clip-path="url(#taunt_collar_clip)"/>
+<path id="taunt_collar_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M189 778 Q208 710 290 713 L394 713 C439 725 468 762 449 802 Q447 806 439 800 Q428 792 414 790 L416 768 Q375 754 353 721 Q327 764 283 754 Q254 800 195 791 Q185 790 189 778Z" />
+</g>
+<g id="taunt_hood">
+<path id="taunt_hood_base" fill="url(#taunt_purple)" d="M273 467 C303 517 172 526 172 642 C172 708 236 727 318 725 C452 722 495 593 350 517 C338 474 256 442 273 467Z" />
+<path id="taunt_hood_depth" fill="#ae226f" d="M198 614 Q181 678 269 702 L425 681 L440 729 H171 Q170 651 198 614Z" clip-path="url(#taunt_hood_clip)"/>
+<linearGradient id="taunt_shadow_blend" x1="0" x2="1" y1="0" y2=".4"><stop stop-color="#b92776"/><stop offset="1" stop-color="#c22e82"/></linearGradient>
+<path id="taunt_hood_turn" d="M328 569 L347 536 C360 585 421 584 434 650 L436 617 L441 707 L404 692Z" fill="url(#taunt_shadow_blend)" clip-path="url(#taunt_hood_clip)"/>
+<path id="taunt_hood_inner" d="M328 572 L347 547 Q350 576 374 588Z" fill="#ac236e" clip-path="url(#taunt_hood_clip)"/>
+<path id="taunt_hood_tip" fill="url(#taunt_pink)" stroke="#94204c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M275 454 Q322 491 291 552 L331 503 L360 523 L327 457Z" clip-path="url(#taunt_hood_clip)"/>
+<path id="taunt_hood_seam" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M324 513 Q330 492 350 517" clip-path="url(#taunt_hood_clip)"/>
+<ellipse id="taunt_glint_long" fill="#ff97ce" cx="249" cy="550" rx="25" ry="11" transform="rotate(-38 249 550)" />
+<ellipse id="taunt_glint_short" fill="#ff97ce" cx="222" cy="582" rx="10" ry="7" transform="rotate(-47 222 582)" />
+<path id="taunt_hood_rim" fill="none" stroke="#511504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M273 467 C303 517 172 526 172 642 C172 708 236 727 318 725 C452 722 495 593 350 517 C338 474 256 442 273 467Z" />
+</g>
+<g id="taunt_face">
+<path id="taunt_face_base" fill="url(#taunt_yellow)" d="M239 656 C248 756 428 734 427 657 C425 616 383 589 331 576Z" />
+<path id="taunt_face_shadow" fill="#ffc541" d="M239 656 C248 756 428 734 427 657 C425 616 383 589 331 576Z" clip-path="url(#taunt_face_clip)"/>
+<g clip-path="url(#taunt_face_clip)">
+<path id="taunt_face_light" fill="url(#taunt_yellow)" d="M239 656 C248 756 428 734 427 657 C425 616 383 589 331 576Z" transform="translate(12 14)"/>
+</g>
+<ellipse id="taunt_cheek_left" fill="#ffc541" cx="283" cy="681" rx="20" ry="17" transform="rotate(0 283 681)" clip-path="url(#taunt_cheek_crop_0)"/>
+<ellipse id="taunt_cheek_right" fill="#ffc541" cx="410" cy="649" rx="16" ry="17" transform="rotate(0 410 649)" clip-path="url(#taunt_cheek_crop_1)"/>
+<path id="taunt_face_rim" fill="none" stroke="#511504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M239 656 C248 756 428 734 427 657 C425 616 383 589 331 576Z" />
+</g>
+<g id="taunt_fold">
+<path id="taunt_fold_base" fill="url(#taunt_pink)" d="M237 712 C181 628 310 555 326 508 Q330 500 336 508 C394 600 224 622 237 712Z" />
+<path id="taunt_fold_edge" fill="#ffb9dd" d="M237 712 C181 628 310 555 326 508 Q330 500 336 508 C394 600 224 622 237 712Z" clip-path="url(#taunt_fold_clip)"/>
+<g clip-path="url(#taunt_fold_clip)">
+<path id="taunt_fold_light" fill="url(#taunt_pink)" d="M237 712 C181 628 310 555 326 508 Q330 500 336 508 C394 600 224 622 237 712Z" transform="translate(-4 -7)"/>
+</g>
+<path id="taunt_fold_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M237 712 C181 628 310 555 326 508 Q330 500 336 508 C394 600 224 622 237 712Z" />
+</g>
+<g id="taunt_eye_left">
+<path id="taunt_eye_left_closed" fill="#591c04" d="M280 649 Q298 618 327 638 Q332 646 319 641 Q298 633 285 653 Q278 660 280 649" />
+</g>
+<g id="taunt_eye_right">
+<path id="taunt_eye_right_closed" fill="#591c04" d="M358 630 Q368 601 398 617 Q405 627 394 623 Q377 614 363 634 Q356 638 358 630" />
+</g>
+<path id="taunt_brows" fill="#591c04" d="M295 617 Q307 600 318 612 Q318 616 309 613Z" clip-path="url(#taunt_brows_crop)"/>
+<g id="taunt_mouth">
+<path id="taunt_mouth_base" fill="#a5331b" d="M329 658 Q349 661 366 649 C369 703 340 703 329 658Z" />
+<path id="taunt_tongue" fill="#ff7787" d="M333 666 Q353 661 364 683 L351 697Z" clip-path="url(#taunt_mouth_clip)"/>
+<path id="taunt_mouth_line" fill="none" stroke="#591c04" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" d="M329 658 Q349 661 366 649 C369 703 340 703 329 658Z" />
+</g>
+<g id="taunt_hand_left">
+<path id="taunt_hand_left_base" fill="url(#taunt_yellow)" d="M286 754 C236 728 207 778 239 798 C245 829 317 814 270 769Z" />
+<path id="taunt_hand_left_shadow" fill="#ffc541" d="M286 754 C236 728 207 778 239 798 C245 829 317 814 270 769Z" clip-path="url(#taunt_hand_left_clip)"/>
+<g clip-path="url(#taunt_hand_left_clip)">
+<path id="taunt_hand_left_light" fill="url(#taunt_yellow)" d="M231 770 Q243 751 262 757 Q266 768 262 770 Q284 786 279 796 Q267 813 244 795 Q228 787 231 770Z"/>
+</g>
+<path id="taunt_hand_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M286 754 C236 728 207 778 239 798 C245 829 317 814 270 769Z" />
+</g>
+<g id="taunt_hand_right">
+<path id="taunt_hand_right_base" fill="url(#taunt_yellow)" d="M377 678 C409 652 454 710 431 737 C402 764 344 709 377 678Z" />
+<path id="taunt_hand_right_shadow" fill="#ffc541" d="M377 678 C409 652 454 710 431 737 C402 764 344 709 377 678Z" clip-path="url(#taunt_hand_right_clip)"/>
+<g clip-path="url(#taunt_hand_right_clip)">
+<path id="taunt_hand_right_light" fill="url(#taunt_yellow)" d="M377 678 C409 652 454 710 431 737 C402 764 344 709 377 678Z" transform="translate(-2 -11)"/>
+</g>
+<path id="taunt_hand_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M377 678 C409 652 454 710 431 737 C402 764 344 709 377 678Z" />
+</g>
+</g>
+<g id="vine_trapped" inkscape:groupmode="layer" inkscape:label="vine_trapped">
+<defs>
+<linearGradient id="vine_trapped_yellow" x2=".2" y2="1"><stop stop-color="#fff484"/><stop offset="1" stop-color="#ffea6e"/></linearGradient>
+<linearGradient id="vine_trapped_pink" x2=".2" y2="1"><stop stop-color="#fc73b5"/><stop offset="1" stop-color="#ff94ce"/></linearGradient>
+<linearGradient id="vine_trapped_purple" x2=".2" y2="1"><stop stop-color="#ce3b91"/><stop offset="1" stop-color="#db469e"/></linearGradient>
+<linearGradient id="vine_trapped_green" x2=".2" y2="1"><stop stop-color="#8aba03"/><stop offset="1" stop-color="#5f9101"/></linearGradient>
+<linearGradient id="vine_trapped_lime" x2=".2" y2="1"><stop stop-color="#a7ce0f"/><stop offset="1" stop-color="#78af01"/></linearGradient>
+<clipPath id="vine_trapped_vine_leaves_clip"><use href="#vine_trapped_vine_leaves_base"/></clipPath>
+<clipPath id="vine_trapped_foot_left_clip"><use href="#vine_trapped_foot_left_base"/></clipPath>
+<clipPath id="vine_trapped_foot_right_clip"><use href="#vine_trapped_foot_right_base"/></clipPath>
+<clipPath id="vine_trapped_body_clip"><use href="#vine_trapped_body_base"/></clipPath>
+<clipPath id="vine_trapped_collar_clip"><use href="#vine_trapped_collar_base"/></clipPath>
+<clipPath id="vine_trapped_hood_clip"><use href="#vine_trapped_hood_base"/></clipPath>
+<clipPath id="vine_trapped_face_clip"><use href="#vine_trapped_face_base"/></clipPath>
+<clipPath id="vine_trapped_cheek_crop_0"><use href="#vine_trapped_face_base"/></clipPath>
+<clipPath id="vine_trapped_cheek_crop_1"><use href="#vine_trapped_face_base"/></clipPath>
+<clipPath id="vine_trapped_fold_clip"><use href="#vine_trapped_fold_base"/></clipPath>
+<clipPath id="vine_trapped_eye_left_crop"><use href="#vine_trapped_eye_left_white"/></clipPath>
+<clipPath id="vine_trapped_eye_right_crop"><use href="#vine_trapped_eye_right_white"/></clipPath>
+<clipPath id="vine_trapped_brows_crop"><use href="#vine_trapped_face_base"/></clipPath>
+<clipPath id="vine_trapped_mouth_clip"><use href="#vine_trapped_mouth_base"/></clipPath>
+<clipPath id="vine_trapped_hand_left_clip"><use href="#vine_trapped_hand_left_base"/></clipPath>
+<clipPath id="vine_trapped_hand_right_clip"><use href="#vine_trapped_hand_right_base"/></clipPath>
+</defs>
+<g id="vine_trapped_vine_leaves" inkscape:groupmode="layer" inkscape:label="vine_trapped_vine_leaves">
+<path id="vine_trapped_vine_leaves_base" fill="url(#vine_trapped_green)" d="M709 700 Q677 697 674 724 Q708 732 709 700Z M1031 802 Q1037 773 1068 785 Q1059 818 1031 802Z" />
+<path id="vine_trapped_vine_leaves_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M709 700 Q677 697 674 724 Q708 732 709 700Z M1031 802 Q1037 773 1068 785 Q1059 818 1031 802Z" />
+</g>
+<g id="vine_trapped_vines_back" inkscape:groupmode="layer" inkscape:label="vine_trapped_vines_back">
+<path id="vine_trapped_vines_back_line" fill="none" stroke="#511504" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="M821 714 C783 698 710 714 685 678 C660 644 717 625 715 657 Q713 667 705 663 M923 823 C959 827 1004 866 1031 838 C1050 816 1025 794 1006 807 Q994 819 1008 823" />
+<path id="vine_trapped_vines_back_core" fill="none" stroke="#6da100" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M821 714 C783 698 710 714 685 678 C660 644 717 625 715 657 Q713 667 705 663 M923 823 C959 827 1004 866 1031 838 C1050 816 1025 794 1006 807 Q994 819 1008 823" />
+<path id="vine_trapped_vines_back_light" fill="none" stroke="#91bd07" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M821 714 C783 698 710 714 685 678 C660 644 717 625 715 657 Q713 667 705 663 M923 823 C959 827 1004 866 1031 838 C1050 816 1025 794 1006 807 Q994 819 1008 823" transform="translate(0 -2)"/>
+</g>
+<g id="vine_trapped_foot_left">
+<path id="vine_trapped_foot_left_base" fill="url(#vine_trapped_yellow)" d="M813 831 C775 835 764 870 811 866 Q840 866 840 842Z" />
+<path id="vine_trapped_foot_left_shadow" fill="#ffc541" d="M813 831 C775 835 764 870 811 866 Q840 866 840 842Z" clip-path="url(#vine_trapped_foot_left_clip)"/>
+<g clip-path="url(#vine_trapped_foot_left_clip)">
+<path id="vine_trapped_foot_left_light" fill="url(#vine_trapped_yellow)" d="M813 831 C775 835 764 870 811 866 Q840 866 840 842Z" transform="translate(-2 -11)"/>
+</g>
+<path id="vine_trapped_foot_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M813 831 C775 835 764 870 811 866 Q840 866 840 842Z" />
+</g>
+<g id="vine_trapped_foot_right">
+<path id="vine_trapped_foot_right_base" fill="url(#vine_trapped_yellow)" d="M887 843 Q885 869 932 866 C964 862 939 834 912 833Z" />
+<path id="vine_trapped_foot_right_shadow" fill="#ffc541" d="M887 843 Q885 869 932 866 C964 862 939 834 912 833Z" clip-path="url(#vine_trapped_foot_right_clip)"/>
+<g clip-path="url(#vine_trapped_foot_right_clip)">
+<path id="vine_trapped_foot_right_light" fill="url(#vine_trapped_yellow)" d="M887 843 Q885 869 932 866 C964 862 939 834 912 833Z" transform="translate(-2 -11)"/>
+</g>
+<path id="vine_trapped_foot_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M887 843 Q885 869 932 866 C964 862 939 834 912 833Z" />
+</g>
+<g id="vine_trapped_body">
+<path id="vine_trapped_body_base" fill="url(#vine_trapped_purple)" d="M790 748 Q767 830 870 851 Q969 836 956 756 L894 722Z" />
+<path id="vine_trapped_body_depth" fill="#af226d" d="M790 748 Q767 830 870 851 Q969 836 956 756 L894 722Z" clip-path="url(#vine_trapped_body_clip)"/>
+<path id="vine_trapped_body_light" fill="url(#vine_trapped_purple)" d="M800 762 L893 757 Q922 780 941 787 Q928 832 869 845 Q797 830 800 762Z" clip-path="url(#vine_trapped_body_clip)"/>
+<path id="vine_trapped_body_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M790 748 Q767 830 870 851 Q969 836 956 756 L894 722Z" />
+</g>
+<g id="vine_trapped_collar">
+<path id="vine_trapped_collar_base" fill="url(#vine_trapped_green)" d="M718 759 Q738 707 811 714 L937 717 C1024 705 1026 804 935 779 Q915 774 898 754 Q844 789 794 778 Q753 756 725 764 Q715 767 718 759Z" />
+<path id="vine_trapped_collar_veins" fill="#527c01" d="M719 761 Q750 723 825 745 Q763 708 719 761 M912 739 Q966 735 979 777 L965 732Z" clip-path="url(#vine_trapped_collar_clip)"/>
+<path id="vine_trapped_collar_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M718 759 Q738 707 811 714 L937 717 C1024 705 1026 804 935 779 Q915 774 898 754 Q844 789 794 778 Q753 756 725 764 Q715 767 718 759Z" />
+</g>
+<g id="vine_trapped_hood">
+<path id="vine_trapped_hood_base" fill="url(#vine_trapped_purple)" d="M876 461 C901 513 756 516 745 636 C735 717 839 738 900 733 C1012 724 1040 599 937 525 C934 477 863 436 876 461Z" />
+<path id="vine_trapped_hood_depth" fill="#ae226f" d="M771 612 Q748 679 829 702 L980 693 L995 737 H743 Q743 656 771 612Z" clip-path="url(#vine_trapped_hood_clip)"/>
+<linearGradient id="vine_trapped_shadow_blend" x1="0" x2="1" y1="0" y2=".4"><stop stop-color="#b92776"/><stop offset="1" stop-color="#c22e82"/></linearGradient>
+<path id="vine_trapped_hood_turn" d="M901 584 L931 544 C939 590 973 606 988 646 L1000 620 L1000 708 L966 695Z" fill="url(#vine_trapped_shadow_blend)" clip-path="url(#vine_trapped_hood_clip)"/>
+<path id="vine_trapped_hood_inner" d="M903 588 L930 559 Q924 592 949 612Z" fill="#ac236e" clip-path="url(#vine_trapped_hood_clip)"/>
+<path id="vine_trapped_hood_tip" fill="url(#vine_trapped_pink)" stroke="#94204c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M877 448 Q921 501 871 558 L923 509 L942 530 L931 451Z" clip-path="url(#vine_trapped_hood_clip)"/>
+<path id="vine_trapped_hood_seam" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M916 519 Q923 498 937 525" clip-path="url(#vine_trapped_hood_clip)"/>
+<ellipse id="vine_trapped_glint_long" fill="#ff97ce" cx="836" cy="546" rx="25" ry="11" transform="rotate(-38 836 546)" />
+<ellipse id="vine_trapped_glint_short" fill="#ff97ce" cx="801" cy="577" rx="10" ry="7" transform="rotate(-47 801 577)" />
+<path id="vine_trapped_hood_rim" fill="none" stroke="#511504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M876 461 C901 513 756 516 745 636 C735 717 839 738 900 733 C1012 724 1040 599 937 525 C934 477 863 436 876 461Z" />
+</g>
+<g id="vine_trapped_face">
+<path id="vine_trapped_face_base" fill="url(#vine_trapped_yellow)" d="M802 670 C810 768 985 743 982 671 C981 640 950 609 907 590Z" />
+<path id="vine_trapped_face_shadow" fill="#ffc541" d="M802 670 C810 768 985 743 982 671 C981 640 950 609 907 590Z" clip-path="url(#vine_trapped_face_clip)"/>
+<g clip-path="url(#vine_trapped_face_clip)">
+<path id="vine_trapped_face_light" fill="url(#vine_trapped_yellow)" d="M802 670 C810 768 985 743 982 671 C981 640 950 609 907 590Z" transform="translate(12 14)"/>
+</g>
+<ellipse id="vine_trapped_cheek_left" fill="#ffc541" cx="837" cy="696" rx="18" ry="16" transform="rotate(0 837 696)" clip-path="url(#vine_trapped_cheek_crop_0)"/>
+<ellipse id="vine_trapped_cheek_right" fill="#ffc541" cx="969" cy="686" rx="17" ry="17" transform="rotate(0 969 686)" clip-path="url(#vine_trapped_cheek_crop_1)"/>
+<path id="vine_trapped_face_rim" fill="none" stroke="#511504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M802 670 C810 768 985 743 982 671 C981 640 950 609 907 590Z" />
+</g>
+<g id="vine_trapped_fold">
+<path id="vine_trapped_fold_base" fill="url(#vine_trapped_pink)" d="M798 711 C741 621 886 568 918 516 Q923 508 927 515 C971 633 782 618 798 711Z" />
+<path id="vine_trapped_fold_edge" fill="#ffb9dd" d="M798 711 C741 621 886 568 918 516 Q923 508 927 515 C971 633 782 618 798 711Z" clip-path="url(#vine_trapped_fold_clip)"/>
+<g clip-path="url(#vine_trapped_fold_clip)">
+<path id="vine_trapped_fold_light" fill="url(#vine_trapped_pink)" d="M798 711 C741 621 886 568 918 516 Q923 508 927 515 C971 633 782 618 798 711Z" transform="translate(-4 -7)"/>
+</g>
+<path id="vine_trapped_fold_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M798 711 C741 621 886 568 918 516 Q923 508 927 515 C971 633 782 618 798 711Z" />
+</g>
+<g id="vine_trapped_eye_left">
+<ellipse id="vine_trapped_eye_left_white" fill="#fffefe" stroke="#591c04" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" cx="864" cy="663" rx="26" ry="25" transform="rotate(0 864 663)" />
+<ellipse id="vine_trapped_eye_left_iris" fill="#591c04" cx="850" cy="674" rx="11" ry="13" transform="rotate(0 850 674)" clip-path="url(#vine_trapped_eye_left_crop)"/>
+</g>
+<g id="vine_trapped_eye_right">
+<ellipse id="vine_trapped_eye_right_white" fill="#fffefe" stroke="#591c04" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" cx="941" cy="661" rx="24" ry="23" transform="rotate(0 941 661)" />
+<ellipse id="vine_trapped_eye_right_iris" fill="#591c04" cx="927" cy="669" rx="10" ry="12" transform="rotate(0 927 669)" clip-path="url(#vine_trapped_eye_right_crop)"/>
+</g>
+<path id="vine_trapped_brows" fill="#591c04" d="M871 632 Q881 627 882 618 Q891 615 886 624 Q881 631 871 632 M918 620 Q917 608 927 619 Q934 628 949 629 Q951 635 941 634 Q926 631 918 620" clip-path="url(#vine_trapped_brows_crop)"/>
+<g id="vine_trapped_mouth">
+<path id="vine_trapped_mouth_base" fill="#a5331b" d="M895 708 C894 687 915 670 916 703 Q917 712 911 712 Q905 711 899 713 Q894 714 895 708Z" />
+<path id="vine_trapped_tongue" fill="#ff7787" d="M894 711 Q901 686 916 704 L916 717 H893Z" clip-path="url(#vine_trapped_mouth_clip)"/>
+<path id="vine_trapped_mouth_line" fill="none" stroke="#591c04" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" d="M895 708 C894 687 915 670 916 703 Q917 712 911 712 Q905 711 899 713 Q894 714 895 708Z" />
+</g>
+<g id="vine_trapped_vines_front" inkscape:groupmode="layer" inkscape:label="vine_trapped_vines_front">
+<path id="vine_trapped_vines_front_line" fill="none" stroke="#511504" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="M986 734 C928 724 869 771 777 783 M794 811 C751 811 817 771 928 821" />
+<path id="vine_trapped_vines_front_core" fill="none" stroke="#6da100" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M986 734 C928 724 869 771 777 783 M794 811 C751 811 817 771 928 821" />
+<path id="vine_trapped_vines_front_light" fill="none" stroke="#91bd07" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M986 734 C928 724 869 771 777 783 M794 811 C751 811 817 771 928 821" transform="translate(0 -2)"/>
+</g>
+<g id="vine_trapped_hand_left">
+<path id="vine_trapped_hand_left_base" fill="url(#vine_trapped_yellow)" d="M789 731 C804 692 864 702 848 740 C836 770 775 778 789 731Z" />
+<path id="vine_trapped_hand_left_shadow" fill="#ffc541" d="M789 731 C804 692 864 702 848 740 C836 770 775 778 789 731Z" clip-path="url(#vine_trapped_hand_left_clip)"/>
+<g clip-path="url(#vine_trapped_hand_left_clip)">
+<path id="vine_trapped_hand_left_light" fill="url(#vine_trapped_yellow)" d="M789 731 C804 692 864 702 848 740 C836 770 775 778 789 731Z" transform="translate(-2 -11)"/>
+</g>
+<path id="vine_trapped_hand_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M789 731 C804 692 864 702 848 740 C836 770 775 778 789 731Z" />
+</g>
+<g id="vine_trapped_hand_right">
+<path id="vine_trapped_hand_right_base" fill="url(#vine_trapped_yellow)" d="M943 731 C946 695 1001 703 999 738 C997 775 939 768 943 731Z" />
+<path id="vine_trapped_hand_right_shadow" fill="#ffc541" d="M943 731 C946 695 1001 703 999 738 C997 775 939 768 943 731Z" clip-path="url(#vine_trapped_hand_right_clip)"/>
+<g clip-path="url(#vine_trapped_hand_right_clip)">
+<path id="vine_trapped_hand_right_light" fill="url(#vine_trapped_yellow)" d="M943 731 C946 695 1001 703 999 738 C997 775 939 768 943 731Z" transform="translate(-2 -11)"/>
+</g>
+<path id="vine_trapped_hand_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M943 731 C946 695 1001 703 999 738 C997 775 939 768 943 731Z" />
+</g>
+</g>
+<g id="panic_run" inkscape:groupmode="layer" inkscape:label="panic_run">
+<defs>
+<linearGradient id="panic_run_yellow" x2=".2" y2="1"><stop stop-color="#fff484"/><stop offset="1" stop-color="#ffea6e"/></linearGradient>
+<linearGradient id="panic_run_pink" x2=".2" y2="1"><stop stop-color="#fc73b5"/><stop offset="1" stop-color="#ff94ce"/></linearGradient>
+<linearGradient id="panic_run_purple" x2=".2" y2="1"><stop stop-color="#ce3b91"/><stop offset="1" stop-color="#db469e"/></linearGradient>
+<linearGradient id="panic_run_green" x2=".2" y2="1"><stop stop-color="#8aba03"/><stop offset="1" stop-color="#5f9101"/></linearGradient>
+<linearGradient id="panic_run_lime" x2=".2" y2="1"><stop stop-color="#a7ce0f"/><stop offset="1" stop-color="#78af01"/></linearGradient>
+<clipPath id="panic_run_foot_left_clip"><use href="#panic_run_foot_left_base"/></clipPath>
+<clipPath id="panic_run_foot_right_clip"><use href="#panic_run_foot_right_base"/></clipPath>
+<clipPath id="panic_run_hand_right_clip"><use href="#panic_run_hand_right_base"/></clipPath>
+<clipPath id="panic_run_body_clip"><use href="#panic_run_body_base"/></clipPath>
+<clipPath id="panic_run_collar_clip"><use href="#panic_run_collar_base"/></clipPath>
+<clipPath id="panic_run_hood_clip"><use href="#panic_run_hood_base"/></clipPath>
+<clipPath id="panic_run_face_clip"><use href="#panic_run_face_base"/></clipPath>
+<clipPath id="panic_run_cheek_crop_0"><use href="#panic_run_face_base"/></clipPath>
+<clipPath id="panic_run_cheek_crop_1"><use href="#panic_run_face_base"/></clipPath>
+<clipPath id="panic_run_fold_clip"><use href="#panic_run_fold_base"/></clipPath>
+<clipPath id="panic_run_eye_left_crop"><use href="#panic_run_eye_left_white"/></clipPath>
+<clipPath id="panic_run_eye_right_crop"><use href="#panic_run_eye_right_white"/></clipPath>
+<clipPath id="panic_run_brows_crop"><use href="#panic_run_face_base"/></clipPath>
+<clipPath id="panic_run_mouth_clip"><use href="#panic_run_mouth_base"/></clipPath>
+<clipPath id="panic_run_hand_left_clip"><use href="#panic_run_hand_left_base"/></clipPath>
+<clipPath id="panic_run_fingers_clip"><use href="#panic_run_fingers_base"/></clipPath>
+</defs>
+<g id="panic_run_foot_left">
+<path id="panic_run_foot_left_base" fill="url(#panic_run_yellow)" d="M1365 794 C1336 798 1315 858 1353 849 Q1371 844 1388 813Z" />
+<path id="panic_run_foot_left_shadow" fill="#ffc541" d="M1365 794 C1336 798 1315 858 1353 849 Q1371 844 1388 813Z" clip-path="url(#panic_run_foot_left_clip)"/>
+<g clip-path="url(#panic_run_foot_left_clip)">
+<path id="panic_run_foot_left_light" fill="url(#panic_run_yellow)" d="M1365 794 C1336 798 1315 858 1353 849 Q1371 844 1388 813Z" transform="translate(-2 -11)"/>
+</g>
+<path id="panic_run_foot_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1365 794 C1336 798 1315 858 1353 849 Q1371 844 1388 813Z" />
+</g>
+<g id="panic_run_foot_right">
+<path id="panic_run_foot_right_base" fill="url(#panic_run_yellow)" d="M1476 837 C1491 909 1583 802 1520 806 Q1496 810 1476 837Z" />
+<path id="panic_run_foot_right_shadow" fill="#ffc541" d="M1476 837 C1491 909 1583 802 1520 806 Q1496 810 1476 837Z" clip-path="url(#panic_run_foot_right_clip)"/>
+<g clip-path="url(#panic_run_foot_right_clip)">
+<path id="panic_run_foot_right_light" fill="url(#panic_run_yellow)" d="M1476 837 C1491 909 1583 802 1520 806 Q1496 810 1476 837Z" transform="translate(-2 -11)"/>
+</g>
+<path id="panic_run_foot_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1476 837 C1491 909 1583 802 1520 806 Q1496 810 1476 837Z" />
+</g>
+<g id="panic_run_hand_right">
+<path id="panic_run_hand_right_base" fill="url(#panic_run_yellow)" d="M1512 729 L1550 714 L1577 749 Q1559 766 1523 757Z" />
+<path id="panic_run_hand_right_shadow" fill="#ffc541" d="M1512 729 L1550 714 L1577 749 Q1559 766 1523 757Z" clip-path="url(#panic_run_hand_right_clip)"/>
+<g clip-path="url(#panic_run_hand_right_clip)">
+<path id="panic_run_hand_right_light" fill="url(#panic_run_yellow)" d="M1512 729 L1550 714 L1577 749 Q1559 766 1523 757Z" transform="translate(-2 -11)"/>
+</g>
+<path id="panic_run_hand_right_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1512 729 L1550 714 L1577 749 Q1559 766 1523 757Z" />
+</g>
+<g id="panic_run_body">
+<path id="panic_run_body_base" fill="url(#panic_run_purple)" d="M1364 766 C1359 854 1511 870 1517 773 L1478 722Z" />
+<path id="panic_run_body_depth" fill="#af226d" d="M1364 766 C1359 854 1511 870 1517 773 L1478 722Z" clip-path="url(#panic_run_body_clip)"/>
+<path id="panic_run_body_light" fill="url(#panic_run_purple)" d="M1409 793 Q1453 790 1478 758 Q1492 780 1509 789 Q1490 845 1427 817 Q1414 811 1409 793Z" clip-path="url(#panic_run_body_clip)"/>
+<path id="panic_run_body_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1364 766 C1359 854 1511 870 1517 773 L1478 722Z" />
+</g>
+<g id="panic_run_collar">
+<path id="panic_run_collar_base" fill="url(#panic_run_green)" d="M1287 747 Q1321 698 1409 723 L1510 720 Q1554 757 1534 794 Q1483 774 1480 744 Q1428 808 1347 772 Q1318 745 1291 752 Q1284 754 1287 747Z" />
+<path id="panic_run_collar_veins" fill="#527c01" d="M1287 749 Q1323 717 1408 760 Q1350 690 1287 749 M1494 740 L1525 764 Q1517 734 1494 740" clip-path="url(#panic_run_collar_clip)"/>
+<path id="panic_run_collar_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1287 747 Q1321 698 1409 723 L1510 720 Q1554 757 1534 794 Q1483 774 1480 744 Q1428 808 1347 772 Q1318 745 1291 752 Q1284 754 1287 747Z" />
+</g>
+<g id="panic_run_hood">
+<path id="panic_run_hood_base" fill="url(#panic_run_purple)" d="M1439 463 C1464 515 1328 516 1314 631 C1305 718 1390 729 1476 733 C1583 730 1624 603 1509 528 C1502 479 1424 438 1439 463Z" />
+<path id="panic_run_hood_depth" fill="#ae226f" d="M1343 610 Q1318 681 1409 704 L1561 694 L1576 744 H1311 Q1308 649 1343 610Z" clip-path="url(#panic_run_hood_clip)"/>
+<linearGradient id="panic_run_shadow_blend" x1="0" x2="1" y1="0" y2=".4"><stop stop-color="#b92776"/><stop offset="1" stop-color="#c22e82"/></linearGradient>
+<path id="panic_run_hood_turn" d="M1481 582 L1510 545 C1518 597 1556 608 1569 643 L1577 626 L1577 697 L1550 699Z" fill="url(#panic_run_shadow_blend)" clip-path="url(#panic_run_hood_clip)"/>
+<path id="panic_run_hood_inner" d="M1487 588 L1508 560 Q1506 593 1531 611Z" fill="#ac236e" clip-path="url(#panic_run_hood_clip)"/>
+<path id="panic_run_hood_tip" fill="url(#panic_run_pink)" stroke="#94204c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M1442 449 Q1487 499 1444 572 L1496 512 L1517 535 L1475 455Z" clip-path="url(#panic_run_hood_clip)"/>
+<path id="panic_run_hood_seam" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M1489 523 Q1495 502 1509 528" clip-path="url(#panic_run_hood_clip)"/>
+<ellipse id="panic_run_glint_long" fill="#ff97ce" cx="1405" cy="549" rx="25" ry="11" transform="rotate(-38 1405 549)" />
+<ellipse id="panic_run_glint_short" fill="#ff97ce" cx="1373" cy="580" rx="10" ry="7" transform="rotate(-47 1373 580)" />
+<path id="panic_run_hood_rim" fill="none" stroke="#511504" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M1439 463 C1464 515 1328 516 1314 631 C1305 718 1390 729 1476 733 C1583 730 1624 603 1509 528 C1502 479 1424 438 1439 463Z" />
+</g>
+<g id="panic_run_face">
+<path id="panic_run_face_base" fill="url(#panic_run_yellow)" d="M1384 664 C1392 772 1567 756 1566 671 C1563 638 1536 613 1490 592Z" />
+<path id="panic_run_face_shadow" fill="#ffc541" d="M1384 664 C1392 772 1567 756 1566 671 C1563 638 1536 613 1490 592Z" clip-path="url(#panic_run_face_clip)"/>
+<g clip-path="url(#panic_run_face_clip)">
+<path id="panic_run_face_light" fill="url(#panic_run_yellow)" d="M1384 664 C1392 772 1567 756 1566 671 C1563 638 1536 613 1490 592Z" transform="translate(12 14)"/>
+</g>
+<ellipse id="panic_run_cheek_left" fill="#ffc541" cx="1425" cy="699" rx="18" ry="16" transform="rotate(0 1425 699)" clip-path="url(#panic_run_cheek_crop_0)"/>
+<ellipse id="panic_run_cheek_right" fill="#ffc541" cx="1555" cy="690" rx="16" ry="16" transform="rotate(0 1555 690)" clip-path="url(#panic_run_cheek_crop_1)"/>
+<path id="panic_run_face_rim" fill="none" stroke="#511504" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M1384 664 C1392 772 1567 756 1566 671 C1563 638 1536 613 1490 592Z" />
+</g>
+<g id="panic_run_fold">
+<path id="panic_run_fold_base" fill="url(#panic_run_pink)" d="M1381 717 C1324 641 1467 564 1490 520 Q1495 509 1501 519 C1550 630 1360 634 1381 717Z" />
+<path id="panic_run_fold_edge" fill="#ffb9dd" d="M1381 717 C1324 641 1467 564 1490 520 Q1495 509 1501 519 C1550 630 1360 634 1381 717Z" clip-path="url(#panic_run_fold_clip)"/>
+<g clip-path="url(#panic_run_fold_clip)">
+<path id="panic_run_fold_light" fill="url(#panic_run_pink)" d="M1381 717 C1324 641 1467 564 1490 520 Q1495 509 1501 519 C1550 630 1360 634 1381 717Z" transform="translate(-4 -7)"/>
+</g>
+<path id="panic_run_fold_rim" fill="none" stroke="#511504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M1381 717 C1324 641 1467 564 1490 520 Q1495 509 1501 519 C1550 630 1360 634 1381 717Z" />
+</g>
+<g id="panic_run_eye_left">
+<ellipse id="panic_run_eye_left_white" fill="#fffefe" stroke="#591c04" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" cx="1452" cy="667" rx="27" ry="25" transform="rotate(0 1452 667)" />
+<ellipse id="panic_run_eye_left_iris" fill="#591c04" cx="1471" cy="659" rx="10" ry="11" transform="rotate(0 1471 659)" clip-path="url(#panic_run_eye_left_crop)"/>
+</g>
+<g id="panic_run_eye_right">
+<ellipse id="panic_run_eye_right_white" fill="#fffefe" stroke="#591c04" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" cx="1530" cy="662" rx="23" ry="25" transform="rotate(0 1530 662)" />
+<ellipse id="panic_run_eye_right_iris" fill="#591c04" cx="1516" cy="670" rx="11" ry="12" transform="rotate(0 1516 670)" clip-path="url(#panic_run_eye_right_crop)"/>
+</g>
+<path id="panic_run_brows" fill="#591c04" d="M1448 641 Q1466 640 1472 625 Q1479 619 1477 631 Q1471 644 1448 641 M1506 626 Q1504 614 1514 624 Q1523 633 1536 634 Q1537 640 1526 638 Q1511 635 1506 626" clip-path="url(#panic_run_brows_crop)"/>
+<g id="panic_run_mouth">
+<path id="panic_run_mouth_base" fill="#a5331b" d="M1475 710 C1483 677 1515 677 1513 705 Q1513 717 1505 714 Q1494 710 1480 715 Q1473 717 1475 710Z" />
+<path id="panic_run_tongue" fill="#ff7787" d="M1474 708 C1481 689 1502 692 1510 716 H1474Z" clip-path="url(#panic_run_mouth_clip)"/>
+<path id="panic_run_mouth_line" fill="none" stroke="#591c04" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" d="M1475 710 C1483 677 1515 677 1513 705 Q1513 717 1505 714 Q1494 710 1480 715 Q1473 717 1475 710Z" />
+</g>
+<g id="panic_run_hand_left">
+<path id="panic_run_hand_left_base" fill="url(#panic_run_yellow)" d="M1391 732 C1409 680 1477 700 1451 743 C1436 768 1374 777 1391 732Z" />
+<path id="panic_run_hand_left_shadow" fill="#ffc541" d="M1391 732 C1409 680 1477 700 1451 743 C1436 768 1374 777 1391 732Z" clip-path="url(#panic_run_hand_left_clip)"/>
+<g clip-path="url(#panic_run_hand_left_clip)">
+<path id="panic_run_hand_left_light" fill="url(#panic_run_yellow)" d="M1391 732 C1409 680 1477 700 1451 743 C1436 768 1374 777 1391 732Z" transform="translate(-2 -11)"/>
+</g>
+<path id="panic_run_hand_left_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1391 732 C1409 680 1477 700 1451 743 C1436 768 1374 777 1391 732Z" />
+</g>
+<g id="panic_run_fingers">
+<path id="panic_run_fingers_base" fill="url(#panic_run_yellow)" d="M1542 724 C1547 688 1599 699 1593 732 C1587 762 1536 756 1542 724Z" />
+<path id="panic_run_fingers_shadow" fill="#ffc541" d="M1542 724 C1547 688 1599 699 1593 732 C1587 762 1536 756 1542 724Z" clip-path="url(#panic_run_fingers_clip)"/>
+<g clip-path="url(#panic_run_fingers_clip)">
+<path id="panic_run_fingers_light" fill="url(#panic_run_yellow)" d="M1542 724 C1547 688 1599 699 1593 732 C1587 762 1536 756 1542 724Z" transform="translate(-2 -11)"/>
+</g>
+<path id="panic_run_fingers_rim" fill="none" stroke="#511504" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M1542 724 C1547 688 1599 699 1593 732 C1587 762 1536 756 1542 724Z" />
+</g>
+</g>
+</svg>

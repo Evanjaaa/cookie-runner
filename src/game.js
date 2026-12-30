@@ -38,11 +38,13 @@ import { WeeklyAdventure } from './weekly-adventure.js';
 import { warmBananaArt } from './render/banana-grove.js';
 import { warmJungleArt } from './render/jungle.js';
 import { warmRiverArt } from './render/river.js';
+import { warmValleyArt } from './render/valley.js';
 import { HANG } from './render/banana-obstacles.js';
 import { getEquippedSkill } from './skills.js';
 import { drawSkillBack, drawSkillWorld, drawSkillScreen, skillLift } from './render/skill-fx.js';
 import { drawTalentBack, drawTalentFront, drawTalentScreen } from './render/talent-fx.js';
 import { drawHUD } from './render/hud.js';
+import { StarTray } from './render/star-tray.js';
 import { drawWarpBack, drawWarpFront, drawWarpArrive } from './render/warp.js';
 import { postProcess } from './render/post.js';
 import { drawOutlined, outlineSpans, splitFish } from './render/outline.js';
@@ -589,6 +591,7 @@ export class Game {
     this.weekly = week ? new WeeklyAdventure(week, saved) : null;
     this.weeklyBoss = null;
     this.mini = null;         // ฉากมินิเกมในด่านประจำสัปดาห์ (banana-shuffle-scene.js)
+    this.starTray = null;     // แถบดาวของด่านประจำสัปดาห์ (render/star-tray.js)
     this.fish = null;         // โหลเก็บปลาของด่านประจำสัปดาห์ (fish-train.js) — ตัวคลาสมากับ loadWeeklyParts ใน main.js
     this.clockOff = 0;        // เวลาที่ไม่นับบนนาฬิกา (ช่วงมินิเกม)
     // อ่านด่านใหม่ทุกครั้งที่รีเซ็ต ผู้เล่นอาจเพิ่งเลือกด่านอื่นจากหน้าแรก
@@ -624,6 +627,8 @@ export class Game {
       if (this.stage.backdrop === 'banana') warmBananaArt();   // วาดภาพฉากเก็บไว้ก่อนออกวิ่ง ไม่ให้สะดุดกลางทาง
       if (this.stage.backdrop === 'jungle') warmJungleArt();
       if (this.stage.backdrop === 'river') warmRiverArt();
+      if (this.stage.backdrop === 'valley') warmValleyArt();
+      this.minigames?.[this.weekly.minigame?.id]?.warm?.();
     }
     this.armSceneClock(this.stage);
     this.level.nextLetter = () => this.nextLetterIndex();
@@ -878,6 +883,7 @@ export class Game {
       this.showWeeklyStage();
       const { boss } = this.weekly.stage;
       if (boss && createWeeklyBoss) this.weeklyBoss = createWeeklyBoss(this, boss);
+      this.starTray = boss ? null : new StarTray(this.weekly);
       if (!boss && this.FishTrain) this.fish = new this.FishTrain(this, { plan: this.weekly.fishPlan() });
     }
     // ต้องเรียกซ้ำหลังตั้ง RUN — reset() รันตอน state ยังเป็น READY
@@ -1983,7 +1989,7 @@ export class Game {
   get runBar() { return !this.weeklyBoss; }
 
   get sceneProgress() {
-    if (this.weeklyBoss) return this.weeklyBoss.state.boss.crack / 3;
+    if (this.weeklyBoss) return this.weeklyBoss.state.boss.crack / this.weeklyBoss.phases;
     if (this.weekly) return this.weekly.progress(this.camera + PLAYER_X + this.player.ox - this.weekly.startX);
     // กำลังเปลี่ยนฉากอยู่ (ไล่สีอยู่ หรือเดินอยู่ในทางเข้าด่าน) = ด่านนี้จบแล้ว หลอดเต็ม
     if (this.nextScene || this.gate) return 1;
@@ -2011,7 +2017,7 @@ export class Game {
     const weekly = this.weekly;
     const body = this.bodyRect(cx, cy);
     if (this.mini && !this.mini.after(dt)) this.mini = null;
-    this.fish?.step(dt);
+    this.fish?.step(dt); this.starTray?.step(dt, this);
     // ถึงลานโล่ง: เริ่มมินิเกมก่อนถึงกลางลานพอให้กล้องค่อย ๆ หยุดตรงพอดี
     const mg = weekly.minigame, Scene = mg && !mg.used && this.minigames?.[mg.id];
     if (Scene && this.camera >= weekly.gladeCam - Scene.RUN_IN) { mg.used = true; this.fish?.rest(); this.mini = new Scene(this); return; }
@@ -2939,7 +2945,11 @@ export class Game {
       drawGround(ctx, [], this.camera, this.pal, GROUND_ART[this.scene.backdrop]);
     }, () => {
       drawHUD(ctx, this);
-      this.weekly.drawHud(ctx, this.score);
+    }, () => {
+      fillCoverExt(ctx);
+      const roof = ROOF_ART[this.scene.backdrop], over = roof ? coverExt(ctx).top : 0;
+      if (over > 0) roof(ctx, this.sceneCam, over, this.tick, this.weekly.span);
+      return over;
     });
     if (this.bonus > 0) return this.drawBonus(ctx);
 
@@ -2959,6 +2969,7 @@ export class Game {
     else drawGround(ctx, this.level.pits, this.camera, this.pal, GROUND_ART[this.scene.backdrop]);
     // พื้นเหยียบได้ วาดต่อจากพื้นทันที เป็นส่วนหนึ่งของภูมิประเทศ ไม่ใช่ของวางบนด่าน
     drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme);
+    this.fish?.drawBack(ctx);
     // ทางเข้าด่าน ชั้นหลัง: ชานร้าน ข้างในร้าน ผนังหน้าร้าน — อยู่หลังของกินและตัวแมว
     const gateView = this.gate && this.gate.view(this.camera, this.tick);
     if (gateView) drawGateBack(ctx, this.gate.def, gateView);
@@ -2985,8 +2996,9 @@ export class Game {
     }, outlineSpans([this.level.obstacles, this.level.fallers, this.level.hazards, rareTreats, this.level.potions, this.level.magnets, this.level.letters, this.level.nips, this.level.cans, this.level.shields], this.camera, VIEW.W));
     if (this.fish) this.fish.drawFree(ctx, plainFish); else drawTreats(ctx, plainFish, this.camera, this.tick, WET_SCENES.has(this.scene.backdrop));
     this.weekly?.drawCourse(ctx, this.camera - this.weekly.startX, this.tick);
+    if (mini?.under) mini.draw(ctx);      // แท่นบูชาด่าน 4 อยู่หลังโหลปลา
     this.fish?.draw(ctx);
-    mini?.draw(ctx);
+    if (!mini?.under) mini?.draw(ctx);
     // กล่องน้องแมวอยู่หน้าของกินทุกชนิด — ของกินที่วางในด่านต้องไม่บังกล่องกับลูกแมว
     if (this.level.boxes.length) drawCatBoxes(ctx, this.level.boxes, this.camera, this.tick, this.kittenSkin());
     this.particles.draw(ctx, this.camera);
@@ -3137,11 +3149,10 @@ export class Game {
     if (this.state === STATE.RUN || this.state === STATE.PAUSE) this.extras.drawScreen(ctx, this);
     this.fish?.drawFront(ctx);
     mini?.drawFront(ctx);      // ป้าย "ต้นนี้!" กล่องคำพูด
-    const away = mini ? (1 - mini.hud) ** 2 : 0;       // ระหว่างมินิเกม แถบบนเลื่อนขึ้น แถบชื่อด่านเลื่อนลง
+    const away = mini ? (1 - mini.hud) ** 2 : 0;       // ระหว่างมินิเกม แถบบน (รวมโหลปลา) เลื่อนหลบขึ้นไป
     if (away < 1) {
       const ext = coverExt(ctx);
-      ctx.save(); ctx.translate(0, -away * (180 + ext.top)); drawHUD(ctx, this); ctx.restore();
-      ctx.save(); ctx.translate(0, away * (70 + ext.bottom)); this.weekly?.drawHud(ctx, this.score); ctx.restore();
+      ctx.save(); ctx.translate(0, -away * (180 + ext.top)); this.fish?.drawTop(ctx); drawHUD(ctx, this); ctx.restore();
     }
 
     // ช่องสมบัติอยู่นอก ctx.save() ของการสั่นจอโดยตั้งใจ — ตัวเลขนับถอยหลัง

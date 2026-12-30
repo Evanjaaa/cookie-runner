@@ -170,6 +170,6 @@ export function drawRiverGround(ctx, s, e, camera) {
   for (let x = s - wrap(s + camera, GT); x < e; x += GT) ctx.drawImage(img, x, G, GT + 0.6, H - G);
   ctx.restore();
 }
-drawRiverGround.pit = drawPool;   // หลุมของด่านนี้ = แอ่งน้ำลึก
+drawRiverGround.basin = true; drawRiverGround.pit = drawPool;   // หลุมของด่านนี้ = แอ่งน้ำลึก
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
 export function warmRiverArt() { loadRiver(); loadVale(); tile(); SKY(); FOG(); SUN(); flow(); }

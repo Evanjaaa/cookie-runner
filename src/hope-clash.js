@@ -9,7 +9,7 @@ const ease01 = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 *
 /** ลำดับปะทะ 60 ขั้นต่อวินาทีร่วมกัน โดยแต่ละโหมดจัดการยอดพลังของตัวเอง */
 export function createHopeClash({
   CAT_H, frontGap, crystalAt, crackNote, play, dust, burst, fx, note, mark, shake, hurt,
-  recordResult = () => {}, afterClash = () => {},
+  recordResult = () => {}, afterClash = () => {}, hits = 3,
 }) {
   let S;
   function hopeStart(B) {
@@ -105,7 +105,7 @@ export function createHopeClash({
     const B = S.boss, ok = hopeOk(S.sp.res);
     S.sp = null; S.inv = 40;
     B.bolts = []; B.rings = []; B.rain = []; B.fogs = []; B.stars = [];
-    if (ok && B.crack >= 3) { B.state = 'defeat'; B.st = 0; return; }
+    if (ok && B.crack >= hits) { B.state = 'defeat'; B.st = 0; return; }
     B.state = 'idle'; B.st = 0; B.cycle = 0; B.x = BOSS_X;
     afterClash(B, ok);
     note(ok ? crackNote(B) : 'พลาด! เก็บดาวอีกนิดแล้วลองใหม่', ok ? 170 : 150);

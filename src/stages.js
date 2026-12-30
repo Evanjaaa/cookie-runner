@@ -13,6 +13,8 @@ import { loadStage, saveStage } from './storage.js';
 import { BANANA_PAL } from './render/banana-kit.js';
 import { JUNGLE_PAL } from './render/jungle.js';
 import { RIVER_PAL } from './render/river.js';
+import { VALLEY_PAL } from './render/valley.js';
+import { THRONE_PAL } from './render/throne.js';
 
 export const STAGES = [
   {
@@ -449,6 +451,60 @@ export const WEEKLY_STAGES = [
     ],
     layers: [],
   },
+  {
+    // ด่าน 4 (ผู้ใช้ 29 ธ.ค. 2026)
+    id: 'valley',
+    name: 'หุบเขากล้วยต้องคำสาป',
+    note: 'ผาม่วงในหมอก ซากโบราณสลักกล้วย',
+    theme: 'banana',
+    backdrop: 'valley',     // ปากหุบเขา → ลานโบราณ → เขตคำสาป (render/valley.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.3,
+    palette: {
+      ...VALLEY_PAL,
+      sky: ['#6E62C4', '#B49CE6', '#FFE2B0'],
+      glow: 'rgba(255,214,140,.5)',
+      speck: 'rgba(255,236,190,.85)',
+      hills: ['#B9A4E4', '#8E72B8', '#6E5A8E'],
+      ink: '#3B2248', inkSoft: '#6B4C7C', accent: '#8A3FB0',
+      noticeBg: 'rgba(255,255,255,.88)',
+      cloud: '#EADCFB', cloudSoft: '#CDB8F0',
+    },
+    // แมพตั้งต้นสั้น ๆ ให้ผู้ใช้จัดต่อเองในหน้าออกแบบ — มีสิ่งกีดขวางกับแท่นของด่านครบทุกชิ้น
+    route: [
+      { p: 178 }, { p: 179 }, { p: 180 }, { p: 181 }, { p: 182 }, { p: 183 }, { p: 184 }, { p: 185 }, { p: 186 }, { p: 187 },
+      { p: 188 }, { p: 189 }, { p: 190 }, { p: 191 }, { p: 192 },      // 190 = ลานแท่นบูชา (มินิเกม)
+    ],
+    layers: [],
+  },
+];
+
+/** สนามบอสของผจญภัยรายสัปดาห์ — ไม่มีเส้นทางให้จัด จึงแยกจาก WEEKLY_STAGES (หน้าออกแบบด่านไม่โชว์) */
+export const WEEKLY_ARENAS = [
+  {
+    // ด่าน 5 (ผู้ใช้ 30 ธ.ค. 2026)
+    id: 'throne',
+    name: 'อาณาจักรของราชากล้วย',
+    note: 'ลานบัลลังก์ยามค่ำ พระจันทร์กล้วย กำแพงวังหินม่วง',
+    theme: 'banana',
+    backdrop: 'throne',     // โคมทอง → โคมม่วงหมอกลง → ฟ้าชมพูม่วง → ฟ้าสาง (render/throne.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.3,
+    palette: {
+      ...THRONE_PAL,
+      sky: ['#231A66', '#4A3AA0', '#8A6CC8'],
+      glow: 'rgba(255,206,120,.5)',
+      speck: 'rgba(255,230,170,.85)',
+      hills: ['#4B3E96', '#3A2F7C', '#2C2464'],
+      ink: '#3B2248', inkSoft: '#6B4C7C', accent: '#8A3FB0',
+      noticeBg: 'rgba(255,255,255,.9)',
+      cloud: '#B9A8F0', cloudSoft: '#8F7FD4',
+    },
+    route: [{ p: 0 }],
+    layers: [],
+  },
 ];
 
 /**
@@ -468,7 +524,7 @@ export function journeyOf(startId) {
 }
 
 export function stageById(id) {
-  return STAGES.find((s) => s.id === id) || WEEKLY_STAGES.find((s) => s.id === id) || STAGES[0];
+  return STAGES.find((s) => s.id === id) || WEEKLY_STAGES.find((s) => s.id === id) || WEEKLY_ARENAS.find((s) => s.id === id) || STAGES[0];
 }
 
 let current = stageById(loadStage());
