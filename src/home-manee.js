@@ -146,7 +146,7 @@ const GROOM = {
     const sitMelt = t > 341 ? 0 : clamp((t - 333) / 7, 0, 1), rest = 1 - E.io(clamp((t - 338) / 17, 0, 1)), arms = t > 333 ? -0.3 * rest : 0;
     const up = env(t, 314, 332, 336, 356);
     return {
-      armStill: 1, sit, paw, lick: paw, pawDown: t < 330 ? pawDown : 0, headUp: t < 330 ? headUp : 0, sitCalm: t < 342 ? E.io(clamp((t - 320) / 13, 0, 1)) : 0, sitMelt, noBlink: t > 320 && t < 366 ? 1 : 0, armSwingL: arms, armSwingR: -arms,
+      armStill: 1, sit, sitSlim: 1, paw, lick: paw, pawDown: t < 330 ? pawDown : 0, headUp: t < 330 ? headUp : 0, sitCalm: t < 342 ? E.io(clamp((t - 320) / 13, 0, 1)) : 0, sitMelt, noBlink: t > 320 && t < 366 ? 1 : 0, armSwingL: arms, armSwingR: -arms,
       tilt: 0.16 * (t < 60 ? paw : 1 - headUp) - 0.1 * up, gazeY: -0.16 * up,
       shut: t < 60 ? (paw > 0.5 ? 1 : 0) : 1 - E.io(clamp((t - 325) / 11, 0, 1)), ear: -0.08 + twitch(t, 174, 0.36) - 0.16 * up, wag: 0.45 * S(t * 0.055) + flick(t, 228, 0.6) + 0.8 * E.io(clamp((t - 318) / 15, 0, 1)) * rest,   // ตอนลุก: หางท่ายืนเริ่มจากพื้นแบบหางท่านั่ง แล้วค่อยยกขึ้น
     };

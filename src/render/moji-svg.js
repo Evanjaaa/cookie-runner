@@ -103,7 +103,14 @@ import MANEE_FLOAT_SVG from './cat2/cat-khaomanee-float.svg?raw';
 // ท่าโบกมือ จังหวะมือลงล่าง (คุณโมจิ · ผู้ใช้ 27 ธ.ค. · public/cat-orange-wave V.2.svg): ใช้เฉพาะแขนขวาที่วาดใหม่ (ตัวเดียวกับหน้าตรง)
 import MOJI_WAVE2_SVG from './cat2/cat-orange-wave-v2.svg?raw';
 // ท่านั่งโยกเยกแบบใหม่ (คุณโมจิ · ผู้ใช้ 27 ธ.ค. · public/cat-orange-happy-swaying V.2.svg): นั่งยื่นเท้าเห็นอุ้งชมพู มือวางพื้น
-import MOJI_SWAY2_SVG from './cat2/cat-orange-happy-swaying-v2.svg?raw';
+//   V.5 (ผู้ใช้ 1 ม.ค. "เอาอันนี้เป็นอันใหม่ใช้เป็นอันนี้แทน") แทน V.2: แขน/ขา/อุ้งเท้าวาดใหม่ เส้นรอบแขนเต็มเส้น · ตัดหัวที่ไม่ได้ใช้ออก
+import MOJI_SWAY2_SVG from './cat2/cat-orange-happy-swaying-v5.svg?raw';
+// ท่านั่งทั้งชุดของแมวขาวมณีเอง (คุณโมจิ · ผู้ใช้ 1 ม.ค.): สีตัวของน้องเอง ไหล่เล็กกว่าน้องส้ม (ตัวเมีย) · ตัดหัวที่ไม่ได้ใช้ออก (หัวของตัววาด)
+import MANEE_SIT_SVG from './cat2/cat-khaomanee-sitting.svg?raw';
+import MANEE_LICK_SVG from './cat2/cat-khaomanee-paw-licking.svg?raw';
+import MANEE_SWAY_SVG from './cat2/cat-khaomanee-happy-swaying.svg?raw';
+import MANEE_LOAF_SVG from './cat2/cat-khaomanee-loaf.svg?raw';
+import MANEE_HEART_SVG from './cat2/cat-khaomanee-receiving-heart.svg?raw';
 
 /** ไฟล์ใหม่ → พิกัดไฟล์เดิม (วัดจากจุดหมุนหู/ไหล่ซ้ายที่ตรงกันพอดี) */
 export const MOJI_OX = 88, MOJI_OY = 40.449;
@@ -134,7 +141,14 @@ FILES.maneeFloat = { text: MANEE_FLOAT_SVG, ox: 23.8, oy: -13.1, root: 'cat-Whit
 // ท่านั่ง: เลื่อนให้กลางตัวอยู่ x 300 · ก้นแตะพื้น y 648 (วัดจากภาพ) · keepAll = ชิ้นที่ไม่มีชื่อ (ลาย/ขาในไฟล์นั่ง) เก็บไว้ด้วย ชื่อ _n + ลำดับ
 FILES.sit = { text: MOJI_SIT_SVG, ox: -20.443, oy: -39.027, root: 'V.FAINAL-cat-orange-sitting', keepAll: true };
 FILES.sway = { text: MOJI_SWAY_SVG, ox: 25, oy: 36, root: 'V.2_FAINAL-cat-orange-happy-swaying', keepAll: true };
-FILES.sway2 = { text: MOJI_SWAY2_SVG, ox: 25, oy: 36, root: 'V.2_FAINAL-cat-orange-happy-swaying', keepAll: true };   // พิกัดเดียวกับไฟล์เดิมทุกจุด (หัว หาง ตัว)
+FILES.sway2 = { text: MOJI_SWAY2_SVG, ox: 96.655, oy: 88.6, root: 'V.5_FAINAL-cat-orange-happy-swaying', keepAll: true };   // แนวนอนทับไฟล์เดิมพอดี (หัว หาง) · แนวตั้ง = ปลายเท้าแตะระดับเดิม
+// ท่านั่งของแมวขาว: หางทับไฟล์น้องส้มพอดีทุกท่า (คลาด < 0.002) · โยก = ปลายเท้าระดับเดียวกับน้องส้ม
+FILES.maneeSit = { text: MANEE_SIT_SVG, ox: 13.38, oy: 72.011, root: 'V.FAINAL-cat-orange-sitting', keepAll: true };
+FILES.maneeLick = { text: MANEE_LICK_SVG, ox: 13.413, oy: 68.533, root: 'cat-White-khaomanee-paw-licking', keepAll: true };
+FILES.maneeSway = { text: MANEE_SWAY_SVG, ox: 96.655, oy: 88, root: 'Body', keepAll: true };
+FILES.maneeLoaf = { text: MANEE_LOAF_SVG, ox: 47.406, oy: 155.324, root: 'cat-White-khaomanee-loaf' };
+FILES.maneeHeartOpen = { text: MANEE_HEART_SVG, ox: 51.075, oy: 38.087, root: 'V.1_FAINAL-cat-orange-receiving-heart', keepAll: true };
+FILES.maneeHeartHug = { text: MANEE_HEART_SVG, ox: -537.525, oy: 37.086, root: 'V.2_FAINAL-cat-orange-receiving-heart', keepAll: true };
 // ท่าเลีย: ตัวทรงเดียวกับไฟล์ท่านั่ง เลื่อน (−11.6, +3.3) ให้ทับไฟล์ท่านั่งพอดี (วัดจากลายเท้า _n4 · ลำตัว)
 FILES.lick = { text: MOJI_LICK_SVG, ox: -11.6, oy: 3.3, root: 'V.FAINAL-cat-orange-sitting', keepAll: true };
 FILES.wave = { text: MOJI_WAVE_SVG, ox: 24.15, oy: -22.4, root: 'V.2_FAINAL-cat-orange-wave', keepAll: true };
