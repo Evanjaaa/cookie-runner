@@ -9,11 +9,14 @@ import { VINE_RUNIN } from './vine-setup.js';
 import { BODY, GROUND_Y, PLAYER_X, SPEED } from './config.js';
 import { drawCat2, mojiSkin } from './render/cat2.js';
 import { drawCat2Run } from './render/cat2-run.js';
+import { loadThief } from './render/minions/vine-thief.js';
 import { drawScared } from './run-extras.js';
 import { sfx } from './audio.js';
 
 export class VineSwingScene {
   static RUN_IN = VINE_RUNIN;
+  /** โหลดภาพเจ้าปลีกล้วยไว้ก่อน จะได้อยู่ในฉากตั้งแต่เฟรมแรก */
+  static warm() { loadThief().catch(() => {}); }
 
   constructor(game, seed = (Math.random() * 2 ** 31) | 0) {
     this.game = game; this.base = game.camera; this.live = true; this.acc = 0; this.hud = 1;

@@ -529,7 +529,8 @@ export class FishTrain {
     else if (aim !== 'off') { const k = 1 - this.cool / this.tune.reload, x = this.cx + 30, y = this.midY - 62 + Math.sin(this.f * 0.14) * 3; if (aim === 'ready') pickupAura(c, x, y, 17, 'rgba(255,150,200,A)', this.f * 2); drawYarnBall(c, x, y, 12 * mix(0.35, 1, k), this.cool ? this.f * 0.3 : Math.sin(this.f * 0.09) * 0.22, { swing: Math.sin(this.f * 0.13) * 0.3 }); }
     // เกมบอกจังหวะ: ตอนรอ (ครั้งแรก ๆ) กับตอนปาได้
     const cue = aim === 'ready' ? 'ปาเลย!' : aim === 'wait' && !this.cool && !this.caught ? 'รอมันหันมาก่อน' : '';
-    if (cue) { const now = aim === 'ready'; c.save(); c.translate(this.cx + 30, Math.max(118, this.midY - 98)); if (now) { const z = 1 + Math.sin(this.f * 0.3) * 0.045; c.scale(z, z); } jelly(c, now ? 104 : 158, now ? 38 : 32, now ? 'gold' : 'plum'); label(c, cue, now ? 20 : 15, now ? '#6B3208' : '#FFFFFF', now ? 'rgba(255,255,255,.6)' : 'rgba(60,20,80,.5)'); c.restore(); }
+    // กระโดดสูงจนป้ายขึ้นต่อไม่ได้ (ชนแถบบน) = เลื่อนไปข้างขวาของไหมพรม ไม่ทับหน้าน้อง · iPad แถบบนอยู่สูงกว่า ป้ายจึงขึ้นต่อได้อีก
+    if (cue) { const now = aim === 'ready', cap = 118 - coverExt(c).top, side = ease(clamp((cap - (this.midY - 98)) / 30)); c.save(); c.translate(this.cx + 30 + side * ((now ? 52 : 79) + 26), Math.max(cap, this.midY - 98)); if (now) { const z = 1 + Math.sin(this.f * 0.3) * 0.045; c.scale(z, z); } jelly(c, now ? 104 : 158, now ? 38 : 32, now ? 'gold' : 'plum'); label(c, cue, now ? 20 : 15, now ? '#6B3208' : '#FFFFFF', now ? 'rgba(255,255,255,.6)' : 'rgba(60,20,80,.5)'); c.restore(); }
     if (this.scare > 0) drawScared(c, this.cx + 22, this.g.player.y - 98, this.f, clamp(this.scare / 12));
     this.minion?.drawFront(c);
     const q = this.thief, s = q?.say; if (!s) return;

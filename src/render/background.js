@@ -10,7 +10,7 @@ import { drawCaveBackdrop } from './cave.js';
 import { drawMeadowBackdrop } from './meadow.js';
 import { drawBakeryBackdrop } from './bakery.js';
 import { drawGroveBackdrop, drawGroveGround } from './grove.js';
-import { drawBananaBackdrop, drawBananaGround } from './banana-grove.js';
+import { drawBananaBackdrop, drawBananaRoof, drawBananaGround } from './banana-grove.js';
 import { drawJungleBackdrop, drawJungleGround, drawJungleRoof } from './jungle.js';
 import { drawRiverBackdrop, drawRiverGround, drawRiverRoof } from './river.js';
 import { drawValleyBackdrop, drawValleyGround, drawValleyRoof } from './valley.js';
@@ -582,7 +582,7 @@ export const GROUND_ART = {
 };
 
 /** จอ iPad: ฉากที่มีของจริงเหนือขอบบน วาดต่อเองแทนการยืดแถวขอบ (ctx, กล้อง, ความสูงที่ต่อ, tick, span) — เรียกหลัง fillCoverExt */
-export const ROOF_ART = { jungle: drawJungleRoof, river: drawRiverRoof, valley: drawValleyRoof, throne: drawThroneRoof };
+export const ROOF_ART = { banana: drawBananaRoof, jungle: drawJungleRoof, river: drawRiverRoof, valley: drawValleyRoof, throne: drawThroneRoof };
 
 export function drawGround(ctx, pits, camera, pal, detail) {
   // เติมเงาลงในช่องหลุมก่อน — ถ้าไม่ทำ ช่องว่างจะโชว์เนินเขาที่วาดไว้ก่อนหน้า

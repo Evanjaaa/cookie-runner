@@ -14,7 +14,7 @@ import { drawHopeStarBurst, HOPE_FALL, hopeFallAt } from './render/hope-star.js'
 import { HOPE, HOPE_CUT, drawHopeRush, drawHopeStrike, drawHopeCounter, drawHopeLetterbox, drawHopeFlash, drawHopeCut } from './render/hope-power.js';
 import { BANANA_BOSS, BANANA_BOSS_PT, loadBananaBoss } from './render/bosses/banana.js';
 import { loadBanana } from './render/minions/banana.js';
-import { coverExt } from './render/cover-ext.js';
+import { coverExt, beginEdges, markEdge } from './render/cover-ext.js';
 import { warmThroneArt } from './render/throne.js';
 import { drawNightLane, warmTeam } from './render/throne-team.js';
 import { ThroneMood } from './throne-scene.js';
@@ -301,8 +301,9 @@ export class BananaEncounter {
 
   draw(ctx, drawBackdrop, drawHUD, drawRoof) {
     const S = this.state, skin = getSkin(), sp = S.sp;
+    const quake = S.shake > 0.4; beginEdges(ctx);
     ctx.save();
-    if (S.shake > 0.4) ctx.translate(Math.sin(S.f * 1.8) * S.shake / 2, Math.cos(S.f * 2.2) * S.shake / 2);
+    if (quake) ctx.translate(Math.sin(S.f * 1.8) * S.shake / 2, Math.cos(S.f * 2.2) * S.shake / 2);
     drawBackdrop();
     this.fight.drawFight(ctx, S);
     this.runner.particles.draw(ctx, S.cam);
@@ -323,6 +324,7 @@ export class BananaEncounter {
       if (sp.ph === 'strike') drawHopeStrike(ctx, sp, { from: [catX, S.P.y - 86], to: this.target(S.boss), t });
       if (sp.ph === 'counter') drawHopeCounter(ctx, sp, { catX, headY: S.P.y - 78, W, H, t });
     }
+    if (quake) { markEdge(ctx, 'top'); markEdge(ctx, 'bottom'); }      // iPad จอสั่น: ต่อฉากจากแถวที่เลื่อนตาม ไม่ใช่แถวที่ค้างจากเฟรมก่อน (เดิมแถบขาวแวบใต้พื้นตอนฟันโดน)
     ctx.restore();
     const over = drawRoof?.() || 0;      // iPad: ฉากต่อเหนือขอบบนแล้ว วาดของที่ยื่นขึ้นไปทับอีกชั้น
     if (over > 0) {

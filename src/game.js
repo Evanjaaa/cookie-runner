@@ -39,9 +39,8 @@ import { warmBananaArt } from './render/banana-grove.js';
 import { warmJungleArt } from './render/jungle.js';
 import { warmRiverArt } from './render/river.js';
 import { warmValleyArt } from './render/valley.js';
-import { HANG } from './render/banana-obstacles.js';
 import { getEquippedSkill } from './skills.js';
-import { drawSkillBack, drawSkillWorld, drawSkillScreen, skillLift } from './render/skill-fx.js';
+import { drawSkillBack, drawSkillWorld, drawSkillScreen, skillLift, skillWash } from './render/skill-fx.js';
 import { drawTalentBack, drawTalentFront, drawTalentScreen } from './render/talent-fx.js';
 import { drawHUD } from './render/hud.js';
 import { StarTray } from './render/star-tray.js';
@@ -68,7 +67,7 @@ import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2
 import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
-import { fillCoverExt, fillFullView, coverExt } from './render/cover-ext.js';
+import { fillCoverExt, fillFullView, coverExt, HANG, beginEdges, markEdge, markPits, mixEdges } from './render/cover-ext.js';
 import { beginLens, endLens } from './render/lens.js';
 import { gfxLevel, catStride } from './graphics.js';
 import { drawRoomScene } from './render/room/index.js';
@@ -344,6 +343,9 @@ function circleHitsRect(x, y, r, rc) {
 const BOX_STAND = 70;
 /** วิ่งฉลองหลังเส้นชัยของด่าน Weekly กี่เฟรมก่อนขึ้นหน้าสรุป */
 const WEEKLY_CLEAR_FRAMES = 80;
+
+/** ของที่แขวนลงมาจากขอบบนของฉาก (ชิ้นที่ถูกชนกระเด็นแล้วไม่นับ) */
+const hangs = (o) => !o.smashed && (o.kind === 'bar' || o.low);
 
 export class Game {
   constructor({ onGameOver, onPitFall, onWeeklyEnd } = {}) {
@@ -2976,13 +2978,15 @@ export class Game {
     }, () => {
       drawHUD(ctx, this);
     }, () => {
-      fillCoverExt(ctx);
+      fillCoverExt(ctx, { edges: true });
       const roof = ROOF_ART[this.scene.backdrop], over = roof ? coverExt(ctx).top : 0;
       if (over > 0) roof(ctx, this.sceneCam, over, this.tick, this.weekly.span);
       return over;
     }); J?.drawOver(ctx); return; }
     if (this.bonus > 0) return this.drawBonus(ctx);
 
+    // iPad: จดแถวขอบฉากไว้ก่อนมีของพาดขอบ (cover-ext.js)
+    const edges = beginEdges(ctx), roof = ROOF_ART[this.scene.backdrop];
     ctx.save();
     if (this.shake > 0.4) {
       ctx.translate(
@@ -2992,12 +2996,12 @@ export class Game {
     }
 
     const jolt = J?.busy && J.jolt; if (jolt) ctx.translate(...jolt);      // แผ่นดินไหวตอนประตูปราสาทร่วงลงมา
-    this.drawBackdrop(ctx);
+    this.drawBackdrop(ctx); if (edges && !roof) markEdge(ctx, 'top');
     const mini = this.mini, play = mini?.live;       // play = มินิเกมกำลังคุมฉาก
     if (mini) ctx.translate(...mini.shake);
     const water = mini?.open, sh = this.weekly?.shift || 0;      // แพด่าน 3: เจาะพื้นดินตรงผืนแม่น้ำ และเลื่อนลายพื้นตามฉาก
     if (water) drawGround(ctx, [...this.level.pits.map((p) => ({ ...p, x: p.x + sh })), { x: this.sceneCam + water[0], w: water[1] - water[0], open: true }], this.sceneCam, this.pal, GROUND_ART[this.scene.backdrop]);
-    else drawGround(ctx, this.level.pits, this.camera, this.pal, GROUND_ART[this.scene.backdrop]);
+    else this.drawFloor(ctx, edges);
     // พื้นเหยียบได้ วาดต่อจากพื้นทันที เป็นส่วนหนึ่งของภูมิประเทศ ไม่ใช่ของวางบนด่าน
     drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme);
     this.fish?.drawBack(ctx); if (J?.busy) J.drawBehind(ctx);
@@ -3165,12 +3169,15 @@ export class Game {
     drawScorePops(ctx, this.treasures.pops, anchor);
 
     ctx.restore();
-    fillCoverExt(ctx); mini?.drawDeep?.(ctx, coverExt(ctx).bottom);
-    const roof = ROOF_ART[this.scene.backdrop], over = roof ? coverExt(ctx).top : 0;
-    if (over > 0) {
+    const wash = edges && !roof ? skillWash(this) : '';
+    if (edges && (this.gate || wash)) mixEdges(ctx, this.level.obstacles.filter(hangs).map((o) => [o.x - this.camera - 14, o.x - this.camera + o.w + 14]), wash);
+    fillCoverExt(ctx, { edges }); mini?.drawDeep?.(ctx, coverExt(ctx).bottom);
+    const over = roof || edges ? coverExt(ctx).top : 0;
+    if (over > 0 && !roof) this.drawHangers(ctx, over);
+    if (over > 0 && roof) {
       roof(ctx, this.sceneCam, over, this.tick, this.weekly?.span);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, -over, VIEW.W, over); ctx.clip();
-      HANG.top = over; drawObstacles(ctx, this.level.obstacles, this.camera, this.scene.theme); HANG.top = 0;   // เถาแขวนคานต่อขึ้นไปหน้าฉากที่ต่อ
+      this.drawHangers(ctx, over);   // เถาแขวนคานต่อขึ้นไปหน้าฉากที่ต่อ
+      ctx.save(); ctx.beginPath(); ctx.rect(0, -over, VIEW.W, over + 1.5 / ctx.getTransform().d); ctx.clip();
       this.mini?.drawRoof?.(ctx); if (J?.busy) J.drawRoof(ctx);
       ctx.restore();
     }
@@ -3201,6 +3208,25 @@ export class Game {
 
     this.drawFlash(ctx);
     J?.drawOver(ctx);      // ของที่ปัดผ่านหน้ากล้อง การ์ดผลด่าน ชื่อด่านถัดไป — ทับทุกอย่าง
+  }
+
+  /** พื้นที่วิ่ง · edges = จอ iPad: จดแถวล่างสุดของพื้นตอนยังไม่มีหลุม แล้วจดแถวของหลุมแยก (ต่อลงไปคม ไม่เบลอล้นขอบ) */
+  drawFloor(ctx, edges) {
+    const art = GROUND_ART[this.scene.backdrop], { pits } = this.level, paint = (list) => drawGround(ctx, list, this.camera, this.pal, art);
+    const holes = edges && !art?.basin ? pits.filter((p) => !p.open && p.x - this.camera < VIEW.W + 40 && p.x + p.w - this.camera > -40) : [];
+    if (!holes.length) { paint(pits); if (edges) markEdge(ctx, 'bottom'); return; }
+    ctx.save(); ctx.beginPath(); ctx.rect(-60, VIEW.H - 12, VIEW.W + 120, 16); ctx.clip(); paint([]); ctx.restore(); markEdge(ctx, 'bottom');
+    const rim = art?.pit ? 0 : 4;      // ขอบหลุมของฉากปกติวาดอยู่บนพื้นสองข้าง
+    paint(pits); markPits(ctx, holes.map((p) => [p.x - this.camera - rim, p.x - this.camera + p.w + rim]));
+  }
+
+  /** จอ iPad: เสา/โซ่/เถาที่แขวนคานลากต่อขึ้นไปถึงขอบบนจริงของจอ (เส้นขอบชุดเดียวกับในฉาก) */
+  drawHangers(ctx, over) {
+    const list = this.level.obstacles.filter(hangs), spans = list.length ? outlineSpans([list], this.camera, VIEW.W) : [];
+    if (!spans.length) return;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -over, VIEW.W, over + 1.5 / ctx.getTransform().d); ctx.clip(); HANG.top = over;      // เหลื่อมลงมา 1 พิกเซลจอ ทับรอยต่อ
+    drawOutlined(ctx, (c) => drawObstacles(c, list, this.camera, this.scene.theme), spans);
+    HANG.top = 0; ctx.restore();
   }
 
   /**

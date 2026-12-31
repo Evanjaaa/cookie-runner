@@ -24,6 +24,7 @@
 // ─────────────────────────────────────────────────────────────
 
 import { VIEW, SKILL } from '../config.js';
+import { fillFullView } from './cover-ext.js';
 
 const HERO = {
   glow: 'rgba(255,214,110,',   // ทองอุ่น — ไม่ซ้ำกับเขียวของหญ้าแมว ผู้เล่นแยกออกว่าเป็นคนละอย่าง
@@ -376,6 +377,12 @@ function themeOf(game) {
   return SCREENS[game.skillDef.tune.screen] || null;
 }
 
+/** สีที่ย้อมทั้งฉากช่วงสกิลติด ('' = ไม่ได้ติดอยู่) — จอ iPad ใช้ย้อมแถวขอบที่จดไว้ก่อนให้เข้ากับฉาก (cover-ext.js mixEdges) */
+export function skillWash(game) {
+  const th = themeOf(game), k = th ? screenK(game) : 0;
+  return k > 0.01 ? rgba(th.wash, (th.washA + beatPulse(game) * 0.04) * k) : '';
+}
+
 /** ชั้นทับฉาก — เรียกหลังวาดของในด่าน ก่อนตัวน้อง */
 export function drawSkillWorld(ctx, game) {
   const th = themeOf(game);
@@ -425,7 +432,7 @@ export function drawSkillScreen(ctx, game) {
   g.addColorStop(0, rgba(th.vig, 0));
   g.addColorStop(1, rgba(th.vig, (0.26 + beat * 0.16) * k));
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  fillFullView(ctx, W, H);      // iPad: ชั้นนี้วาดหลังต่อฉากแล้ว ต้องคลุมถึงขอบจอจริง ไม่งั้นเห็นรอยตัด
 
   // ตำแหน่งของที่ลอยคำนวณจาก tick ล้วน ไม่มีอ็อบเจกต์ให้เก็บหรือล้าง
   const fl = th.float;

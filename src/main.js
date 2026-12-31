@@ -12368,6 +12368,33 @@ function stepHomeSound(now, force = false) {
 // กดปุ่มปุ๊บเช็คเลย ไม่รอเฟรมถัดไป — หน้าที่วาดหนักตอนเปิดครั้งแรก (ร้านค้า) เฟรมแรกมาช้า เพลงของหน้าจะได้เริ่มโหลดไปพร้อมกัน
 document.addEventListener('click', () => setTimeout(() => { if (!introCovering()) stepHomeSound(performance.now(), true); }, 0), { capture: true, passive: true });
 
+/** ตั้งมุมมองผ้าใบกับแถบบนให้ตรงกับหน้าที่เปิดอยู่ — ต้องเรียกก่อนวาดทุกเฟรม รวมเฟรมแรกสุดตอนเปิดเกม (ไม่งั้นจอทรง iPad/คอมเห็นแถบว่างเหนือฉากแวบหนึ่ง) · คืน true = ฉากหน้าแรกอยู่ข้างหลัง */
+function syncHomeView() {
+  // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
+  // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
+  const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
+  const homeCover = homeBg && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
+  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
+  if (stageEl.classList.contains('home-bg') !== homeBg) {
+    stageEl.classList.toggle('home-bg', homeBg);
+    fitDPR();
+  }
+  // หน้าตู้กาช่า/ร้านเหมียวเปิดจากหน้าแรก: แถวขวาบนตามมาด้วย ขนาดเท่าหน้าแรก (style.css .hud-keep · ผู้ใช้ 10 พ.ย. 2026)
+  const hudKeep = homeBg && !!hudKeepPage();
+  if (stageEl.classList.contains('hud-keep') !== hudKeep) {
+    stageEl.classList.toggle('hud-keep', hudKeep);
+    requestAnimationFrame(hudKeep ? alignHudToHome : fitTopBar);   // กลับหน้าแรก = ล้างการเลื่อนของหน้ากาช่าแล้วจัดแบบหน้าแรกใหม่
+  }
+  if (stageEl.classList.contains('home-cover') !== homeCover) {
+    stageEl.classList.toggle('home-cover', homeCover);
+    // ผ้าใบเปลี่ยนมุมมองทันที (ไม่รอ ResizeObserver — ขนาดกล่อง CSS อาจไม่เปลี่ยน แต่ transform เปลี่ยน)
+    fitDPR();
+    // ปุ่มบนแถวบนขยายตามโหมดนี้ (style.css) — วัดกันชนแถวบนใหม่ + วางกล่องแมวใหม่หลังเลย์เอาต์เปลี่ยน
+    requestAnimationFrame(() => { fitTopBar(); placeHomeOverlays(); rememberHudHome(); });
+  }
+  return homeBg;
+}
+
 function loop(now) {
   // ── เพดาน 60 เฟรมต่อวินาที ──
   // ปล่อยผ่านเฉพาะเฟรมที่ห่างจากเฟรมก่อนพอ จอ 120Hz จึงทำงานเท่าจอ 60Hz พอดี
@@ -12403,28 +12430,7 @@ function loop(now) {
   if (miniOn !== mini) { const cl = canvas.parentElement.classList; if (miniOn) cl.remove(miniOn); if (mini) cl.add(mini); miniOn = mini; }
   // แถบบนของโหมดผจญภัย: ปุ่มพักวุ้นชมพูต่อท้ายแถวหัวใจ (.weekly-run ท้าย style.css)
   if (weeklyOn !== !!game.weekly) { weeklyOn = !!game.weekly; canvas.parentElement.classList.toggle('weekly-run', weeklyOn); }
-  // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
-  // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
-  const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
-  const homeCover = homeBg && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
-  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
-  if (stageEl.classList.contains('home-bg') !== homeBg) {
-    stageEl.classList.toggle('home-bg', homeBg);
-    fitDPR();
-  }
-  // หน้าตู้กาช่า/ร้านเหมียวเปิดจากหน้าแรก: แถวขวาบนตามมาด้วย ขนาดเท่าหน้าแรก (style.css .hud-keep · ผู้ใช้ 10 พ.ย. 2026)
-  const hudKeep = homeBg && !!hudKeepPage();
-  if (stageEl.classList.contains('hud-keep') !== hudKeep) {
-    stageEl.classList.toggle('hud-keep', hudKeep);
-    requestAnimationFrame(hudKeep ? alignHudToHome : fitTopBar);   // กลับหน้าแรก = ล้างการเลื่อนของหน้ากาช่าแล้วจัดแบบหน้าแรกใหม่
-  }
-  if (stageEl.classList.contains('home-cover') !== homeCover) {
-    stageEl.classList.toggle('home-cover', homeCover);
-    // ผ้าใบเปลี่ยนมุมมองทันที (ไม่รอ ResizeObserver — ขนาดกล่อง CSS อาจไม่เปลี่ยน แต่ transform เปลี่ยน)
-    fitDPR();
-    // ปุ่มบนแถวบนขยายตามโหมดนี้ (style.css) — วัดกันชนแถวบนใหม่ + วางกล่องแมวใหม่หลังเลย์เอาต์เปลี่ยน
-    requestAnimationFrame(() => { fitTopBar(); placeHomeOverlays(); rememberHudHome(); });
-  }
+  const homeBg = syncHomeView();
 
   // วาดเมื่อถึงรอบของสถานะนั้น ๆ เท่านั้น — เฟรมที่ข้ามไปผ้าใบยังค้างภาพเดิมอยู่
   // จึงไม่มีอะไรกะพริบหรือหายไป
@@ -12557,7 +12563,7 @@ setInterval(async () => {
 }, 4000);
 
 requestAnimationFrame(loop);
-if (!EMBED) game.draw(ctx);
+if (!EMBED) { syncHomeView(); game.draw(ctx); }
 
 if (EMBED) startEmbed();
 

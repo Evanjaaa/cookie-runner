@@ -97,6 +97,12 @@ function sky(ctx, late) {
   if (late > 0.002) { ctx.globalAlpha = late; ctx.drawImage(skies[1], 0, 0, 4, 280, 0, 0, VW, 280); ctx.globalAlpha = 1; }
 }
 const SUN = { x: 236, y: 58 };
+/** iPad: ฟ้าเหนือขอบบนของฉาก — ต่อสีจากแถวบนสุดแล้วเข้มขึ้นนิดเดียว แสงอาทิตย์ฟุ้งข้ามรอยต่อขึ้นไป */
+export function drawValeRoof(ctx, cam, end, up) {
+  const late = ease((clamp01(cam / end) - 0.62) / 0.2), fill = (a, b, alpha) => { const g = ctx.createLinearGradient(0, 0, 0, -up); g.addColorStop(0, a); g.addColorStop(1, b); ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.fillRect(0, -up - 2, VW, up + 6); };
+  ctx.save(); fill('#6DB4F6', '#559FEE', 1); if (late > 0.002) fill('#8FB0F2', '#7896E8', late);
+  glow(ctx, SUN.x, SUN.y, 250, 190, PEARL, 0.6); ctx.restore();
+}
 function clouds(ctx, cam, tick) {
   const im = pic('cloud'); if (!im) return;
   const span = W + 420;

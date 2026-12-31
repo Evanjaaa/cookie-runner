@@ -10,6 +10,7 @@
 // ภาพนิ่งทุกชิ้นวาดเก็บครั้งเดียวที่ความละเอียด 3 เท่า แล้วแปะ
 // ─────────────────────────────────────────────────────────────
 import { GROUND_Y, LEVEL } from '../config.js';
+import { HANG } from './cover-ext.js';
 import { NEAR, TAU, hash, spriteStore, banana, bunch, blade } from './banana-kit.js';
 import { TOON, TOON_STEPS, paintToon } from './banana-toon.js';
 import { JUNGLE_TOON, JUNGLE_STEPS } from './jungle-toon.js';
@@ -97,7 +98,7 @@ export function bananaCrate(ctx, x, y, w, h, rows = 1) {
 }
 
 /** จอ iPad ในด่านที่วาดฉากด้านบนต่อเอง (ROOF_ART): เถาที่แขวนของต้องยาวขึ้นไปถึงขอบจอจริง · top = ความสูงที่ต่อ (0 = จอปกติ) */
-export const HANG = { top: 0 };
+export { HANG };
 
 // ── คานไม้แขวนเครือกล้วย — หมอบลอด ──
 export function bananaBar(ctx, x, y, w, h) {
@@ -141,7 +142,7 @@ function toon(name) {
     if (T1.hang && y > 0) for (const [hx, hy] of T1.hang) {
       const im = sprite('hangVine', 26, 260, paintVine), len = Math.min(248, oy + hy * s + 6);
       ctx.drawImage(im, 0, (252 - len) * 3, 78, len * 3, ox + hx * s - 13, oy + hy * s + 2 - len, 26, len);
-      if (HANG.top) ctx.drawImage(im, 0, 0, 78, 200 * 3, ox + hx * s - 13, oy + hy * s + 4 - len - 200, 26, 200);
+      if (HANG.top) ctx.drawImage(im, 0, 0, 78, 200 * 3, ox + hx * s - 13 + vineX(252 - len) - vineX(200), oy + hy * s + 4 - len - 200, 26, 200);      // เลื่อนให้เส้นเถาต่อกันพอดีตรงขอบบน
     }
     // ชิ้นย่อยที่แกว่งเอง (ฝักหนาม) — แกว่งนิดเดียวจากกิ่ง กล่องชนไม่ขยับ
     for (const [n, px, py, ph] of T1.sway || []) {
@@ -151,6 +152,12 @@ function toon(name) {
     ctx.drawImage(im, ox - M * s, oy - M * s, im.lw, im.lh);
     if (T1.live) { ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s); T1.live(ctx, performance.now() / 1000); ctx.restore(); }   // แสงเต้น ไอลอย (ด่าน 4)
   };
+}
+/** แนวกลางของเถาในภาพ hangVine ที่ความสูง y (เส้นโค้งสองท่อนเดียวกับ paintVine) */
+function vineX(y) {
+  const [p, q, r, t] = y < 170 ? [[15, -4], [6, 60], [20, 120], [13, 170]] : [[13, 170], [8, 206], [16, 230], [13, 249]], at = (k, i) => (1 - k) ** 3 * p[i] + 3 * (1 - k) ** 2 * k * q[i] + 3 * (1 - k) * k * k * r[i] + k ** 3 * t[i];
+  let a = 0, b = 1; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (at(m, 1) < y) a = m; else b = m; }
+  return at(a, 0);
 }
 /** เถาเส้นเดียวมีใบ ปลายล่างอยู่ที่ y = 250 — ตัดเอาเฉพาะช่วงล่างตามระยะถึงขอบจอ */
 function paintVine(c) {

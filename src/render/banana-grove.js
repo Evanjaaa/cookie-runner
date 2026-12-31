@@ -20,7 +20,7 @@
 import { VIEW, GROUND_Y } from '../config.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { hash, paintGround, spriteStore } from './banana-kit.js';
-import { MARKS, drawVale, drawMeadow, drawBush, drawTree, drawMark, loadVale } from './banana-vale.js';
+import { MARKS, drawVale, drawValeRoof, drawMeadow, drawBush, drawTree, drawMark, loadVale } from './banana-vale.js';
 
 const { W, H } = VIEW;
 const G = GROUND_Y;
@@ -156,6 +156,19 @@ function shaftSprite() {
     }
   }, 1);
 }
+/** iPad: ลำแสงชุดเดียวกันต่อขึ้นไปเหนือขอบบน แนวเอียงเดิม แคบเข้าหาต้นแสงแล้วจางหาย */
+const SHAFT_UP = 130;
+function shaftRoof() {
+  const h = FIELD_Y + 40;
+  return sprite('shaftUp', 360, SHAFT_UP + 4, (c, w) => {      // + 4 = เลยลงมาใต้รอยต่อ ไม่เห็นเส้นขีดตรงขอบ
+    const up = SHAFT_UP;
+    for (const [x0, a, x1, b, o] of [[30, 26, 150, 78, 0.34], [120, 18, 280, 54, 0.26], [206, 30, 400, 88, 0.3]]) {
+      const g = c.createLinearGradient(0, up, 0, 0), l = (x1 - x0) / h, r = (x1 + b - x0 - a) / h;
+      g.addColorStop(0, `rgba(255,253,214,${o})`); g.addColorStop(0.5, `rgba(255,253,214,${o * 0.5})`); g.addColorStop(1, 'rgba(255,253,214,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(60 + x0 + l * 4, up + 4); c.lineTo(60 + x0 + a + r * 4, up + 4); c.lineTo(60 + x0 + a - r * up, 0); c.lineTo(60 + x0 - l * up, 0); c.closePath(); c.fill();
+    }
+  }, 1);
+}
 function moteSprite() {
   return sprite('mote', 16, 16, (c, w) => {
     const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -163,14 +176,16 @@ function moteSprite() {
     c.fillStyle = g; c.fillRect(0, 0, w, w);
   });
 }
+const shine = (f) => ease((f - ZONES.b) / 0.06) * (1 - ease((f - ZONES.c) / 0.06));
+const shaftAt = (cam, i) => wrap(i * 760 - cam * 0.12, W + 560) - 540, shaftA = (tick, i) => 0.62 + 0.18 * Math.sin(tick * 0.012 + i * 2.1);
 function drawAir(ctx, cam, tick, f) {
-  const inB = ease((f - ZONES.b) / 0.06) * (1 - ease((f - ZONES.c) / 0.06));
+  const inB = shine(f);
   const inC = ease((f - ZONES.c + 0.02) / 0.06);
   if (inB > 0.01) {
     ctx.save();
     for (let i = 0; i < 2; i++) {
-      ctx.globalAlpha = inB * (0.62 + 0.18 * Math.sin(tick * 0.012 + i * 2.1));
-      ctx.drawImage(shaftSprite(), wrap(i * 760 - cam * 0.12, W + 560) - 540, 0, 520, FIELD_Y + 40);
+      ctx.globalAlpha = inB * shaftA(tick, i);
+      ctx.drawImage(shaftSprite(), shaftAt(cam, i), 0, 520, FIELD_Y + 40);
     }
     ctx.restore();
   }
@@ -204,6 +219,16 @@ export function drawBananaBackdrop(ctx, cam, tick, span) {
   drawAir(ctx, cam, tick, clamp01((cam + W * 0.35) / P.end));
   drawMeadow(ctx, 'front', cam * D.near);
   placeRow(ctx, P.near, cam * D.near, NEAR_Y, tick);
+}
+
+/** iPad: ฉากเดียวกันต่อขึ้นไปเหนือขอบบน (แทนการยืดแถวบนสุด ซึ่งทำให้ลำแสงหักงอ) — เรียกหลัง fillCoverExt */
+export function drawBananaRoof(ctx, cam, top, tick, span) {
+  if (top <= 0) return; const { end } = planFor(span), inB = shine(clamp01((cam + W * 0.35) / end));
+  const m = ctx.getTransform(), low = (Math.ceil(m.f) + 1 - m.f) / m.d;   // ขอบล่างลงพอดีพิกเซลจอ ไม่เห็นเส้นรอยต่อ
+  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, VW, top + 1 + low); ctx.clip();
+  drawValeRoof(ctx, cam, end, top);
+  if (inB > 0.01) for (let i = 0; i < 2; i++) { ctx.globalAlpha = inB * shaftA(tick, i); ctx.drawImage(shaftRoof(), shaftAt(cam, i) - 60, -SHAFT_UP, 360, SHAFT_UP + 4); }
+  ctx.restore();
 }
 
 /** เตรียมทุกชิ้นก่อนออกวิ่ง (ภาพหุบเขาโหลดต่อเบื้องหลัง) */

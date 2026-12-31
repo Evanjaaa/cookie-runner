@@ -11,6 +11,7 @@ import { drawGeyser } from './river-toon.js';
 import { VIEW, GROUND_Y, BODY, WORD, SKILL, POTION, LETTER_COLORS, TREATS, COLORS as C, foodLook } from '../config.js';
 import { getFace } from '../face.js';
 import { LAYER } from '../paint.js';
+import { HANG } from './cover-ext.js';
 
 const { W } = VIEW;
 
@@ -103,14 +104,25 @@ export function drawObstacles(ctx, obstacles, camera, theme = 'bakery') {
     // ส่ง y = 0 เข้าไปแทนพิกัดจริง ซึ่งทำให้เสาค้ำของคานหายไปเองพอดี
     // (เสาวาดจาก y=0 ลงมาถึงตัวคาน พอ y เป็น 0 ความสูงเสาจึงเป็น 0)
     // คานที่ปลิวอยู่กลางอากาศจะได้ไม่ลากเสาติดไปด้วย
+    const seen = fading(o.life);
+    if (!seen) continue;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, o.life / 20));
+    ctx.globalAlpha = seen;
     ctx.translate(x + o.w / 2, o.y + o.h / 2);
     ctx.rotate(o.rot);
     ctx.translate(-o.w / 2, -o.h / 2);
     drawOneObstacle(ctx, o, 0, 0, t);
     ctx.restore();
   }
+}
+
+/**
+ * ความทึบของชิ้นที่ถูกชนกระเด็น: จางใน 20 เฟรมสุดท้าย
+ * รอบเงาของเส้นขอบ (GLOW ปิด) ต้องจางให้หมดก่อนตัวของ — เงาถูกแปะซ้อน 8 ทิศจนทึบ ถ้าจางพร้อมกัน ของที่กำลังหายจะกลายเป็นก้อนดำทั้งชิ้น
+ */
+function fading(life) {
+  const a = Math.max(0, Math.min(1, life / 20));
+  return GLOW.on ? a : Math.max(0, (a - 0.7) / 0.3) ** 2;
 }
 
 /**
@@ -218,8 +230,8 @@ function drawFlowerArch(ctx, x, y, w, h) {
 
   // เสาค้ำขึ้นไปนอกจอ
   ctx.fillStyle = '#8C5A31';
-  ctx.fillRect(x + 10, 0, 12, y);
-  ctx.fillRect(x + w - 22, 0, 12, y);
+  ctx.fillRect(x + 10, -HANG.top, 12, y + HANG.top);
+  ctx.fillRect(x + w - 22, -HANG.top, 12, y + HANG.top);
 }
 
 /** กล่องของขวัญซ้อน แทนกล่องลัง — สีสลับชั้นให้เห็นว่าซ้อนกี่ใบ */
@@ -339,8 +351,8 @@ function drawBar(ctx, x, y, w, h) {
   ctx.fillRect(x, y, w, 5);
   // เสาค้ำขึ้นไปนอกจอ
   ctx.fillStyle = 'rgba(58,29,80,.9)';
-  ctx.fillRect(x + 10, 0, 12, y);
-  ctx.fillRect(x + w - 22, 0, 12, y);
+  ctx.fillRect(x + 10, -HANG.top, 12, y + HANG.top);
+  ctx.fillRect(x + w - 22, -HANG.top, 12, y + HANG.top);
 }
 
 // ── ชุดภาพธีมถ้ำคริสตัล ──────────────────────────────────────
@@ -424,8 +436,8 @@ function drawRockArch(ctx, x, y, w, h) {
 
   // เสาหินค้ำขึ้นไปนอกจอ ตำแหน่งเดียวกับธีมอื่นเป๊ะ
   ctx.fillStyle = 'rgba(38,28,54,.9)';
-  ctx.fillRect(x + 10, 0, 12, y);
-  ctx.fillRect(x + w - 22, 0, 12, y);
+  ctx.fillRect(x + 10, -HANG.top, 12, y + HANG.top);
+  ctx.fillRect(x + w - 22, -HANG.top, 12, y + HANG.top);
 }
 
 /** กองคริสตัล แทนกล่องลัง — ชั้นละ w46 h44 ซ้อนได้หลายชั้น */
@@ -578,8 +590,10 @@ export function drawHazards(ctx, hazards, camera, tick, pal) {
     // ผึ้งกับลูกบอลวาดจากพิกัดของตัวเองอยู่แล้ว จึงหมุนรอบจุดกึ่งกลางแล้วจางหายได้
     // ด้วยท่าเดียวกับสิ่งกีดขวาง
     if (h.smashed) {
+      const seen = fading(h.life);
+      if (!seen) continue;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, h.life / 20));
+      ctx.globalAlpha = seen;
       ctx.translate(x + h.w / 2, h.y + h.h / 2);
       ctx.rotate(h.rot || 0);
       ctx.translate(-h.w / 2, -h.h / 2);
@@ -603,14 +617,14 @@ function drawBee(ctx, h, x, tick) {
 
   // ปีกใส กระพือเร็วกว่าการแกว่งมาก
   // ปีกขาวโปร่งล้วนจะจมหายไปกับฟ้าสว่างของสวน ต้องตีเส้นขอบเข้มไว้ด้วย
-  const flap = Math.abs(Math.sin(tick * 0.7)) * 5 + 3;
+  const flap = Math.abs(Math.sin(tick * 0.7)) * 5 + 3, seen = ctx.globalAlpha;       // seen: ตัวที่ถูกชนกำลังจาง ปีกกับลำตัวต้องจางไปด้วยกัน
   ctx.strokeStyle = 'rgba(60,50,20,.45)';
   ctx.lineWidth = 1.2;
   for (const dx of [-6, 6]) {
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.55 * seen;
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath(); ctx.ellipse(cx + dx, cy - 9, 7, flap, dx < 0 ? -0.4 : 0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = seen;
     ctx.stroke();
   }
 
@@ -708,8 +722,8 @@ function drawCoral(ctx, x, y, w, h) {
 function drawAwning(ctx, x, y, w, h) {
   // เสาค้ำขึ้นไปนอกจอ ตำแหน่งเดียวกับธีมอื่นเป๊ะ
   ctx.fillStyle = 'rgba(120,72,44,.92)';
-  ctx.fillRect(x + 10, 0, 12, y);
-  ctx.fillRect(x + w - 22, 0, 12, y);
+  ctx.fillRect(x + 10, -HANG.top, 12, y + HANG.top);
+  ctx.fillRect(x + w - 22, -HANG.top, 12, y + HANG.top);
 
   // ผ้าใบลายทางส้ม-ครีม
   const stripe = 6;
@@ -818,8 +832,8 @@ function drawAsteroid(ctx, x, y, w, h) {
 function drawSolarPanel(ctx, x, y, w, h) {
   // เสายึดขึ้นไปนอกจอ
   ctx.fillStyle = 'rgba(58,54,86,.95)';
-  ctx.fillRect(x + 10, 0, 12, y);
-  ctx.fillRect(x + w - 22, 0, 12, y);
+  ctx.fillRect(x + 10, -HANG.top, 12, y + HANG.top);
+  ctx.fillRect(x + w - 22, -HANG.top, 12, y + HANG.top);
 
   // โครงโลหะ
   ctx.fillStyle = '#4A4668';
@@ -914,8 +928,8 @@ function drawIcicle(ctx, x, y, w, h) {
 function drawSnowBranch(ctx, x, y, w, h) {
   // เสาไผ่ขึ้นไปนอกจอ
   ctx.fillStyle = 'rgba(92,116,84,.95)';
-  ctx.fillRect(x + 10, 0, 12, y);
-  ctx.fillRect(x + w - 22, 0, 12, y);
+  ctx.fillRect(x + 10, -HANG.top, 12, y + HANG.top);
+  ctx.fillRect(x + w - 22, -HANG.top, 12, y + HANG.top);
 
   // ลำไผ่แนวนอน
   ctx.fillStyle = '#7C9A66';
