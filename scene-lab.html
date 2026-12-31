@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Scene Lab — ฉากผจญภัยรายสัปดาห์</title>
+  <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น (เหมือน shuffle-lab.html): ไม่อยู่ใน rollupOptions.input จึงไม่ขึ้นเว็บจริง
+       ดูฉากหลังเต็มความยาวด่านโดยไม่ต้องเล่น · ฉากมาจาก BACKDROPS / GROUND_ART / ROOF_ART ชุดเดียวกับเกม -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --ink: #4A2A55; --dim: #8A6C93; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 400 15px/1.65 Mitr, sans-serif; color: var(--ink); text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(70vw 50vh at 10% 0%, #FFF3C9, transparent 70%), radial-gradient(60vw 60vh at 100% 100%, #D7F5DF, transparent 70%), #FBEFF8; background-attachment: fixed;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    }
+    main { max-width: 1320px; margin: 0 auto; display: grid; gap: 12px; }
+    .stage { border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #BFE9D6; width: 100%; max-width: calc((100dvh - 170px) * var(--ratio, 2.2857)); min-width: min(100%, 480px); margin: 0 auto; }
+    canvas { display: block; width: 100%; height: auto; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+    button {
+      font: 500 15px/1.6 Mitr, sans-serif; color: #5B3A68; border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 6px 16px; cursor: pointer;
+      background: linear-gradient(#FFFFFF, #EFE1F6); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 8px rgba(170,120,200,.16), 0 5px 14px rgba(110,70,130,.16);
+    }
+    button:active { filter: brightness(.93); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+    button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
+    button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
+    #far { width: 100%; accent-color: #B8417C; }
+    .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="row" id="stages" role="group" aria-label="เลือกด่าน"></div>
+  <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากของด่าน"></canvas></div>
+  <input id="far" type="range" min="0" max="1000" value="0" aria-label="ตำแหน่งในด่าน">
+  <div class="row" id="zones" role="group" aria-label="ไปที่ช่วง"></div>
+  <div class="row">
+    <button class="main" id="pause">หยุด</button>
+    <button id="cat" class="on">น้องแมว</button>
+    <button id="pad">มุมมอง iPad</button>
+  </div>
+  <p class="note">ลากแถบเพื่อดูฉากตั้งแต่ต้นจนจบด่าน</p>
+</main>
+<script type="module">
+  import { VIEW, GROUND_Y, PLAYER_X, SPEED, BODY, CAT_LOOK } from './src/config.js';
+  import { Player } from './src/player.js';
+  import { SKINS } from './src/skins.js';
+  import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, RUN_K } from './src/render/cat2-run.js';
+  import { mojiSkin } from './src/render/cat2.js';
+  import { BACKDROPS, GROUND_ART, ROOF_ART } from './src/render/background.js';
+  import { fillCoverExt } from './src/render/cover-ext.js';
+  import { loadVale } from './src/render/banana-vale.js';
+  import { loadJungle } from './src/render/jungle-art.js';
+  import { loadRiver } from './src/render/river-art.js';
+  import { loadValley } from './src/render/valley-art.js';
+  import { loadThrone } from './src/render/throne-art.js';
+  import { loadTeam } from './src/render/throne-team.js';
+  import { ThroneMood } from './src/throne-scene.js';
+
+  const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW, END = 28000;
+  const mood = new ThroneMood(), boss = { state: 'idle', st: 0, crack: 0 };     // ด่าน 5: ปุ่มช่วงเปลี่ยนอาการบอสแทนการเลื่อนระยะ
+  const look = (crack, win) => () => { boss.crack = crack; boss.st = 0; boss.state = win ? 'defeat' : 'idle'; if (!win) { mood.dawn = 0; mood.fled = 0; } };
+  const STAGES = [
+    { id: 'throne', name: 'ด่าน 5 อาณาจักรราชากล้วย', load: () => { loadThrone(); loadTeam(); }, span: { from: 0, mood }, zones: [['เฟส 1 โคมทอง', look(0)], ['เฟส 2 หมอกลง', look(1)], ['เฟส 3 แก๊งจอมป่วน', look(2)], ['เฟส 4 บอสโกรธ', look(3)], ['เฟส 5 ฟ้าเพลิง', look(4)], ['ชนะแล้ว ฟ้าสาง', look(5, true)]] },
+    { id: 'valley', name: 'ด่าน 4 หุบเขากล้วยต้องคำสาป', load: loadValley, zones: [['ปากหุบเขา', 0], ['ลานโบราณ', 0.32], ['เขตคำสาป', 0.68]] },
+    { id: 'jungle', name: 'ด่าน 2 ป่ากล้วยลึกลับ', load: loadJungle, zones: [['ปากป่า', 0], ['น้ำตกเล็ก', 0.2], ['ใจกลางป่า', 0.36], ['น้ำตกใหญ่', 0.44], ['ใกล้เขตราชากล้วย', 0.8]] },
+    { id: 'river', name: 'ด่าน 3 ริมแม่น้ำ', load: () => Promise.all([loadVale(), loadRiver()]), zones: [['ออกจากป่า', 0], ['แม่น้ำกว้าง', 0.28], ['สะพานเก่า', 0.44], ['แก่งน้ำเชี่ยว', 0.62], ['น้ำตกใหญ่', 0.76]] },
+    { id: 'banana', name: 'ด่าน 1 ทุ่งกล้วยแห่งความสุข', load: loadVale, zones: [['ทุ่งกล้วย', 0], ['บ้านริมบ่อ', 0.112], ['สวนกล้วย', 0.42], ['ลานต้นกล้วย', 0.84]] },
+  ];
+  const q = new URLSearchParams(location.search), S = { st: STAGES.find((s) => s.id === q.get('stage')) || STAGES[0], cam: (+q.get('at') || 0) * END, tick: 0, paused: q.has('still'), cat: !q.has('nocat'), pad: q.has('pad') };
+  const skin = SKINS.find((s) => s.id === 'orange') || SKINS[0], cat = new Player(), anim = createRunAnim(); let runR = null;
+  const button = (name, fn, into) => { const b = document.createElement('button'); b.textContent = name; b.onclick = fn; into.append(b); return b; };
+  const tabs = STAGES.map((s) => button(s.name, () => { S.st = s; S.cam = 0; pick(); }, $('stages')));
+  function pick() { tabs.forEach((b, i) => b.classList.toggle('on', STAGES[i] === S.st)); $('zones').replaceChildren(); for (const [n, f] of S.st.zones) button(n, () => (typeof f === 'function' ? f() : S.cam = f * END), $('zones')); S.st.load(); }
+  $('pause').onclick = () => { S.paused = !S.paused; $('pause').textContent = S.paused ? 'เล่นต่อ' : 'หยุด'; };
+  $('cat').onclick = () => { S.cat = !S.cat; $('cat').classList.toggle('on', S.cat); };
+  $('pad').onclick = () => { S.pad = !S.pad; fit(); };
+  $('far').oninput = (e) => { S.cam = e.target.value / 1000 * END; };
+  function fit() {
+    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; $('pad').classList.toggle('on', S.pad); document.querySelector('.stage').style.setProperty('--ratio', W / vh);
+    const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = S.pad ? { extTop: ext, extBottom: ext } : null;
+  }
+  function step() {
+    S.tick++; boss.st += 1 / 60; mood.step(boss); if (S.paused) return; S.cam = (S.cam + SPEED.run) % END; $('far').value = S.cam / END * 1000;
+    cat.runPhase += SPEED.run * 0.06; runR = stepRunAnim(anim, cat, { catId: skin.id, dt: 1, mood: 'run', hurt: 0, tired: 0, gait: 1, outfit: skin.outfit?.id, speed: SPEED.run, stand: false, scale: CAT_LOOK * RUN_K });
+  }
+  function draw() {
+    const k = cv.width / W, top = cv.cover?.extTop || 0; ctx.setTransform(k, 0, 0, k, 0, top * k); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    BACKDROPS[S.st.id](ctx, S.cam, S.tick, S.st.span); GROUND_ART[S.st.id](ctx, -20, W + 20, S.cam);
+    if (S.cat && runR) { const x = PLAYER_X + BODY.standW / 2; drawRunShadow(ctx, x, cat.y, CAT_LOOK); drawCat2Run(ctx, x, cat.y, CAT_LOOK * RUN_K, skin, S.tick, runR, { face: mojiSkin(skin).face }); }
+    ctx.restore(); if (top) { fillCoverExt(ctx); ROOF_ART[S.st.id]?.(ctx, S.cam, top, S.tick, S.st.span); }
+  }
+  let last = 0, acc = 0;
+  function loop(now) { requestAnimationFrame(loop); acc += Math.min(100, now - last); last = now; let n = 0; while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; step(); } if (n) draw(); }
+  addEventListener('resize', fit); $('cat').classList.toggle('on', S.cat); $('pause').textContent = S.paused ? 'เล่นต่อ' : 'หยุด'; pick(); fit(); if (S.paused) { S.paused = false; const c = S.cam; step(); S.cam = c; S.paused = true; $('far').value = c / END * 1000; }
+  requestAnimationFrame((t) => { last = t; loop(t); });
+  window.__lab = { S, draw, step };
+</script>
+</body>
+</html>

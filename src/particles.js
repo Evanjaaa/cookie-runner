@@ -10,6 +10,7 @@ const TINT = {
   jelly: COLORS.jellyLite,
   crystal: COLORS.crystalLite,
   letter: COLORS.letterLite,
+  goldfish: '#FFD968',
   nip: COLORS.nipLite,
   crumb: COLORS.cat,
   // พรสวรรค์: ควันเงาม่วงเข้ม กับเศษกระจกฟ้าอ่อน
@@ -45,20 +46,20 @@ export class Particles {
     this.list.push({ life: 24, max: 24, r: 3, vx: 0, vy: 0, kind: 'dust', ...p });
   }
 
-  dot(x, y, vx, vy, r, kind) {
+  dot(x, y, vx, vy, r, kind, color) {
     const p = this.freeDots.pop() || new Dot();
     p.life = p.max = 26;
-    p.r = r; p.vx = vx; p.vy = vy; p.kind = kind;
+    p.r = r; p.vx = vx; p.vy = vy; p.kind = kind; p.color = color;
     p.x = x; p.y = y;
     this.list.push(p);
   }
 
   /** ระเบิดออกทุกทิศ ใช้ตอนเก็บเจลลี่หรือตาย
-      จำนวนจริงหักตามระดับกราฟิก — ผู้เรียกไม่ต้องรู้ว่าตอนนี้เครื่องตั้งไว้ระดับไหน */
-  burst(x, y, count, kind, power = 4.5) {
+      color = สีเจาะจง (ไม่บอก = สีประจำชนิด) · จำนวนจริงหักตามระดับกราฟิก — ผู้เรียกไม่ต้องรู้ว่าตอนนี้เครื่องตั้งไว้ระดับไหน */
+  burst(x, y, count, kind, power = 4.5, color) {
     for (let i = 0, n = partCount(count); i < n; i++) {
       this.dot(x, y, (Math.random() - 0.5) * power, (Math.random() - 0.5) * power,
-        Math.random() * 3 + 1.5, kind);
+        Math.random() * 3 + 1.5, kind, color);
     }
   }
 

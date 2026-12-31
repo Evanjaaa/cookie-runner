@@ -47,19 +47,18 @@
     <label class="pick only-chunk">ดูของเดิม
       <select id="refPick"></select>
     </label>
-    <button class="btn ghost only-stage" id="reRoll" title="สุ่มลำดับท่อนใหม่ทั้งด่าน"><b class="lg">สุ่มลำดับใหม่ทั้งด่าน</b><b class="sm">สุ่มใหม่</b></button>
-    <label class="pick only-stage">เทมเพลต
-      <select id="tplPick"></select>
-    </label>
-    <button class="btn ghost only-stage" id="tplSave" title="เก็บลำดับท่อนทั้งด่านเป็นเทมเพลต"><b class="lg">เก็บเป็นเทมเพลต</b><b class="sm">เก็บ</b></button>
-    <button class="btn ghost danger only-stage" id="tplDel" title="ลบเทมเพลตที่เลือกอยู่"><b class="lg">ลบเทมเพลต</b><b class="sm">ลบ</b></button>
 
     <span class="grow"></span>
 
-    <button class="btn ghost" id="dlJson" title="บันทึกเป็นไฟล์ JSON"><b class="lg">บันทึกไฟล์</b><b class="sm">บันทึก</b></button>
-    <button class="btn ghost" id="upJson" title="เปิดไฟล์ JSON">เปิดไฟล์</button>
+    <button class="btn ghost only-chunk" id="dlJson" title="บันทึกเป็นไฟล์ JSON"><b class="lg">บันทึกไฟล์</b><b class="sm">บันทึก</b></button>
+    <button class="btn ghost only-chunk" id="upJson" title="เปิดไฟล์ JSON">เปิดไฟล์</button>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
-    <button class="btn" id="showCode" title="โค้ดสำหรับวางลงเกม"><b class="lg">โค้ดสำหรับวางลงเกม</b><b class="sm">โค้ดลงเกม</b></button>
+    <button class="btn only-chunk" id="showCode" title="โค้ดสำหรับวางลงเกม"><b class="lg">โค้ดสำหรับวางลงเกม</b><b class="sm">โค้ดลงเกม</b></button>
+
+    <!-- โหมดทั้งด่านแบบง่าย (src/editor/easy.js) -->
+    <button type="button" class="btn go only-stage" id="tryBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>ลองเล่นตรงนี้</button>
+    <button type="button" class="btn only-stage" id="saveGame">บันทึกลงเกม</button>
+    <button type="button" class="btn ghost only-stage" id="moreBtn" aria-haspopup="true" aria-expanded="false">เมนู</button>
   </header>
 
   <main class="wrap">
@@ -69,8 +68,6 @@
       <div class="panel only-stage">
         <h2>ท่อนในด่านนี้</h2>
         <p class="tip" id="slotHead">—</p>
-        <!-- กู้ท่อนที่แก้ไว้แต่หลุดจากลำดับ (renderOrphans) — โผล่เฉพาะตอนเจอ -->
-        <div class="orphans" id="orphanBox" hidden></div>
         <div class="slots" id="slotList"></div>
       </div>
 
@@ -93,8 +90,9 @@
            ต้องเป็นลูกลำดับที่ 3 ของแผงซ้ายเสมอ (กฎจัดลำดับโหมดทั้งด่านใน editor.css อ้าง nth-child(3)) -->
       <div class="panel only-edit toolbox">
         <nav class="rail" id="kitRail" aria-label="หมวดของ">
+          <button type="button" class="rb only-stage" data-cat="here" title="ของที่ใช้บ่อยของด่านนี้"><i>📌</i><span>ด่านนี้</span></button>
           <button type="button" class="rb" data-cat="draw" title="วาดลาย / ใส่ตัวอักษร"><i>✎</i><span>วาดลาย</span></button>
-          <button type="button" class="rb no-bonus" data-cat="mark" title="จุดกด"><i>🎯</i><span>จุดกด</span></button>
+          <button type="button" class="rb no-bonus only-chunk" data-cat="mark" title="จุดกด"><i>🎯</i><span>จุดกด</span></button>
           <button type="button" class="rb no-bonus" data-cat="obs" title="สิ่งกีดขวาง"><i>🧱</i><span>กีดขวาง</span></button>
           <button type="button" class="rb no-bonus" data-cat="props" title="สิ่งกีดขวางชุดใหม่ตามด่าน"><i>🏰</i><span>ตามด่าน</span></button>
           <button type="button" class="rb no-bonus" data-cat="item" title="ไอเท็มตัวช่วย"><i>⭐</i><span>ไอเท็ม</span></button>
@@ -102,7 +100,7 @@
           <button type="button" class="rb no-bonus" data-cat="sp" title="สิ่งกีดขวางพิเศษ (ขยับได้)"><i>⚡</i><span>พิเศษ</span></button>
           <button type="button" class="rb no-bonus" data-cat="plat" title="พื้นเหยียบได้"><i>⛰</i><span>พื้น</span></button>
           <span class="rail-gap"></span>
-          <button type="button" class="rb" data-cat="rules" title="กติกาที่ควรรู้"><i>📘</i><span>กติกา</span></button>
+          <button type="button" class="rb only-chunk" data-cat="rules" title="กติกาที่ควรรู้"><i>📘</i><span>กติกา</span></button>
         </nav>
 
         <div class="kitpane" id="kitPane">
@@ -111,6 +109,8 @@
           </div>
           <p class="tip kit-hint">กดค้างที่ชิ้นแล้วลากลงสนาม หรือกดเฉย ๆ เพื่อวางกลางจอ</p>
           <p class="tip kit-empty hidden" id="kitEmpty">ไม่เจอของที่ค้นหา ลองคำอื่นดูนะ</p>
+
+          <section class="cat only-stage" data-cat="here"><div id="kitHere"></div></section>
 
           <section class="cat" data-cat="draw">
             <h3>วาดลาย / ใส่ตัวอักษร</h3>
@@ -179,14 +179,24 @@
 
     <!-- ── สนามตรงกลาง ─────────────────────────────────── -->
     <section class="stage">
+      <!-- กู้ท่อนที่แก้ไว้แต่หลุดจากลำดับ (renderOrphans) — โผล่เฉพาะตอนเจอ -->
+      <div class="orphans only-stage" id="orphanBox" hidden></div>
       <div class="canvasbox">
         <canvas id="view" width="960" height="420"></canvas>
+        <!-- ปุ่มลอยข้างชิ้นที่เลือก + ข้อความบอกวิธี (easy.js เติมเอง) -->
+        <div class="fieldui only-stage" id="fieldUi"></div>
       </div>
 
       <!-- ไทม์ไลน์ของทั้งด่าน: ท่อนทุกท่อนเรียงตามลำดับจริง ความกว้างตามความยาวท่อน -->
       <div class="timeline only-stage" id="timeline"></div>
 
-      <canvas id="strip" class="strip" width="1600" height="96"></canvas>
+      <div class="striprow">
+        <button type="button" class="btn ghost only-stage" id="slotBtn" aria-haspopup="true" aria-expanded="false">ท่อน 1</button>
+        <canvas id="strip" class="strip" width="1600" height="96"></canvas>
+      </div>
+
+      <div class="checkpane" id="checkPane">
+      <div class="only-stage checkhead"><h2>ตรวจด่าน</h2><button type="button" class="xbtn" id="checkClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 
       <div class="row toolrow">
         <label class="chk no-bonus"><input type="checkbox" id="optArc" checked> เส้นโค้งกระโดด</label>
@@ -201,11 +211,13 @@
       </div>
 
       <div class="report" id="report">กด “ตรวจด่าน” เพื่อให้แมวจำลองวิ่งตามจุดกดที่วางไว้</div>
+      </div>
     </section>
 
     <!-- ── รายละเอียดชิ้นที่เลือก ขวา ───────────────────── -->
     <aside class="side right">
-      <div class="panel only-stage">
+      <div class="only-stage sidehead"><h2>ปรับละเอียด</h2><button type="button" class="xbtn" id="sideClose" aria-label="ปิด"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="panel only-stage slotpanel">
         <h2>ท่อนที่เลือก</h2>
         <div id="slotEdit"></div>
       </div>
@@ -275,6 +287,31 @@
     </aside>
   </main>
 
+  <!-- ── เมนูของโหมดทั้งด่าน (easy.js) ── -->
+  <div class="popmenu hidden" id="moreMenu" role="menu">
+    <button type="button" data-do="help">วิธีใช้</button>
+    <button type="button" data-do="layers">รายการของในท่อนนี้</button>
+    <button type="button" data-do="check">ตรวจด่าน (จำลองการวิ่ง)</button>
+    <button type="button" data-do="skies" class="map-only">จัดปลากระโดดสองชั้นทั้งด่าน</button>
+    <button type="button" data-do="gaps">เว้นระยะปลาเป็น 66 ทั้งด่าน</button>
+    <button type="button" data-do="arcs">เส้นช่วยกระโดด<i></i></button>
+    <button type="button" data-do="grid">เส้นบอกระยะ<i></i></button>
+    <hr>
+    <button type="button" data-do="pull" class="map-only">ดึงแมพที่บันทึกในเกมมาแก้</button>
+    <button type="button" data-do="base">กลับไปแมพตั้งต้น</button>
+    <button type="button" id="reRoll" class="no-map">สุ่มลำดับท่อนใหม่ทั้งด่าน</button>
+    <hr>
+    <label>แมพที่เก็บไว้<select id="tplPick"></select></label>
+    <button type="button" id="tplSave">เก็บแมพนี้ไว้อีกชุด</button>
+    <button type="button" id="tplDel">ลบชุดที่เลือก</button>
+    <hr>
+    <button type="button" data-do="file">บันทึกเป็นไฟล์</button>
+    <button type="button" data-do="open">เปิดไฟล์</button>
+    <button type="button" data-do="json">คัดลอกเป็นข้อความส่งให้เคลาด์</button>
+    <button type="button" data-do="code">โค้ดสำหรับวางลงเกม</button>
+  </div>
+  <div class="popmenu hidden" id="slotMenu" role="menu"></div>
+
   <!-- ── กล่องวาดลายของกิน ─────────────────────────────── -->
   <div class="modal hidden" id="artModal">
     <div class="sheet art">
@@ -337,5 +374,6 @@
 
   <script type="module" src="/src/editor/main.js"></script>
   <script type="module" src="/src/editor/ui.js"></script>
+  <script type="module" src="/src/editor/easy.js"></script>
 </body>
 </html>

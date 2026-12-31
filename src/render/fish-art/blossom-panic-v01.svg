@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="447" height="452" viewBox="0 0 447 452" stroke-linecap="round" stroke-linejoin="round"><defs>
+<linearGradient id="gold" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#ffd452"/><stop offset="0.5" stop-color="#ffc83b"/><stop offset="1" stop-color="#ffc135"/></linearGradient>
+<linearGradient id="yellow" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#fff18c"/><stop offset="0.5" stop-color="#ffec72"/><stop offset="1" stop-color="#ffe666"/></linearGradient>
+<linearGradient id="cheek" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#ffca43"/><stop offset="1" stop-color="#ffb937"/></linearGradient>
+<linearGradient id="leaf" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#90be01"/><stop offset="0.5" stop-color="#77a900"/><stop offset="1" stop-color="#72a104"/></linearGradient>
+<linearGradient id="lobe" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#d13589"/><stop offset="0.5" stop-color="#da419e"/><stop offset="1" stop-color="#cf398f"/></linearGradient>
+<linearGradient id="purple" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#d43a94"/><stop offset="0.5" stop-color="#db439e"/><stop offset="1" stop-color="#d53b93"/></linearGradient>
+<linearGradient id="shade" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#b02171"/><stop offset="1" stop-color="#c22c80"/></linearGradient>
+<linearGradient id="pink" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#ff8ec6"/><stop offset="0.5" stop-color="#fe82bf"/><stop offset="1" stop-color="#fc7aba"/></linearGradient>
+<linearGradient id="white" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#fffefe"/><stop offset="1" stop-color="#fcfafa"/></linearGradient>
+<linearGradient id="tongue" x1="25%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#ff8081"/><stop offset="1" stop-color="#fc666e"/></linearGradient>
+</defs><g id="background_white" inkscape:groupmode="layer" inkscape:label="background_white"><rect width="447" height="452" fill="#fff"/></g><g id="panic_run" inkscape:groupmode="layer" inkscape:label="panic_run">
+<g id="panic_run_foot_l" inkscape:groupmode="layer" inkscape:label="panic_run_foot_l">
+<path d="M151 360C141 356 129 370 122 387C111 415 129 423 150 407Q164 397 172 383Z" fill="url(#gold)" stroke="#521502" stroke-width="8.4"/>
+<path d="M145 364C137 366 122 388 124 401C125 409 143 404 152 390Q155 385 145 364Z" fill="url(#yellow)"/>
+</g>
+<g id="panic_run_foot_r" inkscape:groupmode="layer" inkscape:label="panic_run_foot_r">
+<path d="M252 395Q264 402 267 412C271 431 285 431 305 414C323 399 335 378 321 372C308 366 294 377 280 383Z" fill="url(#gold)" stroke="#521502" stroke-width="8.4"/>
+<path d="M253 397L266 412Q268 395 294 379L280 380Z" fill="#521502"/>
+<path d="M278 416C282 410 305 388 321 382C319 367 292 380 278 400Q276 406 278 416" fill="url(#yellow)"/>
+</g>
+<g id="panic_run_body" inkscape:groupmode="layer" inkscape:label="panic_run_body">
+<path d="M154 324C138 377 189 410 242 404C274 401 295 383 301 343L255 304Z" fill="url(#shade)" stroke="#521502" stroke-width="8.4"/>
+<path d="M195 361Q230 355 262 331Q270 344 287 355Q277 388 258 392C239 397 207 386 195 361" fill="url(#lobe)"/>
+</g>
+<g id="panic_run_arm_r" inkscape:groupmode="layer" inkscape:label="panic_run_arm_r">
+<path d="M296 299Q326 279 359 311Q344 336 301 316Z" fill="url(#gold)" stroke="#521502" stroke-width="8.4"/>
+<path d="M315 295Q322 308 325 318Q338 322 346 311Z" fill="url(#yellow)"/>
+</g>
+<g id="panic_run_leaf_l" inkscape:groupmode="layer" inkscape:label="panic_run_leaf_l">
+<path d="M269 302C254 339 182 371 127 334C108 321 98 314 76 318C65 320 81 299 92 293C120 271 152 279 186 288Z" fill="url(#leaf)" stroke="#521502" stroke-width="8"/>
+<path d="M78 314Q105 271 172 289Q138 287 104 298Q88 304 78 314" fill="#94bf02"/>
+<path d="M102 299Q143 291 178 303L176 310Q147 293 102 299" fill="#497f00"/>
+<path d="M176 289Q201 314 264 308Q254 319 239 322L186 329Q163 313 176 289" fill="#558b00" opacity="0.6"/>
+</g>
+<g id="panic_run_leaf_r" inkscape:groupmode="layer" inkscape:label="panic_run_leaf_r">
+<path d="M266 304Q288 284 302 291C326 308 330 338 320 355Q317 361 311 356C293 346 267 340 266 304Z" fill="url(#leaf)" stroke="#521502" stroke-width="8"/>
+<path d="M271 306Q300 293 312 313Q302 309 271 316Z" fill="#618f00"/>
+<path d="M285 305Q300 307 311 334Q302 311 294 303Z" fill="#467900"/>
+<path d="M300 300Q321 313 321 341Q315 309 300 300" fill="#9fc003"/>
+</g>
+<g id="panic_run_petal_back" inkscape:groupmode="layer" inkscape:label="panic_run_petal_back">
+<path d="M225 28C219 18 231 18 244 24C270 36 293 63 295 94L270 214L186 290C134 282 99 256 99 206C99 158 135 111 190 80C217 65 237 49 225 28Z" fill="url(#purple)" stroke="#521502" stroke-width="8.5"/>
+<path d="M230 24C255 48 267 81 229 134L290 91C285 63 250 29 229 24Z" fill="url(#pink)"/>
+<path d="M230 24C257 52 261 86 226 136C265 89 266 52 230 24Z" fill="#9b1658"/>
+<path d="M244 38Q273 73 247 105Q278 75 244 38" fill="#ffb7d9" opacity="0.5"/>
+<path d="M110 233Q108 202 129 175Q109 222 154 250Q158 268 168 281Q127 270 110 233" fill="url(#shade)"/>
+<path d="M162 255Q163 277 180 281L189 272L171 237Z" fill="#b22571"/>
+</g>
+<g id="panic_run_petal_side" inkscape:groupmode="layer" inkscape:label="panic_run_petal_side">
+<path d="M286 87C331 120 362 166 364 207C367 253 341 282 310 291L243 200Z" fill="url(#purple)" stroke="#521502" stroke-width="8.5"/>
+<path d="M294 107C297 159 341 175 359 214Q361 231 348 251L271 161Z" fill="url(#shade)"/>
+<path d="M294 134Q296 151 306 166L282 155Z" fill="#aa1b67" opacity="0.63"/>
+</g>
+<g id="panic_run_face" inkscape:groupmode="layer" inkscape:label="panic_run_face">
+<path d="M173 239C178 206 248 188 280 158C322 175 353 207 351 246C349 284 310 308 249 304C208 302 174 282 173 239Z" fill="url(#gold)" stroke="#521502" stroke-width="8.3"/>
+<path d="M187 263C176 229 245 206 288 173C326 189 348 216 347 245C346 278 310 304 248 300C224 299 201 290 187 263Z" fill="url(#yellow)"/>
+</g>
+<g id="panic_run_cheek_l" inkscape:groupmode="layer" inkscape:label="panic_run_cheek_l">
+<path d="M193 266C192 251 209 242 222 252Q231 259 226 270L199 282Q192 276 193 266Z" fill="url(#cheek)"/>
+</g>
+<g id="panic_run_cheek_r" inkscape:groupmode="layer" inkscape:label="panic_run_cheek_r">
+<path d="M347 241C337 236 318 252 327 266Q331 271 337 268Q346 258 347 241Z" fill="url(#cheek)"/>
+</g>
+<g id="panic_run_eye_l" inkscape:groupmode="layer" inkscape:label="panic_run_eye_l">
+<path d="M212 232C212 211 237 197 255 211C275 226 266 252 245 257C226 260 212 248 212 232Z" fill="url(#white)"/>
+<path d="M247 256C230 258 214 247 215 231C216 212 239 202 253 213Q260 217 265 227C263 216 255 207 245 204C228 200 209 214 210 233C210 251 231 265 247 256Z" fill="#521502"/>
+</g>
+<g id="panic_run_eye_r" inkscape:groupmode="layer" inkscape:label="panic_run_eye_r">
+<path d="M293 227C294 208 313 194 329 208C344 221 337 246 321 251C305 256 293 243 293 227Z" fill="url(#white)"/>
+<path d="M306 248C282 235 288 201 314 199C328 198 338 211 339 224Q338 228 336 224C333 213 325 204 314 205C295 205 288 231 306 248Z" fill="#521502"/>
+</g>
+<g id="panic_run_pupil_l" inkscape:groupmode="layer" inkscape:label="panic_run_pupil_l">
+<path d="M256 214C244 218 245 231 254 235C261 238 269 232 265 224Q262 217 256 214Z" fill="#632209"/>
+</g>
+<g id="panic_run_pupil_r" inkscape:groupmode="layer" inkscape:label="panic_run_pupil_r">
+<path d="M294 229C299 221 307 224 311 230C316 238 311 248 305 247Q296 243 294 229Z" fill="#581a03"/>
+</g>
+<g id="panic_run_brow_l" inkscape:groupmode="layer" inkscape:label="panic_run_brow_l">
+<path d="M236 204C247 202 255 198 258 190Q261 186 263 192C265 199 254 206 245 208Z" fill="#521502"/>
+</g>
+<g id="panic_run_brow_r" inkscape:groupmode="layer" inkscape:label="panic_run_brow_r">
+<path d="M321 201Q321 198 315 198Q301 194 295 186Q291 182 291 189C293 198 309 205 321 201Z" fill="#521502"/>
+</g>
+<g id="panic_run_mouth" inkscape:groupmode="layer" inkscape:label="panic_run_mouth">
+<path d="M259 275C261 263 271 247 286 248C299 248 304 264 301 275C299 284 290 280 284 280C274 278 269 283 263 282Q257 281 259 275Z" fill="#5d1904"/>
+</g>
+<g id="panic_run_tongue" inkscape:groupmode="layer" inkscape:label="panic_run_tongue">
+<path d="M263 274C266 256 280 254 295 276Q281 273 269 278Q261 281 263 274Z" fill="#e74858"/>
+<path d="M263 275Q272 251 294 276Q280 273 267 278Q262 279 263 275Z" fill="url(#tongue)"/>
+</g>
+<g id="panic_run_petal_front" inkscape:groupmode="layer" inkscape:label="panic_run_petal_front">
+<path d="M181 289C158 279 146 258 155 227C168 177 222 141 258 103C267 94 273 85 277 79C281 72 287 77 292 86C314 133 275 177 221 200C184 218 163 244 166 265Q168 278 188 285Z" fill="#521502"/>
+<path d="M160 264C140 201 226 145 262 105Q274 93 280 83Q282 80 286 86C310 132 263 172 218 195C184 212 161 234 160 264Z" fill="url(#pink)"/>
+<path d="M289 92C306 148 233 185 188 212C225 177 297 149 289 92Z" fill="#ffb3d4"/>
+</g>
+<g id="panic_run_gloss" inkscape:groupmode="layer" inkscape:label="panic_run_gloss">
+<path d="M171 124C174 113 199 92 210 99C219 107 193 130 180 132Q169 133 171 124Z" fill="#fe99cc"/>
+<path d="M151 145C155 134 169 132 168 141C167 149 151 160 150 149Z" fill="#fe99cc"/>
+</g>
+<g id="panic_run_hand_r" inkscape:groupmode="layer" inkscape:label="panic_run_hand_r">
+<path d="M329 297C325 281 336 268 351 268C367 266 381 279 379 295C376 321 336 326 329 297Z" fill="url(#gold)" stroke="#521502" stroke-width="8.4"/>
+<path d="M333 290C333 277 346 269 358 272C373 274 380 290 368 301C356 312 334 307 333 290Z" fill="url(#yellow)"/>
+</g>
+<g id="panic_run_hand_l" inkscape:groupmode="layer" inkscape:label="panic_run_hand_l">
+<path d="M175 306C178 289 197 265 217 266C237 266 249 285 240 303C229 325 197 336 180 323Q173 317 175 306Z" fill="url(#gold)" stroke="#521502" stroke-width="8.4"/>
+<path d="M180 306C187 283 202 270 217 270C232 270 243 284 236 296C220 320 197 318 187 305Q182 315 181 313Q178 311 180 306Z" fill="url(#yellow)"/>
+</g>
+</g></svg>

@@ -29,17 +29,21 @@ const usable = (key) => {
   return b && getComputedStyle(b).display !== 'none';
 };
 
-let active = load().cat || 'mark';
+// จำหมวดแยกตามโหมด: ทั้งด่านเริ่มที่ "ด่านนี้" · ท่อนเดี่ยวเริ่มที่จุดกด
+const staged = () => body.classList.contains('mode-stage');
+const catKey = () => (staged() ? 'catStage' : 'cat');
+const firstCat = () => load()[catKey()] || (staged() ? 'here' : 'mark');
+let active = firstCat(), wasStaged = staged();
 
 function showCat(key, { keepOpen = false } = {}) {
-  if (!usable(key)) key = usable('mark') ? 'mark' : 'food';
+  if (!usable(key)) key = ['here', 'mark', 'food'].find(usable) || 'food';
   active = key;
-  save({ cat: key });
+  save({ [catKey()]: key });
   railBtns.forEach((b) => b.classList.toggle('on', b.dataset.cat === key));
   if (!search.value.trim()) cats.forEach((c) => c.classList.toggle('show', c.dataset.cat === key));
   if (!keepOpen) setCollapsed(false);
   if (key === 'props') openStageGroup();
-  pane.scrollTop = 0;
+  pane.scrollTop = pane.scrollLeft = 0;
 }
 
 function setCollapsed(on) {
@@ -123,7 +127,9 @@ window.addEventListener('keydown', (e) => {
 }, true);
 
 // ท่อนโบนัสซ่อนบางหมวด — ถ้าหมวดที่เปิดอยู่หายไป ย้ายไปหมวดที่ยังใช้ได้
-new MutationObserver(() => { if (!usable(active)) showCat(active, { keepOpen: true }); })
+new MutationObserver(() => {
+  if (staged() !== wasStaged) { wasStaged = staged(); showCat(firstCat(), { keepOpen: true }); } else if (!usable(active)) showCat(active, { keepOpen: true });
+})
   .observe(body, { attributes: true, attributeFilter: ['class'] });
 
 // ── ขวา: แท็บ ──────────────────────────────────────────────

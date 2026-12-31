@@ -34,6 +34,14 @@ export default defineConfig({
         levelLab: resolve(__dirname, 'level-lab.html'),
         // จัดเมืองเอง (26 ธ.ค. 2026) · บนเว็บแล็บเก็บผังไว้ในเครื่องที่เปิด ส่งออกเป็นไฟล์ได้
         townLab: resolve(__dirname, 'town-lab.html'),
+        // โหมดผจญภัยบอสกล้วย ด่าน 1–5 (31 ธ.ค. 2026) · บนเว็บแล็บบันทึกลงไฟล์ไม่ได้ (ไม่มี dev server) ใช้ปุ่มคัดลอกค่า
+        journeyLab: resolve(__dirname, 'journey-lab.html'),
+        fishLab: resolve(__dirname, 'fish-lab.html'),
+        shuffleLab: resolve(__dirname, 'shuffle-lab.html'),
+        swingLab: resolve(__dirname, 'swing-lab.html'),
+        raftLab: resolve(__dirname, 'raft-lab.html'),
+        sealLab: resolve(__dirname, 'seal-lab.html'),
+        sceneLab: resolve(__dirname, 'scene-lab.html'),
       },
     },
   },

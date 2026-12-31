@@ -1,0 +1,214 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <title>Orange goldfish — Cleanup v01</title>
+  <defs>
+    <radialGradient id="paint-body-fill" gradientUnits="userSpaceOnUse" cx="1162" cy="562" r="688">
+      <stop offset="0" stop-color="#fed967"/>
+      <stop offset="0.1429" stop-color="#fed35c"/>
+      <stop offset="0.2857" stop-color="#feca45"/>
+      <stop offset="0.4286" stop-color="#fec53e"/>
+      <stop offset="0.5714" stop-color="#fec039"/>
+      <stop offset="0.7143" stop-color="#febc33"/>
+      <stop offset="0.8571" stop-color="#feb72e"/>
+      <stop offset="1" stop-color="#feb62c"/>
+    </radialGradient>
+    <linearGradient id="paint-body-upper-light" gradientUnits="userSpaceOnUse" x1="600" y1="300" x2="1150" y2="320">
+      <stop offset="0" stop-color="#fecc4a"/>
+      <stop offset="0.25" stop-color="#fece50"/>
+      <stop offset="0.5" stop-color="#fece51"/>
+      <stop offset="0.75" stop-color="#fecd4c"/>
+      <stop offset="1" stop-color="#fed052" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="paint-body-lower-shadow" gradientUnits="userSpaceOnUse" x1="630" y1="572" x2="800" y2="804">
+      <stop offset="0" stop-color="#feb23a"/>
+      <stop offset="0.3333" stop-color="#feb641"/>
+      <stop offset="0.6667" stop-color="#feb13a"/>
+      <stop offset="1" stop-color="#feb543"/>
+    </linearGradient>
+    <linearGradient id="paint-body-lower-band" gradientUnits="userSpaceOnUse" x1="500" y1="540" x2="725" y2="588">
+      <stop offset="0" stop-color="#feb22a"/>
+      <stop offset="0.5" stop-color="#fead28"/>
+      <stop offset="1" stop-color="#feac26"/>
+    </linearGradient>
+    <radialGradient id="paint-body-belly" gradientUnits="userSpaceOnUse" cx="1228" cy="576" r="576">
+      <stop offset="0" stop-color="#fee59e"/>
+      <stop offset="0.1667" stop-color="#fee195"/>
+      <stop offset="0.3333" stop-color="#fedc8e"/>
+      <stop offset="0.5" stop-color="#fed47f"/>
+      <stop offset="0.6667" stop-color="#fece72"/>
+      <stop offset="0.8333" stop-color="#fec866"/>
+      <stop offset="1" stop-color="#febd4f"/>
+    </radialGradient>
+    <radialGradient id="paint-tail-fill" gradientUnits="userSpaceOnUse" cx="547" cy="546" r="351">
+      <stop offset="0" stop-color="#fda215"/>
+      <stop offset="0.2" stop-color="#feb322"/>
+      <stop offset="0.4" stop-color="#fec331"/>
+      <stop offset="0.6" stop-color="#fecd40"/>
+      <stop offset="0.8" stop-color="#fed54e"/>
+      <stop offset="1" stop-color="#fed654"/>
+    </radialGradient>
+    <radialGradient id="paint-tail-ray-upper" gradientUnits="userSpaceOnUse" cx="558" cy="488" r="350">
+      <stop offset="0" stop-color="#fc900e"/>
+      <stop offset="0.25" stop-color="#fd9c18"/>
+      <stop offset="0.5" stop-color="#feac21"/>
+      <stop offset="0.75" stop-color="#feb928"/>
+      <stop offset="1" stop-color="#febc2c"/>
+    </radialGradient>
+    <radialGradient id="paint-tail-ray-middle" gradientUnits="userSpaceOnUse" cx="539" cy="536" r="338">
+      <stop offset="0" stop-color="#fb8607"/>
+      <stop offset="0.25" stop-color="#fd9814"/>
+      <stop offset="0.5" stop-color="#fea820"/>
+      <stop offset="0.75" stop-color="#feb529"/>
+      <stop offset="1" stop-color="#febe2d"/>
+    </radialGradient>
+    <radialGradient id="paint-tail-ray-lower" gradientUnits="userSpaceOnUse" cx="523" cy="595" r="299">
+      <stop offset="0" stop-color="#fb8406"/>
+      <stop offset="0.25" stop-color="#fe9412"/>
+      <stop offset="0.5" stop-color="#fea31b"/>
+      <stop offset="0.75" stop-color="#feb326"/>
+      <stop offset="1" stop-color="#febc2d"/>
+    </radialGradient>
+    <radialGradient id="paint-tail-root-shadow" gradientUnits="userSpaceOnUse" cx="488" cy="546" r="160">
+      <stop offset="0" stop-color="#f7870c"/>
+      <stop offset="0.5" stop-color="#f17b06"/>
+      <stop offset="1" stop-color="#ea7204"/>
+    </radialGradient>
+    <linearGradient id="paint-dorsal-fin-fill" gradientUnits="userSpaceOnUse" x1="655" y1="129" x2="994" y2="235">
+      <stop offset="0" stop-color="#fea31f"/>
+      <stop offset="0.3333" stop-color="#fe9f1d"/>
+      <stop offset="0.6667" stop-color="#fd9616"/>
+      <stop offset="1" stop-color="#fc900f"/>
+    </linearGradient>
+    <linearGradient id="paint-dorsal-fin-light" gradientUnits="userSpaceOnUse" x1="665" y1="90" x2="994" y2="213">
+      <stop offset="0" stop-color="#fec049"/>
+      <stop offset="0.3333" stop-color="#feb944"/>
+      <stop offset="0.6667" stop-color="#feb13a"/>
+      <stop offset="1" stop-color="#fea526"/>
+    </linearGradient>
+    <linearGradient id="paint-dorsal-fin-shadow" gradientUnits="userSpaceOnUse" x1="640" y1="180" x2="683" y2="253">
+      <stop offset="0" stop-color="#fb990e"/>
+      <stop offset="1" stop-color="#f78b06"/>
+    </linearGradient>
+    <linearGradient id="paint-dorsal-fin-base" gradientUnits="userSpaceOnUse" x1="675" y1="250" x2="1044" y2="226">
+      <stop offset="0" stop-color="#aa4200"/>
+      <stop offset="0.5" stop-color="#b74701"/>
+      <stop offset="1" stop-color="#b14401"/>
+    </linearGradient>
+    <linearGradient id="paint-lower-fin-fill" gradientUnits="userSpaceOnUse" x1="800" y1="827" x2="738" y2="947">
+      <stop offset="0" stop-color="#fc8909"/>
+      <stop offset="0.3333" stop-color="#fe9412"/>
+      <stop offset="0.6667" stop-color="#fe9f19"/>
+      <stop offset="1" stop-color="#feaa21"/>
+    </linearGradient>
+    <linearGradient id="paint-lower-fin-shadow" gradientUnits="userSpaceOnUse" x1="691" y1="806" x2="923" y2="845">
+      <stop offset="0" stop-color="#b44700"/>
+      <stop offset="0.5" stop-color="#ba4703"/>
+      <stop offset="1" stop-color="#af4101"/>
+    </linearGradient>
+    <linearGradient id="paint-side-fin-rim" gradientUnits="userSpaceOnUse" x1="700" y1="625" x2="971" y2="625">
+      <stop offset="0" stop-color="#b54700"/>
+      <stop offset="0.5" stop-color="#bc4901"/>
+      <stop offset="1" stop-color="#b74801"/>
+    </linearGradient>
+    <linearGradient id="paint-side-fin-fill" gradientUnits="userSpaceOnUse" x1="726" y1="600" x2="962" y2="631">
+      <stop offset="0" stop-color="#fea625"/>
+      <stop offset="0.5" stop-color="#fea223"/>
+      <stop offset="1" stop-color="#fe9d20"/>
+    </linearGradient>
+    <linearGradient id="paint-side-fin-light" gradientUnits="userSpaceOnUse" x1="743" y1="555" x2="956" y2="595">
+      <stop offset="0" stop-color="#feb543"/>
+      <stop offset="0.5" stop-color="#feb947"/>
+      <stop offset="1" stop-color="#feaf3e"/>
+    </linearGradient>
+    <linearGradient id="paint-side-fin-shadow" gradientUnits="userSpaceOnUse" x1="740" y1="654" x2="925" y2="689">
+      <stop offset="0" stop-color="#fe9d1a"/>
+      <stop offset="0.5" stop-color="#fd9816"/>
+      <stop offset="1" stop-color="#fc9211"/>
+    </linearGradient>
+    <radialGradient id="paint-eye-fill" gradientUnits="userSpaceOnUse" cx="1147" cy="525" r="85">
+      <stop offset="0" stop-color="#7a2704"/>
+      <stop offset="0.5" stop-color="#762303"/>
+      <stop offset="1" stop-color="#701f02"/>
+    </radialGradient>
+  </defs>
+  <g id="background">
+    <rect id="background-paper" width="1536" height="1024" fill="#fefefe"/>
+  </g>
+  <g id="orange-goldfish" fill="#812802">
+    <g id="body">
+      <path id="body-rim" d="M556 348
+        C578.8 321 607.9 297.2 636 277
+        C768 181 944 173 1070.5 218
+        C1189.4 259.3 1336 413 1340.6 551
+        C1343.3 632.8 1260.6 712.2 1214 748
+        C1144.3 801.5 1066.1 835.9 960 851
+        C853 865 736 841 650.5 795
+        C616.4 776.7 575.4 745.8 552 718
+        C450 595 452 471 556 348Z"/>
+    </g>
+    <g id="tail">
+      <path id="tail-rim" d="M552 718
+        C512 780.4 429.1 857.4 332 857.4
+        C272.3 857.4 227.4 818.4 227.4 761
+        C227.4 735.1 238.6 709.7 249 694.3
+        C203.8 675.9 163 630.6 163 568
+        C163 511.9 198.7 464.5 233 443
+        C218.8 425.4 205.3 398.9 205.3 367
+        C205.3 289.3 275.7 221.3 357 221.3
+        C447.7 221.3 520 291.3 556 348
+        Q665 530 552 718Z"/>
+      <path id="tail-fill" fill="url(#paint-tail-fill)" d="M551 408 C504 317 429 255.5 355 255.5 C289 255.5 243 309 243 364 Q243 411 289 447 C240 465 200.5 513 200.5 566 C200.5 624 243 665 306 672 C283 699 265 724 265 759 C265 804 301 825 348 821 C427 814 508 741 548 659 Q600 530 551 408Z"/>
+      <g id="tail-rays">
+        <path id="tail-ray-upper" fill="url(#paint-tail-ray-upper)" d="M277 288 C368 309 455 362 520 426 L496 484 C424 444 339 416 256 410 C232 367 244 321 277 288Z"/>
+        <path id="tail-ray-middle" fill="url(#paint-tail-ray-middle)" d="M235 485 C312 479 413 487 492 502 L491 566 C385 586 288 606 213 614 C191 572 198 521 235 485Z"/>
+        <path id="tail-ray-lower" fill="url(#paint-tail-ray-lower)" d="M306 674 Q400 646 495 585 L519 644 Q410 742 265.5 767 Q260 723 306 674Z"/>
+      </g>
+      <path id="tail-root-shadow" fill="url(#paint-tail-root-shadow)" d="M542 391 C511 435 487 482 487 534 C487 583 511 636 540 673 L551 656 L562 428Z"/>
+    </g>
+    <g id="dorsal-fin">
+      <path id="dorsal-fin-rim" d="M636 277
+        C612.8 256.9 587 223.8 587 181
+        C587 92.2 679.5 41 774 42.4
+        C915 44.5 1019.2 124.2 1070.5 218
+        Q880 402 636 277Z"/>
+      <path id="dorsal-fin-fill" fill="url(#paint-dorsal-fin-fill)" d="M708 268 L674 257 C650 241 624 210 624 178 C624 121 686 78 770 78 C873 78 982 137 1041 242 L931 299Z"/>
+      <path id="dorsal-fin-light" fill="url(#paint-dorsal-fin-light)" d="M633 142 C655 102 706 78 770 78 C864 78 964 128 1022 210 C903 134 728 90 633 142Z"/>
+      <path id="dorsal-fin-shadow" fill="url(#paint-dorsal-fin-shadow)" d="M625 167 Q630 218 710 244 L674 258 Q621 218 625 167Z"/>
+      <path id="dorsal-fin-base" fill="url(#paint-dorsal-fin-base)" d="M674 259 C790 195 911 177 1022 210 Q1034 226 1044 246 L873 303 L702 279Z"/>
+    </g>
+    <g id="lower-fin">
+      <path id="lower-fin-rim" d="M960 851
+        C916.8 913.8 828.6 973.5 724 973.5
+        C662.9 973.5 604 944.3 604 883
+        C604 844.5 629.9 814.3 650.5 795
+        Q810 708 960 851Z"/>
+      <path id="lower-fin-fill" fill="url(#paint-lower-fin-fill)" d="M717 790 C669 817 640.5 852 640.5 883 C640.5 919 679 938 727 938 C812 938 896 887 941 817Z"/>
+      <path id="lower-fin-shadow" fill="url(#paint-lower-fin-shadow)" d="M691 806 Q800 851 923 845 L945 816 L840 778 L718 786Z"/>
+    </g>
+    <g id="body-surface">
+      <path id="body-fill" fill="url(#paint-body-fill)" d="M500 534 C500 423 691 223.5 909 223.5 C1135 223.5 1305 434 1305 551 C1305 642 1124 818 902 818 C654 818 500 648 500 534Z"/>
+      <clipPath id="body-clip">
+        <use href="#body-fill"/>
+      </clipPath>
+      <g id="body-markings" clip-path="url(#body-clip)">
+        <path id="body-upper-light" fill="url(#paint-body-upper-light)" d="M507 490 C589 374 768 279 892 283 Q1040 275 1230 352 L1230 208 H491Z"/>
+        <path id="body-lower-shadow" fill="url(#paint-body-lower-shadow)" d="M497 522 Q628 577 730 588 L947 646 L901 793 L669 800 L474 649Z"/>
+        <path id="body-lower-band" fill="url(#paint-body-lower-band)" d="M497 522 Q628 577 730 588 L730 640 Q605 604 497 541Z"/>
+        <path id="body-belly" fill="url(#paint-body-belly)" d="M686 774 C768 793 891 740 954 654 C1144 647 1221 561 1308 563 L1319 854 H684Z"/>
+      </g>
+      <g id="body-gloss" fill="#fefcf2">
+        <path id="body-gloss-small" d="M781 320 C787 301 812 289 833 296 C852 302 858 320 845 334 C825 359 772 354 781 320Z"/>
+        <path id="body-gloss-large" d="M881 288 C888 256 956 247 1011 267 C1082 293 1063 347 981 340 C929 336 876 317 881 288Z"/>
+      </g>
+    </g>
+    <g id="side-fin">
+      <path id="side-fin-rim" fill="url(#paint-side-fin-rim)" d="M686 630 C686 564 752 510 822 510 C900 510 980 577 980 602 C980 641 885 728 794 728 C729 728 686 684 686 630Z"/>
+      <path id="side-fin-fill" fill="url(#paint-side-fin-fill)" d="M716 630 C716 580 767 535.5 822 535.5 C876 535.5 934 569 964 601 C947 638 865 699 794 699 C747 699 716 671 716 630Z"/>
+      <path id="side-fin-light" fill="url(#paint-side-fin-light)" d="M728 590 C748 556 783 535.5 822 535.5 C876 535.5 934 569 964 601 C878 575 784 563 728 590Z"/>
+      <path id="side-fin-shadow" fill="url(#paint-side-fin-shadow)" d="M718 644 C767 690 883 673 958 611 C927 652 857 699 794 699 C754 699 725 677 718 644Z"/>
+    </g>
+    <g id="eye">
+      <ellipse id="eye-fill" fill="url(#paint-eye-fill)" cx="1135.5" cy="503" rx="55" ry="75.5"/>
+      <ellipse id="eye-glint" fill="#fdfdfd" cx="1146" cy="474" rx="20.5" ry="26"/>
+    </g>
+  </g>
+</svg>

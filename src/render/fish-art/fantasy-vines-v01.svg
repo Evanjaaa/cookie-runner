@@ -1,0 +1,558 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1752" height="897" viewBox="0 0 1752 897" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="leaf" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#fff687"/><stop offset="0.2" stop-color="#d8e52b"/><stop offset="0.4" stop-color="#96b914"/><stop offset="0.6" stop-color="#508d0e"/><stop offset="0.8" stop-color="#176025"/><stop offset="1" stop-color="#073913"/></linearGradient>
+<linearGradient id="back" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#c6dc2c"/><stop offset="0.3333333333333333" stop-color="#64970e"/><stop offset="0.6666666666666666" stop-color="#1e6821"/><stop offset="1" stop-color="#043b19"/></linearGradient>
+<linearGradient id="side" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#fff17b"/><stop offset="0.25" stop-color="#c7d921"/><stop offset="0.5" stop-color="#83aa05"/><stop offset="0.75" stop-color="#30710c"/><stop offset="1" stop-color="#144815"/></linearGradient>
+<linearGradient id="lime" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#fffbab"/><stop offset="0.2" stop-color="#e1eb2a"/><stop offset="0.4" stop-color="#a9c50c"/><stop offset="0.6" stop-color="#709e01"/><stop offset="0.8" stop-color="#397207"/><stop offset="1" stop-color="#154a09"/></linearGradient>
+<linearGradient id="vine" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#ffef6c"/><stop offset="0.25" stop-color="#cade0b"/><stop offset="0.5" stop-color="#86ae00"/><stop offset="0.75" stop-color="#4a8200"/><stop offset="1" stop-color="#214f02"/></linearGradient>
+<linearGradient id="deep" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#558708"/><stop offset="0.5" stop-color="#195909"/><stop offset="1" stop-color="#103c12"/></linearGradient>
+<radialGradient id="berry" cx="25%" cy="31%" r="76%"><stop offset="0" stop-color="#ff83a3"/><stop offset="0.3333333333333333" stop-color="#f3467e"/><stop offset="0.6666666666666666" stop-color="#b91859"/><stop offset="1" stop-color="#650c36"/></radialGradient>
+<radialGradient id="petal" cx="25%" cy="31%" r="76%"><stop offset="0" stop-color="#ff95aa"/><stop offset="0.3333333333333333" stop-color="#f6417c"/><stop offset="0.6666666666666666" stop-color="#c02161"/><stop offset="1" stop-color="#850c43"/></radialGradient>
+<linearGradient id="fold" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#9d0e4c"/><stop offset="0.25" stop-color="#651035"/><stop offset="0.5" stop-color="#b21960"/><stop offset="0.75" stop-color="#ec4283"/><stop offset="1" stop-color="#830d45"/></linearGradient>
+<linearGradient id="glint" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#fffcd0"/><stop offset="0.5" stop-color="#ffe86b"/><stop offset="1" stop-color="#b2d319"/></linearGradient>
+<linearGradient id="pink" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#ffd5c5"/><stop offset="0.5" stop-color="#ff7897"/><stop offset="1" stop-color="#e01d66"/></linearGradient>
+<linearGradient id="earth" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#d38646"/><stop offset="0.5" stop-color="#aa5626"/><stop offset="1" stop-color="#663118"/></linearGradient>
+<linearGradient id="stone" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#ffca72"/><stop offset="0.5" stop-color="#c16b30"/><stop offset="1" stop-color="#873d20"/></linearGradient>
+<linearGradient id="star" x1="30%" y1="0%" x2="48%" y2="100%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f5a8ff"/></linearGradient>
+</defs><g inkscape:groupmode="layer" inkscape:label="background_white" id="background_white"><rect width="1752" height="897" fill="white"/></g>
+<g id="bud_plant" inkscape:groupmode="layer" inkscape:label="bud_plant">
+<g id="bud_plant_soil" inkscape:groupmode="layer" inkscape:label="bud_plant_soil">
+<g transform="translate(230 0) rotate(0) scale(1 1)">
+<path d="M-119 818Q-118 800 -81 793C-73 767 -40 768 -21 784L46 786Q66 766 81 795Q116 798 119 817Q121 829 49 828H-50Q-121 828 -119 818Z" fill="url(#earth)" stroke="#482008" stroke-width="6"/>
+<path d="M-115 819Q-66 801 1 809Q61 802 114 812Q42 825 -115 819" fill="#ed9952" opacity="0.42"/>
+<g transform="translate(-61 794) rotate(0) scale(0.8 0.8)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(62 800) rotate(0) scale(0.9 0.9)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-84 811) rotate(0) scale(1 1)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-46 813) rotate(0) scale(0.83 0.83)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(58 813) rotate(0) scale(1.08 1.08)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+</g>
+</g>
+<g id="bud_plant_stem" inkscape:groupmode="layer" inkscape:label="bud_plant_stem">
+<g>
+<path d="M193 805C164 731 178 672 214 583L269 570C221 679 260 729 286 794Q259 821 193 805Z" fill="url(#vine)" stroke="#482008" stroke-width="6"/>
+<path d="M253 807C248 760 198 717 237 620L263 584Q213 677 281 794Z" fill="#174f0a" opacity="0.73"/>
+<path d="M211 777Q164 722 218 613Q229 609 225 630Q187 696 211 777" fill="url(#glint)"/>
+<ellipse cx="200" cy="675" rx="5" ry="26" transform="rotate(12 200 675)" fill="#ffffb3" opacity="1"/></g>
+</g>
+<g id="bud_plant_branch" inkscape:groupmode="layer" inkscape:label="bud_plant_branch">
+<g>
+<path d="M221 644C227 592 316 591 341 649L314 663C299 626 246 632 249 679" fill="url(#vine)" stroke="#482008" stroke-width="5"/>
+<path d="M231 660Q254 605 323 651Q264 593 231 660" fill="#194709" opacity="0.6"/>
+<path d="M229 639Q267 583 330 641Q279 599 229 639" fill="#fff786"/>
+</g>
+</g>
+<g id="bud_plant_leaf_lower_l" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_lower_l">
+<g>
+<path d="M233 601C194 601 159 641 96 596C70 578 45 578 39 591C30 599 31 570 55 548C101 505 190 523 233 601Z" fill="url(#back)" stroke="#482008" stroke-width="5"/>
+<path d="M62 555Q96 517 178 567Q111 542 62 555" fill="#e6ee2e" opacity="0.24"/>
+<path d="M40 580Q80 522 183 571L231 594C172 587 90 526 40 580" fill="#083e0b" opacity="0.68"/>
+<path d="M41 573Q69 523 124 532Q72 532 41 573" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_leaf_upper_l" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_upper_l">
+<g>
+<path d="M232 582C154 567 103 537 99 472C97 446 81 435 69 450C58 455 68 411 117 420Q205 433 232 582Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M104 458Q125 503 174 504Q122 522 104 458" fill="#e6ee2e" opacity="0.24"/>
+<path d="M90 438C149 450 160 520 227 566Q188 552 144 487Q121 449 90 438" fill="#083e0b" opacity="0.68"/>
+<path d="M69 440Q91 402 169 452Q103 411 69 440" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_leaf_lower_r" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_lower_r">
+<g transform="translate(468 0) scale(-1 1)">
+<path d="M233 601C194 601 159 641 96 596C70 578 45 578 39 591C30 599 31 570 55 548C101 505 190 523 233 601Z" fill="url(#back)" stroke="#482008" stroke-width="5"/>
+<path d="M62 555Q96 517 178 567Q111 542 62 555" fill="#e6ee2e" opacity="0.24"/>
+<path d="M40 580Q80 522 183 571L231 594C172 587 90 526 40 580" fill="#083e0b" opacity="0.68"/>
+<path d="M41 573Q69 523 124 532Q72 532 41 573" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_leaf_upper_r" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_upper_r">
+<g transform="translate(468 0) scale(-1 1)">
+<path d="M232 582C157 565 109 535 99 483Q92 447 69 458C53 454 81 423 130 442Q209 470 232 582Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M104 458Q125 503 174 504Q122 522 104 458" fill="#e6ee2e" opacity="0.24"/>
+<path d="M90 438C149 450 160 520 227 566Q188 552 144 487Q121 449 90 438" fill="#083e0b" opacity="0.68"/>
+<path d="M71 450Q101 421 172 466Q105 429 71 450" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_leaf_center" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_center">
+<g>
+<path d="M235 589C225 553 165 521 178 455C184 415 239 385 211 367C223 345 276 376 290 443C304 507 253 522 235 589Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M197 410Q241 433 233 479Q224 441 197 410" fill="#e6ee2e" opacity="0.24"/>
+<path d="M225 364C288 412 221 466 239 553L235 582C209 471 280 427 225 364" fill="#083e0b" opacity="0.68"/>
+<path d="M190 483C177 421 245 395 216 366C253 388 187 422 190 483M206 429Q210 419 218 438Q205 435 206 429" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_leaf_front_l" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_front_l">
+<g>
+<path d="M234 605Q230 590 194 574Q165 563 139 524C131 511 231 523 234 605Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M153 526Q205 541 231 594Q202 555 153 526" fill="#083e0b" opacity="0.68"/>
+<path d="M144 523Q172 518 205 545Q170 525 144 523" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_leaf_front_r" inkscape:groupmode="layer" inkscape:label="bud_plant_leaf_front_r">
+<g transform="translate(467 -5) scale(-1 1)">
+<path d="M234 605Q230 590 194 574Q165 563 139 524C131 511 231 523 234 605Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M153 526Q205 541 231 594Q202 555 153 526" fill="#083e0b" opacity="0.68"/>
+<path d="M144 523Q172 518 205 545Q170 525 144 523" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="bud_plant_bud" inkscape:groupmode="layer" inkscape:label="bud_plant_bud">
+<g transform="translate(334 652) rotate(0) scale(0.48 0.43)">
+<path d="M0 7C-59 7 -99 65 -82 133C-70 183 -32 212 -3 265Q2 275 5 265C20 235 63 211 80 153C107 74 69 11 0 7Z" fill="url(#berry)" stroke="#482008" stroke-width="8.348197088582149"/>
+<path d="M45 39C97 74 90 143 56 190C32 219 9 242 2 263C-15 220 -42 186 12 143Q73 99 45 39" fill="url(#fold)"/>
+<path d="M-18 235C-44 166 -77 132 -58 70Q-48 40 -8 37C-71 102 -16 200 -18 235" fill="#ff99aa" opacity="0.47"/>
+<path d="M-18 234C-42 143 64 141 47 49C52 133 -66 131 -18 234" fill="url(#pink)"/>
+<path d="M-18 233C-40 135 74 153 48 44C86 144 -34 148 -18 233" fill="#540923"/>
+<path d="M-4 251C-9 190 60 194 80 130C65 195 -6 198 -4 251" fill="#ff699e" opacity="0.7"/>
+<path d="M-71 62Q-28 58 -3 39Q31 66 66 60L39 28L-14 11Z" fill="#750931" opacity="0.49"/>
+<path d="M-10 233C-10 173 44 177 66 110Q51 161 26 182Q1 201 -10 233" fill="#ff5688" opacity="0.26"/>
+<path d="M-29 48Q-49 91 -34 155Q-35 91 4 44Z" fill="#ff90ab" opacity="0.29"/>
+<ellipse cx="-52" cy="83" rx="11" ry="23" transform="rotate(24 -52 83)" fill="#fff5de" opacity="1"/><ellipse cx="-56" cy="116" rx="3.5" ry="6" transform="rotate(-10 -56 116)" fill="#ffdbbf" opacity="0.86"/><ellipse cx="-33" cy="92" rx="3" ry="10" transform="rotate(22 -33 92)" fill="#ffbaa9" opacity="0.65"/><g transform="scale(1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="6.95683090715179"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="6.95683090715179"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+</g>
+</g>
+<g id="bud_plant_sparkle_left" inkscape:groupmode="layer" inkscape:label="bud_plant_sparkle_left">
+<g transform="translate(124 671) rotate(0) scale(1.08 1.08)">
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="url(#star)"/>
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="none" stroke="#ce28e5" stroke-width="4.6"/>
+</g>
+</g>
+<g id="bud_plant_sparkle_right" inkscape:groupmode="layer" inkscape:label="bud_plant_sparkle_right">
+<g transform="translate(393 746) rotate(0) scale(0.5 0.5)">
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="url(#star)"/>
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="none" stroke="#ce28e5" stroke-width="4.6"/>
+</g>
+</g>
+</g>
+<g id="thorn_vines" inkscape:groupmode="layer" inkscape:label="thorn_vines">
+<g id="thorn_vines_soil" inkscape:groupmode="layer" inkscape:label="thorn_vines_soil">
+<g transform="translate(758 0) rotate(0) scale(1 1)">
+<path d="M-294 813Q-291 781 -172 786Q-52 779 78 783C172 786 286 781 294 812Q300 830 201 828H-200Q-300 830 -294 813Z" fill="url(#earth)" stroke="#482008" stroke-width="6"/>
+<path d="M-285 816Q-237 789 8 788Q222 786 280 810Q135 791 54 806Q-144 800 -285 816" fill="#ed9952" opacity="0.42"/>
+<g transform="translate(-271 811) rotate(0) scale(0.7 0.7)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-182 808) rotate(0) scale(1 1)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-91 804) rotate(0) scale(0.9 0.9)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(185 806) rotate(0) scale(0.88 0.88)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(266 814) rotate(0) scale(0.72 0.72)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+</g>
+</g>
+<g id="thorn_vines_leaf_left" inkscape:groupmode="layer" inkscape:label="thorn_vines_leaf_left">
+<g>
+<path d="M546 725C506 754 501 709 475 715C474 705 523 676 546 725Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M480 713Q507 699 546 722Q537 727 511 715Q496 709 480 713" fill="#083e0b" opacity="0.68"/>
+<path d="M483 706Q505 690 531 705Q511 697 483 706" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="thorn_vines_curl_left" inkscape:groupmode="layer" inkscape:label="thorn_vines_curl_left">
+<g>
+<path d="M620 807C585 796 559 712 550 675L586 660L594 694Q604 742 643 790Q655 813 620 807Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M546 682C508 676 503 638 520 610C543 573 606 579 619 626C631 679 581 686 576 721L553 703C567 676 593 652 582 635C573 620 545 630 553 646Q559 655 567 648C583 641 585 687 546 682Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M552 676C488 660 534 568 593 601C531 590 508 661 552 676" fill="url(#glint)"/>
+<path d="M548 625Q578 591 603 625Q589 601 553 611Z" fill="#bfd718" opacity="0.55"/>
+<path d="M548 674Q575 679 581 648Q582 681 550 680" fill="#265608"/>
+<path d="M553 620C574 601 613 635 580 673Q601 613 553 630" fill="#245709" opacity="0.65"/>
+<path d="M598 755Q610 784 633 792Q636 802 622 796Q608 791 598 755" fill="#98bd00" opacity="0.7"/>
+<path d="M518 633Q524 606 554 597Q563 599 549 604Q530 612 518 633" fill="#fffba5"/>
+</g>
+</g>
+<g id="thorn_vines_leaf_right" inkscape:groupmode="layer" inkscape:label="thorn_vines_leaf_right">
+<g transform="translate(1519 12) scale(-1 .987)">
+<path d="M546 725C506 754 501 709 475 715C474 705 523 676 546 725Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M480 713Q507 699 546 722Q537 727 511 715Q496 709 480 713" fill="#083e0b" opacity="0.68"/>
+<path d="M483 706Q505 690 531 705Q511 697 483 706" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="thorn_vines_curl_right" inkscape:groupmode="layer" inkscape:label="thorn_vines_curl_right">
+<g transform="translate(1519 12) scale(-1 .987)">
+<path d="M620 807C585 796 559 712 550 675L586 660L594 694Q604 742 643 790Q655 813 620 807Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M546 682C508 676 503 638 520 610C543 573 606 579 619 626C631 679 581 686 576 721L553 703C567 676 593 652 582 635C573 620 545 630 553 646Q559 655 567 648C583 641 585 687 546 682Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M552 676C488 660 534 568 593 601C531 590 508 661 552 676" fill="url(#glint)"/>
+<path d="M548 625Q578 591 603 625Q589 601 553 611Z" fill="#bfd718" opacity="0.55"/>
+<path d="M548 674Q575 679 581 648Q582 681 550 680" fill="#265608"/>
+<path d="M553 620C574 601 613 635 580 673Q601 613 553 630" fill="#245709" opacity="0.65"/>
+<path d="M598 755Q610 784 633 792Q636 802 622 796Q608 791 598 755" fill="#98bd00" opacity="0.7"/>
+<path d="M518 633Q524 606 554 597Q563 599 549 604Q530 612 518 633" fill="#fffba5"/>
+</g>
+</g>
+<g id="thorn_vines_arch_right" inkscape:groupmode="layer" inkscape:label="thorn_vines_arch_right">
+<g>
+<path d="M697 736C717 782 771 786 803 741C854 666 968 692 990 799" fill="none" stroke="#482008" stroke-width="55"/>
+<path d="M697 736C717 782 771 786 803 741C854 666 968 692 990 799" fill="none" stroke="#254f02" stroke-width="45"/>
+<path d="M697 736C717 782 771 786 803 741C854 666 968 692 990 799" fill="none" stroke="#558700" stroke-width="39"/>
+<path d="M731 746Q762 779 791 737C848 649 963 675 1002 784Q1005 815 985 805C963 713 872 686 818 751Q781 799 729 775Z" fill="url(#lime)"/>
+<path d="M746 758Q770 766 796 731C853 649 968 690 982 789" fill="none" stroke="#b8cf09" stroke-width="12.65"/>
+<path d="M746 758Q770 766 796 731C853 649 968 690 982 789" fill="none" stroke="#f1ed47" stroke-width="5.7749999999999995" opacity="0.85"/>
+<path d="M766 758C797 747 792 699 863 684C797 704 808 750 766 758M883 682Q946 686 968 740Q927 689 883 682" fill="#fffda8"/>
+</g>
+</g>
+<g id="thorn_vines_arch_left" inkscape:groupmode="layer" inkscape:label="thorn_vines_arch_left">
+<g>
+<path d="M527 798C545 702 626 679 676 711" fill="none" stroke="#482008" stroke-width="55"/>
+<path d="M527 798C545 702 626 679 676 711" fill="none" stroke="#254f02" stroke-width="45"/>
+<path d="M527 798C545 702 626 679 676 711" fill="none" stroke="#558700" stroke-width="39"/>
+<path d="M510 786Q547 647 681 692L673 721Q582 681 542 789Q520 825 510 786" fill="url(#lime)"/>
+<path d="M521 786C541 697 612 667 674 699" fill="none" stroke="#b8cf09" stroke-width="12.65"/>
+<path d="M521 786C541 697 612 667 674 699" fill="none" stroke="#f1ed47" stroke-width="5.7749999999999995" opacity="0.85"/>
+<path d="M528 755Q563 670 636 681Q562 689 528 755" fill="#fffda8"/>
+</g>
+</g>
+<g id="thorn_vines_curl_center" inkscape:groupmode="layer" inkscape:label="thorn_vines_curl_center">
+<g>
+<path d="M700 820C664 791 651 687 747 653C783 641 801 622 791 599C781 575 741 592 751 609Q754 613 761 610C778 609 765 647 733 637C695 626 703 556 757 549C842 536 875 646 776 682C712 705 711 754 737 801Q748 830 700 820Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M727 632C771 653 779 597 751 609C715 568 808 545 809 610C810 666 700 654 694 747Q692 790 729 822C708 824 691 810 681 764C663 667 767 664 789 631C812 595 764 565 750 598Q744 605 751 611Q760 614 764 614Q754 640 727 632" fill="#558c00" opacity="0.6"/>
+<path d="M682 734Q687 680 762 653Q812 634 805 595Q827 636 762 661Q706 680 682 734M747 629C694 623 715 535 791 557C726 549 701 615 747 629" fill="url(#glint)"/>
+<path d="M685 724Q699 678 760 659Q704 683 685 724M719 597Q723 568 757 557Q769 557 751 564Q725 576 719 597" fill="#fffda9"/>
+<path d="M725 810C690 735 729 694 773 677C817 660 838 630 829 597Q837 648 768 670C700 694 684 758 725 810" fill="#205609" opacity="0.75"/>
+<path d="M700 818C650 752 689 700 716 690Q667 747 711 810" fill="#93b507" opacity="0.7"/>
+</g>
+</g>
+<g id="thorn_vines_leaf_inner_l" inkscape:groupmode="layer" inkscape:label="thorn_vines_leaf_inner_l">
+<g>
+<path d="M705 729C675 721 651 744 647 765C665 775 703 765 705 729Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M704 730Q670 736 655 760Q680 744 704 736" fill="#083e0b" opacity="0.68"/>
+<path d="M653 754Q671 729 695 732Q668 737 653 754" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="thorn_vines_leaf_inner_r" inkscape:groupmode="layer" inkscape:label="thorn_vines_leaf_inner_r">
+<g transform="translate(1522 6) scale(-1 1)">
+<path d="M705 729C675 721 651 744 647 765C665 775 703 765 705 729Z" fill="url(#lime)" stroke="#482008" stroke-width="5"/>
+<path d="M704 730Q670 736 655 760Q680 744 704 736" fill="#083e0b" opacity="0.68"/>
+<path d="M653 754Q671 729 695 732Q668 737 653 754" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="thorn_vines_thorn_left" inkscape:groupmode="layer" inkscape:label="thorn_vines_thorn_left">
+<g transform="translate(561 720) rotate(-40) scale(0.84 0.84)">
+<ellipse cx="4" cy="5" rx="16" ry="8" transform="rotate(0 4 5)" fill="#302203" opacity="0.45"/><path d="M-13 -3Q-4 -30 0 -30Q4 -32 14 -4C18 12 -17 12 -13 -3Z" fill="url(#berry)" stroke="#482008" stroke-width="4.5"/>
+<path d="M-9 -6L0 -26Q5 -7 -9 -6" fill="url(#pink)"/>
+<ellipse cx="-5" cy="-13" rx="1.5" ry="7" transform="rotate(20 -5 -13)" fill="#fff7c8" opacity="1"/></g>
+</g>
+<g id="thorn_vines_thorn_upper_l" inkscape:groupmode="layer" inkscape:label="thorn_vines_thorn_upper_l">
+<g transform="translate(648 684) rotate(3) scale(1 1)">
+<ellipse cx="4" cy="5" rx="16" ry="8" transform="rotate(0 4 5)" fill="#302203" opacity="0.45"/><path d="M-13 -3Q-4 -30 0 -30Q4 -32 14 -4C18 12 -17 12 -13 -3Z" fill="url(#berry)" stroke="#482008" stroke-width="4.5"/>
+<path d="M-9 -6L0 -26Q5 -7 -9 -6" fill="url(#pink)"/>
+<ellipse cx="-5" cy="-13" rx="1.5" ry="7" transform="rotate(20 -5 -13)" fill="#fff7c8" opacity="1"/></g>
+</g>
+<g id="thorn_vines_thorn_center" inkscape:groupmode="layer" inkscape:label="thorn_vines_thorn_center">
+<g transform="translate(729 751) rotate(-19) scale(0.82 0.82)">
+<ellipse cx="4" cy="5" rx="16" ry="8" transform="rotate(0 4 5)" fill="#302203" opacity="0.45"/><path d="M-13 -3Q-4 -30 0 -30Q4 -32 14 -4C18 12 -17 12 -13 -3Z" fill="url(#berry)" stroke="#482008" stroke-width="4.5"/>
+<path d="M-9 -6L0 -26Q5 -7 -9 -6" fill="url(#pink)"/>
+<ellipse cx="-5" cy="-13" rx="1.5" ry="7" transform="rotate(20 -5 -13)" fill="#fff7c8" opacity="1"/></g>
+</g>
+<g id="thorn_vines_thorn_upper_r" inkscape:groupmode="layer" inkscape:label="thorn_vines_thorn_upper_r">
+<g transform="translate(872 684) rotate(3) scale(1 1)">
+<ellipse cx="4" cy="5" rx="16" ry="8" transform="rotate(0 4 5)" fill="#302203" opacity="0.45"/><path d="M-13 -3Q-4 -30 0 -30Q4 -32 14 -4C18 12 -17 12 -13 -3Z" fill="url(#berry)" stroke="#482008" stroke-width="4.5"/>
+<path d="M-9 -6L0 -26Q5 -7 -9 -6" fill="url(#pink)"/>
+<ellipse cx="-5" cy="-13" rx="1.5" ry="7" transform="rotate(20 -5 -13)" fill="#fff7c8" opacity="1"/></g>
+</g>
+<g id="thorn_vines_thorn_right" inkscape:groupmode="layer" inkscape:label="thorn_vines_thorn_right">
+<g transform="translate(966 735) rotate(47) scale(0.86 0.86)">
+<ellipse cx="4" cy="5" rx="16" ry="8" transform="rotate(0 4 5)" fill="#302203" opacity="0.45"/><path d="M-13 -3Q-4 -30 0 -30Q4 -32 14 -4C18 12 -17 12 -13 -3Z" fill="url(#berry)" stroke="#482008" stroke-width="4.5"/>
+<path d="M-9 -6L0 -26Q5 -7 -9 -6" fill="url(#pink)"/>
+<ellipse cx="-5" cy="-13" rx="1.5" ry="7" transform="rotate(20 -5 -13)" fill="#fff7c8" opacity="1"/></g>
+</g>
+<g id="thorn_vines_sparkle_left" inkscape:groupmode="layer" inkscape:label="thorn_vines_sparkle_left">
+<g transform="translate(483 663) rotate(0) scale(0.87 0.87)">
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="url(#star)"/>
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="none" stroke="#ce28e5" stroke-width="4.6"/>
+</g>
+</g>
+<g id="thorn_vines_sparkle_right" inkscape:groupmode="layer" inkscape:label="thorn_vines_sparkle_right">
+<g transform="translate(866 571) rotate(0) scale(0.78 0.78)">
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="url(#star)"/>
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="none" stroke="#ce28e5" stroke-width="4.6"/>
+</g>
+</g>
+</g>
+<g id="flower_arch" inkscape:groupmode="layer" inkscape:label="flower_arch">
+<g id="flower_arch_soil_left" inkscape:groupmode="layer" inkscape:label="flower_arch_soil_left">
+<g transform="translate(1203 0) rotate(0) scale(0.8114754098360656 1)">
+<path d="M-119 818Q-118 800 -81 793C-73 767 -40 768 -21 784L46 786Q66 766 81 795Q116 798 119 817Q121 829 49 828H-50Q-121 828 -119 818Z" fill="url(#earth)" stroke="#482008" stroke-width="6"/>
+<path d="M-115 819Q-66 801 1 809Q61 802 114 812Q42 825 -115 819" fill="#ed9952" opacity="0.42"/>
+<g transform="translate(-61 794) rotate(0) scale(0.8 0.8)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(62 800) rotate(0) scale(0.9 0.9)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-84 811) rotate(0) scale(1 1)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-46 813) rotate(0) scale(0.83 0.83)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(58 813) rotate(0) scale(1.08 1.08)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+</g>
+</g>
+<g id="flower_arch_soil_right" inkscape:groupmode="layer" inkscape:label="flower_arch_soil_right">
+<g transform="translate(1601 0) rotate(0) scale(0.8401639344262295 1)">
+<path d="M-119 818Q-118 800 -81 793C-73 767 -40 768 -21 784L46 786Q66 766 81 795Q116 798 119 817Q121 829 49 828H-50Q-121 828 -119 818Z" fill="url(#earth)" stroke="#482008" stroke-width="6"/>
+<path d="M-115 819Q-66 801 1 809Q61 802 114 812Q42 825 -115 819" fill="#ed9952" opacity="0.42"/>
+<g transform="translate(-61 794) rotate(0) scale(0.8 0.8)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(62 800) rotate(0) scale(0.9 0.9)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-84 811) rotate(0) scale(1 1)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(-46 813) rotate(0) scale(0.83 0.83)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+<g transform="translate(58 813) rotate(0) scale(1.08 1.08)">
+<path d="M-24 0C-20 -21 16 -23 24 -3Q23 2 -24 0" fill="url(#stone)"/>
+<path d="M-24 0C-20 -21 16 -23 24 -3" fill="none" stroke="#602a0d" stroke-width="4"/>
+<ellipse cx="-6" cy="-10" rx="10" ry="3" transform="rotate(-13 -6 -10)" fill="#ffca76" opacity="0.85"/></g>
+</g>
+</g>
+<g id="flower_arch_crown_back_l" inkscape:groupmode="layer" inkscape:label="flower_arch_crown_back_l">
+<g>
+<path d="M1394 183Q1351 72 1298 69Q1258 68 1238 95Q1277 186 1394 183Z" fill="url(#back)" stroke="#482008" stroke-width="5"/>
+<path d="M1377 172Q1333 76 1283 74Q1322 71 1377 154" fill="#083e0b" opacity="0.68"/>
+</g>
+</g>
+<g id="flower_arch_leaf_inner_l" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_inner_l">
+<g>
+<path d="M1346 201Q1362 280 1297 303Q1272 310 1264 332C1240 281 1286 216 1346 201Z" fill="url(#deep)" stroke="#482008" stroke-width="5"/>
+<path d="M1261 319Q1252 261 1346 220Q1318 284 1261 319" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1345 206Q1328 250 1267 320Q1281 291 1303 264Z" fill="#083e0b" opacity="0.68"/>
+<path d="M1263 311Q1255 259 1307 230Q1269 263 1263 311" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_stem_left" inkscape:groupmode="layer" inkscape:label="flower_arch_stem_left">
+<g>
+<path d="M1184 802C1140 737 1145 662 1178 589C1224 483 1141 458 1173 354C1206 248 1280 159 1402 162L1402 206C1300 208 1249 278 1217 367C1190 444 1277 471 1228 598C1190 696 1204 740 1238 796Q1216 816 1184 802Z" fill="url(#vine)" stroke="#482008" stroke-width="5"/>
+<path d="M1193 343Q1244 222 1321 207Q1254 251 1218 337Z" fill="#274f09" opacity="0.45"/>
+<path d="M1229 798C1187 722 1195 660 1224 593C1267 476 1180 440 1213 358Q1265 213 1398 203L1398 182Q1259 185 1197 350C1161 452 1252 478 1204 590C1173 664 1167 739 1208 805Z" fill="#194b04" opacity="0.6"/>
+<path d="M1198 800C1158 733 1173 664 1206 577C1240 486 1158 444 1209 328C1175 335 1159 403 1181 450C1209 516 1204 545 1173 620Q1126 741 1198 800" fill="url(#lime)" opacity="0.83"/>
+<path d="M1185 789C1132 710 1192 612 1203 560Q1213 526 1202 496C1210 566 1161 602 1157 678Q1155 745 1185 789M1198 475Q1150 400 1199 334Q1207 328 1194 353Q1173 403 1198 475M1216 283Q1290 152 1399 171Q1300 183 1216 283" fill="url(#glint)"/>
+<path d="M1207 523Q1206 564 1181 612Q1210 569 1207 523M1230 266C1259 211 1331 178 1358 178Q1294 186 1230 266" fill="#fffcc0"/>
+</g>
+</g>
+<g id="flower_arch_leaf_upper_l" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_upper_l">
+<g>
+<path d="M1237 299C1226 220 1123 233 1119 269Q1119 275 1123 272C1168 257 1165 342 1237 299Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M1159 277Q1191 310 1233 298Q1198 323 1159 277" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1122 270Q1152 234 1237 299Q1215 294 1196 279Q1147 246 1122 270" fill="#083e0b" opacity="0.68"/>
+<path d="M1122 264Q1162 223 1219 266Q1169 232 1122 264" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_leaf_mid_l" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_mid_l">
+<g>
+<path d="M1192 479C1187 386 1103 385 1099 410C1127 405 1104 457 1153 466Q1178 469 1192 479Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1190 477Q1136 410 1116 406Q1147 413 1192 470" fill="#083e0b" opacity="0.68"/>
+<path d="M1103 405Q1144 379 1182 440Q1138 389 1103 405" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_leaf_lower_l" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_lower_l">
+<g>
+<path d="M1166 672C1199 610 1119 573 1102 617Q1102 621 1106 619C1137 613 1117 665 1166 672Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1166 672Q1167 615 1123 608Q1154 616 1166 672" fill="#083e0b" opacity="0.68"/>
+<path d="M1107 610Q1138 589 1164 621Q1134 596 1107 610" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_crown_front_l" inkscape:groupmode="layer" inkscape:label="flower_arch_crown_front_l">
+<g>
+<path d="M1401 167C1330 144 1327 82 1225 84C1182 83 1168 101 1170 112C1190 94 1209 114 1219 139Q1244 207 1329 175Q1362 162 1401 167Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1211 113Q1269 166 1332 166Q1235 199 1211 113" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1212 97C1277 108 1290 149 1379 164Q1336 164 1271 126Q1240 103 1212 97" fill="#083e0b" opacity="0.68"/>
+<path d="M1176 103Q1218 62 1309 115Q1220 73 1176 103" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_crown_back_r" inkscape:groupmode="layer" inkscape:label="flower_arch_crown_back_r">
+<g transform="translate(2802 0) scale(-1 1)">
+<path d="M1394 183C1362 25 1251 47 1269 64C1325 52 1257 168 1394 183Z" fill="url(#back)" stroke="#482008" stroke-width="5"/>
+<path d="M1377 172Q1333 76 1283 74Q1322 71 1377 154" fill="#083e0b" opacity="0.68"/>
+</g>
+</g>
+<g id="flower_arch_leaf_inner_r" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_inner_r">
+<g transform="translate(2802 0) scale(-1 1)">
+<path d="M1346 201Q1362 280 1297 303Q1272 310 1264 332C1240 281 1286 216 1346 201Z" fill="url(#deep)" stroke="#482008" stroke-width="5"/>
+<path d="M1261 319Q1252 261 1346 220Q1318 284 1261 319" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1345 206Q1328 250 1267 320Q1281 291 1303 264Z" fill="#083e0b" opacity="0.68"/>
+<path d="M1263 311Q1255 259 1307 230Q1269 263 1263 311" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_stem_right" inkscape:groupmode="layer" inkscape:label="flower_arch_stem_right">
+<g transform="translate(2802 0) scale(-1 1)">
+<path d="M1184 802C1140 737 1145 662 1178 589C1224 483 1141 458 1173 354C1206 248 1280 159 1402 162L1402 206C1300 208 1249 278 1217 367C1190 444 1277 471 1228 598C1190 696 1204 740 1238 796Q1216 816 1184 802Z" fill="url(#vine)" stroke="#482008" stroke-width="5"/>
+<path d="M1193 343Q1244 222 1321 207Q1254 251 1218 337Z" fill="#274f09" opacity="0.45"/>
+<path d="M1229 798C1187 722 1195 660 1224 593C1267 476 1180 440 1213 358Q1265 213 1398 203L1398 182Q1259 185 1197 350C1161 452 1252 478 1204 590C1173 664 1167 739 1208 805Z" fill="#194b04" opacity="0.6"/>
+<path d="M1198 800C1158 733 1173 664 1206 577C1240 486 1158 444 1209 328C1175 335 1159 403 1181 450C1209 516 1204 545 1173 620Q1126 741 1198 800" fill="url(#lime)" opacity="0.83"/>
+<path d="M1185 789C1132 710 1192 612 1203 560Q1213 526 1202 496C1210 566 1161 602 1157 678Q1155 745 1185 789M1198 475Q1150 400 1199 334Q1207 328 1194 353Q1173 403 1198 475M1216 283Q1290 152 1399 171Q1300 183 1216 283" fill="url(#glint)"/>
+<path d="M1207 523Q1206 564 1181 612Q1210 569 1207 523M1230 266C1259 211 1331 178 1358 178Q1294 186 1230 266" fill="#fffcc0"/>
+</g>
+</g>
+<g id="flower_arch_leaf_upper_r" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_upper_r">
+<g transform="translate(2802 0) scale(-1 1)">
+<path d="M1237 299C1226 220 1123 233 1119 269Q1119 275 1123 272C1168 257 1165 342 1237 299Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M1159 277Q1191 310 1233 298Q1198 323 1159 277" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1122 270Q1152 234 1237 299Q1215 294 1196 279Q1147 246 1122 270" fill="#083e0b" opacity="0.68"/>
+<path d="M1122 264Q1162 223 1219 266Q1169 232 1122 264" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_leaf_mid_r" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_mid_r">
+<g transform="translate(2797 9) scale(-1 1)">
+<path d="M1192 479C1187 386 1103 385 1099 410C1127 405 1104 457 1153 466Q1178 469 1192 479Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1190 477Q1136 410 1116 406Q1147 413 1192 470" fill="#083e0b" opacity="0.68"/>
+<path d="M1103 405Q1144 379 1182 440Q1138 389 1103 405" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_leaf_lower_r" inkscape:groupmode="layer" inkscape:label="flower_arch_leaf_lower_r">
+<g transform="translate(2968 -102) scale(-1.15 1.15)">
+<path d="M1166 672C1199 610 1119 573 1102 617Q1102 621 1106 619C1137 613 1117 665 1166 672Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1166 672Q1167 615 1123 608Q1154 616 1166 672" fill="#083e0b" opacity="0.68"/>
+<path d="M1107 610Q1138 589 1164 621Q1134 596 1107 610" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_crown_front_r" inkscape:groupmode="layer" inkscape:label="flower_arch_crown_front_r">
+<g transform="translate(2801 8) scale(-1.018 1)">
+<path d="M1401 167C1330 144 1327 82 1225 84C1182 83 1168 101 1170 112C1190 94 1209 114 1219 139Q1244 207 1329 175Q1362 162 1401 167Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1211 113Q1269 166 1332 166Q1235 199 1211 113" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1212 97C1277 108 1290 149 1379 164Q1336 164 1271 126Q1240 103 1212 97" fill="#083e0b" opacity="0.68"/>
+<path d="M1176 103Q1218 62 1309 115Q1220 73 1176 103" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_stalk_center" inkscape:groupmode="layer" inkscape:label="flower_arch_stalk_center">
+<g>
+<path d="M1375 163C1403 187 1399 249 1387 290L1417 292Q1436 215 1407 156Z" fill="url(#vine)" stroke="#482008" stroke-width="5"/>
+<path d="M1393 276Q1410 205 1384 171Q1423 186 1405 273Z" fill="url(#glint)"/>
+</g>
+</g>
+<g id="flower_arch_crown_center" inkscape:groupmode="layer" inkscape:label="flower_arch_crown_center">
+<g>
+<path d="M1410 182C1398 154 1343 159 1341 107C1338 69 1386 43 1364 24C1380 2 1442 45 1448 92C1456 141 1413 150 1410 182Z" fill="url(#leaf)" stroke="#482008" stroke-width="5"/>
+<path d="M1362 63Q1402 85 1398 135C1390 106 1350 116 1362 63" fill="#e6ee2e" opacity="0.24"/>
+<path d="M1384 26Q1416 51 1405 106Q1396 148 1410 177Q1389 147 1399 104Q1410 49 1384 26" fill="#083e0b" opacity="0.68"/>
+<path d="M1367 23Q1388 36 1361 67Q1328 126 1386 151Q1323 125 1359 67Q1384 32 1367 23" fill="#ffffac" opacity="0.94"/>
+</g>
+</g>
+<g id="flower_arch_bud_left" inkscape:groupmode="layer" inkscape:label="flower_arch_bud_left">
+<g transform="translate(1274 321) rotate(0) scale(0.55 0.595)">
+<path d="M0 7C-59 7 -99 65 -82 133C-70 183 -32 212 -3 265Q2 275 5 265C20 235 63 211 80 153C107 74 69 11 0 7Z" fill="url(#berry)" stroke="#482008" stroke-width="7.852140105694144"/>
+<path d="M45 39C97 74 90 143 56 190C32 219 9 242 2 263C-15 220 -42 186 12 143Q73 99 45 39" fill="url(#fold)"/>
+<path d="M-18 235C-44 166 -77 132 -58 70Q-48 40 -8 37C-71 102 -16 200 -18 235" fill="#ff99aa" opacity="0.47"/>
+<path d="M-18 234C-42 143 64 141 47 49C52 133 -66 131 -18 234" fill="url(#pink)"/>
+<path d="M-18 233C-40 135 74 153 48 44C86 144 -34 148 -18 233" fill="#540923"/>
+<path d="M-4 251C-9 190 60 194 80 130C65 195 -6 198 -4 251" fill="#ff699e" opacity="0.7"/>
+<path d="M-71 62Q-28 58 -3 39Q31 66 66 60L39 28L-14 11Z" fill="#750931" opacity="0.49"/>
+<path d="M-10 233C-10 173 44 177 66 110Q51 161 26 182Q1 201 -10 233" fill="#ff5688" opacity="0.26"/>
+<path d="M-29 48Q-49 91 -34 155Q-35 91 4 44Z" fill="#ff90ab" opacity="0.29"/>
+<ellipse cx="-52" cy="83" rx="11" ry="23" transform="rotate(24 -52 83)" fill="#fff5de" opacity="1"/><ellipse cx="-56" cy="116" rx="3.5" ry="6" transform="rotate(-10 -56 116)" fill="#ffdbbf" opacity="0.86"/><ellipse cx="-33" cy="92" rx="3" ry="10" transform="rotate(22 -33 92)" fill="#ffbaa9" opacity="0.65"/><g transform="scale(1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="6.543450088078453"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="6.543450088078453"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+</g>
+</g>
+<g id="flower_arch_bud_right" inkscape:groupmode="layer" inkscape:label="flower_arch_bud_right">
+<g transform="translate(1528 321) rotate(0) scale(0.55 0.595)">
+<path d="M0 7C-59 7 -99 65 -82 133C-70 183 -32 212 -3 265Q2 275 5 265C20 235 63 211 80 153C107 74 69 11 0 7Z" fill="url(#berry)" stroke="#482008" stroke-width="7.852140105694144"/>
+<path d="M45 39C97 74 90 143 56 190C32 219 9 242 2 263C-15 220 -42 186 12 143Q73 99 45 39" fill="url(#fold)"/>
+<path d="M-18 235C-44 166 -77 132 -58 70Q-48 40 -8 37C-71 102 -16 200 -18 235" fill="#ff99aa" opacity="0.47"/>
+<path d="M-18 234C-42 143 64 141 47 49C52 133 -66 131 -18 234" fill="url(#pink)"/>
+<path d="M-18 233C-40 135 74 153 48 44C86 144 -34 148 -18 233" fill="#540923"/>
+<path d="M-4 251C-9 190 60 194 80 130C65 195 -6 198 -4 251" fill="#ff699e" opacity="0.7"/>
+<path d="M-71 62Q-28 58 -3 39Q31 66 66 60L39 28L-14 11Z" fill="#750931" opacity="0.49"/>
+<path d="M-10 233C-10 173 44 177 66 110Q51 161 26 182Q1 201 -10 233" fill="#ff5688" opacity="0.26"/>
+<path d="M-29 48Q-49 91 -34 155Q-35 91 4 44Z" fill="#ff90ab" opacity="0.29"/>
+<ellipse cx="-52" cy="83" rx="11" ry="23" transform="rotate(24 -52 83)" fill="#fff5de" opacity="1"/><ellipse cx="-56" cy="116" rx="3.5" ry="6" transform="rotate(-10 -56 116)" fill="#ffdbbf" opacity="0.86"/><ellipse cx="-33" cy="92" rx="3" ry="10" transform="rotate(22 -33 92)" fill="#ffbaa9" opacity="0.65"/><g transform="scale(1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="6.543450088078453"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="6.543450088078453"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+</g>
+</g>
+<g id="flower_arch_bud_center" inkscape:groupmode="layer" inkscape:label="flower_arch_bud_center">
+<g transform="translate(1402 288) rotate(0) scale(1 1)">
+<path d="M0 7C-59 7 -99 65 -82 133C-70 183 -32 212 -3 265Q2 275 5 265C20 235 63 211 80 153C107 74 69 11 0 7Z" fill="url(#berry)" stroke="#482008" stroke-width="6"/>
+<path d="M45 39C97 74 90 143 56 190C32 219 9 242 2 263C-15 220 -42 186 12 143Q73 99 45 39" fill="url(#fold)"/>
+<path d="M-18 235C-44 166 -77 132 -58 70Q-48 40 -8 37C-71 102 -16 200 -18 235" fill="#ff99aa" opacity="0.47"/>
+<path d="M-18 234C-42 143 64 141 47 49C52 133 -66 131 -18 234" fill="url(#pink)"/>
+<path d="M-18 233C-40 135 74 153 48 44C86 144 -34 148 -18 233" fill="#540923"/>
+<path d="M-4 251C-9 190 60 194 80 130C65 195 -6 198 -4 251" fill="#ff699e" opacity="0.7"/>
+<path d="M-71 62Q-28 58 -3 39Q31 66 66 60L39 28L-14 11Z" fill="#750931" opacity="0.49"/>
+<path d="M-10 233C-10 173 44 177 66 110Q51 161 26 182Q1 201 -10 233" fill="#ff5688" opacity="0.26"/>
+<path d="M-29 48Q-49 91 -34 155Q-35 91 4 44Z" fill="#ff90ab" opacity="0.29"/>
+<ellipse cx="-52" cy="83" rx="11" ry="23" transform="rotate(24 -52 83)" fill="#fff5de" opacity="1"/><ellipse cx="-56" cy="116" rx="3.5" ry="6" transform="rotate(-10 -56 116)" fill="#ffdbbf" opacity="0.86"/><ellipse cx="-33" cy="92" rx="3" ry="10" transform="rotate(22 -33 92)" fill="#ffbaa9" opacity="0.65"/><g transform="scale(1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M0 4C6 -12 61 -8 77 47C49 51 4 38 0 4Z" fill="url(#side)" stroke="#482008" stroke-width="5"/>
+<path d="M1 3Q36 9 68 40Q32 16 1 9" fill="#285607" opacity="0.7"/>
+<path d="M18 1Q48 3 63 29Q42 7 18 1" fill="#fff99a"/>
+</g>
+</g>
+</g>
+<g id="flower_arch_sparkle_left" inkscape:groupmode="layer" inkscape:label="flower_arch_sparkle_left">
+<g transform="translate(1221 200) rotate(0) scale(0.8 0.8)">
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="url(#star)"/>
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="none" stroke="#ce28e5" stroke-width="4.6"/>
+</g>
+</g>
+<g id="flower_arch_sparkle_right" inkscape:groupmode="layer" inkscape:label="flower_arch_sparkle_right">
+<g transform="translate(1659 501) rotate(0) scale(0.8 0.8)">
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="url(#star)"/>
+<path d="M-2 -22Q0 -29 2 -22L7 -7L21 -2Q27 0 21 2L7 7L2 22Q0 29 -2 22L-7 7L-21 2Q-27 0 -21 -2L-7 -7Z" fill="none" stroke="#ce28e5" stroke-width="4.6"/>
+</g>
+</g>
+</g>
+</svg>

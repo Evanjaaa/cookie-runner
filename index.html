@@ -57,6 +57,15 @@
         </button>
       </div>
 
+      <!-- ปุ่มปาไหมพรมของโหมดผจญภัย (โหลเก็บปลา) — โผล่เฉพาะตอนลูกสมุนแย่งปลา ที่เดียวกับปุ่มท่าพิเศษ (ดู updateYarnPad ใน main.js) -->
+      <div class="skillpad yarnpad off" id="yarnPad">
+        <button type="button" id="btnYarn" data-aim="wait" aria-label="ปาไหมพรม">
+          <canvas id="yarnIco" width="96" height="96" aria-hidden="true"></canvas>
+          <b id="yarnLabel">รอก่อน</b>
+          <i class="sk-key" aria-hidden="true">E</i>
+        </button>
+      </div>
+
       <!-- ── ลำดับหน้าเข้าเกม ───────────────────────────────────
            ชื่อเกม → เข้าสู่ระบบ → ตั้งชื่อตัวละคร → ล็อบบี้
            ใครมีบัญชีอยู่แล้วจะข้ามสองหน้ากลางไปล็อบบี้ทันทีที่กด "เข้าเกม" -->
@@ -605,6 +614,7 @@
           <div class="wk-plate" aria-hidden="true"><b id="wkPlate" data-t="บอสกล้วยราคี">บอสกล้วยราคี</b></div>
           <section class="wk-route" aria-labelledby="wkRouteH">
             <h4 class="wk-route-h" id="wkRouteH">เส้นทางปราบบอส<i aria-hidden="true">!!</i></h4>
+            <button type="button" class="btn ghost wk-again hidden" id="wkAgain" aria-label="เริ่มใหม่จากด่าน 1">เริ่มใหม่</button>
             <ol class="wk-steps" id="wkSteps"></ol>
           </section>
           <div class="wk-go-wrap">
@@ -2535,6 +2545,27 @@
           <div class="btnrow">
             <button class="btn" id="retryBtn">วิ่งอีกรอบ</button>
             <button class="btn ghost" id="homeBtn">กลับหน้าแรก</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="weeklyResultPanel">
+        <!-- จบหนึ่งด่าน = จบหนึ่งรอบ (ผู้ใช้ 28 ธ.ค.) · หัวใจ ดาว ไอเทม คะแนน ที่เห็นคือของที่จะถือไปต่อ -->
+        <div class="pop wr-pop">
+          <h2 id="weeklyResultTitle"></h2>
+          <p class="wr-stage" id="weeklyResultStage"></p>
+          <ol class="wr-steps" id="weeklyResultSteps" aria-hidden="true"></ol>
+          <dl class="wr-stats">
+            <div><dt>หัวใจ</dt><dd><canvas id="wrHeart" width="64" height="64" aria-hidden="true"></canvas><b id="wrLives"></b></dd></div>
+            <div><dt>ดาวความหวัง</dt><dd><canvas id="wrStar" width="64" height="64" aria-hidden="true"></canvas><b id="wrStars"></b></dd></div>
+            <div><dt>ปลารวม</dt><dd><canvas id="wrFishIco" width="64" height="64" aria-hidden="true"></canvas><b id="wrFish"></b></dd></div>
+            <div><dt>คะแนนสะสม</dt><dd><b id="wrScore"></b></dd></div>
+          </dl>
+          <p class="wr-note" id="weeklyResultNote"></p>
+          <div class="btnrow">
+            <button class="btn" id="weeklyNextBtn"></button>
+            <button class="btn ghost" id="weeklyFreshBtn">เริ่มใหม่จากด่าน 1</button>
+            <button class="btn ghost" id="weeklyHomeBtn">กลับหน้าแรก</button>
           </div>
         </div>
       </div>

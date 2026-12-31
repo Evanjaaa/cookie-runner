@@ -21,12 +21,30 @@
 // ─────────────────────────────────────────────────────────────
 import { GROUND_Y, VIEW, LEVEL } from '../config.js';
 import { platTop } from '../level.js';
+import { bananaPlats, bananaSteps } from './banana-obstacles.js';
 
 const { ledgeThick: T } = LEVEL;
 const TAU = Math.PI * 2;
 
 /** ธีมที่มีหน้าตาของตัวเอง — หน้าออกแบบใช้สร้างชิปแยกตามด่าน */
-export const PLAT_THEMES = ['bakery', 'garden', 'cavern', 'beach', 'space', 'snow', 'grove'];
+export const PLAT_THEMES = ['bakery', 'garden', 'cavern', 'beach', 'space', 'snow', 'grove', 'banana'];
+
+/** หน้าตาพื้นลอยเพิ่มเติมของด่าน (มีแต่พื้นลอย ไม่มีเนิน) · stage = ชุดของด่านไหน — วางด้วย art: id · หน้าออกแบบอ่านไปทำชิปเอง */
+export const LEDGE_SKINS = [
+  { id: 'bananaLog', theme: 'banana', stage: 'banana', name: 'แท่นไม้ปูหญ้า' },
+  { id: 'bananaPlank', theme: 'banana', stage: 'banana', name: 'แท่นไม้กระดาน' },
+  { id: 'bananaLeaf', theme: 'banana', stage: 'banana', name: 'แท่นใบกล้วยใหญ่' },
+  { id: 'jungleRoot', theme: 'banana', stage: 'jungle', name: 'แท่นรากไม้' },
+  { id: 'jungleShroom', theme: 'banana', stage: 'jungle', name: 'แท่นเห็ดป่า' },
+  { id: 'jungleNana', theme: 'banana', stage: 'jungle', name: 'แท่นกล้วยพันเถาวัลย์' },
+  // water = ลอยอยู่บนน้ำ: หน้าออกแบบวางให้พร้อมแอ่งน้ำข้างใต้ · lift = ความสูงตั้งต้น
+  { id: 'riverRaft', theme: 'banana', stage: 'river', name: 'แพไม้ลอยน้ำ', water: true, lift: 40 },
+  { id: 'riverStone', theme: 'banana', stage: 'river', name: 'แท่นหินกลางน้ำ', water: true, lift: 56 },
+  { id: 'riverLily', theme: 'banana', stage: 'river', name: 'ใบบัวขนาดใหญ่', water: true, lift: 40 },
+  { id: 'valleyStone', theme: 'banana', stage: 'valley', name: 'แท่นหินลอย', lift: 84 },
+  { id: 'valleyCrystal', theme: 'banana', stage: 'valley', name: 'แท่นผลึกเวทมนตร์', lift: 90 },
+  { id: 'valleyBoat', theme: 'banana', stage: 'valley', name: 'แท่นกล้วยหิน', lift: 84 },
+];
 
 /** ความกว้างฝาหัว-ท้ายของพื้นลอย — คงที่ทุกความยาว */
 const CAP = 16;
@@ -800,4 +818,6 @@ const THEMES = {
   space: { hill: spaceHill, ledge: spaceLedge },
   snow: { hill: snowHill, ledge: snowLedge },
   grove: { hill: groveHill, ledge: groveLedge },
+  banana: bananaPlats({ platTop, traceAlong, alongTop, repeatMid, slab }),   // วาดอยู่ใน banana-obstacles.js
 };
+for (const k of LEDGE_SKINS) THEMES[k.id] = { hill: THEMES[k.theme].hill, ledge: bananaSteps[k.id] };

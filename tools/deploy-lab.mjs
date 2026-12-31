@@ -31,7 +31,7 @@ function run(cmd, cwd, keep = false) {
 // ไม่งั้นรอบถัดไป vercel จะถามสร้าง/ผูกโปรเจกต์ใหม่ทุกครั้ง
 const LINK = resolve(OUT, '.vercel'), KEEP = resolve(ROOT, '.lab-build/.vercel-keep');
 if (existsSync(LINK)) cpSync(LINK, KEEP, { recursive: true });
-console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · fit-lab · monster-lab · gameplay-lab · item-lab · shade-lab · music-lab · bath-lab · feed-lab · play-lab · level-lab · town-lab)…');
+console.log('▶ build เฉพาะห้องทดสอบ (cat-lab · run-lab · fit-lab · monster-lab · gameplay-lab · item-lab · shade-lab · music-lab · bath-lab · feed-lab · play-lab · level-lab · town-lab · ผจญภัยบอสกล้วย 7 หน้า)…');
 run('npx vite build --config vite.lab.config.js', ROOT);
 if (existsSync(KEEP)) { cpSync(KEEP, LINK, { recursive: true }); rmSync(KEEP, { recursive: true, force: true }); }
 if (!existsSync(resolve(OUT, 'cat-lab.html'))) { console.error('✗ build ไม่มี cat-lab.html'); process.exit(1); }
@@ -62,6 +62,13 @@ writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
 </style></head><body><main>
   <h1>🐾 MeowZing Lab</h1>
   <p>ห้องทดสอบตัวละครของเกม สำหรับทีมออกแบบ</p>
+  <a href="./journey-lab.html?leg=all"><i>🍌</i><span>ผจญภัยบอสกล้วย ด่าน 1–5<small>วิ่งต่อเนื่องทุกด่านจนถึงราชากล้วย · กดดูเฉพาะช่วงต่อด่านได้</small></span></a>
+  <a href="./fish-lab.html"><i>🐟</i><span>ลูกสมุนป่วนด่าน 1–4<small>ลูกสมุนแย่งปลา วางกับดัก บินทิ้งกล้วย เป่าแตร · ย้อนดูที่เพิ่งเล่นได้</small></span></a>
+  <a href="./shuffle-lab.html"><i>🌴</i><span>มินิเกมด่าน 1<small>ต้นกล้วยซ่อนดาว</small></span></a>
+  <a href="./swing-lab.html"><i>🌿</i><span>มินิเกมด่าน 2<small>โหนเถาวัลย์คว้าดาว</small></span></a>
+  <a href="./raft-lab.html"><i>🛶</i><span>มินิเกมด่าน 3<small>แพกล้วยหนีแก่ง</small></span></a>
+  <a href="./seal-lab.html"><i>🔮</i><span>มินิเกมด่าน 4<small>ปลดผนึกดาว</small></span></a>
+  <a href="./scene-lab.html"><i>🌄</i><span>ฉากด่าน 1–5<small>เลื่อนดูฉากของแต่ละด่าน</small></span></a>
   <a href="./cat-lab.html"><i>🐱</i><span>Cat Lab<small>น้องแมวทุกตัว ท่าทาง สีหน้า ชุด หมุนดูได้</small></span></a>
   <a href="./run-lab.html"><i>🏃</i><span>Run Lab<small>ท่าวิ่ง กระโดด บนฉากด่านจริง</small></span></a>
   <a href="./fit-lab.html"><i>👗</i><span>Fit Lab<small>จัดชุดบนท่าวิ่งของโมจิ · ย้าย/หมุน/ย่อชิ้นชุด · แลสโซ่ ระบาย ลบเฉพาะเลเยอร์ · บนเว็บนี้บันทึกลงไฟล์ไม่ได้ ใช้ 📋 คัดลอกค่าส่งให้ทีม</small></span></a>

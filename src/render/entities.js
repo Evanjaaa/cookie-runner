@@ -3,8 +3,11 @@ import {
   faceEars, earPath, earFluff, faceShape, faceCrown, faceMarks, faceEyes, faceBrows,
   faceNose, faceMouth, faceWhiskers,
 } from './faces.js';
+import { PROP_OBSTACLES } from '../obstacles.js';
 import { PROP_ART } from './props/index.js';
 import { groveBar, groveCrate, groveSpike } from './grove.js';
+import { bananaBar, bananaCrate, bananaSpike } from './banana-obstacles.js';
+import { drawGeyser } from './river-toon.js';
 import { VIEW, GROUND_Y, BODY, WORD, SKILL, POTION, LETTER_COLORS, TREATS, COLORS as C, foodLook } from '../config.js';
 import { getFace } from '../face.js';
 import { LAYER } from '../paint.js';
@@ -33,6 +36,7 @@ const THEME_ART = {
   space: { bar: drawSolarPanel, crate: drawCargoPod, spike: drawAsteroid },
   snow: { bar: drawSnowBranch, crate: drawIceBlockStack, spike: drawIcicle },
   grove: { bar: groveBar, crate: groveCrate, spike: groveSpike },   // ป่าผลึก (render/grove.js)
+  banana: { bar: bananaBar, crate: bananaCrate, spike: bananaSpike },   // อาณาจักรกล้วย (render/banana-obstacles.js)
 };
 
 function drawOneObstacle(ctx, o, x, y, theme) {
@@ -47,7 +51,10 @@ function drawOneObstacle(ctx, o, x, y, theme) {
       // ภาพอย่างเดียว กล่องชนไม่ขยับ — ระยะแกว่งเล็กพอที่ขอบภาพยังตรงกับกล่องชน
       const t = performance.now() / 1000 + (o.x % 997) * 0.013;
       ctx.save();
-      if (o.low) {
+      if (o.rise) risen(ctx, o, x);
+      if (PROP_OBSTACLES[o.art]?.still) {
+        // ซุ้มมีเสายืนบนพื้น — แกว่งแล้วเสาจะลอย
+      } else if (o.low) {
         const cx = x + o.w / 2;
         ctx.translate(cx, y);
         ctx.rotate(Math.sin(t * 2.2) * 0.045);
@@ -105,6 +112,20 @@ export function drawObstacles(ctx, obstacles, camera, theme = 'bakery') {
     ctx.restore();
   }
 }
+
+/**
+ * ชั้นหน้าของสิ่งกีดขวางที่ลอดได้ (เสาขวาของซุ้ม) — เรียกหลังวาดตัวน้อง ลูกสมุน ปลา ครบแล้ว ตัวที่ลอดจึงหายไปหลังเสาเหมือนเข้าอุโมงค์
+ * ตัววาดไหนมีชั้นหน้า ให้แขวนฟังก์ชันไว้ที่ PROP_ART[id].front (รับ ctx, x, y, w, h เหมือนตัววาดหลัก)
+ */
+export function drawObstacleFronts(ctx, obstacles, camera) {
+  for (const o of obstacles) {
+    const front = o.kind === 'prop' && !o.smashed && PROP_ART[o.art]?.front, x = o.x - camera;
+    if (!front || x > W + 130 || x + o.w < -130) continue;
+    ctx.save(); if (o.rise) risen(ctx, o, x); front(ctx, x, o.y, o.w, o.h); ctx.restore();
+  }
+}
+/** กับดักเวทกำลังผุด/หุบ (blossom-mage.js) */
+function risen(ctx, o, x) { const mx = x + o.w / 2; ctx.translate(mx, GROUND_Y); ctx.scale(o.rise[0], o.rise[1]); ctx.translate(-mx, -GROUND_Y); }
 
 // ── ชุดภาพธีมสวนกลางวัน ──────────────────────────────────────
 // กินพื้นที่เท่ากับหนาม/คาน/กล่องลังของธีมกลางคืนทุกมิติ
@@ -548,6 +569,7 @@ const FALLER_TINT = {
 // สิ่งที่ทุกชนิดต้องมีเหมือนกันคือ "อ่านสถานะได้ก่อนถึงตัว"
 export function drawHazards(ctx, hazards, camera, tick, pal) {
   for (const h of hazards) {
+    if (h.kind === 'wave') continue;          // คลื่นแตรของเจ้ากล้วยยาม วาดเองใน horn-guard.js
     const x = h.x - camera;
     // เผื่อขอบกว้างกว่าเดิม ชิ้นที่กระเด็นอยู่จะได้ไม่หายวับตอนยังเห็นได้
     if (x > W + 130 || x + h.w < -130) continue;
@@ -562,12 +584,14 @@ export function drawHazards(ctx, hazards, camera, tick, pal) {
       ctx.rotate(h.rot || 0);
       ctx.translate(-h.w / 2, -h.h / 2);
       if (h.kind === 'bee') drawBee(ctx, { ...h, y: 0 }, 0, tick);
+      else if (h.kind === 'geyser') drawGeyser(ctx, h.w / 2, h.h, 0, 0, tick);
       else drawBall(ctx, { ...h, y: 0 }, 0, pal);
       ctx.restore();
       continue;
     }
 
     if (h.kind === 'bee') drawBee(ctx, h, x, tick);
+    else if (h.kind === 'geyser') drawGeyser(ctx, x + h.w / 2, GROUND_Y, h.k || 0, h.bubble || 0, tick);
     else drawBall(ctx, h, x, pal);
   }
 }
@@ -1002,10 +1026,16 @@ function blit(ctx, s, x, y, sx = 1, sy = 1) {
   ctx.drawImage(s.cv, x - s.ox * sx, y - s.oy * sy, s.w * sx, s.h * sy);
 }
 
-function fishSprite(r) {
+function fishSprite(r, wet = false) {
   // เผื่อขอบให้แสงเรืองฟุ้งไม่ถูกตัด + หางพลิ้วที่ยื่นยาวกว่าเดิม
   const pad = 22;
-  return sprite('fish:' + rkey(r), Math.ceil(r * 3.3) + pad * 2, Math.ceil(r * 2.5) + pad * 2, (g) => paintFish(g, r));
+  return sprite((wet ? 'fishWet:' : 'fish:') + rkey(r), Math.ceil(r * 3.3) + pad * 2, Math.ceil(r * 2.5) + pad * 2, (g) => {
+    if (wet) {   // ฉากที่น้ำสีเดียวกับปลา (ริมแม่น้ำ): รองขอบขาวนวลเรืองแสงรอบตัว
+      g.save(); g.scale(1.3, 1.36); g.fillStyle = '#FFFDF0'; g.shadowColor = 'rgba(255,250,215,.95)'; g.shadowBlur = 9;
+      fishTailPath(g, r); g.fill(); fishBodyPath(g, r); g.fill(); g.restore();
+    }
+    paintFish(g, r);
+  });
 }
 
 /**
@@ -1013,8 +1043,8 @@ function fishSprite(r) {
  * t / phase ไม่บังคับ: ในด่านส่งมาเพื่อให้มีประกายวิบเล็ก ๆ นาน ๆ ที
  * ไอคอนบน HUD กับหน้าแรกไม่ส่ง = ภาพนิ่ง
  */
-export function drawFish(ctx, x, y, r, t = 0, phase = 0) {
-  blit(ctx, fishSprite(r), x, y);
+export function drawFish(ctx, x, y, r, t = 0, phase = 0, wet = false) {
+  blit(ctx, fishSprite(r, wet), x, y);
   if (!t || !GLOW.on) return;
   // ประกายวิบช้า ๆ ทีละตัว ไม่พร้อมกันทั้งแถว (เฟสตามพิกัดโลก) — สั้นและเบา จะได้ไม่อ่านเป็นจอกะพริบ
   const p = Math.sin(t * 0.045 + phase * 0.037);
@@ -3165,7 +3195,7 @@ function twinkle(ctx, x, y, r, t, color) {
 }
 
 /** ท่า "ถูกเก็บ" ยาวกี่เฟรม (≈ 0.37 วิ) — สั้นพอไม่ให้ของที่เก็บแล้วค้างบังของชิ้นถัดไป */
-const GOT_FRAMES = 22;
+export const GOT_FRAMES = 22;
 
 /** สีประกายตอนเก็บ ตามชนิดของกิน [สีหลัก, สีอ่อน] — ชุดเดียวกับตัวเม็ด (COLORS) */
 const GOT_TINT = {
@@ -3182,12 +3212,12 @@ const GOT_TINT = {
  * แคชแล้วแต่ละเม็ดเหลือแค่ drawImage ครั้งเดียว ไม่มี shadowBlur ไม่มี gradient ต่อเฟรม
  */
 const GOT_DOTS = new Map();
-function glowDot(kind) {
+function glowDot(kind, tint) {
   // แคชของตัวเอง ไม่ใช้ SPRITES — แคชรวมล้างทิ้งทั้งก้อนเมื่อเกิน 48 ภาพ ตอนเก็บของหลายชนิดรัว ๆ
   // จะโดนล้างแล้วสร้างไล่สีใหม่ซ้ำทุกเฟรม (ต้นเหตุของการหน่วง) — ห้าชนิดห้าภาพ เก็บไว้ตลอด
   const hit = GOT_DOTS.get(kind);
   if (hit) return hit;
-  const [main, lite] = GOT_TINT[kind] || GOT_TINT.fish;
+  const [main, lite] = tint || GOT_TINT[kind] || GOT_TINT.fish;
   const cv = document.createElement('canvas');
   // 24px พอ — ภาพฟุ้งไม่มีขอบคมให้เห็นความละเอียด ภาพเล็กวาดซ้ำหลายร้อยครั้งต่อเฟรมได้เร็วกว่ามาก
   cv.width = cv.height = 24;
@@ -3207,6 +3237,15 @@ function glowDot(kind) {
   return out;
 }
 
+/** เม็ดแสงเม็ดเดียวแบบเดียวกับประกายตอนเก็บ · r = รัศมีรวมส่วนฟุ้ง (ดวงออร่าที่ลอยขึ้นโหลปลา) */
+export function glowMote(ctx, x, y, r, kind, tint, alpha = 1) {
+  if (!GLOW.on || alpha <= 0.02 || r <= 0) return;
+  const a0 = ctx.globalAlpha;
+  ctx.globalAlpha = a0 * alpha;
+  blit(ctx, glowDot(kind, tint), x, y, r / 16, r / 16);
+  ctx.globalAlpha = a0;
+}
+
 /** สี hex + ความโปร่ง → rgba (ใช้ตอนสร้างภาพแคชเท่านั้น) */
 function fadeHex(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -3216,15 +3255,16 @@ function fadeHex(hex, a) {
 /**
  * ประกายตอนเก็บเม็ด — ออร่าสีของกินชนิดนั้นวาบขึ้นแล้วจาง + เม็ดแสงเล็ก ๆ กระจายออกวิบวับ
  * k = 0..1 ตลอดท่า · r = ขนาดเม็ด · seed = ให้แต่ละเม็ดหมุนคนละมุม ไม่เหมือนกันทุกเม็ด
+ * tint = [สีหลัก, สีอ่อน] ของชนิดที่ไม่อยู่ในตาราง (ปลาของโหลเก็บปลา — kind คือชื่อลาย ใช้เป็นคีย์แคช)
  * วาดเฉพาะตอน GLOW.on — ชั้นเงาของเส้นขอบ (render/outline.js) จะได้ไม่เห็นประกายเป็นก้อนทึบ
  */
-function gotSparkle(ctx, x, y, r, k, seed, kind) {
+export function gotSparkle(ctx, x, y, r, k, seed, kind, tint, soft = 1) {
   if (!GLOW.on) return;
-  const dot = glowDot(kind);
+  const dot = glowDot(kind, tint);
   const a0 = ctx.globalAlpha;
   // ออร่ากลาง: พองออกแล้วจาง
   const aura = Math.sin(Math.min(1, k / 0.7) * Math.PI);
-  ctx.globalAlpha = a0 * aura * 0.85;
+  ctx.globalAlpha = a0 * aura * 0.85 * soft;          // soft = ความเข้มของแสงก้อนกลาง (เม็ดแสงไม่ลดตาม)
   const as = (r * 2.6 * (0.7 + k * 0.6)) / 16;
   blit(ctx, dot, x, y, as, as);
   // เม็ดแสงห้าเม็ดลอยออกเป็นวง วิบขึ้นลงไม่พร้อมกัน
@@ -3252,7 +3292,9 @@ function sparkleBudget(tick) {
   return sparkleLeft-- > 0;
 }
 
-export function drawTreats(ctx, treats, camera, tick = 0) {
+/** ฉากที่ปลาสีกลืนกับน้ำ ต้องมีขอบขาวนวลรอง (drawTreats → wet) */
+export const WET_SCENES = new Set(['river']);
+export function drawTreats(ctx, treats, camera, tick = 0, wet = false) {
   for (const t of treats) {
     let x = t.x - camera;
     let y;
@@ -3283,7 +3325,7 @@ export function drawTreats(ctx, treats, camera, tick = 0) {
       case 'kibble': drawKibble(ctx, x, y, t.r, tick, t.x); break;
       case 'shrimp': drawShrimp(ctx, x, y, t.r * TREATS.shrimp.scale, tick); break;
       case 'crystal': drawCrystal(ctx, x, y, t.r * TREATS.crystal.scale, tick); break;
-      default: drawFish(ctx, x, y, t.r, tick, t.x);
+      default: drawFish(ctx, x, y, t.r, tick, t.x, wet);
     }
     if (s !== 1 || a !== 1) ctx.restore();
     if (k >= 0 && sparkleBudget(tick)) gotSparkle(ctx, x, y, t.r * foodLook(t.kind) * (TREATS[t.kind]?.scale || 1), k, t.x * 0.37, t.kind);

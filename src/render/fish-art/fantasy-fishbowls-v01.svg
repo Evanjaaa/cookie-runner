@@ -1,0 +1,522 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <title>Fantasy fishbowls | Cleanup v01</title>
+  <g id="bowl-star" inkscape:groupmode="layer" inkscape:label="01 Star charm" fill="#391716">
+    <defs>
+      <linearGradient id="paint-bowl-star-silver" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#b4a6b3"/>
+        <stop offset="0.25" stop-color="#e8eef9"/>
+        <stop offset="0.5" stop-color="#b7bfca"/>
+        <stop offset="0.75" stop-color="#e3ebf4"/>
+        <stop offset="1" stop-color="#b6bfcf"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-edge-glint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c6bacd"/>
+        <stop offset="0.25" stop-color="#ffffff"/>
+        <stop offset="0.5" stop-color="#cddbea"/>
+        <stop offset="0.75" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e2ebff"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-reflected-arc" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#c1c6d9"/>
+        <stop offset="0.5" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e0e5f7"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-lip-base" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#65e4f7"/>
+        <stop offset="0.25" stop-color="#87f5ff"/>
+        <stop offset="0.5" stop-color="#70e9fb"/>
+        <stop offset="0.75" stop-color="#82f6ff"/>
+        <stop offset="1" stop-color="#62e2f7"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-lip-shade" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#71eafb"/>
+        <stop offset="1" stop-color="#43c5db"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-lip-top" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#9ff5fd"/>
+        <stop offset="0.25" stop-color="#d2ffff"/>
+        <stop offset="0.5" stop-color="#b3f9ff"/>
+        <stop offset="0.75" stop-color="#e6ffff"/>
+        <stop offset="1" stop-color="#99f5ff"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-star-opening-light" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#23aebe"/>
+        <stop offset="0.5" stop-color="#2cb7c6"/>
+        <stop offset="1" stop-color="#23afbf"/>
+      </radialGradient>
+      <linearGradient id="paint-bowl-star-opening" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#118391"/>
+        <stop offset="1" stop-color="#119baa"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-strap" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#ed5088"/>
+        <stop offset="0.25" stop-color="#fd86af"/>
+        <stop offset="0.5" stop-color="#ff9ab7"/>
+        <stop offset="0.75" stop-color="#fd85aa"/>
+        <stop offset="1" stop-color="#ed5088"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-neck-base" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#7ec3ce"/>
+        <stop offset="0.5" stop-color="#b0e0e3"/>
+        <stop offset="1" stop-color="#72b2bb"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-loop" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffa4c1"/>
+        <stop offset="0.5" stop-color="#f37ba3"/>
+        <stop offset="1" stop-color="#e34c85"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-charm" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffbf02"/>
+        <stop offset="1" stop-color="#e58a00"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-star-charm-front" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffe73b"/>
+        <stop offset="0.5" stop-color="#ffda08"/>
+        <stop offset="1" stop-color="#ffb600"/>
+      </linearGradient>
+    </defs>
+    <g id="bowl-star-glass-tint" fill="#bbc5d1" fill-opacity=".14">
+      <path id="bowl-star-glass-rim" fill-rule="evenodd" d="M175 179 C118 218 84 281 84 351 C84 471 187 565.5 311 565.5 C437 565.5 539 469 539 351 C539 282 505 219 449 180 Z
+      M191 194 C138 230 106 287 106 351 C106 460 199 550 311 550 C425 550 516 460 516 351 C516 288 484 231 432 194 Z"/>
+    </g>
+    <g id="bowl-star-glass-rim-details">
+      <clipPath id="bowl-star-edge-clip">
+        <path clip-rule="evenodd" d="M175 179 C118 218 84 281 84 351 C84 471 187 565.5 311 565.5 C437 565.5 539 469 539 351 C539 282 505 219 449 180 Z M191 194 C138 230 106 287 106 351 C106 460 199 550 311 550 C425 550 516 460 516 351 C516 288 484 231 432 194 Z"/>
+      </clipPath>
+      <g id="bowl-star-edge-light" clip-path="url(#bowl-star-edge-clip)">
+        <path id="bowl-star-outer-line" fill-rule="evenodd" fill="#391716" d="M175 179 C118 218 84 281 84 351 C84 471 187 565.5 311 565.5 C437 565.5 539 469 539 351 C539 282 505 219 449 180 Z M180 189 C127 227 95 286 95 351 C95 465 192 556 311 556 C432 556 528 464 528 351 C528 286 495 228 442 190Z"/>
+        <path id="bowl-star-silver" fill="none" stroke="url(#paint-bowl-star-silver)" stroke-opacity=".78" stroke-width="10" d="M191 194 C138 230 106 287 106 351 C106 460 199 550 311 550 C425 550 516 460 516 351 C516 288 484 231 432 194"/>
+        <path id="bowl-star-edge-glint" fill="none" stroke="url(#paint-bowl-star-edge-glint)" stroke-width="4" stroke-opacity=".62" d="M191 194 C138 230 106 287 106 351 C106 460 199 550 311 550 C425 550 516 460 516 351 C516 288 484 231 432 194"/>
+      </g>
+      <g id="bowl-star-reflections" fill="#ffffff" stroke="#d4d5dc" stroke-width="1.4">
+        <ellipse id="bowl-star-gloss-large" cx="168" cy="256" rx="21" ry="49" transform="rotate(35 168 256)"/>
+        <ellipse id="bowl-star-gloss-small" cx="136" cy="326" rx="15" ry="21" transform="rotate(25 136 326)"/>
+        <path id="bowl-star-reflected-arc" fill="none" stroke="url(#paint-bowl-star-reflected-arc)" stroke-opacity=".83" stroke-linecap="round" stroke-width="5" d="M374 529 Q435 510 472 457"/>
+      </g>
+    </g>
+    <path id="bowl-star-neck" d="M151 141 C151 106 223 93 313 93 C410 93 481 106 481 141 C481 175 411 189 314 189 C222 189 151 173 151 141Z"/>
+    <path id="bowl-star-collar" d="M163 184 C163 167 189 158 217 158 H419 Q468 162 468 183 C468 205 402 218 316 218 C229 218 163 207 163 184Z"/>
+    <g id="bowl-star-collar-details">
+      <path id="bowl-star-strap" fill="url(#paint-bowl-star-strap)" d="M181 173 C215 202 415 205 451 173 C481 189 430 211 316 211 C210 211 148 190 181 173Z"/>
+      <path id="bowl-star-strap-shine" fill="none" stroke="#ffc6d5" stroke-width="4" stroke-linecap="round" d="M181 181 Q196 201 311 204"/>
+      <path id="bowl-star-neck-base" fill="url(#paint-bowl-star-neck-base)" d="M186 161 Q312 182 446 161 L445 172 Q318 196 187 172Z"/>
+    </g>
+    <g id="bowl-star-neck-details">
+      <g id="bowl-star-lip" transform="translate(316 139) scale(0.9967741935483871 1)">
+        <path id="bowl-star-lip-base" fill="url(#paint-bowl-star-lip-base)" d="M-155 0 C-155 -25 -91 -36 0 -36 C92 -36 155 -25 155 0 C155 27 89 36 0 36 C-92 36 -155 27 -155 0Z"/>
+        <path id="bowl-star-lip-shade" fill="url(#paint-bowl-star-lip-shade)" d="M-155 0 C-145 35 147 36 155 0 C155 27 89 36 0 36 C-92 36 -155 27 -155 0Z"/>
+        <ellipse id="bowl-star-lip-top" fill="url(#paint-bowl-star-lip-top)" cx="0" cy="0" rx="146" ry="24"/>
+        <ellipse id="bowl-star-opening" fill="url(#paint-bowl-star-opening)" cx="0" cy="-5" rx="131" ry="18"/>
+        <ellipse id="bowl-star-opening-light" fill="url(#paint-bowl-star-opening-light)" cx="0" cy="-9" rx="127" ry="14"/>
+        <path id="bowl-star-lip-shine" fill="#fff" fill-opacity=".68" d="M-140 0 Q-131 8 -95 12 Q-83 17 -99 18 Q-143 14 -140 0 M22 19 Q122 15 136 1 Q143 -5 137 7 Q120 23 22 19"/>
+      </g>
+    </g>
+    <path id="bowl-star-ring" d="M297 198 Q296 172 318 172 Q341 172 341 201 Q340 230 319 230 Q300 230 302 211Z"/>
+    <g id="bowl-star-ring-details">
+      <path id="bowl-star-strap-end" fill="#fd86af" d="M296 197 L314 197 Q317 200 314 204 Q307 203 302 210 L296 210Z"/>
+      <path id="bowl-star-loop" fill="url(#paint-bowl-star-loop)" d="M305 190 C309 172 337 176 333 204 Q332 227 313 219 Q305 214 314 210 Q323 216 322 195 Q320 181 313 191Z"/>
+      <path id="bowl-star-loop-gloss" fill="#ffd1e0" d="M319 182 Q330 184 328 201 Q325 188 319 182"/>
+    </g>
+    <path id="bowl-star-pendant" d="M302 232 Q317 200 335 232 C364 233 369 247 347 264 C354 291 341 300 319 286 C295 301 283 289 290 264 C269 247 275 234 302 232Z"/>
+    <g id="bowl-star-pendant-details">
+      <path id="bowl-star-charm" fill="url(#paint-bowl-star-charm)" d="M307 241 Q318 208 331 241 C360 239 356 249 339 262 Q351 297 319 275 Q288 298 299 261 C279 247 282 241 307 241Z"/>
+      <path id="bowl-star-charm-front" fill="url(#paint-bowl-star-charm-front)" d="M309 242 Q318 210 330 242 Q364 241 334 259 Q344 287 319 269 Q291 287 304 259 Q274 241 309 242Z"/>
+      <path id="bowl-star-charm-glint" fill="#fff5a1" d="M293 246 Q312 247 314 233 C322 222 329 262 293 246Z"/>
+    </g>
+  </g>
+  <g id="bowl-winged-cat" inkscape:groupmode="layer" inkscape:label="02 Winged cat" fill="#421c1b">
+    <defs>
+      <linearGradient id="paint-bowl-winged-cat-silver" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#b4a6b3"/>
+        <stop offset="0.25" stop-color="#e8eef9"/>
+        <stop offset="0.5" stop-color="#b7bfca"/>
+        <stop offset="0.75" stop-color="#e3ebf4"/>
+        <stop offset="1" stop-color="#b6bfcf"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-edge-glint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c6bacd"/>
+        <stop offset="0.25" stop-color="#ffffff"/>
+        <stop offset="0.5" stop-color="#cddbea"/>
+        <stop offset="0.75" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e2ebff"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-reflected-arc" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#c1c6d9"/>
+        <stop offset="0.5" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e0e5f7"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-left-shade" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#f9dfd9"/>
+        <stop offset="0.5" stop-color="#ebc9cb"/>
+        <stop offset="1" stop-color="#dca9ad"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-winged-cat-left-feathers" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#fff7f0"/>
+        <stop offset="0.5" stop-color="#fcede6"/>
+        <stop offset="1" stop-color="#f6ded9"/>
+      </radialGradient>
+      <linearGradient id="paint-bowl-winged-cat-right-shade" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#f9dfd9"/>
+        <stop offset="0.5" stop-color="#ebc9cb"/>
+        <stop offset="1" stop-color="#dca9ad"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-winged-cat-right-feathers" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#fff7f0"/>
+        <stop offset="0.5" stop-color="#fcede6"/>
+        <stop offset="1" stop-color="#f6ded9"/>
+      </radialGradient>
+      <linearGradient id="paint-bowl-winged-cat-ear-face" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#fa8ebb"/>
+        <stop offset="0.25" stop-color="#ffa3cd"/>
+        <stop offset="0.5" stop-color="#ffc0db"/>
+        <stop offset="0.75" stop-color="#ffa4ce"/>
+        <stop offset="1" stop-color="#f88eba"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-ear-inner" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffe2cf"/>
+        <stop offset="1" stop-color="#fff0d8"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-ear-shadow" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#c7517e"/>
+        <stop offset="1" stop-color="#e26996"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-pink-lip" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#ef6eab"/>
+        <stop offset="0.25" stop-color="#fda5ce"/>
+        <stop offset="0.5" stop-color="#fc9bc6"/>
+        <stop offset="0.75" stop-color="#fda5ce"/>
+        <stop offset="1" stop-color="#ed6ea3"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-lip-light" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#f699c1"/>
+        <stop offset="0.25" stop-color="#ffdaea"/>
+        <stop offset="0.5" stop-color="#fcc3e1"/>
+        <stop offset="0.75" stop-color="#ffdaea"/>
+        <stop offset="1" stop-color="#f699c1"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-opening-light" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ef78ab"/>
+        <stop offset="0.5" stop-color="#e16a9c"/>
+        <stop offset="1" stop-color="#d35a8c"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-bow-tails" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#be386e"/>
+        <stop offset="1" stop-color="#ed76a9"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-winged-cat-bow-loops" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#fe91c2"/>
+        <stop offset="0.25" stop-color="#ffa1cd"/>
+        <stop offset="0.5" stop-color="#f16a9c"/>
+        <stop offset="0.75" stop-color="#ffa1cd"/>
+        <stop offset="1" stop-color="#fe91c2"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-winged-cat-medallion" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#fff9e6"/>
+        <stop offset="0.5" stop-color="#fff1d8"/>
+        <stop offset="1" stop-color="#ffdfbe"/>
+      </radialGradient>
+      <radialGradient id="paint-bowl-winged-cat-paw-print" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#ff8b83"/>
+        <stop offset="0.5" stop-color="#fc6569"/>
+        <stop offset="1" stop-color="#f95c69"/>
+      </radialGradient>
+    </defs>
+    <g id="bowl-winged-cat-wings">
+      <path id="bowl-winged-cat-wing-left" d="M705 282 C673 248 642 226 617 241 C589 255 593 288 615 308 C592 326 609 362 638 368 C627 398 658 423 696 399Z"/>
+      <g id="bowl-winged-cat-wing-left-details">
+        <path id="bowl-winged-cat-left-shade" fill="url(#paint-bowl-winged-cat-left-shade)" d="M695 290 C627 210 576 261 632 313 C603 312 610 364 659 359 C629 381 655 417 692 388 Q682 338 695 290Z"/>
+        <path id="bowl-winged-cat-left-feathers" fill="url(#paint-bowl-winged-cat-left-feathers)" d="M695 290 C651 237 610 239 609 269 Q616 302 665 319 C607 296 596 350 672 352 Q630 374 671 386 Q684 383 690 376 Q683 331 695 290Z"/>
+      </g>
+      <path id="bowl-winged-cat-wing-right" d="M1115 286 C1145 249 1181 226 1206 242 C1234 257 1230 290 1207 311 C1233 328 1215 365 1185 371 C1196 401 1162 424 1118 396Z"/>
+      <g id="bowl-winged-cat-wing-right-details">
+        <path id="bowl-winged-cat-right-shade" fill="url(#paint-bowl-winged-cat-right-shade)" d="M1126 295 C1194 212 1251 262 1184 316 C1222 310 1220 367 1161 361 C1194 383 1162 419 1127 389 Q1136 338 1126 295Z"/>
+        <path id="bowl-winged-cat-right-feathers" fill="url(#paint-bowl-winged-cat-right-feathers)" d="M1126 295 C1169 240 1213 236 1216 270 Q1209 302 1160 323 C1217 300 1229 355 1149 353 Q1196 378 1152 387 Q1138 384 1129 377 Q1135 331 1126 295Z"/>
+      </g>
+    </g>
+    <g id="bowl-winged-cat-glass-tint" fill="#bbc5d1" fill-opacity=".14">
+      <path id="bowl-winged-cat-glass-rim" fill-rule="evenodd" d="M763 185 C715 224 687 280 687 345 C687 457 787 548 909 548 C1031 548 1131 456 1131 345 C1131 281 1104 225 1058 185Z
+      M781 197 C737 233 710 285 710 345 C710 449 800 529 909 529 C1017 529 1108 446 1108 345 C1108 288 1084 235 1040 197Z"/>
+    </g>
+    <g id="bowl-winged-cat-glass-rim-details">
+      <clipPath id="bowl-winged-cat-edge-clip">
+        <path clip-rule="evenodd" d="M763 185 C715 224 687 280 687 345 C687 457 787 548 909 548 C1031 548 1131 456 1131 345 C1131 281 1104 225 1058 185Z M781 197 C737 233 710 285 710 345 C710 449 800 529 909 529 C1017 529 1108 446 1108 345 C1108 288 1084 235 1040 197Z"/>
+      </clipPath>
+      <g id="bowl-winged-cat-edge-light" clip-path="url(#bowl-winged-cat-edge-clip)">
+        <path id="bowl-winged-cat-outer-line" fill-rule="evenodd" fill="#421c1b" d="M763 185 C715 224 687 280 687 345 C687 457 787 548 909 548 C1031 548 1131 456 1131 345 C1131 281 1104 225 1058 185Z M770 193 C725 231 697 284 697 345 C697 450 793 538 909 538 C1026 538 1121 451 1121 345 C1121 284 1096 233 1050 193Z"/>
+        <path id="bowl-winged-cat-silver" fill="none" stroke="url(#paint-bowl-winged-cat-silver)" stroke-opacity=".78" stroke-width="10" d="M781 197 C737 233 710 285 710 345 C710 449 800 529 909 529 C1017 529 1108 446 1108 345 C1108 288 1084 235 1040 197"/>
+        <path id="bowl-winged-cat-edge-glint" fill="none" stroke="url(#paint-bowl-winged-cat-edge-glint)" stroke-width="4" stroke-opacity=".62" d="M781 197 C737 233 710 285 710 345 C710 449 800 529 909 529 C1017 529 1108 446 1108 345 C1108 288 1084 235 1040 197"/>
+      </g>
+      <g id="bowl-winged-cat-reflections" fill="#ffffff" stroke="#d4d5dc" stroke-width="1.4">
+        <ellipse id="bowl-winged-cat-gloss-large" cx="768" cy="256" rx="21" ry="49" transform="rotate(35 768 256)"/>
+        <ellipse id="bowl-winged-cat-gloss-small" cx="737" cy="326" rx="15" ry="21" transform="rotate(25 737 326)"/>
+        <path id="bowl-winged-cat-reflected-arc" fill="none" stroke="url(#paint-bowl-winged-cat-reflected-arc)" stroke-opacity=".83" stroke-linecap="round" stroke-width="5" d="M1017 486 Q1055 463 1084 419"/>
+      </g>
+    </g>
+    <path id="bowl-winged-cat-ears" d="M742 210 C725 182 729 86 762 66 C783 51 829 79 862 117 Q914 108 967 117 C1004 77 1044 52 1065 66 C1096 86 1105 176 1084 213 L1047 188 H779Z"/>
+    <path id="bowl-winged-cat-neck" d="M747 174 C747 141 824 114 914 113 C1006 113 1080 143 1080 174 C1080 203 1008 210 914 210 C822 210 747 203 747 174Z"/>
+    <g id="bowl-winged-cat-neck-details">
+      <path id="bowl-winged-cat-ear-face" fill="url(#paint-bowl-winged-cat-ear-face)" d="M749 201 C737 166 744 83 773 73 C790 68 828 93 858 130 Q914 119 971 130 C1007 90 1041 68 1056 74 C1082 84 1093 169 1078 202 Q1051 173 914 172 Q776 173 749 201Z"/>
+      <path id="bowl-winged-cat-ear-shadow" fill="url(#paint-bowl-winged-cat-ear-shadow)" d="M759 168 Q758 108 774 95 Q790 86 838 135 Q782 149 759 168 M1070 168 Q1070 110 1055 95 Q1037 86 990 135 Q1044 148 1070 168"/>
+      <path id="bowl-winged-cat-ear-inner" fill="url(#paint-bowl-winged-cat-ear-inner)" d="M767 158 Q768 115 780 101 Q794 103 825 132 Q789 140 767 158 M1062 158 Q1061 115 1049 101 Q1035 103 1003 132 Q1039 140 1062 158"/>
+      <path id="bowl-winged-cat-pink-lip" fill="url(#paint-bowl-winged-cat-pink-lip)" d="M754 175 C754 129 1074 127 1074 175 C1074 211 754 211 754 175Z"/>
+      <ellipse id="bowl-winged-cat-lip-light" fill="url(#paint-bowl-winged-cat-lip-light)" cx="914" cy="172" rx="140" ry="22"/>
+      <ellipse id="bowl-winged-cat-opening" fill="#ba386a" cx="914" cy="165" rx="122" ry="12"/>
+      <path id="bowl-winged-cat-opening-light" fill="url(#paint-bowl-winged-cat-opening-light)" d="M792 165 C808 131 1025 131 1036 165 Q919 171 792 165Z"/>
+      <path id="bowl-winged-cat-lip-gloss" fill="#fff" fill-opacity=".58" d="M794 170 C820 179 994 180 1030 172 Q1047 176 1025 182 C977 192 803 191 783 179 Q774 166 794 170 M861 131 Q916 118 966 131 Q980 141 959 139 Q911 135 868 140 Q849 140 861 131"/>
+    </g>
+    <path id="bowl-winged-cat-bow" d="M862 510 C815 505 773 466 758 487 Q754 494 759 502 C738 534 766 544 807 549 C778 592 815 603 858 575 L951 574 C998 607 1032 583 1005 549 C1045 546 1079 533 1059 503 C1068 464 1037 488 998 501 Q974 510 950 511Z"/>
+    <g id="bowl-winged-cat-bow-details">
+      <path id="bowl-winged-cat-bow-tails" fill="url(#paint-bowl-winged-cat-bow-tails)" d="M818 548 L846 545 L851 561 C818 591 788 585 818 548 M993 548 L965 545 L960 561 C993 591 1023 585 993 548"/>
+      <path id="bowl-winged-cat-bow-loops" fill="url(#paint-bowl-winged-cat-bow-loops)" d="M852 517 C813 510 751 468 769 503 C741 531 789 544 845 538 Q846 525 852 517 M959 517 C999 511 1066 465 1047 503 C1076 533 1020 545 965 538 Q964 525 959 517"/>
+    </g>
+    <ellipse id="bowl-winged-cat-paw" cx="905" cy="540.5" rx="60" ry="56.5"/>
+    <g id="bowl-winged-cat-paw-details">
+      <ellipse id="bowl-winged-cat-medallion" cx="905" cy="541" rx="52" ry="48" fill="url(#paint-bowl-winged-cat-medallion)"/>
+      <g id="bowl-winged-cat-paw-print" fill="url(#paint-bowl-winged-cat-paw-print)">
+        <ellipse cx="874" cy="534" rx="9.5" ry="11.5" transform="rotate(-20 874 534)"/>
+        <ellipse cx="894" cy="518" rx="9.5" ry="11.5" transform="rotate(-10 894 518)"/>
+        <ellipse cx="919" cy="518" rx="9.5" ry="11.5" transform="rotate(10 919 518)"/>
+        <ellipse cx="938" cy="535" rx="9.5" ry="11.5" transform="rotate(20 938 535)"/>
+        <path d="M905 534 C884 534 865 583 897 572 Q905 569 914 572 C947 583 928 534 905 534Z"/>
+      </g>
+    </g>
+  </g>
+  <g id="bowl-moon" inkscape:groupmode="layer" inkscape:label="03 Crescent moon" fill="#391716">
+    <defs>
+      <linearGradient id="paint-bowl-moon-silver" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#b4a6b3"/>
+        <stop offset="0.25" stop-color="#e8eef9"/>
+        <stop offset="0.5" stop-color="#b7bfca"/>
+        <stop offset="0.75" stop-color="#e3ebf4"/>
+        <stop offset="1" stop-color="#b6bfcf"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-edge-glint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c6bacd"/>
+        <stop offset="0.25" stop-color="#ffffff"/>
+        <stop offset="0.5" stop-color="#cddbea"/>
+        <stop offset="0.75" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e2ebff"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-reflected-arc" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#c1c6d9"/>
+        <stop offset="0.5" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e0e5f7"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-lip-base" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#caa1e8"/>
+        <stop offset="0.25" stop-color="#efddff"/>
+        <stop offset="0.5" stop-color="#debbfc"/>
+        <stop offset="0.75" stop-color="#e9d1ff"/>
+        <stop offset="1" stop-color="#c595e1"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-lip-shade" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#dab8fc"/>
+        <stop offset="1" stop-color="#b489e3"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-lip-top" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#d8aff8"/>
+        <stop offset="0.25" stop-color="#f4e3ff"/>
+        <stop offset="0.5" stop-color="#ebcdff"/>
+        <stop offset="0.75" stop-color="#f6e6ff"/>
+        <stop offset="1" stop-color="#dcb5fa"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-moon-opening-light" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#9758bf"/>
+        <stop offset="0.5" stop-color="#a866db"/>
+        <stop offset="1" stop-color="#9d5aca"/>
+      </radialGradient>
+      <linearGradient id="paint-bowl-moon-opening" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#692c93"/>
+        <stop offset="1" stop-color="#853fb6"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-moon-base" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffd22b"/>
+        <stop offset="0.5" stop-color="#fcbf21"/>
+        <stop offset="1" stop-color="#fba915"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-moon-face" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffdb42"/>
+        <stop offset="0.3333" stop-color="#ffe65c"/>
+        <stop offset="0.6667" stop-color="#ffda40"/>
+        <stop offset="1" stop-color="#ffd542"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-moon-glints" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#fff8d4"/>
+        <stop offset="0.5" stop-color="#fff4bd"/>
+        <stop offset="1" stop-color="#fff096"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-star-base" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#ffce05"/>
+        <stop offset="1" stop-color="#ed9700"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-moon-star-face" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffe932"/>
+        <stop offset="0.5" stop-color="#ffda08"/>
+        <stop offset="1" stop-color="#ffbe09"/>
+      </linearGradient>
+    </defs>
+    <g id="bowl-moon-glass-tint" fill="#bbc5d1" fill-opacity=".14">
+      <path id="bowl-moon-glass-rim" fill-rule="evenodd" d="M207 760 C145 799 109 858 109 925 C109 1034 206 1120 326 1120 C447 1120 544 1034 544 925 C544 859 509 802 451 760Z
+      M219 775 C164 810 132 864 132 925 C132 1022 219 1095 326 1095 C433 1095 520 1022 520 925 C520 865 491 813 438 775Z"/>
+    </g>
+    <g id="bowl-moon-glass-rim-details">
+      <clipPath id="bowl-moon-edge-clip">
+        <path clip-rule="evenodd" d="M207 760 C145 799 109 858 109 925 C109 1034 206 1120 326 1120 C447 1120 544 1034 544 925 C544 859 509 802 451 760Z M219 775 C164 810 132 864 132 925 C132 1022 219 1095 326 1095 C433 1095 520 1022 520 925 C520 865 491 813 438 775Z"/>
+      </clipPath>
+      <g id="bowl-moon-edge-light" clip-path="url(#bowl-moon-edge-clip)">
+        <path id="bowl-moon-outer-line" fill-rule="evenodd" fill="#391716" d="M207 760 C145 799 109 858 109 925 C109 1034 206 1120 326 1120 C447 1120 544 1034 544 925 C544 859 509 802 451 760Z M214 768 C156 806 119 861 119 925 C119 1029 212 1110 326 1110 C440 1110 534 1029 534 925 C534 864 499 808 445 768Z"/>
+        <path id="bowl-moon-silver" fill="none" stroke="url(#paint-bowl-moon-silver)" stroke-opacity=".78" stroke-width="10" d="M219 775 C164 810 132 864 132 925 C132 1022 219 1095 326 1095 C433 1095 520 1022 520 925 C520 865 491 813 438 775"/>
+        <path id="bowl-moon-edge-glint" fill="none" stroke="url(#paint-bowl-moon-edge-glint)" stroke-width="4" stroke-opacity=".62" d="M219 775 C164 810 132 864 132 925 C132 1022 219 1095 326 1095 C433 1095 520 1022 520 925 C520 865 491 813 438 775"/>
+      </g>
+      <g id="bowl-moon-reflections" fill="#ffffff" stroke="#d4d5dc" stroke-width="1.4">
+        <ellipse id="bowl-moon-gloss-large" cx="199" cy="829" rx="21" ry="47" transform="rotate(39 199 829)"/>
+        <ellipse id="bowl-moon-gloss-small" cx="162" cy="893" rx="15" ry="21" transform="rotate(25 162 893)"/>
+        <path id="bowl-moon-reflected-arc" fill="none" stroke="url(#paint-bowl-moon-reflected-arc)" stroke-opacity=".83" stroke-linecap="round" stroke-width="5" d="M391 1081 Q445 1066 473 1027"/>
+      </g>
+    </g>
+    <path id="bowl-moon-neck" d="M167 746 C167 712 242 703 331 703 C427 703 494 713 494 746 C494 780 423 789 331 789 C238 789 167 780 167 746Z"/>
+    <g id="bowl-moon-neck-details">
+      <g id="bowl-moon-lip" transform="translate(330 746) scale(0.9870967741935484 0.9444444444444444)">
+        <path id="bowl-moon-lip-base" fill="url(#paint-bowl-moon-lip-base)" d="M-155 0 C-155 -25 -91 -36 0 -36 C92 -36 155 -25 155 0 C155 27 89 36 0 36 C-92 36 -155 27 -155 0Z"/>
+        <path id="bowl-moon-lip-shade" fill="url(#paint-bowl-moon-lip-shade)" d="M-155 0 C-145 35 147 36 155 0 C155 27 89 36 0 36 C-92 36 -155 27 -155 0Z"/>
+        <ellipse id="bowl-moon-lip-top" fill="url(#paint-bowl-moon-lip-top)" cx="0" cy="0" rx="146" ry="24"/>
+        <ellipse id="bowl-moon-opening" fill="url(#paint-bowl-moon-opening)" cx="0" cy="-5" rx="131" ry="18"/>
+        <ellipse id="bowl-moon-opening-light" fill="url(#paint-bowl-moon-opening-light)" cx="0" cy="-9" rx="127" ry="14"/>
+        <path id="bowl-moon-lip-shine" fill="#fff" fill-opacity=".68" d="M-140 0 Q-131 8 -95 12 Q-83 17 -99 18 Q-143 14 -140 0 M22 19 Q122 15 136 1 Q143 -5 137 7 Q120 23 22 19"/>
+      </g>
+    </g>
+    <path id="bowl-moon-crescent" d="M256 640 C120 660 25.5 775 25.5 902 C25.5 1054 149 1172 295 1172 C417 1172 521 1094 544 1008 C552 978 540 975 524 996 C473 1064 404 1100 327 1100 C202 1100 104 1005 104 890 C104 784 168 701 257 658Z"/>
+    <g id="bowl-moon-crescent-details">
+      <path id="bowl-moon-moon-base" fill="url(#paint-bowl-moon-moon-base)" d="M238 652 C117 683 35 782 35 902 C35 1048 155 1163 295 1163 C402 1163 509 1091 537 995 C486 1068 414 1113 327 1113 C199 1113 95 1014 95 890 C95 785 151 703 243 657Z"/>
+      <path id="bowl-moon-moon-face" fill="url(#paint-bowl-moon-moon-face)" d="M238 652 C117 683 35 782 35 902 C35 1032 150 1142 293 1142 Q466 1142 537 995 C473 1091 370 1134 267 1105 Q177 1077 128 1003 Q112 994 110 1016 C19 882 112 708 243 657Z"/>
+      <g id="bowl-moon-moon-glints" fill="url(#paint-bowl-moon-moon-glints)">
+        <path d="M92 754 C105 730 142 690 153 698 Q158 702 146 713 L104 761 Q84 775 92 754 M112 1035 C102 1013 124 1014 142 1040 C174 1072 143 1086 112 1035 M295 1115 Q349 1124 414 1099 Q431 1095 416 1107 Q362 1137 296 1127 Q274 1118 295 1115"/>
+        <ellipse cx="82" cy="784" rx="8" ry="12" transform="rotate(34 82 784)"/>
+        <ellipse cx="172" cy="1080" rx="12" ry="8" transform="rotate(38 172 1080)"/>
+      </g>
+    </g>
+    <path id="bowl-moon-star" d="M260 619 C276 589 291 593 302 624 C337 626 341 642 315 661 C321 695 306 705 277 685 C248 703 232 691 241 659 C216 636 226 619 260 619Z"/>
+    <g id="bowl-moon-star-details">
+      <path id="bowl-moon-star-base" fill="url(#paint-bowl-moon-star-base)" d="M265 630 Q282 584 296 631 Q346 635 304 658 Q315 702 277 674 Q237 701 250 656 Q216 626 265 630Z"/>
+      <path id="bowl-moon-star-face" fill="url(#paint-bowl-moon-star-face)" d="M266 630 Q282 586 295 631 Q341 636 299 653 Q308 694 277 665 Q240 690 255 653 Q218 625 266 630Z"/>
+      <path id="bowl-moon-star-light" fill="#fff595" d="M246 634 L267 632 Q284 599 281 631 Q278 653 246 634Z"/>
+    </g>
+  </g>
+  <g id="bowl-rainbow" inkscape:groupmode="layer" inkscape:label="04 Rainbow clouds" fill="#421c1b">
+    <defs>
+      <linearGradient id="paint-bowl-rainbow-silver" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#b4a6b3"/>
+        <stop offset="0.25" stop-color="#e8eef9"/>
+        <stop offset="0.5" stop-color="#b7bfca"/>
+        <stop offset="0.75" stop-color="#e3ebf4"/>
+        <stop offset="1" stop-color="#b6bfcf"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-edge-glint" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#c6bacd"/>
+        <stop offset="0.25" stop-color="#ffffff"/>
+        <stop offset="0.5" stop-color="#cddbea"/>
+        <stop offset="0.75" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e2ebff"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-reflected-arc" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#c1c6d9"/>
+        <stop offset="0.5" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#e0e5f7"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-lip-base" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#81dfbd"/>
+        <stop offset="0.25" stop-color="#b6ffe4"/>
+        <stop offset="0.5" stop-color="#9df8d6"/>
+        <stop offset="0.75" stop-color="#b7ffe3"/>
+        <stop offset="1" stop-color="#85e8c0"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-lip-shade" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#98fad4"/>
+        <stop offset="1" stop-color="#55c69c"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-lip-top" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#a8ffdb"/>
+        <stop offset="0.25" stop-color="#e3fff4"/>
+        <stop offset="0.5" stop-color="#c5ffea"/>
+        <stop offset="0.75" stop-color="#f2fffa"/>
+        <stop offset="1" stop-color="#a6f8d8"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-rainbow-opening-light" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#37af82"/>
+        <stop offset="0.5" stop-color="#4ac196"/>
+        <stop offset="1" stop-color="#3db88a"/>
+      </radialGradient>
+      <linearGradient id="paint-bowl-rainbow-opening" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#147153"/>
+        <stop offset="1" stop-color="#239469"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-pink-band" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ff98b0"/>
+        <stop offset="0.5" stop-color="#fc759e"/>
+        <stop offset="1" stop-color="#f16b96"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-yellow-band" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#ffe877"/>
+        <stop offset="0.5" stop-color="#ffe052"/>
+        <stop offset="1" stop-color="#ffd542"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-blue-band" x2="100%" y2="100%">
+        <stop offset="0" stop-color="#6fcfff"/>
+        <stop offset="0.5" stop-color="#59bafc"/>
+        <stop offset="1" stop-color="#4ba5fa"/>
+      </linearGradient>
+      <linearGradient id="paint-bowl-rainbow-cloud-base" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#f3e6ff"/>
+        <stop offset="0.5" stop-color="#dfccf6"/>
+        <stop offset="1" stop-color="#d9c3f0"/>
+      </linearGradient>
+      <radialGradient id="paint-bowl-rainbow-cloud-top" cx="48%" cy="39%" r="62%">
+        <stop offset="0" stop-color="#fffaff"/>
+        <stop offset="0.5" stop-color="#faf0fd"/>
+        <stop offset="1" stop-color="#f6ebfd"/>
+      </radialGradient>
+    </defs>
+    <path id="bowl-rainbow-rainbow" d="M726 903 C673 874 618 888 577 931 Q570 937 579 943 L594 952 C580 974 559 1017 592 1011 C588 1040 598 1059 615 1040 Q674 981 751 1025 C729 991 719 949 726 903Z"/>
+    <g id="bowl-rainbow-rainbow-details">
+      <path id="bowl-rainbow-pink-band" fill="url(#paint-bowl-rainbow-pink-band)" d="M585 934 Q646 876 717 912 L718 953 L611 955Z"/>
+      <path id="bowl-rainbow-yellow-band" fill="url(#paint-bowl-rainbow-yellow-band)" d="M583 1001 C596 938 651 912 717 943 Q720 960 724 976 L724 983 L606 1001Z"/>
+      <path id="bowl-rainbow-blue-band" fill="url(#paint-bowl-rainbow-blue-band)" d="M598 1002 Q646 942 724 976 Q729 994 736 1006 Q666 976 604 1038 Q598 1031 603 1002Z"/>
+    </g>
+    <g id="bowl-rainbow-glass-tint" fill="#bbc5d1" fill-opacity=".14">
+      <path id="bowl-rainbow-glass-rim" fill-rule="evenodd" d="M806 760 C749 801 717 860 717 925 C717 1037 815 1126 935 1126 C1056 1126 1154 1036 1154 925 C1154 860 1122 802 1064 760Z
+      M821 775 C771 811 740 866 740 925 C740 1023 827 1105 935 1105 C1043 1105 1130 1023 1130 925 C1130 865 1101 810 1050 775Z"/>
+    </g>
+    <g id="bowl-rainbow-glass-rim-details">
+      <clipPath id="bowl-rainbow-edge-clip">
+        <path clip-rule="evenodd" d="M806 760 C749 801 717 860 717 925 C717 1037 815 1126 935 1126 C1056 1126 1154 1036 1154 925 C1154 860 1122 802 1064 760Z M821 775 C771 811 740 866 740 925 C740 1023 827 1105 935 1105 C1043 1105 1130 1023 1130 925 C1130 865 1101 810 1050 775Z"/>
+      </clipPath>
+      <g id="bowl-rainbow-edge-light" clip-path="url(#bowl-rainbow-edge-clip)">
+        <path id="bowl-rainbow-outer-line" fill-rule="evenodd" fill="#421c1b" d="M806 760 C749 801 717 860 717 925 C717 1037 815 1126 935 1126 C1056 1126 1154 1036 1154 925 C1154 860 1122 802 1064 760Z M812 768 C759 806 727 863 727 925 C727 1031 820 1116 935 1116 C1050 1116 1144 1031 1144 925 C1144 864 1113 806 1057 768Z"/>
+        <path id="bowl-rainbow-silver" fill="none" stroke="url(#paint-bowl-rainbow-silver)" stroke-opacity=".78" stroke-width="10" d="M821 775 C771 811 740 866 740 925 C740 1023 827 1105 935 1105 C1043 1105 1130 1023 1130 925 C1130 865 1101 810 1050 775"/>
+        <path id="bowl-rainbow-edge-glint" fill="none" stroke="url(#paint-bowl-rainbow-edge-glint)" stroke-width="4" stroke-opacity=".62" d="M821 775 C771 811 740 866 740 925 C740 1023 827 1105 935 1105 C1043 1105 1130 1023 1130 925 C1130 865 1101 810 1050 775"/>
+      </g>
+      <g id="bowl-rainbow-reflections" fill="#ffffff" stroke="#d4d5dc" stroke-width="1.4">
+        <ellipse id="bowl-rainbow-gloss-large" cx="806" cy="830" rx="21" ry="48" transform="rotate(37 806 830)"/>
+        <ellipse id="bowl-rainbow-gloss-small" cx="770" cy="896" rx="15" ry="21" transform="rotate(25 770 896)"/>
+        <path id="bowl-rainbow-reflected-arc" fill="url(#paint-bowl-rainbow-reflected-arc)" fill-opacity=".83" d="M1090 1034 Q1109 1011 1118 987 Q1110 1016 1095 1035Z"/>
+      </g>
+    </g>
+    <path id="bowl-rainbow-neck" d="M769 741 C769 708 836 694 935 694 C1034 694 1101 708 1101 741 C1101 776 1028 785 935 785 C842 785 769 775 769 741Z"/>
+    <g id="bowl-rainbow-neck-details">
+      <g id="bowl-rainbow-lip" transform="translate(935 740) scale(1.0064516129032257 1)">
+        <path id="bowl-rainbow-lip-base" fill="url(#paint-bowl-rainbow-lip-base)" d="M-155 0 C-155 -25 -91 -36 0 -36 C92 -36 155 -25 155 0 C155 27 89 36 0 36 C-92 36 -155 27 -155 0Z"/>
+        <path id="bowl-rainbow-lip-shade" fill="url(#paint-bowl-rainbow-lip-shade)" d="M-155 0 C-145 35 147 36 155 0 C155 27 89 36 0 36 C-92 36 -155 27 -155 0Z"/>
+        <ellipse id="bowl-rainbow-lip-top" fill="url(#paint-bowl-rainbow-lip-top)" cx="0" cy="0" rx="146" ry="24"/>
+        <ellipse id="bowl-rainbow-opening" fill="url(#paint-bowl-rainbow-opening)" cx="0" cy="-5" rx="131" ry="18"/>
+        <ellipse id="bowl-rainbow-opening-light" fill="url(#paint-bowl-rainbow-opening-light)" cx="0" cy="-9" rx="127" ry="14"/>
+        <path id="bowl-rainbow-lip-shine" fill="#fff" fill-opacity=".68" d="M-140 0 Q-131 8 -95 12 Q-83 17 -99 18 Q-143 14 -140 0 M22 19 Q122 15 136 1 Q143 -5 137 7 Q120 23 22 19"/>
+      </g>
+    </g>
+    <path id="bowl-rainbow-clouds" d="M746 1005 C700 998 664 1030 664 1073 C664 1103 684 1125 712 1131 C719 1195 796 1204 845 1163 C887 1221 991 1216 1034 1162 C1072 1189 1127 1171 1147 1134 C1217 1135 1236 1041 1175 1025 Q1168.56 995.56 1135.8816 991.5248 Q1126 1016 1105 1038 Q1098 1035.1 1091 1034 C1053 1028 1018 1052 1006 1084 Q975 1080 959 1095 C932 1060 885 1058 856 1079 Q834 1034 776 1040 C764 1040 751 1016 746 1005Z"/>
+    <g id="bowl-rainbow-clouds-details">
+      <path id="bowl-rainbow-cloud-base" fill="url(#paint-bowl-rainbow-cloud-base)" d="M742 1015 Q759 1039 766 1045 Q829 1047 852 1093 C877 1062 939 1068 960 1112 Q973 1085 1013 1094 Q1018.5 1071 1039 1058 C1066 1040.9 1108 1040 1131 1063 Q1122 1047 1111 1041 Q1125 1025 1138 1001.533 Q1161.32 1005.48 1165 1034 C1227 1040 1206 1136 1140 1122 C1127 1164 1076 1178 1032 1147 C1005 1210 884 1210 845 1144 C794 1204 721 1172 721 1122 C647 1118 667 1009 742 1015Z"/>
+      <path id="bowl-rainbow-cloud-top" fill="url(#paint-bowl-rainbow-cloud-top)" d="M742 1015 Q759 1039 766 1045 Q832 1044 852 1093 C877 1062 939 1068 960 1112 Q973 1085 1013 1094 Q1020 1065 1040.5 1052 C1067 1035.2 1108 1039 1131 1063 Q1122 1047 1111 1041 Q1125 1025 1138 1001.533 Q1161.32 1005.48 1165 1034 Q1190 1035 1198 1060 Q1175 1113 1110 1080 Q1114 1106 1084 1121 Q1055 1135 1030 1114 C1002 1188 880 1187 849 1112 C814 1164 716 1138 740 1081 Q695 1097 676 1060 Q691 1010 742 1015Z"/>
+      <path id="bowl-rainbow-cloud-curls" fill="#421c1b" d="M751 1059 Q762 1038 787 1040 Q824 1042 843 1069 Q801 1031 751 1059"/>
+    </g>
+  </g>
+</svg>

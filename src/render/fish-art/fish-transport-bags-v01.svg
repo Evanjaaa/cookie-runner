@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <title>Empty fish transport bags | cleanup-v02</title>
+  <g id="bag-01-tilted-tied" inkscape:groupmode="layer" inkscape:label="01 Tilted tied">
+    <defs>
+      <linearGradient id="bag-01-tilted-tied-umber" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#795b35" stop-opacity="1"/><stop offset="0.500" stop-color="#735630" stop-opacity="1"/><stop offset="1.000" stop-color="#82633c" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-01-tilted-tied-film" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#f8fcfc" stop-opacity="1"/><stop offset="0.500" stop-color="#d7edef" stop-opacity="1"/><stop offset="1.000" stop-color="#badde4" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-01-tilted-tied-fold" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#b4dce5" stop-opacity=".77"/><stop offset="0.500" stop-color="#77a8b5" stop-opacity=".9"/><stop offset="1.000" stop-color="#add5de" stop-opacity=".85"/></linearGradient>
+      <linearGradient id="bag-01-tilted-tied-mist" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#c4e7eb" stop-opacity=".4"/><stop offset="0.500" stop-color="#a6d5dc" stop-opacity=".68"/><stop offset="1.000" stop-color="#e2f5f6" stop-opacity=".26"/></linearGradient>
+<clipPath id="bag-01-tilted-tied-edge-clip"><path d="M435 197 C373 217 329 175 267 185 C193 196 114 273 106 339 C95 414 168 452 247 449.5 C315 448 373 413 408 355 C432 315 445 270 470 243 Z"/></clipPath>
+    </defs>
+    <g id="bag-01-tilted-tied-clear-center" inkscape:groupmode="layer" inkscape:label="Clear center">
+      <path id="bag-01-tilted-tied-interior" fill="none"  d="M435 197 C373 217 329 175 267 185 C193 196 114 273 106 339 C95 414 168 452 247 449.5 C315 448 373 413 408 355 C432 315 445 270 470 243 Z"/>
+    </g>
+    <g id="bag-01-tilted-tied-edge-folds" inkscape:groupmode="layer" inkscape:label="Edges and folds">
+      <path id="bag-01-tilted-tied-film-edge" fill="none" stroke="#b9e1e6" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-01-tilted-tied-edge-clip)" opacity=".36" d="M435 197 C373 217 329 175 267 185 C193 196 114 273 106 339 C95 414 168 452 247 449.5 C315 448 373 413 408 355 C432 315 445 270 470 243 Z"/>
+      <path id="bag-01-tilted-tied-edge-gloss" fill="none" stroke="#fbffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-01-tilted-tied-edge-clip)" opacity=".82" d="M435 197 C373 217 329 175 267 185 C193 196 114 273 106 339 C95 414 168 452 247 449.5 C315 448 373 413 408 355 C432 315 445 270 470 243 Z"/>
+      <path id="bag-01-tilted-tied-crease-1" fill="url(#bag-01-tilted-tied-mist)" clip-path="url(#bag-01-tilted-tied-edge-clip)" d="M250 215 Q269 196 335 207 Q392 224 433 204 Q396 231 325 218Z"/>
+      <path id="bag-01-tilted-tied-crease-2" fill="url(#bag-01-tilted-tied-fold)" clip-path="url(#bag-01-tilted-tied-edge-clip)" d="M273 254 C302 239 380 240 442 214 Q355 252 273 254Z"/>
+      <path id="bag-01-tilted-tied-crease-3" fill="url(#bag-01-tilted-tied-fold)" clip-path="url(#bag-01-tilted-tied-edge-clip)" d="M343 301 Q402 255 450 220 L455 226 Q383 284 343 301Z"/>
+      <path id="bag-01-tilted-tied-crease-4" fill="url(#bag-01-tilted-tied-fold)" clip-path="url(#bag-01-tilted-tied-edge-clip)" d="M403 306 Q429 255 457 230 L461 235 Q429 277 403 306Z"/>
+    </g>
+    <g id="bag-01-tilted-tied-outline" inkscape:groupmode="layer" inkscape:label="Outline">
+      <path id="bag-01-tilted-tied-contour" fill="none" stroke="url(#bag-01-tilted-tied-umber)" stroke-width="10.3" stroke-linecap="round" stroke-linejoin="round"  d="M435 197 C373 217 329 175 267 185 C193 196 114 273 106 339 C95 414 168 452 247 449.5 C315 448 373 413 408 355 C432 315 445 270 470 243 Z"/>
+    </g>
+    <g id="bag-01-tilted-tied-tie" inkscape:groupmode="layer" inkscape:label="Tied neck">
+      <path id="bag-01-tilted-tied-fan" fill="url(#bag-01-tilted-tied-film)"  d="M462 177 C473 156 481 130 501 133 C511 134 513 143 519 143.5 C536 145 545 158 542 174 C541 180 551 185 548.5 200 C545 220 517 217 495 220 Z"/>
+      <path id="bag-01-tilted-tied-fan-pleat-0" fill="#bbdfe4" opacity=".42" d="M467 175 Q495 144 518 148 Q500 156 478 186Z"/>
+      <path id="bag-01-tilted-tied-fan-pleat-1" fill="#79a6b0" opacity=".8" d="M473 182 Q495 145 518 148 Q498 158 480 188Z"/>
+      <path id="bag-01-tilted-tied-fan-pleat-2" fill="#79a6b0" opacity=".8" d="M487 197 Q517 178 538 174 L540 181 Q518 187 492 204Z"/>
+      <path id="bag-01-tilted-tied-fan-pleat-3" fill="#bbdfe4" opacity=".42" d="M497 208 Q514 195 538 203 Q510 204 501 214Z"/>
+      <path id="bag-01-tilted-tied-fan-gloss" fill="#fff" opacity=".88" d="M481 186 Q523 132 536 171 Q531 152 524 163Z"/>
+      <path id="bag-01-tilted-tied-fan-rim" fill="none" stroke="url(#bag-01-tilted-tied-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M462 177 C473 156 481 130 501 133 C511 134 513 143 519 143.5 C536 145 545 158 542 174 C541 180 551 185 548.5 200 C545 220 517 217 495 220 Z"/>
+      <path id="bag-01-tilted-tied-band" fill="url(#bag-01-tilted-tied-film)"  d="M431 202 C427 195 434 184 441 185 C444 177 453 173 462 176 C474 180 497 207 497 221 Q498 234 486 237 Q481 248 467 245Z"/>
+      <path id="bag-01-tilted-tied-band-seam" fill="#8eb4ba"  d="M441 190 Q460 210 481 239 L485 231 Q464 199 441 190Z"/>
+      <path id="bag-01-tilted-tied-band-light" fill="#fff" opacity=".9" d="M446 186 Q455 173 475 201 Q460 197 446 186Z M435 197 Q439 188 459 216Z"/>
+      <path id="bag-01-tilted-tied-band-rim" fill="none" stroke="url(#bag-01-tilted-tied-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M431 202 C427 195 434 184 441 185 C444 177 453 173 462 176 C474 180 497 207 497 221 Q498 234 486 237 Q481 248 467 245Z"/>
+    </g>
+    <g id="bag-01-tilted-tied-reflections" inkscape:groupmode="layer" inkscape:label="Plastic reflections">
+      <path id="bag-01-tilted-tied-glint-0" fill="#ffffff" opacity=".94" d="M166 274 C178 248 231 206 241 228 C247 240 219 254 190 281 C172 297 160 288 166 274Z"/>
+      <path id="bag-01-tilted-tied-glint-1" fill="#ffffff" opacity=".81" d="M254 219 Q262 203 327 215 Q371 224 411 220 L267 227 Q249 227 254 219Z"/>
+      <path id="bag-01-tilted-tied-glint-2" fill="#ffffff" opacity=".54" d="M287 282 Q357 246 436 217 Q371 271 287 282Z"/>
+      <path id="bag-01-tilted-tied-glint-3" fill="#ffffff" opacity=".94" d="M144 354 C151 331 171 344 164 368 C159 388 139 372 144 354Z"/>
+      <path id="bag-01-tilted-tied-glint-4" fill="#ffffff" opacity=".81" d="M251 405 Q258 399 319 385 C347 380 334 402 303 411 C269 422 238 418 251 405Z"/>
+    </g>
+  </g>
+  <g id="bag-02-upright-tied" inkscape:groupmode="layer" inkscape:label="02 Upright tied">
+    <defs>
+      <linearGradient id="bag-02-upright-tied-umber" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#795b35" stop-opacity="1"/><stop offset="0.500" stop-color="#735630" stop-opacity="1"/><stop offset="1.000" stop-color="#82633c" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-02-upright-tied-film" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#f8fcfc" stop-opacity="1"/><stop offset="0.500" stop-color="#d7edef" stop-opacity="1"/><stop offset="1.000" stop-color="#badde4" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-02-upright-tied-fold" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#b4dce5" stop-opacity=".77"/><stop offset="0.500" stop-color="#77a8b5" stop-opacity=".9"/><stop offset="1.000" stop-color="#add5de" stop-opacity=".85"/></linearGradient>
+      <linearGradient id="bag-02-upright-tied-mist" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#c4e7eb" stop-opacity=".4"/><stop offset="0.500" stop-color="#a6d5dc" stop-opacity=".68"/><stop offset="1.000" stop-color="#e2f5f6" stop-opacity=".26"/></linearGradient>
+<clipPath id="bag-02-upright-tied-edge-clip"><path d="M774 178 C750 203 711 217 675 260 C644 297 624 341 630 382 C637 444 709 473 794 473 C885 473 955 440 956 366 C957 312 926 261 887 227 C867 209 849 195 838 178 Z"/></clipPath>
+    </defs>
+    <g id="bag-02-upright-tied-clear-center" inkscape:groupmode="layer" inkscape:label="Clear center">
+      <path id="bag-02-upright-tied-interior" fill="none"  d="M774 178 C750 203 711 217 675 260 C644 297 624 341 630 382 C637 444 709 473 794 473 C885 473 955 440 956 366 C957 312 926 261 887 227 C867 209 849 195 838 178 Z"/>
+    </g>
+    <g id="bag-02-upright-tied-edge-folds" inkscape:groupmode="layer" inkscape:label="Edges and folds">
+      <path id="bag-02-upright-tied-film-edge" fill="none" stroke="#b9e1e6" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-02-upright-tied-edge-clip)" opacity=".36" d="M774 178 C750 203 711 217 675 260 C644 297 624 341 630 382 C637 444 709 473 794 473 C885 473 955 440 956 366 C957 312 926 261 887 227 C867 209 849 195 838 178 Z"/>
+      <path id="bag-02-upright-tied-edge-gloss" fill="none" stroke="#fbffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-02-upright-tied-edge-clip)" opacity=".82" d="M774 178 C750 203 711 217 675 260 C644 297 624 341 630 382 C637 444 709 473 794 473 C885 473 955 440 956 366 C957 312 926 261 887 227 C867 209 849 195 838 178 Z"/>
+      <path id="bag-02-upright-tied-crease-1" fill="url(#bag-02-upright-tied-mist)" clip-path="url(#bag-02-upright-tied-edge-clip)" d="M724 244 Q768 209 781 182 L796 186 Q773 221 724 244Z"/>
+      <path id="bag-02-upright-tied-crease-2" fill="url(#bag-02-upright-tied-fold)" clip-path="url(#bag-02-upright-tied-edge-clip)" d="M751 258 Q770 208 790 184 L799 188 Q766 246 751 258Z"/>
+      <path id="bag-02-upright-tied-crease-3" fill="url(#bag-02-upright-tied-fold)" clip-path="url(#bag-02-upright-tied-edge-clip)" d="M808 188 Q812 229 842 282 C839 251 818 212 817 188Z"/>
+      <path id="bag-02-upright-tied-crease-4" fill="url(#bag-02-upright-tied-fold)" clip-path="url(#bag-02-upright-tied-edge-clip)" d="M822 187 C835 218 874 248 894 281 C888 253 843 210 834 183Z"/>
+    </g>
+    <g id="bag-02-upright-tied-outline" inkscape:groupmode="layer" inkscape:label="Outline">
+      <path id="bag-02-upright-tied-contour" fill="none" stroke="url(#bag-02-upright-tied-umber)" stroke-width="10.3" stroke-linecap="round" stroke-linejoin="round"  d="M774 178 C750 203 711 217 675 260 C644 297 624 341 630 382 C637 444 709 473 794 473 C885 473 955 440 956 366 C957 312 926 261 887 227 C867 209 849 195 838 178 Z"/>
+    </g>
+    <g id="bag-02-upright-tied-tie" inkscape:groupmode="layer" inkscape:label="Tied neck">
+      <path id="bag-02-upright-tied-fan" fill="url(#bag-02-upright-tied-film)"  d="M780 148 C774 130 746 109 751.5 88 C756 70 773 68 786 71.5 C795 75 799 60 819 59 C842 58 848 76 852 77.5 C857 79 875 75 882 92 C890 114 859 126 839 151Z"/>
+      <path id="bag-02-upright-tied-fan-pleat-0" fill="#bbdfe4" opacity=".42" d="M765 86 Q779 76 794 87 L796 140 L788 137Z"/>
+      <path id="bag-02-upright-tied-fan-pleat-1" fill="#79a6b0" opacity=".8" d="M789 77 Q800 85 805 143 L797 142 Q784 97 789 77Z"/>
+      <path id="bag-02-upright-tied-fan-pleat-2" fill="#79a6b0" opacity=".8" d="M817 144 Q836 91 852 82 Q830 129 825 145Z"/>
+      <path id="bag-02-upright-tied-fan-pleat-3" fill="#bbdfe4" opacity=".42" d="M827 145 Q852 106 874 102 L836 146Z"/>
+      <path id="bag-02-upright-tied-fan-gloss" fill="#fff" opacity=".88" d="M798 75 Q811 65 820 69 L809 112Z M851 85 Q875 81 877 101 Q870 82 843 104Z"/>
+      <path id="bag-02-upright-tied-fan-rim" fill="none" stroke="url(#bag-02-upright-tied-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M780 148 C774 130 746 109 751.5 88 C756 70 773 68 786 71.5 C795 75 799 60 819 59 C842 58 848 76 852 77.5 C857 79 875 75 882 92 C890 114 859 126 839 151Z"/>
+      <path id="bag-02-upright-tied-band" fill="url(#bag-02-upright-tied-film)"  d="M772 162 Q767 151 781 145 L837 150 Q850 154 843 169 Q850 186 828 188 Q791 189 775 182 Q762 176 772 162Z"/>
+      <path id="bag-02-upright-tied-band-seam" fill="#8eb4ba"  d="M775 158 Q806 168 839 165 L839 171 Q805 173 775 164Z"/>
+      <path id="bag-02-upright-tied-band-light" fill="#fff" opacity=".9" d="M779 152 Q790 149 823 156 Q828 163 778 157Z M776 167 Q803 176 826 174 Q825 183 776 173Z"/>
+      <path id="bag-02-upright-tied-band-rim" fill="none" stroke="url(#bag-02-upright-tied-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M772 162 Q767 151 781 145 L837 150 Q850 154 843 169 Q850 186 828 188 Q791 189 775 182 Q762 176 772 162Z"/>
+    </g>
+    <g id="bag-02-upright-tied-reflections" inkscape:groupmode="layer" inkscape:label="Plastic reflections">
+      <path id="bag-02-upright-tied-glint-0" fill="#ffffff" opacity=".94" d="M681 302 C687 281 727 236 741 250 C754 261 715 307 701 314 Q678 322 681 302Z"/>
+      <path id="bag-02-upright-tied-glint-1" fill="#ffffff" opacity=".81" d="M755 281 Q773 230 796 203 Q790 246 755 281Z"/>
+      <path id="bag-02-upright-tied-glint-2" fill="#ffffff" opacity=".54" d="M830 205 Q866 245 887 291 C892 306 884 313 878 301Z"/>
+      <path id="bag-02-upright-tied-glint-3" fill="#ffffff" opacity=".94" d="M665 386 C658 359 681 360 686 382 C694 408 671 406 665 386Z"/>
+      <path id="bag-02-upright-tied-glint-4" fill="#ffffff" opacity=".81" d="M803 428 C813 418 868 404 887 400 C919 397 898 421 873 430 Q797 451 803 428Z"/>
+    </g>
+  </g>
+  <g id="bag-03-open" inkscape:groupmode="layer" inkscape:label="03 Open">
+    <defs>
+      <linearGradient id="bag-03-open-umber" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#795b35" stop-opacity="1"/><stop offset="0.500" stop-color="#735630" stop-opacity="1"/><stop offset="1.000" stop-color="#82633c" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-03-open-fold" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#b4dce5" stop-opacity=".77"/><stop offset="0.500" stop-color="#77a8b5" stop-opacity=".9"/><stop offset="1.000" stop-color="#add5de" stop-opacity=".85"/></linearGradient>
+      <linearGradient id="bag-03-open-mist" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#c4e7eb" stop-opacity=".4"/><stop offset="0.500" stop-color="#a6d5dc" stop-opacity=".68"/><stop offset="1.000" stop-color="#e2f5f6" stop-opacity=".26"/></linearGradient>
+<clipPath id="bag-03-open-edge-clip"><path d="M1122.5 111 C1125 91 1148 86 1161 82 C1175 78 1185 67 1215 67 C1242 67 1253 81 1275 81 C1297 81 1309 66 1338 72 C1356 75 1358 86 1375 90 C1395 94 1405 105 1401 119 C1397 136 1350 151 1347 184 C1344 208 1385 240 1409 297 C1440 370 1437 471 1258 470.5 C1129 469 1072 424 1086 339 C1094 286 1127 246 1153 215 C1168 197 1183 180 1165 157 C1151 138 1120 131 1122.5 111Z"/></clipPath>
+      <linearGradient id="bag-03-open-rim-tone" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#f5fcfd" stop-opacity=".93"/><stop offset="0.500" stop-color="#cce9ed" stop-opacity=".84"/><stop offset="1.000" stop-color="#a8d5de" stop-opacity=".82"/></linearGradient>
+    </defs>
+    <g id="bag-03-open-clear-center" inkscape:groupmode="layer" inkscape:label="Clear center">
+      <path id="bag-03-open-interior" fill="none"  d="M1122.5 111 C1125 91 1148 86 1161 82 C1175 78 1185 67 1215 67 C1242 67 1253 81 1275 81 C1297 81 1309 66 1338 72 C1356 75 1358 86 1375 90 C1395 94 1405 105 1401 119 C1397 136 1350 151 1347 184 C1344 208 1385 240 1409 297 C1440 370 1437 471 1258 470.5 C1129 469 1072 424 1086 339 C1094 286 1127 246 1153 215 C1168 197 1183 180 1165 157 C1151 138 1120 131 1122.5 111Z"/>
+    </g>
+    <g id="bag-03-open-edge-folds" inkscape:groupmode="layer" inkscape:label="Edges and folds">
+      <path id="bag-03-open-film-edge" fill="none" stroke="#b9e1e6" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-03-open-edge-clip)" opacity=".36" d="M1122.5 111 C1125 91 1148 86 1161 82 C1175 78 1185 67 1215 67 C1242 67 1253 81 1275 81 C1297 81 1309 66 1338 72 C1356 75 1358 86 1375 90 C1395 94 1405 105 1401 119 C1397 136 1350 151 1347 184 C1344 208 1385 240 1409 297 C1440 370 1437 471 1258 470.5 C1129 469 1072 424 1086 339 C1094 286 1127 246 1153 215 C1168 197 1183 180 1165 157 C1151 138 1120 131 1122.5 111Z"/>
+      <path id="bag-03-open-edge-gloss" fill="none" stroke="#fbffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-03-open-edge-clip)" opacity=".82" d="M1122.5 111 C1125 91 1148 86 1161 82 C1175 78 1185 67 1215 67 C1242 67 1253 81 1275 81 C1297 81 1309 66 1338 72 C1356 75 1358 86 1375 90 C1395 94 1405 105 1401 119 C1397 136 1350 151 1347 184 C1344 208 1385 240 1409 297 C1440 370 1437 471 1258 470.5 C1129 469 1072 424 1086 339 C1094 286 1127 246 1153 215 C1168 197 1183 180 1165 157 C1151 138 1120 131 1122.5 111Z"/>
+      <path id="bag-03-open-crease-1" fill="url(#bag-03-open-mist)" clip-path="url(#bag-03-open-edge-clip)" d="M1166 236 Q1215 181 1197 141 C1238 172 1218 209 1166 236Z"/>
+      <path id="bag-03-open-crease-2" fill="url(#bag-03-open-fold)" clip-path="url(#bag-03-open-edge-clip)" d="M1206 155 Q1222 187 1194 244 Q1246 184 1206 155Z"/>
+      <path id="bag-03-open-crease-3" fill="url(#bag-03-open-fold)" clip-path="url(#bag-03-open-edge-clip)" d="M1268 169 C1254 201 1265 243 1274 270 Q1276 214 1268 169Z"/>
+      <path id="bag-03-open-crease-4" fill="url(#bag-03-open-fold)" clip-path="url(#bag-03-open-edge-clip)" d="M1327 149 C1273 197 1327 218 1362 267 C1338 213 1292 208 1327 149Z"/>
+    </g>
+    <g id="bag-03-open-open-rim" inkscape:groupmode="layer" inkscape:label="Open rim">
+      <path id="bag-03-open-rim-interior" fill="url(#bag-03-open-rim-tone)"  d="M1127 110 C1131 94 1151 92 1164 87 C1184 78 1213 64 1247 80 Q1271 92 1297 82 C1329 71 1344 76 1358 88 C1370 99 1390 96 1396 113 C1381 132 1350 113 1326 127 C1274 165 1240 151 1212 128 C1184 106 1141 128 1127 110Z"/>
+      <path id="bag-03-open-rim-creases" fill="#9bcbd6" opacity=".48" d="M1228 85 Q1250 96 1257 148 L1244 144Z M1281 149 Q1289 107 1313 92 L1295 144Z"/>
+      <path id="bag-03-open-rim-glint" fill="#fff" opacity=".85" d="M1129 109 Q1133 97 1164 88 C1190 75 1213 64 1248 81 Q1273 91 1296 83 Q1338 67 1360 89 C1373 98 1391 98 1395 112 C1381 99 1369 106 1355 96 Q1334 77 1296 91 Q1273 100 1246 88 C1213 73 1194 84 1166 95 Q1140 98 1137 113Z"/>
+      <path id="bag-03-open-lip" fill="none" stroke="url(#bag-03-open-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M1123 108 C1131 130 1168 109 1199 121 C1221 129 1230 150 1267 151 C1309 152 1310 121 1350 123 C1368 124 1391 130 1401 113"/>
+    </g>
+    <g id="bag-03-open-outline" inkscape:groupmode="layer" inkscape:label="Outline">
+      <path id="bag-03-open-contour" fill="none" stroke="url(#bag-03-open-umber)" stroke-width="10.3" stroke-linecap="round" stroke-linejoin="round"  d="M1122.5 111 C1125 91 1148 86 1161 82 C1175 78 1185 67 1215 67 C1242 67 1253 81 1275 81 C1297 81 1309 66 1338 72 C1356 75 1358 86 1375 90 C1395 94 1405 105 1401 119 C1397 136 1350 151 1347 184 C1344 208 1385 240 1409 297 C1440 370 1437 471 1258 470.5 C1129 469 1072 424 1086 339 C1094 286 1127 246 1153 215 C1168 197 1183 180 1165 157 C1151 138 1120 131 1122.5 111Z"/>
+    </g>
+    <g id="bag-03-open-reflections" inkscape:groupmode="layer" inkscape:label="Plastic reflections">
+      <path id="bag-03-open-glint-0" fill="#ffffff" opacity=".94" d="M1134 287 C1138 271 1174 224 1186 245 C1195 259 1162 302 1150 306 Q1129 312 1134 287Z"/>
+      <path id="bag-03-open-glint-1" fill="#ffffff" opacity=".81" d="M1198 259 Q1213 214 1231 192 Q1225 232 1198 259Z"/>
+      <path id="bag-03-open-glint-2" fill="#ffffff" opacity=".54" d="M1299 195 Q1337 241 1359 283 C1367 299 1356 304 1348 291Z"/>
+      <path id="bag-03-open-glint-3" fill="#ffffff" opacity=".94" d="M1119 380 C1112 353 1134 348 1140 373 C1148 397 1125 401 1119 380Z"/>
+      <path id="bag-03-open-glint-4" fill="#ffffff" opacity=".81" d="M1266 423 C1273 416 1330 399 1353 394 C1389 386 1371 415 1334 427 C1296 439 1251 437 1266 423Z"/>
+    </g>
+  </g>
+  <g id="bag-04-leaking" inkscape:groupmode="layer" inkscape:label="04 Punctured">
+    <defs>
+      <linearGradient id="bag-04-leaking-umber" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#795b35" stop-opacity="1"/><stop offset="0.500" stop-color="#735630" stop-opacity="1"/><stop offset="1.000" stop-color="#82633c" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-04-leaking-film" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#f8fcfc" stop-opacity="1"/><stop offset="0.500" stop-color="#d7edef" stop-opacity="1"/><stop offset="1.000" stop-color="#badde4" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-04-leaking-fold" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#b4dce5" stop-opacity=".77"/><stop offset="0.500" stop-color="#77a8b5" stop-opacity=".9"/><stop offset="1.000" stop-color="#add5de" stop-opacity=".85"/></linearGradient>
+      <linearGradient id="bag-04-leaking-mist" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#c4e7eb" stop-opacity=".4"/><stop offset="0.500" stop-color="#a6d5dc" stop-opacity=".68"/><stop offset="1.000" stop-color="#e2f5f6" stop-opacity=".26"/></linearGradient>
+<clipPath id="bag-04-leaking-edge-clip"><path d="M518 610 C456 633 417 585 339 612 C260 639 175 719 178.5 800 C182 872 257 915 334 913.5 C432 912 524 844 539 745 C544 713 541 684 558 656 Z"/></clipPath>
+    </defs>
+    <g id="bag-04-leaking-clear-center" inkscape:groupmode="layer" inkscape:label="Clear center">
+      <path id="bag-04-leaking-interior" fill="none"  d="M518 610 C456 633 417 585 339 612 C260 639 175 719 178.5 800 C182 872 257 915 334 913.5 C432 912 524 844 539 745 C544 713 541 684 558 656 Z"/>
+    </g>
+    <g id="bag-04-leaking-edge-folds" inkscape:groupmode="layer" inkscape:label="Edges and folds">
+      <path id="bag-04-leaking-film-edge" fill="none" stroke="#b9e1e6" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-04-leaking-edge-clip)" opacity=".36" d="M518 610 C456 633 417 585 339 612 C260 639 175 719 178.5 800 C182 872 257 915 334 913.5 C432 912 524 844 539 745 C544 713 541 684 558 656 Z"/>
+      <path id="bag-04-leaking-edge-gloss" fill="none" stroke="#fbffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-04-leaking-edge-clip)" opacity=".82" d="M518 610 C456 633 417 585 339 612 C260 639 175 719 178.5 800 C182 872 257 915 334 913.5 C432 912 524 844 539 745 C544 713 541 684 558 656 Z"/>
+      <path id="bag-04-leaking-crease-1" fill="url(#bag-04-leaking-mist)" clip-path="url(#bag-04-leaking-edge-clip)" d="M348 641 Q384 616 444 629 Q484 636 518 617 Q456 646 399 637Z"/>
+      <path id="bag-04-leaking-crease-2" fill="url(#bag-04-leaking-fold)" clip-path="url(#bag-04-leaking-edge-clip)" d="M350 691 Q373 678 438 662 Q478 650 523 622 Q455 676 350 691Z"/>
+      <path id="bag-04-leaking-crease-3" fill="url(#bag-04-leaking-fold)" clip-path="url(#bag-04-leaking-edge-clip)" d="M424 757 Q467 704 531 632 L538 641 Q464 733 424 757Z"/>
+      <path id="bag-04-leaking-crease-4" fill="url(#bag-04-leaking-fold)" clip-path="url(#bag-04-leaking-edge-clip)" d="M504 749 Q514 687 543 646 L548 651 Q525 703 504 749Z"/>
+    </g>
+    <g id="bag-04-leaking-tear" inkscape:groupmode="layer" inkscape:label="Tear">
+      <path id="bag-04-leaking-split-back" fill="#a3cbd2" opacity=".51" d="M444 884 L451 862 L433 850 L461 823 L450 812 L486 785 L477 819 L488 823 L478 841 L491 845 Q472 869 444 884Z"/>
+      <path id="bag-04-leaking-split" fill="none" stroke="url(#bag-04-leaking-umber)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"  d="M443 883 L451 862 L433 850 L461 823 L450 812 L486 785 L477 819 L488 823 L478 841 L491 845"/>
+    </g>
+    <g id="bag-04-leaking-outline" inkscape:groupmode="layer" inkscape:label="Outline">
+      <path id="bag-04-leaking-contour" fill="none" stroke="url(#bag-04-leaking-umber)" stroke-width="10.3" stroke-linecap="round" stroke-linejoin="round"  d="M518 610 C456 633 417 585 339 612 C260 639 175 719 178.5 800 C182 872 257 915 334 913.5 C432 912 524 844 539 745 C544 713 541 684 558 656 Z"/>
+    </g>
+    <g id="bag-04-leaking-tie" inkscape:groupmode="layer" inkscape:label="Tied neck">
+      <path id="bag-04-leaking-fan" fill="url(#bag-04-leaking-film)"  d="M545 586 C557 559 565 533 587 536 C600 537 603 548 608 548.5 C627 549 637 563 635 581 C634 588 644 594 643 608 C641 633 615 631 583 633Z"/>
+      <path id="bag-04-leaking-fan-pleat-0" fill="#bbdfe4" opacity=".42" d="M553 583 Q578 538 597 552 Q577 572 560 589Z"/>
+      <path id="bag-04-leaking-fan-pleat-1" fill="#79a6b0" opacity=".8" d="M561 590 Q583 559 605 553 Q579 573 567 596Z"/>
+      <path id="bag-04-leaking-fan-pleat-2" fill="#79a6b0" opacity=".8" d="M576 607 Q614 585 630 583 L630 590 Q617 591 581 614Z"/>
+      <path id="bag-04-leaking-fan-pleat-3" fill="#bbdfe4" opacity=".42" d="M585 620 Q600 607 632 611 Q610 615 588 625Z"/>
+      <path id="bag-04-leaking-fan-gloss" fill="#fff" opacity=".88" d="M569 596 Q615 531 628 580 Q618 560 612 568Z"/>
+      <path id="bag-04-leaking-fan-rim" fill="none" stroke="url(#bag-04-leaking-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M545 586 C557 559 565 533 587 536 C600 537 603 548 608 548.5 C627 549 637 563 635 581 C634 588 644 594 643 608 C641 633 615 631 583 633Z"/>
+      <path id="bag-04-leaking-band" fill="url(#bag-04-leaking-film)"  d="M514 617 C509 611 514 598 523.5 596 C528 583 541 581 549 585 C566 592 587 621 585 636 Q584 648 572 650 Q567 662 555 660Z"/>
+      <path id="bag-04-leaking-band-seam" fill="#8eb4ba"  d="M524 601 Q548 621 567 648 L574 644 Q555 614 524 601Z"/>
+      <path id="bag-04-leaking-band-light" fill="#fff" opacity=".9" d="M529 598 Q540 582 562 612 Q543 610 529 598Z M517 608 Q522 601 542 628Z"/>
+      <path id="bag-04-leaking-band-rim" fill="none" stroke="url(#bag-04-leaking-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M514 617 C509 611 514 598 523.5 596 C528 583 541 581 549 585 C566 592 587 621 585 636 Q584 648 572 650 Q567 662 555 660Z"/>
+    </g>
+    <g id="bag-04-leaking-reflections" inkscape:groupmode="layer" inkscape:label="Plastic reflections">
+      <path id="bag-04-leaking-glint-0" fill="#ffffff" opacity=".94" d="M241 713 C251 689 308 630 325 655 C336 670 297 696 273 719 C250 740 234 732 241 713Z"/>
+      <path id="bag-04-leaking-glint-1" fill="#ffffff" opacity=".81" d="M342 643 Q354 631 399 636 Q481 645 510 620 Q471 647 359 653 Q336 654 342 643Z"/>
+      <path id="bag-04-leaking-glint-2" fill="#ffffff" opacity=".54" d="M372 723 Q422 685 516 637 Q456 701 372 723Z"/>
+      <path id="bag-04-leaking-glint-3" fill="#ffffff" opacity=".94" d="M215 762 C221 740 244 731 242 754 Q236 780 222 778 Q212 776 215 762Z"/>
+    </g>
+  </g>
+  <g id="bag-05-torn-empty" inkscape:groupmode="layer" inkscape:label="05 Torn empty">
+    <defs>
+      <linearGradient id="bag-05-torn-empty-umber" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#795b35" stop-opacity="1"/><stop offset="0.500" stop-color="#735630" stop-opacity="1"/><stop offset="1.000" stop-color="#82633c" stop-opacity="1"/></linearGradient>
+      <linearGradient id="bag-05-torn-empty-fold" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#b4dce5" stop-opacity=".77"/><stop offset="0.500" stop-color="#77a8b5" stop-opacity=".9"/><stop offset="1.000" stop-color="#add5de" stop-opacity=".85"/></linearGradient>
+      <linearGradient id="bag-05-torn-empty-mist" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#c4e7eb" stop-opacity=".4"/><stop offset="0.500" stop-color="#a6d5dc" stop-opacity=".68"/><stop offset="1.000" stop-color="#e2f5f6" stop-opacity=".26"/></linearGradient>
+<clipPath id="bag-05-torn-empty-edge-clip"><path d="M1208 673 C1188 673 1164 693 1133 685 C1109 679 1069 644 1017 648.5 C943 655 939 734 874 748 C843 754 823 770 806 795 C775 843 818 881 890 871 C921 867 941 865 970 884 C1006 907 1033 897 1065 886 Q1103 873 1147 883 C1173 832 1198 839 1255 838 C1249 823 1236 804 1231 794 Q1228 788 1233 785 L1257 772 C1245 760 1210 742 1220 724 L1234 706 L1215 679 Q1212 674 1208 673Z"/></clipPath>
+      <linearGradient id="bag-05-torn-empty-flap-tone" x1="0" y1="0" x2=".25" y2="1"><stop offset="0.000" stop-color="#649faf" stop-opacity=".83"/><stop offset="0.500" stop-color="#a4d2dc" stop-opacity=".67"/><stop offset="1.000" stop-color="#cde8ed" stop-opacity=".5"/></linearGradient>
+    </defs>
+    <g id="bag-05-torn-empty-clear-center" inkscape:groupmode="layer" inkscape:label="Clear center">
+      <path id="bag-05-torn-empty-interior" fill="none"  d="M1208 673 C1188 673 1164 693 1133 685 C1109 679 1069 644 1017 648.5 C943 655 939 734 874 748 C843 754 823 770 806 795 C775 843 818 881 890 871 C921 867 941 865 970 884 C1006 907 1033 897 1065 886 Q1103 873 1147 883 C1173 832 1198 839 1255 838 C1249 823 1236 804 1231 794 Q1228 788 1233 785 L1257 772 C1245 760 1210 742 1220 724 L1234 706 L1215 679 Q1212 674 1208 673Z"/>
+    </g>
+    <g id="bag-05-torn-empty-edge-folds" inkscape:groupmode="layer" inkscape:label="Edges and folds">
+      <path id="bag-05-torn-empty-film-edge" fill="none" stroke="#b9e1e6" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-05-torn-empty-edge-clip)" opacity=".36" d="M1208 673 C1188 673 1164 693 1133 685 C1109 679 1069 644 1017 648.5 C943 655 939 734 874 748 C843 754 823 770 806 795 C775 843 818 881 890 871 C921 867 941 865 970 884 C1006 907 1033 897 1065 886 Q1103 873 1147 883 C1173 832 1198 839 1255 838 C1249 823 1236 804 1231 794 Q1228 788 1233 785 L1257 772 C1245 760 1210 742 1220 724 L1234 706 L1215 679 Q1212 674 1208 673Z"/>
+      <path id="bag-05-torn-empty-edge-gloss" fill="none" stroke="#fbffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#bag-05-torn-empty-edge-clip)" opacity=".82" d="M1208 673 C1188 673 1164 693 1133 685 C1109 679 1069 644 1017 648.5 C943 655 939 734 874 748 C843 754 823 770 806 795 C775 843 818 881 890 871 C921 867 941 865 970 884 C1006 907 1033 897 1065 886 Q1103 873 1147 883 C1173 832 1198 839 1255 838 C1249 823 1236 804 1231 794 Q1228 788 1233 785 L1257 772 C1245 760 1210 742 1220 724 L1234 706 L1215 679 Q1212 674 1208 673Z"/>
+      <path id="bag-05-torn-empty-crease-1" fill="url(#bag-05-torn-empty-fold)" clip-path="url(#bag-05-torn-empty-edge-clip)" d="M863 793 Q920 760 941 721 Q917 791 863 793Z"/>
+      <path id="bag-05-torn-empty-crease-2" fill="url(#bag-05-torn-empty-fold)" clip-path="url(#bag-05-torn-empty-edge-clip)" d="M1023 676 Q1044 667 1098 688 Q1123 699 1146 693 C1099 717 1080 683 1023 676Z"/>
+      <path id="bag-05-torn-empty-crease-3" fill="url(#bag-05-torn-empty-fold)" clip-path="url(#bag-05-torn-empty-edge-clip)" d="M980 767 C1028 721 1096 708 1164 690 Q1050 733 980 767Z"/>
+      <path id="bag-05-torn-empty-crease-4" fill="url(#bag-05-torn-empty-fold)" clip-path="url(#bag-05-torn-empty-edge-clip)" d="M842 824 C895 802 932 846 969 876 Q913 824 842 824Z"/>
+      <path id="bag-05-torn-empty-crease-5" fill="url(#bag-05-torn-empty-mist)" clip-path="url(#bag-05-torn-empty-edge-clip)" d="M944 814 C1009 836 1012 837 1074 820 Q1027 858 992 842Z"/>
+    </g>
+    <g id="bag-05-torn-empty-torn-flap" inkscape:groupmode="layer" inkscape:label="Torn flap">
+      <path id="bag-05-torn-empty-back-film" fill="url(#bag-05-torn-empty-flap-tone)"  d="M1206 679 L1228 706 L1216 723 Q1206 737 1248 771 L1229 782 Q1221 786 1227 797 L1247 833 C1195 830 1167 833 1144 877 Q1120 870 1097 873 L1089 833 L1125 834 L1126 792 L1094 790 Q1120 769 1176 757 L1178 733 Q1182 719 1206 692Z"/>
+      <path id="bag-05-torn-empty-flap-refraction" fill="#73a9bb" opacity=".22" d="M1204 694 L1225 708 L1196 705Z M1182 753 Q1225 763 1231 768 Q1180 769 1151 806 L1206 822 L1125 826 L1129 795 L1108 789Z"/>
+      <path id="bag-05-torn-empty-lip" fill="none" stroke="url(#bag-05-torn-empty-umber)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"  d="M1203 693 C1194 709 1181 713 1178 733 L1176 757 C1142 763 1122 770 1094 790 L1126 792 Q1122 813 1125 834 Q1105 832 1089 833 Q1088 853 1096 878"/>
+    </g>
+    <g id="bag-05-torn-empty-outline" inkscape:groupmode="layer" inkscape:label="Outline">
+      <path id="bag-05-torn-empty-contour" fill="none" stroke="url(#bag-05-torn-empty-umber)" stroke-width="10.3" stroke-linecap="round" stroke-linejoin="round"  d="M1208 673 C1188 673 1164 693 1133 685 C1109 679 1069 644 1017 648.5 C943 655 939 734 874 748 C843 754 823 770 806 795 C775 843 818 881 890 871 C921 867 941 865 970 884 C1006 907 1033 897 1065 886 Q1103 873 1147 883 C1173 832 1198 839 1255 838 C1249 823 1236 804 1231 794 Q1228 788 1233 785 L1257 772 C1245 760 1210 742 1220 724 L1234 706 L1215 679 Q1212 674 1208 673Z"/>
+    </g>
+    <g id="bag-05-torn-empty-reflections" inkscape:groupmode="layer" inkscape:label="Plastic reflections">
+      <path id="bag-05-torn-empty-glint-0" fill="#ffffff" opacity=".94" d="M830 795 Q846 773 869 767 Q888 767 865 780 L840 801 Q823 811 830 795Z"/>
+      <path id="bag-05-torn-empty-glint-1" fill="#ffffff" opacity=".81" d="M882 795 Q916 789 945 728 C965 688 999 668 1008 686 Q1012 696 992 711 C948 744 928 790 882 795Z"/>
+      <path id="bag-05-torn-empty-glint-2" fill="#ffffff" opacity=".54" d="M1043 750 Q1139 703 1198 684 Q1161 719 1043 750Z"/>
+      <path id="bag-05-torn-empty-glint-3" fill="#ffffff" opacity=".94" d="M871 815 C934 801 950 860 1020 861 C1057 867 1017 893 978 867 C937 835 915 811 871 815Z"/>
+      <path id="bag-05-torn-empty-glint-4" fill="#ffffff" opacity=".81" d="M1078 789 Q1107 758 1161 746 Q1161 718 1206 681 C1170 722 1174 720 1170 753 Q1121 762 1086 796 Q1075 797 1078 789Z"/>
+    </g>
+  </g>
+</svg>

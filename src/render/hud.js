@@ -100,6 +100,7 @@ function safeInsets(ctx) {
 }
 
 export function drawHUD(ctx, game) {
+  if (game.weekly) return drawWeeklyHUD(ctx, game);
 
   ctx.save();
   ctx.textBaseline = 'top';
@@ -198,6 +199,49 @@ export function drawHUD(ctx, game) {
     ctx.fillRect(0, -ext.top, W, H + ext.top + ext.bottom);   // คลุมทั้งจอจริงรวมส่วนต่อ
   }
 }
+
+// ── แถบบนของโหมดผจญภัย (ผู้ใช้จัดใหม่ 30 ธ.ค. 2026 ตามภาพ "uiหน้าเกมweek") ──
+//   ซ้าย: โหลปลา (fish-train.js วาดเอง) · คอมโบ · จำนวนปลา   ขวา: หัวใจเก้าดวงติดปุ่มพัก · แถบดาวของด่าน
+//   ไม่มีนาฬิกา หน้าโปรไฟล์ หลอดเส้นทาง คำว่า "ปลาในโหล" และแถบชื่อด่านข้างล่าง (ชื่อด่านขึ้นเป็นป้ายตอนเริ่ม)
+//   ปุ่มพักเป็น DOM — ขนาดกับที่วางในบล็อก .weekly-run ท้าย style.css ใช้เลขชุดเดียวกับ PAUSE
+const PAUSE = { edge: 18, r: 20, y: 32 };
+const weeklyEdge = (side) => Math.max(PAUSE.edge, side * SAFE_RATIO);
+/** ขนาดของชุดมุมซ้ายบน (โหล คอมโบ จำนวนปลา) — ย่อขยายพร้อมกันทั้งชุดที่เลขนี้ที่เดียว (ผู้ใช้ 30 ธ.ค.: ลดลง 10%) */
+export const LEFT_S = 0.9;
+/** ที่ประจำของโหลบนจอ (กลางลูกแก้ว · y นับจากขอบบนจริง) */
+export const jarHome = (ctx) => ({ x: Math.max(71 * LEFT_S, safeInsets(ctx).left * SAFE_RATIO + 54 * LEFT_S), y: 80 * LEFT_S });
+
+function drawWeeklyHUD(ctx, game) {
+  const ext = coverExt(ctx), safe = safeInsets(ctx), right = W - weeklyEdge(safe.right), fish = game.fish;
+  ctx.save();
+  ctx.translate(0, -ext.top);
+  if (fish) {
+    const left = 62, y = mix(60, 84, fish.row);          // นับจากกลางโหล · ยังไม่มีคอมโบ = จำนวนปลาเลื่อนขึ้นมาอยู่กลางโหล
+    ctx.save(); ctx.translate(jarHome(ctx).x, 0); ctx.scale(LEFT_S, LEFT_S);
+    drawCombo(ctx, game, { x: left, y: 44 });
+    const pop = 1 + 0.22 * Math.sin(Math.max(0, fish.pop) / 14 * Math.PI);
+    ctx.save(); ctx.translate(left + 17, y); ctx.scale(pop, pop); fish.icon(ctx, 0, 0, 11.5); ctx.restore();
+    ctx.save(); ctx.translate(left + 41, y + 1); ctx.scale(pop, pop);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '800 26px Mali, sans-serif';
+    ctx.shadowColor = 'rgba(20,10,30,.35)'; ctx.shadowOffsetY = 2; ctx.shadowBlur = 2;
+    inkText(ctx, fish.count.toLocaleString('en-US'), 0, 0, '#3A2A10', 5, '#FFE7A0');
+    ctx.restore();
+    ctx.restore();
+  }
+  drawHearts(ctx, game);
+  game.starTray?.draw(ctx, right, 82, ext.top, (s, x, y, full) => {
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.font = '800 19px Mali, sans-serif';
+    inkText(ctx, s, x, y, '#6B2350', 4.4, full ? '#FFE98A' : '#FFFFFF');
+  });
+  drawHeartFx(ctx, game, ext.top);
+  if (game.notice > 0) drawNotice(ctx, game);
+  ctx.restore();
+  if (game.hurtFlash > 0) {
+    ctx.fillStyle = `rgba(255,92,110,${0.3 * game.hurtFlash})`;
+    ctx.fillRect(0, -ext.top, W, H + ext.top + ext.bottom);
+  }
+}
+const mix = (a, b, k) => a + (b - a) * k;
 
 // ── ป้ายกลางจอแบบลูกกวาด (โบนัส / ผ่านด่าน) ─────────────────────
 //
@@ -696,8 +740,9 @@ function glossyHeart(ctx, x, y, r) {
   ctx.beginPath(); ctx.ellipse(x - r * 0.42, y - r * 0.32, r * 0.24, r * 0.14, -0.6, 0, TAU); ctx.fill();
 }
 
-/** กึ่งกลางช่องหัวใจดวงที่ i (พิกัด HUD) — ทั้งแถวรวมเหรียญหน้าแมวอยู่กลางจอ */
-function heartSlotX(i) {
+/** กึ่งกลางช่องหัวใจดวงที่ i (พิกัด HUD) — ทั้งแถวรวมเหรียญหน้าแมวอยู่กลางจอ · โหมดผจญภัย = ชิดขวาติดปุ่มพัก */
+function heartSlotX(i, ctx, game) {
+  if (game.weekly) return W - weeklyEdge(safeInsets(ctx).right) - PAUSE.r * 2 - 26 - (LIVES.max - 1 - i) * HEART_ROW.gap;
   const w = (LIVES.max - 1) * HEART_ROW.gap;
   return Math.round((W - w + 36) / 2) + i * HEART_ROW.gap;
 }
@@ -709,9 +754,9 @@ function heartSlotX(i) {
  * หัวใจคืน (game.heartFx) = ช่องนั้นว่างจนตัวที่บินมาถึง แล้วเด้งรับ (drawHeartFx วาดตัวบิน)
  */
 function drawHearts(ctx, game) {
-  const n = LIVES.max, { gap, r, y } = HEART_ROW;
+  const n = LIVES.max, { gap, r } = HEART_ROW, y = game.weekly ? PAUSE.y - 1 : HEART_ROW.y;
   const w = (n - 1) * gap;
-  const x0 = heartSlotX(0);
+  const x0 = heartSlotX(0, ctx, game);
   const lives = Math.max(0, Math.min(n, game.lives ?? n));
   const low = lives > 0 && lives <= LIVES.lowAt;
   const fx = game.heartFx, F = LIVES.fx;
@@ -810,7 +855,7 @@ function drawHearts(ctx, game) {
       ctx.globalAlpha = 1;
     }
   }
-  drawCatBadge(ctx, x0 - 34, y, 19);
+  if (!game.weekly) drawCatBadge(ctx, x0 - 34, y, 19);
   ctx.restore();
 }
 
@@ -826,7 +871,7 @@ function drawHeartFx(ctx, game, extTop) {
   if (!fx) return;
   const F = LIVES.fx;
   const slot = Math.max(0, Math.min(fx.slot, (game.lives || 1) - 1));
-  const tx = heartSlotX(slot), ty = HEART_ROW.y + 1;
+  const tx = heartSlotX(slot, ctx, game), ty = game.weekly ? PAUSE.y : HEART_ROW.y + 1;
   const sx = fx.src.world ? fx.src.x - game.camera : fx.src.x;
   const sy = fx.src.world ? fx.src.y + extTop : fx.src.y;
   const t = fx.t;
@@ -1052,7 +1097,7 @@ function drawMission(ctx, game) {
 function drawRunTime(ctx, game) {
   const left = edgeInset(safeInsets(ctx).left);
   const r = 14, cx = left + r, cy = WORD_TOP + 8;
-  const sec = Math.floor((game.tick || 0) / 60);
+  const sec = Math.floor(Math.max(0, (game.tick || 0) - (game.clockOff || 0)) / 60);
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, ss = sec % 60;
   const pad = (v) => String(v).padStart(2, '0');
   const txt = h > 0 ? h + ':' + pad(m) + ':' + pad(ss) : m + ':' + pad(ss);
@@ -1089,10 +1134,10 @@ function drawRunTime(ctx, game) {
  * ขึ้นขั้นตัวคูณ = เปลวไฟกับตัวเลขเด้ง (game.comboPop) · ×3 = การ์ดเปลี่ยนเป็นชมพูม่วง
  * คอมโบหลุด = การ์ดเทา "คอมโบหลุด!" จางหาย (game.comboBreak)
  */
-function drawCombo(ctx, game) {
+function drawCombo(ctx, game, at) {          // at = { x, y } ขอบซ้ายกับกลางป้าย (โหมดผจญภัย) · ไม่บอก = ชิดขวา
   // ขวาริม ใต้ค่าขนมเปียก (ตัวเลขจบราว TREAT_TOP+36) — คอมโบคือตัวคูณค่าขนม จึงอยู่คู่กัน (ผู้ใช้ 25 ต.ค.)
   const right = W - edgeInset(safeInsets(ctx).right);
-  const r = 14, cy = TREAT_TOP + 66;   // ผู้ใช้ 25 ต.ค.: เล็กลง (ตัวหนังสือเท่าเดิม) + เว้นจากตัวเลขค่าขนม ~13
+  const r = 14, cy = at?.y ?? TREAT_TOP + 66;   // ผู้ใช้ 25 ต.ค.: เล็กลง (ตัวหนังสือเท่าเดิม) + เว้นจากตัวเลขค่าขนม ~13
   const n = game.combo || 0;
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -1112,7 +1157,7 @@ function drawCombo(ctx, game) {
     ctx.font = '800 13px Mali, sans-serif';
     const cw = m > 1 ? textWidth(ctx, chip) + 12 : 0;
     const w = r + 7 + lw + 5 + nw + (m > 1 ? 8 + cw : 0) + 10;
-    const cx = right - w, tx = cx + r + 7;
+    const cx = at ? at.x + r : right - w, tx = cx + r + 7;
     candyCard(ctx, cx, cy - 13, w, 26, theme, game.tick + 40);
     const flick = 1 + 0.07 * Math.sin(game.tick * 0.35);
     iconBadge(ctx, cx, cy, r * pop, m >= 3 ? '#FFB5F0' : '#FFE07A', m >= 3 ? '#C24DFF' : '#FF7A2E', (x, y, rr) => {
@@ -1152,7 +1197,7 @@ function drawCombo(ctx, game) {
     ctx.font = "800 14px Mali, sans-serif";
     const lab = t('คอมโบหลุด!');
     const w = r + 7 + textWidth(ctx, lab) + 10;
-    const cx = right - w, tx = cx + r + 7;
+    const cx = at ? at.x + r : right - w, tx = cx + r + 7;
     candyCard(ctx, cx, cy - 12, w, 24, 'broke', 0, false);
     iconBadge(ctx, cx, cy, r, '#E4DAEE', '#9C8AB0', (x, y, rr) => {
       ctx.fillStyle = '#FFFFFF';

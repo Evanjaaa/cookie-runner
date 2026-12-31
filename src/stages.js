@@ -10,6 +10,11 @@
 // อยากเพิ่มด่านที่สาม: เพิ่มอ็อบเจกต์ในอาเรย์นี้ เมนูเลือกด่านขึ้นให้เอง
 // ─────────────────────────────────────────────────────────────
 import { loadStage, saveStage } from './storage.js';
+import { BANANA_PAL } from './render/banana-kit.js';
+import { JUNGLE_PAL } from './render/jungle.js';
+import { RIVER_PAL } from './render/river.js';
+import { VALLEY_PAL } from './render/valley.js';
+import { THRONE_PAL } from './render/throne.js';
 
 export const STAGES = [
   {
@@ -361,6 +366,148 @@ export const STAGES = [
 ];
 
 /**
+ * ฉากของผจญภัยรายสัปดาห์ — แยกจาก STAGES เพราะ STAGES คือรายชื่อที่ผู้เล่นเลือกได้
+ * (หน้าเลือกด่าน อันดับ สถิติ วนฉาก อ่านจากตรงนั้นทั้งหมด) ฉากพวกนี้เข้าได้ทางโหมดรายสัปดาห์กับหน้าออกแบบด่านเท่านั้น
+ */
+export const WEEKLY_STAGES = [
+  {
+    id: 'banana',
+    name: 'ทุ่งกล้วยแห่งความสุข',
+    note: 'แดดอุ่น กล้วยเต็มสวน',
+    theme: 'banana',        // ตอไม้ / คานแขวนเครือกล้วย / ลังกล้วย (render/banana-obstacles.js)
+    backdrop: 'banana',     // สามช่วง: ทุ่งโล่ง → สวนกล้วย → ลานปริศนา (render/banana-grove.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.25,             // ฉากแดดจัด ลดแสงฟุ้งทั้งจอ ไม่งั้นสีซีดขาว (render/post.js)
+    palette: {
+      ...BANANA_PAL,
+      sky: ['#5FC3FB', '#A9E1FD', '#DDF6EC'],
+      glow: 'rgba(255,240,150,.55)',
+      speck: 'rgba(255,255,255,.85)',
+      hills: ['#A3DDC4', '#7FCF97', '#79C558'],
+      ink: '#22402F', inkSoft: '#3E6B4F', accent: '#0E7A5F',
+      noticeBg: 'rgba(255,255,255,.85)',
+      cloud: '#FFFFFF', cloudSoft: '#E8F4FF',
+    },
+    // ท่อน 130–151 เขียนมาเพื่อด่านนี้ (level.js) รวมราว 28,400 px ≈ 70 วินาที
+    route: [
+      { p: 130 }, { p: 131 }, { p: 132 }, { p: 133 }, { p: 134 }, { p: 135 }, { p: 136 }, { p: 137 },              // A ทุ่งกล้วยแสนสุข
+      { p: 138 }, { p: 139 }, { p: 140 }, { p: 141 }, { p: 142 }, { p: 143 }, { p: 144 }, { p: 145 }, { p: 146 },  // B สวนกล้วยอุดมสมบูรณ์
+      { p: 147 }, { p: 148 }, { p: 149 }, { p: 150 }, { p: 151 },                                                  // C ลานต้นกล้วยปริศนา
+    ],
+    layers: [],
+  },
+  {
+    // ด่าน 2 (ผู้ใช้ 28 ธ.ค. 2026)
+    id: 'jungle',
+    name: 'ป่ากล้วยลึกลับ',
+    note: 'แดดทองลอดยอดไม้ น้ำตกกลางป่า',
+    theme: 'banana',
+    backdrop: 'jungle',     // ปากป่า → ใจกลางป่า → ใกล้เขตราชากล้วย (render/jungle.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.25,
+    palette: {
+      ...JUNGLE_PAL,
+      sky: ['#3FA882', '#8FDDB6', '#DDF6E4'],
+      glow: 'rgba(255,240,150,.5)',
+      speck: 'rgba(255,250,210,.85)',
+      hills: ['#8FD3B4', '#5FBE8D', '#3F9F68'],
+      ink: '#1D3F33', inkSoft: '#376B55', accent: '#0E7A5F',
+      noticeBg: 'rgba(255,255,255,.85)',
+      cloud: '#F2FFF8', cloudSoft: '#D5F2E4',
+    },
+    // แมพตั้งต้นสั้น ๆ ให้ผู้ใช้จัดต่อเองในหน้าออกแบบ — มีสิ่งกีดขวางกับแท่นของด่านครบทุกชิ้น
+    route: [
+      { p: 152 }, { p: 153 }, { p: 154 }, { p: 155 }, { p: 156 }, { p: 157 }, { p: 158 }, { p: 159 }, { p: 160 },
+      { p: 161 }, { p: 162 }, { p: 163 },      // 161 = ลานเถาวัลย์ (มินิเกม)
+    ],
+    layers: [],
+  },
+  {
+    // ด่าน 3 (ผู้ใช้ 28 ธ.ค. 2026)
+    id: 'river',
+    name: 'เส้นทางหลบหนีริมแม่น้ำ',
+    note: 'ออกจากป่าทึบ เจอแม่น้ำกว้างกับผาน้ำตก',
+    theme: 'banana',
+    backdrop: 'river',     // พ้นชายป่า → แม่น้ำกว้าง → แก่งกับน้ำตกใหญ่ (render/river.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.2,
+    palette: {
+      ...RIVER_PAL,
+      sky: ['#4DB5F5', '#A6E0FB', '#E6F9F6'],
+      glow: 'rgba(255,248,206,.5)',
+      speck: 'rgba(255,255,255,.85)',
+      hills: ['#9FD2EC', '#54B5B8', '#4DB391'],
+      ink: '#123C4A', inkSoft: '#2F6676', accent: '#0B7F97',
+      noticeBg: 'rgba(255,255,255,.85)',
+      cloud: '#FFFFFF', cloudSoft: '#D8F0FA',
+    },
+    // แมพตั้งต้นสั้น ๆ ให้ผู้ใช้จัดต่อเองในหน้าออกแบบ — มีสิ่งกีดขวางกับแท่นของด่านครบทุกชิ้น
+    route: [
+      { p: 164 }, { p: 165 }, { p: 166 }, { p: 167 }, { p: 168 }, { p: 169 }, { p: 170 }, { p: 171 }, { p: 172 }, { p: 173 },
+      { p: 174 }, { p: 175 }, { p: 176 }, { p: 177 },      // 175 = ท่าแพ (มินิเกม)
+    ],
+    layers: [],
+  },
+  {
+    // ด่าน 4 (ผู้ใช้ 29 ธ.ค. 2026)
+    id: 'valley',
+    name: 'หุบเขากล้วยต้องคำสาป',
+    note: 'ผาม่วงในหมอก ซากโบราณสลักกล้วย',
+    theme: 'banana',
+    backdrop: 'valley',     // ปากหุบเขา → ลานโบราณ → เขตคำสาป (render/valley.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.3,
+    palette: {
+      ...VALLEY_PAL,
+      sky: ['#6E62C4', '#B49CE6', '#FFE2B0'],
+      glow: 'rgba(255,214,140,.5)',
+      speck: 'rgba(255,236,190,.85)',
+      hills: ['#B9A4E4', '#8E72B8', '#6E5A8E'],
+      ink: '#3B2248', inkSoft: '#6B4C7C', accent: '#8A3FB0',
+      noticeBg: 'rgba(255,255,255,.88)',
+      cloud: '#EADCFB', cloudSoft: '#CDB8F0',
+    },
+    // แมพตั้งต้นสั้น ๆ ให้ผู้ใช้จัดต่อเองในหน้าออกแบบ — มีสิ่งกีดขวางกับแท่นของด่านครบทุกชิ้น
+    route: [
+      { p: 178 }, { p: 179 }, { p: 180 }, { p: 181 }, { p: 182 }, { p: 183 }, { p: 184 }, { p: 185 }, { p: 186 }, { p: 187 },
+      { p: 188 }, { p: 189 }, { p: 190 }, { p: 191 }, { p: 192 },      // 190 = ลานแท่นบูชา (มินิเกม)
+    ],
+    layers: [],
+  },
+];
+
+/** สนามบอสของผจญภัยรายสัปดาห์ — ไม่มีเส้นทางให้จัด จึงแยกจาก WEEKLY_STAGES (หน้าออกแบบด่านไม่โชว์) */
+export const WEEKLY_ARENAS = [
+  {
+    // ด่าน 5 (ผู้ใช้ 30 ธ.ค. 2026)
+    id: 'throne',
+    name: 'อาณาจักรของราชากล้วย',
+    note: 'ลานบัลลังก์ยามค่ำ พระจันทร์กล้วย กำแพงวังหินม่วง',
+    theme: 'banana',
+    backdrop: 'throne',     // โคมทอง → โคมม่วงหมอกลง → ฟ้าชมพูม่วง → ฟ้าสาง (render/throne.js)
+    track: 'garden',
+    bonusTrack: 'skyDay',
+    glow: 0.3,
+    palette: {
+      ...THRONE_PAL,
+      sky: ['#231A66', '#4A3AA0', '#8A6CC8'],
+      glow: 'rgba(255,206,120,.5)',
+      speck: 'rgba(255,230,170,.85)',
+      hills: ['#4B3E96', '#3A2F7C', '#2C2464'],
+      ink: '#3B2248', inkSoft: '#6B4C7C', accent: '#8A3FB0',
+      noticeBg: 'rgba(255,255,255,.9)',
+      cloud: '#B9A8F0', cloudSoft: '#8F7FD4',
+    },
+    route: [{ p: 0 }],
+    layers: [],
+  },
+];
+
+/**
  * ลำดับด่านย่อยของหนึ่งตา — เริ่มจากด่านที่ผู้เล่นเลือก แล้วไล่วนไปจนครบทุกด่าน
  *
  * วนกลับมาที่ด่านแรกเมื่อครบ เพื่อให้ยังเป็น endless runner เหมือนเดิม
@@ -377,7 +524,7 @@ export function journeyOf(startId) {
 }
 
 export function stageById(id) {
-  return STAGES.find((s) => s.id === id) || STAGES[0];
+  return STAGES.find((s) => s.id === id) || WEEKLY_STAGES.find((s) => s.id === id) || WEEKLY_ARENAS.find((s) => s.id === id) || STAGES[0];
 }
 
 let current = stageById(loadStage());
