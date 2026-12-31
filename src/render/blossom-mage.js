@@ -8,7 +8,7 @@
  */
 import text from './fish-art/purple-banana-blossom-v01.svg?raw';
 import fright from './fish-art/blossom-panic-v01.svg?raw';
-import { boxOf, eyeLife, faceAt, mouthLife, pairEyes } from './face-life.js';
+import { boxOf, eyeLife, faceAt, mouthLife, pinEyes } from './face-life.js';
 import { bakePart, openSoft, pivot, put } from './svg-parts.js';
 import { drawBush, loadBush } from './mage-bush.js';
 import { ACT_K, actReady, drawAct, loadAct } from './blossom-act.js';
@@ -26,6 +26,7 @@ const HOLD = [-14, -26, 14, -18];          // มือสองข้างเ�
 // สีหน้า: ชุดหน้าของแต่ละท่า · ปาก [มุม, เลื่อน x, y จากกลางปากเดิม, ครึ่งกว้าง]
 const MOOD = { run: 'brag', peek: 'lurk', tied: 'fear', panic: 'fear' }, SKIN = { line: '#591c04', lw: 4.6, dark: '#a5331b', tongue: '#ff7787' };
 const LIP = { peek: [-0.2, 0, 2, 21], tied: [0, 0, 0, 14], panic: [0, 0, 0, 22] };
+const PIN = { peek: { sly: 0.12, thick: 1.2, dy: 0.1 }, tied: { thick: 1.15 }, panic: { thick: 1.15, tilt: 0.6 } };          // ตาหลับอยู่ตรงตาเดิมของแต่ละท่า (ดู pinEyes)
 const ORB_S = 1.5, ORB = [1279, 372];          // ลูกไฟเวทในพิกัดไฟล์
 
 let loading = null;
@@ -37,8 +38,8 @@ async function bakeAll() {
   await Promise.all(Object.entries(POSE).map(async ([n, p]) => {
     const svg = await openSoft(p.text || text, p.id), a = {}, el = (id) => svg.querySelector(`#${p.id}_${id}`);
     await Promise.all(Object.entries(p.parts).map(async ([q, ids]) => { if (ids) a[q] = await bakePart(svg, { show: ids.map((v) => `${p.id}_${v}`), box: p.box, k: 0.72, trim: true }); }));
-    if (LIP[n]) { const m = a.mouth, [rot, dx, dy, w] = LIP[n]; a.lip = { x: m.x + m.w / 2 + dx, y: m.y + dy, w, rot }; }
-    if (p.white) { a.white = p.white.map((v) => new Path2D(el(v).querySelector('path').getAttribute('d'))); a.box = pairEyes(p.white.map((v) => boxOf(el(v).querySelector('path')))); }          // ขอบตาขาว ใช้ตัดตาดำที่เลื่อน
+    if (LIP[n]) { const m = a.mouth, [rot, dx, dy, w] = LIP[n]; a.lip = { x: m.x + m.w / 2 + dx, y: m.y + dy, w, rot, own: true }; }
+    if (p.white) { a.white = p.white.map((v) => new Path2D(el(v).querySelector('path').getAttribute('d'))); a.box = pinEyes(p.white.map((v) => boxOf(el(v).querySelector('path'))), PIN[n]); }          // ขอบตาขาว ใช้ตัดตาดำที่เลื่อน
     else a.look = ['left', 'right'].map((s) => {
       const iris = el(`eye_${s}_iris`); if (!iris) return null;
       const v = (e, k) => +e.getAttribute(k), white = el(`eye_${s}_white`), lid = el(`eye_${s}_lid`), clip = el(`eye_${s}_lid_clip`);
@@ -46,7 +47,7 @@ async function bakeAll() {
       const box = lid ? { ...boxOf(lid), h: 13, flat: true, rot: s === 'left' ? -0.127 : -0.197 } : white && boxOf(white); if (lid) box.y += 12;
       return { box, iris: oval(iris), white: white && oval(white), ring: !!white?.getAttribute('stroke'), lid: lid && new Path2D(lid.getAttribute('d')), clip: clip && new Path2D(clip.firstElementChild.getAttribute('d')) };
     });
-    if (a.look?.every((e) => e?.box)) pairEyes(a.look.map((e) => e.box));
+    if (a.look?.every((e) => e?.box)) pinEyes(a.look.map((e) => e.box), PIN[n]);
     ART[n] = a;          // ครบทุกชิ้นแล้วค่อยให้วาด
   }));
   await act;

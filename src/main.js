@@ -11,7 +11,7 @@ import { VIEW, SCORING, BODY, LIVES } from './config.js';
 import { Game, STATE, LOVE_BTN, CAT_TAP, HOME_BOX, HOME_BOX_SPOTS } from './game.js';
 import { setupInput } from './input.js';
 import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBoost, audioLive, audioCtx, setTownAudio } from './audio.js';
-import { startMusic, stopMusic, holdMusic, releaseMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, musicIsWanted } from './music.js';
+import { startMusic, stopMusic, holdMusic, releaseMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, musicIsWanted, preloadTrack } from './music.js';
 import { PANEL_SONG, HOME as HOME_SONG, KEEP as KEEP_SONG } from './page-songs.js';
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
 import {
@@ -24,7 +24,7 @@ import {
   stroke as strokeLayer, erase as eraseLayer, clearLayers, saveLayers,
   snapshotLayers, restoreLayers, LAYER,
 } from './paint.js';
-import { STAGES, getStage, setStage, journeyOf } from './stages.js';
+import { STAGES, getStage, setStage, journeyOf, stageById } from './stages.js';
 import { currentWeek, WEEKLY, weeklyProgress, weeksSoFar, weekCleared } from './weekly-boss.js';
 import { loadWeekly, saveWeekly, clearWeekly, getFishSkin } from './weekly-save.js';
 import { drawHopeStar } from './render/hope-star.js';
@@ -8700,6 +8700,7 @@ async function loadJourney() {
 }
 /** เตรียมทุกอย่างของด่านที่จะเล่น (โค้ดโหมดบอส + ภาพของด่านนั้น) — เรียกซ้ำได้ ของที่มีแล้วไม่โหลดใหม่ */
 async function prepWeekly(week, saved) {
+  { const L = week.previewAdventure.stages; preloadTrack(stageById((L[saved?.index ?? 0] || L[0]).scene)?.track); }      // เพลงของด่านที่จะเล่น — ไม่ต้องรอให้มาครบก่อนเริ่มวิ่ง
   await Promise.all([loadWeeklyParts(), loadJourney()]);
   const i = saved?.index ?? 0;
   if (wk.journey) await wk.journey.open(i < week.previewAdventure.stages.length ? i : 0);

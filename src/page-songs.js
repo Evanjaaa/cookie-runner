@@ -11,7 +11,10 @@
 // วนแบบไม่มีรอยต่อ: ไฟล์มีหัว-ท้ายเผื่อข้างละ PAD วินาที (ต่อรอบวงมาแล้ว) แล้ววนเฉพาะช่วงใน
 // ─────────────────────────────────────────────────────────────
 
-/** ชื่อเพลง → [ชื่อไทย, ความยาวช่วงวน (วินาที — ต้องตรงกับที่ render.mjs อัด)] */
+/**
+ * ชื่อเพลง → [ชื่อไทย, ความยาวช่วงวน (วินาที — ต้องตรงกับที่ render.mjs อัด), { from, gain }]
+ *   from = จุดที่วนกลับมา (ก่อนหน้านั้นเป็นท่อนเปิด ได้ยินครั้งเดียว) · gain = คูณความดังให้เท่าเพลงอื่น — ไม่ใส่ = 0 และ 1
+ */
 export const PAGE_SONGS = {
   castle1: ['ห้องโถงแสงเทียน', 96],
   castle2: ['เลานจ์กำมะหยี่', 101.05],
@@ -30,6 +33,12 @@ export const PAGE_SONGS = {
   bedroom: ['แผ่นเสียงก่อนนอน', 77.84],
   peek: ['ย่องเบาจ๊ะเอ๋', 65.08],
   claw: ['ตู้คีบพราวแสง', 60.95],
+  // เพลงด่าน 1–5 ผจญภัยรายสัปดาห์ (ไฟล์จากผู้ใช้ 1 ม.ค. 2027 · ตัดช่วงวนด้วย tools/music/from-wav.mjs) — ด่านไหนใช้เพลงไหนอยู่ที่ track ใน stages.js
+  adv1: ['ที่ซ่อนกลางป่า', 64.2857, { gain: 1.2 }],
+  adv2: ['เถาวัลย์จอมป่วน', 64, { gain: 1.15 }],
+  adv3: ['ไล่ล่าในดงไม้', 45, { gain: 1.18 }],
+  adv4: ['ประตูทองคำ', 60, { gain: 1.19 }],
+  adv5: ['ราชากล้วย', 51.8919, { from: 3.2432, gain: 1.19 }],
 };
 
 // ══ หน้าไหนใช้เพลงไหน ══ (เปลี่ยนเพลงของหน้า = แก้ตรงนี้ที่เดียว · ฟังทุกเพลงได้ที่ music-lab.html)
@@ -51,6 +60,9 @@ export const PANEL_SONG = {
 export const SHOP_SONG = { food: 'food', care: 'care', home: 'shop', toy: 'shop', exchange: 'reward' };
 
 export const PAD = 0.3;
+const loopOf = (id) => { const [, len, { from = 0, gain = 1 } = {}] = PAGE_SONGS[id]; return { len, from, gain }; };
+/** ตำแหน่งในเพลงหลังเล่นไป p วินาที (วนกลับมาที่ from ไม่ใช่ต้นเพลงเสมอไป) */
+export const songPos = (p, len, from = 0) => (p < from + len ? p : from + ((p - from) % len));
 /** กลับมาหน้าเดิมภายในเวลานี้ = เล่นต่อจากที่ค้าง · นานกว่านั้นขึ้นต้นเพลงใหม่ (ได้ยินทำนองเปิดของหน้านั้น) */
 const RESUME_MS = 25000;
 const IN = 0.9, OUT = 0.7;
@@ -109,18 +121,18 @@ export class PagePlayer {
   }
 
   #start(id, buf, how) {
-    const { ac } = this, t = ac.currentTime + 0.02, len = PAGE_SONGS[id][1], old = this.at.get(id), prev = this.now?.id, g = ac.createGain(), src = ac.createBufferSource();
+    const { ac } = this, t = ac.currentTime + 0.02, { len, from, gain } = loopOf(id), vol = this.vol * gain, old = this.at.get(id), prev = this.now?.id, g = ac.createGain(), src = ac.createBufferSource();
     const cut = this.cut || how === 'cut', soft = how === 'soft';
     this.#end(soft ? SOFT : cut ? CUT_OUT : OUT, soft);
     const pos = how !== 'cut' && old && (soft || performance.now() - old.when < RESUME_MS) ? old.pos : 0;
-    src.buffer = buf; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + len;
+    src.buffer = buf; src.loop = true; src.loopStart = PAD + from; src.loopEnd = PAD + from + len;
     // ขึ้นต้นเพลง = เข้าเร็วให้ได้ยินโน้ตแรก · เล่นต่อกลางเพลง = ค่อย ๆ ดังขึ้น
     const up = soft ? SOFT : cut ? CUT_IN : pos ? IN : 0.12;
     g.gain.setValueAtTime(0.0008, t);
-    if (soft) g.gain.linearRampToValueAtTime(this.vol, t + up); else g.gain.exponentialRampToValueAtTime(this.vol, t + up);
+    if (soft) g.gain.linearRampToValueAtTime(vol, t + up); else g.gain.exponentialRampToValueAtTime(vol, t + up);
     src.connect(g); g.connect(this.out);
     src.start(t, PAD + pos);
-    this.now = { id, src, g, t, pos, len };
+    this.now = { id, src, g, t, pos, len, from };
     // เก็บเพลงไว้แค่ตัวที่เล่นอยู่กับตัวก่อนหน้า
     for (const [k, b] of [[prev, buffers.get(prev)], [id, buf]]) if (b) { buffers.delete(k); buffers.set(k, b); }
     for (const k of [...buffers.keys()].slice(0, -2)) buffers.delete(k);
@@ -130,7 +142,7 @@ export class PagePlayer {
     const n = this.now;
     if (!n) return;
     const { ac } = this, t = ac.currentTime;
-    this.at.set(n.id, { pos: (n.pos + Math.max(0, t - n.t)) % n.len, when: performance.now() });
+    this.at.set(n.id, { pos: songPos(n.pos + Math.max(0, t - n.t), n.len, n.from), when: performance.now() });
     n.g.gain.cancelScheduledValues(t);
     n.g.gain.setValueAtTime(Math.max(0.0008, n.g.gain.value), t);
     if (soft) n.g.gain.linearRampToValueAtTime(0.0008, t + sec); else n.g.gain.exponentialRampToValueAtTime(0.0008, t + sec);
@@ -138,6 +150,9 @@ export class PagePlayer {
     n.src.onended = () => n.g.disconnect();
     this.now = null;
   }
+
+  /** ครั้งหน้าที่เล่นเพลงนี้ ให้ขึ้นต้นเพลงใหม่ */
+  rewind(id) { this.at.delete(id); }
 
   pause(sec = OUT) { this.want = null; this.#end(sec); }
   /** หยุดแบบจางยาว (ออกจากมินิเกมกลับห้องที่ปิดแผ่นเสียงไว้) */

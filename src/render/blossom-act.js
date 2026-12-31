@@ -6,7 +6,7 @@
  */
 import text from './fish-art/blossom-eight-v01.svg?raw';
 import { at, clamp, ease, mix, mul, ONE, placed, snap, turn } from './act-kit.js';
-import { eyeLife, mouthLife, pairEyes } from './face-life.js';
+import { eyeLife, mouthLife, pinEyes } from './face-life.js';
 import { bakePart, openSoft, put } from './svg-parts.js';
 
 export const ACT_K = 0.229;          // หน่วยไฟล์ → หน่วยเกม (ตัวสูงเท่าภาพชุดเดิมพอดี)
@@ -29,8 +29,9 @@ const ROOT = { 1: [0.015, 1, 1], 2: [0.045, 1.015, 0.985], 3: [0.1, 1.035, 0.95]
 
 // สีหน้าที่วาดเพิ่ม (face-life.js): สีเส้น/ในปากตามไฟล์ · ตาครึ่งวงขอบบนตรง
 const SKIN = { line: INK, lw: 4.4, dark: '#bd3035', tongue: '#fc6a71' }, EYE = { x: 0, y: 12, w: 23, h: 13, flat: true };
+const PIN = { sly: 0.14, thick: 1.2, dy: 0.1, even: 0.3 };          // ตาหลับอยู่ตรงตาเดิม เฉียงแบบตาเจ้าเล่ห์
 /** ตาหลับคู่กันของเฟรมนี้ → พิกัดในกรอบของตาแต่ละข้าง (ตาแต่ละข้างวาง หมุน ย่อของตัวเอง) */
-const shutOf = (list) => pairEyes(list.map(({ m: [x, y, r, a, b] }) => ({ x: x - sin(r) * EYE.y * b, y: y + cos(r) * EYE.y * b, w: EYE.w * a, h: EYE.h * b }))).map(({ shut: s }, i) => { const [x, y, r, a, b] = list[i].m, dx = s.x - x, dy = s.y - y; return { ...EYE, shut: { x: (cos(r) * dx + sin(r) * dy) / a, y: (cos(r) * dy - sin(r) * dx) / b, w: s.w / a, h: s.h / b, rot: s.rot - r } }; });
+const shutOf = (list) => pinEyes(list.map(({ m: [x, y, r, a, b] }) => ({ x: x - sin(r) * EYE.y * b, y: y + cos(r) * EYE.y * b, w: EYE.w * a, h: EYE.h * b })), PIN).map(({ shut: s }, i) => { const [x, y, r, a, b] = list[i].m, dx = s.x - x, dy = s.y - y; return { ...EYE, shut: { ...s, x: (cos(r) * dx + sin(r) * dy) / a, y: (cos(r) * dy - sin(r) * dx) / b, w: s.w / a, h: s.h / b, rot: s.rot - r } }; });
 
 const FR = {};
 let loading = null;
@@ -42,7 +43,7 @@ async function bakeAll() {
     await Promise.all(Object.entries(PARTS).map(async ([p, ids]) => { const q = await bakePart(svg, { show: ids.map((v) => `${id}_${v}`), box, k: 0.78, trim: true }); q.x -= tx; q.y -= ty; f.img[p] = q; }));
     for (const s of ['l', 'r']) { const el = svg.querySelector(`#${id}_eye_${s}`), pupil = el.querySelector('g'); f.eyes.push({ m: placed(el.getAttribute('transform')), px: pupil && placed(pupil.getAttribute('transform'))[0], shut: pupil ? null : new Path2D(el.querySelector('path').getAttribute('d')) }); }
     shutOf(f.eyes).forEach((box, i) => { f.eyes[i].box = box; });
-    const q = f.img.mouth; f.lip = { x: q.x + q.w / 2, y: q.y + 4, w: Math.max(15, q.w / 2) * 1.18, rot: -0.05 };
+    const q = f.img.mouth; f.lip = { x: q.x + q.w / 2, y: q.y + 4, w: Math.max(15, q.w / 2) * 1.18, rot: -0.05, own: true };
     FR[n] = f;          // ครบทุกชิ้นแล้วค่อยให้วาด
   }));
 }

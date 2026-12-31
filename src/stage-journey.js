@@ -16,6 +16,8 @@ import { BODY, CAT_ANIM, FISH_GAP, GROUND_Y, PLAYER_X, SPEED, VIEW } from './con
 import { STATE } from './game.js';
 import { getSkin } from './skins.js';
 import { sfx, setMusicFade } from './audio.js';
+import { preloadTrack } from './music.js';
+import { stageById } from './stages.js';
 import { journeyConfig } from './journey-config.js';
 import { adventureSummary, stageRecord, stageStart } from './journey-log.js';
 import { loadWall, wallPic } from './render/journey/walls.js';
@@ -91,7 +93,9 @@ export class StageJourney {
   // ── ภาพของด่านถัดไป ───────────────────────────────────────
   prepare(i) {
     if (!this.theme.stages[i] || (this.load?.i === i && this.load.state !== 'fail')) return this.load;
-    this.load = { i, state: 'busy', tries: 0, left: 0 }; this.fetch(this.load); return this.load;
+    this.load = { i, state: 'busy', tries: 0, left: 0 }; this.fetch(this.load);
+    preloadTrack(stageById(this.game.weekly?.stages[i]?.scene)?.track);      // เพลงของด่านถัดไป — มาไม่ทันก็ไม่ต้องรอ
+    return this.load;
   }
   async fetch(L) {
     L.state = 'busy'; this.changed(); setSoft(true);      // ผู้เล่นยังวิ่งอยู่ = ทยอยทำทีละชิ้น (soft-load.js)

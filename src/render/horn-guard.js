@@ -8,7 +8,7 @@
  */
 import text from './fish-art/banana-horn-v01.svg?raw';
 import { ACT_K, actReady, drawAct, loadAct } from './horn-act.js';
-import { boxOf, eyeLife, faceAt, mouthLife, pairEyes } from './face-life.js';
+import { boxOf, eyeLife, faceAt, mouthLife, pinEyes } from './face-life.js';
 import { bakePart, openSoft, pivot, put } from './svg-parts.js';
 
 export { bellAt, mouthAt } from './horn-act.js';
@@ -31,13 +31,13 @@ async function bakeAll() {
   await Promise.all([loadAct(), ...Object.entries(BASE).map(async ([n, p]) => {
     const svg = await openSoft(text, p.id), a = {}, bake = (ids) => bakePart(svg, { show: ids, box: p.box, k: 0.8, trim: true });
     await Promise.all(Object.entries(p.parts).map(async ([q, ids]) => { a[q] = await bake(ids.map((v) => `${p.id}_${v}`)); }));
-    { const m = a.mouth; a.lip = { x: m.x + m.w / 2, y: m.y + 5, w: m.w * 0.56, rot: 0 }; }
+    { const m = a.mouth; a.lip = { x: m.x + m.w / 2, y: m.y + 5, w: m.w * 0.56, rot: 0, own: true }; }
     a.look = await Promise.all(['left', 'right'].map(async (s, side) => {
       const id = `${p.id}_eye_${s}`, el = (k) => svg.querySelector(`#${id}_${k}`), v = (e, k) => +e.getAttribute(k), oval = (e) => { const q = new Path2D(); q.ellipse(v(e, 'cx'), v(e, 'cy'), v(e, 'rx'), v(e, 'ry'), +(/rotate\((-?[\d.]+)/.exec(e.getAttribute('transform'))?.[1] || 0) * TAU / 360, 0, TAU); return q; };
       const w = el('white'), i = el('iris'), k = el('sparkle'), [x, y, gx, gy] = p.eye[s], rest = [...svg.querySelector('#' + id).children].filter((q) => q.id && q.localName !== 'linearGradient' && !/_(white|iris|sparkle)$/.test(q.id)).map((q) => q.id);
       return { white: w.getAttribute('d') ? new Path2D(w.getAttribute('d')) : oval(w), iris: oval(i), dot: oval(k), at: [v(i, 'cx'), v(i, 'cy')], mid: [x, y], go: [gx, gy], box: { ...boxOf(w), rot: SLANT[n][side], path: n === 'laugh' ? new Path2D(w.getAttribute('d') || undefined) : null }, brow: await bake(rest.filter((q) => q.endsWith('_brow'))), over: rest.some((q) => !q.endsWith('_brow')) ? await bake(rest.filter((q) => !q.endsWith('_brow'))) : null };
     }));
-    pairEyes(a.look.map((e) => e.box), n === 'drop' ? { dx: -5, gap: 0.95 } : {});
+    pinEyes(a.look.map((e) => e.box), n === 'drop' ? { thick: 1.1, tilt: 0.7, far: 4 } : { sly: 0.12, thick: 1.15, dy: 0.42, size: 0.92, tilt: 0.7 });
     ART[n] = a;          // ครบทุกชิ้นแล้วค่อยให้วาด
   })]);
 }

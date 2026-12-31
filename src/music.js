@@ -15,7 +15,7 @@
 // ─────────────────────────────────────────────────────────────
 import { audioCtx, musicOut, audioLive, whenAudioAwake } from './audio.js';
 import { loadPref, savePref } from './storage.js';
-import { PAGE_SONGS, PagePlayer, songDown, CUT_OUT } from './page-songs.js';
+import { PAGE_SONGS, PagePlayer, preloadSong, songDown, CUT_OUT } from './page-songs.js';
 
 const BPM = 128;
 const BEAT = 60 / BPM;
@@ -1299,19 +1299,24 @@ function stopFile(sec = FADE_OUT) {
 // ══ เพลงประจำหน้า (ร้านค้า ตู้กาช่า คลัง โปรไฟล์ แผนที่ … — ตารางเพลงอยู่ที่ page-songs.js) ══════════
 // ชื่อในระบบนี้ = 'page-' + ชื่อเพลง · game.syncMusic() เลือกจากหน้าที่เปิดอยู่ (game.pageSong)
 // เพลงของหน้าต้องโหลดก่อน (~1 MB) — ระหว่างรอ เพลงเดิมเล่นต่อ พอพร้อมค่อยไขว้เสียงกัน ไม่มีช่วงเงียบ
-// โหลดไม่ได้ (เน็ตหลุด) = เล่นเพลงหน้าแรกตามเดิม
+// โหลดไม่ได้ (เน็ตหลุด) = เล่นเพลงหน้าแรกตามเดิม · เพลงประจำด่านรายสัปดาห์ (adv…) = เพลงสวนที่สังเคราะห์สดได้เลย
 const PAGE = 'page-';
 /** ระดับเสียงให้ดังเท่าเพลงหน้าแรก: เพลงหน้าแรก −15 LUFS × FILE_VOL ≈ −24.6 · เพลงประจำหน้าอัดไว้ −17.5 */
 const PAGE_VOL = 0.44;
 let pages = null;
 const isPage = (name) => name.startsWith(PAGE);
-/** เพลงของหน้าที่เล่นไม่ได้ตอนนี้ → ใช้เพลงหน้าแรกแทน */
-const usable = (name) => (isPage(name) && (!PAGE_SONGS[name.slice(PAGE.length)] || songDown(name.slice(PAGE.length))) ? 'home' : name);
+const instead = (name) => (name.startsWith(PAGE + 'adv') ? 'garden' : 'home');
+/** เพลงของหน้าที่เล่นไม่ได้ตอนนี้ → ใช้เพลงสำรองแทน */
+const usable = (name) => (isPage(name) && (!PAGE_SONGS[name.slice(PAGE.length)] || songDown(name.slice(PAGE.length))) ? instead(name) : name);
+/** โหลดเพลงของฉากที่กำลังจะไปรอไว้ก่อน (เฉพาะเพลงที่เป็นไฟล์) */
+export const preloadTrack = (name) => { if (name && isPage(name)) preloadSong(name.slice(PAGE.length)); };
+/** เริ่มวิ่งใหม่ = เพลงประจำด่านขึ้นต้นเพลง (เปลี่ยนไปเพลงพลังแล้วกลับมา ยังเล่นต่อจากที่ค้างตามเดิม) */
+export const rewindTrack = (name) => { if (name && isPage(name)) pages?.rewind(name.slice(PAGE.length)); };
 function playPage(name) {
   pages ||= new PagePlayer(audioCtx(), musicOut(), PAGE_VOL, { cut: true });   // เข้าหน้า = ดังเต็มทันที · ออกมาหน้าแรก = เพลงหน้าแรกค่อย ๆ ดัง (FADE_IN)
   pages.play(name.slice(PAGE.length), {
     onStart: () => { if (track === name) stopFile(CUT_OUT); },
-    onFail: () => { if (track === name && master) { track = SILENT; setMusicTrack('home'); } },
+    onFail: () => { if (track === name && master) { track = SILENT; setMusicTrack(instead(name)); } },
   });
 }
 

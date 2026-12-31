@@ -11,7 +11,7 @@ import { Level } from './level.js';
 import { Particles } from './particles.js';
 import { loadBest, saveBest } from './storage.js';
 import { sfx, tagged, hushTag } from './audio.js';
-import { setMusicTrack, SILENT } from './music.js';
+import { setMusicTrack, rewindTrack, SILENT } from './music.js';
 import { drawSky, drawHills, drawGround, drawProps, BACKDROPS, GROUND_ART, ROOF_ART } from './render/background.js';
 import { drawPlats } from './render/platforms.js';
 import {
@@ -577,12 +577,14 @@ export class Game {
       // ฉากห้องก่อนเริ่มวิ่งต้องเงียบสนิท เหลือแค่เสียงน้องแมวร้องตอนพูด
       // เพลงหน้าแรกดังทับเสียงร้องจนฟังไม่ออกว่าน้องส่งเสียงอะไร
       // บ้านน้องแมวมีเพลงของตัวเอง (public/Music_room.mp3)
-      if (this.handoff) return;      // กำลังต่อเข้าด่านถัดไป (stage-journey.js) ไม่ใช่กลับหน้าแรก
+      if (this.handoff || this.weekly) return;      // กำลังเริ่มด่าน / ต่อเข้าด่านถัดไป (stage-journey.js) ไม่ใช่กลับหน้าแรก — start() สั่งเพลงของด่านเองต่อจากนี้
       // หน้าที่เปิดทับหน้าแรกอยู่มีเพลงของตัวเอง (pageSong — main.js บอกมา ดู PANEL_SONG)
       setMusicTrack(this.catRoom ? 'room' : this.inRoom ? SILENT : this.pageSong ? 'page-' + this.pageSong : 'home');
     } else if (this.weeklyBoss) {
-      const { boss } = this.weeklyBoss.state;
-      setMusicTrack(this.weekly.outcome || boss.state === 'defeat' ? SILENT : boss.rage ? 'stumpRage' : 'stump');
+      const { boss } = this.weeklyBoss.state, own = this.scene.track?.startsWith('page-') && this.scene.track;      // สนามที่มีเพลงของตัวเองใช้เพลงเดียวทั้งไฟต์
+      setMusicTrack(this.weekly.outcome || boss.state === 'defeat' ? SILENT : own || (boss.rage ? 'stumpRage' : 'stump'));
+    } else if (this.weekly?.stage.boss && this.journey?.trip) {
+      setMusicTrack(SILENT);      // เพิ่งผ่านประตูเข้ามา บอสยังไม่โผล่ — เพลงของสนามขึ้นต้นพร้อมบอส (callBoss)
     } else if (this.bonus > 0) setMusicTrack(this.scene.bonusTrack);
     else if (this.skill > 0) setMusicTrack(this.skillDef.tune.music);
     // เพลงประจำแมพ — ด่านที่ยังไม่ได้ประกาศ track ไว้ใช้เพลงกลางเหมือนเดิม
@@ -894,6 +896,7 @@ export class Game {
     }
     // ต้องเรียกซ้ำหลังตั้ง RUN — reset() รันตอน state ยังเป็น READY
     // ถ้าไม่เรียก เพลงหน้าแรกจะค้างเล่นต่อไปทั้งที่เริ่มวิ่งแล้ว
+    if (this.weekly) rewindTrack(this.scene.track);
     this.syncMusic();
     if (!this.handoff) this.journey?.begin();
   }

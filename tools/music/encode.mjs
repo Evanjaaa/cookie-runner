@@ -1,5 +1,5 @@
 // tools/music/encode.mjs — แปลง WAV จาก render.mjs เป็น .m4a (AAC-LC 96k) ลง public/music/ แล้วตรวจว่าเล่นได้จริง
-// ใช้: node tools/music/encode.mjs <โฟลเดอร์ที่มี wav> [ชื่อเพลง …]
+// ใช้: node tools/music/encode.mjs <โฟลเดอร์ที่มี wav> [ชื่อเพลง …] [--rate=128000]
 //
 // เครื่องนี้ไม่มี ffmpeg — ใช้ตัวเข้ารหัสเสียงใน Chrome (WebCodecs) แล้วห่อเป็นไฟล์ .m4a เองในไฟล์นี้
 // เลือก .m4a เพราะ Safari/iPhone เล่นได้ทุกรุ่น · รอยต่อวนไม่ขึ้นกับตัวเข้ารหัส เพราะไฟล์ต่อหัว-ท้ายเผื่อไว้ข้างละ 0.3 วิ
@@ -9,8 +9,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from '../perf/lib/cdp.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), out = join(root, 'public', 'music'), dir = process.argv[2], RATE = 96000;
-const names = process.argv.slice(3).length ? process.argv.slice(3) : readdirSync(dir).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4));
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), out = join(root, 'public', 'music'), args = process.argv.slice(2).filter((a) => !a.startsWith('--')), dir = args[0], RATE = +(process.argv.find((a) => a.startsWith('--rate=')) || '').slice(7) || 96000;
+const names = args.length > 1 ? args.slice(1) : readdirSync(dir).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4));
 mkdirSync(out, { recursive: true });
 
 // ── กล่อง MP4 ──
@@ -69,17 +69,17 @@ try {
       return 'ok ' + sr;
     })()`);
     if (!String(res).startsWith('ok')) throw new Error(id + ': ' + res);
-    const b = got.get(id + '.aac'), an = b.readUInt32BE(0), asc = b.subarray(4, 4 + an), cnt = b.readUInt32BE(4 + an), frames = [];
+    const sr = +String(res).slice(3), b = got.get(id + '.aac'), an = b.readUInt32BE(0), asc = b.subarray(4, 4 + an), cnt = b.readUInt32BE(4 + an), frames = [];
     let o = 8 + an, p = o + cnt * 4;
     for (let i = 0; i < cnt; i++, o += 4) { const l = b.readUInt32BE(o); frames.push(b.subarray(p, p + l)); p += l; }
     got.delete(id + '.aac');
-    writeFileSync(join(out, id + '.m4a'), m4a(frames, asc, 44100));
+    writeFileSync(join(out, id + '.m4a'), m4a(frames, asc, sr));
     // ตรวจ: เปิดไฟล์จริงด้วยตัวถอดรหัสของเบราว์เซอร์ เทียบกับต้นฉบับ (เลื่อนกี่ตัวอย่าง · ต่างกันกี่ dB)
     const chk = await cdp.evaluate(`(async () => {
-      const w = new Int16Array(await (await fetch('/${id}.wav')).arrayBuffer(), 44), ab = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await (await fetch('/${id}.m4a')).arrayBuffer()), x = ab.getChannelData(0);
-      const at = 44100 * 20, W = 8192; let best = -1, bl = 0;
+      const w = new Int16Array(await (await fetch('/${id}.wav')).arrayBuffer(), 44), ab = await new OfflineAudioContext(2, 1, ${sr}).decodeAudioData(await (await fetch('/${id}.m4a')).arrayBuffer()), x = ab.getChannelData(0);
+      const at = ${sr} * 20, W = 8192; let best = -1, bl = 0;
       for (let lag = -200; lag < 4200; lag++) { let c = 0; for (let i = 0; i < W; i += 4) c += w[(at + i) * 2] * x[at + i + lag]; if (c > best) { best = c; bl = lag; } }
-      let s = 0, e = 0; for (let i = 0; i < 44100 * 8; i++) { const a = w[(at + i) * 2] / 32768, b = x[at + i + bl]; s += a * a; e += (a - b) ** 2; }
+      let s = 0, e = 0; for (let i = 0; i < ${sr} * 8; i++) { const a = w[(at + i) * 2] / 32768, b = x[at + i + bl]; s += a * a; e += (a - b) ** 2; }
       return 'ยาว ' + ab.duration.toFixed(3) + ' เลื่อน ' + bl + ' ตัวอย่าง · ใกล้ต้นฉบับ ' + (10 * Math.log10(s / e)).toFixed(1) + ' dB';
     })()`);
     console.log(`${id}.m4a ${(statSync(join(out, id + '.m4a')).size / 1024).toFixed(0)} KB · ${chk}`);

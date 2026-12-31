@@ -139,7 +139,7 @@
   import { createJourneyUI } from './src/journey-ui.js';
   import { createReplay } from './src/lab-replay.js';
   import { sfx, unlockAudio } from './src/audio.js';
-  import { setMusicTrack, SILENT } from './src/music.js';
+  import { setMusicTrack, startMusic, stopMusic, SILENT } from './src/music.js';
 
   const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW, WEEK = WEEKS[0], N = WEEK.previewAdventure.stages.length;
   const SAVE = 'journey-lab:save', TUNE = 'journey-lab:tune', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* โหมดส่วนตัว = แค่ไม่จำ */ } };
@@ -217,8 +217,8 @@
   addEventListener('resize', fit); addEventListener('visibilitychange', () => { if (document.hidden && G.state === STATE.RUN) hold(); });
 
   // ── ปุ่มเล่น ──
-  function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
-  function hold() { S.paused = true; $('pause').textContent = 'เล่นต่อ'; }
+  function play() { S.paused = false; startMusic(); $('pause').textContent = 'หยุด'; }
+  function hold() { S.paused = true; stopMusic(); $('pause').textContent = 'เล่นต่อ'; }
   const hit = (e, fn) => { e.preventDefault(); unlockAudio(); if (!S.paused && !S.busy) fn(); }, jump = () => G.jump(), duck = (on) => G.setSlide(on);
   const spot = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * (cv.height / cv.width * W) - (cv.cover?.extTop || 0)]; };
   $('jump').onpointerdown = (e) => hit(e, jump); $('jump').onclick = (e) => { if (!e.detail) jump(); };
