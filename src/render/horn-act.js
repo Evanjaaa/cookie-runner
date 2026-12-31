@@ -6,7 +6,7 @@
  */
 import text from './fish-art/golden-horn-eight-v01.svg?raw';
 import { at, clamp, ease, mix, mul, ONE, placed, snap, turn } from './act-kit.js';
-import { eyeLife, faceAt, mouthLife, pairEyes } from './face-life.js';
+import { eyeLife, faceAt, mouthLife, pinEyes } from './face-life.js';
 import { bakePart, openSoft, put } from './svg-parts.js';
 
 const K = 0.275, AT = [230, 357], BOX = [14, 6, 404, 402], INK = '#491004', TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;          // K = หน่วยไฟล์ → หน่วยเกม (สูงเท่าภาพชุดเดิม) · AT = เท้ากลางตัว
@@ -50,8 +50,8 @@ async function bakeAll() {
       const oval = (q) => { const v = (k) => +q.getAttribute(k), p = new Path2D(); p.ellipse(v('cx'), v('cy'), v('rx'), v('ry'), nums1(q.getAttribute('transform')), 0, TAU); return { p, x: v('cx'), y: v('cy') }; }, [w, iris, dot] = [...el.querySelectorAll('ellipse')].map(oval), brow = el.querySelector('path[stroke]');
       return { mid: [w.x, w.y], box: { x: w.x, y: w.y + 2, w: 18, h: 18, rot: i ? -0.12 : 0.14, path: w.p }, white: w.p, iris: iris.p, dot: dot.p, off: iris.x - w.x, go: i ? 6 : 4.6, lid: new Path2D(el.querySelector('clipPath path').getAttribute('d')), brow: new Path2D(brow.getAttribute('d')), bw: +brow.getAttribute('stroke-width') };
     });
-    if (n !== 4) pairEyes(f.eyes.map((e) => e.box));
-    const q = f.img.mouth; f.lip = { x: q.x + q.w / 2, y: q.y + 4, w: Math.max(16, q.w / 2) * 1.2, rot: -0.04 };
+    if (n !== 4) pinEyes(f.eyes.map((e) => e.box), { sly: 0.16, thick: 1.25, dy: 0.34 });
+    const q = f.img.mouth; f.lip = { x: q.x + q.w / 2, y: q.y + 4, w: Math.max(16, q.w / 2) * 1.2, rot: -0.04, own: true };
     FR[n] = f;          // ครบทุกชิ้นแล้วค่อยให้วาด
   }));
 }

@@ -5,7 +5,7 @@
  * mood = เลขประจำตัว → เปิดสีหน้ามีชีวิต (face-life.js) · v = เวลาในท่านี้ · ไม่ส่ง mood = หน้านิ่งเหมือนเดิม
  */
 import text from './fish-art/banana-leaf-wings-v01.svg?raw';
-import { boxOf, eyeLife, faceAt, mouthLife, pairEyes } from './face-life.js';
+import { boxOf, eyeLife, faceAt, mouthLife, pinEyes } from './face-life.js';
 import { bakePart, openSoft, pivot, put } from './svg-parts.js';
 
 const ART = {}, K = 0.235, TAU = Math.PI * 2, sin = Math.sin, INK = '#521700', clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
@@ -26,6 +26,7 @@ const IDS = { wingL: ['wing_left'], wingR: ['wing_right'], footL: ['foot_left'],
 const MOOD = { hover: 'sly', dive: 'brag', hold: 'busy', drop: 'brag', laugh: 'peep', startled: 'fear', panic: 'fear' }, FACE = { line: INK, lw: 4.6, dark: '#bc3926', tongue: '#ff8378' };
 const SLANT = { hover: [0.06, -0.06], dive: [0.26, -0.5], hold: [0.06, -0.06], drop: [0.06, -0.06], laugh: [-0.1, -0.2], startled: [0.2, 0.2], panic: [-0.1, -0.1] };
 const LIP = { hover: [0, 0, 0, 1.22], dive: [-0.28, 0, 2, 1.12], hold: [0, 0, 0, 1.16], drop: [0, 0, 0, 1.22], laugh: [-0.2, -4, 4, 1.05], startled: [0, 0, 0, 1], panic: [0, 0, 0, 1] };
+const CALM = { sly: 0.14, thick: 1.2, dy: 0.12, size: 0.92 }, AFRAID = { thick: 1.15, tilt: 0.45, size: 0.92 }, PIN = { hover: CALM, hold: CALM, drop: CALM, dive: { ...CALM, sly: 0.2, tilt: 0.8 }, startled: AFRAID, panic: { ...AFRAID, far: 5 } };          // ตาหลับอยู่ตรงตาเดิมของแต่ละท่า (ดู pinEyes)
 const SPIN = { spinL: [1050, 625], spinR: [1109, 666] };
 
 let loading = null;
@@ -37,14 +38,14 @@ async function bakeAll() {
     const svg = await openSoft(text, p.id), a = {}, opt = (ids) => ({ show: ids.map((v) => `${p.id}_${v}`), box: p.box, k: 0.8, trim: true });
     const want = [...p.order.filter((q) => q !== 'eyes'), ...(n === 'drop' ? ['fruit'] : [])];
     await Promise.all(want.map(async (q) => { a[q] = await bakePart(svg, opt(IDS[q])); }));
-    if (LIP[n]) { const q = boxOf(svg.querySelector(`#${p.id}_mouth`)), [rot, dx, dy, s] = LIP[n]; a.lip = { x: q.x + dx, y: q.y - q.h * 0.86 + dy, w: q.w * s, rot }; }
+    if (LIP[n]) { const q = boxOf(svg.querySelector(`#${p.id}_mouth`)), [rot, dx, dy, s] = LIP[n]; a.lip = { x: q.x + dx, y: q.y - q.h * 0.86 + dy, w: q.w * s, rot, own: true }; }
     if (n === 'laugh') { a.shut = await Promise.all(['eye_left', 'eye_right'].map((q) => bakePart(svg, opt([q])))); a.look = [[220, 656, 24, 21], [291, 634, 23, 20]].map(([x, y, w, h]) => { const path = new Path2D(); path.ellipse(x, y, w, h, 0, 0, TAU); return { path, at: [x - 13, y + 1], r: [11.7, 12], mid: [x, y], go: [w - 9, h - 11], box: { x, y, w, h } }; }); }
     else if (n !== 'dizzy') a.look = ['left', 'right'].map((s) => {
       const w = svg.querySelector(`#${p.id}_eye_${s}_white`), i = svg.querySelector(`#${p.id}_eye_${s}_pupil`), v = (e, k) => +e.getAttribute(k), path = new Path2D(w.getAttribute('d') || undefined);
       if (!w.getAttribute('d')) path.ellipse(v(w, 'cx'), v(w, 'cy'), v(w, 'rx'), v(w, 'ry'), 0, 0, TAU);
       return { path, at: [v(i, 'cx'), v(i, 'cy')], r: [v(i, 'rx'), v(i, 'ry')], mid: w.getAttribute('d') ? (s === 'left' ? [598, 298] : [659, 279]) : [v(w, 'cx'), v(w, 'cy')], go: w.getAttribute('d') ? [12, 7] : [v(w, 'rx') - 9, v(w, 'ry') - 11], box: boxOf(w) };
     });
-    a.look?.forEach((e, i) => { e.box = { ...e.box, rot: SLANT[n][i], path: n === 'dive' ? e.path : null }; }); if (a.look && n !== 'laugh') pairEyes(a.look.map((e) => e.box), { lean: n === 'dive' ? 0.12 : 0.08, dx: n === 'panic' ? -5 : 0, gap: n === 'panic' ? 0.95 : 1 });
+    a.look?.forEach((e, i) => { e.box = { ...e.box, rot: SLANT[n][i], path: n === 'dive' ? e.path : null }; }); if (a.look && n !== 'laugh') pinEyes(a.look.map((e) => e.box), PIN[n]);
     ART[n] = a;          // ครบทุกชิ้นแล้วค่อยให้วาด
   }));
 }

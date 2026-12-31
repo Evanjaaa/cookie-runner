@@ -376,7 +376,7 @@ export const WEEKLY_STAGES = [
     note: 'แดดอุ่น กล้วยเต็มสวน',
     theme: 'banana',        // ตอไม้ / คานแขวนเครือกล้วย / ลังกล้วย (render/banana-obstacles.js)
     backdrop: 'banana',     // สามช่วง: ทุ่งโล่ง → สวนกล้วย → ลานปริศนา (render/banana-grove.js)
-    track: 'garden',
+    track: 'page-adv1',   // เพลงประจำด่าน 1 จากผู้ใช้ (PAGE_SONGS ใน page-songs.js)
     bonusTrack: 'skyDay',
     glow: 0.25,             // ฉากแดดจัด ลดแสงฟุ้งทั้งจอ ไม่งั้นสีซีดขาว (render/post.js)
     palette: {
@@ -404,7 +404,7 @@ export const WEEKLY_STAGES = [
     note: 'แดดทองลอดยอดไม้ น้ำตกกลางป่า',
     theme: 'banana',
     backdrop: 'jungle',     // ปากป่า → ใจกลางป่า → ใกล้เขตราชากล้วย (render/jungle.js)
-    track: 'garden',
+    track: 'page-adv2',   // เพลงประจำด่าน 2 จากผู้ใช้ (PAGE_SONGS ใน page-songs.js)
     bonusTrack: 'skyDay',
     glow: 0.25,
     palette: {
@@ -431,7 +431,7 @@ export const WEEKLY_STAGES = [
     note: 'ออกจากป่าทึบ เจอแม่น้ำกว้างกับผาน้ำตก',
     theme: 'banana',
     backdrop: 'river',     // พ้นชายป่า → แม่น้ำกว้าง → แก่งกับน้ำตกใหญ่ (render/river.js)
-    track: 'garden',
+    track: 'page-adv3',   // เพลงประจำด่าน 3 จากผู้ใช้ (PAGE_SONGS ใน page-songs.js)
     bonusTrack: 'skyDay',
     glow: 0.2,
     palette: {
@@ -458,7 +458,7 @@ export const WEEKLY_STAGES = [
     note: 'ผาม่วงในหมอก ซากโบราณสลักกล้วย',
     theme: 'banana',
     backdrop: 'valley',     // ปากหุบเขา → ลานโบราณ → เขตคำสาป (render/valley.js)
-    track: 'garden',
+    track: 'page-adv4',   // เพลงประจำด่าน 4 จากผู้ใช้ (PAGE_SONGS ใน page-songs.js)
     bonusTrack: 'skyDay',
     glow: 0.3,
     palette: {
@@ -489,7 +489,7 @@ export const WEEKLY_ARENAS = [
     note: 'ลานบัลลังก์ยามค่ำ พระจันทร์กล้วย กำแพงวังหินม่วง',
     theme: 'banana',
     backdrop: 'throne',     // โคมทอง → โคมม่วงหมอกลง → ฟ้าชมพูม่วง → ฟ้าสาง (render/throne.js)
-    track: 'garden',
+    track: 'page-adv5',   // เพลงประจำด่าน 5 จากผู้ใช้ (PAGE_SONGS ใน page-songs.js)
     bonusTrack: 'skyDay',
     glow: 0.3,
     palette: {

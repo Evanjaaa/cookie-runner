@@ -201,7 +201,7 @@
   import { drawYarnBall } from './src/render/yarn.js';
   import { drawThrow, frameAt, HAND, loadThrow, RELEASE, THROW_LEN } from './src/lab/throw-sample.js';
   import { sfx, unlockAudio } from './src/audio.js';
-  import { setMusicTrack, SILENT } from './src/music.js';
+  import { setMusicTrack, startMusic, stopMusic, SILENT } from './src/music.js';
 
   const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW;
   const S = { stage: Math.max(0, ['1', '2', '3', '4'].indexOf(new URLSearchParams(location.search).get('stage'))), paused: false, slow: false, sound: true, pad: false, tune: { lose: TRAIN.lose, tease: TRAIN.tease, chances: TRAIN.chances } };
@@ -257,8 +257,8 @@
   }
 
   // ── ปุ่ม ──
-  function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
-  function hold() { S.paused = true; $('pause').textContent = 'เล่นต่อ'; }
+  function play() { S.paused = false; startMusic(); $('pause').textContent = 'หยุด'; }
+  function hold() { S.paused = true; stopMusic(); $('pause').textContent = 'เล่นต่อ'; }
   const hit = (e, fn) => { e.preventDefault(); unlockAudio(); if (!S.paused) fn(); };
   const jump = () => G.jump(), duck = (on) => G.setSlide(on);
   $('jump').onpointerdown = (e) => hit(e, jump); $('jump').onclick = (e) => { if (!e.detail) jump(); };

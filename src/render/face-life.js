@@ -64,25 +64,20 @@ export function boxOf(el) {
 }
 
 /**
- * จับคู่ตาสองข้างไว้ใช้ตอนหลับ: ขนาดเท่ากัน อยู่แนวเดียวกัน (ตาตอนลืมของบางตัวเล็กใหญ่และเฉียงไม่เท่ากัน ถ้าหลับตามทรงนั้นหน้าจะดูเอียง) → เติม e.shut ให้ทั้งคู่
- * lean = หน้าเอียงได้มากสุดกี่เรเดียน · dx dy = เลื่อนทั้งคู่ · size = ขนาด · gap = ระยะห่างเทียบกับตาจริง
- */
-export function pairEyes([L, R], { lean = 0.05, dx = 0, dy = 0, size = 1, gap = 1 } = {}) {
-  const x = (L.x + R.x) / 2 + dx, h = (L.h + R.h) / 2, y = (L.y + R.y) / 2 + dy + h * 0.16, a = clamp(Math.atan2(R.y - L.y, R.x - L.x), -lean, lean), d = Math.hypot(R.x - L.x, R.y - L.y) / 2 * gap, w = Math.min((L.w + R.w) / 2, d * 0.72) * size;
-  [L, R].forEach((e, i) => { const s = i ? d : -d; e.shut = { x: x + s * Math.cos(a), y: y + s * sin(a), w, h, rot: a }; }); return [L, R];
-}
-
-/**
  * ตาหลับอยู่ตรงตาเดิมเป๊ะ (ผู้ใช้ 31 ธ.ค.: "ยึดตำแหน่งตา ปาก ตามตำแหน่งเดิม เปลี่ยนแค่หลับตา") — กลางตา ความกว้าง และแนวเอียงของหน้าตามที่นักวาดวางไว้ ไม่เลื่อน ไม่ย่อ
+ * sly = เส้นตาเฉียงแบบตาดุ หัวตาต่ำกว่าหางตากี่เรเดียน (ผู้ใช้วาดเส้นแดงให้ 1 ม.ค. 2027: ตาหลับต้องเฉียงเหมือนตาตอนลืม ไม่ใช่เส้นนอน) · thick = เส้นหนาขึ้นกี่เท่า · far = ขยับตาข้างไกลเข้าหาจมูก (ไม่ให้เส้นชนขอบหน้า)
  * even = ให้ตาเล็กข้างไกลกว้างเข้าใกล้ค่าเฉลี่ยแค่ไหน · tilt = เส้นตาเอียงตามแนวหน้าแค่ไหน (0 = นอนราบ) · dy = เลื่อนลงกี่ส่วนของความสูงตา (ท่าที่ผมชิดตา) · ใช้คู่กับปาก own (ดู mouthLife)
  */
-export function pinEyes([L, R], { even = 0.3, tilt = 1, dy = 0.1 } = {}) {
+export function pinEyes([L, R], { even = 0.3, tilt = 1, dy = 0.1, sly = 0, thick = 1, size = 1, far = 0, fix, arc } = {}) {
   const a = Math.atan2(R.y - L.y, R.x - L.x), w = (L.w + R.w) / 2, h = (L.h + R.h) / 2;
-  for (const e of [L, R]) e.shut = { x: e.x, y: e.y + h * dy, w: mix(e.w, w, even), h, rot: a * tilt }; return [L, R];
+  [L, R].forEach((e, i) => { e.shut = { x: e.x - i * far, y: e.y + h * dy, w: mix(e.w, w, even) * size, h, rot: a * tilt + (i ? -sly : sly), sly, thick, pin: true }; });
+  // จูนทีละข้าง [ตาใกล้, ตาไกล] = [เลื่อน x, เลื่อน y, กว้างกี่เท่า, เอียงเพิ่ม] · fix = ทุกแบบที่หลับ · arc = เฉพาะตายิ้มโค้ง (ปกติเอียงตามแนวหน้า ไม่เฉียงแบบตาดุ)
+  const tune = (s, q) => (q ? { ...s, x: s.x + q[0], y: s.y + q[1], w: s.w * q[2], rot: s.rot + q[3] } : s);
+  [L, R].forEach((e, i) => { e.shut = tune(e.shut, fix?.[i]); if (arc) e.shut.arc = tune(e.shut, arc[i]); }); return [L, R];
 }
 
 /**
- * ตาหนึ่งข้าง e = { x, y, w, h, rot เอียง, path กรอบตา (ถ้ามี), flat ขอบบนเป็นเส้นตรง, shut ที่ของเส้นตาหลับจาก pairEyes() } · side 0 ซ้าย 1 ขวา · ink = { line สีเส้น, lw หนา } · open() = วาดตาตอนลืมตามเดิม
+ * ตาหนึ่งข้าง e = { x, y, w, h, rot เอียง, path กรอบตา (ถ้ามี), flat ขอบบนเป็นเส้นตรง, shut ที่ของเส้นตาหลับจาก pinEyes() } · side 0 ซ้าย 1 ขวา · ink = { line สีเส้น, lw หนา } · open() = วาดตาตอนลืมตามเดิม
  * ปิดตา = ตัดส่วนบนของตาออกตามแนวเปลือกตา หนังหน้าจริงข้างหลังจึงโผล่มาเป็นเปลือกตาเอง สีเข้ากันเสมอ
  */
 export function eyeLife(c, e, side, f, ink, open) {
@@ -94,10 +89,10 @@ export function eyeLife(c, e, side, f, ink, open) {
     c.save(); if (e.path) c.clip(e.path); c.translate(e.x, e.y); c.rotate(rot); c.strokeStyle = ink.line; c.lineWidth = ink.lw * 1.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-half, y); c.quadraticCurveTo(0, y + bow * 2, half, y); c.stroke(); c.restore(); return;
   }
   // ตาหลับ: เข้าคู่กันทันทีที่ปิด (u2)
-  const q = clamp((k - SHUT) / (1 - SHUT)), t = ink.lw, p = e.shut || { x: e.x, y: e.y + h * 0.18, w, h, rot: rot * 0.35 }, u2 = clamp(0.4 + q * 1.8), W = mix(w, p.w, u2), H = mix(h, p.h, u2); c.save(); c.translate(mix(e.x, p.x, u2), mix(e.y + h * 0.18, p.y, u2)); c.rotate(mix(rot * 0.35, p.rot, u2)); c.strokeStyle = c.fillStyle = ink.line; c.lineCap = c.lineJoin = 'round';
-  if (f.sq) { const d = side ? -1 : 1, v = Math.min(W * 0.62, H * 0.85) * (0.55 + 0.45 * q), u = W * 0.82; c.lineWidth = t * 1.55; c.beginPath(); c.moveTo(-u * d, -v); c.quadraticCurveTo(0, -v * 0.3, u * d * 0.86, 0); c.quadraticCurveTo(0, v * 0.36, -u * d, v); c.stroke(); }          // > <
+  const q = clamp((k - SHUT) / (1 - SHUT)), t = ink.lw * (e.shut?.thick || 1), p = (f.bend < 0 && !f.sq && e.shut?.arc) || e.shut || { x: e.x, y: e.y + h * 0.18, w, h, rot: rot * 0.35 }, u2 = clamp(0.4 + q * 1.8), W = mix(w, p.w, u2), H = mix(h, p.h, u2); c.save(); c.translate(mix(e.x, p.x, u2), mix(e.y + h * 0.18, p.y, u2)); c.rotate(mix(rot * 0.35, p.rot, u2)); const soft = p.pin ? (f.l > 0.5 && f.r > 0.5 ? 1.02 : 0.52) : 1; c.strokeStyle = c.fillStyle = ink.line; c.lineCap = c.lineJoin = 'round';
+  if (f.sq) { if (p.pin) { c.rotate((side ? p.sly : -p.sly) * 0.75 * u2); c.scale(0.9, 0.9); } const d = side ? -1 : 1, v = Math.min(W * 0.62, H * 0.85) * (0.55 + 0.45 * q), u = W * 0.82; c.lineWidth = t * 1.55; c.beginPath(); c.moveTo(-u * d, -v); c.quadraticCurveTo(0, -v * 0.3, u * d * 0.86, 0); c.quadraticCurveTo(0, v * 0.36, -u * d, v); c.stroke(); }          // > <
   else {          // เส้นตาหลับเรียวหัวท้าย หนาตรงกลาง
-    const up = f.bend < 0, b = up ? mix(0.3 * H, -1.25 * W, q) : mix(0.3 * H, 0.62 * W, q), z = t * (up ? 2.5 : 1.7) * (up ? 1 : -1), y = up ? H * 0.2 * q : 0, u = W * 0.94; c.lineWidth = t * 0.8;
+    const up = f.bend < 0, b = up ? mix(0.3 * H, -1.25 * W * soft, q) : mix(0.3 * H, (p.pin ? (p.sly ? 0.22 : 0.4) : 0.62) * W, q), z = t * (p.pin ? 0.9 : up ? 2.5 : 1.7) * (up ? 1 : -1), y = up ? H * (p.pin ? 0.12 : 0.2) * q : 0, u = W * (p.pin ? 0.86 : 0.94); c.lineWidth = t * (p.pin ? 1.3 : 0.8);
     c.beginPath(); c.moveTo(-u, y); c.quadraticCurveTo(0, y + b, u, y); c.quadraticCurveTo(0, y + b + z, -u, y); c.closePath(); c.fill(); c.stroke();
   }
   c.restore();
