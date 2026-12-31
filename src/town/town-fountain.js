@@ -12,6 +12,7 @@ import { solid, box } from './town-upgrade.js';
 import { drawBowl } from './river/index.js';   // น้ำใส คลื่นจริง (ผู้ใช้ 26 ธ.ค. 2026)
 import { drawFalls, primeFalls } from './river/falls.js';   // สายน้ำใส + ละออง (ผู้ใช้ 26 ธ.ค. 2026)
 import { sky } from './castle-sky.js';
+import { dreamOn, dreamPal } from './river/dream.js';   // น้ำพุแบบใหม่ (ผู้ใช้ 31 ธ.ค. 2026) — ตามปุ่ม "แม่น้ำ ใหม่/เดิม"
 
 const { k: K, ox: OX, oy: OY, low: LOW } = FOUNT;   // LOW = ผนังอ่างเตี้ยลงจากภาพแบบกี่พิกเซล (ผู้ใช้ 26 ธ.ค. 2026) — ทุกอย่างเหนือผนังเลื่อนลงตาม ด้วย up()
 const IP = (a) => `rgba(92,58,132,${a})`, IG = (a) => `rgba(146,86,20,${a})`, white = (a) => `rgba(255,255,255,${a})`;   // เงาม่วง · เงาทอง · แสง
@@ -243,7 +244,7 @@ const FLOW = FALLS.map(([, d]) => new Path2D(d)), SPOUT_FLOW = new Path2D(SPOUT[
 const drop = (c, x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.9); c.bezierCurveTo(x + r * 0.5, y - r * 0.8, x + r, y - r * 0.2, x + r, y + r * 0.3); c.arc(x, y + r * 0.3, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.2, x - r * 0.5, y - r * 0.8, x, y - r * 1.9); c.fill(); };
 
 // ── น้ำใสในอ่างทั้งสามชั้น ──
-const SURF = [[818, 568, 47], [541, 262, 33], [342, 137, 19]];   // ผิวน้ำ: y ครึ่งกว้าง ครึ่งลึก
+const SURF = FOUNT.surf;   // ผิวน้ำ: y ครึ่งกว้าง ครึ่งลึก
 const SURFP = new Path2D(); for (const [y, rx, ry] of SURF) { SURFP.moveTo(OX + rx, y); SURFP.ellipse(OX, y, rx, ry, 0, 0, TAU); }
 const SURFO = new Path2D(); for (const [y, rx, ry] of SURF) { SURFO.moveTo(OX + rx + 3, y); SURFO.ellipse(OX, y, rx + 3, ry + 3, 0, 0, TAU); }   // กว้างกว่าผิวน้ำนิดเดียว: ของที่วาดทับน้ำไม่เห็นเส้นขอบตัด
 const HITS = LAND.slice(1).flatMap(([x, y]) => [-1, 1].map((d) => [d * (x - OX) * K, (y - 818) / 47]));
@@ -284,6 +285,7 @@ function splashes(c, t) {
   c.globalAlpha = 1;
 }
 function water(c, t, clear) {
+  const S = clear && dreamPal() ? sky() : null; if (S && drawFalls(c, t, S)) { splashes(c, t); spray(c, t, 46, 3.6); glints(c, t); return; }   // สายน้ำแบบใหม่ · ละอองกับเม็ดน้ำกระเซ็นแบบเดิม (ผู้ใช้เลือก 31 ธ.ค.)
   if (clear && drawFalls(c, t)) { splashes(c, t); spray(c, t, 46, 3.6); glints(c, t); return; }   // สายน้ำใส ฟอง หมอกน้ำ = การ์ดจอ (river/falls.js)
   streams(c);
   c.strokeStyle = '#FFFFFF'; c.lineWidth = 4;
@@ -334,7 +336,7 @@ export function drawFountainAt(c, x, base, t, key = 'fountain', bare = false) {
   c.save(); c.translate(x, base); still(c, key, bare); const clear = !bare && clearWater(c, key, t); art(c, () => up(c, () => water(c, t, clear))); c.restore();
 }
 const AT = FOUNTAIN_X ?? -1e6;
-if (FOUNTAIN_X != null && typeof document !== 'undefined') setTimeout(primeFalls, 600);   // การ์ดจอเตรียมสายน้ำอยู่เบื้องหลังตั้งแต่เปิดเมือง
+if (FOUNTAIN_X != null && typeof document !== 'undefined') setTimeout(() => primeFalls(dreamOn()), 600);   // การ์ดจอเตรียมสายน้ำอยู่เบื้องหลังตั้งแต่เปิดเมือง
 export function drawTownFountain(c, camX, vw, t) {
   if (AT + RX + 10 > camX && AT - RX - 10 < camX + vw) drawFountainAt(c, AT, GY, t);
 }

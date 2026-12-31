@@ -7,6 +7,7 @@ import { PLAN } from '../plan/index.js';
 import { PIECES, depthOf } from '../plan/pieces.js';
 import { river } from './on.js';
 import { BANK, RIVER, sheet, warm, webTile } from './water.js';
+import { dreamLook, dreamPal, drawMirror, drawPetals, drawStars } from './dream.js';   // แม่น้ำในฝัน (31 ธ.ค. 2026 · เมืองเปิดเองด้วย dreamBegin)
 
 export { BANK } from './water.js';
 const { flow, frame, blit, poke, level } = RIVER;
@@ -68,10 +69,15 @@ export const isRiver = (x, y) => (y > BANK && y < RIVER_B + 40) || (Math.abs(x -
 export function drawRiver(c, camX, vw, S) {
   river.on = false; const gaps = seen(camX, vw);
   if (!wide || Math.abs(camAt - camX) > 60 || wide !== vw) flow(0, camX, vw, gaps);   // เพิ่งวาป/เปลี่ยนขนาดจอ
-  if (!frame(camX, vw, c.getTransform().a, tone(S))) return false;
+  const done = frame(camX, vw, c.getTransform().a, tone(S), dreamLook(camX)); if (!done) return false;
+  if (done === 'dream') drawMirror(c, camX, vw);
   blit(c, camX, camX + vw, BANK, RIVER_B); for (const [x0, x1, y0] of gaps) blit(c, x0, x1, y0, BANK + 0.5);
+  river.night = S.night; river.dusk = S.dusk;   // สีวงน้ำรอบเรือ (boat-water.js) ใช้ทั้งสองแบบ
+  if (done === 'dream') drawPetals(c, camX, vw, level);
   return (river.on = true);
 }
+/** ประกายบนผิวน้ำ (แม่น้ำในฝัน · หลังม่านค่ำ) — เว้นช่องใต้สะพาน/ท่าเรือ */
+export const riverStars = (c, camX, vw) => { if (river.on) drawStars(c, camX, vw, (x) => GAPS.some(([a, b]) => x > a && x < b)); };
 /** เฟรมนี้น้ำใสวาดไปแล้ว (สะพานกับท่าเรือไม่ต้องทาน้ำทึบของตัวเอง) */
 export const riverOn = () => river.on;
 /** รอให้น้ำใสพร้อม (หน้าจัดเมือง: ก่อนถ่ายภาพสะพาน/ท่าเรือ ภาพจะได้ไม่มีน้ำทึบติดมา) */
@@ -86,7 +92,10 @@ export function drawBowl(scale, t, hits, S) {
   const dt = bt < 0 || t < bt ? 0 : Math.min(3, t - bt); bt = t;
   for (const [x, y] of hits) if (dt && Math.random() < 0.16 * dt) bowl.poke(x + (Math.random() - 0.5) * 8, y * PH, 1.1 + Math.random() * 0.8, 8);
   bowl.flow(dt, -PW, PW * 2);
-  if (!bowl.frame(-PW, PW * 2, scale, tone(S))) return null;
+  const L = dreamPal();   // แม่น้ำแบบใหม่ = อ่างน้ำพุใช้น้ำชุดเดียวกัน (ทึบ ไม่มีภาพสะท้อนข้างใต้ · ทางแสงอยู่กลางอ่าง)
+  if (!bowl.frame(-PW, PW * 2, scale, tone(S), L && { ...L, amt: [0, L.amt[1], L.amt[2] * 0.7, L.amt[3]], orb: [0, L.orb[1] * 0.5, L.orb[2]] })) return null;
   return (c, x, y, rx, ry) => bowl.blit(c, -PW, PW, -PH, PH, [x - rx, y - ry, rx * 2, ry * 2]);
 }
+/** มีใครเหยียบน้ำในอ่าง · u = −1..1 จากกลางอ่างถึงขอบ · k = แรง */
+export function touchBowl(u, k) { if (!bowl || Math.abs(u) > 0.97) return; for (const d of [-1, 1]) bowl.poke(u * PW + d * 5, PH * 0.25, k, 9); }
 export { webTile };

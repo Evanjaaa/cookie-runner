@@ -5,7 +5,6 @@
 //   ปุ่มตามกฎหน้าย่อย: วุ้นใส ไม่มีฐานเข้ม กดแล้วสว่างลดนิดเดียว · ปุ่มที่เลือก = ชมพู
 // ─────────────────────────────────────────────────────────────
 import { setForcedHour, forcedHour } from './castle-sky.js';
-import { SUN_LIGHT, setSunLight } from './sun-light.js';
 
 const CSS = `
 .fxp { position: fixed; width: max-content; max-width: 94vw; left: 50%; top: calc(env(safe-area-inset-top, 0px) + max(48px, var(--ht, 0px) + var(--hs, 0px)) + 10px); transform: translateX(-50%); z-index: 6;   /* ใต้แถวปุ่มบนเสมอ (คอม/iPad ปุ่มสูงกว่ามือถือ เคยทับกัน) */
@@ -64,8 +63,10 @@ export function mountLightPanel(hooks) {
   };
   // ระดับแสงย้ายไปหน้าตั้งค่าแล้ว (ผู้ใช้ 16 พ.ย.) — แผงนี้เหลือแค่สลับเวลาไว้เทส
   const b = row('เวลา', TIMES, forcedHour, setForcedHour);
-  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js · room-light.js) — มีผลในปราสาททั้งสามชั้น
-  const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => SUN_LIGHT.on, setSunLight);
+  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค.) — ปราสาทสามชั้น (sun-light.js · room-light.js) กับเมือง (town-sun.js · 31 ธ.ค.) จำแยกกัน · hooks.sun() = { on, set } ของฉากที่อยู่
+  const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => hooks.sun?.()?.on, (v) => hooks.sun?.()?.set(v));
+  // แม่น้ำหน้าเมือง (river/dream.js · ผู้ใช้ 31 ธ.ค.)
+  const w = row('แม่น้ำ', [[true, 'ใหม่'], [false, 'เดิม']], () => hooks.river?.()?.on, (v) => hooks.river?.()?.set(v));
   // เสกเงินทดลอง (hooks.money = { ok(), add(ทอง, อัญมณี) })
   const cash = row('เสกเงิน', CASH.map((v) => [v, v[2]]), () => null, ([g, j]) => hooks.money?.add(g, j));
   cash.r.querySelectorAll('button').forEach((x, i) => x.classList.add(CASH[i][0] ? 'gold' : 'gem1'));
@@ -75,9 +76,10 @@ export function mountLightPanel(hooks) {
   real.addEventListener('click', (e) => { e.stopPropagation(); hooks.money?.real(); paint(); });
   real.addEventListener('pointerdown', (e) => e.stopPropagation());
   cash.r.append(real);
+  s.r.append(w.r); w.r.style.marginLeft = '8px';   // แถวเดียวกับแสงเงา: แผงไม่สูงขึ้นบังจอมือถือ
   box.append(b.r, s.r, cash.r);
   document.body.appendChild(box);
-  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; const m = !!hooks.money?.ok(); cash.r.style.display = m ? '' : 'none'; const t = !!hooks.money?.trial(); real.style.display = t ? '' : 'none'; const cap = t ? 'เงินทดลอง' : 'เสกเงิน'; if (cash.r.firstChild.textContent !== cap) cash.r.firstChild.textContent = cap; const on = !box.matches('.off, .at-plaza'); document.body.classList.toggle('fxp-two', m && on); document.body.classList.toggle('fxp-on', on); }
+  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; w.paint(); w.r.style.display = hooks.river?.() ? '' : 'none'; const m = !!hooks.money?.ok(); cash.r.style.display = m ? '' : 'none'; const t = !!hooks.money?.trial(); real.style.display = t ? '' : 'none'; const cap = t ? 'เงินทดลอง' : 'เสกเงิน'; if (cash.r.firstChild.textContent !== cap) cash.r.firstChild.textContent = cap; const on = !box.matches('.off, .at-plaza'); document.body.classList.toggle('fxp-two', m && on); document.body.classList.toggle('fxp-on', on); }
   paint();
   const sync = () => { box.classList.toggle('off', !hooks.visible()); box.classList.toggle('at-plaza', !!hooks.atPlaza?.()); paint(); };
   setInterval(sync, 300);

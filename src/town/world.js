@@ -1,4 +1,5 @@
 import { drawPaving } from './town-paving.js';
+import { litImage } from './lit-hook.js';
 import { drawRestaurant, drawRestaurantLive, RESTAURANT_PARTS } from './town-restaurant.js';
 import { drawCare, drawCareLive, CARE_PARTS } from './town-care.js';
 import { drawUpgrade, drawUpgradeLive, UPGRADE_PARTS } from './town-upgrade.js';
@@ -68,7 +69,7 @@ export function cached(ctx, key, x, y, w, h, draw, maxScale = Infinity) {
     e = { cv, k };
     cache.set(key, e);
   }
-  ctx.drawImage(e.cv, x, y, w, h); return true;   // false = เฟรมนี้ยังไม่ได้สร้าง
+  ctx.drawImage(litImage(ctx, key, x, y, w, h, e.cv), x, y, w, h); return true;   // false = เฟรมนี้ยังไม่ได้สร้าง
 }
 
 /**
@@ -921,54 +922,6 @@ export function drawStreet(c, camX, vw, t, level) {
   }
   for (const [k, x] of PROPS) if (OLD_PROPS.has(k) && inView(x - 40, 80)) drawProp(c, k, x);
   for (const [x, flag, dir] of LAMPS) if (inView(x - 40, 80)) drawLamp(c, x, flag, t, dir);
-}
-
-// ── น้ำกระเด็นในน้ำพุ (ผู้ใช้ 31 ต.ค.) — น้องกระโดดลง/เดินลุยน้ำในอ่าง ──
-// หยดน้ำเป็นวิถีโค้งคำนวณจากเวลาที่เกิด (ไม่ต้องเดินทีละเฟรม) · วงคลื่นแผ่บนผิวน้ำ · ฟองขาวแวบตรงจุดตก
-const splashes = [];
-/** ให้น้ำกระเด็นตรง (x, y = ผิวน้ำ) · power = แรงตก (ความเร็ว) · t = เฟรมตอนนี้ */
-export function splashAt(x, y, power, t) {
-  const k = Math.min(1.4, 0.35 + Math.abs(power) / 12);
-  const drops = [];
-  const n = Math.round(8 + k * 12);
-  for (let i = 0; i < n; i++) {
-    const side = i % 2 ? 1 : -1;
-    // เกิดที่ข้างเท้า กระเด็นออกด้านข้างเตี้ย ๆ (ไม่พุ่งทับตัวน้อง)
-    drops.push({ ox: side * (9 + Math.random() * 6), vx: side * (0.9 + Math.random() * 1.6) * k, vy: -(1.1 + Math.random() * 1.5) * k, r: 1.2 + Math.random() * 1.5, white: Math.random() < 0.35 });
-  }
-  splashes.push({ x, y, t0: t, k, drops });
-  if (splashes.length > 12) splashes.shift();
-}
-/** วาดน้ำกระเด็น (ทับตัวน้อง — เรียกหลังวาดน้อง) */
-export function drawSplashes(c, t) {
-  for (let i = splashes.length - 1; i >= 0; i--) {
-    const s = splashes[i], a = t - s.t0;
-    if (a > 60) { splashes.splice(i, 1); continue; }
-    c.save();
-    // วงคลื่นสองวง
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.4;
-    for (const d of [0, 9]) {
-      const u = (a - d) / 40;
-      if (u <= 0 || u >= 1) continue;
-      c.globalAlpha = (1 - u) * 0.85;
-      c.beginPath(); c.ellipse(s.x, s.y + 1, (6 + u * 26) * s.k, (1.6 + u * 4.5) * s.k, 0, 0, TAU); c.stroke();
-    }
-    // ฟองขาวแวบตรงจุดตก
-    if (a < 14) {
-      c.globalAlpha = 1 - a / 14;
-      c.fillStyle = '#FFFFFF';
-      c.beginPath(); c.ellipse(s.x, s.y - 1, (10 + a) * s.k, (3 + a * 0.3) * s.k, 0, 0, TAU); c.fill();
-    }
-    // หยดน้ำ
-    for (const d of s.drops) {
-      const x = s.x + d.ox + d.vx * a, y = s.y - 2 + d.vy * a + 0.11 * a * a;
-      if (y > s.y + 2 && a > 4) continue;
-      c.globalAlpha = Math.max(0, 1 - a / 50);
-      c.fillStyle = d.white ? '#FFFFFF' : 'rgba(170,222,255,1)';
-      c.beginPath(); c.ellipse(x, y, d.r, d.r * 1.25, 0, 0, TAU); c.fill();
-    }
-    c.restore();
-  }
 }
 
 // ── ฝุ่นฟุ้งตอนลงพื้นหลังกระโดดสองชั้น (ผู้ใช้ 31 ต.ค.) — ปุยเมฆกลมพาสเทลแผ่ออกสองข้างเท้า + ดาว/หัวใจจิ๋วกระเด็น ──

@@ -80,7 +80,7 @@ function glow(c,x,y,w,h,rgb,alpha) {
 }
 const pearl = '255,247,208', amber = '255,178,88', lunar = '159,207,255';
 
-export function drawTownSky(c,camX,vw,t,L) {
+export function drawTownSky(c,camX,vw,t,L,disc=true) {   // disc=false: ดวงอาทิตย์แบบใหม่วาดเอง (town-sun.js)
   const {sunX,sunY,moonX,moonY,env:{S}} = L;
   const stars = S.night + .36*S.dusk;
   c.save();
@@ -93,7 +93,7 @@ export function drawTownSky(c,camX,vw,t,L) {
     c.globalAlpha = S.night + .52*S.dusk;
     drawMoonPhase(c,moonX,moonY,21,S.moon,'#FFF3DA',true,.22);
   }
-  if(S.night<1) {
+  if(disc && S.night<1) {
     const a = 1-S.night;
     glow(c,sunX,sunY,215,153,amber,.59*S.dusk);
     glow(c,sunX,sunY,105,105,pearl,.82*a);
@@ -170,18 +170,18 @@ export function townDusk(c,camX,camY,vw,L,t,level) {
   if(townVeil(c,camX,camY,vw,L)) townLights(c,camX,camY,vw,L,t,level);
 }
 /** ไฟทั้งเมืองที่ติดหลังม่าน (หน้าจัดเมืองถ่ายไฟของแต่ละชิ้นจากตัวนี้) */
-export function townLights(c,camX,camY,vw,L,t,level) {
+export function townLights(c,camX,camY,vw,L,t,level,G=glow) {   // G = ตัวทาแสง (town-sun.js ใช้จดตำแหน่งไฟ)
   const S = L.env.S, n = S.night, d = S.dusk;
 
   const a = n+.55*d;
-  drawDistrictLights(c,camX,vw,t,a,level,glow);
+  drawDistrictLights(c,camX,vw,t,a,level,G);
   drawArchNight(c,camX,vw,t,Math.min(1,a));
   if(bakery.x < camX+vw+45 && bakery.x+bakery.w > camX-45) drawRestaurantNight(c,bakery,n+.35*d);
   if(care.x < camX+vw+45 && care.x+care.w > camX-45) drawCareNight(c,care,n+.35*d,t);
   if(upgrade.x < camX+vw+45 && upgrade.x+upgrade.w > camX-45) drawUpgradeNight(c,upgrade,n+.35*d,t);
   if(toyshop.x < camX+vw+45 && toyshop.x+toyshop.w > camX-45) drawToyNight(c,toyshop,n+.35*d,t);
   if(xshop.x < camX+vw+45 && xshop.x+xshop.w > camX-45) drawExchangeNight(c,xshop,n+.35*d,t);
-  for(const p of piers) if(p.x < camX+vw+45 && p.x+p.w > camX-45) drawPierNight(c,p,n+.35*d,level,glow);
+  for(const p of piers) if(p.x < camX+vw+45 && p.x+p.w > camX-45) drawPierNight(c,p,n+.35*d,level,G);
   c.save();
   if(castle.x < camX+vw+45 && castle.x+castle.w>camX-45)
     drawCastleWindowsAt(c,castle.door,GY,1,t,a);
@@ -191,35 +191,35 @@ export function townLights(c,camX,camY,vw,L,t,level) {
     if (x<camX-r || x>camX+vw+r) continue;
     const intensity = a*w*(.95+.05*Math.sin(t*.05+x*.01));
     if (lamp.kind) { c.save(); c.translate(lamp.post,GY); litLamp(c,lamp.kind,lamp.dir,.8*intensity); c.restore(); }
-    glow(c,x,y,21,25,amber,.87*intensity);
-    glow(c,x,y,8,11,pearl,intensity);
+    G(c,x,y,21,25,amber,.87*intensity);
+    G(c,x,y,8,11,pearl,intensity);
     if(!level || floor+camY>H) continue;
-    glow(c,x,floor+9,r*.85,22,amber,.68*intensity*strength);
-    glow(c,x,floor+19,14,30,pearl,.46*intensity*strength);
+    G(c,x,floor+9,r*.85,22,amber,.68*intensity*strength);
+    G(c,x,floor+19,14,30,pearl,.46*intensity*strength);
     if (floor === GY && ROAD_B+16+camY < H) {
       for(let i=0;i<4;i++) {
         const ripple = Math.sin(t*.038+x+i*1.7);
-        glow(c,x+ripple*5,ROAD_B+18+5*i,14+5*ripple,2.2,pearl,(.72-i*.14)*intensity*strength);
+        G(c,x+ripple*5,ROAD_B+18+5*i,14+5*ripple,2.2,pearl,(.72-i*.14)*intensity*strength);
       }
     }
   }
   if (!level) { c.restore(); return; }
   const spill = a*strength;
-  if (xshop.x<camX+vw && xshop.x+xshop.w>camX) exchangeGlows(xshop,a,strength,(...q) => glow(c,...q),amber,pearl);
+  if (xshop.x<camX+vw && xshop.x+xshop.w>camX) exchangeGlows(xshop,a,strength,(...q) => G(c,...q),amber,pearl);
   if (fountain+FOUNT.W+70>camX && fountain-FOUNT.W-70<camX+vw) {
     const aqua = '106,235,255';
-    glow(c,fountain,GY-FOUNT.rim,245,50,aqua,.53*spill);
-    glow(c,fountain,GY-FOUNT.mid,134,40,aqua,.54*spill);
-    glow(c,fountain,GY-FOUNT.top,76,30,pearl,.55*spill);
-    glow(c,fountain,GY+13,236,21,lunar,.73*spill);
+    G(c,fountain,GY-FOUNT.rim,245,50,aqua,.53*spill);
+    G(c,fountain,GY-FOUNT.mid,134,40,aqua,.54*spill);
+    G(c,fountain,GY-FOUNT.top,76,30,pearl,.55*spill);
+    G(c,fountain,GY+13,236,21,lunar,.73*spill);
   }
   if (castle.door+180>camX && castle.door-180<camX+vw) {
-    glow(c,castle.door,GY+8,124,27,amber,.59*spill);
+    G(c,castle.door,GY+8,124,27,amber,.59*spill);
   }
-  if (care.x<camX+vw && care.x+care.w>camX) careGlows(care,a,strength,(...q) => glow(c,...q),amber,pearl);
+  if (care.x<camX+vw && care.x+care.w>camX) careGlows(care,a,strength,(...q) => G(c,...q),amber,pearl);
   if (upgrade.x<camX+vw && upgrade.x+upgrade.w>camX) {
     // ร้านอัปเกรดอุปกรณ์: โคมเลานจ์ จอไอแพด ไฟเพดาน+ลูกไฟในตู้โชว์ หน้าต่างชั้นลอย ประตู · แสงตกบนพื้นหน้าร้าน
-    const open=upgradeDoor(), U=UPG.up, at=(x,y,w,h,col,al) => glow(c,...upAt(x,y),w,h,col,al), mint='176,255,222';
+    const open=upgradeDoor(), U=UPG.up, at=(x,y,w,h,col,al) => G(c,...upAt(x,y),w,h,col,al), mint='176,255,222';
     for(const x of [UPG.table-125,UPG.table+125]) { at(x,470-U,46,38,amber,.62*a*strength); at(x,462-U,15,5,pearl,.8*a); at(x,731,74,17,amber,.5*spill); }
     at(UPG.table,600,44,30,mint,.34*a*strength);
     for(const x of [1353,1572,1725]) at(x,331-U,15,7,pearl,.7*a);
@@ -230,13 +230,13 @@ export function townLights(c,camX,camY,vw,L,t,level) {
   }
   if (toyshop.x<camX+vw && toyshop.x+toyshop.w>camX) {
     // ร้านของเล่น: ไฟใต้ชายคา ไฟในตู้โชว์สองฝั่ง ดาวในตู้ขวา ประตู · แสงตกลงพื้นหน้าตู้
-    const open=toyDoor(), at=(x,y,w,h,col,al) => glow(c,...toyAt(x,y),w,h,col,al);
+    const open=toyDoor(), at=(x,y,w,h,col,al) => G(c,...toyAt(x,y),w,h,col,al);
     for(const [x,y] of [[119,498],[279,457],[474,452],[712,457],[1385,460],[1553,460]]) { at(x,y+4,30,17,amber,.6*a*strength); at(x,y,9,4,pearl,.8*a); }
     for(const x of [363,508,637]) at(x,540,34,30,amber,.5*a*strength);
     at(1457,557,40,36,amber,.6*a*strength);
     at(458,874,132,20,amber,.55*spill); at(1465,874,76,19,amber,.52*spill); at(458,650,118,54,amber,.22*spill);
     at(1030,660,44,48,amber,(.4+.3*open)*a*strength); at(1030,888,52+34*open,18,amber,(.42+.45*open)*spill);
   }
-  if (bakery.x<camX+vw && bakery.x+bakery.w>camX) restaurantGlows(bakery,a,strength,(...q) => glow(c,...q),amber,pearl);
+  if (bakery.x<camX+vw && bakery.x+bakery.w>camX) restaurantGlows(bakery,a,strength,(...q) => G(c,...q),amber,pearl);
   c.restore();
 }

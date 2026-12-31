@@ -1,6 +1,7 @@
 // วิวหลังระเบียงชั้นสาม · เก็บสีฟ้าปัจจุบันเพียงชุดเดียว ไม่สะสมภาพตอนเปลี่ยนเวลา
 import { lg } from './world.js';
 import { mix3 } from './castle-sky.js';
+import { VALLEY_BOX, drawFarFall, drawValley, farReady } from './river/far-dream.js';   // น้ำตกแบบใหม่ ใช้แทนของเดิมทุกที่ (ผู้ใช้ 31 ธ.ค. 2026)
 
 const WIDTH = 1600, TOP = 110, HEIGHT = 208, FALL_X = 538;
 const TAU = Math.PI * 2;
@@ -25,9 +26,10 @@ function oval(c, x, y, w, h, color) {
 }
 
 // สันเขาไกลรับสีฟ้ามากกว่าหน้าผาและใบไม้ด้านหน้า
+// แดดคล้อยแล้วสีค่ำมาก่อน (เหมือนท้องฟ้า) — ไม่ให้เขียวผสมม่วงกลายเป็นเทา
+const deepen = (S) => (S.dusk ? { day: S.day ** 2, dusk: 1 - S.day ** 2 - S.night, night: S.night } : S);
 function palette(S, deep = false) {
-  // แดดคล้อยแล้วสีค่ำมาก่อน (เหมือนท้องฟ้า) — ไม่ให้เขียวผสมม่วงกลายเป็นเทา
-  if (deep && S.dusk) S = { day: S.day ** 2, dusk: 1 - S.day ** 2 - S.night, night: S.night };
+  if (deep) S = deepen(S);
   const blend = (day, dusk, night) => mix3(S, day, dusk, night);
   if (deep) return {
     mist: blend('#E9F6FF', '#FFBF9A', '#8E90E4'),
@@ -142,6 +144,23 @@ const FALLS = [
   [45, 166, 13, -6], [60, 164, 7, -5], [83, 158, 19, -15], [99, 154, 4, -11],
 ];
 const BASIN = 210;
+// สองฝั่งของแม่น้ำคดเคี้ยวใต้แอ่ง ไล่จากไกลมาใกล้: จุดเริ่ม แล้วเส้นโค้ง [จุดดึง.., ปลาย] — ภาพนิ่งกับน้ำสดใช้ชุดเดียวกัน
+const SHORE_R = [[30, 234], [-18, 235, -94, 233, -57, 240], [27, 253, -34, 267, -80, 277], [-151, 295, 38, 292, -26, 338], [-42, 349.3, -38.3, 370.7, -15, 402]];
+const SHORE_L = [[-113, 234], [-133, 250, -20, 253, -74, 260], [-122, 266, -235, 273, -119, 309], [-47, 332, -278, 360, -232, 402]];
+const RIVER = `M-136 212 Q0 207 128 211 Q103 232 30 234 ${SHORE_R.slice(1).map((v) => 'C' + v.join(' ')).join(' ')} H-232 ${[3, 2, 1].map((i) => { const [a, b, x, y] = SHORE_L[i]; return 'C' + [x, y, a, b, ...SHORE_L[i - 1].slice(-2)].join(' '); }).join(' ')} Q-142 233 -136 212Z`;
+let rowsOf = null;
+/** ลำน้ำทีละแถว [y, ขอบซ้าย, ขอบขวา, ความลึกของฉาก] */
+function riverRows() {
+  if (rowsOf) return rowsOf;
+  const edge = (P) => {   // เส้นโค้งไล่ลงอย่างเดียว → ถาม x ที่ y ใดก็ได้
+    const pts = [P[0].slice()];
+    for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1].slice(-2), [a, b, d, e, x, y] = P[i]; for (let j = 1; j <= 48; j++) { const u = j / 48, v = 1 - u; pts.push([v * v * v * x0 + 3 * v * v * u * a + 3 * v * u * u * d + u * u * u * x, Math.max(pts.at(-1)[1], v * v * v * y0 + 3 * v * v * u * b + 3 * v * u * u * e + u * u * u * y)]); } }
+    return (y) => { let i = 1; while (i < pts.length - 1 && pts[i][1] < y) i++; const [xa, ya] = pts[i - 1], [xb, yb] = pts[i]; return yb > ya ? xa + (xb - xa) * Math.max(0, Math.min(1, (y - ya) / (yb - ya))) : xb; };
+  };
+  const L = edge(SHORE_L), Rr = edge(SHORE_R); rowsOf = [];
+  for (let y = 229; y <= 402; y += y < 300 ? 1.25 : 3) rowsOf.push([y, L(y), Rr(y), (y - 178) / 224]);
+  return rowsOf;
+}
 const FALL_SCALE = .68;
 const VISTA_MIST = .12;
 const BASIN_Y = 192;
@@ -178,7 +197,49 @@ function cascade(c, p, x, y, w, dx) {
   c.restore();
 }
 
-function headwaters(c, p, town) {
+/** ของข้างหน้าน้ำตก: ตลิ่ง พุ่มไม้ สน (พิกัดผา) · solid = เอาแต่ทรงทึบ ไม่มีหมอก (ใช้บังม่านน้ำที่วาดสด) */
+function foreground(c, p, solid = false) {
+  // ตลิ่งสองฝั่งกับสนและดอกไม้ป่า
+  const bank = lg(c, 0, 170, 0, 265, [[0, p.forest], [.45, p.shadow], [.65, p.moss], [1, p.leaf]]);
+  shape(c, bank, 'M-214 230 C-194 199 -170 212 -152 168 Q-144 146 -119 159 C-113 180 -127 204 -99 215 Q-63 225 -95 228 Q-121 230 -132 254Z M108 156 C164 141 141 181 177 192 Q218 201 220 228 L188 264 Q56 245 10 236 C35 225 91 226 97 209Z');
+  // พุ่มไม้เลื้อยลงตามสองข้างผา ปล่อยช่องว่างให้เห็นแนวหินด้านล่าง
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 14; i++) {
+      const x = 113 + i * 5.6;
+      const y = 155 + 48 / (1 + Math.exp((151 - x) / 6)) + 2 * Math.sin(i * 2 + side);
+      crown(c, p, side * x, y, 8 + 2 * Math.sin(i));
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = side * (145 + 12 * Math.cos(i * 3));
+      crown(c, p, x, 159 + i * 6, 10 + 4 * Math.sin(i + side));
+    }
+    if (!solid) haze(c, side * 153, 192, 63, 14, p.mist, .35);
+  }
+  pine(c, p, 113, 201, .93);
+  pine(c, p, 92, 218, .55);
+  for (const [x,y,k] of [[-120,201,13],[-114,213,15],[-97,222,12],[-121,225,9],[118,204,15],[98,214,14],[73,224,12],[54,229,9],[28,234,7]]) {
+    crown(c, p, x, y, k);
+    for (let j = 0; j < 4; j++) {
+      oval(c, x + k * Math.sin(j * 4 + x), y - 1.4 + Math.cos(j * x), 1.5, 1.2, j % 3 ? p.bloom : p.sun);
+    }
+  }
+}
+/** ป่าคลุมสันเขาด้านหน้า (พิกัดวิว) */
+function ridges(c, p, solid = false) {
+  const ridge = lg(c, 0, 186, 0, 265, [[0, p.moss], [.38, p.forest], [1, p.ridge]]);
+  for (const [x,y,w] of [[157,202,144],[292,216,125],[393,208,83],[656,209,117],[815,194,106],[945,222,122],
+    [1112,203,111],[1262,221,135],[1426,202,133]]) {
+    oval(c, x, y + 76, w, 76, ridge);
+    for (let j = -6; j <= 6; j++) {
+      const u = j / 8;
+      crown(c, p, x + u * w, y + 3 + 76 * (1 - Math.sqrt(1 - u * u)), w * (.079 + .026 * Math.sin(j + x)));
+    }
+    if (!solid) haze(c, x, y + 27, w, 17, p.mist, .36);
+  }
+}
+
+/** still = ไม่วาดสายน้ำตกลงภาพนิ่ง (แม่น้ำแบบใหม่วาดม่านน้ำสดทุกเฟรม) */
+function headwaters(c, p, town, still = false) {
   c.save(); placeFalls(c, FALL_X);
   const rock = lg(c, 0, 153, 0, 215, [[0, p.moss], [.43, p.shadow], [.78, p.forest], [1, p.shallow]]);
   shape(c, rock, 'M-164 215 C-130 193 -162 143 -119 151 Q-4 189 120 149 C150 139 137 185 163 214Z');
@@ -194,48 +255,27 @@ function headwaters(c, p, town) {
   for (let x = -130; x <= 130; x += 7) crown(c, p, x, 169 - x * x * .00125, 5 + Math.cos(x * 4) * 2);
   haze(c, -18, 160, 108, 12, p.mist, .67);
   // แอ่งเขียวใสรับน้ำจากทุกสาย ก่อนลดระดับเป็นแม่น้ำโค้งลงไปทางเมือง
-  const river = new Path2D(town ? 'M-136 212 Q0 207 128 211 C100 231 32 239 0 238 Q-110 236 -136 212Z' : 'M-136 212 Q0 207 128 211 Q103 232 30 234 C-18 235 -94 233 -57 240 C27 253 -34 267 -80 277 C-151 295 38 292 -26 338 Q-50 355 -15 402 H-232 C-278 360 -47 332 -119 309 C-235 273 -122 266 -74 260 C-20 253 -133 250 -113 234 Q-142 233 -136 212Z');
+  const river = new Path2D(town ? 'M-136 212 Q0 207 128 211 C100 231 32 239 0 238 Q-110 236 -136 212Z' : RIVER);
   c.save(); c.clip(river);
   c.fillStyle = lg(c, 0, 208, 0, 345, [[0, p.shallow], [.1, p.water], [.21, p.shallow], [.38, p.water], [.54, p.shallow], [.85, p.water], [1, p.shallow]]);
-  c.fillRect(-250, 206, 400, 198);
-  c.strokeStyle = p.foam; c.lineWidth = 2; c.globalAlpha = .74; c.stroke(river);
+  const plain = still && !town;   // วิวจากปราสาท: ริมน้ำ ระลอก ฟอง มาจากน้ำสดทั้งหมด
+  if (plain) { c.globalAlpha = .3; for (let y = 210; y < 214; y++) c.fillRect(-250, y, 400, 404 - y); c.globalAlpha = 1; }   // ขอบไกลของแอ่งไล่เข้านุ่ม ไม่เป็นเส้นตรง (ซูมกล้องดูดาวเห็นชัด)
+  c.fillRect(-250, plain ? 213.5 : 206, 400, 198);
+  if (!plain) { c.strokeStyle = p.foam; c.lineWidth = 2; c.globalAlpha = .74; c.stroke(river); }
   c.globalAlpha = .38;
-  for (let i = 0; i < 85; i++) {
+  for (let i = plain ? 85 : 0; i < 85; i++) {
     const y = 211 + (i * 13.7) % 98;
     oval(c, -24 + Math.sin(i * 37) * 114, y, 1.8 + i % 7, .38, p.foam);
   }
-  for (const [x,,w,dx] of FALLS) haze(c, x + dx, 211, w * 1.4, 21, p.foam, .94);
+  if (!still) for (const [x,,w,dx] of FALLS) haze(c, x + dx, 211, w * 1.4, 21, p.foam, .94);
   c.restore();
-  for (const fall of FALLS) cascade(c, p, ...fall);
+  if (!still) for (const fall of FALLS) cascade(c, p, ...fall);
   haze(c, 0, 210, 132, 7, p.foam, .63);
-  // ตลิ่งสองฝั่งกับสนและดอกไม้ป่า
-  const bank = lg(c, 0, 170, 0, 265, [[0, p.forest], [.45, p.shadow], [.65, p.moss], [1, p.leaf]]);
-  shape(c, bank, 'M-214 230 C-194 199 -170 212 -152 168 Q-144 146 -119 159 C-113 180 -127 204 -99 215 Q-63 225 -95 228 Q-121 230 -132 254Z M108 156 C164 141 141 181 177 192 Q218 201 220 228 L188 264 Q56 245 10 236 C35 225 91 226 97 209Z');
-  // พุ่มไม้เลื้อยลงตามสองข้างผา ปล่อยช่องว่างให้เห็นแนวหินด้านล่าง
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 14; i++) {
-      const x = 113 + i * 5.6;
-      const y = 155 + 48 / (1 + Math.exp((151 - x) / 6)) + 2 * Math.sin(i * 2 + side);
-      crown(c, p, side * x, y, 8 + 2 * Math.sin(i));
-    }
-    for (let i = 0; i < 9; i++) {
-      const x = side * (145 + 12 * Math.cos(i * 3));
-      crown(c, p, x, 159 + i * 6, 10 + 4 * Math.sin(i + side));
-    }
-    haze(c, side * 153, 192, 63, 14, p.mist, .35);
-  }
-  pine(c, p, 113, 201, .93);
-  pine(c, p, 92, 218, .55);
-  for (const [x,y,k] of [[-120,201,13],[-114,213,15],[-97,222,12],[-121,225,9],[118,204,15],[98,214,14],[73,224,12],[54,229,9],[28,234,7]]) {
-    crown(c, p, x, y, k);
-    for (let j = 0; j < 4; j++) {
-      oval(c, x + k * Math.sin(j * 4 + x), y - 1.4 + Math.cos(j * x), 1.5, 1.2, j % 3 ? p.bloom : p.sun);
-    }
-  }
+  foreground(c, p);
   c.restore();
 }
 
-function landscape(c, S, deep = false, p = palette(S, deep), town = false) {
+function landscape(c, S, deep = false, p = palette(S, deep), town = false, still = false) {
   c.translate(0, -TOP);
   mountains(c, p);
   for (const hill of [[172,148,250,86],[317,162,189,70],[432,128,196,87],[655,116,194,108],
@@ -253,21 +293,11 @@ function landscape(c, S, deep = false, p = palette(S, deep), town = false) {
     c.lineTo(x, hill + (BASIN_Y - hill) * valley);
   }
   c.lineTo(WIDTH, 318); c.fill();
-  headwaters(c, p, town);
+  headwaters(c, p, town, still);
   // หมอกแทรกระหว่างต้นน้ำกับป่าริมแม่น้ำ ให้สีระยะไกลนุ่มกว่าแนวหน้า
   haze(c, FALL_X, BASIN_Y - 11, 172, 51, p.mist, .35);
   haze(c, FALL_X + 22, BASIN_Y + 6, 147, 10, p.mist, .3);
-  // ป่าคลุมสันเขาด้านหน้า
-  const ridge = lg(c, 0, 186, 0, 265, [[0, p.moss], [.38, p.forest], [1, p.ridge]]);
-  for (const [x,y,w] of [[157,202,144],[292,216,125],[393,208,83],[656,209,117],[815,194,106],[945,222,122],
-    [1112,203,111],[1262,221,135],[1426,202,133]]) {
-    oval(c, x, y + 76, w, 76, ridge);
-    for (let j = -6; j <= 6; j++) {
-      const u = j / 8;
-      crown(c, p, x + u * w, y + 3 + 76 * (1 - Math.sqrt(1 - u * u)), w * (.079 + .026 * Math.sin(j + x)));
-    }
-    haze(c, x, y + 27, w, 17, p.mist, .36);
-  }
+  ridges(c, p);
   c.fillStyle = lg(c, 0, 239, 0, 298, [[0, '#FFFFFF00'], [1, p.ridge]]);
   c.fillRect(0, 239, WIDTH, 80);
 
@@ -342,12 +372,19 @@ export function puff(c, S, x, y, w, h, row = 0) {
   return true;
 }
 
+/** น้ำสดของวิว: ม่านน้ำตก แอ่ง แม่น้ำคดเคี้ยว · x = กลางน้ำตกในพิกัดที่กำลังวาด · sunX = ดวงบนฟ้า (พิกัดเดียวกัน) · false = การ์ดจอยังไม่พร้อม ใช้แบบเดิม */
+function valley(c, x, t, S, deep = real, sunX = null) {
+  if (!farReady()) return false;
+  c.save(); placeFalls(c, x);
+  drawValley(c, t, deep ? deepen(S) : S, { falls: FALLS, mask: frontMask, rows: riverRows(), sun: sunX == null ? [0, 0] : [(sunX - x) / FALL_SCALE, 1] });
+  c.restore(); return true;
+}
 function vistaImage(S, deep = real) {
-  const key = S.key + (deep ? 'R' : '');
+  const live = farReady(), key = S.key + (deep ? 'R' : '') + (live ? '~' : '');
   if (lastKey !== key) {
     // แคชขนาด 2 เท่า เฉพาะแถบวิวกับเมฆ ไม่มีบัฟเฟอร์เต็มจอ
     vista ??= surface(WIDTH, HEIGHT, 2);
-    vista.save(); vista.clearRect(0, 0, WIDTH, HEIGHT); landscape(vista, S, deep); vista.restore();
+    vista.save(); vista.clearRect(0, 0, WIDTH, HEIGHT); landscape(vista, S, deep, undefined, false, live); vista.restore();
     lastKey = key; mask = null;
   }
   return vista.canvas;
@@ -409,10 +446,28 @@ export function vistaOccluders(S, camX, vw, res) {
   return out;
 }
 
-// Crop the same painted valley for a stationary window, without a second landscape cache.
-export function windowVista(c, S, width, height, focus) {
-  const scale = Math.max(height / HEIGHT, width / WIDTH);
-  c.drawImage(vistaImage(S, false), focus - FALL_X * scale, 0, WIDTH * scale, HEIGHT * scale);
+/** ความกว้างของแถบวิวหนึ่งรอบเมื่อย่อเท่านี้ */
+export const outlookPeriod = (scale) => WIDTH * scale;
+/** แถบหุบเขาเดียวกับระเบียงชั้น 3 มองจากหน้าต่าง (window-view.js) · x = กลางน้ำตก · y = ขอบบนแถบ · water = น้ำไหลสด */
+export function drawOutlook(c, S, t, { x, y, scale, left, right, water }) {
+  const image = vistaImage(S, false), W = WIDTH * scale; let at = x - FALL_X * scale; at -= Math.ceil((at - left) / W) * W;
+  for (; at < right; at += W) c.drawImage(image, at, y, W, HEIGHT * scale);
+  if (!water || x + 110 * scale < left || x - 200 * scale > right) return;
+  c.save(); c.translate(x, y); c.scale(scale, scale); c.translate(-FALL_X, -TOP); if (!valley(c, FALL_X, t, S, false)) current(c, FALL_X, t); c.restore();
+}
+// ยอดไม้ในสวนใต้หน้าต่าง: ใกล้ปราสาทกว่าหุบเขา จึงเลื่อนไม่เท่ากัน = เห็นความลึก · อบแถบเดียวต่อช่วงเวลา
+const TREES = { w: 420, h: 46 }; let trees, treesKey;
+export function drawTreetops(c, S, x, base, left, right) {
+  if (treesKey !== S.key) {
+    const g = trees ??= surface(TREES.w, TREES.h, 3), p = palette(S); g.clearRect(0, 0, TREES.w, TREES.h);
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 30; i++) {
+      const r = (row ? 9 : 7) + 4 * Math.abs(Math.sin(i * 2.7 + row)), X = i * 14 + row * 7, Y = 31 + row * 9 - 9 * Math.sin(i / 30 * TAU * 2 + row) * (row ? .5 : 1);
+      for (const e of [0, -TREES.w, TREES.w]) if (X + e > -30 && X + e < TREES.w + 30) { crown(g, p, X + e, Y, r); if (row && i % 3 === 0) for (let j = 0; j < 3; j++) oval(g, X + e + r * .6 * Math.sin(j * 4 + i), Y - r * .5 + 2 * Math.cos(j * i), 1.1, .9, j % 2 ? p.bloom : p.sun); }
+    }
+    g.fillStyle = p.moss; g.fillRect(0, 41, TREES.w, 5);
+    treesKey = S.key;
+  }
+  let at = x - Math.ceil((x - left) / TREES.w) * TREES.w; for (; at < right; at += TREES.w) c.drawImage(trees.canvas, at, base - TREES.h + 6, TREES.w, TREES.h);
 }
 
 function driftMist(c, left, right, shift, t, S) {
@@ -437,7 +492,7 @@ export function drawScopeVista(c, view, t, S, fallsX, basinY) {
   c.scale(scale, scale);
   c.translate(0, -TOP);
   c.drawImage(vistaImage(S), 0, TOP, WIDTH, HEIGHT);
-  if (x0 < FALL_X + 108 * FALL_SCALE && x1 > FALL_X - 108 * FALL_SCALE) current(c, FALL_X, t);
+  if (x0 < FALL_X + 108 * FALL_SCALE && x1 > FALL_X - 200 && !valley(c, FALL_X, t, S)) current(c, FALL_X, t);
   driftMist(c, x0, x1, 0, t, S);
   c.restore();
 }
@@ -455,8 +510,9 @@ export function drawVista(c, camX, vw, t, S, lightX = null) {
   for (let x = -(camX * .32 % WIDTH); x < vw; x += WIDTH) {
     c.drawImage(image, x, TOP, WIDTH, HEIGHT);
     const center = x + FALL_X, extent = 108 * FALL_SCALE;
-    if (center > -extent && center < vw + extent) current(c, center, t);
-    if (lightX != null && center > -120 && center < vw + 170) glints(c, center, t, S, lightX);
+    const live = center > -extent && center < vw + 200 && valley(c, center, t, S, real, lightX);   // น้ำสดมีประกายของตัวเองแล้ว
+    if (!live && center > -extent && center < vw + extent) current(c, center, t);
+    if (!live && lightX != null && center > -120 && center < vw + 170) glints(c, center, t, S, lightX);
   }
   driftMist(c, 0, vw, camX * .48, t, S);
   c.restore();
@@ -467,19 +523,27 @@ export function drawVista(c, camX, vw, t, S, lightX = null) {
 // cannot leave a hairline gap between two translucent images.
 const MARGIN = 720;
 let townVista, townVistaKey;
+/** ทรงทึบข้างหน้าน้ำ (ตลิ่ง พุ่มไม้ ป่าสันเขา) ในกรอบ VALLEY_BOX (พิกัดผา) — น้ำสดเว้นตรงนี้ */
+function frontMask() {
+  const [x, y, w, h] = VALLEY_BOX, S = { day: 1, dusk: 0, night: 0 }, p = palette(S), g = surface(w, h, 2);
+  g.translate(-x, -y); foreground(g, p, true);
+  g.translate(0, BASIN); g.scale(1 / FALL_SCALE, 1 / FALL_SCALE); g.translate(-FALL_X, -BASIN_Y); ridges(g, p, true);
+  return g.canvas;
+}
 export function drawTownVista(c, x, y, vw, t, S) {
-  if (townVistaKey !== S.key) {
+  const dream = farReady(), key = S.key + (dream ? ':dream' : '');   // ม่านน้ำสด (river/far-dream.js) ทั้งแม่น้ำแบบใหม่และแบบเดิม
+  if (townVistaKey !== key) {
     const density = 1.25;
     const g = townVista ??= surface(WIDTH + MARGIN, HEIGHT, density);
     g.clearRect(0,0,WIDTH+MARGIN,HEIGHT);
     g.save();
     g.translate(MARGIN, 0);
-    landscape(g, S, false, undefined, true);
+    landscape(g, S, false, undefined, true, dream);
     g.restore();
     // The mountain profile wraps at WIDTH. Reuse only the wooded end.
     g.drawImage(g.canvas, WIDTH * density, 0, MARGIN * density, g.canvas.height,
       0, 0, MARGIN, HEIGHT);
-    townVistaKey = S.key;
+    townVistaKey = key;
   }
   c.save();
   c.translate(x, y - BASIN_Y - 10);
@@ -489,6 +553,7 @@ export function drawTownVista(c, x, y, vw, t, S) {
   c.translate(-FALL_X, 0);
   c.globalAlpha *= .71;
   c.drawImage(townVista.canvas, -MARGIN, TOP, WIDTH + MARGIN, HEIGHT);
-  if (x > -100 && x < vw + 100) current(c, FALL_X, t);
+  if (x > -110 * scaleX && x < vw + 110 * scaleX && dream) { c.globalAlpha = 1; placeFalls(c, FALL_X); drawFarFall(c, t, FALLS, frontMask); }
+  else if (x > -100 && x < vw + 100) current(c, FALL_X, t);
   c.restore();
 }

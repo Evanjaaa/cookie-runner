@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────
 import { GY, MILL } from './layout.js';
 import { cached, cachedImage } from './world.js';
+import { litImage } from './lit-hook.js';
 import { TAU, G, P, E, R, inside, paw } from './cafe/parts.js';
 import { solid, box } from './town-upgrade.js';
 
@@ -266,7 +267,8 @@ function image(n, s) {
   }
   return cv;
 }
-const put = (c, n, s) => { const b = ART[n][0]; c.drawImage(image(n, s), b[0], b[1], b[2], b[3]); };
+const STILL = /body|hub|deck|rail/;   // ชิ้นที่อยู่นิ่ง = อาบแดดได้ (ใบพัดหมุน/บานประตูเปิดปิดไม่ต้อง)
+const put = (c, n, s) => { const b = ART[n][0], cv = image(n, s); c.drawImage(STILL.test(n) ? litImage(c, 'windmill:' + n, ...b, cv) : cv, ...b); };
 /** ชิ้นที่ยังไม่ได้วาด: วาดรอไว้เฟรมละชิ้น (เรียกตอนน้องเดินเข้ามาใกล้ แต่กังหันยังไม่เข้าจอ) */
 function warm(s) { for (const n in ART) if (!cachedImage('windmill:' + n, Math.min(MAX, s))) { image(n, s); return; } }
 

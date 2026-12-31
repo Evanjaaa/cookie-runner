@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────
 import { H } from './layout.js';
 import { river } from './river/on.js';
+import { dreamBoat, boatBeat, boatUnder, boatMid, boatOver, DIP } from './river/boat-water.js';   // น้ำตอนพายแบบใหม่ (ผู้ใช้ 31 ธ.ค. 2026)
 import { G, P, E, inside, paw } from './cafe/parts.js';
 import { solid } from './town-upgrade.js';
 import { drawCat2, CAT2_BREEDS } from '../render/cat2.js';
@@ -33,6 +34,7 @@ const ART = { k: 0.145, ox: 884, oy: 692 };
 const px = (x, y) => [(x - ART.ox) * ART.k, (y - ART.oy) * ART.k];
 /** ท่านั่งบนเบาะ (พิกัดเรือ: กลางลำที่ระดับน้ำ) — เบาะหลัง = คนพาย · เบาะหน้า = ผู้โดยสาร */
 const ROW = { x: px(615, 0)[0], y: -20 };
+const ROW_BOX = { x0: ROW.x - 28, x1: ROW.x + 27, y0: -80, y1: -12 };   // กรอบพอดีตัวคนพาย (วัดจากภาพจริงทั้ง 4 คนทุกจังหวะ −60..−19, −73..−19 + เผื่อ 6) — แก้ท่า/ชุดคนพายต้องวัดใหม่
 export const BOAT_SEAT = { x: px(1070, 0)[0], y: -20 };
 /** เท้าผู้โดยสารในพิกัดโลก (ท่านั่งวาดที่ BOAT_SEAT.y = จุดนี้ + 4) */
 export const boatSeat = (b) => ({ x: b.x + b.dir * BOAT_SEAT.x, y: BOAT_Y + BOAT_SEAT.y - 4 - (b.up || 0) });
@@ -147,6 +149,14 @@ const sweep = (t, moving) => ({ rot: Math.sin(t * 0.06) * (moving ? 0.17 : 0.06)
 /** ปลายใบพายที่ผิวน้ำ (พิกัดเรือ) */
 const bladeX = (o) => { const [lx, ly] = px(...LOCK), [bx, by] = px(838, 700), dx = bx - lx, dy = by - ly; return lx + dx * Math.cos(o.rot) - dy * Math.sin(o.rot); };
 
+/** ช่วงที่ผิวน้ำตัดไม้พาย [ซ้าย, ขวา] ในพิกัดเรือ (จากเส้นรอบใบใน drawOar) · null = ใบพ้นน้ำ — วงน้ำล้อมไม้พอดีทุกจังหวะ */
+const BLADE = [[620, 568], [738, 646], [752, 684], [776, 718], [812, 746], [846, 766], [872, 770], [896, 754], [912, 726], [908, 703], [872, 667], [838, 638], [800, 619], [744, 621], [640, 548]].map(([x, y]) => px(x, y));
+const bladeCut = (o, w) => {
+  const [lx, ly] = px(...LOCK), C = Math.cos(o.rot), S = Math.sin(o.rot), q = BLADE.map(([x, y]) => [lx + (x - lx) * C - (y - ly) * S, ly + o.dip * 0.5 + (x - lx) * S + (y - ly) * C]); let a = Infinity, z = -Infinity;
+  for (let i = 0; i < q.length; i++) { const [x0, y0] = q[i], [x1, y1] = q[(i + 1) % q.length]; if (y0 > w === y1 > w) continue; const x = x0 + ((x1 - x0) * (w - y0)) / (y1 - y0); a = Math.min(a, x); z = Math.max(z, x); }
+  return z > a ? [a, z] : null;
+};
+
 /**
  * เรือพายไม้: กราบครีม ท้องน้ำเงินแถบเหลือง อุ้งเท้าทองที่หัวเรือ เบาะฟ้าสองใบ (คนพายนั่งเบาะหลัง ผู้โดยสารเบาะหน้า)
  * passenger(c) = วาดผู้โดยสาร (ระหว่างในเรือกับกราบหน้า · พิกัด: กลางลำที่ระดับน้ำ ไม่กลับซ้ายขวา)
@@ -157,24 +167,26 @@ export function drawBoat(c, b, t, passenger = null, moving = false) {
   c.save();
   c.translate(x, y);
   c.scale(dir, 1);
+  const dream = dreamBoat(b), cut = dream && bladeCut(o, DIP), bx = cut ? (cut[0] + cut[1]) / 2 : bladeX(o), fx = dream && boatBeat(b, t, moving, bx);   // null/false = น้ำรอบเรือแบบเดิม
+  if (fx) { const [X, Y, W] = LAYERS.front[1], cv = shaded(pic('front', s)); boatUnder(c, b, t, fx, [cv, (y) => ((y / ART.k + ART.oy - Y) * cv.height) / LAYERS.front[1][3], (X - ART.ox) * ART.k, W * ART.k]); }
   // เงาเรือบนผิวน้ำ + คลื่นท้ายเรือ
-  E(c, 0, 4, 90, 6, 'rgba(28,78,140,.28)'); if (!river.on) E(c, -1, 3, 84, 4.4, white(shade ? 0.24 : 0.45));
+  else E(c, 0, 4, 90, 6, 'rgba(28,78,140,.28)'); if (!river.on) E(c, -1, 3, 84, 4.4, white(shade ? 0.24 : 0.45));
   if (moving && !river.on) boatWake(c, t);   // น้ำใส: ท้ายเรือเป็นคลื่นจริง (river/ stepRiver)
   put(c, 'back', s);
   // คนพาย · ฉากมีชั้นแสง = วาดผ่านแสงขอบ (main.js ตั้ง setBoatLit — ผู้ใช้ 16 พ.ย.)
   const capt = (g) => drawCat2(g, ROW.x, ROW.y, 0.86, b.skin || ROWER, t, { k: 1, shape: { sit: 1, turn: -0.2, noHang: 1 } });
-  if (boatLit) boatLit(c, capt, { x0: -120, x1: 30, y0: -135, y1: 4 }, { x: x + dir * ROW.x, y: y + ROW.y - 30, lx: ROW.x, ly: ROW.y - 30, neck: ROW.y - 26, gain: 1.5, tint: 0.5, sprite: b.key || 'ferry' });
+  if (boatLit) boatLit(c, capt, { x0: -120, x1: 30, y0: -135, y1: 4 }, { x: x + dir * ROW.x, y: y + ROW.y - 30, lx: ROW.x, ly: ROW.y - 30, neck: ROW.y - 26, gain: 1.5, tint: 0.5, sprite: b.key || 'ferry', snug: ROW_BOX });
   else capt(c);
   if (passenger) { c.save(); c.scale(dir, 1); passenger(c); c.restore(); }
-  put(c, 'front', s);
+  put(c, 'front', s); if (fx) boatMid(c, b, t, fx, bx, cut);
   // พาย: เหนือน้ำชัด ใต้น้ำจาง
   const [lx, ly] = px(...LOCK);
-  for (const [y0, h, a] of [[-90, 91.5, 1], [1.5, 40, 0.4]]) {
+  for (const [y0, h, a] of fx ? [[-90, 90 + DIP, 1], [DIP, 40, 0.34]] : [[-90, 91.5, 1], [1.5, 40, 0.4]]) {
     c.save(); c.beginPath(); c.rect(-110, y0, 220, h); c.clip(); c.globalAlpha = a;
     c.translate(lx, ly + o.dip * 0.5); c.rotate(o.rot); c.translate(-lx, -ly); put(c, 'oar', s); c.restore();
   }
   put(c, 'lock', s);
-  boatFoam(c, t, bladeX(o), moving);
+  if (fx) boatOver(c, b, t, fx, bx, cut); else boatFoam(c, t, bladeX(o), moving);
   c.restore();
 }
 /** คลื่นท้ายเรือตอนแล่น (หลังลำเรือ): ฟองแตกเป็นทาง + คลื่นรูปตัว V */

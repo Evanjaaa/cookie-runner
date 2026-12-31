@@ -213,7 +213,7 @@ export const placeById = (id) => PLACES.find((p) => p.id === id);
 /** น้ำพุกลางเมือง (town-fountain.js · ผู้ใช้ 24 ธ.ค. 2026) — k = ย่อภาพแบบเหลือกี่เท่า · ox/oy = กลางน้ำพุ/ระดับเท้าในภาพ
  *  ที่เหลือหน่วยเมือง (ผิวยืน fnt:*): W/midR/topR = ครึ่งความกว้างอ่างใหญ่/กลาง/บน · rim/mid/top = ความสูงผิวน้ำจากพื้น · head = หัวแมว · low = ผนังอ่างใหญ่เตี้ยลงจากภาพแบบ (พิกเซลภาพ · ผู้ใช้ 26 ธ.ค. 2026) */
 const FOUNT_LOW = 72, fUp = (y) => Math.round(y - FOUNT_LOW * 0.3);
-export const FOUNT = { k: 0.3, ox: 724, oy: 1060, low: FOUNT_LOW, W: 184, rim: fUp(68), mid: fUp(152), midR: 89, top: fUp(213), topR: 49, head: fUp(274) };
+export const FOUNT = { k: 0.3, ox: 724, oy: 1060, low: FOUNT_LOW, W: 184, rim: fUp(68), mid: fUp(152), midR: 89, top: fUp(213), topR: 49, head: fUp(274), surf: [[818, 568, 47], [541, 262, 33], [342, 137, 19]] };   // surf = ผิวน้ำสามอ่างในภาพแบบ [y, ครึ่งกว้าง, ครึ่งลึก]
 /** น้ำพุในโถงปราสาทชั้น 1 (ภาพ world.js drawFountainBody · ผิวยืน hfnt:* ใน castle-hall.js) — W/midR/topR = ครึ่งความกว้างอ่างใหญ่/กลาง/บน · rim/mid/top = ความสูงผิวน้ำจากพื้น */
 export const FNT = { W: 150, rim: 46, mid: 114, midR: 64, top: 160, topR: 32 };
 
@@ -372,11 +372,11 @@ function buildSurfaces() {
       else if (p.id === 'grove') S.push(flat(p.id + ':seat', p.x + 20, p.x + p.w - 20, y - p.sitDy), { id: p.id + ':back', pts: [[262, 356], [400, 290], [540, 236], [680, 196], [805, 176], [930, 196], [1070, 236], [1210, 290], [1348, 356]].map(([a, b]) => [GROVE.x + (a - GROVE.box) * GROVE.bk, y + (b - GROVE.boy) * GROVE.bk]) });
       else { const b = p.id === 'bench3' ? DECK_Y : y; S.push(flat(p.id + ':seat', p.x + 6, p.x + p.w - 6, b - BENCH.seat), flat(p.id + ':back', p.x + 14, p.x + p.w - 14, b - (p.back || BENCH.back))); }
     } else if (p.id === 'fountain') {
-      const cx = p.x + p.w / 2, { W, rim, mid, midR, top, topR, head } = FOUNT;
-      // น้ำพุสามชั้น: ขอบอ่างใหญ่ → อ่างกลาง → อ่างบน → หัวแมวหิน · water = ลงแล้วน้ำกระเด็น (world.js splashAt)
+      const cx = p.x + p.w / 2, { W, rim, mid, midR, top, topR, head } = FOUNT, pools = FOUNT.surf.map(([y, rx, ry]) => [cx, GY + (y + FOUNT.low - FOUNT.oy) * FOUNT.k, rx * FOUNT.k, ry * FOUNT.k]);   // pool = ผิวน้ำจริงของอ่าง [กลาง x, y, ครึ่งกว้าง, ครึ่งลึก]: วงน้ำ/ฟองไม่ล้นขอบ (river/splash.js)
+      // น้ำพุสามชั้น: ขอบอ่างใหญ่ → อ่างกลาง → อ่างบน → หัวแมวหิน · water = ลงแล้วน้ำกระเด็น (river/splash.js)
       S.push(
-        flat('fnt:rim', cx - W + 4, cx + W - 4, GY - rim, { water: true }), flat('fnt:bowl', cx - midR + 2, cx + midR - 2, GY - mid, { water: true }),
-        flat('fnt:top', cx - topR + 1, cx + topR - 1, GY - top, { water: true }), flat('fnt:cat', cx - 13, cx + 13, GY - head),
+        flat('fnt:rim', cx - W + 4, cx + W - 4, GY - rim, { water: true, pool: pools[0] }), flat('fnt:bowl', cx - midR + 2, cx + midR - 2, GY - mid, { water: true, pool: pools[1] }),
+        flat('fnt:top', cx - topR + 1, cx + topR - 1, GY - top, { water: true, pool: pools[2] }), flat('fnt:cat', cx - 13, cx + 13, GY - head),
       );
     } else if (p.kind === 'castle') {
       // ปราสาท (castle.js): แท่นรูปปั้นองครักษ์ → ทางเดินบนกำแพง (ยาวตลอดถึงหน้าป้อมประตู)

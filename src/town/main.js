@@ -20,10 +20,13 @@ import { drawMeadow } from './town-meadow.js';   // วิวเนินทุ�
 //   ลงจากที่สูง: ลากจอยลง / ↓ / S · พื้นสะพานโค้ง (groundY) เป็นพื้นแข็งเหมือนถนน
 //   กล้องเลื่อนขึ้นตามเวลาน้องอยู่สูง (camY) — ฉากหลังเลื่อนน้อยกว่าตามความลึก
 // ─────────────────────────────────────────────────────────────
-import { H, RIVER_B, GY, WORLD_W, START_X, PLACES, star, splashAt, drawSplashes, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawPrompt, clearCache, dropSky, SKY_CACHE, shopLight } from './world.js';
-import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, CANDY, BRIDGE, ROSE, MILL, MILL_DECK, LAWN, BREW, FOUNTAIN_X, WORLD_W as TOWN_W } from './layout.js';
+import { H, RIVER_B, GY, WORLD_W, START_X, PLACES, star, dustAt, drawDust, drawSky, drawFar, drawHills, drawMidTrees, drawBackRow, drawGround, drawStreet, drawPrompt, clearCache, dropSky, SKY_CACHE, shopLight } from './world.js';
+import { SURFACES, surfY, groundY, placeById, JUMP, BOAT_STOPS, DISTRICTS, REALM, CANDY, BRIDGE, ROSE, MILL, MILL_DECK, LAWN, BREW, FOUNT, FOUNTAIN_X, WORLD_W as TOWN_W } from './layout.js';
 import { drawMillRail, openMillDoor } from './town-windmill.js';
-import { stepRiver, touchRiver, isRiver, leaveRiver, BANK } from './river/index.js';   // น้ำใส คลื่นจริง (ผู้ใช้ 26 ธ.ค. 2026)
+import { farSky } from './river/far-dream.js';
+import { splashAt, drawSplashes } from './river/splash.js';   // น้ำกระเด็นแบบใหม่ (ผู้ใช้ 31 ธ.ค. 2026)
+import { DREAM, setDream, dreamOn, dreamBegin, mirrorShot, mirrorPatch, restDream } from './river/dream.js';   // แม่น้ำในฝัน (ผู้ใช้ 31 ธ.ค. 2026)
+import { stepRiver, touchRiver, touchBowl, isRiver, leaveRiver, riverStars, BANK } from './river/index.js';   // น้ำใส คลื่นจริง (ผู้ใช้ 26 ธ.ค. 2026)
 import { LIFT, newLift, liftHidden, liftY, drawLiftBack, drawLiftFront } from './mill-lift.js';
 import { drawTownSky, streetSheen, townDusk, townVeil, townLight, riverShade, boothLights, lampSpark } from './town-daylight.js';
 import { openRestaurantDoor } from './town-restaurant.js';
@@ -90,7 +93,8 @@ import { SNACKS, startAct, stepAct, actPose, randomSnack, drawSnackFlight, burst
 import { openScope, scopeStep, scopeDrag, scopeZoom, drawScope, lensOf } from './castle-scope.js';
 import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights, ROOF_STRIPS, ROOF_AIR, warmRoofLight, leaveRoof, roofAhead } from './castle-roof.js';
 import { drawLightFx as drawLightFxRaw, toggleLightFx, lightFxOn, lightFxLevel, setLightFxLevel, FX_SKIP } from './light-fx.js';
-import { drawSunCat, sunLightOn } from './sun-light.js';
+import { drawSunCat, sunLightOn, SUN_LIGHT, setSunLight } from './sun-light.js';
+import { TOWN_SUN, setTownSun, townSunOn, townDisc, townHaze, townGlare, townWorld, townWorldEnd, townNight, townShade, townBoatShade, townScene, townFront, sunRider, restTownSun, townSky } from './town-sun.js';   // แสงเงาแบบใหม่ของเมือง (ผู้ใช้ 31 ธ.ค. 2026)
 import { catBox } from './cat-box.js';
 import { roomLightOn, leaveRooms } from './room-light.js';
 import { GATE, gated } from './warm-gate.js';
@@ -317,9 +321,9 @@ ROOF.warm = () => { const t0 = performance.now(); warmFloor(drawRoofBack, drawRo
  *   เริ่มตั้งแต่เดินเข้าใกล้ปราสาท · ม่านปิดจออยู่ = ยืน + วิ่งต้องเสร็จก่อนเปิดม่าน · ท่าอยู่กับที่ (นั่ง โบก …) เตรียมเฉพาะตอนน้องหยุดอยู่
  *   next = ตัวเตรียมแสงของชั้นที่น่าจะเข้าต่อไป (ชั้น 1 ตอนอยู่ในเมือง · ชั้นอื่นตอนอยู่ในปราสาท): คิดไว้ก่อน ม่านจะปิดสั้นลง
  */
-let lightJob = null, lightAt = '', lightNear = false;   // lightAt = ทำถึงไหนแล้ว ('run' = ครบยืน + วิ่ง · 'still' = เหลือแต่ท่าอยู่กับที่)
+let lightJob = null, lightAt = '', lightNear = false, townLit = false;   // lightAt = ทำถึงไหนแล้ว ('run' = ครบยืน + วิ่ง · 'still' = เหลือแต่ท่าอยู่กับที่)
 function primeLight(tone = null, ...next) {   // tone = แสงของห้อง (ชั้น 1–2): ย้อมแผ่นสามทิศไว้ด้วย
-  if (!sunLightOn()) return;
+  if (!sunLightOn() && !townSunOn()) return;
   const cats = primeCatLight(k * SC * MOJI_RUN_SIZE.k, tone);
   lightJob = (function* () { let r; while (!(r = cats.next()).done) { yield r.value; if (r.value === 'run') for (const f of next) yield* f(); } })();
   lightAt = '';
@@ -329,6 +333,7 @@ function stepLight() { const r = lightJob.next(); if (r.done) lightJob = null; e
 function rushLight() { while (lightJob && !lightAt) stepLight(); }
 /** ท้ายเฟรม: ใช้เวลาที่เหลือของเฟรมนี้นิดเดียว · at = เวลาเริ่มเฟรม */
 function tendLight(at) {
+  if (WD === TOWN && !townLit && !lightNear && townSunOn()) { townLit = true; primeLight(); }   // เมืองใช้แสงบนตัวแบบใหม่: เตรียมตั้งแต่เข้าเมือง
   if (WD === TOWN && !lightNear && Math.abs(cat.x - placeById('castle').door) < 1800) { lightNear = true; if (roomLightOn()) primeLight(HALL_ROOM.catTone(), () => HALL_ROOM.ahead()); else primeLight(); }
   if (!lightJob || (lightAt === 'still' && (cat.moving || !cat.P.onGround))) return;
   const end = Math.min(at + 11, performance.now() + 4);
@@ -833,6 +838,7 @@ function warp(to, x = null, msg = null) {
     stopRest();
     leaveRooms(to.id);   // ชั้นที่ออกมา: คืนหน่วยความจำภาพที่ลงแสงไว้
     if (to !== ROOF) leaveRoof();
+    if (to !== TOWN) { restTownSun(); restDream(); }
     if (to === HALL || to === LOUNGE || to === ROOF) { dropRim(); dropSky(); }   // ในปราสาทไม่ใช้ผืนฟ้าเมือง/ผืนแสงขอบ
     const P = cat.P;
     cat.x = x ?? (to === GARDEN ? G_SPAWN : placeById('gardenGate').door);
@@ -1240,6 +1246,11 @@ function tubFoam(s, x, y, power) {
   setTimeout(() => sfx('bubblePop'), 70);
   if (power > 4) setTimeout(() => sfx('bubblePop'), 160);
 }
+/** น้องเหยียบน้ำในอ่างน้ำพุ/อ่างอาบน้ำ: น้ำแตกรอบเท้า + ผิวน้ำในอ่างของน้ำพุกลางเมืองสั่นตาม */
+function wetStep(s, x, y, power) {
+  splashAt(x, y - 2.5, power, tick, true, s.pool);
+  if (s.id?.startsWith('fnt:')) touchBowl((x - FOUNTAIN_X) / { 'fnt:rim': FOUNT.W, 'fnt:bowl': FOUNT.midR, 'fnt:top': FOUNT.topR }[s.id], Math.min(3.2, 0.8 + power * 0.22));
+}
 function land(f) {
   const P = cat.P;
   cat.y = f.y;
@@ -1273,7 +1284,7 @@ function land(f) {
   // เสียงลงจอด: เห็ด "บุ๋ง" · ทิวลิป "ปุ๊ง" · น้ำในน้ำพุ "จ๋อม" + น้ำกระเด็น · ที่อื่น "ตุ้บ"
   if (f.s?.soft) { condoBounce(f.s.id, fall); softKick(fall); sfx('mushroom', Math.max(3, fall * 0.7)); }   // คอนโด/เบาะ/โซฟานุ่ม: ยุบแล้วเด้ง "บุ๋ง"
   else if (f.s?.squish) sfx(f.s.id.startsWith('tulip') ? 'tulip' : 'mushroom', fall);
-  else if (f.s?.water) { splashAt(cat.x, f.y, fall, tick); sfx('waterSplash', fall); tubFoam(f.s, cat.x, f.y, fall); }
+  else if (f.s?.water) { wetStep(f.s, cat.x, f.y, fall); sfx('waterSplash', fall); tubFoam(f.s, cat.x, f.y, fall); }
   else sfx('land');
   if (WD === TOWN && !f.s && fall > 5) touchRiver(cat.x, BANK + 5, Math.min(3, fall * 0.22));   // ลงพื้นแรง ๆ ริมน้ำ = น้ำริมตลิ่งสั่น
   if (f.s && !f.s.lift && !climbHint) {   // บนกังหันมีป้ายประตูบอกทางลงอยู่แล้ว
@@ -1529,11 +1540,11 @@ function stepRide(dt) {
   }
 }
 /** วาดคนนั่งในเรือ b (พิกัดเรือ: กลางลำที่ระดับน้ำ) — แสงขอบ + เงาในตัว ไม่มีเงาทอด อยู่บนน้ำ (ผู้ใช้ 16 พ.ย. "นั่งเรือแล้วแสงเงาหาย") */
-function seatInBoat(c, b, body, z, n = 1) {   // n = ขนาดตัวคนนั่ง (seatK)
+function seatInBoat(c, b, body, z, n = 1, skin = townSkin()) {   // n = ขนาดตัวคนนั่ง (seatK)
   c.save();
   if (b.dir < 0) c.scale(-1, 1);
   const E = lightFxOn() ? sceneEnv() : null, s = boatSeat(b);
-  if (E) drawWithRim(c, { x0: Math.min(-80, BOAT_SEAT.x - 90 * n), x1: Math.max(134, BOAT_SEAT.x + 80 * n), y0: Math.min(-142, -122 * n), y1: 8 }, body, { x: s.x, y: s.y - 28 * n, lx: BOAT_SEAT.x, ly: BOAT_SEAT.y - 32 * n, neck: BOAT_SEAT.y - 34 * n }, { camX, camY, vw, H, ...E });
+  if (E) (realSun(E) ? sunRider : drawWithRim)(c, { x0: Math.min(-80, BOAT_SEAT.x - 90 * n), x1: Math.max(134, BOAT_SEAT.x + 80 * n), y0: Math.min(-142, -122 * n), y1: 8 }, body, { tall: 75 * n, sit: [skin, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * n], x: s.x, y: s.y - 28 * n, lx: BOAT_SEAT.x, ly: BOAT_SEAT.y - 32 * n, neck: BOAT_SEAT.y - 34 * n }, { camX, camY, vw, H, ...E });
   else body(c);
   if (z?.a || z?.pop) drawBub(c, z, BOAT_SEAT.x, BOAT_SEAT.y - 37 * n, 0.9 * n, { b: 37 * n + 2, l: Math.max(30 * n, 32) });   // ฟองยักษ์ติดมาบนเรือด้วย
   c.restore();
@@ -1542,7 +1553,7 @@ const drawPassenger = (c) => seatInBoat(c, ride.b, (g) => drawCat2(g, BOAT_SEAT.
 /** เพื่อนที่นั่งเรือลำ b (ออนไลน์) */
 const friendSeat = (b) => {
   const q = peers.get(b.by);
-  return q && ((c) => seatInBoat(c, b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * seatK(q), peerSkin(q), tick + q.tOff, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 } }), q.pot?.bub, seatK(q)));
+  return q && ((c) => seatInBoat(c, b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * seatK(q), peerSkin(q), tick + q.tOff, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 } }), q.pot?.bub, seatK(q), peerSkin(q)));
 };
 /** เพื่อนที่กำลังกระโดดขึ้น/ลงเรือ + ป้ายชื่อ/ฟองแชตของเพื่อนในเรือ (วาดหลังเรือทุกลำ) */
 function drawFriendRiders(c) {
@@ -1565,7 +1576,7 @@ function drawFriendRiders(c) {
 // คนพายเรือ (boat-art.js): แสงขอบแบบเดียวกัน — ทั้งเรือที่จอดรอและเรือที่เรานั่ง
 setBoatLit((c, fn, box, at) => {
   const E = lightFxOn() ? sceneEnv() : null;
-  if (E) drawWithRim(c, box, fn, at, { camX, camY, vw, H, ...E }); else fn(c);
+  if (E) (realSun(E) ? sunRider : drawWithRim)(c, box, fn, { tall: 73, ...at }, { camX, camY, vw, H, ...E }); else fn(c);
 });
 
 /** กระโดด — แรงของเมืองเอง (JUMP ใน layout.js) · ท่าตัวแบนจาก CAT_ANIM.squash · กดกลางอากาศได้อีกครั้ง = ชั้นสอง (ท่าตีลังกาของแต่ละน้องมาจากท่าวิ่ง) */
@@ -1587,7 +1598,7 @@ function jump() {
   P.onGround = false;
   if (!float && cat.on?.squish) squish(cat.on.id, 4);   // ดีดตัวจากของนุ่ม = ยุบนิดแล้วเด้งกลับ
   if (!float && cat.on?.soft) { condoBounce(cat.on.id, 4); softKick(3); }
-  if (!float && cat.on?.water) { splashAt(cat.x, cat.y, 3, tick); sfx('waterStep'); tubFoam(cat.on, cat.x, cat.y, 3); }   // ถีบตัวขึ้นจากน้ำ = กระเซ็นเบา ๆ
+  if (!float && cat.on?.water) { wetStep(cat.on, cat.x, cat.y, 3); sfx('waterStep'); tubFoam(cat.on, cat.x, cat.y, 3); }   // ถีบตัวขึ้นจากน้ำ = กระเซ็นเบา ๆ
   cat.on = null;
   cat.drop = null;
   cat.sit = null;
@@ -1752,7 +1763,7 @@ function update(dt) {
   }
   // เดินลุยน้ำในอ่างน้ำพุ: กระเซ็นเบา ๆ ตามจังหวะก้าว
   if (cat.moving && P.onGround && cat.on?.water && !float) {
-    if ((wadeT += dt) >= 16) { wadeT = 0; splashAt(cat.x + cat.dir * 6, cat.y, 1.5, tick); sfx('waterStep'); tubFoam(cat.on, cat.x + cat.dir * 6, cat.y, 1.5); }
+    if ((wadeT += dt) >= 16) { wadeT = 0; wetStep(cat.on, cat.x + cat.dir * 6, cat.y, 1.5); sfx('waterStep'); tubFoam(cat.on, cat.x + cat.dir * 6, cat.y, 1.5); }
   } else wadeT = 12;   // เริ่มเดินในน้ำ = กระเซ็นก้าวแรกเร็ว
   // เสียงก้าวเท้าบนพื้น: ทุกครึ่งรอบก้าว (วิ่งถี่กว่าเดิน) สลับซ้ายขวา · ในน้ำใช้เสียงลุยน้ำข้างบนแทน
   if (cat.moving && P.onGround && !cat.on?.water && !ride && !paused && !float) {
@@ -2205,7 +2216,7 @@ function drawPeer(c, q) {
     const B = Math.max(SC, SC0), box = { x0: x - 95 * B, x1: x + 95 * B, y0: y - 140 * B, y1: y + 16 * B };   // ตัวจิ๋ว: ของในมือเท่าเดิม กรอบไม่หดตาม
     const how = q.mv || q.air || P.squash > 0.05 || (z?.a > 0.1 && !q.sit && !q.act && !q.emId) ? 'run' : q.sit || q.act || q.emId || q.face < 0.98 ? 'pose' : 'stand';
     const hug = (how === 'pose' && q.emId === 'act') || (q.act && SC < SC0) || q.slide || /seesaw|tunnel/.test(q.sit?.kind) ? null : () => catBox(skin, how, x, q.sit && how !== 'run' ? y - seatUp(q) : y, D, SC, q.A, Math.abs(z?.tilt || 0) * 70 * SC);
-    (lit.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: neckY(q, y), floor: lounge ? null : floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)), ...seatAt(x, y0, q.sit) }, { camX, camY, vw, H, ...lit });
+    (realSun(lit) ? drawSunCat : drawWithRim)(c, box, (g) => { head = peerBody(g, q, skin, P, x, y, D); }, { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: neckY(q, y), floor: lounge ? null : floor, feet: y, surf: surfClip(landing ? landing.s : q.on, floor, W.ground(x)), ...seatAt(x, y0, q.sit) }, { camX, camY, vw, H, ...lit });
   } else head = peerBody(c, q, skin, P, x, y, D);
   if (bubOn(z)) { wrapBub(c, q, z, x, y, q.pot.s, y - 122 * SC / SC0 - head); if (z.a) head = Math.min(head, y - (q.sit ? seatUp(q) + 118 * seatK(q) : 122 * q.pot.s)); }
   c.restore();
@@ -2683,7 +2694,7 @@ function drawCatRim(c) {
   const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
   noFloorShadow = true;
   const at = { x: cat.x, y: cat.y - 30 * SC, neck: neckY(cat, cat.y), floor: lounge ? null : floor, feet: cat.y, surf, fit, hug, tall: 60 * SC, ...seatAt(cat.x, gy, cat.sit) }, scene = { camX, camY, vw, H, ...sceneEnv() };
-  try { (scene.sun && sunLightOn() ? drawSunCat : drawWithRim)(c, box, drawCat, at, scene); }
+  try { (realSun(scene) ? drawSunCat : drawWithRim)(c, box, drawCat, at, scene); }
   finally { noFloorShadow = false; }
 }
 
@@ -2753,7 +2764,12 @@ function paintWorld() {
   perfPhase('· ฉาก: ฟ้า');
   const lighting = townLight(vw), S = lighting.env.S, level = lightFxLevel();
   drawSky(ctx, vw, S);
-  drawTownSky(ctx, camX, vw, tick, lighting);
+  const real = townSunOn();   // แสงเงาแบบใหม่ (town-sun.js) · ปิด = แบบเดิมทุกอย่าง
+  drawTownSky(ctx, camX, vw, tick, lighting, !real);
+  if (real && S.night < 1) townDisc(ctx, vw, S);
+  const dream = dreamOn(), over = townSky(S, vw).main;   // แม่น้ำแบบใหม่ (river/dream.js · น้ำพุใช้ด้วย) · ปิด = แบบเดิม
+  farSky(S, over.x, over.a);   // น้ำตกกับลำธารหลังสะพานเป็นแบบใหม่เสมอ (ผู้ใช้ 31 ธ.ค. 2026)
+  dreamBegin(dream ? { S, t: tick, x: over.x, a: over.a, lights: lighting.lights } : null);
   // แม่น้ำ: น้ำตกเลื่อนเท่าต้นน้ำ (RIVER_SRC_P) · ลำน้ำวาดในพิกัดจอ (lay 0) แต่ละจุดเลื่อนตามความลึกของตัวเอง — ต่อกันตลอดตอนกล้องยกขึ้น
   perfPhase('· ฉาก: ต้นน้ำ/รุ้ง/ปราสาทไกล/เมฆ');
   lay(RIVER_SRC_P);
@@ -2777,10 +2793,11 @@ function paintWorld() {
   drawBackRow(ctx, camX, vw, gap);
   lay(0);
   drawRiverFar(ctx, camX, camY, vw, tick, true);
+  if (real) { ctx.setTransform(k, 0, 0, k, 0, 0); townHaze(ctx, vw, S); }
   perfPhase('· ฉาก: พื้น/สะพาน/ปราสาท/ถนน');
   ctx.setTransform(k, 0, 0, k, -camX * k, camY * k);
   drawGround(ctx, camX, vw, tick);
-  streetSheen(ctx, camX, lighting, level);
+  if (real) { townGlare(ctx, camX, vw, S); townWorld(ctx, k, camX, camY, vw, S); } else streetSheen(ctx, camX, lighting, level);
   drawRealmGround(ctx, camX, vw);   // ถนนหลวงปูกระเบื้อง + พรมหน้าประตูปราสาท
   // น้ำใต้สะพาน → ตัวสะพาน → เรือ/เป็ด → ซุ้มโค้ง+เสาตอม่อ (เรือลอดใต้) → ร้าน → ของเล่น
   drawBridgeWater(ctx, camX, vw, tick);
@@ -2798,11 +2815,12 @@ function paintWorld() {
   // ลานอาหาร: หุ่น เก้าอี้ โต๊ะ ร่ม → (ม่านแสง) → น้องที่นั่ง → หน้าโต๊ะ/อาหาร/แขนหุ่น → น้องที่ยืน
   const visible = bare ? null : visiblePeers(), sat = cafeTables(visible), meSat = !ride && atCafe(cat), meLounge = !ride && atLounge(cat);
   const picSat = picnicTables(visible), mePic = !ride && (atPicnic(cat) || onRide(cat)), meRoom = !ride && !!cat.room;
-  const veil = townVeil(null, 0, 0, 0, lighting) ? (g) => townVeil(g, camX, camY, vw, lighting) : null;
+  const veil = townVeil(null, 0, 0, 0, lighting) ? (real ? (g) => townShade(g, camX, vw, S) : (g) => townVeil(g, camX, camY, vw, lighting)) : null;
   if (veil) { cafeLit(sat); picnicLit(picSat); }
   drawCafeBack(ctx, camX, vw, sat);
   picnicBack(ctx, camX, vw, tick, picSat, !!veil);
-  townDusk(ctx, camX, camY, vw, lighting, tick, level);
+  if (real) { townWorldEnd(); townNight(ctx, camX, camY, vw, lighting, tick, level); } else townDusk(ctx, camX, camY, vw, lighting, tick, level);
+  if (dream) riverStars(ctx, camX, vw);
   if (veil) { drawCafeNight(ctx, camX, vw, veil); picnicNight(ctx, camX, vw, veil); }
   if (!bare) drawMark(ctx);
   if (visible) drawPeers(ctx, visible.back.filter(atCafe).concat(visible.front.filter(atCafe)));
@@ -2817,9 +2835,14 @@ function paintWorld() {
   if (meDeck || onDecks.length || frontDecks.length) { drawPeers(ctx, onDecks); if (meDeck) drawMe(ctx); drawPeers(ctx, frontDecks); drawMillRail(ctx, veil); }
   const meFoot = !ride && !meSat && !meLounge && !meDeck && !mePic && !meRoom && !bare;
   if (visible) drawPeers(ctx, visible.back.filter(onFoot));   // ผู้เล่นคนอื่น (ออนไลน์) ที่อยู่หลังตัวเรา
-  if (bubbleFor(p)) drawPrompt(ctx, hopSeat(p) ? { ...p, door: seatX(p, cat.x) } : p, promptText(p), tick, promptView());
+  const pill = bubbleFor(p);
+  if (dream && pill) mirrorShot(ctx, k, camX, camY, vw);   // เงาสะท้อนในน้ำ: เก็บก่อนมีป้ายเหนือหัว แล้วเติมตัวน้องทีหลัง
+  if (pill) drawPrompt(ctx, hopSeat(p) ? { ...p, door: seatX(p, cat.x) } : p, promptText(p), tick, promptView());
+  drawSplashes(ctx, tick, true);   // น้ำที่แตกหลังตัวน้อง
   if (meFoot) drawMe(ctx);
   if (visible) drawPeers(ctx, visible.front.filter(onFoot));
+  if (dream && !pill) mirrorShot(ctx, k, camX, camY, vw);
+  else if (dream) mirrorPatch(ctx, k, camX, camY, [...(meFoot ? [[cat.x, cat.y, potionSize()]] : []), ...(visible ? [...visible.back, ...visible.front].filter(onFoot).map((q) => [q.x + q.ox, q.y]) : [])]);
   drawBridgeRail(ctx, onBridge(visible), veil && ((c, box, paint) => onLayer(c, ...box, 1, (g) => { paint(g); shade(g, veil, 1); })));   // ราวหน้าสะพานอยู่หน้าเท้าน้องที่เดินบนพรม
   drawRoseFront(ctx, camX, vw, tick, S);   // เสาหน้าศาลากุหลาบ: น้องเดินลอดโดมแก้วหลังเสา
   drawGroveFront(ctx, camX, vw, tick, S);  // หิ่งห้อยกับกลีบไม้ที่ลอยผ่านหน้าน้อง
@@ -2828,7 +2851,7 @@ function paintWorld() {
   if (!ride && !bare) drawMyBubble(ctx);   // ฟองแชตของเรา
   drawCafeFx(ctx, camX, vw);
   picnicFx(ctx, camX, vw, tick);
-  drawSplashes(ctx, tick);   // น้ำกระเด็นในน้ำพุ (ทับตัวน้อง)
+  drawSplashes(ctx, tick);   // น้ำกระเด็น (แตะแม่น้ำ/เหยียบน้ำพุ) ครึ่งหน้าตัวน้อง
   drawDust(ctx, tick);        // ฝุ่นฟุ้งตอนลงจากกระโดดสองชั้น
   drawFly(ctx, tick);         // สายไหมลอยเข้ามือ · ลูกโป่งที่ปล่อยลอยขึ้นฟ้า
   stallTalk(ctx, camX, vw);
@@ -2836,9 +2859,11 @@ function paintWorld() {
   drawFlowerMotes(ctx, tick); // กลีบ/ประกายร่วงจากดอกไม้ที่ถือ
   drawPlayFront(ctx, camX, vw, tick);
   const front = veil && ((c, box, paint) => onLayer(c, ...box, 1, (g) => { paint(g); shade(g, veil, 1); }));
+  if (real) townFront(true);
   drawDecorFront(ctx, camX, vw, tick, front, (x, y, w) => lampSpark(ctx, lighting, tick, x, y, w));   // ของประดับที่วางล้ำมาหน้าทางเดิน
+  if (real) townFront(false);
   drawPierRope(ctx, camX, vw, veil);   // ราวเชือกริมน้ำของท่าเรือ (หน้าตัวน้อง หลังเรือ)
-  setBoatShade(riverShade(lighting));
+  setBoatShade(real ? townBoatShade(S) : riverShade(lighting));
   if (!bare) drawFerries(ctx, camX, vw, tick, false, friendSeat);   // เรือในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
   drawFriendRiders(ctx);
   drawBridgeFront(ctx, camX, vw, tick, S);
@@ -2943,9 +2968,11 @@ const ROOF_LIGHTS = roofLights();
  */
 const GARDEN_SKY = { day: 0.55, dusk: 0.45, night: 0, sunU: 0.72 };
 const LIGHT_MAPS = { hall: hallLightMap(), home: homeLightMap(), nursery: nurseLightMap() };
+/** ฉากนี้ใช้แสงบนตัวน้องแบบใหม่ไหม (เมืองกับปราสาทมีปุ่มเลือกแยกกัน) */
+const realSun = (E) => !!E.sun && (WD === TOWN || sunLightOn());
 function sceneEnv() {
   if (WD === ROOF) return { lights: ROOF_LIGHTS, roof: true, sun: true, air: sunLightOn() ? ROOF_AIR : null, strips: ROOF_STRIPS, mirror: 0.26, gy: GY };
-  if (WD === TOWN) return townLight(vw);
+  if (WD === TOWN) return townSunOn() ? townScene(townLight(vw)) : townLight(vw);
   if (WD === GARDEN) return { lights: [], env: { S: GARDEN_SKY, pt: [vw * 0.72, 92] } };
   const m = WD === LOUNGE ? loungeLightMap(tick) : LIGHT_MAPS[WD.id];   // ชั้น 2: โคมตั้งพื้นเปิด/ปิดได้ — ถามใหม่ทุกครั้ง
   const room = roomLightOn() ? (WD === HALL ? HALL_ROOM : WD === LOUNGE ? LOUNGE_ROOM : null) : null;   // ปราสาทชั้น 1–2: แสงในห้องแบบใหม่ (room-light.js)
@@ -2971,6 +2998,7 @@ function drawHall(lay, back = drawHallBack, world = drawHallWorld) {   // ใช
   if (bubbleFor(p) && !act) drawPrompt(ctx, p, promptText(p), tick, promptView());
   WD.under?.(ctx, camX, vw);   // ห้องแมว: น้องที่อยู่หลังตัวผู้เล่น
   if (myAura && !drawAura(ctx, cat.x, cat.y, myAura)) myAura = 0;   // ออร่าตอนเพิ่งเข้าปราสาท/ขึ้นลงชั้น (ข้างหลังตัว)
+  drawSplashes(ctx, tick, true);
   drawMe(ctx);
   if (myAura) drawAura(ctx, cat.x, cat.y, myAura, true);
   if (visible) drawPeers(ctx, visible.front);   // แมวผู้เล่นคนอื่นที่อยู่หน้าตัวเรา (peerInFront — ลำดับเดียวกับจอของเขา)
@@ -3880,7 +3908,7 @@ cv.addEventListener('pointerdown', (e) => {
   const sy = ((e.clientY - r.top) / r.height) * cv.height / k;
   const wx = sx + camX, wy = sy - camY;
   // แตะผิวน้ำ = จ๋อม น้ำกระเพื่อมเป็นวง (น้องยังเดินตามไปริมน้ำเหมือนเดิม)
-  if (WD === TOWN && scene === 'town' && isRiver(wx, wy) && !boats.some((b) => Math.abs(wx - b.x) < 80 && wy > H - 60)) { touchRiver(wx, wy, 4.5, true); splashAt(wx, wy, 3, tick); sfx('waterStep'); }
+  if (WD === TOWN && scene === 'town' && isRiver(wx, wy) && !boats.some((b) => Math.abs(wx - b.x) < 80 && wy > H - 60)) { touchRiver(wx, wy, 4.5, true); splashAt(wx, wy, 6, tick, false); sfx('waterStep'); }
   // ก้อนเมฆ/ไอแพดในเลานจ์ = ปุ่มจริง กดได้ทุกระยะ (ไม่ขึ้นกับตั้งค่าแตะพื้นให้เดิน)
   if (WD === TOWN && !ride && onUpgradePad(SHOP_UP, wx, wy)) { mark = null; sfx('click'); useShowpad(SHOWPAD); return; }
   // แตะตัวตึก (เหนือเส้นถนน) = ไปเข้าร้าน · แตะถนนหน้าร้าน = แค่เดินไปตรงนั้น (ไม่เปิดร้านเอง) · แตะเรือที่จอดอยู่ = ไปขึ้นลำนั้น
@@ -3958,7 +3986,7 @@ if (import.meta.env.DEV || ON_TEST_SITE) import('./light-fx-panel.js').then((m) 
     sw.setAttribute('aria-checked', String(m.testBar(k)));
     sw.addEventListener('click', () => { m.setTestBar(k, !m.testBar(k)); sw.setAttribute('aria-checked', String(m.testBar(k))); sfx('click'); });
   }
-  m.mountLightPanel({ money: { ok: () => scene === 'town' && WD === TOWN && canConjure(), trial: trialOn, real: () => { endTrial().then(paintHud); paintHud(); }, add: (g, j) => { if (debugMoney(g, j)) { paintHud(); sfx('buy'); } } }, sun: () => WD === ROOF || WD === HALL || WD === LOUNGE, atPlaza: () => WD === TOWN && Math.abs(placeById('gacha').door - camX - vw / 2) < vw * .32, visible: () => m.testBar(at()) && scene !== 'shop' && WD !== GARDEN && !!sceneEnv() });
+  m.mountLightPanel({ river: () => (WD === TOWN ? { on: DREAM.on, set: setDream } : null), money: { ok: () => scene === 'town' && WD === TOWN && canConjure(), trial: trialOn, real: () => { endTrial().then(paintHud); paintHud(); }, add: (g, j) => { if (debugMoney(g, j)) { paintHud(); sfx('buy'); } } }, sun: () => (WD === TOWN ? { on: TOWN_SUN.on, set: setTownSun } : WD === ROOF || WD === HALL || WD === LOUNGE ? { on: SUN_LIGHT.on, set: setSunLight } : null), atPlaza: () => WD === TOWN && Math.abs(placeById('gacha').door - camX - vw / 2) < vw * .32, visible: () => m.testBar(at()) && scene !== 'shop' && WD !== GARDEN && !!sceneEnv() });
 });   // สวนยังใช้ฟ้าคงที่
 
 // ── HUD ทอง + โหมด ─────────────────────────────────────────────

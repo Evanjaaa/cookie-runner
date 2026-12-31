@@ -15,8 +15,9 @@
 import { H, GY, flat, FNT } from './layout.js';
 import { cached, lg, heart, star, drawFountainBody, fountainWaterAt } from './world.js';
 import { drawGuardAt } from './castle.js';
-import { sky, windowSky, windowTwinkles, doorView } from './castle-sky.js';
+import { sky, windowSky, doorView } from './castle-sky.js';
 import * as decor from './hall-decor.js';
+import { drawWindowViews, openView } from './window-view.js';
 import { rooftopPlant, plantGlow } from './roof-garden.js';
 import { Room, roomLightOn, litIn } from './room-light.js';
 import { LABELS } from './label-spots.js';
@@ -113,8 +114,8 @@ function buildSurfaces() {
   // น้ำพุสามชั้นแบบเดียวกับลานกลางเมือง (ผู้ใช้ 8 พ.ย.): ขึ้นไปเหยียบเล่นน้ำได้ทุกชั้น — water = ลงแล้วน้ำกระเซ็น + เสียงจ๋อม (main.js land)
   const cx = X.fount, { W, rim, mid, midR, top, topR } = FNT;
   S.push(
-    flat('hfnt:rim', cx - W + 4, cx + W - 4, GY - rim, { water: true }), flat('hfnt:bowl', cx - midR + 2, cx + midR - 2, GY - mid, { water: true }),
-    flat('hfnt:top', cx - topR + 1, cx + topR - 1, GY - top, { water: true }), flat('hfnt:cat', cx - 9, cx + 9, GY - 207),
+    flat('hfnt:rim', cx - W + 4, cx + W - 4, GY - rim, { water: true, pool: [cx, GY - rim, W - 7, 7.8] }), flat('hfnt:bowl', cx - midR + 2, cx + midR - 2, GY - mid, { water: true, pool: [cx, GY - mid, midR - 6, 6.4] }),
+    flat('hfnt:top', cx - topR + 1, cx + topR - 1, GY - top, { water: true, pool: [cx, GY - top, topR - 6, 4.3] }), flat('hfnt:cat', cx - 9, cx + 9, GY - 207),
   );
   S.push(stairsSurface('hall:stairs', ST.x0, HW));
   for (const s of S) { s.x0 = s.pts[0][0]; s.x1 = s.pts[s.pts.length - 1][0]; }
@@ -384,23 +385,6 @@ export function drawFloorSegs(c, camX, vw, key, W, range) {
 // ── ผนังหนึ่งช่วงเสา (แคชตามแบบ · ห้ามมีตัวหนังสือ — ฟอนต์อาจยังโหลดไม่เสร็จตอนแคช) ──
 /** วิวนอกหน้าต่าง — ตามเวลาจริง (castle-sky.js: กลางวัน · ฟ้าเย็น · กลางคืนมีดาว/ดวงจันทร์ข้างขึ้นข้างแรม) */
 function windowView(c, x0, x1, top, bot, seed) { windowSky(c, x0, x1, top, bot, seed, sky()); }
-/** แบบผนังนี้มีวิวข้างนอกไหม (แคชผนังต้องผูกกับสีฟ้าตอนนี้) */
-export const bayKey = (kind) => (kind === 'win' || kind === 'grand' ? ':' + sky().key : '');
-/**
- * ดาวระยิบ + ดาวตกในหน้าต่างตอนกลางคืน (วาดสดทับผนังแคช) · bays = แบบผนังแต่ละช่วง · seedOf(i) = seed ของหน้าต่างบานนั้น
- */
-export function drawWindowTwinkles(c, camX, vw, t, bays, seedOf) {
-  const n = sky().night + sky().dusk * 0.3;
-  if (n < 0.05) return;
-  for (let i = Math.max(0, Math.floor(camX / BAY)); i <= Math.min(bays.length - 1, Math.floor((camX + vw) / BAY)); i++) {
-    const kind = bays[i];
-    if (kind !== 'win' && kind !== 'grand') continue;
-    const W = kind === 'grand' ? GRAND : WIN, cx = i * BAY + BAY / 2, x0 = cx - W.w / 2, x1 = cx + W.w / 2;
-    c.save(); c.beginPath(); archPath(c, x0, x1, W.top, W.bot); c.clip();
-    windowTwinkles(c, x0, x1, W.top, W.bot, seedOf(i, kind), t, n);
-    c.restore();
-  }
-}
 
 /**
  * ผ้าม่านหรูหน้าต่างบานใหญ่ (ผู้ใช้ 8 พ.ย. "ปรับผ้าม่านชมพูให้สวยขึ้น") — ภาพนิ่งในผนังแคช
@@ -745,13 +729,16 @@ function floorRange(c, x0, x1, bare = false) {
   decor.floorFinish(c,x0,x1,HALL_SHADOWS,bare);
 }
 
-function drawWalls(c, camX, vw) {
+const wallArt = (g, i, view = g.soft ? noView : openView(decor.hallGlass)) => { drawBay(g, BAYS[i], i, view); decor.wallFinish(g, BAYS[i]); };
+const OUTLOOK = { id: 'hall', span: BAY, n: NB, main: BAYS.indexOf('grand'), art: wallArt, sky: decor.hallSky, body: decor.HALL_BODY, y: 130, scale: .604, fall: -34 };
+function drawWalls(c, camX, vw, t) {
   const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY)), lit = roomLightOn();
-  if (lit) HALL_ROOM.drawWall(c, camX, vw, BAY, NB, (g, i) => { drawBay(g, BAYS[i], i, g.soft ? noView : decor.hallView); decor.wallFinish(g, BAYS[i]); });
+  drawWindowViews(c, camX, vw, t, OUTLOOK);   // วิวนอกหน้าต่างเลื่อนตามกล้อง (ผนังเจาะช่องกระจกไว้ แปะทับ)
+  if (lit) HALL_ROOM.drawWall(c, camX, vw, BAY, NB, wallArt);
   else for (let i = i0; i <= i1; i++) {
     c.save(); c.translate(i * BAY, 0);
     // ผนังแบบเดียวกันที่ลายบัวสลับต่างกัน → แคชแยกตามความเป็นคู่/คี่
-    cached(c, 'hall:bay:' + BAYS[i] + ':' + (i % 2) + bayKey(BAYS[i]), 0, 0, BAY, WALL_B, (g) => { drawBay(g, BAYS[i], i, decor.hallView); decor.wallFinish(g,BAYS[i]); });
+    cached(c, 'hall:bay:' + BAYS[i] + ':' + (i % 2), 0, 0, BAY, WALL_B, (g) => wallArt(g, i));
     c.restore();
   }
   for (let i = i0; i <= i1 + 1; i++) {
@@ -1478,8 +1465,7 @@ export function drawStairs(c, t, x0 = ST.x0, xEnd = HW, key = 'hall:stairs', flo
 export function drawHallBack(c, camX, vw, t) {
   if (roomLightOn()) { HALL_ROOM.signs(); HALL_ROOM.above(c, camX, vw, SPUR); } else { c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400); }   // เหนือคิ้วเพดาน (กล้องยกตอนกระโดดสูง)
   drawFloor(c, camX, vw);
-  drawWalls(c, camX, vw);
-  drawWindowTwinkles(c, camX, vw, t, BAYS, (i) => (BAYS[i] === 'grand' ? 0.5 : i * 0.37));
+  drawWalls(c, camX, vw, t);
   if (!roomLightOn()) drawShaft(c, camX, vw, t);   // แสงแบบใหม่: ลำแสงของทุกหน้าต่างอยู่ใน room-light.js
   const glow = 1 + 0.5 * sky().night + 0.25 * sky().dusk;   // กลางคืนโคมสว่างขึ้น
   for (const [i, x] of CHANDELIERS.entries()) if (x > camX - 120 && x < camX + vw + 120) chandelier(c, x, t, i, 0.82, glow, true);

@@ -12,6 +12,7 @@ import { drawTownVista } from './roof-vista.js';
 // ของนิ่งวาดครั้งเดียวเก็บเป็นภาพ (cached) · น้ำ ประกาย โคม วาดสด
 // ─────────────────────────────────────────────────────────────
 import { riverOn, webTile } from './river/index.js';
+import { drawFarStream, drawNearStream } from './river/far-dream.js';   // ลำธารแบบใหม่ (ผู้ใช้ 31 ธ.ค. 2026) — ใช้ตอนเลือก "แม่น้ำ ใหม่"
 import { H, RIVER_B, GY, ROAD_B, DEPTH, BRIDGE, DECK_Y, SALA } from './layout.js';
 import { cached, lg } from './world.js';
 import { ARCH, ARCH_HALF, geometry, drawBody, frontRail, drawArch, drawSalaBack, drawSalaFront, drawSalaFrontNight, drawLanterns } from './sala-bridge.js';
@@ -119,7 +120,10 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
   c.fillStyle = near ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(160,214,150,0)'], [0.55, 'rgba(160,214,150,.95)'], [1, 'rgba(160,214,150,.95)']]) : lg(c, 0, yTop, 0, yBot, [[0, '#A0D49800'], [.12, '#A0D498F2'], [1, '#A0D498F2']]);
   band((r, i) => r.hw + 1.5 + 8 * depthP(sAt(i)));
   c.fill();
+  const dream = near ? drawNearStream(c) : drawFarStream(c, t, vw, (s) => ({ ...riverPt(s, camX, vw, camY), sy: riverY(s) }), NEAR_S);
+  if (dream && near) { c.restore(); return; }
   // ผิวน้ำ: ไกลอมหมอก → ใกล้ฟ้าใส
+  if (!dream) {
   c.fillStyle = near
     ? lg(c, 0, yTop, 0, yBot, [[0, 'rgba(150,208,246,0)'], [0.55, 'rgba(140,212,240,1)'], [1, '#84D2EE']])
     : lg(c, 0, yTop, 0, yBot, [[0, '#ABE6DF'], [0.4, '#A2DAF2'], [1, '#88D2EE']]);
@@ -127,11 +131,12 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
   Lp.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   for (let i = N; i >= 0; i--) c.lineTo(Rp[i][0], Rp[i][1]);
   c.closePath(); c.fill();
+  }
   // เงาตลิ่งฝั่งซ้าย (แดดขวาบน)
   if (!near) {
     c.strokeStyle = 'rgba(80,120,190,.14)';
     c.lineWidth = 2;
-    c.beginPath(); Lp.forEach(([x, y], i) => (i ? c.lineTo(x + 1.5, y) : c.moveTo(x + 1.5, y))); c.stroke();
+    if (!dream) { c.beginPath(); Lp.forEach(([x, y], i) => (i ? c.lineTo(x + 1.5, y) : c.moveTo(x + 1.5, y))); c.stroke(); }
     // Anchor each outcrop to the same perspective samples as the flowing water.
     for (let i = 2; i < N && pts[i].p < .78; i++) {
       const r = pts[i];
@@ -150,6 +155,7 @@ export function drawRiverFar(c, camX, camY, vw, t, near = false) {
       }
     }
   }
+  if (dream) { c.restore(); return; }
   // น้ำใส: ลายแสงถักกันแบบเดียวกับแม่น้ำหน้าเมือง ไหลลงมาหาเรา เล็กลงตามระยะ
   const net = webTile();
   if (net) {

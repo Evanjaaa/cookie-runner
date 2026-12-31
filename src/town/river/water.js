@@ -5,6 +5,7 @@
 // ใช้การ์ดจอไม่ได้ = frame() คืน false → คนเรียกวาดน้ำไล่สีแบบเดิม
 import { ROAD_B, RIVER_B } from '../layout.js';
 import { bedTile, BED_W } from './bed.js';
+import { dreamFS, DREAM_NAMES } from './dream-shader.js';   // แม่น้ำในฝัน (dream.js · 31 ธ.ค. 2026) — ไม่เปิด = ไม่ถูกคอมไพล์เลย
 
 export const BANK = ROAD_B + 16, TOP = 306;
 const DX = 4, C2 = 0.30, DAMP = 0.986, SL = 1.25, PAD = 6, MAXW = 1800;
@@ -51,12 +52,12 @@ const fail = (e) => { dead = true; G = null; if (e) console.warn('[แม่น�
 function boot() {
   if (G || dead || typeof document === 'undefined') return;
   try {
-    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false }); if (!gl) throw 0;
+    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false }); if (!gl) throw 0;
     const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (G?.cv === cv) G = null; dead = true; });
     cv.addEventListener('webglcontextrestored', () => { dead = false; });
-    G = { cv, gl, p, par: gl.getExtension('KHR_parallel_shader_compile'), U: null, lit: false };
+    G = { cv, gl, p, sh, at: 0, dream: null, par: gl.getExtension('KHR_parallel_shader_compile'), U: null, lit: false };
     if (!map) { const im = new Image(); im.src = `${import.meta.env?.BASE_URL || '/'}bath/caustics.webp`; im.decode().then(() => { map = im; }, () => {}); }   // โหลดไม่ได้ = น้ำใสไม่มีลายแสง
   } catch (e) { fail(e); }
 }
@@ -67,7 +68,7 @@ function ready() {
     if (par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return null;   // ยังคอมไพล์ไม่เสร็จ: เฟรมนี้ใช้น้ำแบบเดิมไปก่อน หน้าไม่ค้าง
     try {
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(p, 'P'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(p, 'P'); G.at = at; gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
       const U = {}; for (const k of NAMES) U[k] = gl.getUniformLocation(p, k);
       const tex = (unit, wx, wy) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_WRAP_S, wx], [gl.TEXTURE_WRAP_T, wy], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -80,6 +81,19 @@ function ready() {
   if (map && !G.lit) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, map); gl.activeTexture(gl.TEXTURE0); G.lit = true; }
   return G;
 }
+
+/** โปรแกรมของแม่น้ำในฝัน (คอมไพล์ครั้งแรกที่เปิดใช้) · ยังไม่เสร็จ/ใช้ไม่ได้ = null → ใช้น้ำใสแบบเดิมไปก่อน */
+function dreamProgram(q) {
+  const { gl, par } = q;
+  if (!q.dream) { const p = gl.createProgram(); gl.attachShader(p, q.sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, q.sh(gl.FRAGMENT_SHADER, dreamFS(SL))); gl.bindAttribLocation(p, q.at, 'P'); gl.linkProgram(p); q.dream = { p, U: null, bad: false }; if (par) return null; }
+  const e = q.dream; if (e.U) return e; if (e.bad || (par && !gl.getProgramParameter(e.p, par.COMPLETION_STATUS_KHR))) return null;
+  if (!gl.getProgramParameter(e.p, gl.LINK_STATUS)) { e.bad = true; if (!gl.isContextLost()) console.warn('[แม่น้ำในฝัน] ใช้แบบเดิมแทน', gl.getProgramInfoLog(e.p)); return null; }
+  gl.useProgram(e.p); e.U = {}; for (const k of DREAM_NAMES) e.U[k] = gl.getUniformLocation(e.p, k);
+  gl.uniform1i(e.U.H, 0); gl.uniform1i(e.U.C, 1); gl.uniform1i(e.U.B, 2); return e;
+}
+
+/** ภาพลายแสงใต้น้ำ (ยังโหลดไม่เสร็จ = null) */
+export const causticMap = () => { boot(); return map; };
 
 /** รอให้การ์ดจอกับลายแสงพร้อม (หน้าจัดเมืองถ่ายภาพนิ่ง) · ไม่เกิน ms */
 export async function warm(ms = 4000) {
@@ -141,10 +155,11 @@ export function sheet({ top: TOP, bank: BANK, bot, flat: FLAT = 0.33, pool = fal
     if (!h) return 0;
     const i = Math.floor(x / DX) - col0, j = Math.floor((y - TOP) / DY); return i < 0 || j < 0 || i >= W || j >= ROWS ? 0 : Math.max(-4, Math.min(4, h[j * W + i] * 1.2));
   }
-  /** ระบายน้ำของเฟรมนี้ลงผืนกลาง · s = พิกเซลต่อหน่วยเมือง · C = สีน้ำตามเวลา · คืน true = แปะด้วย blit() ได้เลย (ก่อนผืนอื่นระบายทับ) */
-  function frame(camX, vw, s, C) {
+  /** ระบายน้ำของเฟรมนี้ลงผืนกลาง · s = พิกเซลต่อหน่วยเมือง · C = สีน้ำตามเวลา · look = ค่าของแม่น้ำในฝัน (ระบายแบบใหม่ได้ = คืน 'dream') · คืน true = แปะด้วย blit() ได้เลย (ก่อนผืนอื่นระบายทับ) */
+  function frame(camX, vw, s, C, look = null) {
     shot = null; const q = h && ready(); if (!q) return false;
-    const { cv, gl, U } = q, top = gapList.length ? Math.min(BANK, ...gapList.map((g) => g[2])) : BANK, z = Math.min(1, MAXW / (vw * s)) * s, w = Math.max(8, Math.round(vw * z)), hh = Math.max(8, Math.round((bot - top) * z)), k = 127 / SL;
+    const dr = look && dreamProgram(q), U = dr ? dr.U : q.U; q.gl.useProgram(dr ? dr.p : q.p); if (dr) C = look;
+    const { cv, gl } = q, top = gapList.length ? Math.min(BANK, ...gapList.map((g) => g[2])) : BANK, z = Math.min(1, MAXW / (vw * s)) * s, w = Math.max(8, Math.round(vw * z)), hh = Math.max(8, Math.round((bot - top) * z)), k = 127 / SL;
     if (cv.width < w || cv.height < hh) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, hh); }   // ขยายอย่างเดียว ไม่ย่อกลับ: สลับหลายผืนในเฟรมเดียวไม่ต้องจองใหม่
     gl.viewport(0, 0, w, hh);
     const j0 = gapList.length ? 0 : R0;
@@ -157,12 +172,13 @@ export function sheet({ top: TOP, bank: BANK, bot, flat: FLAT = 0.33, pool = fal
     const g = gapList.flatMap((a) => [a[0], a[1]]).concat(1, 0, 1, 0);   // เห็นพร้อมกันเกินสองช่องมีแต่ตอนซูมออกดูทั้งเมือง (เงาคันหินเล็กจนมองไม่ออก)
     gl.uniform2f(U.vp, w, hh); gl.uniform4f(U.win, camX, top, vw, bot - top); gl.uniform4f(U.grid, col0 * DX, TOP, W * DX, ROWS * DY); gl.uniform4f(U.gaps, g[0], g[1], g[2], g[3]); gl.uniform4f(U.box, TOP, BANK, bot, FLAT); gl.uniform1f(U.t, T % 1000); gl.uniform1f(U.pool, pool ? 1 : 0);
     for (const [n, c] of [['cs', C.shallow], ['cd', C.deep], ['cc', C.cau], ['cr', C.sky], ['cw', C.wall]]) gl.uniform3f(U[n], ...c);
+    if (dr) { for (const n of ['cl', 'cm', 'cg']) gl.uniform3f(U[n], ...look[n]); gl.uniform3f(U.sky, ...look.orb); gl.uniform4f(U.amt, ...look.amt); gl.uniform1f(U.dusk, look.mist); }
     // ระบายเฉพาะตรงที่มีน้ำ: แถบแม่น้ำ + แต่ละช่อง
     gl.enable(gl.SCISSOR_TEST);
     const cut = (x0, x1, y0, y1) => { const a = Math.max(0, Math.floor((x0 - camX) * z)), b = Math.min(w, Math.ceil((x1 - camX) * z)), l = Math.max(0, Math.floor((bot - y1) * z)), u = Math.min(hh, Math.ceil((bot - y0) * z)); if (b > a && u > l) { gl.scissor(a, l, b - a, u - l); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
     cut(camX, camX + vw, BANK, bot); for (const [x0, x1, y0] of gapList) cut(x0, x1, y0, BANK + 1);
     if (gl.isContextLost()) return false;
-    shot = { cv, camX, vw, top, z, oy: cv.height - hh }; return true;
+    shot = { cv, camX, vw, top, z, oy: cv.height - hh }; return dr ? 'dream' : true;
   }
   /** แปะน้ำของเฟรมนี้ช่วง x0..x1 · y0..y1 ลงที่เดิม หรือยืด/ย่อลงกรอบ to = [x, y, กว้าง, สูง] */
   function blit(c, x0, x1, y0, y1, to) {

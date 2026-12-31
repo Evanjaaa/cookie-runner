@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────
 import { GY, H, ROAD_B, PIER, PLACES } from './layout.js';
 import { cached, cachedImage } from './world.js';
+import { litImage } from './lit-hook.js';
 import { riverOn } from './river/index.js';
 import { TAU, G, P, E, R, inside, paw } from './cafe/parts.js';
 import { solid, box } from './town-upgrade.js';
@@ -445,7 +446,7 @@ function sign(c, p, lit = false) {
   c.fillStyle = lit ? '#FFF6DC' : '#FFFFFF'; c.fillText(p.name, 886, y);
 }
 const signBox = [-124, -198, 248, 52];
-function still(c, p, s) { c.drawImage(cachedImage('pier', s), ...BOX); c.drawImage(image('pierSign:' + p.id, signBox, (g) => sign(g, p), s), ...signBox); }
+function still(c, p, s) { c.drawImage(litImage(c, 'pier', ...BOX, cachedImage('pier', s)), ...BOX); c.drawImage(image('pierSign:' + p.id, signBox, (g) => sign(g, p), s), ...signBox); }
 
 /** ท่าเรือที่อยู่ในจอ (หลังตัวน้อง) · ใกล้ถึงแล้ว = ทยอยวาดภาพรอไว้ */
 export function drawPiers(c, camX, vw, t) {

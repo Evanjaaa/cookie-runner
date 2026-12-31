@@ -1058,7 +1058,7 @@ export const NURSE_SURFACES = (() => {
   const S = [];
   if (has(1)) S.push(flat('nCab', N.cab - 66, N.cab + 66, GY - 98));
   if (has(2)) {
-    S.push(flat('nTub', N.tub - 64, N.tub + 64, GY - 72, { water: true, foam: true }));   // ในอ่าง = ลุยน้ำแบบน้ำพุ + ฟองกระเด็น (main.js)
+    S.push(flat('nTub', N.tub - 64, N.tub + 64, GY - 72, { water: true, foam: true, pool: [N.tub, GY - 74, 68, 6] }));   // ในอ่าง = ลุยน้ำแบบน้ำพุ + ฟองกระเด็น (main.js)
     for (const [i, [x, h, hw]] of CPERCH.entries()) S.push(flat('condo:' + i, x - hw, x + hw, GY - h, { soft: true }));
     for (const [i, [x, y, hw]] of WSHELF.entries()) S.push(flat('nShelf:' + i, x - hw, x + hw, y, { soft: true }));
     S.push(flat('nHammock', HAMMOCK.x0 + 14, HAMMOCK.x1 - 14, HAMMOCK.y + HAMMOCK.sag - 4, { soft: true }));

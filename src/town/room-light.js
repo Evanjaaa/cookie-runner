@@ -229,19 +229,39 @@ export class Room {
    * ตัวน้องวาดแล้ว: จำรูปตัวไว้ลงผืนจิ๋ว — ตัวน้องได้ม่านสีของห้องแค่บางส่วน (keep) สีขนจึงไม่จม และแสงฟุ้ง/ลำแสงทับตัวบาง ๆ
    *   M ตัวแปลงของรูป → พิกเซลจอ, k พิกเซลต่อหน่วย · now = รูปอยู่บนผืนชั่วคราว ต้องลงทันที
    */
-  keep(e, M, k, a, now) { (this.kept ||= []).push({ e, M, k, a }); if (now) { this.ready(); this.punch(0, 0, true); } }
+  keep(e, M, k, a, now) { (this.kept ||= []).push({ e, M, k, a }); this.cover({ e, M, k }); if (now) { this.ready(); this.punch(0, 0, true); } }
   punch(camX, camY, now = false) {
     const E = this.view, g = E?.g; if (!g || !(this.kept?.length || (!now && this.spots?.length))) return;
+    if (!now) this.cover();
     const G = at3(sky(), ROOM.cat.keepG);
     for (const [dx, i] of [[0, 0], [E.w + 4, 1]]) this.cell(dx, () => {
       if (i) g.globalCompositeOperation = 'destination-out';
       for (const { e, M, k, a } of this.kept) { g.setTransform(new DOMMatrix([SEE / k, 0, 0, SEE / k, dx, 0]).multiply(M)); g.globalAlpha = i ? G : 1 - a; g.drawImage(e.cv, e.sx ?? 0, e.sy ?? 0, e.sw ?? e.cv.width, e.sh ?? e.cv.height, e.x, e.y, e.w, e.h); }
       if (now || !i) return;
-      g.setTransform(SEE, 0, 0, SEE, dx - camX * SEE, camY * SEE); for (const [x, y, w, h, a] of this.spots) { g.globalAlpha = 0.85 * a; g.fillRect(x + 2, y + 2, w - 4, h - 4); }   // ป้ายชื่อ/ปุ่ม/ฟองแชต อ่านชัด
+      this.signsOut(g, dx);   // ป้ายชื่อ/ปุ่ม/ฟองแชต อ่านชัด
     });
     if (this.kept.length) E.cats = true;
     this.kept.length = 0;
   }
+  /**
+   * ผืนรูปป้าย (สองช่องเหมือนผืนจิ๋ว): ป้ายที่วาดก่อนตัวน้อง = อยู่หลังตัว → ลบรูปตัวออกจากป้าย
+   *   ไม่งั้นช่องที่เว้นให้ป้ายเจาะทะลุตัวน้องที่ยืนบัง เห็นเป็นรอยป้ายบนหน้า เหมือนตัวโปร่งใส (ผู้ใช้ 31 ธ.ค. 2026 ที่ประตูบันได)
+   */
+  cover(cat) {
+    const L = this.spots, [camX, camY, vw, H] = this.cam || []; if (!L?.length || !vw) return;
+    const w = Math.ceil(vw * SEE) + 1, h = Math.ceil(H * SEE) + 1, B = this.tags || (this.tags = { cv: canvas(8, 8) }), X = w + 4;
+    if (B.cv.width !== X + w || B.cv.height !== h) { B.cv.width = X + w; B.cv.height = h; }
+    const g = B.g || (B.g = B.cv.getContext('2d')); if (!L.done) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, X + w, h); L.done = 0; }
+    for (const dx of [0, X]) {
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(dx, 0, w, h); g.clip(); g.setTransform(SEE, 0, 0, SEE, dx - camX * SEE, camY * SEE); g.fillStyle = '#000';
+      for (const [x, y, lw, lh, a] of L.slice(L.done)) { if (dx) { g.globalAlpha = 0.85 * a; g.fillRect(x + 2, y + 2, lw - 4, lh - 4); } else { g.globalAlpha = a; g.beginPath(); g.roundRect(x, y, lw, lh, Math.min(10, lh / 2)); g.fill(); } }
+      if (cat) { const { e, M, k } = cat; g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; g.setTransform(new DOMMatrix([SEE / k, 0, 0, SEE / k, dx, 0]).multiply(M)); g.drawImage(e.cv, e.sx ?? 0, e.sy ?? 0, e.sw ?? e.cv.width, e.sh ?? e.cv.height, e.x, e.y, e.w, e.h); }
+      g.restore();
+    }
+    L.done = L.length;
+  }
+  /** เจาะรูปป้ายออกจากช่องที่ dx ของผืนจิ๋ว */
+  signsOut(g, dx) { if (!this.spots?.length) return; const { w, h } = this.view; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; g.drawImage(this.tags.cv, dx, 0, w, h, dx, 0, w, h); }
   /** วาดในช่องหนึ่งของผืนจิ๋ว (หน่วยฉาก มุมซ้ายบน = มุมจอ) */
   cell(x, f) { const { g, w, h } = this.view; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x, 0, w, h); g.clip(); g.setTransform(SEE, 0, 0, SEE, x, 0); f(g); g.restore(); }
 
@@ -389,11 +409,15 @@ export class Room {
         if (!mayBuild()) continue;
         const cv = e?.cv || canvas(1, 1), g = cv.getContext('2d'); cv.width = Math.ceil(span * k); cv.height = Math.ceil(this.base * k);
         g.setTransform(k, 0, 0, k, 0, 0); g.save(); art(g, i); g.restore();
+        let hole = null; if (this.wins.some((v) => !v.stain && v.x > i * span && v.x < (i + 1) * span)) { hole = canvas(cv.width, cv.height); hole.getContext('2d').drawImage(cv, 0, 0); }   // ช่องกระจกทะลุ (window-view.js): จำรูปช่องไว้ ลงแสงเสร็จแล้วเจาะคืน
         g.setTransform(k, 0, 0, k, -i * span * k, 0); g.imageSmoothingQuality = 'high'; g.drawImage(B.cv, 0, B.top, B.cv.width * 4, B.cv.height * 4); this.shadeBy(g, M.wall);
         g.globalCompositeOperation = 'overlay'; g.globalAlpha = at3(M.S, ROOM.wall.gild); g.drawImage(this.gildOf(i, span, art), i * span, 0, span, this.base); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        if (hole) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(hole, 0, 0); g.globalCompositeOperation = 'source-over'; hole.width = 0; }
         e = bays[i] = { cv, sig };
       }
-      c.drawImage(e.cv, i * span, 0, span, this.base);
+      const w = e.cv.width / k, h = e.cv.height / k;   // ภาพอบปัดขนาดขึ้นเป็นพิกเซลเต็ม → แปะตามขนาดจริงของภาพ ไม่บีบ
+      if (i < n - 1) c.drawImage(e.cv, Math.floor(span * k - 0.01) - 1, 0, 1, e.cv.height, (i + 1) * span - 1 / k, 0, 2 / k, h);   // ต่อขอบขวาเลยไปหนึ่งพิกเซล: รอยต่อช่วงเสาไม่เห็นเป็นเส้น
+      c.drawImage(e.cv, i * span, 0, w, h);
     }
   }
   /** เหนือคิ้วเพดาน (เห็นตอนกระโดดสูง กล้องยก): สีพื้นที่จมในแสงของห้องต่อจากผนัง */
@@ -521,7 +545,7 @@ export class Room {
   }
   /** ท้ายฉาก ก่อนวาดตัวน้อง (พิกัดโลก): จำกล้องไว้ รอตัวน้อง/ป้ายมาบอกที่ให้เจาะ */
   behind(c, camX, vw, t) { const m = c.getTransform(); this.start(camX, m.f / m.d, vw, this.H, t); }
-  start(camX, camY, vw, H, t) { this.todo = [camX, camY, vw, H, t]; this.frame = [camX, camY, vw].join(); this.t = t; this.kept = []; if (!LABELS.add) this.signs(); }
+  start(camX, camY, vw, H, t) { this.cam = [camX, camY, vw, H]; this.todo = [camX, camY, vw, H, t]; this.frame = [camX, camY, vw]; this.t = t; this.kept = []; if (!LABELS.add) this.signs(); }
   /** เริ่มเฟรม: ตั้งงบงานอบ (คิดแสง quota มิลลิวินาที · อบภาพผนัง/พื้นใหม่ redo ช่วง) · ป้ายทุกใบที่วาดจากนี้แจ้งกรอบมา (label-spots.js) → แสงฟุ้งไม่ทับ อ่านชัด */
   signs() { this.quota = lightRush() ? 24 : 2.5; this.redo = this.now ? 99 : lightRush() ? 3 : 1; const spots = this.spots = []; LABELS.add = (x, y, lw, lh, a = 1) => spots.push([x, y, lw, lh, a]); }
   ready() { if (this.todo) { const q = this.todo; this.todo = null; this.look(...q); } }
@@ -547,14 +571,13 @@ export class Room {
       if (E.cats) { g.globalCompositeOperation = 'source-in'; g.drawImage(M.veil, -camX, camY - UP, M.w / MAP, M.h / MAP); g.globalCompositeOperation = 'source-over'; }
       if (L?.off > 0.01) { this.ball(g, L.V, camX, camY, L.V.r * 1.5, (v) => veilCss(M.off.map((q) => q * 255), L.off * v, 0.7)); if (L.V.dark > 0.01) { g.fillStyle = veilCss([176, 166, 222], L.V.dark, 0.7); g.fillRect(0, 0, vw + 4, H + 4); } }
       g.translate(vw / 2, H * 0.52); g.scale(vw / 2, H / 2); const r = g.createRadialGradient(0, 0, 0.52, 0, 0, 1.28); r.addColorStop(0, veilCss(vc, 0, 0.66)); r.addColorStop(1, veilCss(vc, a, 0.66)); g.fillStyle = r; g.fillRect(-1.1, -1.2, 2.2, 2.4);
-      if (!this.spots?.length) return;   // ป้าย/ฟองแชต: ขอบจอเข้มไม่ทับ
-      g.setTransform(SEE, 0, 0, SEE, -camX * SEE, camY * SEE); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
-      for (const [x, y, w, h, o] of this.spots) { g.globalAlpha = o; g.beginPath(); g.roundRect(x, y, w, h, Math.min(10, h / 2)); g.fill(); }
+      this.signsOut(g, 0);   // ป้าย/ฟองแชต: ขอบจอเข้มไม่ทับ
     });
   }
   // ── ชั้นแสงทับทั้งภาพ (light-fx.js เรียก · พิกัดจอ หน่วยฉาก) ──
   fx(c, { camX, camY, vw, H, t }) {
-    if (this.frame !== [camX, camY, vw].join()) this.start(camX, camY, vw, H, t);
+    const F = this.frame;   // behind() อ่านกล้องกลับจากตัวแปลงของผืน ทศนิยมคลาดได้ → เทียบแบบมีระยะเผื่อ (เคยเทียบให้เท่ากันเป๊ะ: หลังกระโดด 3–12% ของเฟรมลืมรูปตัวน้อง แสงทับเต็มตัว = ตัวโปร่ง/กระพริบ · 31 ธ.ค. 2026)
+    if (!F || Math.abs(F[0] - camX) > 0.01 || Math.abs(F[1] - camY) > 0.01 || Math.abs(F[2] - vw) > 0.01) this.start(camX, camY, vw, H, t);
     this.frame = LABELS.add = null; this.ready();
     const E = this.view; if (!E?.g) return;
     this.punch(camX, camY); this.edge(camX, camY, vw, H, t);

@@ -1,2 +1,3 @@
 // เฟรมนี้น้ำใส (river/) วาดไปแล้วไหม — แยกไฟล์ไว้ให้เรือ/เป็ดถามได้โดยไม่ต้องโหลดทั้งแม่น้ำ (กันไฟล์เรียกวนกัน)
-export const river = { on: false };
+//   night/dusk = ช่วงเวลา 0..1 → น้ำรอบเรือ (boat-water.js) เลือกสีตาม
+export const river = { on: false, night: 0, dusk: 0 };
