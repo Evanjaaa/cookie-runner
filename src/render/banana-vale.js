@@ -8,6 +8,7 @@
 // ภาพยังโหลดไม่เสร็จ = เห็นฟ้ากับทุ่งสีพื้นก่อน ไม่ค้าง ไม่ล้ม
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW, TAU = Math.PI * 2;
 /** ผืนหุบเขา (หน่วยเกม) · Q = ความละเอียดภาพ · SLICE = หั่นเป็นชิ้น · LAP = ชิ้นเหลื่อมกันไม่ให้เห็นรอยต่อ */
@@ -68,6 +69,11 @@ export function loadVale() {
   }));
   return loading;
 }
+/** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */
+export const valePics = () => Object.values(pics);
+export const valeOk = () => Object.keys(pics).length > 0 && Object.values(pics).every((im) => !im.failed);
+/** ทิ้งภาพของฉากนี้ (ผ่านด่านไปแล้ว / โหลดไม่ครบจะโหลดใหม่) — loadVale() เรียกใหม่ได้เสมอ */
+export function dropVale() { for (const k in pics) { pics[k].src = ''; delete pics[k]; } loading = null; }
 const pic = (k) => { const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
 
 // ── ฟ้า ──
@@ -87,8 +93,8 @@ function sky(ctx, late) {
     const cv = document.createElement('canvas'); cv.width = 4; cv.height = 280; const g = cv.getContext('2d'), f = g.createLinearGradient(0, 0, 0, 280);
     for (const [p, col] of stops) f.addColorStop(p, col); g.fillStyle = f; g.fillRect(0, 0, 4, 280); return cv;
   });
-  if (late < 1) ctx.drawImage(skies[0], 0, 0, 4, 280, 0, 0, W, 280);
-  if (late > 0.002) { ctx.globalAlpha = late; ctx.drawImage(skies[1], 0, 0, 4, 280, 0, 0, W, 280); ctx.globalAlpha = 1; }
+  if (late < 1) ctx.drawImage(skies[0], 0, 0, 4, 280, 0, 0, VW, 280);
+  if (late > 0.002) { ctx.globalAlpha = late; ctx.drawImage(skies[1], 0, 0, 4, 280, 0, 0, VW, 280); ctx.globalAlpha = 1; }
 }
 const SUN = { x: 236, y: 58 };
 function clouds(ctx, cam, tick) {
@@ -105,7 +111,7 @@ function clouds(ctx, cam, tick) {
 function drift(ctx, ox, tick) {
   const im = pic('cloud'); if (!im) return;
   for (let i = 0; i < 7; i++) {
-    const w = 230 + (i % 3) * 60, x = wrap(i * 330 + tick * 0.07 - ox * 1.25, 2310) - 330; if (x > W) continue;
+    const w = 230 + (i % 3) * 60, x = wrap(i * 330 + tick * 0.07 - ox * 1.25, 2310) - 330; if (x > VW) continue;
     ctx.globalAlpha = 0.3; ctx.drawImage(im, 0, (i % 2) * 340, 800, 340, x, 146 + (i % 4) * 9, w, w * 0.2);
   }
   ctx.globalAlpha = 1;
@@ -121,7 +127,7 @@ function birds(ctx, cam, tick) {
 /** ฟ้า + หุบเขาทั้งผืน · f = ระยะวิ่ง 0..1 ของทั้งด่าน */
 export function drawVale(ctx, cam, tick, end) {
   loadVale();
-  const p = clamp01(cam / end), ox = p * (VALE.W - W), late = ease((p - 0.62) / 0.2);
+  const p = clamp01(cam / end), ox = p * (VALE.W - VW), late = ease((p - 0.62) / 0.2);
   sky(ctx, late);
   ctx.save();
   glow(ctx, SUN.x, SUN.y, 250, 190, PEARL, 0.6); glow(ctx, SUN.x, SUN.y, 84, 84, PEARL, 0.95);
@@ -129,7 +135,7 @@ export function drawVale(ctx, cam, tick, end) {
   clouds(ctx, cam, tick);
   ctx.restore();
   birds(ctx, cam, tick);
-  for (let i = Math.floor(ox / VALE.SLICE); i * VALE.SLICE < ox + W && i * VALE.SLICE < VALE.W; i++) {
+  for (let i = Math.floor(ox / VALE.SLICE); i * VALE.SLICE < ox + VW && i * VALE.SLICE < VALE.W; i++) {
     const im = pic('vale' + i); if (im) ctx.drawImage(im, i * VALE.SLICE - ox, VALE.TOP, im.naturalWidth / VALE.Q, VALE.H);
   }
   if (!pic('vale0')) return;
@@ -140,24 +146,24 @@ export function drawVale(ctx, cam, tick, end) {
 function drawWood(ctx, k, cam, low, late) {
   const T = WOOD[k], im = pic('wood' + k); if (!im) return;
   const y = T.y - T.base + low;
-  for (let x = -wrap(cam * T.d, T.P); x < W; x += T.P) ctx.drawImage(im, x, y, T.P + 0.5, T.h);
+  for (let x = -wrap(cam * T.d, T.P); x < VW; x += T.P) ctx.drawImage(im, x, y, T.P + 0.5, T.h);
   if (late > 0.01) { ctx.save(); glow(ctx, W / 2, T.y - 34, W * 0.9, 74, '255,228,214', late * 0.34); ctx.restore(); }
 }
 /** กองหญ้าทรงที่ i · (x, y) = กลางฐาน */
 export function drawBush(ctx, i, x, y, s = 1, flip = false) {
-  const im = pic('bush'), B = BUSH[i], q = MEADOW.Q; if (!im || x < -B.w * s || x > W + B.w * s) return;
+  const im = pic('bush'), B = BUSH[i], q = MEADOW.Q; if (!im || x < -B.w * s || x > VW + B.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s); ctx.drawImage(im, B.x * q, (BUSH_H - B.h) * q, B.w * q, B.h * q, -B.w / 2, -B.h, B.w, B.h); ctx.restore();
 }
 /** ต้นกล้วย k = 'near' | 'mid' ทรงที่ i · (x, y) = โคน · sway = เอนตามลม (ยอดขยับ โคนอยู่กับที่) */
 export function drawTree(ctx, k, i, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic(k), T = TREES[k]; if (!im || x < -T.w * s || x > W + T.w * s) return;
+  const im = pic(k), T = TREES[k]; if (!im || x < -T.w * s || x > VW + T.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, -sway, s, 0, 0);
   ctx.drawImage(im, i * T.w * 2, 0, T.w * 2, T.h * 2, -T.w / 2, -T.base, T.w, T.h); ctx.restore();
 }
 /** ของเด่นหนึ่งชิ้น · (x, y) = กลางฐาน · บนน้ำมีประกายแดดวาบทีละจุด */
 const WET = { pond: [250, 26, 24], pool: [118, 18, 11], stream: [40, 24, 7] };   // ครึ่งความกว้างผิวน้ำ, สูง, จำนวนจุด
 export function drawMark(ctx, k, x, y, tick = 0) {
-  const im = pic('marks'), M = MARKS[k]; if (!im || x < -M.w / 2 || x > W + M.w / 2) return;
+  const im = pic('marks'), M = MARKS[k]; if (!im || x < -M.w / 2 || x > VW + M.w / 2) return;
   ctx.drawImage(im, M.x * 2, M.y * 2, M.w * 2, M.h * 2, x - M.w / 2, y - M.h, M.w, M.h);
   const S = WET[k]; if (!S) return;
   ctx.save(); ctx.fillStyle = '#FFFFFF';
@@ -170,6 +176,6 @@ export function drawMark(ctx, k, x, y, tick = 0) {
 /** แถบทุ่งหญ้า k = 'back' | 'front' · shift = ระยะเลื่อนของชั้นนั้น */
 export function drawMeadow(ctx, k, shift) {
   const M = MEADOW[k], im = pic(k);
-  if (!im) { ctx.fillStyle = k === 'back' ? '#C4EC8C' : '#B9E766'; ctx.fillRect(0, M.top + M.soft, W, M.h - M.soft); return; }
-  for (let x = -wrap(shift, M.P); x < W; x += M.P) ctx.drawImage(im, x, M.top, M.P + 0.5, M.h);
+  if (!im) { ctx.fillStyle = k === 'back' ? '#C4EC8C' : '#B9E766'; ctx.fillRect(0, M.top + M.soft, VW, M.h - M.soft); return; }
+  for (let x = -wrap(shift, M.P); x < VW; x += M.P) ctx.drawImage(im, x, M.top, M.P + 0.5, M.h);
 }

@@ -174,7 +174,14 @@ export function audioOut() {
 
 /** ปมของช่องหนึ่ง — ทุกเสียงต้องต่อผ่านช่องของตัวเอง ไม่ต่อปมรวมตรง ๆ */
 /** ระดับที่ใช้จริงตอนนี้ (ในห้อง = ค่าห้อง) */
-function eff(ch) {
+function eff(ch) { return ch === 'music' ? base(ch) * musicFade : base(ch); }
+/** หรี่เพลงชั่วคราวโดยไม่แตะระดับที่ผู้เล่นตั้งไว้ (ช่วงเปลี่ยนด่านของผจญภัยรายสัปดาห์) · 1 = ปกติ */
+let musicFade = 1;
+export function setMusicFade(k) {
+  k = Math.max(0, Math.min(1, k)); if (Math.abs(k - musicFade) < 0.004 && k !== 0 && k !== 1 || k === musicFade) return;
+  musicFade = k; if (subBus.music) subBus.music.gain.setTargetAtTime(eff('music'), ctx().currentTime, 0.05);
+}
+function base(ch) {
   if (townMode && ch in townLevel) return townLevel[ch];
   return roomMode && ch in roomLevel ? roomLevel[ch] : level[ch];
 }
@@ -2584,6 +2591,21 @@ export const sfx = {
     rumble(1.6, 0.16);
     noise({ dur: 0.9, vol: 0.07, freq: 1400, freqTo: 300, q: 0.7, attack: 0.04 });
     later(() => sfx.bananaRustle(0.08), 80);
+  },
+  // ── ประตูปราสาทร่วงจากฟ้า (โหมดวิ่งต่อเนื่อง ด่าน 4 → 5 · ผู้ใช้ 31 ธ.ค.) ──
+  // แผ่นดินไหว: ครืนต่ำค่อย ๆ แรงขึ้น + ก้อนกรวดกระทบกันถี่ขึ้น (ไม่มีเสียงร้องของใคร)
+  gateQuake: () => {
+    rumble(1.1, 0.12); later(() => rumble(1.5, 0.22), 650);
+    tone(44, 78, 1.9, 'sine', 0.06);
+    [0, 210, 390, 550, 690, 820, 940, 1050, 1150, 1240, 1330, 1410, 1490, 1560, 1630, 1700].forEach((ms, i) => later(() => noise({ dur: 0.045, vol: 0.026 + i * 0.002, freq: 1300 + (i * 577) % 1500, q: 3.5 }), ms));
+  },
+  // ร่วงลงมา: ลมหวีดดิ่งลง
+  gateFall: () => { tone(1250, 210, 0.5, 'sine', 0.05); noise({ dur: 0.5, vol: 0.09, type: 'bandpass', freq: 2600, freqTo: 420, q: 0.8, attack: 0.3 }); },
+  // กระแทกพื้น "ปั๊ง!": หินหนักลงเต็มแรง ห่วงประตูกระทบ เศษหินกลิ้ง
+  gateSlam: () => {
+    impact(0.42, 0.62); tone(150, 42, 0.42, 'triangle', 0.1); later(() => impact(0.15, 0.5), 120); rumble(1.5, 0.2);
+    later(() => { woodKnock(190, 0.12); glassBell(392, 0.7, 0.02); }, 40);
+    [180, 300, 390, 520, 600, 760, 930].forEach((ms, i) => later(() => woodKnock(300 + (i * 131) % 260, 0.05 - i * 0.005), ms));
   },
   // ท่าปลูกกล้วยตอ (ผู้ใช้ 28 พ.ย.): พื้นนูนเตือน = ดินครืดต่ำ ๆ สั้น ๆ
   bananaStumpRumble: () => {

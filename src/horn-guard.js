@@ -13,12 +13,13 @@ import { back, clamp, countRoom, drawSay, ease, endOf, gifts, liftFish, mix, nea
 import { wayAt } from './minion-path.js';
 import { drawFort, drawSentryBox } from './render/castle-post.js';
 import { bellAt, drawGuard, drawHorn, mouthAt } from './render/horn-guard.js';
+import { frameAt, heldAt, WIND } from './render/horn-act.js';
 import { drawBlast, drawHint, drawLane, drawRecoil, drawSuck, drawWave, LANES } from './render/horn-wave.js';
 import { jelly, label } from './render/mini-banner.js';
 
 /** need = หลบกี่ครั้งถึงโมโห · casts = เป่าสูงสุดกี่ครั้ง · hits = โดนครบเท่านี้มันเลิก · gift = ปลาที่ทำหล่น · speed/faster = คลื่นเร็วเท่าไหร่ (เทียบจอ) เร็วขึ้นทีละเท่าไหร่ · ที่เหลือเป็นเฟรม (60 = 1 วินาที) */
 export const GUARD = { need: 3, casts: 6, hits: 3, gift: 15, speed: 8, faster: 0.35, hop: 34, halt: 62, inhale: 48, blow: 28, laugh: 50, angry: 66, suck: 66, jam: 44, flung: 46, shock: 38, enter: 24, shut: 16, bye: 62, wait: 420 };
-const AT = 742, S = 1, SPAWN = 6, HALF = 17, TAU = Math.PI * 2, ORDER = ['low', 'mid', 'high'];
+const AT = 742, S = 1, SPAWN = 6, HALF = 17, FLIP = 8, TAU = Math.PI * 2, ORDER = ['low', 'mid', 'high'];
 const LINES = { see: 'ใครน่ะ!', halt: 'หยุด! ห้ามผ่าน!', hit: ['ฮ่า ๆ เจอแตรข้าเข้าไป!', 'บอกแล้วว่าห้ามผ่าน!', 'เก่งซะเมื่อไหร่ล่ะ!'], miss: ['ฮึ่ย! ฟลุกล่ะสิ!', 'หลบอีกแล้วเรอะ!'], block: 'ขี้โกง! มีปลาช่วย!', angry: 'โอ๊ยยย! โมโหแล้วนะ!', suck: 'คราวนี้เป่าสุดแรงเลย!', shock: 'ว้ากก! แตรข้า!', flee: 'ท่านราชาช่วยด้วย!', bye: 'ชิ! ไปฟ้องท่านราชาดีกว่า!', proud: 'ฮ่า ๆ ไปอวดท่านราชาดีกว่า!', tell: ['ท่านราชา! เจ้าแมวบุกมาแล้ว!', 'ท่านราชา! มีแมวดื้ออยู่หน้าประตู!', 'ท่านราชา! ข้าเก่งไหมล่ะ!'] };
 const speedOf = (n) => GUARD.speed + GUARD.faster * n;
 /** จากเริ่มสูดลมจนคลื่นถึงตัวน้อง น้องวิ่งไปไกลเท่าไหร่ */
@@ -30,9 +31,19 @@ export class HornGuard {
   constructor(train) {
     this.train = train; this.g = train.g; this.f = 0; this.st = 'post'; this.t = 0; this.y = 0; this.rot = 0; this.s = S; const L = this.g.level, x0 = this.g.camera + VIEW.W + 110;
     let x = x0; while (x < x0 + 700 && !openAir(L, x - 70, x + 70)) x += 20; this.box = x < x0 + 700 ? x : x0; this.x = this.box - this.g.camera;
-    this.win = 0; this.casts = 0; this.hits = 0; this.idle = 0; this.bag = []; this.told = {}; this.wave = null; this.horn = null; this.fort = null; this.say = null; this.pop = null; this.blast = null;
+    this.win = 0; this.casts = 0; this.hits = 0; this.idle = 0; this.bag = []; this.told = {}; this.wave = null; this.horn = null; this.fort = null; this.say = null; this.pop = null; this.blast = null; this.clip = { clip: 'stand', u: 0, from: 1 }; this.flip = null;
   }
-  go(st) { this.st = st; this.t = 0; this.x0 = this.x; this.y0 = this.y; }
+  go(st) {
+    const was = this.act, side = this.side; this.st = st; this.t = 0; this.x0 = this.x; this.y0 = this.y; const n = frameAt(this.clip);
+    const clip = { blow: 'blow', suck: 'wind', jam: 'jam', bye: 'gloat', idle: n === 1 ? null : 'home', angry: 'stand' }[st]; if (clip) this.play(clip); if (this.calm && this.clip.clip !== 'stand') this.clip = { clip: 'stand', u: 0, from: 1 };
+    if (this.side !== side && this.side !== 'hurt') this.flip = { t: 0, act: was };
+  }
+  /** เล่นคลิปใหม่ต่อจากเฟรมที่ค้างอยู่ (horn-act.js CLIP) */
+  play(clip) { this.clip = { clip, u: 0, from: frameAt(this.clip), was: heldAt(this.clip) }; }
+  /** หันไปทางไหน/ใช้ภาพชุดไหน: เปลี่ยนเมื่อไหร่ = พลิกตัว */
+  get side() { const { st } = this; return st === 'hop' || st === 'halt' ? 'stop' : this.homing ? 'home' : ['flung', 'shock', 'flee', 'enter', 'leave', 'tell'].includes(st) ? 'hurt' : 'front'; }
+  /** เดินกลับปราสาทแบบไม่ได้แพ้ */
+  get homing() { return ['flee', 'enter', 'tell'].includes(this.st) && this.calm || this.st === 'leave' && !this.beaten; }
   talk(text, dur = 66) { this.say = { text, t: 0, dur }; }
   sound(n) { this.train.sound(n); }
   get beaten() { return this.win >= GUARD.need; }
@@ -80,7 +91,7 @@ export class HornGuard {
 
   // ── จังหวะของตัวมัน ── คืน true = จบแล้ว
   step(dt) {
-    const g = this.g, cam = g.camera, F = GUARD; this.f += dt; this.t += dt; const t = this.t; if (this.say && (this.say.t += dt) > this.say.dur) this.say = null; if (this.pop && (this.pop.t += dt) > 62) this.pop = null; if (this.blast && (this.blast.t += dt) > 28) this.blast = null;
+    const g = this.g, cam = g.camera, F = GUARD; this.f += dt; this.t += dt; this.clip.u += dt; if (this.flip && (this.flip.t += dt) >= FLIP) this.flip = null; const t = this.t; if (this.say && (this.say.t += dt) > this.say.dur) this.say = null; if (this.pop && (this.pop.t += dt) > 62) this.pop = null; if (this.blast && (this.blast.t += dt) > 28) this.blast = null;
     this.stepWave(dt); this.stepHorn(dt); const wade = () => { const u = wayAt(g.level, cam + this.x).up; this.y += (-u - this.y) * Math.min(1, 0.34 * dt); }, hold = (x) => { this.x += (x - this.x) * 0.1 * dt; wade(); };
     if (this.st === 'post') { this.x = this.box - cam; if (!this.saw && this.x < 850) { this.saw = true; this.talk(LINES.see, 30); this.sound('startle'); } if (this.x < 690) { this.say = null; this.sound('mobJump'); this.go('hop'); } }
     else if (this.st === 'hop') {
@@ -91,7 +102,7 @@ export class HornGuard {
       hold(AT); this.idle += dt; if (this.beaten) { if (t > 22 && !this.wave) { this.say = null; this.talk(LINES.angry, F.angry); this.sound('hornFume'); this.go('angry'); } return false; }
       const at = t > 12 && !this.wave ? this.aim() : null; if ((this.casts >= F.casts || this.proud) && !this.wave || at === 'end' || this.idle > F.wait) { this.talk(this.proud ? LINES.proud : LINES.bye, F.bye); this.sound('nobleGiggle'); this.build(); this.go('bye'); }
       else if (at) { this.idle = 0; this.lane = this.pick(); this.casts++; this.moved = shiftFish(g.level, at, { low: 'over', mid: 'under', high: 'run' }[this.lane]); this.sound('hornInhale'); this.go('inhale'); }
-    } else if (this.st === 'inhale') { hold(AT); liftFish(this.moved, clamp(t / 24)); if (t >= F.inhale) { this.say = null; this.sound(LANES[this.lane].sound); this.go('blow'); } }
+    } else if (this.st === 'inhale') { hold(AT); if (t >= F.inhale - WIND && this.clip.clip !== 'wind') this.play('wind'); liftFish(this.moved, clamp(t / 24)); if (t >= F.inhale) { this.say = null; this.sound(LANES[this.lane].sound); this.go('blow'); } }
     else if (this.st === 'blow') { hold(AT); if (t >= SPAWN && !this.blown) { this.blown = true; const [bx, by] = bellAt(LANES[this.lane].aim, S); this.wave = { id: this.lane, st: 'fly', t: 0, x: this.x + bx, y: GROUND_Y + by, s: 0.2, v: speedOf(this.casts - 1) }; } if (t >= F.blow) { this.go('watch'); } }
     else if (this.st === 'watch') hold(AT);
     else if (this.st === 'laugh') { hold(AT); if (t >= F.laugh) this.go('idle'); }
@@ -131,11 +142,15 @@ export class HornGuard {
   get look() { const x = this.train.cx + 6 - this.x, y = this.train.midY - 20 - (GROUND_Y + this.y - 46), d = Math.hypot(x, y) || 1, k = Math.min(1, d / 30); return [x / d * k, y / d * k]; }
   /** ท่าตอนนี้ + ค่าที่ท่านั้นใช้ */
   get act() {
-    const { st, t, f } = this, F = GUARD, aim = LANES[this.lane]?.aim || 0; if (st === 'halt') return { pose: 'halt', k: t / 9 }; if (st === 'hop') return { pose: 'halt', k: 1 }; if (st === 'inhale') return { pose: 'inhale', k: t / F.inhale, aim }; if (st === 'blow') return { pose: 'blow', k: t / F.blow, aim };
-    if (st === 'suck') return { pose: 'inhale', k: t / F.suck, aim: 0.1, big: true }; if (st === 'jam') return { pose: 'blow', k: 0.2, aim: 0.1, big: true, jam: clamp(t / 12) }; if (st === 'laugh' || st === 'bye') return { pose: 'laugh' }; if (st === 'angry') return { pose: 'angry', k: t / 12 };
-    if (st === 'flung') return { pose: 'flung', k: t / 10 }; if (st === 'shock') return { pose: 'startled', k: t / 12 }; if (st === 'post') return { pose: 'guard' }; if (['flee', 'enter', 'leave', 'tell'].includes(st)) return this.calm || st === 'leave' && !this.beaten ? { pose: 'guard', walk: 1, dir: -1 } : { pose: 'flee' }; return { pose: 'guard', walk: 1, t: f };
+    const { st, t } = this, F = GUARD, aim = LANES[this.lane]?.aim || 0, on = (o) => ({ pose: 'act', walk: 1, aim, ...this.clip, ...o });
+    if (st === 'halt') return { pose: 'halt', k: t / 9 }; if (st === 'hop') return { pose: 'halt', k: 1 }; if (st === 'flung') return { pose: 'flung', k: t / 10 }; if (st === 'shock') return { pose: 'startled', k: t / 12 }; if (this.homing) return on({ dir: -1 }); if (this.side === 'hurt') return { pose: 'flee' };
+    if (st === 'post') return on({ walk: 0 }); if (st === 'inhale') return on({ swell: ease(clamp(t / F.inhale)), raise: 1 }); if (st === 'blow') return on({ swell: 1 - ease(clamp(t / 10)) }); if (st === 'laugh' || st === 'bye') return on({ ha: 1 });
+    if (st === 'angry') return on({ rage: ease(clamp(t / 12)) }); if (st === 'suck') return on({ walk: 0.4, swell: ease(clamp(t / F.suck)), raise: 1, aim: 0.1, big: true }); if (st === 'jam') return on({ walk: 0, swell: 1, aim: 0.1, big: true, jam: clamp(t / 12) }); return on();
   }
-  paint(c, x, y) { drawGuard(c, x, y, { t: this.f, s: this.s, rot: this.rot, look: this.look, ...this.act }); }
+  paint(c, x, y) {
+    const q = this.flip, k = q ? q.t / FLIP : 1, old = k < 0.5, w = q ? Math.max(0.26, Math.abs(1 - 2 * k)) : 1; c.save(); if (q) { c.translate(x, y); c.scale(w, 1 + (1 - w) * 0.05); c.translate(-x, -y); }          // พลิกตัว: หุบแล้วกางเป็นท่าใหม่
+    drawGuard(c, x, y, { t: this.f, s: this.s, rot: this.rot, look: this.look, mood: Math.round(this.box) + this.casts * 7, v: this.t, ...(old ? q.act : this.act) }); c.restore();
+  }
   /** ชั้นหลังสุด (หลังสิ่งกีดขวางกับปลา): ป้อมยาม ป้อมประตู */
   drawBack(c) {
     const cam = this.g.camera, q = this.fort, inside = this.st === 'tell' || this.st === 'enter' && this.t > GUARD.enter * 0.55; drawSentryBox(c, this.box - cam, GROUND_Y + 2);
@@ -148,7 +163,7 @@ export class HornGuard {
     if (h && h.st !== 'gone') { const q = h.st === 'honk' ? Math.sin(clamp(h.t / 12) * Math.PI) : 0; if (h.st !== 'fly') { c.fillStyle = 'rgba(60,20,60,.24)'; c.beginPath(); c.ellipse(h.x - cam, GROUND_Y + 2, 24, 4.4, 0, 0, TAU); c.fill(); } c.save(); c.translate(h.x - cam, h.y + 12); c.scale(1 + q * 0.24, 1 - q * 0.42); drawHorn(c, 0, -12, { s: S, rot: h.rot }); c.restore(); }
     if (st !== 'tell' && !(st === 'enter' && t > GUARD.enter * 0.55)) {
       const up = clamp(1 + this.y / 150, 0.3, 1); if (!this.g.level.pits.some((p) => cam + this.x > p.x - 10 && cam + this.x < p.x + p.w + 10)) { c.fillStyle = `rgba(60,20,60,${0.26 * up})`; c.beginPath(); c.ellipse(this.x, GROUND_Y + 3, 34 * up * this.s, 6 * up, 0, 0, TAU); c.fill(); } this.paint(c, this.x, y);
-      const [mx, my] = mouthAt(this.s); if (st === 'inhale' && t < GUARD.inhale * 0.8) drawSuck(c, this.x + mx - 2, y + my, 84, 9, f, clamp(t / 8)); if (st === 'suck') drawSuck(c, this.x + mx - 2, y + my, 190, 20, f, clamp(t / 10));
+      const [mx, my] = mouthAt(this.s); if (st === 'inhale' && t > 14) drawSuck(c, this.x + mx - 2, y + my, 84, 9, f, clamp((t - 14) / 10) * clamp((GUARD.inhale - t) / 5)); if (st === 'suck') drawSuck(c, this.x + mx - 2, y + my, 190, 20, f, clamp(t / 10));
       if (st === 'jam') { const [bx, by] = bellAt(0.1, this.s); drawRecoil(c, this.x + bx, y + by, this.x - 30, t / GUARD.jam, f); }
     }
     if (w) { if (w.st === 'burst') { const k = w.t / 16; drawWave(c, w.x - 8 * k, w.y, LANES[w.id], f, { s: 1 + k * 0.5, a: 1 - k }); } else drawWave(c, w.x, w.y, LANES[w.id], f, { s: w.s }); }

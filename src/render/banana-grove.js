@@ -18,6 +18,7 @@
 // ใช้ที่: BACKDROPS.banana / GROUND_ART.banana (background.js) · ความยาวด่านส่งมาทาง span = { end, clearAt }
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { hash, paintGround, spriteStore } from './banana-kit.js';
 import { MARKS, drawVale, drawMeadow, drawBush, drawTree, drawMark, loadVale } from './banana-vale.js';
 
@@ -124,7 +125,7 @@ const AROUND = {
 };
 function drawMarks(ctx, marks, shift, y, tick) {
   for (const m of marks) {
-    const x = m.u - shift, A = AROUND[m.key]; if (x < -560 || x > W + 560) continue;
+    const x = m.u - shift, A = AROUND[m.key]; if (x < -560 || x > VW + 560) continue;
     for (const [dx, up, i, s, flip] of A?.back || []) drawBush(ctx, i, x + dx, y - up, s, flip);
     placeRow(ctx, [m], shift, y, tick);
     for (const [dx, up, i, s, flip] of A?.front || []) drawBush(ctx, i, x + dx, y - up, s, flip);
@@ -135,7 +136,7 @@ function drawMarks(ctx, marks, shift, y, tick) {
 function placeRow(ctx, items, shift, y, tick = 0) {
   for (const it of items) {
     const x = it.u - shift;
-    if (x < -340 || x > W + 340) continue;
+    if (x < -340 || x > VW + 340) continue;
     if (it.key.startsWith('bush')) { drawBush(ctx, +it.key[4], x, y, it.s, it.flip); continue; }
     if (it.key.startsWith('mid') || it.key.startsWith('near')) {   // ต้นกล้วยไหวตามลม จังหวะไม่พร้อมกัน
       const near = it.key[0] === 'n', a = Math.sin(tick * 0.021 + it.u * 0.013) + 0.4 * Math.sin(tick * 0.047 + it.u * 0.03);
@@ -207,8 +208,7 @@ export function drawBananaBackdrop(ctx, cam, tick, span) {
 
 /** เตรียมทุกชิ้นก่อนออกวิ่ง (ภาพหุบเขาโหลดต่อเบื้องหลัง) */
 export function warmBananaArt() {
-  loadVale(); shaftSprite(); moteSprite();
-  groundTile();
+  loadVale(); return [shaftSprite(), moteSprite(), groundTile()];      // ลายที่อบไว้ (stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน)
 }
 
 // ─────────────────────────────────────────────────────────────

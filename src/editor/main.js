@@ -37,7 +37,7 @@ import { drawGateBack, drawGateFront, warmGateArt } from '../render/gates/index.
 import { STAGES as PUBLIC_STAGES, WEEKLY_STAGES } from '../stages.js';
 import { drawSky, drawGround, drawStageBackdrop, GROUND_ART } from '../render/background.js';
 import {
-  drawObstacles, drawTreats, WET_SCENES, drawPlayer, drawFallers, drawHazards, drawClouds,
+  drawObstacles, drawObstacleFronts, drawTreats, WET_SCENES, drawPlayer, drawFallers, drawHazards, drawClouds,
   drawNips, drawCans, drawMagnets, drawShields, drawPotions, drawLetters,
   drawShieldRing, drawSuction, catView,
 } from '../render/entities.js';
@@ -1594,6 +1594,7 @@ function draw() {
   if (!scene.readonly) drawSelection();
   if (!scene.readonly) drawLayerHover();
   drawCat(cam);
+  drawObstacleFronts(ctx, scene.obs, cam);
   if (gate) {
     drawGateFront(ctx, gate.def, gate.v);
     drawGateMarks(cam, gate);

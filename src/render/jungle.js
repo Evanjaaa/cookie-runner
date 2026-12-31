@@ -12,6 +12,7 @@
 // ใช้ที่: BACKDROPS.jungle / GROUND_ART.jungle / ROOF_ART.jungle (background.js)
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
 import { TAU, hash, paintGround, spriteStore } from './banana-kit.js';
 import { DEEP, WOODS, FLOOR, ROOF, SPRINGS, UNDER, drawTallTree, drawUnder, drawVine, loadJungle, pic, strip } from './jungle-art.js';
@@ -90,7 +91,7 @@ const still = {};
 export function stillLayer(ctx, key, h, late, up, paint) {   // up = ส่วนที่ต่อขึ้นเหนือขอบบนฉาก (iPad)
   const n = Math.round(late * 64), S = still[key] ??= { n: -1, up: -1, c: null };
   if (S.n !== n || S.up !== up) { if (!S.c) S.c = document.createElement('canvas').getContext('2d'); const c = S.c; if (S.up !== up) { c.canvas.width = 240; c.canvas.height = h + up; } c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, 240, h + up); c.setTransform(0.25, 0, 0, 1, 0, up); paint(c, n / 64); S.n = n; S.up = up; }
-  ctx.globalAlpha = 1; ctx.drawImage(S.c.canvas, 0, 0, 240, h + up, 0, -up, W, h + up);
+  ctx.globalAlpha = 1; ctx.drawImage(S.c.canvas, 0, 0, 240, h + up, 0, -up, VW, h + up);
 }
 const skySprite = (k, stops) => sprite('sky' + k, 4, 300, (c) => { const g = c.createLinearGradient(0, 0, 0, 300); for (const [p, q] of stops) g.addColorStop(p, q); c.fillStyle = g; c.fillRect(0, 0, 4, 300); }, 1);
 /** เงาเขียวใต้เพดานป่า: บนเข้ม ล่างสว่าง ลำแสงทองจึงเห็นชัด */
@@ -104,13 +105,13 @@ const rays = (i) => sprite('rays' + i, 280, 320, (c, w, h) => {   // เก็�
 }, 1);
 export function shafts(ctx, cam, tick, a, d, gap, from, up) {
   if (a < 0.01) return; const n = Math.ceil((W + 620) / gap) + 1;
-  for (let i = 0; i < n; i++) { const x = wrap(i * gap + from * 330 - cam * d, n * gap) - 620; if (x > W) continue; ctx.globalAlpha = a * (0.78 + 0.22 * Math.sin(tick * 0.011 + i * 2.3 + from)); ctx.save(); ctx.transform(1, 0, 0.82, 1, x - 0.82 * up, -6 - up); ctx.drawImage(rays((i + from) % 2), 0, 0, 280, 320 + up); ctx.restore(); }
+  for (let i = 0; i < n; i++) { const x = wrap(i * gap + from * 330 - cam * d, n * gap) - 620; if (x > VW) continue; ctx.globalAlpha = a * (0.78 + 0.22 * Math.sin(tick * 0.011 + i * 2.3 + from)); ctx.save(); ctx.transform(1, 0, 0.82, 1, x - 0.82 * up, -6 - up); ctx.drawImage(rays((i + from) % 2), 0, 0, 280, 320 + up); ctx.restore(); }
   ctx.globalAlpha = 1;
 }
 /** ริ้วหมอกบางแบบควัน: แถบยาวหยักนุ่ม ลอยช้า ๆ */
 const wisp = () => sprite('wisp', 560, 72, (c, w, h) => { const f = FOG(); for (let i = 0; i < 46; i++) { const t = i / 45, y = h * 0.5 + 18 * Math.sin(t * 7.4) * 0.8 + 7 * Math.sin(t * 17) * 0.6, e = Math.sin(Math.PI * t); c.globalAlpha = 0.27 * e; c.drawImage(f, t * (w - 120), y - 15 - 9 * e, 120, 30 + 18 * e); } }, 1);
 export function mist(ctx, cam, tick, d, y, a, seed) {
-  for (let i = 0; i < 4; i++) { const s = 0.9 + hash(i + seed) * 0.6, x = wrap(i * 420 + hash(i * 3 + seed) * 200 - cam * d + tick * (0.1 + hash(i + seed * 2) * 0.1), 1900) - 700; if (x > W) continue; ctx.globalAlpha = a * (0.75 + 0.25 * Math.sin(tick * 0.013 + i * 1.9 + seed)); ctx.drawImage(wisp(), x, y + (hash(i * 5 + seed) - 0.5) * 34 + 3 * Math.sin(tick * 0.01 + i), 560 * s, 72 * s * 0.8); }
+  for (let i = 0; i < 4; i++) { const s = 0.9 + hash(i + seed) * 0.6, x = wrap(i * 420 + hash(i * 3 + seed) * 200 - cam * d + tick * (0.1 + hash(i + seed * 2) * 0.1), 1900) - 700; if (x > VW) continue; ctx.globalAlpha = a * (0.75 + 0.25 * Math.sin(tick * 0.013 + i * 1.9 + seed)); ctx.drawImage(wisp(), x, y + (hash(i * 5 + seed) - 0.5) * 34 + 3 * Math.sin(tick * 0.01 + i), 560 * s, 72 * s * 0.8); }
   ctx.globalAlpha = 1;
 }
 
@@ -131,7 +132,7 @@ function water(ctx, key, x, y, tick) {
 
 // ── วาดทั้งฉาก ──
 const lit = (late) => 1 - 0.55 * late;   // แดดช่วงท้ายอ่อนลง
-const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < W + pad) f(it, x); } };
+const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < VW + pad) f(it, x); } };
 export const breeze = (tick, u) => Math.sin(tick * 0.02 + u * 0.013) + 0.4 * Math.sin(tick * 0.045 + u * 0.03);
 
 /** @param span { end, clearAt? } ความยาวด่านจริง (+ จุดลานโล่งถ้ามี) — ไม่ส่งมา = ค่ากลางของฉาก */
@@ -143,7 +144,7 @@ export function drawJungleBackdrop(ctx, cam, tick, span) { loadJungle(); scene(c
 export function drawJungleRoof(ctx, cam, top, tick, span) {
   if (top <= 0 || !pic('deep')) return;
   const m = ctx.getTransform(), low = (Math.ceil(m.f) + 1 - m.f) / m.d;   // ขอบล่างลงพอดีพิกเซลจอ ชั้นโปร่งแสงจึงไม่ทับกันเป็นเส้นรอยต่อ
-  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, W, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, VW, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
 }
 /** up = ความสูงที่ต่อเหนือขอบบน (0 = จอปกติ) · above = วาดเฉพาะส่วนที่ต่อ ข้ามของใกล้พื้น */
 function scene(ctx, cam, tick, span, up, above) {
@@ -156,7 +157,7 @@ function scene(ctx, cam, tick, span, up, above) {
   if (!above) mist(ctx, cam, tick, 0.2, 150, 0.8 + 0.2 * late, 3);
   shafts(ctx, cam, tick, sun, 0.22, 620, 0, up);
   strip(ctx, 'woodnear', cam * WOODS.near.d, WOODS.near.P, WOODS.near.y - WOODS.near.base, WOODS.near.h);
-  if (late > 0.01) { ctx.globalAlpha = 0.3 * late; ctx.fillStyle = '#08756C'; ctx.fillRect(0, -up, W, 262 + up); ctx.globalAlpha = 1; }
+  if (late > 0.01) { ctx.globalAlpha = 0.3 * late; ctx.fillStyle = '#08756C'; ctx.fillRect(0, -up, VW, 262 + up); ctx.globalAlpha = 1; }
   if (!above) mist(ctx, cam, tick, 0.36, 176, 0.85 + 0.15 * late, 8);
   if (!above) strip(ctx, 'back', ms, FLOOR.back.P, FLOOR.back.top, FLOOR.back.h);
   each(P.vBack, ms, 200, (v, x) => drawVine(ctx, v.i, x, v.y - up, v.s, v.flip, breeze(tick, v.u) * 0.03));
@@ -165,7 +166,7 @@ function scene(ctx, cam, tick, span, up, above) {
   if (!above) each(P.low, ms, 130, (t, x) => drawUnder(ctx, t.key, x, STAND, t.s, t.flip, breeze(tick, t.u + 60) * 0.012));
   shafts(ctx, cam, tick, 0.94 * sun, 0.5, 780, 1, up);
   ctx.globalCompositeOperation = 'screen'; puff(ctx, dot('255,220,110', 'sun'), 150, -20 - up * 0.7, 380, 210 + up * 0.4, 0.5 * sun); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  if (late > 0.01) { ctx.globalAlpha = 0.24 * late; ctx.fillStyle = '#075A58'; ctx.fillRect(0, -up, W, 290 + up); ctx.globalAlpha = 1; if (!above) each(P.low, ms, 60, (t, x) => { if (t.key === 'glow0') puff(ctx, dot('150,255,226', 'jade'), x, STAND - 24, 62, 44, late * (0.36 + 0.14 * Math.sin(tick * 0.03 + t.u))); }); }
+  if (late > 0.01) { ctx.globalAlpha = 0.24 * late; ctx.fillStyle = '#075A58'; ctx.fillRect(0, -up, VW, 290 + up); ctx.globalAlpha = 1; if (!above) each(P.low, ms, 60, (t, x) => { if (t.key === 'glow0') puff(ctx, dot('150,255,226', 'jade'), x, STAND - 24, 62, 44, late * (0.36 + 0.14 * Math.sin(tick * 0.03 + t.u))); }); }
   if (!above) mist(ctx, cam, tick, 0.6, 208, 0.62 + 0.38 * late, 15);
   if (!above) strip(ctx, 'front', ns, FLOOR.front.P, FLOOR.front.top, FLOOR.front.h);
   each(P.near, ns, 260, (t, x) => drawTallTree(ctx, 'near', t.i, x, NEAR_Y, t.s, t.flip, breeze(tick, t.u) * 0.007));
@@ -203,4 +204,4 @@ export function drawJungleGround(ctx, s, e, camera) {
   ctx.restore();
 }
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
-export function warmJungleArt() { loadJungle(); tile(); SKY(); GOLD(); wisp(); flow(); shade(); rays(0); rays(1); }
+export function warmJungleArt() { loadJungle(); return [tile(), ...SKY(), GOLD(), wisp(), flow(), shade(), rays(0), rays(1)]; }

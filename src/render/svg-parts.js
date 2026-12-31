@@ -4,6 +4,8 @@
  *   bakePart(root, {...})  วาดเฉพาะชิ้นที่ระบุลงแคนวาสครั้งเดียว (trim = ตัดขอบว่างทิ้ง ประหยัดความจำ ภาพเท่าเดิม)
  *   put(ctx, part)         แปะกลับที่เดิม (พิกัดเดียวกับในไฟล์)
  */
+import { turn } from './soft-load.js';
+
 const NS = 'http://www.w3.org/2000/svg', KEEP = new Set(['defs', 'clipPath', 'title', 'style']);
 
 export function openSvg(text, group) {
@@ -12,8 +14,12 @@ export function openSvg(text, group) {
   return root;
 }
 
+/** เหมือน openSvg แต่รอคิวก่อนถ้าผู้เล่นกำลังวิ่งอยู่ */
+export async function openSoft(text, group) { const w = turn(); if (w) await w; return openSvg(text, group); }
+
 /** show = id ของชิ้นที่จะวาด · box = [x, y, w, h] ในพิกัดไฟล์ · k = พิกเซลต่อหน่วย · move = { id: transform } */
 export async function bakePart(root, { show, box, k, move = {}, trim = false }) {
+  const w0 = turn(); if (w0) await w0;      // กำลังวิ่งอยู่ = ทำทีละชิ้นต่อเฟรม (soft-load.js)
   const r = root.cloneNode(true), at = (id) => r.querySelector('#' + CSS.escape(id)), want = new Set(show.map((id) => { const el = at(id); if (!el) throw new Error('ไม่มีชิ้น ' + id); return el; }));
   // กรอบตัดรวมของทั้งตัว → เหลือเฉพาะเงาของชิ้นนี้ ขยับแล้วเนื้อในจะได้ไม่ล้นขอบ
   for (const cp of r.querySelectorAll('clipPath')) {
@@ -28,7 +34,7 @@ export async function bakePart(root, { show, box, k, move = {}, trim = false }) 
   r.prepend(lib);
   const [x, y, w, h] = box, cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
   r.setAttribute('viewBox', box.join(' ')); r.setAttribute('width', cv.width); r.setAttribute('height', cv.height); r.setAttribute('preserveAspectRatio', 'none');
-  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(r)); await im.decode();
+  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(r)); await im.decode(); const w1 = turn(); if (w1) await w1;
   cv.getContext('2d', { willReadFrequently: trim }).drawImage(im, 0, 0, cv.width, cv.height);
   return trim ? crop({ cv, x, y, w, h }) : { cv, x, y, w, h };
 }

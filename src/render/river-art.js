@@ -6,6 +6,7 @@
 // ที่นี่มีแค่ขนาดกรอบ การโหลด และตัวแปะลงจอ · การจัดวางกับน้ำไหลอยู่ใน river.js
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW;
 /** ผิวน้ำไกลสุดกับขอบล่างของน้ำบนจอ */
@@ -53,16 +54,21 @@ export function loadRiver() {
   loading ??= Promise.all(Object.entries(SRC).map(([k, src]) => { const im = pics[k] = new Image(); im.src = src; return im.decode().catch(() => { im.failed = true; }); }));
   return loading;
 }
+/** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */
+export const riverPics = () => Object.values(pics);
+export const riverOk = () => Object.keys(pics).length > 0 && Object.values(pics).every((im) => !im.failed);
+/** ทิ้งภาพของฉากนี้ (ผ่านด่านไปแล้ว / โหลดไม่ครบจะโหลดใหม่) — loadRiver() เรียกใหม่ได้เสมอ */
+export function dropRiver() { for (const k in pics) { pics[k].src = ''; delete pics[k]; } loading = null; }
 export const pic = (k) => { const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
 const SETS = { cliffs: CLIFFS, banks: BANKS, isles: ISLES, shore: SHORE };
 /** หนึ่งชิ้นจากแผ่น set · (x, y) = กลางฐาน · sway = เอนตามลม (ฐานอยู่กับที่) */
 export function drawPiece(ctx, set, k, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic(set), S = SETS[set], M = S.list[k], q = S.Q; if (!im || x < -M.w * s || x > W + M.w * s) return;
+  const im = pic(set), S = SETS[set], M = S.list[k], q = S.Q; if (!im || x < -M.w * s || x > VW + M.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, -sway, s, 0, 0);
   ctx.drawImage(im, M.x * q, M.y * q, M.w * q, M.h * q, -M.w / 2, M.low - M.h, M.w, M.h); ctx.restore();
 }
 /** กิ่งไม้ขอบบน · (x, y) = โคนกิ่ง · sway = แกว่งปลาย */
 export function drawBough(ctx, k, x, y, flip = false, sway = 0) {
-  const im = pic('boughs'), M = BOUGHS.list[k], q = BOUGHS.Q; if (!im || x < -M.w || x > W + M.w) return;
+  const im = pic('boughs'), M = BOUGHS.list[k], q = BOUGHS.Q; if (!im || x < -M.w || x > VW + M.w) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -1 : 1, 1); ctx.rotate(sway); ctx.drawImage(im, M.x * q, M.y * q, M.w * q, M.h * q, -14, 0, M.w, M.h); ctx.restore();
 }

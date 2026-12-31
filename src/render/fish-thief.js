@@ -5,10 +5,12 @@
  *   reach ล้วงลงโหล · raise ชูมือหย่อนปลา · fist บิดมัดปากถุง
  * hold(c) = ของที่มือซ้ายถือ (ถุง) วาดหลังตัว จุดศูนย์อยู่ที่มือ หน่วยเกม · only / skip = วาดเฉพาะ/เว้นบางชิ้น (แทรกถุงหรือโหลระหว่างชั้น)
  * look = [x, y] ทิศที่ตามอง (บนจอ ยาวไม่เกิน 1) — ใช้กรอบตาจากไฟล์ แล้ววางตาดำใหม่ให้มองตามเป้า · ไม่ส่ง = ตาตามไฟล์
+ * mood = เลขประจำตัว → เปิดสีหน้ามีชีวิต (face-life.js: กระพริบตา หลับตาหัวเราะ แลบลิ้น ยิงฟัน) · v = เวลาในท่านี้ · ไม่ส่ง mood = หน้านิ่งเหมือนเดิม
  * แยกแขน ขา ใบ เปลือก ตา ปาก เป็นชิ้น แล้วขยับสดทุกเฟรม · (x, y) = เท้ากลางตัว · หันขวา · dir = -1 กลับด้าน
  */
 import text from './fish-art/banana-minion-poses-v01.svg?raw';
 import trio from './fish-art/round-banana-trio-v01.svg?raw';
+import { boxOf, eyeLife, faceAt, mouthLife, pinEyes } from './face-life.js';
 import { bakePart, openSvg, pivot, put } from './svg-parts.js';
 
 const ART = {}, K = 0.213, K3 = 0.131;          // K3 = ไฟล์ 3 ท่าวาดใหญ่กว่า ย่อให้เท่าท่าวิ่งพอดี
@@ -42,11 +44,17 @@ const LOOK = {
   fist: [[250, 414, 17, 17, 16, 18], [391, 428, 25, 21, 32, 12]],
 };
 const INK = '#441902';
+// สีหน้า: ชุดหน้าของแต่ละท่า (true = นับจากเวลาเริ่มท่า) · เส้นและสีในปากตามไฟล์ · ความเอียงของเปลือกตาซ้าย/ขวา · แนวเอียงของปาก — ตาหลับกับปากอยู่ที่เดิมตามไฟล์เสมอ ห้ามเลื่อนหรือวาดปากใหม่ทับ (ผู้ใช้ 31 ธ.ค.)
+const MOOD = { run: ['sly'], leap: ['sly'], tongue: ['tease', true], reach: ['busy', true], raise: ['busy', true], fist: ['strain', true], yarn: ['fear', true], shock: ['fear', true] };
+const FINE = { line: INK, lw: 6.4, dark: '#a5331b', tongue: '#ff878b' }, BOLD = { line: '#471600', lw: 10, dark: '#b93824', tongue: '#ff878b' };
+const SLANT = { run: [0.34, -0.34], leap: [0.34, -0.34], tongue: [0.12, -0.5], yarn: [0, 0], reach: [0.5, -0.4], raise: [0.5, -0.4], fist: [0.5, -0.4] };
+const PIN = { tongue: { tilt: 0.3, dy: 0.26, even: 0.15 }, yarn: { tilt: 0.35, even: 0.1 } };          // ท่าแลบลิ้นหน้าเอียงมากและผมชิดตา: เส้นตาหลับเกือบนอน อยู่ใต้ขอบผม
+const LIP = { run: -0.06, leap: -0.08, tongue: -0.14, yarn: 0, reach: 0.03, raise: 0.03, fist: 0.03 };
 /** รูปทรงจากไฟล์ → Path2D */
 const shapeOf = (el) => { const v = (n) => +el.getAttribute(n), p = new Path2D(el.getAttribute('d') || undefined); if (el.localName === 'ellipse') p.ellipse(v('cx'), v('cy'), v('rx'), v('ry'), 0, 0, Math.PI * 2); return p; };
 /** ตาที่มองตามเป้า: กรอบกับเปลือกตาบนหนาเท่าไฟล์ ข้างในเป็นตาขาวเต็ม แล้ววางตาดำตามทิศ */
-function drawEyes(c, pose, eyes, [gx, gy]) {
-  eyes.forEach((e, i) => {
+function drawEyes(c, pose, eyes, [gx, gy], face) {
+  eyes.forEach((e, i) => eyeLife(c, e.box, i, face, e.line ? BOLD : FINE, () => {
     const [x, y, rx, ry, mx, my] = LOOK[pose][i];
     if (e.line) { c.save(); c.fillStyle = '#FFFEFE'; c.fill(e.white); c.save(); c.clip(e.white); c.fillStyle = '#391003'; c.beginPath(); c.ellipse(x + gx * mx, y + gy * my, rx, ry, 0, 0, Math.PI * 2); c.fill(); c.restore(); c.strokeStyle = '#471600'; c.lineWidth = 10; c.lineJoin = c.lineCap = 'round'; c.stroke(e.rim); c.restore(); return; }
     c.save(); c.fillStyle = INK; c.fill(e.rim); c.clip(e.rim); c.fillStyle = '#FFFFFF';
@@ -54,13 +62,14 @@ function drawEyes(c, pose, eyes, [gx, gy]) {
     c.fillStyle = INK; c.beginPath(); c.ellipse(x + gx * mx, y + gy * my, rx, ry, 0, 0, Math.PI * 2); c.fill();
     if (!e.white) { c.strokeStyle = INK; c.lineJoin = 'round'; c.lineWidth = 9; c.stroke(e.rim); c.translate(0, 4); c.stroke(e.rim); }       // เปลือกตาบนหนากว่าขอบล่าง = หน้าเจ้าเล่ห์
     c.restore();
-  });
+  }));
 }
 export async function loadThief() {
   await Promise.all(Object.entries(POSE).map(async ([n, p]) => {
     const svg = openSvg(p.file || text, p.id), a = {}; if (p.file) svg.querySelector('#' + p.id).removeAttribute('transform');
     await Promise.all(Object.entries(p.parts).map(async ([q, pair]) => { a[q] = await Promise.all(pair.map((ids) => ids && bakePart(svg, { show: ids.map((v) => `${p.id}-${v}`), box: p.box, k: 0.6 }))); }));
-    a.look = ['left', 'right'].map((s) => { if (p.file) { const q = (v) => shapeOf(svg.querySelector(`#${p.id}-${s}-eye-${v}`)); return { rim: q('rim'), white: q('white'), line: true }; } const q = (v) => svg.querySelector(`#${p.id}-eye-${s}-${v}`); return { rim: shapeOf(q('rim')), white: n === 'yarn' ? shapeOf(q('white')) : null }; });
+    a.look = ['left', 'right'].map((s) => { if (p.file) { const q = (v) => shapeOf(svg.querySelector(`#${p.id}-${s}-eye-${v}`)); return { rim: q('rim'), white: q('white'), line: true, box: boxOf(svg.querySelector(`#${p.id}-${s}-eye-white`)) }; } const q = (v) => svg.querySelector(`#${p.id}-eye-${s}-${v}`); return { rim: shapeOf(q('rim')), white: n === 'yarn' ? shapeOf(q('white')) : null, box: boxOf(q('rim')) }; });
+    a.look.forEach((e, i) => { e.box = { ...e.box, rot: SLANT[n][i], path: e.rim }; }); pinEyes(a.look.map((e) => e.box), PIN[n]); const lip = boxOf(svg.querySelector(`#${p.id}-mouth`)); a.lip = { x: lip.x, y: lip.y - lip.h * 0.72, w: lip.w, rot: LIP[n], own: true };
     ART[n] = a;          // ครบทุกชิ้นแล้วค่อยให้วาด
   }));
 }
@@ -145,15 +154,16 @@ const lean = (c, r) => { c.translate(392, 600); c.rotate(r); c.translate(-392, -
 const peel = (p, a) => p('hair', 390, 340, { rot: sin(a - 0.9) * 0.022, sy: 1 + sin(a - 0.4) * 0.022 });
 const FACE_AT = [710, -20];          // หน้าตกใจ (ท่า yarn) → ที่ของหน้าในท่า leap
 /** s = ขนาด (1 = สูงราว 76 หน่วยเกม) · still = ท่านิ่งตามไฟล์ */
-export function drawFishThief(c, x, y, { pose = 'run', t = 0, s = 1, dir = 1, still = false, look = null, hold = null, only = null, skip = null, shake = 0, tight = 0 } = {}) {
-  const base = pose === 'shock' ? 'leap' : pose, p = POSE[base], a = ART[base], k = (p.k || K) * s, turn = dir * (p.flip ? -1 : 1); if (!a) return;
-  c.save(); c.translate(x, y); c.scale(k * turn, k); c.translate(-p.at[0], -p.at[1]);
+export function drawFishThief(c, x, y, { pose = 'run', t = 0, s = 1, dir = 1, still = false, look = null, hold = null, only = null, skip = null, shake = 0, tight = 0, mood = null, v = 0 } = {}) {
+  const base = pose === 'shock' ? 'leap' : pose, p = POSE[base], a = ART[base], k = (p.k || K) * s, turn = dir * (p.flip ? -1 : 1); if (!a) return; const [kind, timed] = MOOD[pose], face = mood == null ? null : faceAt(kind, timed ? v : t, mood), skin = p.file ? BOLD : FINE, see = look || (face ? [-0.3 * dir, 0.1] : null);
+  c.save(); c.translate(x, y); c.scale(k * turn, k); if (face?.nod && !only && !skip) c.scale(1 + face.nod * 0.02, 1 - face.nod * 0.035); c.translate(-p.at[0], -p.at[1]);
   for (const pass of [0, 1]) {
     const part = (n, px, py, o) => {
       if (only && !only.includes(n) || skip?.includes(n)) return;
       if (n === 'hold') { if (pass || !hold) return; const [hx, hy] = HAND[base]; c.save(); c.translate(px, py); c.rotate(o.rot); c.translate(hx - px, hy - py); c.rotate(-o.rot); c.scale(1 / k, 1 / k); hold(c); c.restore(); return; }
-      if (n === 'scared') { const y3 = ART.yarn; if (!pass || !y3) return; c.save(); c.translate(px, py); c.scale(o.sx, o.sy); c.translate(FACE_AT[0] - px, FACE_AT[1] - py); drawEyes(c, 'yarn', y3.look, [(look?.[0] ?? 0) * turn, look?.[1] ?? 0]); put(c, y3.mouth[1]); c.restore(); return; }
-      if (n === 'eyes' && look) { if (!pass) return; c.save(); if (o) { c.translate(px, py); c.scale(o.sx ?? 1, o.sy ?? 1); c.translate(-px, -py); } drawEyes(c, pose, a.look, [look[0] * turn, look[1]]); c.restore(); return; }
+      if (n === 'scared') { const y3 = ART.yarn; if (!pass || !y3) return; c.save(); c.translate(px, py); c.scale(o.sx, o.sy); c.translate(FACE_AT[0] - px, FACE_AT[1] - py); drawEyes(c, 'yarn', y3.look, [(look?.[0] ?? 0) * turn, look?.[1] ?? 0], face); mouthLife(c, y3.lip, face, FINE, () => put(c, y3.mouth[1])); c.restore(); return; }
+      if (n === 'eyes' && see) { if (!pass) return; c.save(); if (o) { c.translate(px, py); c.scale(o.sx ?? 1, o.sy ?? 1); c.translate(-px, -py); } drawEyes(c, pose, a.look, [see[0] * turn, see[1]], face); c.restore(); return; }
+      if (n === 'mouth' && face) { if (pass) mouthLife(c, a.lip, face, skin, () => (o ? pivot(c, a.mouth[1], px, py, o) : put(c, a.mouth[1]))); return; }
       const q = a[n][pass]; if (q) o ? pivot(c, q, px, py, o) : put(c, q); };
     if (still) for (const n in p.parts) part(n); else { c.save(); DRAW[pose](c, part, t, { hold, shake, tight }); c.restore(); }
   }

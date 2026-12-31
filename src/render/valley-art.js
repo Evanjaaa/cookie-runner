@@ -7,6 +7,7 @@
 // ที่นี่มีแค่ขนาดกรอบ การโหลด และตัวแปะลงจอ · การจัดวางกับของที่ขยับอยู่ใน valley.js
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW;
 /** ฟ้ากับเมฆเป็นผืนเดียว ต่อซ้ำได้ · y ติดลบ = ส่วนที่ iPad เห็นเหนือขอบบน */
@@ -60,20 +61,25 @@ export function loadValley() {
   loading ??= Promise.all(NAMES.filter((k) => SRC[k]).map((k) => { const im = pics[k] = new Image(); im.src = SRC[k]; return im.decode().catch(() => { im.failed = true; }); }));
   return loading;
 }
+/** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */
+export const valleyPics = () => Object.values(pics);
+export const valleyOk = () => Object.keys(pics).length > 0 && Object.values(pics).every((im) => !im.failed);
+/** ทิ้งภาพของฉากนี้ (ผ่านด่านไปแล้ว / โหลดไม่ครบจะโหลดใหม่) — loadValley() เรียกใหม่ได้เสมอ */
+export function dropValley() { for (const k in pics) { pics[k].src = ''; delete pics[k]; } loading = null; }
 export const pic = (k) => { const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
 const SETS = { cliffs: CLIFFS, ruins: RUINS, brush: BRUSH };
 /** หนึ่งชิ้นจากแผ่น set · (x, y) = กลางฐาน · sway = เอนตามลม (ฐานอยู่กับที่) */
 export function drawPiece(ctx, set, k, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic(set), S = SETS[set], M = S.list[k], q = S.Q; if (!im || x < -M.w * s || x > W + M.w * s) return;
+  const im = pic(set), S = SETS[set], M = S.list[k], q = S.Q; if (!im || x < -M.w * s || x > VW + M.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, -sway, s, 0, 0);
   ctx.drawImage(im, M.x * q, M.y * q, M.w * q, M.h * q, -M.w / 2, M.low - M.h, M.w, M.h); ctx.restore();
 }
 /** ต้นกล้วยทรงที่ i · (x, y) = โคน */
 export function drawTree(ctx, i, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic('trees'), { w, h, base, Q } = TREES; if (!im || x < -w * s || x > W + w * s) return;
+  const im = pic('trees'), { w, h, base, Q } = TREES; if (!im || x < -w * s || x > VW + w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, -sway, s, 0, 0); ctx.drawImage(im, i * w * Q, 0, w * Q, h * Q, -w / 2, -base, w, h); ctx.restore();
 }
 /** ชิ้นเดี่ยวทั้งไฟล์ (ปราสาท / ประตู) · (x, y) = กลางฐาน */
 export function drawWhole(ctx, k, M, x, y, s = 1) {
-  const im = pic(k); if (!im || x < -M.w * s || x > W + M.w * s) return; ctx.drawImage(im, x - M.w / 2 * s, y + (M.low - M.h) * s, M.w * s, M.h * s);
+  const im = pic(k); if (!im || x < -M.w * s || x > VW + M.w * s) return; ctx.drawImage(im, x - M.w / 2 * s, y + (M.low - M.h) * s, M.w * s, M.h * s);
 }

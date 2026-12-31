@@ -1,6 +1,8 @@
 /**
  * เจ้ากล้วยจอมบิน — ลูกสมุนป่วนของด่าน 3 (ผู้ใช้ออกแบบ 30 ธ.ค. 2026)
- *   โฉบเข้ามาจากขอบจอ (swoop) → บินนำอยู่ข้างบน (fly) หัวเราะเยาะ (laugh) → หยิบกล้วยยักษ์ (hold) มีเงากับวงเตือนบนพื้น แล้วปล่อย (drop)
+ *   โฉบเข้ามาจากขอบจอ (swoop) → เกาะหัวน้องขย่มเล่น (cling) บินวนรอบหัว (orbit) ยื่นหน้ามากวน (nag) น้องวิ่งช้าลงราว 2.6 วินาที แล้วมันไปเอง (up)
+ *   (ผู้ใช้ 31 ธ.ค.: "มาเกาะแกะให้น้องวิ่งช้าลงสัก 2-3 วิ แล้วมันก็ไปเอง" · ช่วงนี้ไม่เสียอะไร กระโดด/หมอบได้ตามปกติ เส้นทางกระโดดในสนามเท่าเดิมเพราะช้าทั้งโลก)
+ *   → บินนำอยู่ข้างบน (fly) หัวเราะเยาะ (laugh) → หยิบกล้วยยักษ์ (hold) มีเงากับวงเตือนบนพื้น แล้วปล่อย (drop)
  *   กล้วยกระแทกพื้น เปลือกกาง = สิ่งกีดขวางชั่วคราว ต้องกระโดดข้าม · ทิ้งครบ rounds แล้วลดระดับลงมาบินยั่ว (come, hang, back) สูงสุด passes รอบ
  *   น้องกระโดดโดนตัว = ตะปบได้ (caught) หมุนติ้วมึน (spin) ทำปลาหล่น แล้วรีบหนี (flee) · ไม่ตะปบก็ได้ ครบรอบแล้วมันบินจากไปเอง (bye, leave) ไม่เสียอะไร
  * เปลือกกล้วย = สิ่งกีดขวางจริงในสนาม (minion-kit.js) ชนแล้วเสียหัวใจตามปกติ · ตัวมันเองไม่ทำร้ายน้อง
@@ -13,34 +15,68 @@ import { beat, drawDaze, drawFlyer, drawFruit, fruitAt } from './render/leaf-fly
 import { PROP_ART } from './render/props/index.js';
 import { jelly, label } from './render/mini-banner.js';
 
-/** rounds = รอบละกี่ลูก · gift = ปลาที่ทำหล่น · passes = ลงมายั่วกี่รอบ · ที่เหลือเป็นเฟรม (60 = 1 วินาที) */
-export const FLYER = { rounds: [1, 1, 2], gift: 12, passes: 3, swoop: 74, grab: 14, hold: 46, fall: 28, open: 16, laugh: 50, come: 40, hang: 64, back: 34, caught: 22, spin: 82, wait: 420 };
+/** rounds = รอบละกี่ลูก · gift = ปลาที่ทำหล่น · passes = ลงมายั่วกี่รอบ · cling + orbit + nag = เวลาที่เกาะแกะน้อง · ที่เหลือเป็นเฟรม (60 = 1 วินาที) */
+export const FLYER = { rounds: [1, 1, 2], gift: 12, passes: 3, swoop: 62, cling: 62, orbit: 62, nag: 32, up: 42, grab: 14, hold: 46, fall: 28, open: 16, laugh: 50, come: 40, hang: 64, back: 34, caught: 22, spin: 82, wait: 420 };
 export const PEEL = 'bananaRiver_Obstacle_Single_05';
 const HIGH = 150, LOW = [272, 162], AT = [600, 560, 600], S = 1.04, REACH = 50, TWIN = 384;          // ความสูงตอนบินนำ · จุดที่ลงมายั่ว · ระยะตะปบถึง · สองลูกติดห่างกันเท่าไหร่
 const DRIFT = FLYER.fall * SPEED.run / 2, TAU = Math.PI * 2;          // กล้วยพุ่งไปข้างหน้าอีกนิดก่อนถึงพื้น เพราะปล่อยตอนกำลังบิน
-const LINES = { hello: 'วู้ว! จอมบินมาแล้ว!', hold: ['รับกล้วยไปกิน!', 'ระวังหัวนะ!', 'สองลูกไปเลย!'], hit: ['ลื่นล่ะสิ ฮิฮิ!', 'ลื่นปรื๊ดเลย!', 'โดนเต็ม ๆ!'], tease: ['แน่จริงก็จับให้ได้สิ!', 'กระโดดถึงไหมล่ะ!', 'ให้โอกาสอีกทีก็ได้!'], miss: 'ไม่ถึงล่ะสิ!', block: 'ขี้โกง! มีปลาช่วย!', dizzy: 'โอ๊ย ตาลายไปหมด!', flee: 'ฝากไว้ก่อนเถอะ!', bye: 'จับไม่ได้หรอก แบร่!' };
+const SLOW = 0.5, HEAD = ['cling', 'orbit', 'nag'], RIDE = 20, ROUND = 60, PAT = 0.19;          // โลกช้าลงเหลือเท่าไหร่ตอนมันเกาะ · ท่าที่อยู่กับหัวน้อง · ลอยเหนือหัวเท่าไหร่ · รัศมีบินวน · จังหวะขย่ม
+const LINES = { hello: 'วู้ว! จอมบินมาแล้ว!', nag: 'ช้าหน่อยสิ จะรีบไปไหน!', go: 'ทีนี้เจอกล้วยยักษ์แน่!', hold: ['รับกล้วยไปกิน!', 'ระวังหัวนะ!', 'สองลูกไปเลย!'], hit: ['ลื่นล่ะสิ ฮิฮิ!', 'ลื่นปรื๊ดเลย!', 'โดนเต็ม ๆ!'], tease: ['แน่จริงก็จับให้ได้สิ!', 'กระโดดถึงไหมล่ะ!', 'ให้โอกาสอีกทีก็ได้!'], miss: 'ไม่ถึงล่ะสิ!', block: 'ขี้โกง! มีปลาช่วย!', dizzy: 'โอ๊ย ตาลายไปหมด!', flee: 'ฝากไว้ก่อนเถอะ!', bye: 'จับไม่ได้หรอก แบร่!' };
 
 /** จากจุด from ถึงปลายทาง end ทิ้งกล้วยได้ราวกี่รอบ (หน้าออกแบบด่าน) */
-export const dropRoom = (scene, from, end, stars = []) => countRoom(scene, from, end, stars, { first: 1560, next: 1000, wait: FLYER.wait * SPEED.run, max: FLYER.rounds.length, w: 58 });
+export const dropRoom = (scene, from, end, stars = []) => countRoom(scene, from, end, stars, { first: 2440, next: 1000, wait: FLYER.wait * SPEED.run, max: FLYER.rounds.length, w: 58 });
 /** ช่วงโล่งที่น้องต้องมีตอนมันลงมายั่ว เทียบกับตัวน้อง */
 const SPAN = [FLYER.come * SPEED.run / 2 - 40, (FLYER.come + FLYER.hang) * SPEED.run + 180];
 
 export class LeafFlyer {
   constructor(train) {
     this.train = train; this.g = train.g; this.f = 0; this.st = 'swoop'; this.t = 0; this.x = VIEW.W + 90; this.y = 30; this.rot = 0;
-    this.round = 0; this.pass = 0; this.idle = 0; this.hits = 0; this.queue = []; this.bombs = []; this.say = null; this.swipe = null; this.caught = false; this.sound('bananaEscape');
+    this.round = 0; this.pass = 0; this.idle = 0; this.hits = 0; this.queue = []; this.bombs = []; this.say = null; this.swipe = null; this.caught = false; this.drag = 0; this.low = 0; this.rx = 0; this.ry = -RIDE; this.mood = Math.round(this.g.camera); this.sound('bananaEscape');
   }
-  go(st) { this.st = st; this.t = 0; this.x0 = this.x; this.y0 = this.y; }
+  go(st) { this.mood++; this.st = st; this.t = 0; this.x0 = this.x; this.y0 = this.y; }
   talk(text, dur = 66) { this.say = { text, t: 0, dur }; }
   sound(n) { this.train.sound(n); }
-  get face() { return this.st === 'laugh' && this.mocked || this.st === 'bye' ? 'cross' : this.caught ? 'glad' : null; }
+  get face() { if (HEAD.includes(this.st)) return this.st === 'cling' && this.t < 20 ? 'shock' : 'cross'; return this.st === 'up' && this.t < 30 || this.st === 'laugh' && this.mocked || this.st === 'bye' ? 'cross' : this.caught ? 'glad' : null; }
   get pose() {
-    const { st, t } = this; if (st === 'swoop') return t < FLYER.swoop * 0.82 ? 'dive' : 'hover'; if (st === 'hold') return 'hold'; if (st === 'drop') return 'drop';
+    const { st, t } = this; if (st === 'cling') return 'hold'; if (st === 'orbit' || st === 'nag') return 'laugh'; if (st === 'swoop') return t < FLYER.swoop * 0.82 ? 'dive' : 'hover'; if (st === 'hold') return 'hold'; if (st === 'drop') return 'drop';
     if (st === 'laugh' || st === 'bye') return 'laugh'; if (st === 'hang') return t < 12 ? 'hover' : 'laugh'; if (st === 'caught') return 'startled'; if (st === 'spin') return 'dizzy'; if (st === 'flee') return 'panic'; if (st === 'come') return 'dive'; return 'hover';
   }
   /** พักทันที (เข้ามินิเกม/เส้นชัย): เก็บกล้วยทั้งหมด แล้วตัวมันบินออกจากจอ */
   rest() { for (const q of this.bombs) if (q.o) pull(this.g.level, q.o); this.bombs = []; this.queue = []; this.say = null; this.swipe = null; if (this.caught && !this.gave) this.give(); if (!['flee', 'leave'].includes(this.st)) this.go(this.caught ? 'flee' : 'leave'); }
   give() { this.gave = true; gifts(this.train, this.x + this.g.camera, this.y + 10, FLYER.gift); }
+
+  // ── เกาะแกะน้องตอนมาถึง ──
+  get onHead() { return HEAD.includes(this.st); }
+  /** โลกเดินช้าลงเท่าไหร่ (1 = ปกติ) */
+  get slowK() { return 1 - (1 - SLOW) * ease(this.drag); }
+  /** กลางหัวน้องด้านบน: ตามตอนกระโดด/หมอบ แต่ไม่ตามลงน้ำ */
+  get head() { const r = this.train; return [r.cx + 6 - this.low * 5 + this.tilt * 72, Math.min(r.midY, GROUND_Y - 36) - 36 + this.low * 16]; }
+  /** น้ำหนักที่กดลงบนหัวตอนขย่ม 0..1 */
+  get press() { return this.st === 'cling' ? (1 - Math.abs(Math.sin(this.t * PAT))) ** 3 : 0; }
+  /** น้องเอนหลังเพราะหนัก · มันไปแล้วก็สะบัดหัว */
+  get tilt() { return this.st === 'up' && this.t < 28 ? Math.sin(this.t * 0.85) * 0.07 * (1 - this.t / 28) : ease(this.drag) * (Math.sin(this.f * 0.2) * 0.02 - 0.045); }
+  /** เอนตัวน้อง (เรียกก่อนวาดน้อง) */
+  lean(c) { if (!this.drag && this.st !== 'up') return; const x = this.train.cx, y = this.g.player.y, k = this.press * 0.05; c.translate(x, y); c.rotate(this.tilt); c.scale(1 + k, 1 - k); c.translate(-x, -y); }
+  /** อยู่หน้าตัวน้องไหม (ตอนบินวน ครึ่งหลังอยู่ข้างหลังหัว) */
+  get front() { const { st } = this; return st === 'orbit' ? Math.cos(this.turn) >= 0 : this.onHead || st === 'swoop' || (st === 'up' || st === 'leave') && this.x < this.train.cx + 90; }
+  /** มุมที่บินวนไปแล้ว: เริ่มหน้าหัว วนไปข้างหลัง แล้วจบที่ข้างแก้ม */
+  get turn() { const k = clamp(this.t / FLYER.orbit); return (k * k * (3 - 2 * k) * 0.5 + k * 0.5) * Math.PI * 2.5; }
+  stepHead(dt) {
+    const { st, t } = this, F = FLYER, a = this.turn, [x, y] = st === 'cling' ? [0, -RIDE - Math.abs(Math.sin(t * PAT)) * 6] : st === 'orbit' ? [Math.sin(a) * ROUND, -RIDE - 10 * (1 - Math.cos(a))] : [ROUND - 8 - Math.abs(Math.sin(t * 0.3)) * 14, -14], k = Math.min(1, (st === 'orbit' ? 0.5 : 0.34) * dt);
+    this.rx += (x - this.rx) * k; this.ry += (y - this.ry) * k; const h = this.head; this.x = h[0] + this.rx; this.y = h[1] + this.ry; this.seen = this.train.midY;
+    this.rot = st === 'cling' ? Math.sin(t * PAT / 2 + 0.6) * 0.15 : st === 'orbit' ? Math.cos(a) * 0.16 : -0.14 + Math.sin(t * 0.3) * 0.05;
+    if (st === 'cling') { const n = Math.floor(t * PAT / Math.PI); if (n !== this.pats) { this.pats = n; this.sound('bounce'); } }
+    if (this.quick || t >= F[st]) {
+      if (st === 'cling' && !this.quick) { this.talk(LINES.nag, F.orbit + F.nag - 8); this.sound('nobleGiggle'); this.go('orbit'); } else if (st === 'orbit' && !this.quick) { this.sound('sweetPeek'); this.go('nag'); } else { this.say = null; this.sound('swish'); this.go('up'); }
+    }
+  }
+  /** เหงื่อกระเด็นตอนน้องวิ่งหนัก ๆ */
+  drawSweat(c) {
+    const [x, y] = this.head, a = clamp(this.drag * 2 - 1); for (let i = 0; i < 3; i++) {
+      const k = (this.f / 34 + i / 3) % 1, d = i === 1 ? 1 : -1, s = 0.7 + (i % 2) * 0.25; c.save(); c.globalAlpha *= a * clamp(k * 6) * clamp((1 - k) * 3); c.translate(x + d * (24 + k * 22), y + 20 - Math.sin(k * 2.4) * 20 + k * 8 + i * 3); c.rotate(d * (0.9 - k * 0.7)); c.scale(s, s);
+      c.beginPath(); c.moveTo(0, -8); c.bezierCurveTo(2, -4, 5, -1, 5, 3); c.arc(0, 3, 5, 0, Math.PI); c.bezierCurveTo(-5, -1, -2, -4, 0, -8); c.closePath(); c.fillStyle = '#9BE4FF'; c.fill(); c.lineWidth = 1.5; c.lineJoin = 'round'; c.strokeStyle = '#3B8FC4'; c.stroke(); c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(-1.8, 2.6, 1.1, 1.8, 0.3, 0, TAU); c.fill(); c.restore();
+    }
+  }
 
   // ── กล้วย ──
   /** หาจุดทิ้งข้างหน้า: ที่โล่งพอ ไม่ทับของเดิม · คืน 'end' เมื่อใกล้ปลายทางเกินไป */
@@ -80,11 +116,15 @@ export class LeafFlyer {
   step(dt) {
     const g = this.g, cam = g.camera, F = FLYER; this.f += dt; this.t += dt; const t = this.t; if (this.say && (this.say.t += dt) > this.say.dur) this.say = null; if (this.swipe && (this.swipe.t += dt) > 14) this.swipe = null;
     this.stepBombs(dt); const float = (x, y, k = 0.09) => { this.x += (x + Math.sin(this.f * 0.05) * 14 - this.x) * k * dt; this.y += (y + Math.sin(this.f * 0.07) * 7 - beat(this.pose, this.f) * 2 - this.y) * (k + 0.04) * dt; }, home = AT[Math.min(this.round, 2)];
+    this.drag = clamp(this.drag + (this.onHead ? dt / 10 : -dt / 22)); this.low += ((g.player.sliding ? 1 : 0) - this.low) * Math.min(1, 0.3 * dt);
     if (['come', 'hang', 'back'].includes(this.st) && this.reached) { this.grab(); return false; }
-    if (this.st === 'swoop') {          // โฉบลงมาหาน้อง แล้วเชิดหัวขึ้นไปบินนำ
-      const k = clamp(t / F.swoop), u = 1 - (1 - k) ** 1.5, B = (a, b, c, d) => (1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * b + 3 * (1 - u) * u * u * c + u ** 3 * d;
-      this.x = B(VIEW.W + 90, 760, 210, AT[0]); this.y = B(20, 300, 262, HIGH); this.rot = Math.sin(k * Math.PI) * -0.12; if (!this.hi && k > 0.3) { this.hi = true; this.sound('swish'); }
-      if (k >= 1) { this.rot = 0; this.talk(LINES.hello, 64); this.sound('bananaChuckle'); this.go('laugh'); }
+    if (this.st === 'swoop') {          // โฉบลงต่ำแล้วเชิดขึ้น หล่นปุ๊ลงบนหัวน้อง
+      const k = clamp(t / F.swoop), u = 1 - (1 - k) ** 1.4, [hx, hy] = this.head, B = (a, b, c, d) => (1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * b + 3 * (1 - u) * u * u * c + u ** 3 * d;
+      this.x = B(VIEW.W + 90, 700, 340, hx); this.y = B(20, 330, 60, hy - RIDE); this.rot = Math.sin(k * Math.PI) * -0.12; if (!this.hi && k > 0.3) { this.hi = true; this.sound('swish'); }
+      if (k >= 1) { this.rx = 0; this.ry = -RIDE; this.pats = 0; this.seen = this.train.midY; g.shake = Math.max(g.shake, 3); g.particles.burst(cam + hx, hy, 8, 'goldfish', 4, '#FFE14A'); this.talk(LINES.hello, FLYER.cling - 6); this.sound('bounce'); this.sound('bananaChuckle'); this.go('cling'); }
+    } else if (this.onHead) this.stepHead(dt);
+    else if (this.st === 'up') {          // เล่นพอแล้ว ถีบหัวน้องขึ้นไปบินนำ
+      const k = ease(clamp(t / F.up)); this.x = mix(this.x0, AT[0], k); this.y = mix(this.y0, HIGH, k) - Math.sin(k * Math.PI) * 26; this.rot = Math.sin(k * Math.PI) * 0.2; if (t >= F.up) { this.rot = 0; this.talk(LINES.go, 58); this.sound('bananaChuckle'); this.go('laugh'); }
     } else if (this.st === 'laugh') { float(home, HIGH); if (t >= F.laugh) { this.mocked = false; this.go('fly'); } }
     else if (this.st === 'fly') {
       float(home, HIGH); this.idle += dt;
@@ -119,6 +159,13 @@ export class LeafFlyer {
     const r = 1 + left * 0.55 + Math.sin(f * (0.3 + k * 0.3)) * 0.04; c.globalAlpha *= clamp(k * 3); for (const [lw, col] of [[4.4, '#8A3B00'], [2.2, '#FFE14A']]) { c.strokeStyle = col; c.lineWidth = lw; c.setLineDash([10, 7]); c.lineDashOffset = -f * 0.8; c.beginPath(); c.ellipse(x, GROUND_Y + 3, 42 * r, 11 * r, 0, 0, TAU); c.stroke(); }
     c.restore();
   }
+  /** ตัวมัน (ตอนเกาะหัว ขยับตามความสูงน้องที่วาดจริงในเฟรมนั้น) */
+  body(c) {
+    const f = this.f, { st, t } = this, daze = st === 'spin' && t > 26, up = [this.x + 10, this.y - 38]; if (daze) drawDaze(c, ...up, f, S, false);
+    const jolt = st === 'caught' ? 1 + Math.sin(clamp(t / 10) * Math.PI) * 0.16 : 1 + this.press * 0.07, y = this.onHead ? Math.min(this.train.midY, GROUND_Y - 36) - Math.min(this.seen, GROUND_Y - 36) : 0; c.save(); c.translate(this.x, this.y + y); c.scale(jolt, 2 - jolt);
+    drawFlyer(c, 0, 0, { pose: this.pose, t: f, s: S, rot: this.rot, look: this.look, grab: st === 'cling' ? 0 : st === 'hold' ? back(clamp(t / FLYER.grab)) : 1, let: st === 'drop' ? t / 24 : 1, mood: this.mood, v: st === 'hang' ? t - 12 : t }); c.restore();
+    if (daze) drawDaze(c, ...up, f, S, true);
+  }
   /** ชั้นหลังตัวน้อง */
   draw(c) {
     const cam = this.g.camera, f = this.f, { st, t } = this; for (const q of this.bombs) if (q.st === 'mark' || q.st === 'fall') this.drawMark(c, q);
@@ -130,18 +177,16 @@ export class LeafFlyer {
       const k = st === 'hang' ? clamp(t / 8) * clamp((FLYER.hang - t) / 10) : 0.4, r = 56 + Math.sin(f * 0.2) * 3, g = c.createRadialGradient(this.x, this.y, 14, this.x, this.y, r); g.addColorStop(0, 'rgba(255,240,150,.75)'); g.addColorStop(1, 'rgba(255,226,90,0)');
       c.save(); c.globalAlpha *= k; c.fillStyle = g; c.beginPath(); c.arc(this.x, this.y, r, 0, TAU); c.fill(); c.lineCap = 'round'; c.setLineDash([12, 14]); c.lineDashOffset = -f; for (const [lw, col] of [[5, '#E9791B'], [2.4, '#FFF3A8']]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(this.x, this.y, r - 3, 0, TAU); c.stroke(); } c.restore();
     }
-    const daze = st === 'spin' && t > 26, up = [this.x + 10, this.y - 38]; if (daze) drawDaze(c, ...up, f, S, false);
-    const jolt = st === 'caught' ? 1 + Math.sin(clamp(t / 10) * Math.PI) * 0.16 : 1; c.save(); c.translate(this.x, this.y); c.scale(jolt, 2 - jolt);
-    drawFlyer(c, 0, 0, { pose: this.pose, t: f, s: S, rot: this.rot, look: this.look, grab: st === 'hold' ? back(clamp(t / FLYER.grab)) : 1, let: st === 'drop' ? t / 24 : 1 }); c.restore();
-    if (daze) drawDaze(c, ...up, f, S, true);
+    if (!this.front) this.body(c);
   }
-  /** ชั้นหน้าตัวน้อง: รอยตะปบ ป้ายบอกจังหวะ กล่องคำพูด */
+  /** ชั้นหน้าตัวน้อง: ตัวมันตอนเกาะหัว รอยตะปบ ป้ายบอกจังหวะ กล่องคำพูด */
   drawFront(c) {
-    const { st, t, swipe: w } = this;
+    const { st, t, swipe: w } = this; if (this.front) this.body(c); if (this.drag > 0.5) this.drawSweat(c);
     if (w) { const k = clamp(w.t / 8), a = clamp((14 - w.t) / 6); c.save(); c.globalAlpha *= a; c.translate(w.x, w.y); c.rotate(-0.55); c.lineJoin = 'round';          // รอยเล็บสามเส้น หัวท้ายเรียวแหลม
       for (const j of [-1, 0, 1]) { const L = 30 - Math.abs(j) * 7, y1 = mix(-L, L, back(k)), m = (y1 - L) / 2, bow = 9 * k; c.beginPath(); c.moveTo(j * 14, -L); c.quadraticCurveTo(j * 14 + bow + 7, m, j * 14, y1); c.quadraticCurveTo(j * 14 + bow - 3, m, j * 14, -L); c.closePath(); c.strokeStyle = '#E9791B'; c.lineWidth = 3.6; c.stroke(); c.fillStyle = '#FFFDF2'; c.fill(); }
       c.restore(); }
     if (st === 'hang') { const k = clamp(t / 9) * clamp((FLYER.hang - t) / 8), z = back(clamp(t / 12)) * (1 + Math.sin(t * 0.24) * 0.03); c.save(); c.globalAlpha *= k; c.translate(this.x + 134, this.y - 26); c.scale(z, z); jelly(c, 160, 38, 'gold'); label(c, 'กระโดดตะปบ!', 19, '#6B3208', 'rgba(255,255,255,.6)'); c.restore(); }
-    if (this.say && st !== 'hang') { const low = ['come', 'back'].includes(st); drawSay(c, this.say, { x: this.x + (low ? 70 : -56), y: Math.max(64, this.y - 88), tx: this.x + (low ? 6 : -8), ty: this.y - 44, tone: 'sun', f: this.f }); }
+    if (this.say && this.onHead) { const [x, y] = this.head; drawSay(c, this.say, { x: x + 112, y: Math.max(64, y - 104), tx: this.x + 16, ty: this.y - 34, tone: 'sun', f: this.f }); }
+    else if (this.say && st !== 'hang') { const low = ['come', 'back'].includes(st); drawSay(c, this.say, { x: this.x + (low ? 70 : -56), y: Math.max(64, this.y - 88), tx: this.x + (low ? 6 : -8), ty: this.y - 44, tone: 'sun', f: this.f }); }
   }
 }

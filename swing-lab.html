@@ -36,7 +36,7 @@
     button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
     button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
     button.pose { display: grid; justify-items: center; border-radius: 18px; padding: 4px 10px 6px; font-size: 13px; }
-    button.pose canvas { width: 92px; height: 84px; }
+    button.pose canvas { width: 92px; height: 100px; }
     label.rng { display: inline-flex; align-items: center; gap: 8px; }
     input[type=range] { accent-color: #E57FB0; width: 150px; }
     #scrub { width: 100%; }
@@ -64,7 +64,6 @@
     #talkText { width: 100%; font: 500 15px/1.8 Mali, Mitr, sans-serif; color: var(--ink); padding: 10px 14px; border-radius: 14px; border: 1.5px solid rgba(150,100,170,.3); text-wrap: wrap; }
     .line .tip:empty { display: none; }
     button.pose small { color: var(--dim); font-size: 12px; }
-    button.pose small.ok { color: #0E7A60; }
     #jump { font-size: 18px; padding: 10px 46px; }
     button:disabled { opacity: .5; cursor: default; }
   </style>
@@ -114,9 +113,9 @@
     </section>
   </div>
   <section class="card">
-    <h2>ท่าของลูกสมุน 12 ท่า</h2>
+    <h2>ท่าของลูกสมุน 7 ภาพ</h2>
     <div class="row" id="poses"></div>
-    <p class="note">ตอนนี้ใช้กล้วยกางแขนแทนทุกท่าไปก่อน ได้ภาพจากคุณทีเรกแล้วจะเปลี่ยนให้ทีละท่า</p>
+    <p class="note">แตะภาพเพื่อไปดูช่วงที่ใช้ท่านั้นในฉาก</p>
   </section>
 </main>
 <script type="module">
@@ -133,7 +132,8 @@
   import { VineSwing, VINE_T as T, VINE_FACE as FACE } from './src/vine-swing.js';
   import { VINE_SCRIPT as SCRIPT, VINE_LINES as LINES, VINE_RUNIN, VINE_SPEED, VINE_RANGE, useVineLines, cleanVineLines, cleanVineSpeed, fullVineSpeed, vineTooLong } from './src/vine-setup.js';
   import { LINE_MAX } from './src/banana-lines.js';
-  import { SWING_POSES, drawSwingMinion, hasPose, loadSwingMinion, MINION_H } from './src/render/minions/swing-minion.js';
+  import { drawThief, loadThief } from './src/render/minions/vine-thief.js';
+  import { THIEF_ART } from './src/vine-thief.js';
 
   const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW;
   const skin = SKINS.find((s) => s.id === 'orange') || SKINS[0], BASE = 28000 * 0.665 - VINE_RUNIN;       // ช่วง 65–80% ของด่าน
@@ -250,15 +250,15 @@
     mark(); speedMark();
   });
 
-  // ── ท่าทั้ง 12 ──
-  const thumbs = Object.entries(SWING_POSES).map(([id, p]) => {
-    const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('small'); b.className = 'pose'; c.width = 276; c.height = 252; b.append(c, p.slot.slice(1) + '. ' + p.name, s); $('poses').append(b);
-    const to = { hide: T.shake + 14, pop: T.pop + 4, leap: T.pop + 20, hang: T.grab + 12, snatch: T.snatch + 8, tease: T.tease + 20 }[id];
-    b.onclick = () => { script = null; if (to) seek(to); else { script = ['shock', 'flee'].includes(id) ? 'win' : 'lose'; until(() => G.mob.pose === id && G.mob.since > 12); } hold(); cv.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-    return { id, p, s, x: c.getContext('2d') };
+  // ── ภาพทั้ง 7 ──
+  const thumbs = THIEF_ART.map(({ id, name, use, p }, i) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('small'); b.className = 'pose'; c.width = 276; c.height = 300; b.append(c, (i + 1) + '. ' + name, s); s.textContent = use; $('poses').append(b);
+    const to = { stretch: T.pop + 4, jump: T.pop + 18, smirk: T.tease + 18, smile: T.tease + 52 }[id];
+    b.onclick = () => { script = null; if (to) seek(to); else { script = id === 'drop' ? 'win' : 'lose'; until(() => (id === 'drop' ? G.mob.pose === 'shock' && G.mob.since > 14 : G.ph === 'play' && G.pass > 0 && G.mob.swinging === (id === 'swing') && Math.abs(G.a) < 0.05)); } hold(); cv.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    return { id, p, x: c.getContext('2d') };
   });
   let seen = false; new IntersectionObserver((e) => { seen = e[0].isIntersecting; }).observe($('poses'));
-  function drawThumbs() { if (seen) for (const { id, p, s, x } of thumbs) { const feet = p.hold === 'feet', t = performance.now() / 1000, ok = hasPose(id); s.textContent = ok ? 'ภาพจริง' : 'รอภาพ'; s.classList.toggle('ok', ok); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 276, 252); x.setTransform(2.4, 0, 0, 2.4, 138, 0); drawSwingMinion(x, id, 0, feet ? 98 : 98 - MINION_H, { t, arm: 8 * Math.sin(t * 4), rot: feet ? 0 : 0.1 * Math.sin(t * 2) }); } }
+  function drawThumbs() { if (seen) for (const { id, p, x } of thumbs) { const t = performance.now() / 1000, air = id === 'stretch' || id === 'jump'; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 276, 300); x.setTransform(2.6, 0, 0, 2.6, 0, 0); drawThief(x, air ? 52 : id === 'drop' ? 58 : 68, air ? 48 : id === 'drop' ? 30 : 32, { ...p, wave: t * 4, rot: 0.05 * Math.sin(t * 2), flail: 0.2 * Math.sin(t * 9) }); } }
 
   function fit() {
     const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh); $('scrub').max = 1300;
@@ -272,7 +272,7 @@
     if (n || S.paused) draw(); if ((odd ^= 1)) drawThumbs(); if (n && !S.paused) $('scrub').value = G.f;
   }
   reset(7); fit();
-  Promise.all([loadJungle(), loadSwingMinion()]).finally(() => requestAnimationFrame((t) => { last = t; loop(t); }));
+  Promise.all([loadJungle(), loadThief()]).finally(() => requestAnimationFrame((t) => { last = t; loop(t); }));
   window.__lab = { S, seek, until, draw, tick, reset, hold, play, press, get G() { return G; }, get cat() { return cat; }, set script(v) { script = v; } };
 </script>
 </body>

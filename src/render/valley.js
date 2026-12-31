@@ -13,10 +13,12 @@
 // ใช้ที่: BACKDROPS.valley / GROUND_ART.valley / ROOF_ART.valley (background.js)
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
 import { hash, paintGround, spriteStore, tileAcross } from './banana-kit.js';
 import { dot, puff } from './jungle.js';
 import { BRUSH, CASTLE, CLIFFS, GATE, MIST, PEAKS, RUINS, SKY, TERRACE, TREES, drawPiece, drawTree, drawWhole, loadValley, pic } from './valley-art.js';
+import { drawGateDoors } from './castle-post.js';
 
 const { W, H } = VIEW, G = GROUND_Y;
 const D = { far: 0.16, mid: 0.32, ruin: 0.58, near: 0.82 };
@@ -59,14 +61,14 @@ function planFor(span) {
 
 // ── แสง หมอก ละออง ──
 const GOLD = () => dot('255,206,104', 'vgold'), VIO = () => dot('186,122,255', 'vvio'), LILAC = () => dot('226,206,250', 'vlilac');
-const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < W + pad) f(it, x); } };
+const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < VW + pad) f(it, x); } };
 /** แสงเรืองของเครือกล้วยกับผลึก: หายใจช้า ๆ · curse = เขตคำสาปกะพริบแรงและอมม่วง */
 function lights(ctx, list, x, y, s, flip, tick, seed, curse) {
   for (let i = 0; i < list.length; i++) { const [gx, gy, r] = list[i], p = Math.sin(tick * (0.035 + 0.045 * curse) + seed * 2.1 + i * 1.7), a = 0.42 + 0.14 * p + 0.22 * curse * p, X = x + (flip ? -gx : gx) * s, Yy = y + gy * s; puff(ctx, GOLD(), X, Yy, r * 2.1 * s, r * 2.1 * s, a); if (curse > 0.05) puff(ctx, VIO(), X, Yy, r * 2.9 * s, r * 2.7 * s, 0.34 * curse * (0.6 - 0.4 * p)); }
   ctx.globalAlpha = 1;
 }
 function mistRow(ctx, n, cam, tick, a = 1, dy = 0) {
-  const im = pic('mist'), r = MIST.rows[n]; if (!im) return; ctx.globalAlpha = a; tileAcross(ctx, im, { Q: MIST.Q, P: MIST.P, at: r.at, h: r.h }, cam * r.d + tick * r.v, r.y + dy, W); ctx.globalAlpha = 1;
+  const im = pic('mist'), r = MIST.rows[n]; if (!im) return; ctx.globalAlpha = a; tileAcross(ctx, im, { Q: MIST.Q, P: MIST.P, at: r.at, h: r.h }, cam * r.d + tick * r.v, r.y + dy, VW); ctx.globalAlpha = 1;
 }
 /** ม่านคำสาป: ฟ้ามืดลงอมม่วง บนเข้มล่างจาง */
 const VEIL = () => sprite('veil', 4, 420, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); for (const [p, q] of [[0, 'rgba(40,20,92,.86)'], [0.45, 'rgba(66,34,124,.62)'], [0.8, 'rgba(104,62,160,.34)'], [1, 'rgba(120,80,176,.2)']]) g.addColorStop(p, q); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 1);
@@ -81,7 +83,8 @@ export function curseAt(cam, span) {
   return clamp01(k + (m?.dark || 0) * (1 - k));
 }
 /** ประตูอาณาจักรเผยตัวแค่ไหน 0..1 กับระยะที่เข้าใกล้ 0..1 */
-function gateAt(cam, span) { const end = span?.end || VALLEY_SPAN.end, clear = span?.clearAt; if (!clear) return null; const f = cam / end, m = span.mood, show = m ? m.gate : ease((f - clear - 0.012) / 0.04); return show > 0.004 ? { show, near: clamp01((f - clear) / Math.max(0.04, 1 - clear - W * 0.35 / end)) } : null; }
+function gateAt(cam, span) { const end = span?.end || VALLEY_SPAN.end, clear = span?.clearAt; if (!clear || span.noGate) return null;      // noGate = โหมดวิ่งต่อเนื่อง: ประตูไม่อยู่ไกล ๆ แต่ร่วงจากฟ้าตอนจบด่าน (journey/valley-gate.js)
+  const f = cam / end, m = span.mood, show = m ? m.gate : ease((f - clear - 0.012) / 0.04); return show > 0.004 ? { show, near: clamp01((f - clear) / Math.max(0.04, 1 - clear - W * 0.35 / end)) } : null; }
 
 // ── วาดทั้งฉาก ──
 /** @param span { end, clearAt?, mood? } ความยาวด่านจริง (+ จุดลานโล่ง + อารมณ์จากมินิเกม { dark, calm, gate, far(ctx), haze }) — ไม่ส่งมา = ค่ากลางของฉาก */
@@ -90,21 +93,21 @@ export function drawValleyBackdrop(ctx, cam, tick, span) { loadValley(); scene(c
 export function drawValleyRoof(ctx, cam, top, tick, span) {
   if (top <= 0 || !pic('sky')) return;
   const m = ctx.getTransform(), low = (Math.ceil(m.f) + 1 - m.f) / m.d;   // ขอบล่างลงพอดีพิกเซลจอ ไม่เห็นเส้นรอยต่อ
-  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, W, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, VW, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
 }
 /** up = ความสูงที่ต่อเหนือขอบบน (0 = จอปกติ) · above = วาดเฉพาะส่วนที่ต่อ ข้ามของเตี้ย */
 function scene(ctx, cam, tick, span, up, above) {
   const P = planFor(span), f = clamp01(cam / P.end), far = f * 560, curse = curseAt(cam, span), mood = span?.mood, ns = cam * D.near;
   ctx.save();
   const sky = pic('sky');
-  if (sky) for (let x = -wrap(far * 0.42 + tick * 0.035, SKY.P); x < W; x += SKY.P) ctx.drawImage(sky, x, SKY.y, SKY.P + 0.5, SKY.h); else { ctx.fillStyle = '#A78FE2'; ctx.fillRect(0, -up, W, 300 + up); }
-  if (up > -SKY.y && sky) { ctx.fillStyle = '#6A63C8'; ctx.fillRect(0, -up, W, up + SKY.y + 1); }
-  if (!above) { const im = pic('peaks'); if (im) for (let x = -wrap(far * 0.66 + 300, PEAKS.P); x < W; x += PEAKS.P) ctx.drawImage(im, x, PEAKS.y, PEAKS.P + 0.5, PEAKS.h); }
+  if (sky) for (let x = -wrap(far * 0.42 + tick * 0.035, SKY.P); x < VW; x += SKY.P) ctx.drawImage(sky, x, SKY.y, SKY.P + 0.5, SKY.h); else { ctx.fillStyle = '#A78FE2'; ctx.fillRect(0, -up, VW, 300 + up); }
+  if (up > -SKY.y && sky) { ctx.fillStyle = '#6A63C8'; ctx.fillRect(0, -up, VW, up + SKY.y + 1); }
+  if (!above) { const im = pic('peaks'); if (im) for (let x = -wrap(far * 0.66 + 300, PEAKS.P); x < VW; x += PEAKS.P) ctx.drawImage(im, x, PEAKS.y, PEAKS.P + 0.5, PEAKS.h); }
   castle(ctx, W * 1.06 - far, mix(0.6, 0.78, f), tick, curse);
   if (!above) mistRow(ctx, 0, cam, tick);
-  if (curse > 0.01) { ctx.globalAlpha = curse * 0.86; ctx.drawImage(VEIL(), 0, 0, 4, 420, 0, -up, W, 300 + up); ctx.globalAlpha = 1; }
+  if (curse > 0.01) { ctx.globalAlpha = curse * 0.86; ctx.drawImage(VEIL(), 0, 0, 4, 420, 0, -up, VW, 300 + up); ctx.globalAlpha = 1; }
   each(P.far, cam * D.far, 300, (m, x) => { drawPiece(ctx, 'cliffs', m.key, x, Y.far, m.s, m.flip); lights(ctx, CLIFFS.list[m.key].glow, x, Y.far, m.s, m.flip, tick, m.u, curse); });
-  if (!above) { ctx.drawImage(AIR(), 0, 0, 4, 240, 0, 40, W, 240); mistRow(ctx, 1, cam, tick); }
+  if (!above) { ctx.drawImage(AIR(), 0, 0, 4, 240, 0, 40, VW, 240); mistRow(ctx, 1, cam, tick); }
   if (!above) {
     each(P.mid, cam * D.mid, 280, (m, x) => { drawPiece(ctx, 'cliffs', m.key, x, Y.mid, m.s, m.flip); lights(ctx, CLIFFS.list[m.key].glow, x, Y.mid, m.s, m.flip, tick, m.u, curse); });
   }
@@ -113,8 +116,8 @@ function scene(ctx, cam, tick, span, up, above) {
     mistRow(ctx, 2, cam, tick);
     if (curse > 0.01) { puff(ctx, VIO(), W * 0.3, 250, 620, 74, curse * 0.3); puff(ctx, VIO(), W * 0.86, 236, 520, 80, curse * 0.34); ctx.globalAlpha = 1; }
   }
-  const g = gateAt(cam, span); if (g) gate(ctx, g, tick);
-  if (!above) { const im = pic('terrace'); if (im) for (let x = -wrap(cam * TERRACE.d, TERRACE.P); x < W; x += TERRACE.P) ctx.drawImage(im, x, TERRACE.y, TERRACE.P + 0.5, TERRACE.h); }
+  const g = gateAt(cam, span); if (g) drawGate(ctx, { show: g.show, ...gateSpot(g.near) }, tick);
+  if (!above) { const im = pic('terrace'); if (im) for (let x = -wrap(cam * TERRACE.d, TERRACE.P); x < VW; x += TERRACE.P) ctx.drawImage(im, x, TERRACE.y, TERRACE.P + 0.5, TERRACE.h); }
   each(P.ruins, cam * D.ruin, 240, (m, x) => { if (!above) drawPiece(ctx, 'ruins', m.key, x, m.y, m.s, m.flip); lights(ctx, RUINS.list[m.key].glow, x, m.y, m.s, m.flip, tick, m.n, curse); });
   if (!above) wisps(ctx, cam, tick, curse, mood?.haze || 0);
   each(P.trees, ns, 280, (t, x) => { drawTree(ctx, t.i, x, Y.near, t.s, t.flip, Math.sin(tick * 0.021 + t.u) * 0.006); lights(ctx, TREES.list[t.i].fruit.map(([a, b]) => [a, b, 26]), x, Y.near, t.s, t.flip, tick, t.u, curse); });
@@ -123,22 +126,26 @@ function scene(ctx, cam, tick, span, up, above) {
 }
 /** ปราสาทบนเนินไกล: ช่องแสงวูบไหวเหมือนเทียน */
 function castle(ctx, x, s, tick, curse) {
-  drawWhole(ctx, 'castle', CASTLE, x, Y.castle, s); if (!pic('castle') || x < -200 || x > W + 220) return;
+  drawWhole(ctx, 'castle', CASTLE, x, Y.castle, s); if (!pic('castle') || x < -200 || x > VW + 220) return;
   CASTLE.lamps.forEach(([lx, ly, r], i) => puff(ctx, GOLD(), x + lx * s, Y.castle + ly * s, r * 1.9 * s, r * 2 * s, (i ? 0.5 : 0.42) + 0.12 * Math.sin(tick * 0.06 + i * 2.2) + 0.06 * Math.sin(tick * 0.17 + i))); ctx.globalAlpha = 1;
 }
-/** ประตูอาณาจักรราชากล้วย: โผล่จากหมอก แล้วใหญ่ขึ้นเรื่อย ๆ ตามระยะที่เข้าใกล้ */
-function gate(ctx, { show, near }, tick) {
-  if (!pic('gate')) return; const s = mix(0.5, 0.94, ease(near)), x = mix(W * 0.79, W * 0.72, near), y = mix(286, G - 4, ease(near)), { y: dy, r } = GATE.door, pulse = 0.5 + 0.5 * Math.sin(tick * 0.04);
+/** ประตูอยู่ตรงไหนของจอ (กลางฐาน + ขนาด) · near = 1 ตอนถึงเส้นชัย */
+export const gateSpot = (near = 1) => ({ s: mix(0.5, 0.94, ease(near)), x: mix(W * 0.79, W * 0.72, near), y: mix(286, G - 4, ease(near)) });
+/** ประตูอาณาจักรราชากล้วย: โผล่จากหมอก แล้วใหญ่ขึ้นเรื่อย ๆ ตามระยะที่เข้าใกล้ · door = มีบานประตู { open 0..1, inside(ctx, r, dy) } */
+export function drawGate(ctx, { show = 1, x, y, s }, tick, door) {
+  if (!pic('gate')) return; const { y: dy, r } = GATE.door, pulse = 0.5 + 0.5 * Math.sin(tick * 0.04);
   ctx.save(); ctx.globalAlpha = show; ctx.translate(x, y); ctx.scale(s, s);
   const g = ctx.createLinearGradient(0, dy - r, 0, 0); g.addColorStop(0, '#FFF6CF'); g.addColorStop(0.5, '#FFD77E'); g.addColorStop(1, '#F6A24C'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-r - 2, 2); ctx.lineTo(-r - 2, dy); ctx.arc(0, dy, r + 2, Math.PI, 0); ctx.lineTo(r + 2, 2); ctx.closePath(); ctx.fill();
   ctx.save(); ctx.clip(); for (let i = 0; i < 4; i++) { const p = wrap(tick * 0.004 + i / 4, 1), k = Math.sin(Math.PI * p); puff(ctx, dot('255,255,238', 'vcore'), Math.sin(i * 2.4 + tick * 0.01) * 20, dy * (0.2 + p), 46, 54, 0.6 * k * show); } ctx.restore(); ctx.restore();
+  if (door) { ctx.save(); ctx.globalAlpha = show; ctx.translate(x, y); ctx.scale(s, s); door.inside?.(ctx, r, dy); drawGateDoors(ctx, r, dy, door.open || 0); ctx.restore(); }
   ctx.globalAlpha = show; drawWhole(ctx, 'gate', GATE, x, y, s); ctx.globalAlpha = 1;
-  puff(ctx, GOLD(), x, y + (dy + 14) * s, 128 * s, 150 * s, (0.44 + 0.12 * pulse) * show); puff(ctx, GOLD(), x, y, 170 * s, 26 * s, 0.4 * show); for (const k of [-1, 1]) puff(ctx, VIO(), x + k * 150 * s, y - 128 * s, 54 * s, 56 * s, (0.42 + 0.14 * Math.sin(tick * 0.05 + k)) * show); ctx.globalAlpha = 1;
+  const shine = door ? 0.35 : 1;      // มีบานประตู = แสงทองรอบประตูหรี่ลง
+  puff(ctx, GOLD(), x, y + (dy + 14) * s, 128 * s, 150 * s, (0.44 + 0.12 * pulse) * show * shine); puff(ctx, GOLD(), x, y, 170 * s, 26 * s, 0.4 * show * shine); for (const k of [-1, 1]) puff(ctx, VIO(), x + k * 150 * s, y - 128 * s, 54 * s, 56 * s, (0.42 + 0.14 * Math.sin(tick * 0.05 + k)) * show); ctx.globalAlpha = 1;
 }
 /** ริ้วหมอกม่วงลอยเรี่ยพื้น: ยิ่งคำสาปหนายิ่งเห็นชัด */
 const WISP = () => sprite('wisp', 420, 70, (c, w, h) => { const f = LILAC(); for (let i = 0; i < 40; i++) { const t = i / 39, y = h * 0.52 + 13 * Math.sin(t * 6.6) + 6 * Math.sin(t * 15), e = Math.sin(Math.PI * t); c.globalAlpha = 0.24 * e; c.drawImage(f, t * (w - 100), y - 14 - 8 * e, 100, 28 + 16 * e); } }, 1);
 function wisps(ctx, cam, tick, curse, haze) {
-  const a = 0.3 + 0.55 * curse + 0.4 * haze; for (let i = 0; i < 5; i++) { const sp = W + 900, s = 0.9 + hash(i + 4) * 0.7, x = wrap(i * sp / 5 + hash(i * 3) * 140 - cam * 0.66 + tick * (0.1 + hash(i) * 0.12), sp) - 640; if (x > W) continue; ctx.globalAlpha = Math.min(1, a * (0.8 + 0.2 * Math.sin(tick * 0.014 + i * 2))); ctx.drawImage(WISP(), x, 262 + (hash(i * 5) - 0.5) * 30 - 16 * haze, 420 * s, 58 * s); } ctx.globalAlpha = 1;
+  const a = 0.3 + 0.55 * curse + 0.4 * haze; for (let i = 0; i < 5; i++) { const sp = W + 900, s = 0.9 + hash(i + 4) * 0.7, x = wrap(i * sp / 5 + hash(i * 3) * 140 - cam * 0.66 + tick * (0.1 + hash(i) * 0.12), sp) - 640; if (x > VW) continue; ctx.globalAlpha = Math.min(1, a * (0.8 + 0.2 * Math.sin(tick * 0.014 + i * 2))); ctx.drawImage(WISP(), x, 262 + (hash(i * 5) - 0.5) * 30 - 16 * haze, 420 * s, 58 * s); } ctx.globalAlpha = 1;
 }
 /** ละอองทองลอยช้า ๆ กับสะเก็ดคำสาปสีม่วงที่ลอยขึ้น */
 function motes(ctx, cam, tick, curse) {
@@ -173,4 +180,4 @@ const lip = () => sprite('lip', 40, 52, (c) => {
 }, 3);
 drawValleyGround.pit = chasm;
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
-export function warmValleyArt() { loadValley(); tile(); GOLD(); VIO(); LILAC(); VEIL(); AIR(); WISP(); lip(); }
+export function warmValleyArt() { loadValley(); return [tile(), GOLD(), VIO(), LILAC(), VEIL(), AIR(), WISP(), lip()]; }

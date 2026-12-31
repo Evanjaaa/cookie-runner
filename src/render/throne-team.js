@@ -9,11 +9,11 @@ import { spriteStore } from './banana-kit.js';
 import { boxPath, fill, lg, line, oval } from './banana-toon.js';
 import { CASTLE } from './throne-art.js';
 import { BANANA, drawBanana, loadBanana } from './minions/banana.js';
-import { drawVine } from '../vine-swing.js';
 import { drawFishThief } from './fish-thief.js';
 import { gangReady, loadGang } from './throne-gang.js';
+import { slowly } from './soft-load.js';
 
-const TAU = Math.PI * 2, INK = '#4A2408', sprite = spriteStore(3);
+const TAU = Math.PI * 2, INK = '#4A2408', sprite = spriteStore(3), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── กองเชียร์ ──
 /** ที่ยืนเทียบกลางบัลลังก์: ช่องระหว่างใบเสมากำแพง · ยอดหอซ้าย (หลังตัวบอสเว้นไว้ ไม่ให้รก) */
@@ -50,6 +50,9 @@ export function drawFan(ctx, seat, X, Y, { state = 'idle', t = 0, up = 1, lift =
 const JOBS = [fan, gangFan].flatMap((f) => Object.entries(STEP).flatMap(([s, n]) => Array.from({ length: n }, (_, i) => [f, s, i]))); let job = 0;
 export function warmFans(all = false) { if (!ready) return false; do { if (job >= JOBS.length) return true; const [f, ...a] = JOBS[job]; if (f === gangFan && !gangReady()) return false; job++; f(...a); } while (all); return false; }
 
+/** โหลดแล้วทยอยอบกองเชียร์ให้ครบก่อนเข้าลานบัลลังก์ (stage-journey.js) */
+export async function readyTeam() { await loadTeam(); await loadGang(); await slowly(warmFans); crateArt(); }
+
 // ── เส้นเตือนของลานบัลลังก์ ──
 const LANE = { low: ['120,226,255', '#E6FBFF'], mid: ['255,120,190', '#FFF0F8'] };
 /** เส้นเตือนชุดเดียวกับแล็บบอส (ฟ้า = กระโดด · ชมพู = หมอบ) แต่มีแถบเรืองรองข้างใต้ ให้เด่นบนฉากกลางคืน · ช่องเรียงเหมือน drawStumpLane */
@@ -82,6 +85,24 @@ export function drawAhead(ctx, x, y, k, t) {
   ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-2.4, -9, 4.8, 11, 2.4); ctx.fill(); ctx.beginPath(); ctx.arc(0, 7, 2.6, 0, TAU); ctx.fill(); ctx.restore();
 }
 
+/** เถาวัลย์เส้นที่โหน: เส้นหนาขอบเข้ม โค้งตามแรงเหวี่ยง ปลายม้วนงอ มีใบสลับข้าง */
+function drawVine(c, x0, y0, x1, y1, v, tail, f) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, bow = clamp(v * 900, -26, 26) + 3 * Math.sin(f * 0.04);
+  const at = (t) => { const b = Math.sin(t * Math.PI) * bow; return [x0 + ux * L * t + nx * b, y0 + uy * L * t + ny * b]; };
+  const curl = clamp(-v * 700, -14, 14) + 5;
+  const line = (d = 0) => {
+    c.beginPath(); c.moveTo(x0 + d, y0); for (let i = 1; i <= 20; i++) { const [x, y] = at(i / 20); c.lineTo(x + d, y); }
+    c.bezierCurveTo(x1 + ux * tail * 0.5 + d, y1 + uy * tail * 0.5, x1 + ux * tail + curl + d, y1 + uy * tail, x1 + ux * tail * 0.92 + curl + 10 + d, y1 + uy * tail * 0.72);
+  };
+  c.lineCap = c.lineJoin = 'round';
+  for (const [w, col, d] of [[10, '#1F5B35', 0], [6.6, '#4C9A3E', 0], [2, '#B4E070', -1.4]]) { c.lineWidth = w; c.strokeStyle = col; line(d); c.stroke(); }
+  for (let i = 0; i < 9; i++) {
+    const t = 0.16 + i * 0.09, [x, y] = at(t), s = i % 2 ? 1 : -1, r = Math.atan2(uy, ux) - s * (0.95 + 0.12 * Math.sin(f * 0.06 + i * 1.7)), z = 12 + (i * 5) % 4;
+    c.save(); c.translate(x + nx * s * -2, y); c.rotate(r); c.lineWidth = 2; c.strokeStyle = '#1F5B35'; c.fillStyle = i % 3 ? '#6CBF4B' : '#8FD45A';
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(z * 0.5, -z * 0.75, z * 1.3, -z * 0.6, z * 1.75, 0); c.bezierCurveTo(z * 1.3, z * 0.6, z * 0.5, z * 0.75, 0, 0); c.fill(); c.stroke();
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(224,250,170,.85)'; c.beginPath(); c.moveTo(z * 0.25, 0); c.lineTo(z * 1.35, 0); c.stroke(); c.restore();
+  }
+}
 // ── ลูกสมุนโหนเถา ──
 /** (x, y) = มือที่จับเถา · a = มุมเถา v = ความเร็วเชิงมุม · s = ขนาดเดียวกับลูกสมุนตัวอื่นในสนาม · face = หันหาน้องเสมอ */
 export function drawVineMinion(ctx, x, y, a, v, s, tick, happy, face = -1) {

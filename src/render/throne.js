@@ -190,4 +190,4 @@ export function drawThroneGround(ctx, s, e, camera) {
   ctx.restore();
 }
 /** เตรียมทุกชิ้นก่อนเริ่มสู้ */
-export function warmThroneArt() { loadThrone(); tile('night'); tile('dawn'); for (let i = 0; i < 4; i++) lantern(i); for (let i = 0; i < 3; i++) glowOf(i); DUSK(); GLOOM(); MORNING(); RAYS(); WISP(); for (let i = 1; i <= 12; i++) CRACKED(i); FIRE(); BLAZE(); shard(0); shard(1); }
+export function warmThroneArt() { loadThrone(); return [tile('night'), tile('dawn'), ...[0, 1, 2, 3].map(lantern), ...[0, 1, 2].map(glowOf), DUSK(), GLOOM(), MORNING(), RAYS(), WISP(), ...Array.from({ length: 12 }, (_, i) => CRACKED(i + 1)), FIRE(), BLAZE(), shard(0), shard(1)]; }

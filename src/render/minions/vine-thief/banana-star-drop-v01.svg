@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="905" height="1280" viewBox="0 0 905 1280" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="stem" x1="0.18" y1="0.25" x2="0.73" y2="0.88"><stop offset="0" stop-color="#e5c893"/><stop offset="0.5" stop-color="#c49c55"/><stop offset="1" stop-color="#94601f"/></linearGradient><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="450" x2="0" y2="969"><stop offset="0" stop-color="#ffdb42"/><stop offset="0.3333333333333333" stop-color="#ffdc41"/><stop offset="0.6666666666666666" stop-color="#f9cf30"/><stop offset="1" stop-color="#f3c420"/></linearGradient><linearGradient id="back" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0" stop-color="#ffd636"/><stop offset="1" stop-color="#e8b605"/></linearGradient><linearGradient id="hand" x1="0" y1="0.15" x2="0.4" y2="0.18"><stop offset="0" stop-color="#ffe69b"/><stop offset="0.5" stop-color="#ffdc42"/><stop offset="1" stop-color="#ffdc42"/></linearGradient><linearGradient id="grip" x1="0.5" y1="0.6" x2="0.68" y2="0.12"><stop offset="0" stop-color="#ffdc41"/><stop offset="0.5" stop-color="#ffdb41"/><stop offset="1" stop-color="#ffe884"/></linearGradient><linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bd74b"/><stop offset="0.5" stop-color="#8bd64a"/><stop offset="1" stop-color="#83ce43"/></linearGradient><linearGradient id="purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#df97ee"/><stop offset="1" stop-color="#bf7ee6"/></linearGradient><radialGradient id="rim" gradientUnits="userSpaceOnUse" gradientTransform="translate(329 785) scale(342 359)" cx="0" cy="0" r="1.17"><stop offset=".68" stop-color="#ffedaf" stop-opacity="0"/><stop offset=".86" stop-color="#ffedaf"/><stop offset="1" stop-color="#ffedaf" stop-opacity="0"/></radialGradient><linearGradient id="blend" gradientUnits="userSpaceOnUse" x1="0" y1="527" x2="0" y2="954"><stop stop-color="#ffdc41" stop-opacity="0"/><stop offset=".32" stop-color="#ffda41" stop-opacity=".46"/><stop offset=".63" stop-color="#f9d02f"/><stop offset="1" stop-color="#f8cb2c"/></linearGradient><linearGradient id="glow" x1=".3" y1=".63" x2=".6" y2=".14"><stop offset=".58" stop-color="#e6ae03"/><stop offset="1" stop-color="#f9ce35"/></linearGradient></defs>
+<g id="background_white" inkscape:groupmode="layer" inkscape:label="background_white">
+<rect width="905" height="1280" fill="#fff"/></g>
+<g id="drop_rear" inkscape:groupmode="layer" inkscape:label="drop_rear">
+<g id="drop_arm_rear" inkscape:groupmode="layer" inkscape:label="drop_arm_rear">
+<path d="M472 420C509 431 519 460 509 493L601 577Q624 546 631 501L535 390Z" fill="url(#gold)"/>
+<path d="M481 422Q520 440 511 485L575 542L589 486Z" fill="#eab413"/>
+<path d="M472 420C509 431 519 460 509 493L601 577Q624 546 631 501L535 390Z" fill="none" stroke="#3b1e07" stroke-width="5.2"/>
+</g>
+<g id="drop_peel_rear" inkscape:groupmode="layer" inkscape:label="drop_peel_rear">
+<path d="M617 618C667 690 751 699 807 743C835 765 861 792 869 819C815 800 739 807 698 775L614 742Z" fill="url(#back)" stroke="#3b1e07" stroke-width="5.1"/>
+</g>
+</g>
+<g id="star" inkscape:groupmode="layer" inkscape:label="star">
+<g id="star_base" inkscape:groupmode="layer" inkscape:label="star_base">
+<path d="M137 816Q140 815 165 858Q205 861 223 869Q224 876 181 909Q191 939 195 962Q178 961 127 942Q97 959 85 962Q84 952 91 911Q63 882 57 871Q61 865 109 862Q130 822 137 816Z" fill="url(#purple)"/>
+</g>
+<g id="star_facets" inkscape:groupmode="layer" inkscape:label="star_facets">
+<path d="M132 902L57 871L109 862L137 816Z" fill="#f2d6fe"/>
+<path d="M132 902L137 816L165 858Z" fill="#9354ac"/>
+<path d="M132 902L223 869L181 909Z" fill="#9859b2"/>
+<path d="M132 902L195 962L127 942L85 962Z" fill="#85499b"/>
+<path d="M132 902L85 962L91 911Z" fill="#f1d5fc"/>
+<path d="M132 902L181 909L195 962Z" fill="#ca85e9"/>
+</g>
+<g id="star_outline" inkscape:groupmode="layer" inkscape:label="star_outline">
+<path d="M137 816Q140 815 165 858Q205 861 223 869Q224 876 181 909Q191 939 195 962Q178 961 127 942Q97 959 85 962Q84 952 91 911Q63 882 57 871Q61 865 109 862Q130 822 137 816Z" fill="none" stroke="#3b1e07" stroke-width="7.3"/>
+</g>
+</g>
+<g id="vine" inkscape:groupmode="layer" inkscape:label="vine">
+<g id="vine_leaf" inkscape:groupmode="layer" inkscape:label="vine_leaf">
+<path d="M420 189C414 134 452 106 459 76C463 69 490 107 481 150Q471 195 436 219Z" fill="url(#green)"/>
+<path d="M462 77C480 139 438 171 438 217C483 187 499 119 462 77Z" fill="#70b539"/>
+<path d="M420 189C414 134 452 106 459 76C463 69 490 107 481 150Q471 195 436 219Z" fill="none" stroke="#3b1e07" stroke-width="3.9"/>
+</g>
+<g id="vine_stalk" inkscape:groupmode="layer" inkscape:label="vine_stalk">
+<path d="M335 154C331 135 357 108 378 108C389 107 452 273 508 346C559 413 571 445 639 477C693 501 749 574 749 611Q747 627 735 611C690 547 614 545 540 481C473 424 439 353 407 280C391 243 354 189 335 154Z" fill="url(#green)"/>
+</g>
+<g id="vine_shade" inkscape:groupmode="layer" inkscape:label="vine_shade">
+<path d="M358 115C402 151 413 266 469 341C518 410 544 460 623 504C679 536 717 555 747 602C738 552 680 494 636 476C575 451 546 390 508 346C453 275 390 109 378 108Z" fill="#70b538"/>
+<path d="M413 294Q452 342 508 350L525 371Q445 364 413 294Z" fill="#508522"/>
+<path d="M491 429C525 399 566 424 603 460C554 449 533 428 497 436Z" fill="#4a821d"/>
+<path d="M335 154C331 135 357 108 378 108C389 107 452 273 508 346C559 413 571 445 639 477C693 501 749 574 749 611Q747 627 735 611C690 547 614 545 540 481C473 424 439 353 407 280C391 243 354 189 335 154Z" fill="none" stroke="#3b1e07" stroke-width="4.4"/>
+</g>
+</g>
+<g id="drop" inkscape:groupmode="layer" inkscape:label="drop">
+<g id="drop_open_hand" inkscape:groupmode="layer" inkscape:label="drop_open_hand">
+<path d="M456 687C457 715 440 770 421 767C413 767 413 701 374 698C328 695 299 742 310 797C326 884 451 861 491 779Z" fill="url(#hand)"/>
+<path d="M417 762C439 782 454 719 457 696L476 735Q437 823 417 762Z" fill="#edb807"/>
+<path d="M456 687C457 715 440 770 421 767C413 767 413 701 374 698C328 695 299 742 310 797C326 884 451 861 491 779Z" fill="none" stroke="#3b1e07" stroke-width="5.6"/>
+<path d="M369 698C401 694 408 730 421 765Q429 797 442 791Q425 812 403 741Q390 702 369 698Z" fill="#3b1e07"/>
+</g>
+<g id="drop_body" inkscape:groupmode="layer" inkscape:label="drop_body">
+<path d="M175 503C208 460 284 426 359 426C438 428 592 501 642 646L630 749L530 760L457 700C439 647 392 622 351 587C322 563 261 540 183 540Z" fill="url(#gold)"/>
+<path d="M175 503C208 460 284 426 359 426C438 428 592 501 642 646L630 749L530 760L457 700C439 647 392 622 351 587C322 563 261 540 183 540Z" fill="url(#rim)"/>
+<path d="M175 503C208 460 284 426 359 426C438 428 592 501 642 646L630 749L530 760L457 700C439 647 392 622 351 587C322 563 261 540 183 540Z" fill="url(#blend)"/>
+<path d="M179 530C255 481 352 538 400 580C425 600 443 659 474 692L467 721L457 700C439 647 392 622 351 587C322 563 261 540 183 540Z" fill="url(#glow)"/>
+<path d="M175 503C208 460 284 426 359 426C438 428 592 501 642 646" fill="none" stroke="#3b1e07" stroke-width="5.6"/>
+<path d="M183 540C261 540 322 563 351 587C392 622 439 647 457 700" fill="none" stroke="#3b1e07" stroke-width="5.3"/>
+</g>
+<g id="drop_peel_left" inkscape:groupmode="layer" inkscape:label="drop_peel_left">
+<path d="M457 700C485 767 503 918 541 953C570 982 606 1002 640 1002C635 993 614 972 601 956C571 904 566 840 559 770L520 667L467 685L457 700Z" fill="url(#gold)"/>
+<path d="M457 700C485 767 503 918 541 953C570 982 606 1002 640 1002C514 946 520 790 474 684L461 678L457 700Z" fill="#e8b208"/>
+<path d="M457 700C485 767 503 918 541 953C570 982 606 1002 640 1002C635 993 614 972 601 956C571 904 566 840 559 770" fill="none" stroke="#3b1e07" stroke-width="5.5"/>
+<path d="M428 651Q450 677 457 700" fill="none" stroke="#3b1e07" stroke-width="5.3"/>
+</g>
+<g id="drop_peel_front" inkscape:groupmode="layer" inkscape:label="drop_peel_front">
+<path d="M543 751C565 773 590 844 662 900C700 929 745 952 775 943C813 879 702 808 660 711Q650 686 642 646L602 634L516 690Z" fill="url(#gold)"/>
+<path d="M543 751C565 773 590 844 662 900C700 929 745 952 775 943C813 879 702 808 660 711Q650 686 642 646L602 634L516 690Z" fill="url(#rim)"/>
+<path d="M543 751C565 773 590 844 662 900C700 929 745 952 775 943C813 879 702 808 660 711Q650 686 642 646L602 634L516 690Z" fill="url(#blend)"/>
+<path d="M543 751C565 773 590 844 662 900C700 929 745 952 775 943C813 879 702 808 660 711Q650 686 642 646" fill="none" stroke="#3b1e07" stroke-width="4.8"/>
+</g>
+<g id="drop_stem" inkscape:groupmode="layer" inkscape:label="drop_stem">
+<path d="M181 501Q163 499 137 531Q133 536 145 563Q150 568 170 566L184 544L187 511Z" fill="url(#stem)"/>
+<path d="M181 501Q163 499 137 531Q133 536 145 563Q150 568 170 566L184 544L182 532" fill="none" stroke="#3b1e07" stroke-width="5"/>
+</g>
+<g id="drop_ridges" inkscape:groupmode="layer" inkscape:label="drop_ridges">
+<path d="M185 505C238 467 361 454 413 477L407 478C336 460 233 479 185 507Z" fill="#3b1e07"/>
+<path d="M185 522C211 502 284 513 305 523Q307 525 303 524C275 514 204 510 185 525Z" fill="#3b1e07"/>
+<path d="M328 530C353 531 382 555 393 581Q375 550 328 530Z" fill="#3b1e07"/>
+</g>
+<g id="drop_eye_l" inkscape:groupmode="layer" inkscape:label="drop_eye_l">
+<path d="M340 580C367 559 443 588 433 653C411 632 371 604 340 580Z" fill="#ffffff" stroke="#3b1e07" stroke-width="6.5"/>
+</g>
+<g id="drop_pupil_l" inkscape:groupmode="layer" inkscape:label="drop_pupil_l">
+<path d="M377 607C380 587 416 607 409 625L404 628Z" fill="#3b1e07"/>
+</g>
+<g id="drop_eye_r" inkscape:groupmode="layer" inkscape:label="drop_eye_r">
+<path d="M382 501C407 456 473 467 510 527C527 557 505 609 451 593C405 582 364 539 382 501Z" fill="#ffffff" stroke="#3b1e07" stroke-width="5.8"/>
+<path d="M381 501C362 540 419 597 466 602C499 606 520 583 518 550C515 584 491 603 461 596C418 586 366 536 381 501Z" fill="#3b1e07"/>
+</g>
+<g id="drop_pupil_r" inkscape:groupmode="layer" inkscape:label="drop_pupil_r">
+<path d="M422 539C429 523 478 538 474 561C471 575 455 579 438 570Q415 555 422 539Z" fill="#3b1e07"/>
+</g>
+<g id="drop_mouth" inkscape:groupmode="layer" inkscape:label="drop_mouth">
+<path d="M477 679C441 655 451 616 489 618C517 617 558 654 563 684C567 714 551 735 524 730Z" fill="#8f282b" stroke="#3b1e07" stroke-width="4.4"/>
+</g>
+<g id="drop_tongue" inkscape:groupmode="layer" inkscape:label="drop_tongue">
+<path d="M478 676Q493 645 535 644Q562 666 563 690Q535 694 526 727C516 760 463 742 478 676Z" fill="#b7494c" stroke="#3b1e07" stroke-width="4.1"/>
+</g>
+<g id="drop_grip" inkscape:groupmode="layer" inkscape:label="drop_grip">
+<path d="M401 298C411 287 424 306 438 324C474 372 517 344 578 369C622 387 639 432 635 474C584 457 572 422 520 424C470 425 431 435 409 412C386 388 387 330 401 298Z" fill="url(#grip)"/>
+<path d="M401 298C411 287 424 306 438 324C474 372 517 344 578 369C622 387 639 432 635 474C584 457 572 422 520 424C470 425 431 435 409 412C386 388 387 330 401 298Z" fill="none" stroke="#3b1e07" stroke-width="5.4"/>
+</g>
+</g>
+</svg>

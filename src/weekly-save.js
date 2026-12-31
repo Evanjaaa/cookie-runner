@@ -12,16 +12,19 @@ export const WEEKLY_SAVE_KEY = 'cookie-runner:weekly';
 
 const count = (v, max = Number.MAX_SAFE_INTEGER) => Number.isInteger(v) && v >= 0 && v <= max;
 
+/** ประวัติรายด่าน (journey-log.js) — เซฟเก่าที่ไม่มีช่องนี้ยังใช้ได้เหมือนเดิม */
+const logOf = (s) => (Array.isArray(s.log) ? { log: s.log.filter((r) => r && count(r.index, 20) && count(r.score) && count(r.fish) && count(r.stars)) } : {});
+
 /** จุดค้างของสัปดาห์นี้ · null = ยังไม่เคยผ่านด่านไหน / คนละสัปดาห์ / ข้อมูลเสีย */
 export function loadWeekly(week) {
   let s;
   try { s = JSON.parse(localStorage.getItem(WEEKLY_SAVE_KEY)); } catch { return null; }
   const total = week.previewAdventure.stages.length;
   if (!s || s.week !== week.week || !count(s.index, total) || s.index < 1) return null;
-  if (s.index === total) return { week: s.week, index: total, fish: count(s.fish) ? s.fish : 0 };   // ชนะบอสแล้ว
+  if (s.index === total) return { week: s.week, index: total, fish: count(s.fish) ? s.fish : 0, ...logOf(s) };   // ชนะบอสแล้ว
   if (!count(s.lives, LIVES.max) || s.lives < 1 || !count(s.stars) || !count(s.score)) return null;
   const items = Object.fromEntries(Object.entries(s.items || {}).filter(([, n]) => count(n)));
-  return { week: s.week, index: s.index, lives: s.lives, stars: s.stars, score: s.score, fish: count(s.fish) ? s.fish : 0, items };
+  return { week: s.week, index: s.index, lives: s.lives, stars: s.stars, score: s.score, fish: count(s.fish) ? s.fish : 0, items, ...logOf(s) };
 }
 
 export function saveWeekly(save) {

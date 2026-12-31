@@ -1,71 +1,78 @@
 /**
- * กับดักเวทของเจ้าปลีกล้วย (ด่าน 2) — ผุดขึ้นจากวงเวทบนพื้น วางเองในหน้าออกแบบด่านก็ได้ (obstacles.js JUNGLE_SET)
- *   bSprout ต้นกล้วยเวทจิ๋ว (กระโดด) · bCoil เถาวัลย์เวท (กระโดด) · bGate ซุ้มปลีกล้วยเวท (หมอบ)
- * วิธีเดียวกับ jungle-toon.js: จุดพิกัดบนภาพแบบใหญ่ ย่อลงกล่องชนด้วย s · cx = แกนกลางกล่อง · by = ขอบล่างกล่อง
- * สีปลีชุดเดียวกับตัวละคร (purple-banana-blossom-v01.svg) จะได้รู้ทันทีว่าเป็นเวทของใคร
+ * กับดักเวทของเจ้าปลีกล้วย (ด่าน 2) — ภาพผู้ใช้ fantasy-vines-v01.svg (30 ธ.ค. 2026) ผุดขึ้นจากวงเวทบนพื้น วางเองในหน้าออกแบบด่านก็ได้ (obstacles.js JUNGLE_SET)
+ *   bSprout ต้นกล้วยเวทจิ๋ว (กระโดด) · bCoil เถาหนามเวท (กระโดด) · bGate ซุ้มปลีกล้วยเวท (หมอบ)
+ * แยกใบ เถา ปลี ประกาย เป็นชิ้น แล้วไหวสดทุกเฟรม · ภาพเตรียมใน loadTraps() (fish-art.js เรียกให้ก่อนวิ่ง) ยังไม่พร้อม = ไม่วาด
+ * s = ย่อจากพิกัดไฟล์ลงสนาม · cx = แกนกลาง · base = ระดับพื้นในไฟล์ · กล่องชนอยู่ที่ obstacles.js ไม่นับปลายใบกับประกาย
  */
-import { fill, line, lg, oval } from './banana-toon.js';
-import { inked, leaf, part, tube } from './jungle-toon.js';
+import { CROUCH_BOTTOM } from '../obstacles.js';
+import { GROUND_Y } from '../config.js';
+import { bakePart, openSvg, put } from './svg-parts.js';
 
-const INK = '#38220C', VINE = ['#4E7A08', '#8ABA03', '#C6E236'], VINE_B = ['#3B5F0A', '#5F9101', '#8FBC1C'], VIOLET = '#B14BFF', TAU = Math.PI * 2;
-/** ปลีกล้วย: โคน (x, y) ปลายชี้ลง ยาว L กว้าง w */
-function bloom(c, x, y, L, w, rot = 0) {
-  const sx = w / 100, sy = L / 200, lw = 32 / (sx + sy); c.save(); c.translate(x, y); c.rotate(rot); c.scale(sx, sy);          // lw = เส้นหนาเท่ากันทุกขนาด
-  part(c, 'M-14 -10 C -44 14 -56 66 -46 106 C -36 150 -14 180 2 202 C 22 176 44 146 50 100 C 56 58 42 12 14 -10Z', lg(c, -50, 0, 50, 120, '#E555A8', '#CE3B91', '#A5206C'), (g) => {
-    fill(g, 'M18 -10 C 6 60 14 130 2 204 L 70 180 L 70 -10Z', 'rgba(120,16,84,.34)');
-    fill(g, 'M-10 -12 C -50 40 -30 120 4 160 C 2 100 14 40 8 -12Z', '#FF82C0'); line(g, 'M-10 -12 C -50 40 -30 120 4 160', 'rgba(120,16,84,.6)', 5);
-    oval(g, -36, 60, 6, 20, 0.12, 'rgba(255,214,238,.9)'); oval(g, -35, 94, 4.4, 8, 0.2, 'rgba(255,214,238,.8)');
-  }, INK, lw);
-  c.restore();
-}
-/** ปลายเถาม้วนเป็นก้นหอย */
-const curl = (x, y, r, k = 1) => `C ${x - 40 * k} ${y - r * 1.5} ${x + r * k} ${y - r * 2.2} ${x + r * 1.5 * k} ${y - r} C ${x + r * 1.8 * k} ${y + r * 0.5} ${x + r * 0.2 * k} ${y + r * 0.6} ${x + r * 0.3 * k} ${y - r * 0.4}`;
-/** ดินแตกรอบโคน + แสงเวทลอดขึ้นมา */
-function soil(c, x, y, w) {
-  oval(c, x, y + 4, w * 1.12, 44, 0, 'rgba(177,75,255,.34)'); oval(c, x, y, w * 0.9, 30, 0, 'rgba(226,176,255,.5)');
-  part(c, `M${x - w} ${y + 16} C ${x - w * 0.9} ${y - 22} ${x - w * 0.55} ${y - 14} ${x - w * 0.4} ${y - 34} C ${x - w * 0.1} ${y - 20} ${x + w * 0.2} ${y - 46} ${x + w * 0.42} ${y - 28} C ${x + w * 0.64} ${y - 12} ${x + w * 0.94} ${y - 20} ${x + w} ${y + 16}Z`, lg(c, 0, y - 46, 0, y + 16, '#B4703A', '#7C4520'), (g) => line(g, `M${x - w * 0.8} ${y - 2} C ${x - w * 0.4} ${y - 22} ${x + w * 0.3} ${y - 30} ${x + w * 0.8} ${y - 4}`, 'rgba(255,200,140,.5)', 9));
-}
-function sprout(c) {
-  leaf(c, 480, 330, 250, 300, 58, 2, -20); leaf(c, 520, 330, 752, 288, 58, 2, 20);
-  leaf(c, 486, 330, 318, 128, 60, 1, -14); leaf(c, 516, 330, 690, 120, 60, 1, 14);
-  soil(c, 500, 640, 196);
-  part(c, 'M432 640 C 440 540 452 430 470 318 C 486 300 516 300 530 318 C 548 430 560 540 572 640 C 530 652 470 652 432 640Z', lg(c, 432, 0, 572, 0, '#E4EE6A', '#A9CC2E', '#6E9A18'), (g) => {
-    fill(g, 'M524 300 C 530 420 536 540 540 660 L 590 660 L 560 300Z', 'rgba(60,96,10,.34)'); fill(g, 'M432 660 C 440 560 470 520 500 470 C 486 540 490 600 484 660Z', 'rgba(177,75,255,.42)'); fill(g, 'M572 660 C 560 590 540 560 520 520 C 530 580 528 620 532 660Z', 'rgba(150,50,230,.4)');
-    line(g, 'M466 620 C 470 540 478 430 488 340', 'rgba(250,255,190,.8)', 13); line(g, 'M506 630 C 508 540 506 430 504 340', 'rgba(70,104,14,.5)', 8);
-  });
-  leaf(c, 500, 336, 486, 60, 66, 0, 10); leaf(c, 492, 340, 372, 214, 40, 0, -10); leaf(c, 512, 340, 640, 226, 40, 0, 10);
-  tube(c, 'M536 380 C 596 372 628 396 630 430', 26, VINE); bloom(c, 632, 432, 136, 92, -0.06);
-}
-function coil(c) {
-  soil(c, 500, 400, 420);
-  tube(c, `M300 410 C 250 330 230 280 250 220 ${curl(250, 214, 56, -1)}`, 42, VINE_B); tube(c, `M720 410 C 760 330 800 290 780 214 ${curl(780, 208, 52)}`, 42, VINE_B);
-  leaf(c, 246, 300, 130, 250, 34, 1); leaf(c, 786, 300, 900, 246, 34, 1);
-  tube(c, 'M150 412 C 180 250 330 200 400 300 C 450 380 540 390 580 300 C 630 190 800 240 850 412', 58, VINE);
-  tube(c, `M430 412 C 380 300 440 230 470 170 ${curl(470, 164, 66)}`, 48, VINE);
-  for (const [x, y, a, z] of [[214, 292, -0.7, 1], [336, 246, -0.1, 1.1], [660, 246, 0.12, 1.1], [796, 312, 0.7, 1], [452, 334, -0.5, 0.8]]) { c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); part(c, 'M-24 6 C -18 -22 -8 -52 0 -78 C 10 -52 20 -22 26 6 C 10 16 -10 16 -24 6Z', lg(c, -24, 0, 26, 0, '#F2A0FF', '#B14BFF', '#6E22B8'), (g) => line(g, 'M-10 -4 C -8 -24 -4 -44 0 -58', 'rgba(255,255,255,.7)', 7)); c.restore(); }
-  leaf(c, 408, 306, 330, 366, 28, 0); leaf(c, 590, 300, 660, 368, 30, 0);
-}
-function gate(c) {
-  soil(c, 232, 1176, 150); soil(c, 772, 1176, 150);
-  tube(c, 'M190 1180 C 330 1000 170 860 290 690 C 360 560 210 440 330 300', 34, VINE_B); tube(c, 'M816 1180 C 690 1010 850 880 730 700 C 660 580 800 450 690 310', 34, VINE_B);
-  leaf(c, 250, 880, 120, 800, 44, 1, -10); leaf(c, 760, 900, 890, 830, 44, 1, 10); leaf(c, 240, 560, 100, 520, 46, 2, -10); leaf(c, 770, 560, 910, 500, 46, 2, 10);
-  leaf(c, 400, 200, 250, 60, 54, 2); leaf(c, 600, 200, 760, 70, 54, 2);
-  tube(c, 'M330 250 C 326 320 306 380 314 440', 26, VINE_B); tube(c, 'M676 250 C 682 320 700 380 690 440', 26, VINE_B);
-  tube(c, `M250 1180 C 170 960 330 800 236 560 C 170 360 300 190 520 190`, 58, VINE); tube(c, `M752 1180 C 840 960 670 800 772 560 C 830 370 700 180 480 196`, 58, VINE);
-  leaf(c, 270, 330, 120, 260, 46, 0, -8); leaf(c, 734, 330, 890, 268, 46, 0, 8);
-  leaf(c, 470, 180, 360, 20, 56, 1); leaf(c, 530, 180, 650, 24, 56, 1); leaf(c, 500, 190, 506, -20, 58, 0);
-  leaf(c, 420, 250, 300, 470, 60, 1, 12); leaf(c, 584, 250, 704, 478, 60, 1, -12);
-  bloom(c, 314, 440, 260, 150, 0.08); bloom(c, 690, 440, 260, 150, -0.08);
-  tube(c, 'M500 190 C 520 260 484 320 500 390', 44, VINE); bloom(c, 500, 392, 510, 310);
-  leaf(c, 490, 380, 372, 470, 44, 0, -8); leaf(c, 510, 380, 632, 466, 44, 0, 8);
-}
-/** ประกายเวทรอบกับดัก (วาดสด) */
-const twinkle = (spots) => (c, t) => { for (const [x, y, r, p] of spots) { const k = Math.sin(t * 2.6 + p) * 0.5 + 0.5, z = r * (0.4 + k * 0.7); c.save(); c.globalAlpha *= 0.35 + k * 0.65; c.translate(x, y); c.rotate(p); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, m = i % 2 ? z * 0.26 : z; c.lineTo(Math.cos(a) * m, Math.sin(a) * m); } c.closePath(); c.fillStyle = '#F7E4FF'; c.strokeStyle = VIOLET; c.lineWidth = 9; c.lineJoin = 'round'; c.stroke(); c.fill(); c.restore(); } };
-const thick = (k, fn) => (c) => inked(k, () => fn(c));
-export const TRAP_TOON = {
-  bSprout: { paint: thick(1.05, sprout), s: 0.094, cx: 500, by: 646, box: [1000, 680], live: twinkle([[300, 440, 30, 0], [720, 520, 24, 2], [420, 590, 20, 4]]) },
-  bCoil: { paint: thick(1, coil), s: 0.1, cx: 500, by: 412, box: [1000, 440], live: twinkle([[120, 190, 28, 1], [620, 130, 24, 3], [880, 170, 22, 5]]) },
-  bGate: { paint: thick(0.78, gate), s: 0.145, cx: 500, by: 902, box: [1000, 1210], live: twinkle([[170, 420, 26, 0], [850, 640, 24, 2], [160, 1000, 22, 4], [610, 560, 20, 5.2]]) },
+const sin = Math.sin, Q = 4;          // Q = พิกเซลต่อหน่วยสนาม
+/**
+ * ชิ้น = [ชื่อในไฟล์ (หลายชิ้นได้), จุดหมุน x, y, แกว่งกี่เรเดียน, ความเร็ว, จังหวะเริ่ม, เกาะชิ้นลำดับที่] เรียงหลังไปหน้าตามไฟล์
+ * stretch = ยืดจากจุดหมุนลงมา · dy = เลื่อนลง · big = ขยาย/ย่อรอบจุดหมุน (ก้านกับปลีกลางซุ้ม: ผู้ใช้ให้ปลีเล็กลง 30 ธ.ค. ก้านจึงยาวขึ้นชดเชย ปลายปลีอยู่เหนือหัวน้องตอนหมอบ แต่ยังขวางตอนยืน)
+ * front = ชั้นหน้าตัวละคร { parts ชิ้นที่วาดทับ, from ตั้งแต่ระดับ y นี้ลงมา } — เสาขวาของซุ้มบังตัวที่กำลังลอด เสาซ้ายอยู่หลัง จึงเห็นเป็นอุโมงค์
+ */
+const D = 72, BIG = 0.88;
+const ART = {
+  bud_plant: { s: 0.145, cx: 233, base: 824, box: [20, 345, 430, 495], spark: ['left', 'right'], parts: [
+    ['soil'], ['stem branch'],
+    ['leaf_lower_l', 233, 601, 0.05, 2.3, 0], ['leaf_upper_l', 232, 582, 0.045, 2, 1.1], ['leaf_lower_r', 235, 601, 0.05, 2.3, 2.6], ['leaf_upper_r', 236, 582, 0.045, 2, 3.7],
+    ['leaf_center', 235, 589, 0.035, 1.7, 0.6], ['leaf_front_l', 234, 605, 0.05, 2.6, 1.8], ['leaf_front_r', 233, 600, 0.05, 2.6, 4.4], ['bud', 333, 654, 0.13, 2.8, 0.4]] },
+  thorn_vines: { s: 0.155, cx: 757, base: 822, box: [450, 535, 615, 305], spark: ['left', 'right'], parts: [
+    ['soil'], ['leaf_left', 546, 725, 0.1, 2.7, 0], ['curl_left', 625, 800, 0.03, 2.1, 0.8], ['leaf_right', 973, 728, 0.1, 2.7, 2.2], ['curl_right', 894, 802, 0.03, 2.1, 3],
+    ['arch_right arch_left leaf_inner_r thorn_left thorn_upper_l thorn_upper_r thorn_right'], ['curl_center leaf_inner_l thorn_center', 712, 815, 0.026, 1.8, 1.9]] },
+  flower_arch: { s: 0.27, cx: 1402, base: 826, front: { parts: [1, 11, 12, 13, 14], from: 236 }, box: [1085, 5, 630, 835], spark: ['left', 'right'], parts: [
+    ['soil_left'], ['soil_right'], ['crown_back_l', 1394, 183, 0.04, 1.9, 0], ['leaf_inner_l', 1346, 201, 0.05, 2.2, 0.5], ['stem_left'],
+    ['leaf_upper_l', 1237, 299, 0.08, 2.5, 1], ['leaf_mid_l', 1192, 479, 0.09, 2.7, 2], ['leaf_lower_l', 1166, 672, 0.09, 2.4, 3], ['crown_front_l', 1401, 167, 0.04, 2.1, 1.4],
+    ['crown_back_r', 1408, 183, 0.04, 1.9, 3.1], ['leaf_inner_r', 1456, 201, 0.05, 2.2, 3.4], ['stem_right'],
+    ['leaf_upper_r', 1565, 299, 0.08, 2.5, 4], ['leaf_mid_r', 1605, 488, 0.09, 2.7, 5], ['leaf_lower_r', 1627, 671, 0.09, 2.4, 0.4], ['crown_front_r', 1400, 175, 0.04, 2.1, 4.3],
+    ['stalk_center', 1396, 172, 0.045, 1.6, 0, , { stretch: 1 + D / 118 }], ['crown_center', 1406, 182, 0.03, 1.8, 2.4],
+    ['bud_left', 1274, 325, 0.09, 2.6, 1.2, 3], ['bud_right', 1528, 325, 0.09, 2.6, 4, 10], ['bud_center', 1402, 292, 0.05, 1.6, 0.7, 16, { dy: D, big: BIG }]] },
 };
+const SPARK_AT = { bud_plant: [[124, 671], [393, 746]], thorn_vines: [[483, 663], [866, 571]], flower_arch: [[1221, 200], [1659, 501]] };
+const READY = {};
+
+let loading = null;
+export const trapsReady = () => Object.keys(ART).every((n) => READY[n]);
+/** เตรียมภาพครั้งเดียว (เรียกซ้ำได้) */
+export const loadTraps = () => (loading ??= bakeAll().catch((e) => { loading = null; throw e; }));
+async function bakeAll() {
+  const text = (await import('./fish-art/fantasy-vines-v01.svg?raw')).default;
+  await Promise.all(Object.entries(ART).map(async ([n, A]) => {
+    const svg = openSvg(text, n), one = (ids) => bakePart(svg, { show: ids.map((v) => `${n}_${v}`), box: A.box, k: A.s * Q, trim: true });
+    const [parts, sparks] = await Promise.all([Promise.all(A.parts.map((p) => one(p[0].split(' ')))), Promise.all(A.spark.map((v) => one([`sparkle_${v}`])))]);
+    const still = document.createElement('canvas'), [x, y, w, h] = A.box; still.width = Math.ceil(w * A.s * Q); still.height = Math.ceil(h * A.s * Q);
+    const c = still.getContext('2d'); c.scale(still.width / w, still.height / h); c.translate(-x, -y); paint(c, A, parts, null);
+    READY[n] = { parts, sparks, still: { cv: still, x, y, w, h } };          // ครบทุกชิ้นแล้วค่อยให้วาด
+  }));
+}
+
+/** หมุนรอบจุดยึดของชิ้น (ชิ้นที่เกาะชิ้นอื่นหมุนตามชิ้นแม่ก่อน) · t = null คือท่านิ่ง */
+function turn(c, A, p, t) {
+  const [, px, py, amp, sp, ph, on, more] = p; if (on != null) turn(c, A, A.parts[on].slice(0, 7), t);
+  if (px == null) return; c.translate(px, py + (more?.dy || 0)); if (t != null) c.rotate(amp * (sin(t * sp + ph) + 0.35 * sin(t * sp * 2.3 + ph * 1.7))); if (more?.stretch) c.scale(1, more.stretch); if (more?.big) c.scale(more.big, more.big); c.translate(-px, -py);
+}
+function paint(c, A, parts, t, only) { A.parts.forEach((p, i) => { if (only && !only.includes(i)) return; c.save(); turn(c, A, p, t); put(c, parts[i]); c.restore(); }); }
+
+/** ตัววาดของทะเบียน PROP_ART: (x, y, w, h) = กล่องชน · still = ภาพนิ่งแผ่นเดียว (ใช้ทำเงาจาง ๆ ตอนเตือน ชิ้นซ้อนกันจะได้ไม่เห็นทะลุ) */
+function trap(n, low) {
+  const A = ART[n], lift = low ? GROUND_Y - CROUCH_BOTTOM : 0, at = (c, x, y, w, h) => { c.translate(x + w / 2, y + h + lift); c.scale(A.s, A.s); c.translate(-A.cx, -A.base); }; let now = 0;
+  const draw = (c, x, y, w, h, still = false) => {
+    const R = READY[n]; if (!R) return; const t = now = performance.now() / 1000;
+    c.save(); at(c, x, y, w, h);
+    if (still) put(c, R.still);
+    else {
+      paint(c, A, R.parts, t);
+      R.sparks.forEach((q, i) => { const [px, py] = SPARK_AT[n][i], k = 0.5 + 0.5 * sin(t * 3 + i * 2.6); c.save(); c.globalAlpha *= 0.4 + 0.6 * k; c.translate(px, py - 6 * k); c.rotate(0.25 * sin(t * 1.4 + i)); c.scale(0.65 + 0.5 * k, 0.65 + 0.5 * k); c.translate(-px, -py); put(c, q); c.restore(); });
+    }
+    c.restore();
+  };
+  // ชั้นหน้าใช้เวลาเดียวกับชั้นหลังของเฟรมนั้น ภาพจึงซ้อนกันสนิท
+  if (A.front) draw.front = (c, x, y, w, h) => { const R = READY[n], [bx, by, bw, bh] = A.box; if (!R) return; c.save(); at(c, x, y, w, h); c.beginPath(); c.rect(bx, A.front.from, bw, by + bh - A.front.from); c.clip(); paint(c, A, R.parts, now, A.front.parts); c.restore(); };
+  return draw;
+}
+export const TRAP_PROPS = { bananaJungle_Obstacle_Single_07: trap('bud_plant'), bananaJungle_Obstacle_Single_08: trap('thorn_vines'), bananaJungle_Obstacle_Crouch_04: trap('flower_arch', true) };
 /** กับดักที่เจ้าปลีกล้วยเสกได้ (id ในทะเบียนสิ่งกีดขวาง) */
 export const TRAPS = { jump: ['bananaJungle_Obstacle_Single_07', 'bananaJungle_Obstacle_Single_08'], slide: ['bananaJungle_Obstacle_Crouch_04'] };

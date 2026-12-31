@@ -12,6 +12,7 @@
 // ใช้ที่: BACKDROPS.river / GROUND_ART.river / ROOF_ART.river (background.js)
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
 import { TAU, hash, paintGround, spriteStore } from './banana-kit.js';
 import { drawTree, loadVale } from './banana-vale.js';
@@ -81,9 +82,9 @@ function clouds(ctx, cam, tick, up) {
 
 // ── น้ำ ──
 function river(ctx, cam, tick) {
-  const im = pic('water'); if (!im) { ctx.fillStyle = '#5FD3DB'; ctx.fillRect(0, WATER.rows[0].y, W, G - WATER.rows[0].y); return; }
+  const im = pic('water'); if (!im) { ctx.fillStyle = '#5FD3DB'; ctx.fillRect(0, WATER.rows[0].y, VW, G - WATER.rows[0].y); return; }
   const q = WATER.Q, P = WATER.P;
-  for (const r of WATER.rows) for (let x = -wrap(cam * r.d + tick * r.v, P); x < W; x += P) ctx.drawImage(im, 0, r.at * q, P * q, r.h * q, x, r.y, P + 0.5, r.h);
+  for (const r of WATER.rows) for (let x = -wrap(cam * r.d + tick * r.v, P); x < VW; x += P) ctx.drawImage(im, 0, r.at * q, P * q, r.h * q, x, r.y, P + 0.5, r.h);
 }
 /** ประกายแดดกับริ้วกระแสน้ำ: ไหลไปทางเดียวกัน ใกล้ = ยาวและเร็วกว่า */
 function glints(ctx, cam, tick, wild) {
@@ -115,14 +116,14 @@ function surf(ctx, m, x, tick) {
 }
 
 // ── วาดทั้งฉาก ──
-const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < W + pad) f(it, x); } };
+const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < VW + pad) f(it, x); } };
 /** @param span { end, clearAt? } ความยาวด่านจริง (+ จุดลานโล่งถ้ามี) — ไม่ส่งมา = ค่ากลางของฉาก */
 export function drawRiverBackdrop(ctx, cam, tick, span) { loadRiver(); loadVale(); scene(ctx, cam, tick, span, Math.ceil(coverExt(ctx).top), false); }
 /** iPad: ฉากเดียวกันต่อขึ้นไปเหนือขอบบน (แทนการยืดแถวบนสุด) — เรียกหลัง fillCoverExt */
 export function drawRiverRoof(ctx, cam, top, tick, span) {
   if (top <= 0 || !pic('cliffs')) return;
   const m = ctx.getTransform(), low = (Math.ceil(m.f) + 1 - m.f) / m.d;   // ขอบล่างลงพอดีพิกเซลจอ ไม่เห็นเส้นรอยต่อ
-  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, W, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, VW, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
 }
 /** up = ความสูงที่ต่อเหนือขอบบน (0 = จอปกติ) · above = วาดเฉพาะส่วนที่ต่อ ข้ามของใกล้น้ำ */
 function scene(ctx, cam, tick, span, up, above) {
@@ -130,7 +131,7 @@ function scene(ctx, cam, tick, span, up, above) {
   ctx.save();
   stillLayer(ctx, 'rsky', 260, 0, up, (c) => { c.drawImage(SKY(), 0, 0, 4, 260, 0, -up, W, 260 + up); puff(c, SUN(), 120, 10 - up * 0.6, 380, 210 + up * 0.4, 0.85); });
   clouds(ctx, cam, tick, up);
-  if (!above) { const im = pic('peaks'); if (im) for (let x = -wrap(cam * PEAKS.d, PEAKS.P); x < W; x += PEAKS.P) ctx.drawImage(im, x, PEAKS.y, PEAKS.P + 0.5, PEAKS.h); }
+  if (!above) { const im = pic('peaks'); if (im) for (let x = -wrap(cam * PEAKS.d, PEAKS.P); x < VW; x += PEAKS.P) ctx.drawImage(im, x, PEAKS.y, PEAKS.P + 0.5, PEAKS.h); }
   shafts(ctx, cam, tick, 0.34 + 0.4 * wood, 0.12, 900, 0, up);
   if (!above) { mist(ctx, cam, tick, 0.1, 158, 0.6, 21); river(ctx, cam, tick); glints(ctx, cam, tick, wild); }
   each(P.cliffs, cam * D.cliff, 360, (m, x) => cliff(ctx, m, x, tick, above));
@@ -172,4 +173,4 @@ export function drawRiverGround(ctx, s, e, camera) {
 }
 drawRiverGround.basin = true; drawRiverGround.pit = drawPool;   // หลุมของด่านนี้ = แอ่งน้ำลึก
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
-export function warmRiverArt() { loadRiver(); loadVale(); tile(); SKY(); FOG(); SUN(); flow(); }
+export function warmRiverArt() { loadRiver(); loadVale(); return [tile(), SKY(), FOG(), SUN(), flow()]; }

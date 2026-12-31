@@ -42,6 +42,8 @@ const HOPE_POSE = {
   miss: { mood: 'dizzy', mouth: 0.25, tilt: -0.12 },
 };
 
+/** วัดความสูงตัวน้องไว้ก่อน (อ่านพิกเซลกลับจากการ์ดจอ สะดุดได้ถ้าทำกลางทาง) */
+export const warmFight = () => void catHeight();
 let referenceHeight;
 function catHeight() {
   if (referenceHeight) return referenceHeight;
@@ -84,7 +86,7 @@ export class BananaEncounter {
     this.phases = PHASES;      // บอสต้องโดนกี่ครั้ง (ด่าน 5 = 5 เฟส · แล็บบอสยังเป็น 3)
     this.retry = false;        // เพิ่งปะทะพลาดในเฟสนี้ = ไม่ต้องรอครบท่าขั้นต่ำอีก
     // แสงของลานบัลลังก์ตามอาการบอส + กองเชียร์บนกำแพง (ฉากหลังอ่านผ่าน weekly.span)
-    this.mood = new ThroneMood();
+    this.mood = runner.journey?.arena?.mood ?? new ThroneMood();      // วิ่งต่อเข้ามาจากด่าน 4 = ใช้แสงและกองเชียร์ชุดที่เห็นอยู่แล้ว
     this.ouch = false;
     this.weekly.span = { from: runner.camera, mood: this.mood };
 
@@ -94,7 +96,7 @@ export class BananaEncounter {
     runner.particles.clear();
     const S = this.state = {
       P, baseMods: NEUTRAL_MODS, phase: 'boss', f: 0, cam: runner.camera, inv: 30, hurt: 0,
-      shake: 0, gx: 0, anim: createRunAnim(), boss: {
+      shake: 0, gx: 0, anim: runner.journey?.arena ? runner.runAnim : createRunAnim(), boss: {
         kind: 'banana', x: BOSS_X, state: 'enter', st: 0, crack: 0, cycle: 0, fired: 0, seen: {},
         nanas: [], waves: [], peels: [], mobs: [], stumps: [], stars: [],
       },
@@ -256,6 +258,7 @@ export class BananaEncounter {
   }
 
   drawCat(ctx, skin) {
+    if (this.runner.journey?.finale) return this.runner.journey.drawHero(ctx, skin);      // ฉากฉลองหลังชนะ
     const S = this.state;
     const { P, sp, grab, peelFly } = S;
     if (grab) {
@@ -328,8 +331,8 @@ export class BananaEncounter {
       ctx.restore();
     }
 
-    const cut = sp && HOPE_CUT.includes(sp.ph);
-    ctx.save();
+    const cut = sp && HOPE_CUT.includes(sp.ph), away = this.runner.journey?.away || 0;
+    ctx.save(); if (away) ctx.translate(0, -away * (180 + coverExt(ctx).top));
     if (sp) ctx.globalAlpha = cut ? 0.15 : 0.6;
     drawHUD();
     this.drawMeter(ctx);

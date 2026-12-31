@@ -3,7 +3,8 @@
  *   ของกินทุกอย่างเป็นปลาชนิดเดียว เก็บแล้วมีออร่าเรืองรอบตัว ลอยเข้าโหลแก้วที่อยู่มุมซ้ายบนของจอ (ผู้ใช้ย้ายขึ้นไป 30 ธ.ค. เดิมลอยตามหลังน้อง)
  *   ชน/ตกหลุม = โหลเขย่า ปลาบางส่วนกระเด็นออก ออร่าหาย ลอยรอในฟองอากาศข้างหน้าให้เก็บคืน
  *   ปลาปักเป้า = พองรับการชนแทน 1 ครั้ง
- *   ลูกสมุนกล้วย = กระโดดเกาะโหล ถ่วงลงมาถึงพื้น โหลหดลง (pull) → ล้วงปลา (dip) โหลเด้งกลับขึ้นไป → หย่อนลงถุง (bag) → มัดปากถุง (tie) → แบกถุงกระโดดข้ามน้องวิ่งหนี (pass, run)
+ *   ลูกสมุนกล้วย = กระโดดเกาะโหลที่มุมจอ แล้วยกโหลข้ามหัวน้องไปไว้ข้างหน้า (pull) → ล้วงปลา (dip) → ปีนขึ้นยืนบนโหล หย่อนลงถุง (bag) → มัดปากถุง (tie) → ถีบโหลกลับมุมจอ แบกถุงกระโดดหนี (pass, run)
+ *     ล้วงจนถึงมัดอยู่ที่ SPOT (ขวาบนเหนือหัวน้อง) ทั้งหมด — ผู้ใช้กำหนด 31 ธ.ค.: ฝั่งซ้ายของจอมือถือโดน Dynamic Island บัง ห้ามย้ายกลับไปล้วงข้างหลังน้อง
  *     แล้วหันมายั่วเป็นช่วง ๆ (come, tease) ตอนนั้นเกมบอกให้ปา ผู้เล่นกดปาไหมพรมเอง
  *     ปาโดน = เส้นไหมหมุนพันตัว (wrap) → ฝุ่นก้อนเมฆ → โดนมัด (tied) ถุงปลิวหลุดมือ (sack) รั่ว ขาด ปลากลับเข้าโหล
  *   ลูกสมุนป่วนของแต่ละด่าน = stage.foe (weekly-boss.js): ไม่ระบุ = กล้วยแย่งปลา · 'blossom' = เจ้าปลีกล้วยวางกับดัก (blossom-mage.js) · 'flyer' = เจ้ากล้วยจอมบิน (leaf-flyer.js) · 'guard' = เจ้ากล้วยยาม (horn-guard.js)
@@ -19,7 +20,8 @@ import { drawFishBag, overBagLip, TEAR } from './render/fish-bag.js';
 import { DUST_FULL, DUST_LEN, drawDustCloud } from './render/dust-cloud.js';
 import { sfx } from './audio.js';
 import { drawPuffer } from './render/puffer.js';
-import { clipMouth, drawFishJar, FISH_R, jarBottom, jarMouth, SLOTS } from './render/fish-jar.js';
+import { drawGuardBurst, drawGuardian, drawGuardShield } from './render/guardian-aura.js';
+import { clipMouth, drawFishJar, FISH_R, jarMouth, SLOTS } from './render/fish-jar.js';
 import { getFishSkin, loadJarSkin } from './weekly-save.js';
 import { COIL_START, drawYarnBall, drawYarnCoil, drawYarnString } from './render/yarn.js';
 import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
@@ -51,12 +53,13 @@ export const TRAIN = {
   flight: 15, reload: 46,
 };
 /** จังหวะตอนลูกสมุนขโมย/โดนมัด (เฟรม 60 = 1 วินาที) */
-const ACT = { sneak: 78, pull: 62, dip: 58, open: 20, each: 9, fall: 15, tie: 34, wrap: 56, leak: 20, burst: 38 };
+const ACT = { sneak: 78, grab: 30, pull: 74, dip: 58, open: 24, each: 9, fall: 15, tie: 34, pass: 50, wrap: 56, leak: 20, burst: 38 };
+const SPOT = { dip: [147, 180], bag: [116, 194] };          // ที่ของโหลตอนล้วง / ตอนมันยืนบนโหล: x จากกลางตัวน้อง, y บนฉาก
 const TS = 1.06, BAG_IN = 6.4;          // ขนาดลูกสมุน · ขนาดปลาในถุง
 const TOP_S = { star: 1.32, cat: 1.2, moon: 1.12, rainbow: 1.14 };          // ขนาดโหลตอนอยู่มุมจอ (แบบที่มีของแต่งยื่นออกมา = ย่อให้ไม่ล้นจอ)
 const MOTE_R = 12.5;          // ขนาดดวงออร่าที่ลอยขึ้นโหล — เก็บแล้วเป็นดวงแสงสีตามลายปลา ไม่ใช่ตัวปลา (ผู้ใช้ 30 ธ.ค.)
 const FLYIN = 32, FLUNG = 42;          // เฟรมที่ปลาลอยเข้าโหล · ปลากระเด็นจากโหลลงมาถึงที่
-const UP = ['sneak', 'pull', 'dip'];          // ช่วงที่ลูกสมุนอยู่กับโหล วาดชั้นเดียวกับโหล
+const UP = ['sneak', 'pull', 'dip'], ON = ['bag', 'tie'];          // ช่วงที่ยังไม่ได้ปลา · ช่วงที่ยืนบนโหล — ทั้งหมดวาดชั้นเดียวกับโหล
 const HANDFUL = [[0, 6], [11, 1], [-10, 3], [4, -9], [-7, -9], [15, -10]];          // ปลาทั้งกำมือ เกาะรอบมือ
 const CAT = PLAYER_X + BODY.standW / 2, MID = 36, TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
@@ -67,6 +70,7 @@ const MID_T = 40;          // กลางตัวลูกสมุน
 
 const touches = (x, y, r, b) => Math.hypot(x - clamp(x, b.x, b.x + b.w), y - clamp(y, b.y, b.y + b.h)) < r;
 export const PUFFER_Y = GROUND_Y - 84;
+const LEAD_AT = [64, -30], PUFF_R = [11, 15, 18];          // ผู้คุ้มครอง: ที่ว่ายเทียบกลางตัวน้อง · รัศมีปลาตอนว่ายนำ / พองรับการชน / รอเก็บ
 
 /** ฟองอากาศหุ้มปลาที่รอเก็บคืน */
 function bubble(c, x, y, r, a) {
@@ -80,11 +84,11 @@ export class FishTrain {
     this.g = game; this.tune = { ...TRAIN, ...tune }; this.sound = sound; this.plan = plan; this.skin = skin; this.setFish(fishSkin); this.kinds = [];          // kinds = ลายของปลาแต่ละที่ในโหล (ใช้ตอนคละลาย)
     this.minion = null; this.foe = game.weekly?.stage?.foe; FOES[this.foe]?.load().catch(() => { /* ภาพมาไม่ถึง = รอบนี้ไม่มีลูกสมุน */ });
     this.count = 0; this.best = 0; this.lost = 0; this.back = 0; this.f = 0; this.pop = 0;
-    this.shown = []; this.loose = []; this.trail = [];
+    this.shown = []; this.loose = [];
     this.picks = []; this.lead = null; this.thief = null; this.caught = 0; this.actor = null; this.act = -1; this.ball = null; this.sack = null; this.dust = null; this.cool = 0; this.rings = [];
-    // d = โหลถูกดึงลงมาแค่ไหน 0 = อยู่มุมจอ · 1 = ถึงข้างหลังน้อง (ly = ความสูงตอนอยู่ข้างล่าง ตามทางกระโดดของน้อง)
+    // d = โหลถูกยกไปแค่ไหน 0 = อยู่มุมจอ · 1 = ถึงข้างหน้าน้อง (lx ly = ที่ไปถึง ดู SPOT · bob = ยวบตอนมันกระโดดขึ้นเหยียบ)
     this.home = { x: 71, y: 80 }; this.row = 0;
-    this.jar = { x: 71, y: 80, d: 0, dv: 0, ly: GROUND_Y - 42, rot: 0, rv: 0, sq: 0, hop: 0, n: 0, spill: 0, sw: 0, sv: 0, go: 0 }; this.drops = [];
+    this.jar = { x: 71, y: 80, d: 0, dv: 0, lx: SPOT.dip[0], ly: SPOT.dip[1], bob: 0, bv: 0, rot: 0, rv: 0, sq: 0, hop: 0, n: 0, spill: 0, sw: 0, sv: 0, go: 0 }; this.drops = [];
   }
 
   setFish(id) { this.fishSkin = id; loadFishSkin(id).catch(() => { /* ภาพมาไม่ถึง = ใช้ปลาทองไปก่อน */ }); }
@@ -106,15 +110,17 @@ export class FishTrain {
   kick(v) { this.jar.rv += v; this.jar.sq = 1; }
   splash(n) { const [x, y] = this.mouth; for (let i = 0; i < n; i++) this.drops.push({ x: x + (Math.random() - 0.5) * 12, y, vx: (Math.random() - 0.5) * 2.8, vy: -1.4 - Math.random() * 2.2, r: 1 + Math.random() * 1.2, t: 0, up: true, wind: 1.5 * clamp(this.jar.d) }); }
   stepJar(dt) {
-    const j = this.jar, d = 98, q = this.thief, y = this.trail[Math.min(this.trail.length - 1, Math.round(d / SPEED.run))] - 4 + Math.sin(this.f * 0.07) * 3, was = j.y;
-    j.ly += (Math.min(GROUND_Y - jarBottom(this.skin) * this.lowS, y) - j.ly) * 0.34 * dt;
-    if (q?.st === 'pull') { j.d = this.tug(q.t); j.dv = 0; }          // โดนดึงลงมา
-    else if (q?.st === 'dip') { j.d += (1 - j.d) * 0.4 * dt; j.dv = 0; }
+    const j = this.jar, q = this.thief, was = j.y, [tx, ty] = SPOT[ON.includes(q?.st) ? 'bag' : 'dip'];
+    if (q && (ON.includes(q.st) || UP.includes(q.st))) { j.lx += (tx - j.lx) * 0.2 * dt; j.ly += (ty - j.ly) * 0.2 * dt; }
+    j.bv = (j.bv - j.bob * 0.09 * dt) * 0.86 ** dt; j.bob += j.bv * dt;
+    if (q?.st === 'pull') { j.d = this.tug(q.t); j.dv = 0; }          // โดนยกข้ามหัวน้องไป
+    else if (q?.st === 'dip' || ON.includes(q?.st)) { j.d += (1 - j.d) * 0.4 * dt; j.dv = 0; }
     else if (j.d || j.dv) {          // ปล่อยแล้ว = เด้งกลับขึ้นไปที่เดิม เลยนิดหนึ่งแล้วนิ่ง
       const up = j.d > 0.04; j.dv = (j.dv - j.d * 0.024 * dt) * 0.83 ** dt; j.d += j.dv * dt;
       if (up && j.d <= 0.04) { j.sq = 1; j.rv += 0.1; this.sound('bounce'); } if (Math.abs(j.d) < 0.002 && Math.abs(j.dv) < 0.002) j.d = j.dv = 0;
     }
-    j.x = mix(this.home.x, this.cx - d, j.d); j.y = mix(this.home.y + Math.sin(this.f * 0.05) * 2.2, j.ly, j.d);
+    const lift = Math.sin(clamp(j.d) * Math.PI) * 20, away = j.d < 0 ? j.d * 0.3 : j.d;          // โค้งข้ามหัวน้อง · เด้งกลับเลยมุมได้นิดเดียว ไม่หลุดจอ
+    j.x = mix(this.home.x, this.cx + j.lx, away); j.y = mix(this.home.y + Math.sin(this.f * 0.05) * 2.2, j.ly + Math.sin(this.f * 0.07) * 3, away) - lift + j.bob * clamp(j.d);
     const hang = q?.st === 'pull' ? -0.24 * (1 - clamp(j.d)) : Math.sin(this.f * 0.034) * 0.045 * (1 - clamp(j.d));          // อยู่เฉย ๆ = โยกเบา ๆ · มีลูกสมุนห้อย = เอียง
     j.rv += (clamp((j.y - was) * 0.018, -0.16, 0.16) + hang - j.rot) * 0.1 * dt; j.rv *= 0.88 ** dt; j.rot = clamp(j.rot + j.rv * dt, -0.95, 0.95);
     j.sv += (-j.rot - j.sw) * 0.07 * dt - (j.y - was) * 0.0016; j.sv *= 0.95 ** dt; j.sw = clamp(j.sw + j.sv * dt, -0.7, 0.7);      // ของห้อยแกว่งตามหลัง
@@ -236,10 +242,12 @@ export class FishTrain {
   get stare() { const q = this.thief, x = this.cx + 8 - q.x, y = this.midY - 26 - (q.y - 42), d = Math.hypot(x, y) || 1, k = Math.min(1, d / 30); return [x / d * k, y / d * k]; }
   /** ลูกสมุนป่วนประจำด่านออกมา · คืน false = ยังออกไม่ได้ */
   callFoe() { return FOES[this.foe] ? this.callMinion() : this.callThief(); }
+  /** โลกช้าลงเท่าไหร่เพราะมีตัวมาเกาะน้อง (1 = ปกติ) */
+  get slowK() { return this.minion?.slowK ?? 1; }
   callMinion() { const F = FOES[this.foe]; if (!F || this.minion || this.thief || !F.ready()) return false; this.minion = new F.Unit(this); return true; }
   callThief() {
     if (this.minion || this.thief || this.count < 3) return false;
-    this.thief = { st: 'sneak', t: 0, x: -70, y: GROUND_Y, hop: 0, left: this.tune.chances, loot: [], n: 0, br: 0.35, bv: 0, wait: 0, say: null, dir: 1 };
+    this.thief = { st: 'sneak', t: 0, born: Math.round(this.f), x: -70, y: GROUND_Y, hop: 0, left: this.tune.chances, loot: [], n: 0, br: 0.35, bv: 0, wait: 0, say: null, dir: 1 };
     this.sound('huh'); return true;
   }
   /** ทางข้างหน้าโล่งพอให้หันมายั่วไหม */
@@ -290,15 +298,15 @@ export class FishTrain {
     if (k.t > ACT.leak) { const [tx, ty] = TEAR, c = Math.cos(k.rot * k.dir), s = Math.sin(k.rot * k.dir), ox = (tx * c - ty * s) * k.dir, oy = tx * s + ty * c, x = k.x + ox, y = k.y + oy; if (this.drops.length < 80) for (let i = 0; i < 2; i++) this.drops.push({ x, y, vx: 1.5 + ox * 0.1 + Math.random() * 0.9, vy: oy * 0.1 - 0.4 + Math.random() * 0.8, r: 1.4 + Math.random() * 1.9, t: 0 }); }
     if (k.t >= ACT.burst) this.burst();
   }
-  /** โหลโดนถ่วงลงมาแค่ไหนตามเวลา: เกาะแล้วยวบ → โยกดึงสองที → หลุดร่วงลงมา เด้งพื้นนิดหนึ่ง */
+  /** โหลโดนยกไปแค่ไหนตามเวลา: เกาะแล้วยวบ → โยกดึงสองที → หลุดจากมุม ลอยโค้งข้ามหัวน้องไปหยุดข้างหน้า เลยไปนิดแล้วกลับ */
   tug(t) {
-    if (t < 34) return 0.05 * ease(clamp(t / 6)) + 0.05 * Math.abs(Math.sin(clamp((t - 8) / 26) * TAU));
-    const k = clamp((t - 34) / 20); return k < 1 ? mix(0.05, 1, k * k) : 1 - Math.sin(clamp((t - 54) / 8) * Math.PI) * 0.06;
+    const g = ACT.grab; if (t < g) return 0.02 * ease(clamp(t / 6)) + 0.022 * Math.abs(Math.sin(clamp((t - 6) / (g - 6)) * TAU));
+    const k = clamp((t - g) / 32); return k < 1 ? mix(0.02, 1, ease(k)) : 1 + Math.sin(clamp((t - g - 32) / 12) * Math.PI) * 0.03;
   }
-  /** จุดที่ลูกสมุนเกาะโหล: ข้างซ้ายตอนโหลอยู่มุมจอ → ปีนขึ้นมาเกาะปากโหลตอนลงมาถึงข้างล่าง */
+  /** จุดที่ลูกสมุนเกาะโหล: ข้างซ้ายล่างตอนโหลอยู่มุมจอ → ปีนขึ้นมาเกาะปากโหลระหว่างยกไปข้างหน้า */
   get cling() {
     const j = this.jar, k = ease(clamp(j.d)), [mx, my] = this.mouth, [rx, ry] = thiefHand('reach', TS), s = this.jarS;
-    return [mix(j.x - 31 * s, mx + 1 - rx, k), mix(j.y + 40 * s, my + 8 - ry, k)];
+    return [mix(j.x - 25 * s, mx + 1 - rx, k), mix(j.y + 45 * s, my + 8 - ry, k)];
   }
   go(st) { this.thief.st = st; this.thief.t = 0; this.thief.x0 = this.thief.x; }
   talk(text, dur = 80) { this.thief.say = { text, t: 0, dur }; }
@@ -306,14 +314,14 @@ export class FishTrain {
   stepThief(dt) {
     const q = this.thief, g = this.g, T = this.tune; q.t += dt; if (q.say && (q.say.t += dt) > q.say.dur) q.say = null;
     const near = this.cx + 226, far = this.cx + 330, [hx, hy] = this.cling, hh = GROUND_Y - hy;          // hx, hh = ที่เกาะโหล
-    const bx = this.cx - 176, bh = 59 * this.bagS - 7;          // ที่ยืนหย่อนปลาลงถุง
+    const [jx, jy] = this.mouth, bx = jx + 13, bh = GROUND_Y - jy - 1;          // ที่ยืนหย่อนปลาลงถุง = บนปากโหล (ถุงห้อยข้างขวา)
     if (q.st === 'sneak') {          // ย่องเข้ามาใต้โหล ย่อตัว แล้วกระโดดขึ้นไปเกาะ
       const k = clamp(q.t / ACT.sneak), run = ease(clamp(k / 0.56)), up = clamp((k - 0.68) / 0.32); q.dir = 1; q.x = mix(-70, hx, run); q.squat = Math.sin(clamp((k - 0.52) / 0.2) * Math.PI); q.leap = hh * Math.sin(up * Math.PI / 2) + Math.sin(up * Math.PI) * 12;
       if (k >= 1) { q.squat = 0; this.kick(-0.2); this.splash(6); this.sound('claw'); this.go('pull'); }
     }
     else if (q.st === 'pull') {
-      q.x = hx; q.leap = hh; q.shake = Math.abs(Math.sin(q.t * 0.5)); if (q.t > 34 && !q.fell) { q.fell = true; this.sound('swish'); }
-      if (q.t > 54 && !q.hit) { q.hit = true; this.kick(0.22); this.splash(10); this.sound('splash'); g.shake = Math.max(g.shake, 3); }
+      q.x = hx; q.leap = hh; q.shake = Math.abs(Math.sin(q.t * 0.5)); if (q.t > ACT.grab && !q.fell) { q.fell = true; this.sound('swish'); }
+      if (q.t > ACT.grab + 32 && !q.hit) { q.hit = true; this.kick(0.22); this.splash(10); this.sound('splash'); g.shake = Math.max(g.shake, 3); }
       if (q.t >= ACT.pull) { q.shake = 0; this.go('dip'); }
     }
     else if (q.st === 'dip') {
@@ -325,7 +333,7 @@ export class FishTrain {
     }
     else if (q.st === 'bag') {
       q.full = (q.full || 0) + ((q.loot.filter((p) => p.in).length / Math.max(1, q.loot.length)) - (q.full || 0)) * 0.12 * dt;
-      const k = ease(clamp(q.t / 15)), [ax, ay] = thiefHand('raise', TS), last = ACT.open + (q.loot.length - 1) * ACT.each; q.x = mix(q.x0, bx, k); q.leap = mix(q.h0, bh, k) + Math.sin(k * Math.PI) * 16; q.shake = 0; q.pop = Math.max(0, (q.pop || 0) - dt / 10);
+      const k = ease(clamp(q.t / 15)), [ax, ay] = thiefHand('raise', TS), last = ACT.open + (q.loot.length - 1) * ACT.each; q.x = mix(q.x0, bx, k); q.leap = mix(q.h0, bh, k) + Math.sin(k * Math.PI) * 26; q.shake = 0; if (k >= 1 && !q.on) { q.on = true; this.jar.bv = 2.6; this.jar.sq = 1; this.splash(4); }          // ลงเหยียบ โหลยวบ q.pop = Math.max(0, (q.pop || 0) - dt / 10);
       const hand = [q.x + ax, GROUND_Y - Math.max(q.leap, q.hop) + ay], [lx, ly] = this.lip;
       q.loot.forEach((p, i) => {
         p.t += dt; const u = (q.t - ACT.open - i * ACT.each) / ACT.fall; if (p.in) return;
@@ -335,8 +343,8 @@ export class FishTrain {
       });
       if (q.t > last + ACT.fall + 7) { q.loot.forEach((p) => { p.in = true; }); this.go('tie'); }
     }
-    else if (q.st === 'tie') { q.full = 1; q.x = bx; q.leap = bh; q.shake = clamp((q.t - ACT.tie + 11) / 6); if (q.t >= ACT.tie) { q.h0 = bh; q.shake = 0; q.br = 0.9; this.sound('swish'); this.go('pass'); } }
-    else if (q.st === 'pass') { const k = clamp(q.t / 66); q.x = mix(q.x0, far, ease(k)); q.leap = Math.max(q.h0 * (1 - k * 2), Math.sin(clamp(k * 1.25) * Math.PI) * 136); if (k >= 1) { q.leap = 0; this.go('run'); } }
+    else if (q.st === 'tie') { q.full = 1; q.x = bx; q.leap = bh; q.shake = clamp((q.t - ACT.tie + 11) / 6); if (q.t >= ACT.tie) { q.h0 = bh; q.shake = 0; q.br = 0.9; this.jar.bv = 4; this.jar.sq = 1; this.kick(-0.14); this.splash(6); this.sound('swish'); this.go('pass'); } }
+    else if (q.st === 'pass') { const k = clamp(q.t / ACT.pass); q.x = mix(q.x0, far, 1 - (1 - k) ** 1.6); q.leap = q.h0 * (1 - k ** 1.7) + Math.sin(k * Math.PI) * 34; if (k >= 1) { q.leap = 0; this.go('run'); } }
     else if (q.st === 'run') {
       q.dir = 1; q.x += (far + Math.sin(q.t * 0.05) * 16 - q.x) * 0.08 * dt; q.wait += dt;
       if (q.t > 46 && !q.left) { this.talk(LINES.gone, 90); this.sound('sweetHide'); this.go('gone'); this.lost += q.n; }
@@ -349,7 +357,7 @@ export class FishTrain {
       if (!this.dust && q.t >= ACT.wrap - DUST_FULL) { this.dust = { x: q.x, y: q.y - MID_T, t: 0 }; this.sound('smash'); g.shake = 6; }
       if (k >= 1) this.knot();
     }
-    else if (q.st === 'gone') { q.dir = 1; q.x += (4 + q.t * 0.12) * dt; if (q.x > VIEW.W + 160) this.thief = null; }
+    else if (q.st === 'gone') { q.dir = 1; q.leap = Math.max(0, (q.leap || 0) - (1.5 + q.t * 0.4) * dt); q.x += (4 + q.t * 0.12) * dt; if (q.x > VIEW.W + 160) this.thief = null; }
     else if (q.st === 'tied') { q.leap = q.h0 * (1 - clamp(q.t / 9) ** 2); q.x -= (q.t < 40 ? 0.6 : SPEED.run) * dt; if (q.x < -120) this.thief = null; }
     if (!this.thief) return;
     // กระโดดข้ามของ / หมอบลอดของแขวนเอง
@@ -366,6 +374,7 @@ export class FishTrain {
   get lip() { const q = this.thief, [ax, ay] = thiefHand('raise', TS, 'near'); return [q.x + ax + 23.6 * this.bagS - 2, GROUND_Y - Math.max(q.leap || 0, q.hop) + ay]; }
   /** เอนตัวตอนปา: ง้างหลังนิดหนึ่งแล้วพุ่งไปข้างหน้า (เรียกก่อนวาดน้อง) */
   lean(c) {
+    this.minion?.lean?.(c);
     if (this.scare > 28) c.translate(0, -Math.sin((46 - this.scare) / 18 * Math.PI) * 9);          // สะดุ้งตอนโดนคว้าปลา
     if (!(this.swing > 0)) return;
     const k = 1 - this.swing / 18, x = this.cx, y = this.g.player.y;
@@ -374,7 +383,6 @@ export class FishTrain {
 
   step(dt) {
     const g = this.g, p = g.player, cam = g.camera, body = g.bodyRect(cam + p.box.x + p.box.w / 2, p.box.y + p.box.h / 2); this.f += dt;
-    this.trail.unshift(this.midY); if (this.trail.length > 60) this.trail.length = 60;
     for (const k of ['pop', 'party', 'scare']) if (this[k] > 0) this[k] -= dt;
     if (!g.mini?.live && !g.weekly?.clearing) this.stepPlan();
     this.stepDrops(dt); this.stepJar(dt); this.row += ((g.combo > 0 || g.comboBreak > 0 ? 1 : 0) - this.row) * 0.16 * dt;
@@ -397,7 +405,7 @@ export class FishTrain {
     const l = this.lead;
     if (l) {
       l.t += dt;
-      if (l.st === 'swim') { l.x += (this.cx + 64 - l.x) * 0.16 * dt; l.y += (this.midY - 30 + Math.sin(this.f * 0.11) * 4 - l.y) * 0.26 * dt; }
+      if (l.st === 'swim') { l.x += (this.cx + LEAD_AT[0] - l.x) * 0.16 * dt; l.y += (this.midY + LEAD_AT[1] + Math.sin(this.f * 0.11) * 4 - l.y) * 0.26 * dt; }
       else { const k = clamp((l.t - 26) / 44); const j = ease(clamp(l.t / 6)); l.x = mix(l.x0, this.cx + 52, k ? 1 : j) - k * 150; l.y = mix(l.y0, this.midY - 6, k ? 1 : j) - Math.sin(clamp(k * 0.75) * Math.PI) * 150 - k * 60; if (k >= 1) this.lead = null; }
     }
     if (this.thief) this.stepThief(dt); if (this.minion?.step(dt)) this.minion = null;
@@ -451,23 +459,28 @@ export class FishTrain {
       else { c.strokeStyle = '#F4FFFF'; c.fillStyle = 'rgba(210,250,255,.4)'; c.lineWidth = 1.1; c.beginPath(); c.arc(0, 0, 2 + (i % 3) * 1.1, 0, TAU); c.fill(); c.stroke(); }
       c.restore();
     }
-    if (UP.includes(this.thief?.st)) this.drawThief(c);
+    if (UP.includes(this.thief?.st) || ON.includes(this.thief?.st)) this.drawThief(c);
     this.drawLoose(c, true); this.drawDrops(c, true);
   }
   /** ชั้นหลังตัวน้อง (ของรอเก็บ ลูกสมุนหลังล้วงเสร็จ) */
   draw(c) {
     const cam = this.g.camera, f = this.f; this.drawLoose(c, false); this.minion?.draw(c); this.drawShown(c, 0);
-    for (const a of this.picks) { const x = a.x - cam, y = a.y + Math.sin(f * 0.07) * 6; if (x > VIEW.W + 40) continue; pickupAura(c, x, y, 25, 'rgba(255,196,96,A)', f); drawPuffer(c, x, y, 18, { t: f }); }
+    for (const a of this.picks) { const x = a.x - cam, y = a.y + Math.sin(f * 0.07) * 6; if (x > VIEW.W + 40) continue; pickupAura(c, x, y, 25, 'rgba(255,196,96,A)', f); drawPuffer(c, x, y, PUFF_R[2], { t: f }); }
     this.drawDrops(c, false);
     // เพิ่งเก็บได้: แสงแตกวิบวับแบบเดียวกับของกินในด่านปกติ สีตามลายปลา
     for (const q of this.rings) { const { id, tint } = fishGlow(this.fishSkin, q.v); const x = q.x - cam, k = q.t / GOT_FRAMES; gotSparkle(c, x, q.y, 18.5, k, q.x * 0.37, 'fish-' + id, tint, 0.78); gotSparkle(c, x, q.y, 13, k, q.x * 0.37 + 0.6, 'fish-' + id, tint, 0); }          // แสงก้อนกลางจาง ๆ + เม็ดแสงสองวง
-    if (this.lead) { const l = this.lead, puff = l.st === 'puff' ? clamp(l.t / 5) * (1 - clamp((l.t - 24) / 12)) : 0, out = l.st === 'puff' ? clamp((l.t - 26) / 44) : 0; if (l.st === 'swim' || out) drawPuffer(c, l.x, l.y, 15, { t: f, puff, rot: -out * 9, dizzy: out > 0, alpha: 1 - clamp((out - 0.7) / 0.3) }); }
-    if (!UP.includes(this.thief?.st)) this.drawThief(c);
+    const l = this.lead;
+    if (l?.st === 'swim') {          // ผู้คุ้มครอง: ตัวเล็กในฟองพลังทอง + โล่แสงกางหน้าน้อง
+      const on = clamp(l.t / 16), pop = Math.sin(clamp(l.t / 20) * Math.PI) * 0.2, r = mix(PUFF_R[2], PUFF_R[0], ease(on)) * (1 + pop);
+      drawGuardShield(c, l.x - LEAD_AT[0], l.y - LEAD_AT[1], f, on); drawGuardian(c, l.x, l.y, r, f, on, () => drawPuffer(c, l.x, l.y, r, { t: f }));
+    } else if (l && l.t < 26) drawGuardBurst(c, l.x, l.y, l.t, -1);
+    else if (l) { const out = clamp((l.t - 26) / 44), puff = 1 - clamp((l.t - 24) / 12); drawPuffer(c, l.x, l.y, mix(PUFF_R[0], PUFF_R[1], puff), { t: f, puff, rot: -out * 9, dizzy: true, alpha: 1 - clamp((out - 0.7) / 0.3) }); }
+    if (!UP.includes(this.thief?.st) && !ON.includes(this.thief?.st)) this.drawThief(c);
     this.drawSack(c); if (this.dust) drawDustCloud(c, this.dust.x, this.dust.y, this.dust.t);
   }
   /** ปลาในถุง */
   bagFish(loot, on = loot.length) { return { n: on, fish: (c, x, y, i, sx, rot) => this.fish(c, x, y, BAG_IN, rot, sx, i, 0, true, loot[i]?.v ?? i) }; }
-  paintThief(c, pose, o = {}) { const q = this.thief; drawFishThief(c, q.x, q.y, { pose, t: this.f, s: TS, dir: q.dir, look: this.stare, shake: q.shake || 0, ...o }); }
+  paintThief(c, pose, o = {}) { const q = this.thief; drawFishThief(c, q.x, q.y, { pose, t: this.f, s: TS, dir: q.dir, look: this.stare, shake: q.shake || 0, mood: q.born + q.left + (q.st === 'dip' ? 1 : q.st === 'bag' ? 2 : 0), v: q.t, ...o }); }
   /** ท่าล้วง หย่อน มัด: ถุงแทรกอยู่ระหว่างตัวกับมือข้างที่จับ */
   drawSteal(c) {
     const q = this.thief, f = this.f, k = clamp(q.hop / 110);
@@ -499,13 +512,16 @@ export class FishTrain {
     c.save(); c.translate(q.x, q.y); if (wrap) c.rotate(Math.sin(q.t * 0.5) * 0.09); else if (q.st === 'pull') c.rotate(-0.1 + Math.sin(q.t * 0.5) * 0.07); else if (q.hop > 14 && q.st !== 'tied') c.rotate(q.dir * 0.12); if (q.st === 'tied') c.translate(0, -Math.abs(Math.sin(q.t * 0.24)) * 6); c.scale(1 + (q.squat || 0) * 0.14, 1 - Math.max((q.duck || 0) * 0.42, (q.squat || 0) * 0.24));
     const pop = q.st === 'tied' ? Math.sin(clamp(q.t / 14) * Math.PI) * 0.16 : 0; c.scale(1 + pop, 1 - pop);          // โดนไหมพรมแล้วยุบเด้ง
     const hold = q.st === 'tied' || UP.includes(q.st) ? null : (g) => drawFishBag(g, 0, 0, { state: 'carry', rot: q.br, t: this.f, slosh: clamp(q.bv * 2.4, -0.4, 0.4), ...this.bagFish(q.loot) });
-    drawFishThief(c, 0, 0, { pose, t: this.f, s: TS, dir: q.dir, look: this.stare, hold, tight: clamp((wrap - 0.6) / 0.3) });
+    drawFishThief(c, 0, 0, { pose, t: this.f, s: TS, dir: q.dir, look: this.stare, hold, tight: clamp((wrap - 0.6) / 0.3), mood: q.born + q.left, v: q.t });
     c.restore(); if (wrap) drawYarnCoil(c, q.x, q.y - MID_T, wrap, true, this.f);
   }
   /** ชั้นหน้าตัวน้อง (ปลาปักเป้าตอนพอง กล่องคำพูด ตกใจ) */
   drawFront(c) {
     const l = this.lead;
-    if (l?.st === 'puff' && l.t < 26) drawPuffer(c, l.x, l.y, 15, { t: this.f, puff: clamp(l.t / 5) * (1 - clamp((l.t - 20) / 6) * 0.4) * (1 + Math.sin(l.t * 0.9) * 0.05) });
+    if (l?.st === 'puff' && l.t < 26) {          // รับการชนแทน: โล่วาบแล้วแตก ปลาพองขึ้นมาบัง
+      const lit = 1 - clamp(l.t / 12); drawGuardShield(c, this.cx, this.midY, this.f, lit, lit); drawGuardBurst(c, l.x, l.y, l.t, 1);
+      drawPuffer(c, l.x, l.y, mix(PUFF_R[0], PUFF_R[1], clamp(l.t / 5)), { t: this.f, puff: clamp(l.t / 5) * (1 - clamp((l.t - 20) / 6) * 0.4) * (1 + Math.sin(l.t * 0.9) * 0.05) });
+    }
     // ไหมพรม: ถือรอเหนือหัวตอนมีลูกสมุน → ลอยไปหามันพร้อมเส้นลากตาม
     const aim = this.aim, b = this.ball;
     if (b?.t < 0 || !b && this.acting) { /* ไหมพรมอยู่ในมือ วาดมากับท่าน้องแล้ว */ }
@@ -517,7 +533,7 @@ export class FishTrain {
     if (this.scare > 0) drawScared(c, this.cx + 22, this.g.player.y - 98, this.f, clamp(this.scare / 12));
     this.minion?.drawFront(c);
     const q = this.thief, s = q?.say; if (!s) return;
-    const by = ['bag', 'tie'].includes(q.st);          // ยืนใต้โหล = กล่องเยื้องขวา ไม่ทับโหลที่เด้งกลับขึ้นไป
+    const by = ON.includes(q.st);          // ยืนบนโหล = กล่องเยื้องขวา ไม่ทับถุง
     const w = cloudWidth(c, s.text) / 2, k = clamp(s.t / 9) * clamp((s.dur - s.t) / 8), tx = q.x, ty = q.y - (['dip', 'bag', 'tie'].includes(q.st) ? 82 : 80), high = ty < 176;      // ลอยสูง = กล่องไปอยู่ข้าง ๆ ไม่ทับแถบหัวใจ
     drawCloudTalk(c, { text: s.text, x: clamp(high ? tx + w + 70 : by ? tx + w + 34 : tx + w - 18, w + 12, VIEW.W - w - 190), y: high ? Math.max(150, ty + 10) : by ? Math.max(156, ty - 34) : ty - 48, tx: high ? tx + 34 : tx, ty: high ? Math.max(156, q.y - 50) : ty, k: ease(k), tone: 'tree', t: this.f });
   }

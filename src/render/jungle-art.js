@@ -6,6 +6,7 @@
 // ที่นี่มีแค่ขนาดกรอบของแต่ละภาพ การโหลด และตัวแปะลงจอ · การจัดวางอยู่ใน jungle.js
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW;
 /** เสาต้นไม้ไกลสุดในหมอก ต่อซ้ำได้ (สูงจากขอบบนจอ) */
@@ -60,26 +61,31 @@ export function loadJungle() {
   loading ??= Promise.all(Object.entries(SRC).map(([k, src]) => { const im = pics[k] = new Image(); im.src = src; return im.decode().catch(() => { im.failed = true; }); }));
   return loading;
 }
+/** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */
+export const junglePics = () => Object.values(pics);
+export const jungleOk = () => Object.keys(pics).length > 0 && Object.values(pics).every((im) => !im.failed);
+/** ทิ้งภาพของฉากนี้ (ผ่านด่านไปแล้ว / โหลดไม่ครบจะโหลดใหม่) — loadJungle() เรียกใหม่ได้เสมอ */
+export function dropJungle() { for (const k in pics) { pics[k].src = ''; delete pics[k]; } loading = null; }
 export const pic = (k) => { const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
 const wrap = (v, m) => { const r = v % m; return r < 0 ? r + m : r; };
 
 /** แถบต่อซ้ำ: แผ่นยาว P เลื่อนไป shift แปะที่ความสูง y (อยู่เหนือขอบบนได้) */
-export function strip(ctx, k, shift, P, y, h) { const im = pic(k); if (im) for (let x = -wrap(shift, P); x < W; x += P) ctx.drawImage(im, x, y, P + 0.5, h); }
+export function strip(ctx, k, shift, P, y, h) { const im = pic(k); if (im) for (let x = -wrap(shift, P); x < VW; x += P) ctx.drawImage(im, x, y, P + 0.5, h); }
 /** ต้นกล้วย k = 'near' | 'mid' ทรงที่ i · (x, y) = โคน · sway = เอนตามลม (โคนอยู่กับที่) */
 export function drawTallTree(ctx, k, i, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic(k), T = TALL_TREES[k]; if (!im || x < -T.w * s || x > W + T.w * s) return;
+  const im = pic(k), T = TALL_TREES[k]; if (!im || x < -T.w * s || x > VW + T.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, -sway, s, 0, 0);
   ctx.drawImage(im, i * T.w * 2, 0, T.w * 2, T.h * 2, -T.w / 2, -T.base, T.w, T.h); ctx.restore();
 }
 /** ไม้พื้นล่างหนึ่งชิ้น · (x, y) = กลางฐาน */
 export function drawUnder(ctx, k, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic('under'), U = UNDER[k]; if (!im || x < -U.w * s || x > W + U.w * s) return;
+  const im = pic('under'), U = UNDER[k]; if (!im || x < -U.w * s || x > VW + U.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, -sway, s, 0, 0);
   ctx.drawImage(im, U.x * 2, U.y * 2, U.w * 2, U.h * 2, -U.w / 2, -U.h, U.w, U.h); ctx.restore();
 }
 /** เถาวัลย์หนึ่งเส้น · (x, y) = จุดแขวน · sway = แกว่งปลาย */
 export function drawVine(ctx, i, x, y, s = 1, flip = false, sway = 0) {
-  const im = pic('vines'), V = VINES.list[i]; if (!im || x < -V.w * s || x > W + V.w * s) return;
+  const im = pic('vines'), V = VINES.list[i]; if (!im || x < -V.w * s || x > VW + V.w * s) return;
   ctx.save(); ctx.translate(x, y); ctx.transform(flip ? -s : s, 0, sway, s, 0, 0);
   ctx.drawImage(im, V.x * 2, 0, V.w * 2, VINES.h * 2, -V.w / 2, 0, V.w, VINES.h); ctx.restore();
 }

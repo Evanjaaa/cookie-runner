@@ -15,7 +15,7 @@ import { TOON, TOON_STEPS, paintToon } from './banana-toon.js';
 import { JUNGLE_TOON, JUNGLE_STEPS } from './jungle-toon.js';
 import { RIVER_TOON, RIVER_STEPS, ripples } from './river-toon.js';
 import { VALLEY_TOON, VALLEY_STEPS } from './valley-toon.js';
-import { TRAP_TOON } from './blossom-trap.js';
+import { TRAP_PROPS } from './blossom-trap.js';
 
 const sprite = spriteStore(3);
 const PAD = 8;
@@ -134,7 +134,7 @@ export function bananaBar(ctx, x, y, w, h) {
 /** เปลือกกล้วยยักษ์ของเจ้ากล้วยจอมบิน (ด่าน 3) = ลายเปลือกกล้วยด่าน 1 ขยายใหญ่ */
 const PEEL_TOON = { rPeel: { ...TOON.peel, s: 0.0906 } };
 function toon(name) {
-  const T1 = TOON[name] || JUNGLE_TOON[name] || RIVER_TOON[name] || VALLEY_TOON[name] || TRAP_TOON[name] || PEEL_TOON[name], { s, cx, by, box: [bw, bh] = [1000, 700] } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
+  const T1 = TOON[name] || JUNGLE_TOON[name] || RIVER_TOON[name] || VALLEY_TOON[name] || PEEL_TOON[name], { s, cx, by, box: [bw, bh] = [1000, 700] } = T1, M = 24;   // M = เผื่อขอบภาพ (หน่วยภาพแบบ)
   const image = (n, B = JUNGLE_TOON[n]) => sprite(`toon-${n}`, (B.box[0] + M * 2) * B.s, (B.box[1] + M * 2) * B.s, (c) => { c.scale(B.s, B.s); c.translate(M, M); B.paint(c); }, 4);
   return (ctx, x, y, w, h) => {
     const ox = x + w / 2 - cx * s, oy = y + h - by * s;
@@ -163,11 +163,10 @@ export const BANANA_PROPS = Object.fromEntries(Object.entries({
   Crouch_01: 'hangLeaf', Crouch_02: 'branch', Crouch_03: 'gate',
 }).map(([k, v]) => [`bananaField_Obstacle_${k}`, toon(v)]));
 /** ด่าน 2 ป่ากล้วยลึกลับ (รูปทรงอยู่ใน jungle-toon.js) */
-export const JUNGLE_PROPS = Object.fromEntries(Object.entries({
+export const JUNGLE_PROPS = { ...TRAP_PROPS, ...Object.fromEntries(Object.entries({
   Single_01: 'jRoot', Single_02: 'jRocks', Single_03: 'jThorns', Single_04: 'jLog', Single_05: 'jFruit', Single_06: 'jStumps',
   Crouch_01: 'jVines', Crouch_02: 'jPods', Crouch_03: 'jLeaf',
-  Single_07: 'bSprout', Single_08: 'bCoil', Crouch_04: 'bGate',
-}).map(([k, v]) => [`bananaJungle_Obstacle_${k}`, toon(v)]));
+}).map(([k, v]) => [`bananaJungle_Obstacle_${k}`, toon(v)])) };
 /** ด่าน 3 ริมแม่น้ำ (รูปทรงอยู่ใน river-toon.js) */
 export const RIVER_PROPS = Object.fromEntries(Object.entries({
   Single_01: 'rRocks', Single_02: 'rLog', Single_03: 'rBridge', Single_04: 'rBranches', Single_05: 'rPeel',

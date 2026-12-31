@@ -2,9 +2,11 @@
  * เจ้ากล้วยจอมบิน ลูกสมุนป่วนของด่าน 3 — ภาพผู้ใช้ banana-leaf-wings-v01.svg (30 ธ.ค. 2026) 8 ท่า
  *   hover บินปกติ · dive บินโฉบ · hold ถือผลกล้วย · drop ปล่อยกล้วย · laugh หัวเราะเยาะ · startled โดนตะปบ · dizzy มึนกลางอากาศ · panic บินหนี
  * แยกปีก ตัว ตา ปาก มือ เท้า เป็นชิ้น แล้วขยับสดทุกเฟรม · (x, y) = กลางตัว · ตาดำมองตาม look = [x, y] (ไม่ส่ง = ตาตามไฟล์)
+ * mood = เลขประจำตัว → เปิดสีหน้ามีชีวิต (face-life.js) · v = เวลาในท่านี้ · ไม่ส่ง mood = หน้านิ่งเหมือนเดิม
  */
 import text from './fish-art/banana-leaf-wings-v01.svg?raw';
-import { bakePart, openSvg, pivot, put } from './svg-parts.js';
+import { boxOf, eyeLife, faceAt, mouthLife, pairEyes } from './face-life.js';
+import { bakePart, openSoft, pivot, put } from './svg-parts.js';
 
 const ART = {}, K = 0.235, TAU = Math.PI * 2, sin = Math.sin, INK = '#521700', clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 // at = กลางตัว · จุดหมุนของแต่ละชิ้น [x, y] · box = กรอบที่อบภาพ · order = เรียงหลังไปหน้าตามไฟล์
@@ -20,6 +22,10 @@ const POSE = {
   panic: { id: 'panic_fly', at: [1596, 668], box: [1324, 506, 428, 308], wingL: [1520, 684], wingR: [1566, 612], footL: [1524, 744], footR: [1588, 762], armL: [1588, 690], armR: [1682, 700], mouth: [1632, 676], order: ['wingR', 'wingL', 'footL', 'footR', 'armR', ...CORE, 'armL'] },
 };
 const IDS = { wingL: ['wing_left'], wingR: ['wing_right'], footL: ['foot_left'], footR: ['foot_right'], armL: ['hand_left'], armR: ['hand_right'], core: ['body', 'face'], mouth: ['mouth'], rim: ['body_border', 'stem'], fruit: ['banana'], spinL: ['eye_left'], spinR: ['eye_right'] };
+// สีหน้า: ชุดหน้าของแต่ละท่า · ความเอียงของตาซ้าย/ขวา · ปาก [มุม, เลื่อน x, y จากกลางปากเดิม, ขนาด]
+const MOOD = { hover: 'sly', dive: 'brag', hold: 'busy', drop: 'brag', laugh: 'peep', startled: 'fear', panic: 'fear' }, FACE = { line: INK, lw: 4.6, dark: '#bc3926', tongue: '#ff8378' };
+const SLANT = { hover: [0.06, -0.06], dive: [0.26, -0.5], hold: [0.06, -0.06], drop: [0.06, -0.06], laugh: [-0.1, -0.2], startled: [0.2, 0.2], panic: [-0.1, -0.1] };
+const LIP = { hover: [0, 0, 0, 1.22], dive: [-0.28, 0, 2, 1.12], hold: [0, 0, 0, 1.16], drop: [0, 0, 0, 1.22], laugh: [-0.2, -4, 4, 1.05], startled: [0, 0, 0, 1], panic: [0, 0, 0, 1] };
 const SPIN = { spinL: [1050, 625], spinR: [1109, 666] };
 
 let loading = null;
@@ -28,24 +34,28 @@ export const flyerReady = () => Object.keys(POSE).every((n) => ART[n]);
 export const loadFlyer = () => (loading ??= bakeAll().catch((e) => { loading = null; throw e; }));
 async function bakeAll() {
   await Promise.all(Object.entries(POSE).map(async ([n, p]) => {
-    const svg = openSvg(text, p.id), a = {}, opt = (ids) => ({ show: ids.map((v) => `${p.id}_${v}`), box: p.box, k: 0.8, trim: true });
+    const svg = await openSoft(text, p.id), a = {}, opt = (ids) => ({ show: ids.map((v) => `${p.id}_${v}`), box: p.box, k: 0.8, trim: true });
     const want = [...p.order.filter((q) => q !== 'eyes'), ...(n === 'drop' ? ['fruit'] : [])];
     await Promise.all(want.map(async (q) => { a[q] = await bakePart(svg, opt(IDS[q])); }));
-    if (n === 'laugh') a.shut = await bakePart(svg, opt(['eye_left', 'eye_right']));
+    if (LIP[n]) { const q = boxOf(svg.querySelector(`#${p.id}_mouth`)), [rot, dx, dy, s] = LIP[n]; a.lip = { x: q.x + dx, y: q.y - q.h * 0.86 + dy, w: q.w * s, rot }; }
+    if (n === 'laugh') { a.shut = await Promise.all(['eye_left', 'eye_right'].map((q) => bakePart(svg, opt([q])))); a.look = [[220, 656, 24, 21], [291, 634, 23, 20]].map(([x, y, w, h]) => { const path = new Path2D(); path.ellipse(x, y, w, h, 0, 0, TAU); return { path, at: [x - 13, y + 1], r: [11.7, 12], mid: [x, y], go: [w - 9, h - 11], box: { x, y, w, h } }; }); }
     else if (n !== 'dizzy') a.look = ['left', 'right'].map((s) => {
       const w = svg.querySelector(`#${p.id}_eye_${s}_white`), i = svg.querySelector(`#${p.id}_eye_${s}_pupil`), v = (e, k) => +e.getAttribute(k), path = new Path2D(w.getAttribute('d') || undefined);
       if (!w.getAttribute('d')) path.ellipse(v(w, 'cx'), v(w, 'cy'), v(w, 'rx'), v(w, 'ry'), 0, 0, TAU);
-      return { path, at: [v(i, 'cx'), v(i, 'cy')], r: [v(i, 'rx'), v(i, 'ry')], mid: w.getAttribute('d') ? (s === 'left' ? [598, 298] : [659, 279]) : [v(w, 'cx'), v(w, 'cy')], go: w.getAttribute('d') ? [12, 7] : [v(w, 'rx') - 9, v(w, 'ry') - 11] };
+      return { path, at: [v(i, 'cx'), v(i, 'cy')], r: [v(i, 'rx'), v(i, 'ry')], mid: w.getAttribute('d') ? (s === 'left' ? [598, 298] : [659, 279]) : [v(w, 'cx'), v(w, 'cy')], go: w.getAttribute('d') ? [12, 7] : [v(w, 'rx') - 9, v(w, 'ry') - 11], box: boxOf(w) };
     });
+    a.look?.forEach((e, i) => { e.box = { ...e.box, rot: SLANT[n][i], path: n === 'dive' ? e.path : null }; }); if (a.look && n !== 'laugh') pairEyes(a.look.map((e) => e.box), { lean: n === 'dive' ? 0.12 : 0.08, dx: n === 'panic' ? -5 : 0, gap: n === 'panic' ? 0.95 : 1 });
     ART[n] = a;          // ครบทุกชิ้นแล้วค่อยให้วาด
   }));
 }
-function drawEyes(c, a, look) {
-  if (a.shut) return put(c, a.shut);
-  for (const e of a.look) {
+function drawEyes(c, a, look, face) {
+  a.look.forEach((e, i) => {
+    if (a.shut && !(face && (i ? face.r : face.l) < 0.95)) return put(c, a.shut[i]);          // ท่าหัวเราะหลับตาตามไฟล์ แอบลืมข้างเดียวมามองน้อง
+    eyeLife(c, e.box, i, face, FACE, () => {
     const [x, y] = look ? [e.mid[0] + look[0] * e.go[0], e.mid[1] + look[1] * e.go[1]] : e.at; c.save(); c.fillStyle = '#fff'; c.fill(e.path); c.save(); c.clip(e.path);
     c.beginPath(); c.ellipse(x, y, ...e.r, 0, 0, TAU); c.fillStyle = INK; c.fill(); c.restore(); c.strokeStyle = INK; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(e.path); c.restore();
-  }
+    });
+  });
 }
 /** จังหวะกระพือ: up = ยกปีกสูงสุดเท่าไหร่ mid = กางค้างตรงไหน */
 const FLAP = { hover: [0.36, 0.34, 0.06], dive: [0.3, 0.12, -0.06], hold: [0.42, 0.34, 0.04], drop: [0.42, 0.36, 0.1], laugh: [0.4, 0.3, 0.06], startled: [0.8, 0.16, 0], dizzy: [0.5, 0.12, 0], panic: [0.62, 0.34, 0.02] };
@@ -65,11 +75,11 @@ const MOVE = {
 /** กระพือถึงไหนแล้ว (ใช้ยกตัวขึ้นลงให้เข้ากับปีก) */
 export const beat = (pose, t) => sin(t * FLAP[pose][0]);
 /** s = ขนาด (1 = ตัวสูงราว 70 หน่วยเกม) · grab 0..1 กล้วยโผล่ในมือ · let 0..1 จังหวะปล่อยมือ · still = ท่านิ่งตามไฟล์ */
-export function drawFlyer(c, x, y, { pose = 'hover', t = 0, s = 1, rot = 0, look = null, still = false, ...o } = {}) {
-  const p = POSE[pose], a = ART[pose], k = K * s; if (!a) return; const [sp, amp, mid] = FLAP[pose], u = sin(t * sp), up = mid + u * amp, m = still ? {} : MOVE[pose](t, o);
+export function drawFlyer(c, x, y, { pose = 'hover', t = 0, s = 1, rot = 0, look = null, still = false, mood = null, v = t, ...o } = {}) {
+  const p = POSE[pose], a = ART[pose], k = K * s; if (!a) return; const [sp, amp, mid] = FLAP[pose], u = sin(t * sp), up = mid + u * amp, m = still ? {} : MOVE[pose](t, o), face = mood == null || !MOOD[pose] ? null : faceAt(MOOD[pose], v, mood);
   if (!still) { const w = Math.abs(u) * 0.08; m.wingL = { rot: up, sy: 1 - w }; m.wingR = { rot: -up, sy: 1 - w }; if (pose === 'panic') m.wingR = { rot: up * 0.8, sy: 1 - w }; }
-  c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.scale(k, k * (still ? 1 : 1 + u * 0.018)); c.translate(-p.at[0], -p.at[1]);
-  for (const n of p.order) { if (n === 'eyes') drawEyes(c, a, look); else if (m[n]) { if (m[n].sx !== 0) pivot(c, a[n], ...(SPIN[n] || p[n]), m[n]); } else put(c, a[n]); }
+  c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.scale(k, k * (still ? 1 : 1 + u * 0.018)); if (face?.nod) { c.translate(0, -face.nod * 9); c.scale(1 + face.nod * 0.02, 1 - face.nod * 0.03); } c.translate(-p.at[0], -p.at[1]);
+  for (const n of p.order) { if (n === 'eyes') drawEyes(c, a, look, face); else if (n === 'mouth' && face) mouthLife(c, a.lip, face, FACE, () => pivot(c, a.mouth, ...p.mouth, m.mouth || {})); else if (m[n]) { if (m[n].sx !== 0) pivot(c, a[n], ...(SPIN[n] || p[n]), m[n]); } else put(c, a[n]); }
   c.restore();
 }
 /** ผลกล้วยที่ปล่อยแล้ว (จุดกลาง x, y) */

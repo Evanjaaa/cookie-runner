@@ -12,6 +12,11 @@ export const loadPost = () => (loading ??= (async () => { const v = new Image();
 const piece = (c, k) => { const m = L[k]; c.drawImage(im, m.x * Q, m.y * Q, m.w * Q, m.h * Q, -m.w / 2, m.low - m.h, m.w, m.h); };
 /** บานประตูครึ่งหนึ่ง (g = -1 ซ้าย / 1 ขวา) พับรอบบานพับ k = 1 ปิดสนิท */
 function leaf(c, g, k) { const m = L.leaves, w = m.w / 2; c.save(); c.translate(g * R, 0); c.scale(k, 1); c.translate(-g * R, 0); c.drawImage(im, (m.x + (g > 0 ? w : 0)) * Q, m.y * Q, w * Q, m.h * Q, g > 0 ? 0 : -w, m.low - m.h, w, m.h); if (k < 1) { c.globalAlpha *= (1 - k) * 0.5; c.fillStyle = '#2A1040'; c.fillRect(g > 0 ? 0 : -R, DY - R, R, R - DY); } c.restore(); }
+/** บานประตูชุดเดียวกัน ยืดให้พอดีช่องประตูใหญ่ท้ายด่าน 4 (รัศมีโค้ง r · จุดเริ่มโค้ง dy) */
+export function drawGateDoors(c, r, dy, open) {
+  if (!im) return; c.save(); c.beginPath(); c.moveTo(-r - 1, 2); c.lineTo(-r - 1, dy); c.arc(0, dy, r + 1, Math.PI, 0); c.lineTo(r + 1, 2); c.closePath(); c.clip();
+  c.scale(r / R, (r - dy) / (R - DY)); for (const d of [-1, 1]) leaf(c, d, Math.max(0.13, Math.cos(open * 1.44))); c.restore();
+}
 const hole = (c) => { c.beginPath(); c.moveTo(-R - 2, 1); c.lineTo(-R - 2, DY); c.arc(0, DY, R + 2, Math.PI, 0); c.lineTo(R + 2, 1); c.closePath(); };
 
 export function drawSentryBox(c, x, y) { if (!im || x < -110 || x > 1070) return; c.save(); c.translate(x, y); piece(c, 'box'); c.restore(); }

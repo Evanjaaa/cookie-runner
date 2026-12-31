@@ -56,6 +56,11 @@ function dye(k) {
   if (globalThis.createImageBitmap) createImageBitmap(cv).then((b) => { made['rage-' + k] = b; cv.width = cv.height = 0; }).catch(() => { /* ใช้ผ้าใบเดิม */ });      // ภาพนิ่งวาดเร็วกว่าผ้าใบ และคืนหน่วยความจำของผ้าใบ
 }
 export const loadThroneAll = () => { loadThrone(); return sets.all; };
+/** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */
+export const thronePics = () => Object.values(pics);
+export const throneOk = () => Object.keys(pics).length > 0 && Object.values(pics).every((im) => !im.failed);
+/** ทิ้งภาพของฉากนี้ — loadThrone() เรียกใหม่ได้เสมอ */
+export function dropThrone() { for (const k in pics) { pics[k].src = ''; delete pics[k]; } for (const k in made) { made[k].close?.(); delete made[k]; } for (const k in sets) delete sets[k]; }
 export const pic = (k) => { if (made[k]) return made[k]; const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
 /** หนึ่งชิ้นริมทางของชุดแสง look · (x, y) = กลางฐาน */
 export function drawProp(ctx, look, k, x, y, s = 1, flip = false, sway = 0) {

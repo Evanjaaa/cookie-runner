@@ -51,7 +51,7 @@ function drawOneObstacle(ctx, o, x, y, theme) {
       // ภาพอย่างเดียว กล่องชนไม่ขยับ — ระยะแกว่งเล็กพอที่ขอบภาพยังตรงกับกล่องชน
       const t = performance.now() / 1000 + (o.x % 997) * 0.013;
       ctx.save();
-      if (o.rise) { const mx = x + o.w / 2; ctx.translate(mx, GROUND_Y); ctx.scale(o.rise[0], o.rise[1]); ctx.translate(-mx, -GROUND_Y); }      // กับดักเวทกำลังผุด/หุบ (blossom-mage.js)
+      if (o.rise) risen(ctx, o, x);
       if (PROP_OBSTACLES[o.art]?.still) {
         // ซุ้มมีเสายืนบนพื้น — แกว่งแล้วเสาจะลอย
       } else if (o.low) {
@@ -112,6 +112,20 @@ export function drawObstacles(ctx, obstacles, camera, theme = 'bakery') {
     ctx.restore();
   }
 }
+
+/**
+ * ชั้นหน้าของสิ่งกีดขวางที่ลอดได้ (เสาขวาของซุ้ม) — เรียกหลังวาดตัวน้อง ลูกสมุน ปลา ครบแล้ว ตัวที่ลอดจึงหายไปหลังเสาเหมือนเข้าอุโมงค์
+ * ตัววาดไหนมีชั้นหน้า ให้แขวนฟังก์ชันไว้ที่ PROP_ART[id].front (รับ ctx, x, y, w, h เหมือนตัววาดหลัก)
+ */
+export function drawObstacleFronts(ctx, obstacles, camera) {
+  for (const o of obstacles) {
+    const front = o.kind === 'prop' && !o.smashed && PROP_ART[o.art]?.front, x = o.x - camera;
+    if (!front || x > W + 130 || x + o.w < -130) continue;
+    ctx.save(); if (o.rise) risen(ctx, o, x); front(ctx, x, o.y, o.w, o.h); ctx.restore();
+  }
+}
+/** กับดักเวทกำลังผุด/หุบ (blossom-mage.js) */
+function risen(ctx, o, x) { const mx = x + o.w / 2; ctx.translate(mx, GROUND_Y); ctx.scale(o.rise[0], o.rise[1]); ctx.translate(-mx, -GROUND_Y); }
 
 // ── ชุดภาพธีมสวนกลางวัน ──────────────────────────────────────
 // กินพื้นที่เท่ากับหนาม/คาน/กล่องลังของธีมกลางคืนทุกมิติ

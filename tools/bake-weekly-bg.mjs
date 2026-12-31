@@ -3,20 +3,24 @@
 // ด่าน 3: node tools/bake-weekly-bg.mjs river [peaks|cliffs|water|banks|isles|shore|boughs]
 // ด่าน 4: node tools/bake-weekly-bg.mjs valley [sky|peaks|castle|cliffs|mist|terrace|ruins|trees|brush|gate|post]  (post = ป้อมประตูกับป้อมยามของเจ้ากล้วยยาม tools/weekly-bg/keep.js)
 // ด่าน 5: node tools/bake-weekly-bg.mjs throne [night-castle|dawn-sky|…]  (night / dawn × sky far castle yard props)
+// เปลี่ยนด่าน: node tools/bake-weekly-bg.mjs journey [leaves|vines|stone]  → src/render/journey/wall-*.webp
 // อบฉากไกลของผจญภัยรายสัปดาห์ จากต้นฉบับ tools/weekly-bg/*.js → src/render/banana/*.webp src/render/jungle/*.webp src/render/river/*.webp หรือ src/render/valley/*.webp (เฉพาะไฟล์ชุดนี้ ไม่แตะภาพอื่น)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launch, prepare } from './perf/lib/cdp.mjs';
 import { startServer, ROOT } from './perf/lib/server.mjs';
 
-const jungle = process.argv[2] === 'jungle', river = process.argv[2] === 'river', valley = process.argv[2] === 'valley', throne = process.argv[2] === 'throne', only = process.argv[jungle || river || valley || throne ? 3 : 2] || '', OUT = path.join(ROOT, 'src/render', jungle ? 'jungle' : river ? 'river' : valley ? 'valley' : throne ? 'throne' : 'banana'); mkdirSync(OUT, { recursive: true });
+const jungle = process.argv[2] === 'jungle', river = process.argv[2] === 'river', valley = process.argv[2] === 'valley', throne = process.argv[2] === 'throne', journey = process.argv[2] === 'journey', only = process.argv[jungle || river || valley || throne || journey ? 3 : 2] || '', OUT = path.join(ROOT, 'src/render', jungle ? 'jungle' : river ? 'river' : valley ? 'valley' : throne ? 'throne' : journey ? 'journey' : 'banana'); mkdirSync(OUT, { recursive: true });
 const srv = await startServer({ port: 5198 }), ch = await launch({ gpu: !!process.env.GPU });
 let code = 0;
 try {
   await prepare(ch.cdp);
   await ch.cdp.send('Page.navigate', { url: srv.url + 'tools/level-bg/blank.html' });
   await new Promise((r) => setTimeout(r, 800));
-  const list = await ch.cdp.evaluate(throne ? `(async()=>{
+  const list = await ch.cdp.evaluate(journey ? `(async()=>{
+    const { ART } = await import('/tools/weekly-bg/journey.js'), out = [];
+    for (const k in ART) { if ('${only}' && '${only}' !== k) continue; const cv = ART[k](); out.push(['wall-' + k, cv.width, cv.height, cv.toDataURL('image/webp', 0.82).split(',')[1]]); }
+    return out; })()` : throne ? `(async()=>{
     const T = await import('/tools/weekly-bg/throne.js'), out = [];
     for (const k of ['night', 'dawn']) for (const [n, q, make] of [['sky', 0.86, T.paintSky], ['far', 0.84, T.paintFar], ['castle', 0.88, T.paintCastle], ['yard', 0.86, T.paintYard], ['props', 0.88, T.paintProps]]) { const id = k + '-' + n; if ('${only}' && !'${only}'.split(',').includes(id)) continue; const cv = make(k); out.push([id, cv.width, cv.height, cv.toDataURL('image/webp', q).split(',')[1]]); }
     return out; })()` : valley ? `(async()=>{

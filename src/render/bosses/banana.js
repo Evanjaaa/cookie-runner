@@ -20,6 +20,7 @@
  *   รายละเอียดการตั้งชื่อไฟล์/กระดาษ: banana/slots/README.md
  * ท่าปลูกกล้วยตอผุด (plant · ไฟล์ plant-stump 01/02): ต้นกล้วยตอวาดด้วยโค้ด — หน้าเกมใช้ BANANA_BOSS_ACT.plant + bananaStumpAt() + drawBananaStump() (o.noStumps = บอสไม่วาดตอเอง)
  */
+import { turn } from '../soft-load.js';
 import BASE from './banana/banana-boss-final.svg?raw';
 import GRAB from './banana/banana-boss-grab-final.svg?raw';
 import THROW from './banana/banana-boss-throw-final.svg?raw';
@@ -210,7 +211,15 @@ const RES = 1;
 export function loadBananaBoss() {
   if (IMG) return IMG.ready;
   IMG = {};
-  const jobs = [];
+  const all = bakeBoss();
+  IMG.ready = all;
+  loadSlots();
+  return all;
+}
+/** กำลังวิ่งด่านอื่นอยู่ = ทยอยทำทีละชิ้นต่อเฟรม (soft-load.js) · ปกติทำรวดเดียวเหมือนเดิม */
+const atTurn = (fn) => { const w = turn(); if (w) w.then(fn); else fn(); };
+async function bakeBoss() {
+  const jobs = []; let w;
   for (const [pose, ids] of Object.entries(PARTS)) {
     const doc = new DOMParser().parseFromString(SRC[pose].slice(SRC[pose].indexOf('<svg')), 'image/svg+xml');
     const root = doc.documentElement;
@@ -235,26 +244,27 @@ export function loadBananaBoss() {
     }
     if (pose === 'base') for (const [gid, list] of Object.entries(FILL)) for (const [from, to] of list) for (const p of doc.getElementById(gid)?.querySelectorAll('path') || []) if (p.getAttribute('d').trim() === from) p.setAttribute('d', to);
     for (const id of ids) {
+      if ((w = turn())) await w;
       jobs.push(new Promise((ok) => {
         for (const g of top) g.setAttribute('display', g.id === id ? 'inline' : 'none');
         const im = new Image();
-        im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(CUT[id] ? cutOf(im, CUT[id]) : im); const key = SHIFT[pose] ? pose + ':' + id : id; IMG[key] = { im: pic, ink: NOINK.has(key) ? null : inkOf(pic) }; ok(); };
+        im.onload = () => atTurn(() => { URL.revokeObjectURL(im.src); const pic = trim(CUT[id] ? cutOf(im, CUT[id]) : im); const key = SHIFT[pose] ? pose + ':' + id : id; IMG[key] = { im: pic, ink: NOINK.has(key) ? null : inkOf(pic) }; ok(); });
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
       // สายฟ้า/ประกายท่าชาร์จ: แยกทีละเส้น (ขยับคนละจังหวะ) — เก็บเป็น "laser1:ชิ้น#ลำดับ"
       if ((pose === 'laser1' && SPLIT.has(id)) || (pose === 'plant2' && id === 'ground-pieces')) {
         const grp = top.find((g) => g.id === id), kids = [...grp.children];
-        kids.forEach((k0, i) => jobs.push(new Promise((ok) => {
+        for (const [i, k0] of kids.entries()) { if ((w = turn())) await w; jobs.push(new Promise((ok) => {
           for (const g of top) g.setAttribute('display', g === grp ? 'inline' : 'none');
           kids.forEach((k) => k.setAttribute('display', k === k0 ? 'inline' : 'none'));
           const xml = new XMLSerializer().serializeToString(doc);
           kids.forEach((k) => k.removeAttribute('display'));
           const im = new Image();
-          im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG[`${pose}:${id}#${i}`] = { im: pic, ink: NOINK.has(pose + ':' + id) ? null : inkOf(pic) }; ok(); };
+          im.onload = () => atTurn(() => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG[`${pose}:${id}#${i}`] = { im: pic, ink: NOINK.has(pose + ':' + id) ? null : inkOf(pic) }; ok(); });
           im.onerror = () => ok();
           im.src = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
-        })));
+        })); }
         SPLIT_N[id] = kids.length;
       }
     }
@@ -303,10 +313,11 @@ export function loadBananaBoss() {
     A.inv = inv;
     if (A.jaw) A.jawPts = A.jaw.map(([px, py]) => { const q = inv.transformPoint(new DOMPoint(px, py)); return [q.x, q.y]; });
     for (const id of A.ids) {
+      if ((w = turn())) await w;
       jobs.push(new Promise((ok) => {
         for (const g of top) g.setAttribute('display', g.id === id ? 'inline' : 'none');
         const im = new Image();
-        im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG[`art:${key}:${id}`] = { im: pic, ink: ART_NOINK.has(id) ? null : inkOf(pic), vb: AVB }; ok(); };
+        im.onload = () => atTurn(() => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG[`art:${key}:${id}`] = { im: pic, ink: ART_NOINK.has(id) ? null : inkOf(pic), vb: AVB }; ok(); });
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
@@ -328,6 +339,7 @@ export function loadBananaBoss() {
     };
     const [F] = rectOf(BASE, ['face']);
     for (const [key, H] of Object.entries(HEADS)) {
+      if ((w = turn())) await w;
       const [hr, ...eyes] = rectOf(H.text, [H.face, ...(H.eyes || [])]);
       if (!F || !hr) continue;
       const [ax, ay, ak, ar] = H.adj, k = (F[2] / hr[2]) * ak;
@@ -341,13 +353,14 @@ export function loadBananaBoss() {
       root.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); root.setAttribute('width', VB.w * RES); root.setAttribute('height', VB.h * RES);
       jobs.push(new Promise((ok) => {
         const im = new Image();
-        im.onload = () => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG['head:' + key] = { im: pic, ink: inkOf(pic) }; ok(); };
+        im.onload = () => atTurn(() => { URL.revokeObjectURL(im.src); const pic = trim(im); IMG['head:' + key] = { im: pic, ink: inkOf(pic) }; ok(); });
         im.onerror = () => ok();
         im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
       }));
     }
   }
-  IMG.ready = Promise.all(jobs).then(() => {
+  await Promise.all(jobs);
+  {
     // แขน/มือของท่าภาพ: กลางมือ + ไหล่ (ปลายแขนที่ไกลมือสุด ขยับเข้าหามือนิด)
     for (const [key, A] of Object.entries(ART)) {
       const H = IMG[`art:${key}:${A.hand}`], AR = IMG[`art:${key}:${A.arm}`];
@@ -358,9 +371,7 @@ export function loadBananaBoss() {
       A.tip = pxBox(AR.im, A.shoulder, AVB).far;   // ปลายแขน (ฝั่งมือ) — ยืดแขนให้ปลายแขนถึงโคนมือ ไม่ใช่กลางมือ
     }
     READY = true;
-  });
-  loadSlots();
-  return IMG.ready;
+  }
 }
 // ══ ช่องท่าจากนักวาด (B1–B10) ══
 // วางไฟล์ใน src/render/bosses/banana/slots/ ชื่อขึ้นต้นด้วยรหัสช่อง เช่น B2-grab-low.svg · หลายเฟรม: B2-grab-low-1.svg, -2 … (เรียงตามเลขท้าย)

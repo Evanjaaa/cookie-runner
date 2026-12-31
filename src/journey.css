@@ -1,0 +1,96 @@
+/* src/journey.css — ปุ่มระหว่างเดินทาง ป้ายรอโหลด และหน้าสรุปการผจญภัย (journey-ui.js) ของโหมดวิ่งต่อเนื่อง
+   ขนาดทุกอย่างอิงกล่องเวทีเกม (cqw/cqh) จึงได้สัดส่วนเดียวกันทั้งมือถือ iPad และคอม */
+.jn { position: absolute; inset: 0; container-type: size; pointer-events: none; font-family: Mali, Mitr, sans-serif; color: #6B2E63; text-wrap: balance; z-index: 6; }
+.jn button { font: 700 1em/1.6 Mali, Mitr, sans-serif; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.jn button:active { filter: brightness(.93); }
+.jn button:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+.jn [hidden] { display: none !important; }
+
+/* แถวเดียวบนเนื้อดิน ใต้กรอบผลและใต้เท้าน้อง (ผู้ใช้ 31 ธ.ค.): ป้ายรอโหลดกับสองปุ่ม
+   ฉากกว้าง 960 หน่วย = 100cqw กลางฉาก (y 210) อยู่กลางกล่องเสมอทุกจอ → แถวเริ่มที่ y 341 พ้นเงาใต้เท้าน้อง */
+.jn-row { position: absolute; inset: calc(50cqh + 13.7cqw) max(1cqw, env(safe-area-inset-right)) auto max(1cqw, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6cqw, 22px); }
+.jn-acts { display: flex; gap: clamp(10px, 3.4cqw, 40px); animation: jn-fade .35s ease both; }
+.jn-acts .jn-act { min-width: clamp(118px, 18.5cqw, 236px); min-height: clamp(44px, 4.7cqw, 58px); font-size: clamp(14px, 1.7cqw, 21px) !important; }
+.jn-act {
+  min-height: 44px; padding: 4px clamp(12px, 1.5cqw, 20px); display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; font-size: clamp(13px, 1.5cqw, 17px) !important; color: #FFFFFF;
+  border: 1.5px solid rgba(255,236,250,.78); border-radius: 999px; text-shadow: 0 1px 3px rgba(70,20,90,.55);
+  background: linear-gradient(180deg, rgba(206,140,212,.8), rgba(150,84,176,.78) 60%, rgba(134,66,164,.84));
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.55), inset 0 -5px 9px rgba(96,36,124,.3), 0 6px 14px rgba(70,24,90,.28);
+}
+.jn-act svg { width: 1.1em; height: 1.1em; flex: none; }
+.jn-ask { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; pointer-events: auto; background: rgba(74,42,85,.34); animation: jn-fade .2s ease both; }
+.jn-ask section { max-width: min(94%, 440px); display: grid; justify-items: center; gap: 4px; padding: 14px 26px 18px; border-radius: 26px; text-align: center; background: linear-gradient(180deg, #FFFEFB, #FFF1F9); border: 2.5px solid #FFCF72; box-shadow: 0 14px 34px rgba(80,30,100,.32); }
+.jn-ask h2 { margin: 0; font: 700 20px/1.7 Mali, Mitr, sans-serif; }
+.jn-ask p { margin: 0 0 8px; font-size: 15px; line-height: 1.65; color: #85658F; }
+.jn-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.jn-ask button { font-size: 16px !important; min-width: 118px; }
+.jn-load {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 2px 5px 2px 16px; border-radius: 999px; font: 700 clamp(13px, 1.5cqw, 17px)/1.6 Mali, Mitr, sans-serif;
+  background: rgba(255,248,253,.92); border: 2px solid #FFD98A; box-shadow: 0 8px 20px rgba(70,24,90,.26);
+}
+.jn-load i { width: 1.15em; height: 1.15em; border-radius: 50%; border: 3px solid #FFC2DA; border-top-color: #EC629C; animation: jn-spin .9s linear infinite; }
+.jn-load[data-state=busy] { padding: 2px 20px; }
+.jn-load[data-state=fail] i { display: none; }
+.jn-load button { white-space: nowrap; flex: none; }
+.jn-load button, .jn-ok {
+  color: #FFFFFF; border: 2px solid rgba(255,255,255,.62); border-radius: 999px; padding: 4px 20px; min-height: 44px; text-shadow: 0 1px 0 #1E7A72, 0 0 3px #1E7A72, 0 2px 6px rgba(20,100,92,.4);
+  background: linear-gradient(180deg, rgba(128,232,222,.95), rgba(78,205,196,.94) 50%, rgba(50,178,170,.96)); box-shadow: 0 9px 16px -7px rgba(30,140,130,.55), inset 0 -8px 12px -6px rgba(22,128,120,.5), inset 0 7px 9px -6px rgba(255,255,255,.8);
+}
+@keyframes jn-spin { to { rotate: 1turn; } }
+
+/* ── หน้าสรุปทั้งการผจญภัย ── */
+.jn-final { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; overflow: auto; padding: 6.4cqh 2cqw 2.4cqh; background: linear-gradient(180deg, rgba(255,226,214,.55), rgba(255,240,250,.6)); animation: jn-fade .45s ease both; }
+.jn-card {
+  --f: clamp(11.5px, min(1.62cqw, 3.3cqh), 19px); font-size: var(--f); line-height: 1.6; width: min(100%, 60em); position: relative; margin: auto; display: grid; gap: .5em; padding: 1.5em 1.3em .8em; border-radius: 2em;
+  background: linear-gradient(180deg, rgba(255,254,249,.95), rgba(255,241,249,.94) 55%, rgba(243,232,255,.94)); border: 3px solid #FFCF72; box-shadow: 0 .9em 2.2em rgba(80,30,100,.28), inset 0 0 0 2px rgba(255,255,255,.9);
+  animation: jn-drop .6s cubic-bezier(.2,1.25,.4,1) both;
+}
+.jn-card h2 { margin: -2.35em auto 0; width: max-content; max-width: 94%; padding: .12em 1.6em; border-radius: 999px; text-align: center; font: 700 1.55em/1.6 Mali, Mitr, sans-serif; color: #fff; text-shadow: 0 2px 0 #A9336B; border: 2.5px solid #FFD36A; background: linear-gradient(180deg, #FFA6CB, #FA82B2 50%, #EC629C); box-shadow: inset 0 3px 4px rgba(255,255,255,.5), 0 6px 14px rgba(120,30,80,.3); }
+.jn-cols { display: grid; grid-template-columns: 1.32fr 1fr; gap: .8em; }
+.jn-rows { display: grid; gap: .34em; margin: 0; padding: 0; list-style: none; align-content: stretch; }
+.jn-rows li { display: grid; grid-template-columns: 2em 1fr auto; align-items: center; gap: .1em .6em; padding: .16em .8em .2em .4em; border-radius: 1.1em; background: rgba(255,255,255,.76); border: 1px solid rgba(255,196,220,.7); }
+.jn-rows b { width: 1.95em; height: 1.95em; border-radius: 50%; display: grid; place-content: center; color: #fff; background: linear-gradient(#C99AE6, #9A62C4); box-shadow: inset 0 2px 2px rgba(255,255,255,.55); grid-row: span 2; }
+.jn-rows .boss b { background: linear-gradient(#FFD774, #F0A63E); color: #6B3208; }
+.jn-rows span { font-weight: 700; line-height: 1.5; }
+.jn-rows small { grid-column: 2; font-size: .84em; color: #93658F; line-height: 1.5; display: flex; flex-wrap: wrap; gap: 0 .9em; }
+.jn-rows small i { font-style: normal; display: inline-flex; align-items: center; gap: .25em; }
+.jn-rows strong { grid-row: span 2; grid-column: 3; grid-row-start: 1; font-weight: 800; font-size: 1.24em; color: #7A3F9E; font-variant-numeric: tabular-nums; }
+.jn-side { display: grid; gap: .45em; align-content: stretch; }
+.jn-total { display: grid; justify-items: center; padding: .3em .8em .35em; border-radius: 1.2em; background: linear-gradient(#FFEDAE, #FFCB66); border: 1.5px solid #FFF8DA; color: #7B4308; }
+.jn-total strong { font-size: 2em; line-height: 1.35; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jn-nums { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
+.jn-nums div, .jn-gift { padding: .2em .55em .28em; border-radius: 1.1em; background: rgba(255,255,255,.76); border: 1px solid rgba(255,196,220,.7); display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .45em; }
+.jn-nums canvas, .jn-nums svg { grid-row: span 2; width: 2em; height: 2em; }
+.jn-nums small, .jn-gift small { font-size: .82em; color: #93658F; line-height: 1.5; }
+.jn-nums strong { font-size: 1.22em; line-height: 1.4; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jn-gift { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em 1em; text-align: center; }
+.jn-gift small { flex: 1 0 100%; }
+.jn-gift span { font-weight: 700; }
+.jn-rows small canvas { width: 1.25em; height: 1.25em; }
+.jn-ok { justify-self: center; font-size: 1.15em !important; min-width: 9em; }
+/* จอเตี้ย (มือถือแนวนอน): แต่ละด่านเหลือบรรทัดเดียว ให้ทุกอย่างอยู่ในจอโดยไม่ต้องเลื่อน */
+@container (max-height: 430px) {
+  .jn-final { padding: 7cqh 1.4cqw 1.6cqh; }
+  .jn-card { --f: clamp(11.5px, min(1.68cqw, 3.75cqh), 16px); gap: .4em; padding: 1.35em 1em .55em; border-radius: 1.7em; }
+  .jn-card h2 { margin-top: -1.95em; font-size: 1.4em; line-height: 1.55; }
+  .jn-cols { grid-template-columns: 1.5fr 1fr; gap: .6em; }
+  .jn-rows { gap: .28em; }
+  .jn-rows li { grid-template-columns: 1.95em auto 1fr auto; padding-block: .1em; }
+  .jn-rows b { grid-row: 1; width: 1.8em; height: 1.8em; }
+  .jn-rows span { white-space: nowrap; }
+  .jn-rows small { grid-column: 3; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; white-space: nowrap; gap: .7em; }
+  .jn-rows strong { grid-column: 4; grid-row: 1; min-width: 3.4em; text-align: right; font-size: 1.12em; }
+  .jn-side { gap: .32em; }
+  .jn-total { grid-template-columns: auto auto; justify-content: space-between; align-items: center; padding: .05em 1em; }
+  .jn-total strong { font-size: 1.6em; }
+  .jn-nums { gap: .3em; }
+  .jn-nums div { padding-block: .02em .08em; }
+  .jn-nums strong { line-height: 1.25; }
+  .jn-gift { padding-block: .1em .14em; column-gap: .8em; }
+  .jn-gift small { line-height: 1.35; }
+  .jn-ok { min-height: 40px; padding-block: 1px; }
+}
+@keyframes jn-fade { from { opacity: 0; } }
+@keyframes jn-drop { from { opacity: 0; translate: 0 -2.2em; } }
+@container (max-width: 640px) and (min-height: 420px) { .jn-cols { grid-template-columns: 1fr; } .jn-card { --f: clamp(12px, 3cqw, 17px); } }
+@media (prefers-reduced-motion: reduce) { .jn-card, .jn-final { animation: none; } }

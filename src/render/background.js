@@ -2,6 +2,7 @@
 // ฉากหลังทั้งหมดรับ "จานสี" ของด่านเข้ามา ไม่อ่านสีจาก config โดยตรง
 // เปลี่ยนธีมด่านจึงทำได้โดยไม่ต้องแตะโค้ดวาดเลยสักบรรทัด
 import { VIEW, GROUND_Y } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { drawSeaBackdrop } from './sea.js';
 import { drawSpaceBackdrop } from './space.js';
 import { drawSnowBackdrop, drawSnowDeck } from './snow.js';
@@ -552,7 +553,7 @@ export function drawProps(ctx, camera, layers, band, pal, tick) {
     const off = camera * (layer.depth ?? 0.3);
     const first = Math.floor((off - 240) / every) * every;
 
-    for (let wx = first; wx - off < W + 240; wx += every) {
+    for (let wx = first; wx - off < VW + 240; wx += every) {
       // เลื่อนแต่ละชิ้นด้วยค่าคงที่จากตำแหน่งของมันเอง จะได้ไม่เรียงเป็นแถวตรงเป๊ะ
       const jitter = (hash(wx) - 0.5) * every * 0.55;
       art(ctx, wx - off + jitter, layer.y || 0, layer.size || 1, pal, tick, wx);
@@ -589,7 +590,7 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   // บนด่านกลางคืนพอมองออกเพราะทุกอย่างมืดอยู่แล้ว แต่ด่านสว่างจะสับสนทันที
   for (const p of pits) {
     const a = p.x - camera;
-    if (p.open || a > W + 40 || a + p.w < -40) continue;   // open = ผืนน้ำของมินิเกม วาดเอง ไม่ใช่หลุม
+    if (p.open || a > VW + 40 || a + p.w < -40) continue;   // open = ผืนน้ำของมินิเกม วาดเอง ไม่ใช่หลุม
     const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
     grad.addColorStop(0, pal.pitFill);
     grad.addColorStop(1, pal.pitDeep);
@@ -598,7 +599,7 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   }
 
   // เริ่มจากพื้นเต็มจอ แล้ว "เจาะ" ช่วงที่เป็นหลุมออกทีละอัน
-  let solids = [[-40, W + 40]];
+  let solids = [[-40, VW + 40]];
   for (const p of pits) {
     const a = p.x - camera;
     const b = a + p.w;
@@ -636,7 +637,7 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   }
   // แอ่งน้ำของฉากริมแม่น้ำ: วาดหลังพื้น หญ้าปากแอ่งจึงห้อยคร่อมขอบได้
   if (detail?.pit) for (const p of pits) {
-    const a = p.x - camera; if (p.open || a > W + 40 || a + p.w < -40) continue;
-    detail.pit(ctx, a, p.w, (s, e) => detail(ctx, Math.max(s, -40), Math.min(e, W + 40), camera, pal));
+    const a = p.x - camera; if (p.open || a > VW + 40 || a + p.w < -40) continue;
+    detail.pit(ctx, a, p.w, (s, e) => detail(ctx, Math.max(s, -40), Math.min(e, VW + 40), camera, pal));
   }
 }

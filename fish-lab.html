@@ -70,6 +70,15 @@
     .sheet > div { background: #FFFAFE; border-radius: 26px; padding: 14px 30px 18px; display: grid; justify-items: center; gap: 6px; box-shadow: 0 16px 40px rgba(60,30,80,.3); }
     .sheet h2 { margin: 0; font: 700 21px/1.7 Mali, Mitr, sans-serif; }
     .sheet p { margin: 0; color: var(--dim); }
+    kbd { font: 600 .74em/1.6 Mitr, sans-serif; display: inline-block; min-width: 1.9em; margin-left: 8px; padding: 0 .45em; border-radius: 8px; text-align: center; background: rgba(255,255,255,.72); color: inherit; }
+    .rp-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #2B1B33; cursor: pointer; }
+    .rp-video[hidden], .rp[hidden] { display: none; }
+    .rp { max-width: 860px; width: 100%; margin: 0 auto; }
+    .rp [data-rp=bar] { flex: 1 1 260px; width: auto; }
+    .rp [data-rp=time] { min-width: 118px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+    body[data-replay] .play-row, body[data-replay] main > .note { display: none; }
+    .tip { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 5px 18px; border-radius: 999px; background: rgba(74,42,85,.8); color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .tip.on { opacity: 1; }
     .sheet b { font: 700 30px/1.5 Mali, Mitr, sans-serif; color: #12806A; }
   </style>
 </head>
@@ -79,10 +88,18 @@
   <div class="row" role="group" aria-label="เลือกด่าน"><button id="st0" data-i="0">ด่าน 1 กล้วยแย่งปลา</button><button id="st1" data-i="1">ด่าน 2 เจ้าปลีกล้วย</button><button id="st2" data-i="2">ด่าน 3 เจ้ากล้วยจอมบิน</button><button id="st3" data-i="3">ด่าน 4 เจ้ากล้วยยาม</button></div>
   <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากวิ่ง แตะครึ่งซ้ายเพื่อกระโดด ครึ่งขวาเพื่อหมอบ"></canvas>
     <button type="button" class="toss" id="toss" data-aim="off" aria-label="ปาไหมพรม"><canvas id="tossC" width="80" height="80"></canvas><span id="tossT">รอก่อน</span></button>
-    <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><b id="endN"></b><p id="endP"></p><button class="main" id="endB">เล่นอีกครั้ง</button></div></div>
+    <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><b id="endN"></b><p id="endP"></p><div class="row"><button class="main" id="endB">เล่นอีกครั้ง</button><button id="endR">ย้อนดู</button></div></div></div>
+    <div class="tip" id="tip" role="status"></div>
   </div>
-  <div class="row"><button class="main big" id="jump">กระโดด</button><button class="main big" id="duck">หมอบ</button></div>
-  <div class="row">
+  <section class="card rp" id="rp" aria-label="ย้อนดูที่เพิ่งเล่น" hidden>
+    <div class="row"><input data-rp="bar" type="range" min="0" max="1" value="0" aria-label="เลื่อนหาช่วงที่อยากดู"><span data-rp="time"></span></div>
+    <div class="row"><button data-rp="back5">ย้อน 5 วิ</button><button data-rp="back">ถอย 1 ภาพ</button><button data-rp="play" class="main">เล่น</button><button data-rp="next">ไป 1 ภาพ</button><button data-rp="next5">ไป 5 วิ</button></div>
+    <div class="row"><span role="group" aria-label="ความเร็ว" class="row"><button data-speed="0.1">ช้ามาก</button><button data-speed="0.25">ช้า</button><button data-speed="0.5">ครึ่งหนึ่ง</button><button data-speed="1">ปกติ</button></span><button data-rp="save">บันทึกเป็นไฟล์</button><button data-rp="close" class="on">กลับไปที่เกม</button></div>
+    <p class="note">แป้นพิมพ์: เว้นวรรค = เล่น/หยุด · ลูกศรซ้าย ขวา = ทีละภาพ · Esc = กลับไปที่เกม</p>
+  </section>
+  <div class="row play-row"><button class="main big" id="jump">กระโดด<kbd>W</kbd></button><button class="main big" id="duck">หมอบ<kbd>S</kbd></button><button class="big for1" id="skill">สกิล<kbd>E</kbd></button></div>
+  <div class="row play-row">
+    <button id="replay">ย้อนดูที่เพิ่งเล่น</button>
     <button id="again">เริ่มใหม่</button>
     <button id="pause">หยุด</button>
     <button id="slow">ภาพช้า</button>
@@ -90,9 +107,9 @@
     <button id="pad">มุมมอง iPad</button>
   </div>
   <p class="note for2">วงม่วงบนพื้นมีลูกศรขึ้น = กระโดด ลูกศรลง = หมอบ หลบให้ได้ติดกันสามครั้ง</p>
-  <p class="note for3">เห็นเงาบนพื้นให้เตรียมกระโดดข้ามเปลือกกล้วย พอขึ้นว่า “กระโดดตะปบ!” ให้กดกระโดด</p>
+  <p class="note for3">พอบินมาถึงจะเกาะหัวน้องกวนราว 2–3 วินาที น้องวิ่งช้าลง แล้วมันไปเอง · เห็นเงาบนพื้นให้เตรียมกระโดดข้ามเปลือกกล้วย พอขึ้นว่า “กระโดดตะปบ!” ให้กดกระโดด</p>
   <p class="note for4">ดูสีคลื่นจากแตร ฟ้า = กระโดด ชมพู = หมอบ เขียว = วิ่งต่อเลย หลบให้ได้สามครั้ง</p>
-  <p class="note for1">พอขึ้นว่า “ปาเลย!” ให้กดปุ่มไหมพรมบนฉาก · แป้นพิมพ์ใช้เว้นวรรค ลูกศรลง และ E</p>
+  <p class="note for1">พอขึ้นว่า “ปาเลย!” ให้กดปุ่มไหมพรมบนฉาก หรือกด E</p>
   <div class="two">
     <section class="card">
       <h2>เรียกดูทีละอย่าง</h2>
@@ -103,7 +120,7 @@
         <button id="tMage" class="for2">เจ้าปลีกล้วยโผล่มา</button>
         <button id="tMock" class="for2">มันหัวเราะเยาะ</button>
         <button id="tBack" class="for2">เวทย้อนกลับไปพันมัน</button>
-        <button id="tFly" class="for3">เจ้ากล้วยจอมบินโฉบมา</button>
+        <button id="tFly" class="for3">เจ้ากล้วยจอมบินมาเกาะหัว</button>
         <button id="tDrop" class="for3">ทิ้งกล้วยสองลูกติด</button>
         <button id="tTease" class="for3">ลงมายั่วให้ตะปบ</button>
         <button id="tGrab" class="for3">ตะปบโดน</button>
@@ -158,6 +175,7 @@
 </main>
 <script type="module">
   import { VIEW } from './src/config.js';
+  import { createReplay } from './src/lab-replay.js';
   import { Game, STATE } from './src/game.js';
   import { WEEKS } from './src/weekly-boss.js';
   import { FishTrain, TRAIN } from './src/fish-train.js';
@@ -165,6 +183,7 @@
   import { drawFishJar, FISH_R, JAR_SKINS, SLOTS } from './src/render/fish-jar.js';
   import { drawGoldFish, FISH_SKINS, loadFishSkin } from './src/render/gold-fish.js';
   import { drawPuffer } from './src/render/puffer.js';
+  import { drawGuardian } from './src/render/guardian-aura.js';
   import { drawFishThief } from './src/render/fish-thief.js';
   import { drawBlossom, loadBlossom } from './src/render/blossom-mage.js';
   import { PROP_ART } from './src/render/props/index.js';
@@ -173,6 +192,7 @@
   import { FLYER, PEEL } from './src/leaf-flyer.js';
   import { drawDaze, drawFlyer, drawFruit, loadFlyer } from './src/render/leaf-flyer.js';
   import { GUARD } from './src/horn-guard.js';
+  import { showAt } from './src/render/horn-act.js';
   import { drawGuard, drawHorn, loadGuard } from './src/render/horn-guard.js';
   import { drawWave, LANES } from './src/render/horn-wave.js';
   import { loadPost } from './src/render/castle-post.js';
@@ -214,7 +234,11 @@
     });
     c.fillStyle = 'rgba(120,80,150,.3)'; c.fillRect(209.6, 8, 0.8, 124);
   }
-  function begin() { $('end').hidden = true; force = null; G.begin(); document.body.dataset.foe = ['thief', 'blossom', 'flyer', 'guard'][S.stage]; const name = ['', 'ท่าของเจ้าปลีกล้วย และกับดักของมัน', 'ท่าของเจ้ากล้วยจอมบิน และกล้วยของมัน', 'ท่าของเจ้ากล้วยยาม และคลื่นจากแตร'][S.stage]; $('posesT').textContent = name; $('poses').setAttribute('aria-label', name); for (const b of [$('st0'), $('st1'), $('st2'), $('st3')]) { const on = +b.dataset.i === S.stage; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } play(); }
+  const R = createReplay({ view: cv, stage: cv.parentElement, controls: $('rp'), onOpen() { R.back = !S.paused && G.state === STATE.RUN; hold(); document.body.dataset.replay = ''; }, onClose() { delete document.body.dataset.replay; if (R.back) play(); } });
+  const look = async () => { unlockAudio(); if (!R.ok) tip('เบราว์เซอร์นี้อัดภาพย้อนหลังไม่ได้'); else if (!await R.open()) tip('ยังไม่มีภาพให้ย้อนดู ลองเล่นสักครู่ก่อน'); };
+  $('replay').onclick = $('endR').onclick = look;
+  let tipT = 0; const tip = (text) => { $('tip').textContent = text; $('tip').classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => $('tip').classList.remove('on'), 1800); };
+  function begin() { R.close(); R.start(); $('end').hidden = true; force = null; G.begin(); document.body.dataset.foe = ['thief', 'blossom', 'flyer', 'guard'][S.stage]; const name = ['', 'ท่าของเจ้าปลีกล้วย และกับดักของมัน', 'ท่าของเจ้ากล้วยจอมบิน และกล้วยของมัน', 'ท่าของเจ้ากล้วยยาม และคลื่นจากแตร'][S.stage]; $('posesT').textContent = name; $('poses').setAttribute('aria-label', name); for (const b of [$('st0'), $('st1'), $('st2'), $('st3')]) { const on = +b.dataset.i === S.stage; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } play(); }
   function finish(w) {
     const T = G.fish, won = w.outcome === 'cleared';
     $('endT').textContent = won ? 'พาปลากลับบ้านได้' : 'หัวใจหมดแล้ว'; $('endN').textContent = T.count + ' ตัว';
@@ -242,9 +266,12 @@
   $('duck').onpointerdown = (e) => hit(e, () => duck(true));
   cv.addEventListener('pointerdown', (e) => hit(e, () => (e.offsetX < cv.clientWidth / 2 ? jump() : duck(true))));
   for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => G?.setSlide(false));
-  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) hit(e, () => G.fish.toss()); });
+  // สกิลของน้องในโหมดผจญภัยตอนนี้มีอย่างเดียวคือปาไหมพรม (ด่าน 1) ด่านอื่นกดแล้วบอกให้รู้
+  const skill = () => { if (G.state !== STATE.RUN) return; if (S.stage) tip('ด่านนี้ยังไม่มีสกิลให้กด'); else if (!G.fish.toss()) tip(G.fish.thief ? 'รออีกนิด ยังปาไม่ได้' : 'สกิลใช้ได้ตอนลูกสมุนมาแย่งปลา'); };
+  $('skill').onpointerdown = (e) => hit(e, skill); $('skill').onclick = (e) => { if (!e.detail && !S.paused) skill(); };
+  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) hit(e, skill); });
   const KEY = { Space: 'up', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
-  addEventListener('keydown', (e) => { if (e.repeat || !KEY[e.code] || e.target.closest?.('input')) return; if (e.target.closest?.('button') && e.code === 'Space') return; hit(e, () => (KEY[e.code] === 'up' ? jump() : duck(true))); });
+  addEventListener('keydown', (e) => { if (e.repeat || !KEY[e.code] || !e.code.startsWith('Key') && e.target.closest?.('input')) return; if (e.target.closest?.('button') && e.code === 'Space') return; hit(e, () => (KEY[e.code] === 'up' ? jump() : duck(true))); });
   addEventListener('keyup', (e) => { if (KEY[e.code] === 'down') G.setSlide(false); });
   $('again').onclick = $('endB').onclick = (e) => { unlockAudio(); e.currentTarget.blur(); begin(); };
   $('pause').onclick = () => (S.paused ? play() : hold());
@@ -260,7 +287,7 @@
   // ลูกสมุนด่าน 2–4: เรียกตัวใหม่มาแทนตัวเดิม แล้วรอให้ถึงจังหวะที่อยากดู
   let force = null; const mage = () => { const F = T(); if (F.minion) { F.minion.rest(); F.minion = null; } F.callMinion(); return F.minion; };
   tool('tMage', () => { force = null; mage(); });
-  const want = (what) => { const m = T().minion; if (!m || m.caught || ['bye', 'flee', 'dive', 'hide', 'gone', 'leave', 'angry', 'suck', 'jam', 'flung', 'shock', 'enter', 'tell'].includes(m.st)) mage(); force = what; };
+  const want = (what) => { const m = T().minion; if (!m || m.caught || ['bye', 'flee', 'dive', 'hide', 'gone', 'leave', 'angry', 'suck', 'jam', 'flung', 'shock', 'enter', 'tell'].includes(m.st)) mage(); const n = T().minion; if (n) n.quick = true; force = what; };          // quick = ข้ามช่วงเกาะหัวของเจ้าจอมบิน ไปที่จังหวะที่กดเลย
   tool('tMock', () => want('mock')); tool('tBack', () => want('back')); tool('tFly', () => { force = null; mage(); }); tool('tDrop', () => want('drop')); tool('tTease', () => want('tease')); tool('tGrab', () => want('grab'));
   tool('gCall', () => { force = null; mage(); }); for (const [b, k] of [['gLow', 'low'], ['gMid', 'mid'], ['gHigh', 'high'], ['gBoom', 'boom']]) tool(b, () => want(k));
   function push() {
@@ -272,7 +299,7 @@
       if (force === 'drop') { m.round = 2; force = null; } else { m.round = FLYER.rounds.length; m.pass = 0; m.idle = 0; if (force === 'tease') force = null; } return;
     }
     if (m.st !== 'run' || m.trap || m.back) return;
-    if (force === 'mock') m.mock = true; else { m.win = MAGE.need; m.dodged({ x: G.camera + 150, w: 0, o: { y: 250, h: 40 } }); } force = null;
+    if (force === 'mock') m.mock = true; else { m.win = MAGE.need - 1; m.dodged({ x: G.camera + 150, w: 0, o: { y: 250, h: 40 } }); } force = null;
   }
   $('st0').onclick = $('st1').onclick = $('st2').onclick = $('st3').onclick = (e) => { unlockAudio(); S.stage = +e.currentTarget.dataset.i; e.currentTarget.blur(); begin(); };
   $('zoom').onclick = () => { Z.on = !Z.on; $('zoom').classList.toggle('on', Z.on); $('zoom').setAttribute('aria-pressed', Z.on); };
@@ -305,26 +332,26 @@
     [['hover', 'บินปกติ'], ['dive', 'บินโฉบ'], ['hold', 'ถือผลกล้วย'], ['drop', 'ปล่อยกล้วย'], ['laugh', 'หัวเราะเยาะ'], ['startled', 'โดนตะปบ'], ['dizzy', 'มึนงง'], ['panic', 'บินหนี']].forEach(([pose, name], i) => {
       const x = 56 + (i % 4) * 103, y = 42 + Math.floor(i / 4) * 98 + bob; if (pose === 'dizzy') drawDaze(c, x + 8, y - 32, t, 0.9, false);
       if (pose === 'drop' && fall < 1) drawFruit(c, x, y + 19 + fall * 20, { s: 0.9, rot: Math.sin(fall * 3) * 0.2, sx: 1 - fall * 0.2, sy: 1 - fall * 0.2 });
-      drawFlyer(c, x, y, { pose, t, s: 0.9, look, grab: Math.min(1, u / 14), let: let_ }); if (pose === 'dizzy') drawDaze(c, x + 8, y - 32, t, 0.9, true); c.fillStyle = '#5B3A68'; c.fillText(name, x, y - bob + 50);
+      drawFlyer(c, x, y, { pose, t, s: 0.9, look, mood: 5, grab: Math.min(1, u / 14), let: let_ }); if (pose === 'dizzy') drawDaze(c, x + 8, y - 32, t, 0.9, true); c.fillStyle = '#5B3A68'; c.fillText(name, x, y - bob + 50);
     });
     const d = PROP_OBSTACLES[PEEL]; c.save(); c.translate(246, 232); c.scale(0.8, 0.8); PROP_ART[PEEL](c, -d.w / 2, -d.h, d.w, d.h); c.restore(); drawFruit(c, 150, 214, { s: 1.1 }); c.fillText('ผลกล้วยยักษ์', 150, 244); c.fillText('ตกแล้วเปลือกกาง ต้องกระโดดข้าม', 262, 244);
   }
   function drawGuardPoses(t) {
     const c = $('poses').getContext('2d'); c.setTransform(4, 0, 0, 4, 0, 0); c.clearRect(0, 0, 420, 250); c.textAlign = 'center'; c.font = '600 8.4px Mitr';
     const u = t % 120, look = [-0.9, 0.2], in_ = Math.min(1, u / 70), out = Math.max(0, Math.min(1, (u - 20) / 40));
-    [['guard', 'ยืนเฝ้าประตู', {}], ['blow', 'เป่าแตรโจมตี', { k: (t % 50) / 50, aim: 0.1 }], ['laugh', 'ทำท่ายั่วยุ', {}], ['startled', 'ตกใจทำแตรหล่น', { horn: true }], ['halt', 'ห้ามน้องแมวเข้า', {}], ['inhale', 'สูดลมหายใจ', { k: in_ }], ['angry', 'โมโห', {}], ['flung', 'กระเด็น', { rot: u / 120 * Math.PI * 2 }], ['flee', 'วิ่งหนี', {}]].forEach(([pose, name, { horn, ...o }], i) => {
-      const top = i < 5, x = top ? [44, 126, 206, 287, 378][i] : 62 + (i - 5) * 98, y = top ? 80 : 168; if (horn) drawHorn(c, x + 38, y - 5, { s: 0.6 }); drawGuard(c, x, y - (pose === 'flung' ? 8 : 0), { pose, t, s: 0.68, look, ...o }); c.fillStyle = '#5B3A68'; c.fillText(name, x, y + 13);
+    [['guard', 'ยืนเฝ้าประตู', {}], ['act', 'เป่าแตรครบชุด 8 ท่า', { ...showAt(t), aim: 0.1 }], ['laugh', 'ทำท่ายั่วยุ', {}], ['startled', 'ตกใจทำแตรหล่น', { horn: true }], ['halt', 'ห้ามน้องแมวเข้า', {}], ['inhale', 'สูดลมหายใจ', { k: in_ }], ['angry', 'โมโห', {}], ['flung', 'กระเด็น', { rot: u / 120 * Math.PI * 2 }], ['flee', 'วิ่งหนี', {}]].forEach(([pose, name, { horn, ...o }], i) => {
+      const top = i < 5, x = top ? [44, 126, 206, 287, 378][i] : 62 + (i - 5) * 98, y = top ? 80 : 168; if (horn) drawHorn(c, x + 38, y - 5, { s: 0.6 }); drawGuard(c, x, y - (pose === 'flung' ? 8 : 0), { pose, t, s: 0.68, look, mood: i + 1, v: t, ...o }); c.fillStyle = '#5B3A68'; c.fillText(name, x, y + 13);
     });
     [['low', 'คลื่นต่ำ กระโดดข้าม'], ['mid', 'คลื่นกลาง หมอบลอด'], ['high', 'คลื่นสูง วิ่งต่อได้เลย']].forEach(([id, name], i) => { const x = 74 + i * 136; drawWave(c, x - 12 + Math.sin(t * 0.06 + i) * 3, 214, LANES[id], t, { s: 0.42 }); c.fillStyle = '#5B3A68'; c.fillText(name, x, 246); });
   }
   function drawPoses(t) {
     const c = $('poses').getContext('2d'); c.setTransform(4, 0, 0, 4, 0, 0); c.clearRect(0, 0, 420, 250); c.textAlign = 'center'; c.font = '600 8.4px Mitr';
-    const u = t % 150, wind = Math.min(1, u / 40), fling = Math.max(0, Math.min(1, (u - 70) / 20)), look = [-0.9, 0.2];
-    [['peek', 'แอบมองจากพุ่มไม้', { rise: Math.min(1, Math.max(0, (u - 8) / 24)), rustle: Math.max(0, 1 - u / 40) }], ['run', 'วิ่งหนี', {}], ['cast', 'ร่ายเวท', { wind: u > 100 ? 0 : wind, fling: u > 100 ? 0 : fling }], ['laugh', 'หัวเราะเยาะ', {}], ['tied', 'โดนเถาพันตัว', { wrap: Math.min(1, u / 24) }], ['panic', 'ตกใจวิ่งหนี', {}]].forEach(([pose, name, o], i) => {
-      const x = 38 + i * 69; drawBlossom(c, x, 94, { pose, t, s: pose === 'peek' ? 0.56 : 0.78, look, ...o }); c.fillStyle = '#5B3A68'; c.fillText(name, x, 112);
+    const u = t % 150, look = [-0.9, 0.2];
+    [['peek', 'แอบมองจากพุ่มไม้', { rise: Math.min(1, Math.max(0, (u - 8) / 24)), rustle: Math.max(0, 1 - u / 40) }], ['run', 'วิ่งหนี', {}], ['cast', 'ร่ายเวท', { u: t % 90 }], ['laugh', 'หัวเราะเยาะ', { u: t % 110 }], ['tied', 'โดนเถาพันตัว', { wrap: Math.min(1, u / 24) }], ['panic', 'ตกใจวิ่งหนี', {}]].forEach(([pose, name, o], i) => {
+      const x = 38 + i * 69; drawBlossom(c, x, 94, { pose, t, s: pose === 'peek' ? 0.56 : 0.78, look, mood: i + 1, v: t, ...o }); c.fillStyle = '#5B3A68'; c.fillText(name, x, 112);
     });
     [['bananaJungle_Obstacle_Single_07', 'กระโดดข้าม'], ['bananaJungle_Obstacle_Single_08', 'กระโดดข้าม'], ['bananaJungle_Obstacle_Crouch_04', 'หมอบลอด']].forEach(([id, name], i) => {
-      const d = PROP_OBSTACLES[id], x = 80 + i * 130, k = 0.62; c.save(); c.translate(x, 226); c.scale(k, k); PROP_ART[id](c, -d.w / 2, d.type === 'crouch' ? d.top - 320 : -d.h, d.w, d.h); c.restore(); c.fillText(name, x, 243);
+      const d = PROP_OBSTACLES[id], x = 80 + i * 130, k = 0.5; c.save(); c.translate(x, 226); c.scale(k, k); PROP_ART[id](c, -d.w / 2, d.type === 'crouch' ? d.top - 320 : -d.h, d.w, d.h); c.restore(); c.fillText(name, x, 243);
     });
   }
   function drawArt(t) {
@@ -340,11 +367,11 @@
       drawFishJar(c, 0, 0, 1, { skin: id, t, fill: 0.62, swing: sw, slosh: -sw * 0.3, wave: 0.6, go: Math.max(0, Math.sin(t * 0.02)) ** 4, fish: (g) => { for (const body of [false, true]) for (let i = 0; i < 9; i++) { const [x, y] = SLOTS[i], u = t * 0.035 + i * 2.1; drawGoldFish(g, x + Math.sin(u) * 5, y + Math.sin(u * 1.7) * 2, FISH_R, { t, got: body ? 0 : 0.7, body, sx: Math.cos(u) > 0 ? 1 : -1, phase: i, skin: look, v: i }); } } });
     }
     const c = $('show').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 520, 560);
-    [['run', 66], ['leap', 182], ['tongue', 300], ['yarn', 412]].forEach(([pose, x]) => drawFishThief(c, x, 142 - (pose === 'leap' ? 10 + Math.abs(Math.sin(t * 0.05)) * 14 : 0), { pose, t, s: 1.36 }));
+    [['run', 66], ['leap', 182], ['tongue', 300], ['yarn', 412]].forEach(([pose, x]) => drawFishThief(c, x, 142 - (pose === 'leap' ? 10 + Math.abs(Math.sin(t * 0.05)) * 14 : 0), { pose, t, s: 1.36, mood: x, v: t }));
     drawGoldFish(c, 62, 218, 24, { t, skin: look, v: 1 }); drawGoldFish(c, 162, 218, 24, { t, got: 1, skin: look, v: 1 });
-    const q = t % 200, puff = q < 90 ? 0 : q < 98 ? (q - 90) / 8 : q < 160 ? 1 : Math.max(0, 1 - (q - 160) / 12); drawPuffer(c, 300, 214, 23, { t, puff });
+    const q = t % 200, puff = q < 90 ? 0 : q < 98 ? (q - 90) / 8 : q < 160 ? 1 : Math.max(0, 1 - (q - 160) / 12); const pr = 16 + 7 * Math.min(1, puff); drawGuardian(c, 300, 214, pr, t, 1 - Math.min(1, puff * 1.6), () => drawPuffer(c, 300, 214, pr, { t, puff }));
     drawYarnBall(c, 440, 214, 34, Math.sin(t * 0.05) * 0.5, { swing: Math.sin(t * 0.09) * 0.25 });
-    [['reach', 90], ['raise', 262], ['fist', 430]].forEach(([pose, x]) => drawFishThief(c, x, 408, { pose, t, s: 1.18, shake: pose === 'raise' ? Math.max(0, Math.sin(t * 0.1)) : 0 }));
+    [['reach', 90], ['raise', 262], ['fist', 430]].forEach(([pose, x]) => drawFishThief(c, x, 408, { pose, t, s: 1.18, mood: x, v: t, shake: pose === 'raise' ? Math.max(0, Math.sin(t * 0.1)) : 0 }));
     const inBag = (g, x, y, i, sx, rot) => drawGoldFish(g, x, y, 6.4, { t, rot, sx, phase: i, skin: look, v: i }), sw = Math.sin(t * 0.05) * 0.1;
     [['open', 62], ['tied', 160], ['carry', 262], ['leak', 362], ['torn', 460]].forEach(([state, x], i) => drawFishBag(c, x, state === 'torn' ? 500 : 496, { state, by: 'mid', s: 1.22, rot: Math.sin(t * 0.05 + i) * 0.05, t, slosh: sw, water: state === 'torn' ? 0 : state === 'leak' ? 0.75 : 1, n: state === 'torn' ? 0 : 4 + (i % 3), fish: inBag }));
   }
@@ -358,11 +385,12 @@
   function loop(now) {
     requestAnimationFrame(loop); acc += Math.min(100, now - last) * (S.slow ? 0.35 : 1); last = now; let n = 0;
     while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) { G.update(1); push(); const q = G.fish?.thief; if (auto && q?.st === 'tease' && q.t > 14 && G.fish.toss()) auto = false; } }
-    if (n) { draw(); if (scrollY > 60 || innerHeight > 900) drawArt(now * 0.06); }
+    if (n && !R.opened) { draw(); R.frame(!S.paused && G.state === STATE.RUN); } else if (n) R.frame(false);
+    if (n) { if (scrollY > 60 || innerHeight > 900) drawArt(now * 0.06); }
   }
   G = new LabGame({ onWeeklyEnd: finish }); fit();
   Promise.allSettled([loadFishArt(), loadBlossom(), loadFlyer(), loadGuard(), loadPost(), loadThrow(), document.fonts.ready]).finally(() => { begin(); setupArt(); drawArt(0); requestAnimationFrame((t) => { last = t; loop(t); }); });
-  window.__lab = { S, draw, hold, play, begin, more, get G() { return G; } };
+  window.__lab = { S, R, draw, hold, play, begin, more, get G() { return G; } };
 </script>
 </body>
 </html>

@@ -12,7 +12,7 @@ export const PICKUP_Y = GROUND_Y - 30;
 const PICKUP_R = 12;
 const FALL_FROM = 720;   // ดาวเริ่มร่วงเมื่อจุดลงเข้ามาถึงระยะนี้ของจอ — ลงถึงพื้นก่อนน้องวิ่งไปถึงราวหนึ่งในสามวินาที
 
-/** ธงเส้นชัย — ธงชมพูเสาขาวแบบเดียวกับปลายแถบระยะบนจอ ปลายธงพลิ้วตามลม */
+/** ธงเส้นชัย (ในเกมเอาออกแล้วตามผู้ใช้ 31 ธ.ค. — เหลือเป็นหมุดบอกจุดจบด่านในหน้าออกแบบ) — ธงชมพูเสาขาวแบบเดียวกับปลายแถบระยะบนจอ ปลายธงพลิ้วตามลม */
 export function drawFinishFlag(ctx, x, tick) {
   const y = GROUND_Y, top = y - 132, w = 58, wave = (u) => Math.sin(tick * 0.09 - u * 3.4) * 4.2 * u;
   ctx.save();
@@ -125,7 +125,7 @@ export class WeeklyAdventure {
 
   beginClash() {
     if (!this.canClash) return null;
-    this.stars -= CLASH_COST;
+    this.stars -= CLASH_COST; this.spent = (this.spent || 0) + CLASH_COST;      // จดไว้คิดว่าด่านนี้เก็บดาวได้จริงกี่ดวง (journey-log.js)
     this.pendingClash = {};
     return this.pendingClash;
   }
@@ -133,7 +133,7 @@ export class WeeklyAdventure {
   resolveClash(attempt, success) {
     if (!attempt || attempt !== this.pendingClash) return false;
     this.pendingClash = null;
-    if (!success) this.stars += MISS_REFUND;
+    if (!success) { this.stars += MISS_REFUND; this.spent -= MISS_REFUND; }
     return true;
   }
 
@@ -143,14 +143,14 @@ export class WeeklyAdventure {
   }
 
   /** จบรอบของด่านนี้ครั้งเดียว: cleared | won | lost | quit */
-  finish(outcome, { lives = this.lives, score = this.score, fish = 0 } = {}) {
+  finish(outcome, { lives = this.lives, score = this.score, fish = 0, record = null } = {}) {
     if (this.outcome) return false;
     this.outcome = outcome;
     this.pendingClash = null;
-    const week = this.week.week;
+    const week = this.week.week, log = record ? { log: [...(this.entry.log || []), record] } : {};      // ประวัติรายด่าน (journey-log.js) เขียนพร้อมเซฟครั้งเดียว
     if (outcome === 'cleared') {
-      this.save = { week, index: this.index + 1, lives, score, stars: this.stars, fish: this.fish + fish, items: { ...this.items } };
-    } else if (outcome === 'won') this.save = { week, index: this.stages.length, fish: this.fish };
+      this.save = { week, index: this.index + 1, lives, score, stars: this.stars, fish: this.fish + fish, items: { ...this.items }, ...log };
+    } else if (outcome === 'won') this.save = { week, index: this.stages.length, fish: this.fish, ...(record ? { lives, score, stars: this.stars, ...log } : {}) };
     return true;
   }
 
@@ -183,9 +183,5 @@ export class WeeklyAdventure {
       else if (pickup.kind === 'star') drawHopeStar(ctx, x, PICKUP_Y, PICKUP_R, tick / 60);
       else drawBananaItem(ctx, x, PICKUP_Y + Math.sin(tick * 0.06) * 3);
     }
-
-    const x = this.stage.end - camera;
-    if (x < 0 || x > VIEW.W) return;
-    drawFinishFlag(ctx, x, tick);
   }
 }
