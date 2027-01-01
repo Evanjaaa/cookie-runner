@@ -147,9 +147,14 @@ export function landPath(b, stop, dir) {
 export function pathAt(path, u) {
   for (let i = 1; i < path.length; i++) {
     const [ax, ay] = path[i - 1], [bx, by, n, h] = path[i];
-    if (u < n || i === path.length - 1) { const k = Math.min(1, u / n); return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k - Math.sin(k * Math.PI) * h, vy: k < 0.5 ? -6 : 6, dir: Math.sign(bx - ax), seg: i, done: k >= 1 }; }
+    if (u < n || i === path.length - 1) { const k = Math.min(1, u / n); return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k - Math.sin(k * Math.PI) * h, vy: k < 0.5 ? -6 : 6, dir: Math.sign(bx - ax), seg: i, done: k >= 1, ...hopFloor(path, i, k) }; }
     u -= n;
   }
+}
+/** พื้นใต้ตัวตอนกระโดด (เงาทอด): floor = ระดับฝั่ง (ถนน ↔ ไม้ที่ยื่น ไหลตามทาง) · sea = 0 บนฝั่ง .. 1 ในเรือ (จุดที่ต่ำกว่าไม้ที่ยื่น = เบาะเรือ) */
+function hopFloor(path, i, k) {
+  const a = path[i - 1], b = path[i], y = (p) => Math.max(p[1], groundY(p[0]));   // ถอยกลับกลางอากาศ: เริ่มจากพื้นใต้ตัว ไม่ใช่จุดที่ลอยอยู่
+  return b[1] > JETY ? { floor: y(a), sea: k } : a[1] > JETY ? { floor: y(b), sea: 1 - k } : { floor: y(a) + (y(b) - y(a)) * k, sea: 0 };
 }
 const DOCK_GAP = 64;     // จุดแวะทั่วไป: เรือจอดก่อนถึงจุดขึ้นฝั่งเท่านี้ (ฝั่งที่แล่นมา)
 /** ที่จอดเรือของจุดแวะ: ท่าประจำ = ที่จอดของตัวเอง · อีกท่า = หน้าไม้ที่ยื่น (สองข้างเป็นที่ของลำประจำ) */
@@ -205,11 +210,11 @@ const underBridge = (x) => Math.abs(x - BRIDGE.rx) < BRIDGE.half + 110;
 /**
  * เรือทุกลำยกเว้นลำที่เรานั่ง (ลำนั้น main.js วาดทับทุกชั้น)
  *   under = ช่วงลอดสะพาน (วาดก่อนซุ้มโค้ง/ตอม่อ) · ที่อื่นวาดหลังถนน/ตัวน้อง — แม่น้ำหน้าเมืองอยู่ใกล้สายตากว่าถนน
- *   seat(b) = ตัววาดเพื่อนที่นั่งลำนั้น · ลำที่จอดในท่าอยู่ลึกกว่า จึงวาดก่อนลำที่แล่นผ่าน
+ *   seat(b) = ตัววาดเพื่อนที่นั่งลำนั้น (กำลังกระโดดขึ้น/ลง = เงาบนเบาะ) · ลำที่จอดในท่าอยู่ลึกกว่า จึงวาดก่อนลำที่แล่นผ่าน
  */
 export function drawFerries(c, camX, vw, t, under, seat) {
   for (const deep of [true, false]) for (const b of boats) {
     if (b.by === ME || b.up > 4 !== deep || underBridge(b.x) !== under || b.x < camX - 150 || b.x > camX + vw + 150) continue;
-    drawBoat(c, b, t, b.by && !friendHop(b) ? seat(b) : null, boatMoving(b));
+    drawBoat(c, b, t, b.st === 'home' || b.by ? seat(b) : null, boatMoving(b));
   }
 }
