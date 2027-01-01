@@ -7,6 +7,7 @@
 // ที่นี่มีแค่ขนาดกรอบ การโหลด และตัวแปะลงจอ · การจัดวางกับของที่ขยับอยู่ใน valley.js
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { groundSrc } from './weekly-ground.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW;
@@ -53,12 +54,13 @@ const NAMES = ['sky', 'peaks', 'castle', 'cliffs', 'mist', 'terrace', 'ruins', '
 const SRC = {
   sky: new URL('./valley/sky.webp', import.meta.url).href, peaks: new URL('./valley/peaks.webp', import.meta.url).href, castle: new URL('./valley/castle.webp', import.meta.url).href, cliffs: new URL('./valley/cliffs.webp', import.meta.url).href, mist: new URL('./valley/mist.webp', import.meta.url).href,
   terrace: new URL('./valley/terrace.webp', import.meta.url).href, ruins: new URL('./valley/ruins.webp', import.meta.url).href, trees: new URL('./valley/trees.webp', import.meta.url).href, brush: new URL('./valley/brush.webp', import.meta.url).href, gate: new URL('./valley/gate.webp', import.meta.url).href,
+  ...groundSrc('valley'),      // พื้นที่วิ่ง (weekly-ground.js)
 };
 const pics = {};
 let loading = null;
 /** โหลดภาพฉาก (เรียกตอนเปิดหน้าผจญภัย ก่อนออกวิ่ง) — เรียกซ้ำได้ */
 export function loadValley() {
-  loading ??= Promise.all(NAMES.filter((k) => SRC[k]).map((k) => { const im = pics[k] = new Image(); im.src = SRC[k]; return im.decode().catch(() => { im.failed = true; }); }));
+  loading ??= Promise.all([...NAMES, 'ground', 'deepsoil', 'cap', 'tuft', 'rim'].filter((k) => SRC[k]).map((k) => { const im = pics[k] = new Image(); im.src = SRC[k]; return im.decode().catch(() => { im.failed = true; }); }));
   return loading;
 }
 /** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */

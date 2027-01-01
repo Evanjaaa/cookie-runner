@@ -5,20 +5,23 @@
 //   crate  วิ่งผลักลังเข้ามา ลังกลิ้งเรียดพื้น = กระโดดข้าม · คนผลักยืนอยู่ข้างหลัง เหยียบหัวได้ = ความหวัง +1
 //   cling  วิ่งตามมาเกาะขา = ท่าเดิมใน banana-fight.js
 //   thief / ball / tower = แก๊งตัวอ้วนที่มาเสริมตั้งแต่เฟส 3 (กติกาอยู่ที่ throne-gang.js)
+//   mage / flyer / guard = ลูกสมุนป่วนตัวเดียวกับด่าน 2 3 4 ลงมาช่วยทีละตัว (throne-mini.js · ตัวเลขปรับที่ตาราง MINI ในไฟล์นั้น)
 //   'crate+vine' = รุมต่อเนื่อง: ท่าหลังเริ่มทันทีที่ท่าแรกพ้นตัวน้อง (เฟส 5)
 // มาทีละแบบ ไม่ซ้อนกับท่าบอส (บอสยืนสั่งการจนกว่าจะจบ) · เสียบเข้า createBananaFight ผ่านช่อง helpers — หน้าแล็บบอสไม่ใช้ช่องนี้จึงเหมือนเดิม
 // ─────────────────────────────────────────────────────────────
 import { GROUND_Y as G, PHYSICS, SPEED } from './config.js';
 import { CRATE, drawAhead, drawBanana, drawCrate, drawNightLane, drawVineMinion, tumble } from './render/throne-team.js';
 import { gangKinds } from './throne-gang.js';
+import { faceFor, MINI_HINTS, MINI_IDS, miniKinds } from './throne-mini.js';
 
-/** ลำดับท่าห้าเฟส (ผู้ใช้ 30 ธ.ค. "เปลี่ยนจาก 3 เฟสเป็น 5 เฟส"): 1 บอสสู้เอง ลูกสมุนเชียร์ · 2 ลูกสมุนเดิมลงมาช่วย · 3 แก๊งตัวอ้วนมาป่วน · 4 บอสโกรธ ทุกแก๊งสลับกันมา · 5 รุมต่อเนื่องสองท่า */
+/** ลำดับท่าห้าเฟส (ผู้ใช้ 30 ธ.ค. "เปลี่ยนจาก 3 เฟสเป็น 5 เฟส"): 1 บอสสู้เอง ลูกสมุนเชียร์ · 2 ลูกสมุนเดิมลงมาช่วย · 3 แก๊งตัวอ้วนมาป่วน · 4 บอสโกรธ ทุกแก๊งสลับกันมา · 5 รุมต่อเนื่องสองท่า
+ *  ลูกสมุนป่วนประจำด่านเป็นตัวเด่นของเฟส (ผู้ใช้ 2 ม.ค. 2027): 2 เจ้าปลีกล้วย · 3 เจ้ากล้วยจอมบิน · 4 เจ้ากล้วยยาม · 5 ทั้งสามตัวมาพร้อมเพื่อน */
 export const THRONE_PLAN = [
   ['throw', 'grabLow', 'plant', 'grabHigh', 'laser'],
-  ['crate', 'throw', 'vine', 'grabAbove', 'cling', 'laser', 'crate', 'plant', 'vine', 'grabLow:pull', 'throw', 'grabHigh'],
-  ['thief', 'throw', 'ball', 'tower', 'grabHigh', 'thief', 'laser', 'ball', 'plant', 'tower', 'grabAbove', 'cling', 'throw', 'grabLow:pull'],
-  ['vine', 'thief', 'laser', 'crate', 'ball', 'grabHigh', 'tower', 'throw', 'cling', 'vine', 'plant', 'thief', 'grabAbove', 'crate', 'laser', 'ball', 'grabLow:pull'],
-  ['crate+vine', 'laser', 'tower+ball', 'thief', 'vine+crate', 'throw', 'ball+vine', 'grabAbove', 'crate+tower', 'plant', 'cling', 'thief', 'ball+vine', 'laser', 'grabLow:pull'],
+  ['crate', 'mage', 'vine', 'throw', 'grabAbove', 'cling', 'laser', 'mage', 'crate', 'plant', 'vine', 'grabLow:pull', 'throw', 'grabHigh'],
+  ['thief', 'flyer', 'ball', 'tower', 'throw', 'grabHigh', 'laser', 'flyer', 'thief', 'plant', 'ball', 'tower', 'grabAbove', 'cling', 'throw', 'grabLow:pull'],
+  ['vine', 'guard', 'laser', 'thief', 'crate', 'mage', 'ball', 'grabHigh', 'tower', 'flyer', 'throw', 'cling', 'guard', 'vine', 'plant', 'thief', 'grabAbove', 'crate', 'laser', 'ball', 'grabLow:pull'],
+  ['crate+vine', 'mage+ball', 'laser', 'guard+vine', 'tower+ball', 'flyer+crate', 'thief', 'vine+crate', 'throw', 'ball+vine', 'mage+ball', 'grabAbove', 'crate+tower', 'plant', 'guard+vine', 'cling', 'thief', 'laser', 'grabLow:pull'],
 ];
 export const PHASES = THRONE_PLAN.length;
 /** บอสต้องออกท่าอย่างน้อยเท่านี้ก่อนเวียนหัวครั้งแรกของแต่ละเฟส — พกดาวมาเยอะก็ยังได้เจอของเด็ดทุกเฟส ดาวที่เหลือไม่หาย */
@@ -31,6 +34,7 @@ const HINTS = {
   vine: 'ลูกสมุนโหนเถามา: หมอบหลบ!', crate: 'ลูกสมุนผลักลัง: กระโดดข้าม แล้วเหยียบหัวมันเลย!',
   thief: 'แก๊งจอมป่วนมาฉกดาว! โดดข้ามเปลือกกล้วย แล้วไล่เอาคืน', ball: 'ลูกบอลจอมป่วน: เส้นฟ้า = กระโดด · เส้นชมพู = หมอบ', tower: 'หอคอยลูกสมุน: กระโดดสองชั้น เหยียบตัวบนได้เลย!',
   'crate+vine': 'รุมสองท่า: กระโดดข้ามลัง แล้วรีบหมอบ!', 'vine+crate': 'รุมสองท่า: หมอบก่อน แล้วกระโดดข้ามลัง!', 'tower+ball': 'รุมสองท่า: กระโดดสองชั้น แล้วข้ามลูกบอล!', 'ball+vine': 'รุมสองท่า: กระโดดข้ามลูกบอล แล้วรีบหมอบ!', 'crate+tower': 'รุมสองท่า: กระโดดข้ามลัง แล้วกระโดดสองชั้น!',
+  ...MINI_HINTS,
 };
 
 const RUN = SPEED.run, RIGHT = 1010, LEFT = -70;
@@ -39,7 +43,7 @@ const PUSH = { warn: 30, speed: 8.2, stop: 660, roll: 10.4, gap: 760 };         
 const CHAIN = { ball: 'l', vine: 28 };          // ตอนรุมต่อเนื่อง: ลูกบอลกลิ้งลูกเดียว · เถาวัลย์เล็งแค่ 28 เฟรม
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 
-export function createThroneTeam({ CAT_H, scale, PX, play, fx, burst, dust, note, shake, hurt, hope, circHit, send = () => () => {} }) {
+export function createThroneTeam({ CAT_H, scale, PX, play, fx, burst, dust, note, shake, hurt, hope, circHit, send = () => () => {}, particles, lives }) {
   const tall = scale * 100, HEAD = 1.25 * CAT_H, DUCK = 0.98 * CAT_H, low = G - CAT_H * 1.06;      // ความสูงน้องตามภาพจริง ยืน/หมอบ · low = เท้าลูกสมุนตอนต่ำสุด
   let live = [], queue = [], backs = [];          // live = ท่าที่ยังอยู่ในฉาก · queue = ท่าที่รอคิว (รุมต่อเนื่อง)
   const drawSwing = (ctx, m, S) => { const p = vineAt(m.a); drawVineMinion(ctx, p.x, p.y, m.a, m.v, scale, S.f, m.hit, p.x < PX - 12 ? 1 : -1); };
@@ -119,13 +123,21 @@ export function createThroneTeam({ CAT_H, scale, PX, play, fx, burst, dust, note
       front(ctx, m, S) { if (m.f < PUSH.warn + 6) drawAhead(ctx, 926, G - 46, m.f / (PUSH.warn + 6), S.f / 60); },
     },
     ...gangKinds({ PX, HEAD, DUCK, low, play, fx, burst, dust, note, shake, hurt, circHit, stomp }),
+    ...miniKinds({ PX, play, fx, shake, hurt, particles, lives }),
   };
   const GANG = ['thief', 'ball', 'tower'];
-  function begin(id, rage, chained) { backs.push(send(GANG.includes(id))); play('bananaCall'); live.push(KINDS[id].make(rage && !chained, chained ? CHAIN[id] : undefined)); }
+  function begin(id, rage, chained) {
+    if (KINDS[id].ready?.() === false) id = 'crate';          // ภาพตัวป่วนยังมาไม่ถึง (เข้าด่าน 5 ตรง ๆ เน็ตช้า) = ลูกสมุนผลักลังมาแทน
+    if (!MINI_IDS.includes(id)) backs.push(send(GANG.includes(id))); play('bananaCall'); live.push(KINDS[id].make(rage && !chained, chained ? CHAIN[id] ?? KINDS[id].chained : undefined));
+  }
+  const unit = () => live.find((m) => m.unit)?.unit;
   const clear = () => { live = []; queue = []; for (const f of backs) f(); backs = []; };
 
   return {
     plan: THRONE_PLAN, hints: HINTS, has: (id) => id.split('+').every((k) => k in KINDS), get act() { return live.at(-1) || null; }, get acts() { return live; },
+    /** ตัวป่วนที่กำลังออกอยู่ (throne-mini.js) · bossX = บอสถอยไปยืนตรงไหน · slowK = โลกช้าลงเพราะมีตัวเกาะหัวน้อง · drift = เดินตามเวลาจริงระหว่างนั้น · lean/face = น้องเอนตัว/ทำหน้า */
+    get unit() { return unit(); }, get bossX() { const m = live.find((v) => KINDS[v.id].boss && !KINDS[v.id].past(v)); return m && KINDS[m.id].boss; }, get slowK() { return unit()?.slowK ?? 1; }, get face() { return faceFor(unit()); },
+    drift(dt) { for (const m of live) KINDS[m.id].drift?.(m, dt); }, lean(c) { unit()?.lean?.(c); },
     start(id, rage) { clear(); const [first, ...rest] = id.split('+'); queue = rest; begin(first, rage, rest.length > 0); },
     /** หนึ่งเฟรมของท่า · คืน true เมื่อจบ (บอสกลับมายืนพัก) */
     step(S, B, b) {

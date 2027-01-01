@@ -1,5 +1,5 @@
 // tools/music/from-wav.mjs — เตรียมเพลงที่ผู้ใช้ส่งมาเป็น WAV (เพลงด่าน 1–5 ผจญภัยรายสัปดาห์ · 1 ม.ค. 2027) ให้วนไม่มีรอยต่อ
-// ใช้: node tools/music/from-wav.mjs <โฟลเดอร์ต้นฉบับ> <โฟลเดอร์พัก>   แล้ว  node tools/music/encode.mjs <โฟลเดอร์พัก> --rate=128000
+// ใช้: node tools/music/from-wav.mjs <โฟลเดอร์ต้นฉบับ> <โฟลเดอร์พัก> [ชื่อเพลง …]   แล้ว  node tools/music/encode.mjs <โฟลเดอร์พัก> --rate=128000
 //
 // อ่านต้นฉบับอย่างเดียว ไม่แก้ ไม่ปรับเสียง — แค่เลือกช่วงวนให้ลงห้องเพลงพอดี แล้วเผื่อหัว-ท้ายข้างละ PAD วินาที (แบบเดียวกับ render.mjs)
 //   len  = ความยาวช่วงวน (วินาที) · from = จุดที่วนกลับมา (ช่วงก่อนหน้านั้นเป็นท่อนเปิด ได้ยินครั้งเดียว) → ต้องตรงกับ PAGE_SONGS ใน src/page-songs.js
@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loudness } from './synth.mjs';
 
-const PAD = 0.3, [src, out] = process.argv.slice(2);
+const PAD = 0.3, [src, out, ...only] = process.argv.slice(2);
 const BAR5 = 240 / 74;
 export const CUTS = {
   adv1: { no: '01', len: 120 * 60 / 112 },              // 112 bpm · 30 ห้อง (ไฟล์สั้นกว่าห้องสุดท้าย 0.29 วิ เสียงจางหมดแล้ว = เติมความเงียบให้ครบห้อง)
@@ -17,10 +17,16 @@ export const CUTS = {
   adv3: { no: '03', len: 45, mix: 1 },                   // 128 bpm · 24 ห้อง (วินาทีที่ 45 เป็นต้นไป = ต้นเพลงซ้ำ ตรงกันระดับคลื่นเสียง)
   adv4: { no: '04', len: 60 },                           // 136 bpm · 34 ห้อง
   adv5: { no: '05', len: 16 * BAR5, from: BAR5, mix: 0.05 },   // 74 bpm · เปิด 1 ห้อง + วน 16 ห้อง (ต้นฉบับจบกลางห้อง วนทั้งไฟล์แล้วจังหวะสะดุด)
+  // เพลงมินิเกมด่าน 1–4: ผู้ใช้ทำมาเป็นช่วงวน 16 ห้องพอดีไฟล์ วนทั้งไฟล์ได้เลย
+  mini1: { no: 'Mini-01', len: 32 },                     // 120 bpm
+  mini2: { no: 'Mini-02', len: 30 },                     // 128 bpm
+  mini3: { no: 'Mini-03', len: 26.7 },                   // 143.8 bpm
+  mini4: { no: 'Mini-04', len: 26.7 },                   // 143.8 bpm
 };
 
 mkdirSync(out, { recursive: true });
 for (const [id, { no, len, from = 0, mix = 0.1 }] of Object.entries(CUTS)) {
+  if (only.length && !only.includes(id)) continue;
   const name = readdirSync(src).find((f) => f.startsWith(no) && f.endsWith('.wav')), b = readFileSync(join(src, name)), sr = b.readUInt32LE(24), at = b.indexOf('data', 12, 'latin1') + 8;
   if (b.readUInt16LE(22) !== 2 || b.readUInt16LE(34) !== 16) throw new Error(name + ': ต้องเป็นสเตอริโอ 16 บิต');
   const N = Math.floor((b.length - at) / 4), S = Math.round(from * sr), E = S + Math.round(len * sr), M = Math.round(mix * sr), P = Math.round(PAD * sr), ch = [0, 1].map((c) => {

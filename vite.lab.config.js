@@ -37,6 +37,7 @@ export default defineConfig({
         // โหมดผจญภัยบอสกล้วย ด่าน 1–5 (31 ธ.ค. 2026) · บนเว็บแล็บบันทึกลงไฟล์ไม่ได้ (ไม่มี dev server) ใช้ปุ่มคัดลอกค่า
         journeyLab: resolve(__dirname, 'journey-lab.html'),
         fishLab: resolve(__dirname, 'fish-lab.html'),
+        throneLab: resolve(__dirname, 'throne-lab.html'),
         shuffleLab: resolve(__dirname, 'shuffle-lab.html'),
         swingLab: resolve(__dirname, 'swing-lab.html'),
         raftLab: resolve(__dirname, 'raft-lab.html'),

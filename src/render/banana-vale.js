@@ -8,6 +8,7 @@
 // ภาพยังโหลดไม่เสร็จ = เห็นฟ้ากับทุ่งสีพื้นก่อน ไม่ค้าง ไม่ล้ม
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { groundSrc } from './weekly-ground.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW, TAU = Math.PI * 2;
@@ -58,6 +59,7 @@ const SRC = {
   marks: new URL('./banana/marks.webp', import.meta.url).href,
   near: new URL('./banana/tree-near.webp', import.meta.url).href, mid: new URL('./banana/tree-mid.webp', import.meta.url).href,
   cloud: new URL('../town/roof-clouds.webp', import.meta.url).href,   // เมฆชุดเดียวกับเมือง
+  ...groundSrc('banana'),      // พื้นที่วิ่ง (weekly-ground.js)
 };
 const pics = {};
 let loading = null;
@@ -74,7 +76,7 @@ export const valePics = () => Object.values(pics);
 export const valeOk = () => Object.keys(pics).length > 0 && Object.values(pics).every((im) => !im.failed);
 /** ทิ้งภาพของฉากนี้ (ผ่านด่านไปแล้ว / โหลดไม่ครบจะโหลดใหม่) — loadVale() เรียกใหม่ได้เสมอ */
 export function dropVale() { for (const k in pics) { pics[k].src = ''; delete pics[k]; } loading = null; }
-const pic = (k) => { const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
+export const pic = (k) => { const im = pics[k]; return im && im.complete && im.naturalWidth ? im : null; };
 
 // ── ฟ้า ──
 const glows = new Map();

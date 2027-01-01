@@ -14,13 +14,14 @@
 import { VIEW, GROUND_Y } from '../config.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
-import { TAU, hash, paintGround, spriteStore } from './banana-kit.js';
+import { TAU, hash, spriteStore } from './banana-kit.js';
+import { drawDeepSoil, drawGroundTile } from './weekly-ground.js';
+import { drawChannel, drawChannelDeep, droplet, dryUp, foamLine, glint, landRoom, spray } from './river-water.js';
 import { drawTree, loadVale } from './banana-vale.js';
 import { breeze, dot, flow, mist, puff, shafts, stillLayer } from './jungle.js';
-import { drawPool } from './river-toon.js';
 import { BANKS, CLIFFS, ISLES, PEAKS, WATER, drawBough, drawPiece, loadRiver, pic } from './river-art.js';
 
-const { W, H } = VIEW, G = GROUND_Y;
+const { W } = VIEW, G = GROUND_Y;
 const D = { cliff: 0.16, bank: 0.3, isle: 0.52, lily: 0.68, near: 0.82 };
 const Y = { cliff: 203, bank: 217, near: G + 2 };
 const wrap = (v, m) => { const r = v % m; return r < 0 ? r + m : r; };
@@ -88,8 +89,7 @@ function river(ctx, cam, tick) {
 }
 /** ประกายแดดกับริ้วกระแสน้ำ: ไหลไปทางเดียวกัน ใกล้ = ยาวและเร็วกว่า */
 function glints(ctx, cam, tick, wild) {
-  ctx.fillStyle = '#FFFFFF';
-  for (let i = 0; i < 46; i++) { const t = (i + 0.5) / 46, dy = t * t, y = 200 + 112 * dy, d = 0.2 + 0.56 * dy, sp = W + 160, x = wrap(hash(i * 5.3) * sp - cam * d - tick * (0.1 + (0.5 + 0.7 * wild) * dy), sp) - 80, a = (Math.sin(tick * (0.03 + 0.02 * hash(i)) + i * 2.4) * 0.5 + 0.5) ** 2; if (a < 0.06) continue; ctx.globalAlpha = a * (0.75 - 0.3 * dy); ctx.beginPath(); ctx.ellipse(x, y, (4 + 20 * dy) * (0.6 + 0.6 * hash(i * 2.9)), 0.6 + 0.9 * dy, 0, 0, TAU); ctx.fill(); }
+  for (let i = 0; i < 46; i++) { const t = (i + 0.5) / 46, dy = t * t, y = 200 + 112 * dy, d = 0.2 + 0.56 * dy, sp = W + 160, x = wrap(hash(i * 5.3) * sp - cam * d - tick * (0.1 + (0.5 + 0.7 * wild) * dy), sp) - 80, a = (Math.sin(tick * (0.03 + 0.02 * hash(i)) + i * 2.4) * 0.5 + 0.5) ** 2; if (a < 0.06) continue; glint(ctx, x, y, (4 + 18 * dy) * (0.6 + 0.6 * hash(i * 2.9)), 0.55 + 0.75 * dy, a * (0.85 - 0.3 * dy)); }
   ctx.globalAlpha = 1;
 }
 /** ผาหนึ่งก้อน + ผืนน้ำที่ไหลจริง ฟองกับละอองที่ตีนน้ำตก */
@@ -107,23 +107,28 @@ function cliff(ctx, m, x, tick, above) {
   });
   ctx.restore(); ctx.globalAlpha = 1;
 }
-/** ฟองขาวแตกรอบโขดหิน + วงน้ำกระเพื่อม */
+/** น้ำแตกรอบโขดหิน: ฟองลูกไม้เกาะแนวน้ำ น้ำกระเซ็นเล็ก ๆ */
 function surf(ctx, m, x, tick) {
-  const L = ISLES.list[m.key].foam; if (!L) return; ctx.fillStyle = '#FFFFFF';
-  for (const [fx, fy, hw] of L) { const cx = x + (m.flip ? -fx : fx) * m.s, cy = m.y + fy * m.s, n = 5 + hw / 5; puff(ctx, FOG(), cx, cy, hw * 1.3, 8, 0.5 + 0.14 * Math.sin(tick * 0.06 + fx)); ctx.fillStyle = '#FFFFFF';
-    for (let i = 0; i < n; i++) { const p = wrap(tick * 0.013 + hash(i * 3.3 + fx), 1), u = hash(i * 7.7 + fx) * 2 - 1; ctx.globalAlpha = 0.92 * Math.sin(Math.PI * p); ctx.beginPath(); ctx.ellipse(cx + u * hw * 0.8 - p * 10, cy + 3 - Math.sin(Math.PI * p) * (3 + hash(i) * hw * 0.22), 1.6 + 2.8 * p, 1.2 + 1.8 * p, 0, 0, TAU); ctx.fill(); } }
+  const L = ISLES.list[m.key].foam; if (!L) return;
+  for (const [fx, fy, hw] of L) { const cx = x + (m.flip ? -fx : fx) * m.s, cy = m.y + fy * m.s, n = 5 + hw / 5; puff(ctx, FOG(), cx, cy, hw * 1.2, 7, 0.34 + 0.1 * Math.sin(tick * 0.06 + fx)); ctx.globalAlpha = 1; foamLine(ctx, cx - 3, cy + 3, hw * 2, tick, n & 3, 0.95);
+    for (let i = 0; i < 2 + hw / 9; i++) { const p = wrap(tick * 0.014 + hash(i * 3.3 + fx), 1), u = hash(i * 7.7 + fx) * 2 - 1, s = (7 + hw * 0.22) * (0.7 + 0.5 * hash(i * 2.9)); spray(ctx, 'clump' + (i & 3), cx + u * hw * 0.66 - p * 8, cy - Math.sin(Math.PI * p) * (2 + hw * 0.1), s * 1.3, s, 0.9 * Math.sin(Math.PI * p), i); if (i < 3) droplet(ctx, cx + u * hw * (0.5 + p * 0.4), cy - 1 - Math.sin(Math.PI * p) * (5 + hw * 0.26), 0.8, u * 3, 6 * p - 3, Math.sin(Math.PI * p)); } }
   ctx.globalAlpha = 1;
 }
 
 // ── วาดทั้งฉาก ──
 const each = (list, shift, pad, f) => { for (const it of list) { const x = it.u - shift; if (x > -pad && x < VW + pad) f(it, x); } };
 /** @param span { end, clearAt? } ความยาวด่านจริง (+ จุดลานโล่งถ้ามี) — ไม่ส่งมา = ค่ากลางของฉาก */
-export function drawRiverBackdrop(ctx, cam, tick, span) { loadRiver(); loadVale(); scene(ctx, cam, tick, span, Math.ceil(coverExt(ctx).top), false); }
+export function drawRiverBackdrop(ctx, cam, tick, span) { loadRiver(); loadVale(); dryUp(); scene(ctx, cam, tick, span, Math.ceil(coverExt(ctx).top), false); }
 /** iPad: ฉากเดียวกันต่อขึ้นไปเหนือขอบบน (แทนการยืดแถวบนสุด) — เรียกหลัง fillCoverExt */
 export function drawRiverRoof(ctx, cam, top, tick, span) {
   if (top <= 0 || !pic('cliffs')) return;
   const m = ctx.getTransform(), low = (Math.ceil(m.f) + 1 - m.f) / m.d;   // ขอบล่างลงพอดีพิกเซลจอ ไม่เห็นเส้นรอยต่อ
   ctx.save(); ctx.beginPath(); ctx.rect(0, -top - 1, VW, top + 1 + low); ctx.clip(); scene(ctx, cam, tick, span, Math.ceil(top), true); ctx.restore();
+}
+/** ต้นไม้ริมตลิ่งที่จะไปยืนกลางหลุมน้ำ = ไม่มีดินให้ยืน ไม่วาด · span.gaps = { level, pits, off } จากเกม (ชั้นนี้เลื่อนช้ากว่าพื้น จึงเช็คทั้งระยะที่มันผ่านจอ) */
+function afoot(P, span, it, half) {
+  const g = span?.gaps; if (!g) return true; if (P.level !== g.level) { P.level = g.level; for (const t of [...P.trees, ...P.shore]) t.wet = false; }
+  const b = it.u / D.near; if (!it.wet) it.wet = g.pits.some((p) => !p.open && p.x + g.off < b + half && p.x + p.w + g.off > b - W * (1 / D.near - 1) - half); return !it.wet;
 }
 /** up = ความสูงที่ต่อเหนือขอบบน (0 = จอปกติ) · above = วาดเฉพาะส่วนที่ต่อ ข้ามของใกล้น้ำ */
 function scene(ctx, cam, tick, span, up, above) {
@@ -141,8 +146,8 @@ function scene(ctx, cam, tick, span, up, above) {
     each(P.isles, cam * D.isle, 200, (m, x) => { drawPiece(ctx, 'isles', m.key, x, m.y, m.s, m.flip); surf(ctx, m, x, tick); });
     each(P.lilies, cam * D.lily, 60, (m, x) => drawPiece(ctx, 'isles', m.key, x + 2 * Math.sin(tick * 0.012 + m.n), m.y + 1.1 * Math.sin(tick * 0.03 + m.n * 2), m.s, m.flip));
   }
-  each(P.trees, ns, 260, (t, x) => drawTree(ctx, 'near', t.i, x, Y.near + 1, t.s, t.flip, breeze(tick, t.u) * 0.007));
-  if (!above) each(P.shore, ns, 110, (t, x) => drawPiece(ctx, 'shore', t.key, x, Y.near, t.s, t.flip, breeze(tick, t.u) * 0.014));
+  each(P.trees, ns, 260, (t, x) => afoot(P, span, t, 46) && drawTree(ctx, 'near', t.i, x, Y.near + 1, t.s, t.flip, breeze(tick, t.u) * 0.007));
+  if (!above) each(P.shore, ns, 110, (t, x) => afoot(P, span, t, 34) && drawPiece(ctx, 'shore', t.key, x, Y.near, t.s, t.flip, breeze(tick, t.u) * 0.014));
   each(P.boughs, ns, 480, (m, x) => drawBough(ctx, m.key, x, -4 - up, m.flip, breeze(tick, m.u) * 0.008));
   if (!above) leaves(ctx, cam, tick);
   ctx.restore();
@@ -159,18 +164,15 @@ function leaves(ctx, cam, tick) {
 }
 
 // ── พื้นที่วิ่ง ──
-const SOIL = {
-  soil: ['#B5702F', '#DB9A4C', '#D08D42', '#B4732F'], stone: ['rgba(116,66,24,.6)', '#E2D3B8', '#BBA88D', 'rgba(255,246,222,.8)'],
-  drop: 'rgba(104,58,20,.5)', lip: '#3E9A2C', grass: ['#C2F04E', '#97DC3C', '#62BE34'], dab: 'rgba(226,252,140,.75)', top: '#E4FB86', moss: 'rgba(146,150,48,.6)',
-};
-const GT = 960, tile = () => sprite('ground', GT, H - G, (c, w, h) => paintGround(c, w, h, SOIL));
-/** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ */
-export const RIVER_PAL = { ground: '#D08D42', crust: '#8ED43C', crustTop: '#E4FB86', crumb: '#D08D42', pitEdge: '#8A531F', pitFill: 'rgba(24,96,116,.94)', pitDeep: 'rgba(12,52,74,.98)' };
+/** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ (เห็นเฉพาะตอนภาพพื้นยังโหลดไม่เสร็จ) */
+export const RIVER_PAL = { ground: '#DDAA62', crust: '#92DE40', crustTop: '#C8F45A', crumb: '#DDAA62', pitEdge: '#8B6238', pitFill: 'rgba(24,96,116,.94)', pitDeep: 'rgba(12,52,74,.98)' };
 export function drawRiverGround(ctx, s, e, camera) {
-  const img = tile(); ctx.save(); ctx.beginPath(); ctx.rect(s, G, e - s, H - G); ctx.clip();
-  for (let x = s - wrap(s + camera, GT); x < e; x += GT) ctx.drawImage(img, x, G, GT + 0.6, H - G);
-  ctx.restore();
+  drawGroundTile(ctx, pic('ground'), s, e, camera);
 }
-drawRiverGround.basin = true; drawRiverGround.pit = drawPool;   // หลุมของด่านนี้ = แอ่งน้ำลึก
+// หลุมของด่านนี้ = ช่องที่แม่น้ำไหลลอดเข้ามา น้ำผืนเดียวกับฉากหลัง (clear = ไม่ถมสีทึบในหลุม · basin = ต่อแถวขอบล่างทั้งผืน)
+const clock = () => performance.now() * 0.06;
+drawRiverGround.basin = drawRiverGround.clear = true; drawRiverGround.pit = (ctx, a, w, soil, camera, pits = []) => drawChannel(ctx, a, a + w, camera, clock(), 0, landRoom(a, w, pits.map((p) => [p.x - camera, p.w])));
+drawRiverGround.deep = (ctx, camera, h, solids, pits = []) => { drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids, (y) => { for (const [a, w] of pits) drawChannelDeep(ctx, a, a + w, camera, clock(), 0, h, y, landRoom(a, w, pits)); }); };
+drawRiverGround.tuft = () => pic('tuft');
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
-export function warmRiverArt() { loadRiver(); loadVale(); return [tile(), SKY(), FOG(), SUN(), flow()]; }
+export function warmRiverArt() { loadRiver(); loadVale(); return [SKY(), FOG(), SUN(), flow()]; }

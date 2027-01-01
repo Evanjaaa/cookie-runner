@@ -15,7 +15,8 @@
 import { VIEW, GROUND_Y } from '../config.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
-import { hash, paintGround, spriteStore, tileAcross } from './banana-kit.js';
+import { hash, spriteStore, tileAcross } from './banana-kit.js';
+import { drawCaps, drawDeepSoil, drawGroundTile, drawRim } from './weekly-ground.js';
 import { dot, puff } from './jungle.js';
 import { BRUSH, CASTLE, CLIFFS, GATE, MIST, PEAKS, RUINS, SKY, TERRACE, TREES, drawPiece, drawTree, drawWhole, loadValley, pic } from './valley-art.js';
 import { drawGateDoors } from './castle-post.js';
@@ -153,31 +154,22 @@ function motes(ctx, cam, tick, curse) {
 }
 
 // ── พื้นที่วิ่ง ──
-const SOIL = {
-  soil: ['#8A4A50', '#A9614F', '#9C5650', '#7C4058'], stone: ['rgba(70,30,58,.5)', '#C99CAA', '#96688A', 'rgba(255,226,222,.6)'], boulders: ['#A97A98', '#8A5C84', '#5F3B66', 'rgba(244,206,216,.55)', 'rgba(70,30,58,.42)'],
-  drop: 'rgba(66,26,48,.55)', lip: '#6D7A34', grass: ['#DDDB6C', '#B9BE50', '#8C9A42'], dab: 'rgba(244,240,150,.6)', top: '#F0E98C', moss: 'rgba(116,116,62,.5)',
-};
-const GT = 960, tile = () => sprite('ground', GT, H - G, (c, w, h) => paintGround(c, w, h, SOIL));
-/** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ */
-export const VALLEY_PAL = { ground: '#9C5650', crust: '#B9BE50', crustTop: '#F0E98C', crumb: '#9C5650', pitEdge: '#5B2C4A', pitFill: 'rgba(92,48,140,.96)', pitDeep: 'rgba(34,14,62,.99)' };
+/** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ (เห็นเฉพาะตอนภาพพื้นยังโหลดไม่เสร็จ) */
+export const VALLEY_PAL = { ground: '#986490', crust: '#D6CC50', crustTop: '#EEE67C', crumb: '#986490', pitEdge: '#3A2232', pitFill: 'rgba(92,48,140,.96)', pitDeep: 'rgba(34,14,62,.99)' };
 export function drawValleyGround(ctx, s, e, camera) {
-  const img = tile(); ctx.save(); ctx.beginPath(); ctx.rect(s, G, e - s, H - G); ctx.clip();
-  for (let x = s - wrap(s + camera, GT); x < e; x += GT) ctx.drawImage(img, x, G, GT + 0.6, H - G); ctx.restore();
+  drawGroundTile(ctx, pic('ground'), s, e, camera);
 }
 /** หลุมของด่านนี้ = เหวหมอกคำสาป: ผนังหินไล่มืดลงไป หมอกม่วงไหลวน ขอบมีหญ้าห้อย */
-function chasm(ctx, a, w) {
+function chasm(ctx, a, w, soil, camera) {
   const b = a + w, t = performance.now() / 1000; ctx.save(); ctx.beginPath(); ctx.rect(a, G - 26, w, H - G + 30); ctx.clip();
-  const g = ctx.createLinearGradient(0, G, 0, H); g.addColorStop(0, '#6B3F9A'); g.addColorStop(0.4, '#4A2778'); g.addColorStop(1, '#241047'); ctx.fillStyle = g; ctx.fillRect(a, G, w, H - G);
+  const g = ctx.createLinearGradient(0, G, 0, H); g.addColorStop(0, '#6B3F9A'); g.addColorStop(0.4, '#4A2778'); g.addColorStop(1, '#241047'); ctx.fillStyle = g; ctx.fillRect(a, G, w, H - G); drawRim(ctx, pic('rim'), a, w, camera);
   for (const [x, k] of [[a, 1], [b, -1]]) { const s = ctx.createLinearGradient(x, 0, x + k * 26, 0); s.addColorStop(0, 'rgba(34,12,50,.8)'); s.addColorStop(1, 'rgba(34,12,50,0)'); ctx.fillStyle = s; ctx.fillRect(Math.min(x, x + k * 26), G, 26, H - G); }
   for (let i = 0; i < 4 + w / 40; i++) { const p = wrap(t * 0.1 + hash(i * 3.1), 1), x = a + hash(i * 7.7) * w + 10 * Math.sin(t * 0.7 + i); puff(ctx, i % 3 ? VIO() : LILAC(), x, H - 4 - p * (H - G - 12), 34 + 16 * hash(i), 17 + 8 * hash(i), 0.52 * Math.sin(Math.PI * p)); }
   for (let i = 0; i < 2 + w / 60; i++) { const p = wrap(t * 0.24 + hash(i * 5.9), 1), x = a + 8 + hash(i * 9.3) * (w - 16); puff(ctx, GOLD(), x + 4 * Math.sin(p * 8 + i), H - p * (H - G + 16), 3.4, 3.4, Math.sin(Math.PI * p)); }
-  ctx.globalAlpha = 1; ctx.restore(); const L = lip(); ctx.drawImage(L, a - 20, G - 6, L.lw, L.lh); ctx.save(); ctx.translate(b + 20, G - 6); ctx.scale(-1, 1); ctx.drawImage(L, 0, 0, L.lw, L.lh); ctx.restore();
+  ctx.globalAlpha = 1; ctx.restore(); drawCaps(ctx, pic('cap'), a, w);
 }
-/** ปากเหว: หญ้าห้อยกับหินบิ่น คร่อมขอบพื้น (ขอบอยู่ที่ x = 20) */
-const lip = () => sprite('lip', 40, 52, (c) => {
-  c.lineJoin = 'round'; c.beginPath(); c.moveTo(8, 6); c.lineTo(20, 6); c.quadraticCurveTo(27, 9, 25, 17); c.quadraticCurveTo(30, 27, 24, 34); c.quadraticCurveTo(26, 43, 19, 49); c.lineTo(12, 50); c.closePath(); c.save(); c.clip(); const g = c.createLinearGradient(8, 0, 30, 0); g.addColorStop(0, 'rgba(156,86,80,0)'); g.addColorStop(0.5, '#96586A'); g.addColorStop(1, '#5B2C4A'); c.fillStyle = g; c.fillRect(0, 0, 40, 52); c.restore();
-  const h = c.createLinearGradient(0, 2, 0, 32); h.addColorStop(0, '#EDE785'); h.addColorStop(0.45, '#B9BE50'); h.addColorStop(1, '#75843A'); c.fillStyle = h; c.beginPath(); c.moveTo(0, 6); c.lineTo(18, 5); c.bezierCurveTo(30, 4, 34, 14, 30, 27); c.quadraticCurveTo(28, 33, 26, 25); c.quadraticCurveTo(24, 36, 20, 30); c.quadraticCurveTo(18, 22, 15, 28); c.quadraticCurveTo(11, 30, 9, 22); c.lineTo(0, 22); c.closePath(); c.fill(); c.strokeStyle = 'rgba(252,248,178,.85)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(2, 8); c.lineTo(18, 7.4); c.quadraticCurveTo(27, 7.6, 28.6, 15); c.stroke();
-}, 3);
 drawValleyGround.pit = chasm;
+drawValleyGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids);
+drawValleyGround.tuft = () => pic('tuft');
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
-export function warmValleyArt() { loadValley(); return [tile(), GOLD(), VIO(), LILAC(), VEIL(), AIR(), WISP(), lip()]; }
+export function warmValleyArt() { loadValley(); return [GOLD(), VIO(), LILAC(), VEIL(), AIR(), WISP()]; }

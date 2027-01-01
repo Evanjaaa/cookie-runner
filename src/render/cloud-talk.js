@@ -1,15 +1,21 @@
 /**
- * กล่องคำพูดทรงก้อนเมฆ มีหางชี้ไปที่คนพูด (ผู้ใช้ขอ 28 ธ.ค. 2026)
+ * กล่องคำพูด ทรงมาร์ชเมลโล่มนเกลี้ยง ขอบวุ้นสีของคนพูด + หางโค้งชี้ไปที่คนพูด (แบบใหม่ ผู้ใช้ขอ 1 ม.ค. 2027 · รอบ 2: กล่องกับตัวหนังสือเล็กลง ไม่มีตราสัญลักษณ์)
  *
  *   drawCloudTalk(ctx, { text, x, y, tx, ty, k, tone })
- *   (x, y) กลางก้อนเมฆ · (tx, ty) จุดที่หางชี้ · k 0..1 = เด้งขึ้นมา/หุบกลับ
+ *   (x, y) กลางกล่อง · (tx, ty) จุดที่หางชี้ไปหา (หางยาวสุด TAIL ไม่ลากไปถึงถ้าอยู่ไกล) · k 0..1 = เด้งขึ้นมา/หุบกลับ · tone = cat ชมพู · tree เขียว · sun เหลือง · king ม่วงเข้ม
  *
- * ขอบเมฆวาดด้วยการถมรูปใหญ่กว่าไว้ข้างหลัง ไม่ใช้คำสั่งลากเส้น (บางเครื่องทำเส้นหาย)
+ * ขอบวาดด้วยการถมรูปใหญ่กว่าไว้ข้างหลัง ไม่ใช้คำสั่งลากเส้น (บางเครื่องทำเส้นหาย)
  * ข้อความสั้น = บรรทัดเดียว · ยาวเกิน ONE = แบ่งสองบรรทัดยาวใกล้กัน ตัดตรงรอยต่อคำเท่านั้น (ไม่มีคำเดี่ยวตกบรรทัด)
+ * เวลาที่กล่องค้างคิดจากความยาวข้อความ: readFrames() ใน banana-lines.js
  */
-const PX = 20, H = 34, ONE = 216, GAP = 28;      // ONE = กว้างสุดของบรรทัดเดียว · GAP = ระยะระหว่างสองบรรทัด
+const PX = 17, ONE = 250, GAP = 25, HALF = 19, PAD = 18, RIM = 3.4, TAIL = 38;      // ONE = กว้างสุดของบรรทัดเดียว · GAP = ระยะระหว่างสองบรรทัด · HALF = ครึ่งความสูงบรรทัดเดียว · RIM = ขอบวุ้นหนา
 const FONT = `700 ${PX}px Mali, Mitr, sans-serif`;
-const TONE = { cat: { edge: '#EE9DBE', low: '#FFE9F2', text: '#6B2B55' }, tree: { edge: '#86AE3C', low: '#EEF8D2', text: '#45521A' }, sun: { edge: '#E8A21A', low: '#FFF0B0', text: '#6B3F05' }, king: { edge: '#A777E8', high: '#5A3490', low: '#371A64', text: '#FBEBFF' } };   // king = เงาราชากล้วย (ด่าน 4) กล่องเข้ม
+const TONE = {          // rim = ขอบไล่บน→ล่าง · fill = เนื้อกล่องไล่บน→ล่าง
+  cat: { rim: ['#FFC4DB', '#F58FB8'], fill: ['#FFFFFF', '#FFF0F6'], text: '#7A2F5C' },
+  tree: { rim: ['#CDE87A', '#8FC24A'], fill: ['#FFFFFF', '#F4FBE0'], text: '#40601C' },
+  sun: { rim: ['#FFE07A', '#F7B23C'], fill: ['#FFFFFF', '#FFF7D6'], text: '#7A4A08' },
+  king: { rim: ['#D9A8FF', '#8D55D6'], fill: ['#5E3699', '#3A1C6B'], text: '#FFF3FF' },          // เงาราชากล้วย (ด่าน 4) กล่องเข้ม
+};
 
 const SPLIT = new Map(), seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
 /** แบ่งข้อความ → { rows, w } (จำผลไว้ ไม่วัดซ้ำทุกเฟรม) */
@@ -21,51 +27,34 @@ function layout(c, text) {
     let cuts = seg ? [...seg.segment(text)].map((q) => q.index).filter((i) => i > 0) : [];
     cuts = cuts.filter((i) => !/^[\s!?.,…ๆฯ)\]"'”’]/.test(text.slice(i)));            // ห้ามขึ้นบรรทัดใหม่ด้วยเครื่องหมายหรือไม้ยมก
     if (!cuts.length) cuts = [...text.matchAll(/ (?=[^\s!?.,…ๆฯ])/g)].map((m) => m.index + 1);
-    for (const i of cuts) { const rows = [text.slice(0, i).trimEnd(), text.slice(i)], q = Math.max(...rows.map(wide)), cost = q - (/\s$/.test(text.slice(0, i)) ? 64 : 0); if (cost < (r.cost ?? 1e9)) r = { rows, w: q, cost }; }   // ชอบตัดตรงเว้นวรรคมากกว่า
+    for (const i of cuts) { const rows = [text.slice(0, i).trimEnd(), text.slice(i)], q = Math.max(...rows.map(wide)), cost = q - (/\s$/.test(text.slice(0, i)) ? 30 : 0); if (cost < (r.cost ?? 1e9)) r = { rows, w: q, cost }; }   // ชอบตัดตรงเว้นวรรคมากกว่า
   }
-  c.restore(); if (SPLIT.size > 200) { SPLIT.clear(); WIDTH.clear(); } SPLIT.set(id, r); return r;
+  c.restore(); if (SPLIT.size > 200) SPLIT.clear(); SPLIT.set(id, r); return r;
 }
-/**
- * ขอบกล่องรอบข้อความกว้าง w (v = ครึ่งความสูงที่เพิ่มตอนมีสองบรรทัด): หัวท้ายโค้งกลมเกลี้ยง ขอบบน/ล่างเป็นหยักมนตื้น ๆ
- * (ผู้ใช้ขอให้กลมขึ้น ลดความเป็นก้อนเมฆ แต่ไม่กลมเกลี้ยงทั้งกล่อง)
- * คืน [x, y, แนวฉากออก x, y, …] · WAVE = ความลึกของหยัก, STEP = ความกว้างหยักโดยประมาณ
- */
-const R = 25, WAVE = 5.6, STEP = 40, SOFT = 0.06;
-function rim(w, v) {
-  const L = Math.max(40, w - 14), out = [], n = Math.max(2, Math.round(L / STEP)), top = WAVE * Math.sqrt(1 + SOFT);
-  // ร่องอยู่ระหว่างหยัก หัวท้ายของขอบเป็นยอดพอดี เลยต่อกับส่วนโค้งเนียน · SOFT = ร่องมน ไม่แหลม
-  const wave = (q, m) => R + WAVE * Math.sqrt(Math.cos(q * m * Math.PI) ** 2 + SOFT), dome = (q) => 2.6 * Math.sin(q * Math.PI);
-  const edge = (m, up) => { const N = Math.round(L / 2.5); for (let i = 0; i <= N; i++) { const q = i / N; out.push((q - 0.5) * L * up, -(wave(q, m) + dome(q) + v) * up, 0, -up); } };
-  const cap = (side) => { for (let i = 1; i < 24; i++) { const a = (i / 24 - 0.5) * Math.PI, nx = Math.cos(a) * side, ny = Math.sin(a) * side; out.push((L / 2) * side + nx * (R + top), ny * (R + top) + Math.sign(ny) * v, nx, ny); } };
-  edge(n, 1); cap(1); edge(n, -1); cap(-1);
-  return out;
-}
-const WIDTH = new Map();
-/** ความกว้างของเมฆทั้งก้อน (รวมขอบคลื่น) */
-export function cloudWidth(c, text) {
-  return layout(c, text).w + 52;
-}
+/** ความกว้างของทั้งกล่อง (รวมขอบ) */
+export function cloudWidth(c, text) { return layout(c, text).w + (PAD + RIM) * 2; }
 export function drawCloudTalk(ctx, { text, x, y, tx, ty, k = 1, tone = 'cat', t = 0 }) {
   if (k <= 0.02) return;
-  const c = ctx, C = TONE[tone], { rows, w } = layout(c, text), v = ((rows.length - 1) * GAP) / 2, id = Math.round(w) + v * 1e4;
-  let P = WIDTH.get(id); if (!P) WIDTH.set(id, (P = rim(w, v)));
-  y = Math.max(y - v, v + 40);                                      // สองบรรทัดโตขึ้นด้านบน หางยาวเท่าเดิม
-  const bx = tx - x, by = ty - y;                                   // ปลายหาง เทียบกลางเมฆ
-  // โคนหางอยู่ในเนื้อเมฆ ฝั่งที่หันหาคนพูด
-  const rx = Math.max(-w / 2 + 14, Math.min(w / 2 - 14, bx * 0.62)), ry = Math.max(-8, Math.min(8, by * 0.2)), l = Math.hypot(bx - rx, by - ry) || 1, nx = -(by - ry) / l, ny = (bx - rx) / l;
-  const body = (e) => { c.beginPath(); for (let i = 0; i < P.length; i += 4) c.lineTo(P[i] + P[i + 2] * e, P[i + 1] + P[i + 3] * e); c.closePath(); c.fill(); };
-  const tail = (e) => {
-    const b = 11 + e, u = (e * 2.4) / l, qx = bx + (bx - rx) * u, qy = by + (by - ry) * u, mx = (rx + bx) / 2 + nx * 5, my = (ry + by) / 2 + ny * 5;
-    c.beginPath(); c.moveTo(rx + nx * b, ry + ny * b); c.quadraticCurveTo(mx + nx * b * 0.45, my + ny * b * 0.45, qx, qy); c.quadraticCurveTo(mx - nx * b * 0.45, my - ny * b * 0.45, rx - nx * b, ry - ny * b); c.closePath(); c.fill();
+  const c = ctx, C = TONE[tone], { rows, w } = layout(c, text), v = ((rows.length - 1) * GAP) / 2, hw = w / 2 + PAD, hh = HALF + v;
+  y = Math.max(y - v, hh + 12);                                     // สองบรรทัดโตขึ้นด้านบน หางยาวเท่าเดิม
+  const bx = tx - x, by = ty - y, side = Math.abs(bx) - hw > Math.abs(by) - hh;      // ปลายหาง เทียบกลางกล่อง · side = หางออกข้าง
+  // โคนหางอยู่ในเนื้อกล่อง ฝั่งที่หันหาคนพูด · หางโค้งเข้าหากลางกล่องนิดหนึ่ง
+  const lim = (n, m) => Math.max(-m, Math.min(m, n)), rx = side ? Math.sign(bx) * (hw - 15) : lim(bx * 0.7, hw - 26), ry = side ? lim(by * 0.25, hh - 13) : Math.sign(by || 1) * (hh - 9);
+  const far = Math.hypot(bx - rx, by - ry) || 1, ux = (bx - rx) / far, uy = (by - ry) / far, l = Math.min(far, TAIL), bow = Math.min(9, l * 0.16) * (bx * uy - by * ux > 0 ? 1 : -1);
+  const body = (e) => { c.beginPath(); c.roundRect(-hw - e, -hh - e, (hw + e) * 2, (hh + e) * 2, HALF + e); c.fill(); };
+  const tail = (e) => {          // e = หนาออกไปกี่หน่วย · ปลายมน
+    const b = 11 + e, m = 5.6 + e, r = 2 + e, q = [rx + ux * l * 0.55 - uy * bow, ry + uy * l * 0.55 + ux * bow], p = [rx + ux * (l - 2.4), ry + uy * (l - 2.4)];
+    c.beginPath(); c.moveTo(rx - uy * b, ry + ux * b); c.quadraticCurveTo(q[0] - uy * m, q[1] + ux * m, p[0] - uy * r, p[1] + ux * r);
+    const a = Math.atan2(uy, ux); c.arc(p[0], p[1], r, a + Math.PI / 2, a - Math.PI / 2, true); c.quadraticCurveTo(q[0] + uy * m, q[1] - ux * m, rx + uy * b, ry - ux * b); c.closePath(); c.fill();
   };
+  const fade = ([a, b], e) => { const g = c.createLinearGradient(0, -hh - e, 0, hh + e); g.addColorStop(0, a); g.addColorStop(0.35, a); g.addColorStop(1, b); return g; };
   c.save();
   // เด้งออกจากปากคนพูด
   c.translate(tx, ty); c.scale(k, k); c.translate(-tx, -ty);
   c.translate(x, y + Math.sin(t * 0.07) * 1.4);
-  c.save(); c.translate(0, 5); c.fillStyle = 'rgba(70,36,84,.13)'; body(4); c.restore();     // เงาฟุ้งบางใต้เมฆ
-  c.fillStyle = C.edge; tail(2.6); body(2.6);
-  const g = c.createLinearGradient(0, -H / 2 - 14 - v, 0, H / 2 + 16 + v); g.addColorStop(0, C.high || '#FFFFFF'); g.addColorStop(0.55, C.high || '#FFFFFF'); g.addColorStop(1, C.low);
-  c.fillStyle = g; body(0); c.fillStyle = Math.abs(by) > 30 ? C.low : C.high || '#FFFFFF'; tail(0); c.fillStyle = g; body(0);
+  c.save(); c.translate(0, 5); c.fillStyle = 'rgba(70,36,84,.055)'; for (const e of [7.4, 5.4, 3.4]) body(e); c.restore();     // เงาฟุ้งใต้กล่อง
+  c.fillStyle = fade(C.rim, RIM); tail(RIM); body(RIM);
+  c.fillStyle = fade(C.fill, 0); tail(0); body(0);
   c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = C.text; rows.forEach((s, i) => c.fillText(s, 0, 2 - v + i * GAP));
   c.restore();
 }

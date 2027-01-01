@@ -40,7 +40,7 @@ export const VINE_T = {
   shake: 112, pop: 146, grab: 174, snatch: 200, tease: 222,   // พุ่มสั่น · กระโดดออก · จับเถา · คว้าดาว · หันมายิ้มเยาะ
   pull: 296, play: 332,                                // ไกวไปตั้งต้นฝั่งขวา → เริ่มโหน
 };
-const T = VINE_T;
+const T = VINE_T, FLEE = 64;          // โดนคว้าดาวแล้วตกใจค้างกี่เฟรมก่อนหนี (ให้อ่านคำอุทานทัน)
 export const VINE_FACE = { hurt: { eye: 'shocked', mouth: 'shocked' }, happy: { eye: 'sparkling', mouth: 'happy' }, sad: { mouth: 'sad' } };
 
 const camAt = (f) => { const [a, b] = T.slow, k = clamp((f - a) / (b - a)); return RUN * (Math.min(f, a) + (b - a) * (k - k * k * k + k ** 4 / 2)); };
@@ -119,7 +119,7 @@ export class VineSwing {
     if (this.ph === 'play') this.reach();
     this.shake = Math.max(0, this.shake - 0.03 * dt); this.kick *= 0.95 ** dt;
     for (const l of this.leaves) { l.t += dt; l.vy = Math.min(1.2, l.vy + 0.1 * dt); l.vx *= 0.97 ** dt; l.x += (l.vx + Math.sin(l.t * 0.09) * 0.8) * dt; l.y = Math.min(G + 2, l.y + l.vy * dt); l.r += l.vr * dt; }
-    for (const q of this.talks) q.t += dt;
+    for (const q of this.talks) q.t += raw;
     this.leaves = this.leaves.filter((l) => l.t < l.life); this.talks = this.talks.filter((q) => q.t < q.life);
   }
   leaf(x, y, n, power = 1) {
@@ -195,13 +195,14 @@ export class VineSwing {
     // เถาเสียจังหวะ: ค่อย ๆ หมดแรงแต่สั่นหลุดจังหวะ
     const old = this.a, d = Math.exp(-f * 0.018);
     this.a = this.a0 * d * Math.cos(f * 0.05) + 0.07 * Math.sin(f * 0.34) * d + 0.04 * Math.sin(f * 0.13); this.v = (this.a - old) / dt;
-    if (at(7)) { this.talk('mob', 'oops'); this.say('startle'); }
-    if (at(46)) { this.flee = [...this.heart(), ThiefAct.shockRot(this.a, 46)]; this.pose('flee'); this.kick = 0; this.say('swish'); }
-    if (at(82)) { this.pose('hide'); this.shake = 1; this.leaf(this.wx(VINE.bush), G - 74, 12, 1.2); this.say('bananaRustle', 0.08); this.away = true; }
-    if (at(46)) { this.o.onStar?.(); this.popAt = this.f; this.say('jingle'); this.talk('cat', 'yay'); }
+    if (at(3)) { this.talk('mob', 'oops'); this.say('startle'); }
+    if (at(FLEE)) { this.flee = [...this.heart(), ThiefAct.shockRot(this.a, FLEE)]; this.pose('flee'); this.kick = 0; this.say('swish'); }
+    if (at(FLEE + 36)) { this.pose('hide'); this.shake = 1; this.leaf(this.wx(VINE.bush), G - 74, 12, 1.2); this.say('bananaRustle', 0.08); this.away = true; for (const q of this.talks) q.life = Math.min(q.life, q.t + 7); }
+    if (at(46)) { this.o.onStar?.(); this.popAt = this.f; this.say('jingle'); }
+    if (at(FLEE + 42)) this.talk('cat', 'yay');          // รออ่านคำของลูกสมุนจบก่อน
     if (at(96)) { this.star = { mode: 'got', t: 0 }; this.hopAt = f; }
     this.cat.hop = this.body.onGround && f > 60 && f < 84 ? Math.sin(((f - 60) / 24) * Math.PI) * 13 : 0;
-    if (f >= 112 && this.runOn(112, raw)) this.finish();
+    if (f >= 128 && this.runOn(128, raw)) this.finish();
   }
   lose(dt, raw) {
     const f = this.pf, at = (n) => f - dt < n && f >= n;
@@ -209,16 +210,16 @@ export class VineSwing {
     // ผ่อนแรงโหนลงต่อจากความเร็วเดิม แล้วหัวเราะ
     const old = this.a, d = Math.exp(-f * 0.02);
     this.a = d * (this.a0 * Math.cos(this.w * f) + (this.v0 / this.w + this.a0 * 0.02 / this.w) * Math.sin(this.w * f));
-    if (f > 88) { const k = clamp((f - 88) / 46); this.lift = 450 * k * k; this.a += 0.3 * Math.sin(k * 2.2) * k; }          // ขึ้นไปจนพ้นขอบบนของจอ iPad ด้วย
+    if (f > 118) { const k = clamp((f - 118) / 46); this.lift = 450 * k * k; this.a += 0.3 * Math.sin(k * 2.2) * k; }          // ขึ้นไปจนพ้นขอบบนของจอ iPad ด้วย
     this.v = (this.a - old) / dt;
     if (at(16)) { this.pose('laugh'); this.mob.hit(-0.03); this.talk('mob', 'bye'); this.say('bananaChuckle'); }
     if (at(52)) this.say('bananaChuckle');
     if (at(30)) this.cat.mood = 'sad';
-    if (at(88)) { this.pose('away'); this.mob.hit(0.05, 0.08); this.say('swish'); this.leaf(this.wx(VINE.pivot[0]), 20, 8); }
-    if (at(112)) { this.say('bananaRustle', 0.07); this.leaf(this.wx(VINE.pivot[0] + 40), 10, 10); }
-    if (at(134)) { this.star = { mode: 'gone' }; this.away = true; }
-    if (at(116)) { this.popAt = this.f; this.talk('cat', 'sad'); }
-    if (f >= 176 && this.runOn(176, raw)) this.finish();
+    if (at(118)) { this.pose('away'); this.mob.hit(0.05, 0.08); this.say('swish'); this.leaf(this.wx(VINE.pivot[0]), 20, 8); }
+    if (at(142)) { this.say('bananaRustle', 0.07); this.leaf(this.wx(VINE.pivot[0] + 40), 10, 10); }
+    if (at(164)) { this.star = { mode: 'gone' }; this.away = true; }
+    if (at(146)) { this.popAt = this.f; this.talk('cat', 'sad'); }
+    if (f >= 206 && this.runOn(206, raw)) this.finish();
   }
   get popping() { return this.popAt != null && this.f - this.popAt < 96; }
 
@@ -260,7 +261,7 @@ export class VineSwing {
   /** ลูกสมุนตอนลอย [x, y กลางหน้า, เอียง, ไปได้กี่ส่วน]: พุ่ม → เถา · เถา → พุ่ม (หันหน้าหาน้อง เอาปลายเปลือกลงก่อน) */
   fly() {
     if (this.mob.pose === 'flee') {
-      const [x0, y0, r0] = this.flee, k = clamp((this.pf - 46) / 36); return [x0 + (VINE.bush - x0) * k, y0 + (G - 14 - y0) * k * k - Math.sin(k * Math.PI) * 54, r0 * (1 - k) + 0.34 * Math.sin(k * Math.PI) + 0.3 * k, k];
+      const [x0, y0, r0] = this.flee, k = clamp((this.pf - FLEE) / 36); return [x0 + (VINE.bush - x0) * k, y0 + (G - 14 - y0) * k * k - Math.sin(k * Math.PI) * 54, r0 * (1 - k) + 0.34 * Math.sin(k * Math.PI) + 0.3 * k, k];
     }
     const [x1, y1] = this.heart(this.a, 0), k = clamp((this.f - T.pop) / (T.grab - T.pop)), e = 1 - (1 - k) ** 1.5, y0 = this.den(0.6);
     return [VINE.bush + (x1 - VINE.bush) * k, y0 + (y1 - y0) * e - Math.sin(k * Math.PI) * 40, -0.42 * Math.sin(k * Math.PI), k];

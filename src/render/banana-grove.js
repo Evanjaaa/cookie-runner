@@ -19,8 +19,9 @@
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
-import { hash, paintGround, spriteStore } from './banana-kit.js';
-import { MARKS, drawVale, drawValeRoof, drawMeadow, drawBush, drawTree, drawMark, loadVale } from './banana-vale.js';
+import { hash, spriteStore } from './banana-kit.js';
+import { drawCaps, drawDeepSoil, drawGroundTile, drawHole } from './weekly-ground.js';
+import { MARKS, drawVale, drawValeRoof, drawMeadow, drawBush, drawTree, drawMark, loadVale, pic } from './banana-vale.js';
 
 const { W, H } = VIEW;
 const G = GROUND_Y;
@@ -233,20 +234,13 @@ export function drawBananaRoof(ctx, cam, top, tick, span) {
 
 /** เตรียมทุกชิ้นก่อนออกวิ่ง (ภาพหุบเขาโหลดต่อเบื้องหลัง) */
 export function warmBananaArt() {
-  loadVale(); return [shaftSprite(), moteSprite(), groundTile()];      // ลายที่อบไว้ (stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน)
+  loadVale(); return [shaftSprite(), moteSprite()];      // ลายที่อบไว้ (stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน)
 }
 
 // ─────────────────────────────────────────────────────────────
-// พื้นที่วิ่ง: หญ้าขอบหยักมนทับดินส้ม มีกรวดรูปไข่
+// พื้นที่วิ่ง: พงหญ้าใบอวบบนดินน้ำตาลอุ่น ภาพอบไว้ (weekly-ground.js)
 // ─────────────────────────────────────────────────────────────
-const GT = 960;
-function groundTile() {
-  return sprite('ground', GT, H - G, (c, w, h) => paintGround(c, w, h));
-}
-export function drawBananaGround(ctx, s, e, camera) {
-  const img = groundTile();
-  ctx.save();
-  ctx.beginPath(); ctx.rect(s, G, e - s, H - G); ctx.clip();
-  for (let x = s - wrap(s + camera, GT); x < e; x += GT) ctx.drawImage(img, x, G, GT + 0.6, H - G);
-  ctx.restore();
-}
+export function drawBananaGround(ctx, s, e, camera) { drawGroundTile(ctx, pic('ground'), s, e, camera); }
+drawBananaGround.pit = (ctx, a, w, soil, camera) => { drawHole(ctx, pic('ground'), pic('rim'), a, w, camera, '70,32,20'); drawCaps(ctx, pic('cap'), a, w); };
+drawBananaGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids);
+drawBananaGround.tuft = () => pic('tuft');

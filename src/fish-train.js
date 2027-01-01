@@ -25,8 +25,10 @@ import { clipMouth, drawFishJar, FISH_R, jarMouth, SLOTS } from './render/fish-j
 import { getFishSkin, loadJarSkin } from './weekly-save.js';
 import { COIL_START, drawYarnBall, drawYarnCoil, drawYarnString } from './render/yarn.js';
 import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
+import { lifeOf } from './banana-lines.js';
 import { drawScared } from './run-extras.js';
 import { wayAt } from './minion-path.js';
+import { CAT_FACE as FACE } from './minion-kit.js';
 import { BlossomMage } from './blossom-mage.js';
 import { LeafFlyer } from './leaf-flyer.js';
 import { HornGuard } from './horn-guard.js';
@@ -63,7 +65,6 @@ const UP = ['sneak', 'pull', 'dip'], ON = ['bag', 'tie'];          // ช่ว�
 const HANDFUL = [[0, 6], [11, 1], [-10, 3], [4, -9], [-7, -9], [15, -10]];          // ปลาทั้งกำมือ เกาะรอบมือ
 const CAT = PLAYER_X + BODY.standW / 2, MID = 36, TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
-const FACE = { shock: { eye: 'shocked', mouth: 'shocked' }, sad: { eye: 'crying', mouth: 'sad' }, cross: { eye: 'half', mouth: 'sulky' }, glad: { eye: 'sparkling', mouth: 'happy' } };
 const LINES = { grab: 'ปลานี่ของข้า!', tease: ['จับไม่ทันหรอก แบร่!', 'ช้าจังเลย!', 'มาเอาคืนสิ!'], gone: 'ขอบใจนะ ฮ่า ๆ!', dodge: 'พลาด! ฮ่า ๆ', tied: 'ว้าย ติดแหง็ก!' };
 
 const MID_T = 40;          // กลางตัวลูกสมุน
@@ -85,9 +86,9 @@ export class FishTrain {
     this.minion = null; this.foe = game.weekly?.stage?.foe; FOES[this.foe]?.load().catch(() => { /* ภาพมาไม่ถึง = รอบนี้ไม่มีลูกสมุน */ });
     this.count = 0; this.best = 0; this.lost = 0; this.back = 0; this.f = 0; this.pop = 0;
     this.shown = []; this.loose = [];
-    this.picks = []; this.lead = null; this.thief = null; this.caught = 0; this.actor = null; this.act = -1; this.ball = null; this.sack = null; this.dust = null; this.cool = 0; this.rings = [];
+    this.picks = []; this.lead = null; this.thief = null; this.met = 0; this.caught = 0; this.actor = null; this.act = -1; this.ball = null; this.sack = null; this.dust = null; this.cool = 0; this.rings = [];
     // d = โหลถูกยกไปแค่ไหน 0 = อยู่มุมจอ · 1 = ถึงข้างหน้าน้อง (lx ly = ที่ไปถึง ดู SPOT · bob = ยวบตอนมันกระโดดขึ้นเหยียบ)
-    this.home = { x: 71, y: 80 }; this.row = 0;
+    this.home = { x: 71, y: 80 };
     this.jar = { x: 71, y: 80, d: 0, dv: 0, lx: SPOT.dip[0], ly: SPOT.dip[1], bob: 0, bv: 0, rot: 0, rv: 0, sq: 0, hop: 0, n: 0, spill: 0, sw: 0, sv: 0, go: 0 }; this.drops = [];
   }
 
@@ -244,11 +245,11 @@ export class FishTrain {
   callFoe() { return FOES[this.foe] ? this.callMinion() : this.callThief(); }
   /** โลกช้าลงเท่าไหร่เพราะมีตัวมาเกาะน้อง (1 = ปกติ) */
   get slowK() { return this.minion?.slowK ?? 1; }
-  callMinion() { const F = FOES[this.foe]; if (!F || this.minion || this.thief || !F.ready()) return false; this.minion = new F.Unit(this); return true; }
+  callMinion() { const F = FOES[this.foe]; if (!F || this.minion || this.thief || !F.ready()) return false; this.minion = new F.Unit(this); this.met++; return true; }
   callThief() {
     if (this.minion || this.thief || this.count < 3) return false;
     this.thief = { st: 'sneak', t: 0, born: Math.round(this.f), x: -70, y: GROUND_Y, hop: 0, left: this.tune.chances, loot: [], n: 0, br: 0.35, bv: 0, wait: 0, say: null, dir: 1 };
-    this.sound('huh'); return true;
+    this.met++; this.sound('huh'); return true;
   }
   /** ทางข้างหน้าโล่งพอให้หันมายั่วไหม */
   clear(ahead) {
@@ -309,7 +310,7 @@ export class FishTrain {
     return [mix(j.x - 25 * s, mx + 1 - rx, k), mix(j.y + 45 * s, my + 8 - ry, k)];
   }
   go(st) { this.thief.st = st; this.thief.t = 0; this.thief.x0 = this.thief.x; }
-  talk(text, dur = 80) { this.thief.say = { text, t: 0, dur }; }
+  talk(text, dur = 80) { this.thief.say = { text, t: 0, dur: Math.max(dur, lifeOf(text)) }; }
 
   stepThief(dt) {
     const q = this.thief, g = this.g, T = this.tune; q.t += dt; if (q.say && (q.say.t += dt) > q.say.dur) q.say = null;
@@ -385,7 +386,7 @@ export class FishTrain {
     const g = this.g, p = g.player, cam = g.camera, body = g.bodyRect(cam + p.box.x + p.box.w / 2, p.box.y + p.box.h / 2); this.f += dt;
     for (const k of ['pop', 'party', 'scare']) if (this[k] > 0) this[k] -= dt;
     if (!g.mini?.live && !g.weekly?.clearing) this.stepPlan();
-    this.stepDrops(dt); this.stepJar(dt); this.row += ((g.combo > 0 || g.comboBreak > 0 ? 1 : 0) - this.row) * 0.16 * dt;
+    this.stepDrops(dt); this.stepJar(dt);
     // ปลาที่กระเด็นออก
     this.loose = this.loose.filter((q) => {
       if (q.t <= 0 && !q.gift) { const [x, y] = this.mouth; q.x0 = x + cam; q.y0 = y; }                // ยังอยู่ในโหล รอเด้งออกทีละตัว

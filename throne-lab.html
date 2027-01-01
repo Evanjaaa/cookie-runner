@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Throne Lab — ลูกสมุนป่วนสนามบอส</title>
+  <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น (เหมือน fish-lab.html): ไม่อยู่ใน rollupOptions.input จึงไม่ขึ้นเว็บจริง
+       สนามบอสด่าน 5 จริง (src/banana-encounter.js) — เรียกลูกสมุนทีละตัว ลองเลื่อนค่าในตาราง MINI (src/throne-mini.js) ไม่บันทึกเซฟ -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --ink: #4A2A55; --dim: #8A6C93; --card: rgba(255,255,255,.82); --line: rgba(150,100,170,.18); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 400 15px/1.65 Mitr, sans-serif; color: var(--ink); text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(70vw 50vh at 10% 0%, #FFF3C9, transparent 70%), radial-gradient(60vw 60vh at 100% 100%, #D7F5DF, transparent 70%), #FBEFF8;
+      background-attachment: fixed;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    }
+    main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
+    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; display: flex; align-items: center; gap: 8px; }
+    .stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #BFE3F7; max-width: calc((100dvh - 210px) * var(--ratio, 2.2857)); width: 100%; margin: 0 auto; min-width: min(100%, 480px); }
+    canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: grid; gap: 10px; }
+    .card h2 { margin: 0; font-size: 15px; font-weight: 600; text-align: center; }
+    button {
+      font: 500 15px/1.6 Mitr, sans-serif; color: #5B3A68; border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 6px 16px; cursor: pointer;
+      background: linear-gradient(#FFFFFF, #EFE1F6); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 8px rgba(170,120,200,.16), 0 5px 14px rgba(110,70,130,.16);
+    }
+    button:active { filter: brightness(.93); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+    button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
+    button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
+    input[type=range] { accent-color: #E57FB0; width: 150px; }
+    .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+    .speeds { display: grid; grid-template-columns: auto auto minmax(90px, 1fr) auto auto; gap: 8px 10px; align-items: center; max-width: 440px; width: 100%; margin: 0 auto; }
+    .speeds input { width: 100%; }
+    .speeds span { color: var(--dim); font-size: 13.5px; }
+    .speeds b { min-width: 74px; text-align: right; font-weight: 600; }
+    .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .big { font-size: 18px; padding: 10px 40px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    button:disabled { opacity: .5; cursor: default; }
+      .card { align-content: start; }
+    .sheet { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12px; text-align: center; background: rgba(74,42,85,.34); }
+    .sheet[hidden] { display: none; }
+    .sheet > div { background: #FFFAFE; border-radius: 26px; padding: 14px 30px 18px; display: grid; justify-items: center; gap: 6px; box-shadow: 0 16px 40px rgba(60,30,80,.3); }
+    .sheet h2 { margin: 0; font: 700 21px/1.7 Mali, Mitr, sans-serif; }
+    .sheet p { margin: 0; color: var(--dim); }
+    kbd { font: 600 .74em/1.6 Mitr, sans-serif; display: inline-block; min-width: 1.9em; margin-left: 8px; padding: 0 .45em; border-radius: 8px; text-align: center; background: rgba(255,255,255,.72); color: inherit; }
+    .rp-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #2B1B33; cursor: pointer; }
+    .rp-video[hidden], .rp[hidden] { display: none; }
+    .rp { max-width: 860px; width: 100%; margin: 0 auto; }
+    .rp [data-rp=bar] { flex: 1 1 260px; width: auto; }
+    .rp [data-rp=time] { min-width: 118px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+    body[data-replay] .play-row, body[data-replay] main > .note { display: none; }
+    .tip { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 5px 18px; border-radius: 999px; background: rgba(74,42,85,.8); color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .tip.on { opacity: 1; }
+    .sheet b { font: 700 30px/1.5 Mali, Mitr, sans-serif; color: #12806A; }
+    body:not([data-who=mage]) .t-mage, body:not([data-who=flyer]) .t-flyer, body:not([data-who=guard]) .t-guard, body:not([data-who=mage]):not([data-who=flyer]):not([data-who=guard]) .t-star, body[data-who=mage] .t-none, body[data-who=flyer] .t-none, body[data-who=guard] .t-none { display: none; }
+  </style>
+</head>
+<body data-who="">
+<main>
+  <h1>ลูกสมุนป่วนสนามราชากล้วย (ด่าน 5)</h1>
+  <div class="row" id="calls" role="group" aria-label="เลือกว่าจะให้ใครลงมา">
+    <button data-id="">บอสสู้ตามจริง</button><button data-id="mage">เจ้าปลีกล้วย</button><button data-id="flyer">เจ้ากล้วยจอมบิน</button><button data-id="guard">เจ้ากล้วยยาม</button>
+    <button id="back">กลับไปดูด่าน 1–4</button>
+  </div>
+  <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากสู้บอส แตะครึ่งซ้ายเพื่อกระโดด ครึ่งขวาเพื่อหมอบ"></canvas>
+    <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><div class="row"><button class="main" id="endB">เล่นอีกครั้ง</button><button id="endR">ย้อนดู</button></div></div></div>
+    <div class="tip" id="tip" role="status"></div>
+  </div>
+  <section class="card rp" id="rp" aria-label="ย้อนดูที่เพิ่งเล่น" hidden>
+    <div class="row"><input data-rp="bar" type="range" min="0" max="1" value="0" aria-label="เลื่อนหาช่วงที่อยากดู"><span data-rp="time"></span></div>
+    <div class="row"><button data-rp="back5">ย้อน 5 วิ</button><button data-rp="back">ถอย 1 ภาพ</button><button data-rp="play" class="main">เล่น</button><button data-rp="next">ไป 1 ภาพ</button><button data-rp="next5">ไป 5 วิ</button></div>
+    <div class="row"><span role="group" aria-label="ความเร็ว" class="row"><button data-speed="0.1">ช้ามาก</button><button data-speed="0.25">ช้า</button><button data-speed="0.5">ครึ่งหนึ่ง</button><button data-speed="1">ปกติ</button></span><button data-rp="save">บันทึกเป็นไฟล์</button><button data-rp="close" class="on">กลับไปที่เกม</button></div>
+    <p class="note">แป้นพิมพ์: เว้นวรรค = เล่น/หยุด · ลูกศรซ้าย ขวา = ทีละภาพ · Esc = กลับไปที่เกม</p>
+  </section>
+  <div class="row play-row"><button class="main big" id="jump">กระโดด<kbd>W</kbd></button><button class="main big" id="duck">หมอบ<kbd>S</kbd></button></div>
+  <div class="row play-row">
+    <button id="replay">ย้อนดูที่เพิ่งเล่น</button>
+    <button id="again">เริ่มใหม่</button>
+    <button id="pause">หยุด</button>
+    <button id="slow">ภาพช้า</button>
+    <button id="zoom">ซูมตามลูกสมุน</button>
+    <button id="sound">เสียง: เปิด</button>
+    <button id="pad">มุมมอง iPad</button>
+  </div>
+  <p class="note t-none">กดชื่อลูกสมุนด้านบน มันจะลงมาวนซ้ำให้ดูเรื่อย ๆ จนกว่าจะกด “บอสสู้ตามจริง”</p>
+  <p class="note t-mage">ลูกศรขึ้น = กระโดด ลูกศรลง = หมอบ หลบให้ได้ติดกัน เวทจะย้อนกลับไปพันตัวมันเอง</p>
+  <p class="note t-flyer">มันเกาะหัวให้น้องวิ่งช้าก่อน แล้วบินขึ้นไปทิ้งกล้วยยักษ์ พอขึ้นว่า “กระโดดตะปบ!” ให้กระโดดใส่มัน</p>
+  <p class="note t-guard">ดูสีคลื่นจากแตร ฟ้า = กระโดด ชมพู = หมอบ เขียว = วิ่งต่อเลย</p>
+  <div class="two">
+    <section class="card">
+      <h2>ตัวเดิมและแบบรุมสองท่า</h2>
+      <div class="row" id="more" role="group" aria-label="ลูกสมุนตัวเดิมและแบบรุมสองท่า">
+        <button data-id="thief">ตัวอ้วนฉกดาว</button><button data-id="ball">ตัวอ้วนลูกบอล</button><button data-id="tower">หอคอยตัวอ้วน</button><button data-id="vine">โหนเถา</button><button data-id="crate">ผลักลัง</button>
+        <button data-id="mage+ball">ปลีกล้วย + ลูกบอล</button><button data-id="flyer+crate">จอมบิน + ผลักลัง</button><button data-id="guard+vine">กล้วยยาม + โหนเถา</button>
+      </div>
+      <h2>เฟสของบอส</h2>
+      <div class="row" id="phases" role="group" aria-label="เฟสของบอส"><button data-p="0">1</button><button data-p="1">2</button><button data-p="2">3</button><button data-p="3">4 โกรธ</button><button data-p="4">5 โกรธ</button></div>
+      <div class="row"><button id="safe">หัวใจไม่หมด</button></div>
+    </section>
+    <section class="card">
+      <h2>ลองปรับ <span id="mode"></span></h2>
+      <p class="note t-none">กดเลือกเจ้าปลีกล้วย เจ้ากล้วยจอมบิน หรือเจ้ากล้วยยามก่อน แล้วแถบปรับจะขึ้นตรงนี้</p>
+      <div class="speeds" id="tune"></div>
+      <div class="row t-star"><button id="copy">คัดลอกค่าที่ปรับ</button><button id="undo">กลับค่าเดิม</button></div>
+      <p class="note t-star">ค่าใหม่ใช้ตั้งแต่ตัวถัดไปที่ลงมา ยังไม่บันทึกลงเกม ชอบแบบไหนกดคัดลอกแล้ววางในแชตได้เลย</p>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { VIEW } from './src/config.js';
+  import { createReplay } from './src/lab-replay.js';
+  import { Game, STATE } from './src/game.js';
+  import { WEEKS } from './src/weekly-boss.js';
+  import { BananaEncounter } from './src/banana-encounter.js';
+  import { loadMini, MINI } from './src/throne-mini.js';
+  import { RAGE_AT } from './src/throne-team.js';
+  import { loadThrone } from './src/render/throne-art.js';
+  import { readyTeam } from './src/render/throne-team.js';
+  import { loadBananaBoss } from './src/render/bosses/banana.js';
+  import { unlockAudio } from './src/audio.js';
+  import { setMusicTrack, SILENT, startMusic, stopMusic } from './src/music.js';
+
+  const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW, ask = new URLSearchParams(location.search);
+  const NAME = { mage: 'เจ้าปลีกล้วย', flyer: 'เจ้ากล้วยจอมบิน', guard: 'เจ้ากล้วยยาม' }, FULL = 9;
+  const S = { who: ask.get('who') || '', phase: Math.max(0, Math.min(4, (+ask.get('phase') || 2) - 1)), paused: false, slow: false, sound: true, pad: false, safe: true };
+  class LabGame extends Game {
+    begin() { this.start(WEEKS[0], (r) => new BananaEncounter(r), { week: WEEKS[0].week, index: WEEKS[0].previewAdventure.stages.findIndex((s) => s.boss), lives: FULL, stars: 0, score: 0, items: {} }); toPhase(); }
+    syncMusic() { if (S.sound) super.syncMusic(); else setMusicTrack(SILENT); }
+  }
+  let G = null;
+  const E = () => G.weeklyBoss, boss = () => E().state.boss, live = () => G.state === STATE.RUN && E()?.state.phase === 'boss' && boss().state !== 'defeat';
+  function toPhase() { const B = boss(); B.crack = S.phase; B.cycle = 0; }
+  /** ให้ตัวที่เลือกลงมาเดี๋ยวนี้ (เก็บของเดิมในสนามก่อน) */
+  function call() {
+    const e = E(), st = e.state, B = st.boss; if (!live() || B.state === 'enter') return; if (st.sp) return tip('รอให้จบฉากปะทะก่อน');
+    e.fight.clear(st); B.stars = []; B.state = 'idle'; B.st = 9; B.hand = null; B.force = S.who || null;
+  }
+  /** วนตัวที่เลือกซ้ำ และกันไม่ให้ดาวครบจนเข้าฉากปะทะระหว่างดู */
+  function keep() {
+    if (!live()) return; const B = boss(); if (S.safe && G.lives < FULL) G.lives = FULL; if (!S.who) return;
+    if (B.state === 'idle' && !B.force) B.force = S.who; G.weekly.stars = Math.min(G.weekly.stars, 3);
+  }
+  const R = createReplay({ view: cv, stage: cv.parentElement, controls: $('rp'), onOpen() { R.back = !S.paused && G.state === STATE.RUN; hold(); document.body.dataset.replay = ''; }, onClose() { delete document.body.dataset.replay; if (R.back) play(); } });
+  const look = async () => { unlockAudio(); if (!R.ok) tip('เบราว์เซอร์นี้อัดภาพย้อนหลังไม่ได้'); else if (!await R.open()) tip('ยังไม่มีภาพให้ย้อนดู ลองเล่นสักครู่ก่อน'); };
+  $('replay').onclick = $('endR').onclick = look;
+  let tipT = 0; const tip = (text) => { $('tip').textContent = text; $('tip').classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => $('tip').classList.remove('on'), 1800); };
+  function begin() { R.close(); R.start(); $('end').hidden = true; G.begin(); marks(); play(); }
+  function finish(w) { $('endT').textContent = w.outcome === 'won' || w.outcome === 'cleared' ? 'ชนะราชากล้วยแล้ว!' : 'หัวใจหมดแล้ว'; $('end').hidden = false; }
+
+  const Z = { on: false, k: 0, x: 0, y: 0 };
+  function draw() {
+    const k = cv.width / W, top = cv.cover?.extTop || 0, m = E()?.fight.team.unit, who = m ? { x: Math.min(m.x, W + 40), y: m.foot ?? (m.y != null ? m.y + 45 : 320 - m.hop) } : null;
+    Z.k += ((Z.on && who ? 1 : 0) - Z.k) * 0.09; if (who) { if (Z.k < 0.03) { Z.x = who.x; Z.y = who.y - 45; } Z.x += (who.x - Z.x) * 0.16; Z.y += (who.y - 45 - Z.y) * 0.16; }
+    const z = 1 + Z.k * 1.2, vw = W / z, vh = H / z, ox = Math.max(0, Math.min(W - vw, Z.x - vw / 2)), oy = Math.max(0, Math.min(H - vh, Z.y - vh / 2));
+    if (Z.k > 0.01) ctx.setTransform(k * z, 0, 0, k * z, -ox * k * z, (top - oy * z) * k); else ctx.setTransform(k, 0, 0, k, 0, top * k);
+    G.draw(ctx);
+  }
+
+  // ── ปุ่ม ──
+  function play() { S.paused = false; startMusic(); $('pause').textContent = 'หยุด'; }
+  function hold() { S.paused = true; stopMusic(); $('pause').textContent = 'เล่นต่อ'; }
+  const hit = (e, fn) => { e.preventDefault(); unlockAudio(); if (!S.paused) fn(); }, jump = () => G.jump(), duck = (on) => G.setSlide(on);
+  $('jump').onpointerdown = (e) => hit(e, jump); $('jump').onclick = (e) => { if (!e.detail) jump(); };
+  $('duck').onpointerdown = (e) => hit(e, () => duck(true));
+  cv.addEventListener('pointerdown', (e) => hit(e, () => (e.offsetX < cv.clientWidth / 2 ? jump() : duck(true))));
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => G?.setSlide(false));
+  const KEY = { Space: 'up', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+  addEventListener('keydown', (e) => { if (e.repeat || !KEY[e.code] || !e.code.startsWith('Key') && e.target.closest?.('input')) return; if (e.target.closest?.('button') && e.code === 'Space') return; hit(e, () => (KEY[e.code] === 'up' ? jump() : duck(true))); });
+  addEventListener('keyup', (e) => { if (KEY[e.code] === 'down') G.setSlide(false); });
+  $('back').onclick = (e) => { e.stopPropagation(); location.href = './fish-lab.html'; };
+  $('again').onclick = $('endB').onclick = (e) => { unlockAudio(); e.currentTarget.blur(); begin(); };
+  $('pause').onclick = () => (S.paused ? play() : hold());
+  const flip = (id, get, set) => { $(id).onclick = () => { set(!get()); $(id).classList.toggle('on', get()); $(id).setAttribute('aria-pressed', get()); }; $(id).classList.toggle('on', get()); $(id).setAttribute('aria-pressed', get()); };
+  flip('slow', () => S.slow, (v) => { S.slow = v; }); flip('zoom', () => Z.on, (v) => { Z.on = v; }); flip('safe', () => S.safe, (v) => { S.safe = v; }); flip('pad', () => S.pad, (v) => { S.pad = v; fit(); });
+  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; G.syncMusic(); $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  function marks() {
+    for (const b of document.querySelectorAll('[data-id], [data-p]')) { const on = b.dataset.p != null ? +b.dataset.p === S.phase : b.dataset.id === S.who; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    document.body.dataset.who = S.who.split('+')[0]; sliders();
+  }
+  $('calls').onclick = $('more').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; unlockAudio(); b.blur(); play(); S.who = b.dataset.id; marks(); if (G.state !== STATE.RUN) begin(); else call(); };
+  $('phases').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; unlockAudio(); b.blur(); S.phase = +b.dataset.p; marks(); play(); if (!live()) return begin(); toPhase(); call(); };
+
+  // ── ลองปรับ (ตาราง MINI) ──
+  const sec = (v) => (v / 60).toFixed(1) + ' วินาที', times = (v) => v + ' ครั้ง', cl = ['cling', 'orbit', 'nag'];
+  const TUNE = {
+    mage: [['need', 'หลบติดกันกี่ครั้ง', 'น้อย', 'มาก', 1, 5, 1, times], ['casts', 'ร่ายมากสุด', 'น้อย', 'มาก', 2, 8, 1, times], ['warn', 'เตือนก่อนกับดักผุด', 'สั้น', 'นาน', 8, 40, 2, sec], ['gap', 'พักก่อนร่ายอีก', 'สั้น', 'นาน', 6, 80, 2, sec]],
+    flyer: [['cling', 'เกาะหัวนาน', 'สั้น', 'นาน', 40, 240, 10, sec], ['slow', 'น้องวิ่งเร็วเหลือ', 'ช้า', 'เร็ว', 0.4, 1, 0.05, (v) => Math.round(v * 100) + '%'], ['rounds', 'ทิ้งกล้วยทั้งหมด', 'น้อย', 'มาก', 1, 6, 1, (v) => v + ' ลูก'], ['passes', 'ลงมาให้ตะปบ', 'น้อย', 'มาก', 1, 4, 1, (v) => v + ' รอบ']],
+    guard: [['need', 'หลบกี่ครั้ง', 'น้อย', 'มาก', 1, 5, 1, times], ['speed', 'คลื่นพุ่ง', 'ช้า', 'เร็ว', 5, 13, 0.2, (v) => v.toFixed(1)], ['inhale', 'สูดลมก่อนเป่า', 'สั้น', 'นาน', 26, 80, 2, sec], ['hits', 'โดนกี่ครั้งแล้วเลิก', 'น้อย', 'มาก', 1, 5, 1, times]],
+  };
+  const first = structuredClone(MINI), mode = () => (S.who.includes('+') ? 'short' : S.phase >= RAGE_AT ? 'rage' : 'base'), sum = (a) => a.reduce((n, v) => n + v, 0);
+  /** ค่าที่ใช้จริงตอนนี้ (โกรธ/รุมสองท่า = ทับค่าปกติ) · เกาะหัว = รวมสามช่วง · กล้วย = รวมทุกรอบ */
+  const read = (who, k) => { const T = { ...MINI[who].base, ...MINI[who][mode()] }; return k === 'cling' ? sum(cl.map((n) => T[n])) : k === 'rounds' ? sum(T.rounds) : T[k]; };
+  function write(who, k, v) {
+    const T = MINI[who][mode()], was = { ...MINI[who].base, ...T };
+    if (k === 'cling') { const z = v / sum(cl.map((n) => was[n])); for (const n of cl) T[n] = Math.round(was[n] * z); } else if (k === 'rounds') T.rounds = Array.from({ length: Math.ceil(v / 2) }, (_, i) => (i || v % 2 === 0 ? 2 : 1)); else T[k] = v;          // รอบละไม่เกินสองลูก เศษหนึ่งลูกมาก่อน
+  }
+  function sliders() {
+    const who = document.body.dataset.who, box = $('tune'); box.replaceChildren(); $('mode').textContent = TUNE[who] ? `${NAME[who]} (${{ base: 'ตอนปกติ', rage: 'ตอนบอสโกรธ', short: 'แบบรุมสองท่า' }[mode()]})` : ''; if (!TUNE[who]) return;
+    const add = (id, name, lo, hi, min, max, step, show, get, set) => {
+      const l = document.createElement('label'), a = document.createElement('span'), i = document.createElement('input'), z = document.createElement('span'), b = document.createElement('b'); l.htmlFor = i.id = 'r-' + id; l.textContent = name; a.textContent = lo; z.textContent = hi;
+      Object.assign(i, { type: 'range', min, max, step }); i.value = get(); b.textContent = show(get()); i.oninput = () => { set(+i.value); b.textContent = show(get()); }; box.append(l, a, i, z, b);
+    };
+    for (const [k, name, lo, hi, min, max, step, show] of TUNE[who]) add(k, name, lo, hi, min, max, step, show, () => read(who, k), (v) => write(who, k, v));
+    add('stars', 'ชนะแล้วได้ดาว', 'น้อย', 'มาก', 1, 4, 1, (v) => v + ' ดวง', () => MINI.stars, (v) => { MINI.stars = v; });
+  }
+  $('undo').onclick = () => { const back = structuredClone(first); MINI.stars = back.stars; for (const w in NAME) MINI[w] = back[w]; sliders(); tip('กลับค่าเดิมแล้ว'); };
+  $('copy').onclick = async () => {
+    const MODE = { base: 'ตอนปกติ', rage: 'ตอนบอสโกรธ', short: 'แบบรุมสองท่า' }, out = []; if (MINI.stars !== first.stars) out.push(`ดาวตอนชนะ ${MINI.stars}`);
+    for (const w in NAME) for (const m in MODE) for (const k in MINI[w][m]) if (JSON.stringify(MINI[w][m][k]) !== JSON.stringify(first[w][m][k])) out.push(`${NAME[w]} ${MODE[m]}: ${k} = ${JSON.stringify(MINI[w][m][k])}`);
+    if (!out.length) return tip('ยังไม่ได้ปรับค่าไหนเลย'); try { await navigator.clipboard.writeText('ค่าลูกสมุนด่าน 5 ที่ชอบ\n' + out.join('\n')); tip('คัดลอกแล้ว วางในแชตได้เลย'); } catch { prompt('คัดลอกข้อความนี้', out.join(' · ')); }
+  };
+
+  function fit() {
+    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh);
+    const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = S.pad ? { extTop: ext, extBottom: ext } : null;
+  }
+  addEventListener('resize', fit); addEventListener('visibilitychange', () => { if (document.hidden && G?.state === STATE.RUN) hold(); });
+  let last = 0, acc = 0;
+  function loop(now) {
+    requestAnimationFrame(loop); acc += Math.min(100, now - last) * (S.slow ? 0.35 : 1); last = now; let n = 0;
+    while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) { G.update(1); keep(); } }
+    if (n && !R.opened) { draw(); R.frame(!S.paused && G.state === STATE.RUN); } else if (n) R.frame(false);
+  }
+  G = new LabGame({ onWeeklyEnd: finish }); fit();
+  Promise.allSettled([loadThrone(), loadBananaBoss(), readyTeam(), loadMini(), document.fonts.ready]).finally(() => { begin(); requestAnimationFrame((t) => { last = t; loop(t); }); });
+  window.__lab = { S, R, MINI, draw, hold, play, begin, call, keep, marks, get G() { return G; } };
+</script>
+</body>
+</html>

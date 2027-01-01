@@ -10,6 +10,8 @@ import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
 
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, back = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 export const near = (o, a, b) => o.x < b && o.x + o.w > a;
+/** หน้าของน้องตามอาการ (ลูกสมุนทุกตัวบอกเป็นชื่ออาการ) */
+export const CAT_FACE = { shock: { eye: 'shocked', mouth: 'shocked' }, sad: { eye: 'crying', mouth: 'sad' }, cross: { eye: 'half', mouth: 'sulky' }, glad: { eye: 'sparkling', mouth: 'happy' } };
 const BEFORE = 290, AFTER = 230, NEAR_END = 320;          // ที่โล่งก่อน/หลังชิ้นที่วาง: ลงพื้นจากของชิ้นก่อนทัน และกระโดดพ้นไปแล้วยังตั้งตัวทัน
 /** ช่วง a–b ไม่มีของ หลุม พื้นลอย หรือของอันตรายที่ขยับเองเลย */
 export const openAir = ({ obstacles, pits = [], plats = [], hazards = [] }, a, b) => !obstacles.some((o) => !o.smashed && near(o, a, b)) && ![pits, plats, hazards].some((list) => list.some((o) => near(o, a, b)));

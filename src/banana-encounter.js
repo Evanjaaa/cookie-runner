@@ -8,7 +8,7 @@ import { createHopeClash } from './hope-clash.js';
 import { CLASH_COST } from './weekly-adventure.js';
 import { sfx } from './audio.js';
 import { getSkin, SKINS } from './skins.js';
-import { drawCat2 } from './render/cat2.js';
+import { drawCat2, mojiSkin } from './render/cat2.js';
 import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, RUN_K } from './render/cat2-run.js';
 import { drawHopeStarBurst, HOPE_FALL, hopeFallAt } from './render/hope-star.js';
 import { HOPE, HOPE_CUT, drawHopeRush, drawHopeStrike, drawHopeCounter, drawHopeLetterbox, drawHopeFlash, drawHopeCut } from './render/hope-power.js';
@@ -19,11 +19,13 @@ import { warmThroneArt } from './render/throne.js';
 import { drawNightLane, warmTeam } from './render/throne-team.js';
 import { ThroneMood } from './throne-scene.js';
 import { createThroneTeam, MIN_MOVES, PHASE_NOTES, PHASES, RAGE_AT } from './throne-team.js';
+import { loadMini } from './throne-mini.js';
 
 const { W, H } = VIEW;
 const PX = PLAYER_X + BODY.standW / 2;
 const CAT_S = CAT_LOOK * RUN_K;
 const BOSS_X = 760;
+const STAR_V = SPEED.run * 0.85;      // ดาวความหวังเลื่อนเข้าหาน้องเร็วเท่าไหร่
 const BOSS_SETUP = { need: CLASH_COST, ratio: 2, warnT: 1, atkK: 1, mash: 7, hit: false };
 const floor = { speed: SPEED.run, camera: 0, pitsSolid: true, level: { surfaceAt: (...args) => footing([], [], ...args) } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -80,6 +82,7 @@ export class BananaEncounter {
     this.catH = catHeight();
     this.scale = (this.catH * BOSS_SETUP.ratio) / BANANA_BOSS.H;
     this.accumulator = 0;
+    this.glide = false;        // โลกช้าอยู่ (เจ้ากล้วยจอมบินเกาะหัวน้อง): ภาพเลื่อนตามเศษก้าว ให้ลื่นเท่าตอนวิ่งปกติ
     this.effects = [];
     this.missedStars = 0;
     this.attempt = null;
@@ -159,7 +162,7 @@ export class BananaEncounter {
       },
       stepBossStars: (B, body) => {
         B.stars = B.stars.filter((star) => {
-          star.x -= SPEED.run * 0.85;
+          star.x -= STAR_V;
           const p = hopeFallAt(star.x, star.y, ++star.ft, star.seed);
           if (p.k >= HOPE_FALL.ready && circHit(body, p.x, p.y, 16)) {
             this.weekly.stars++;
@@ -183,13 +186,13 @@ export class BananaEncounter {
       },
       showCard: () => runner.finishWeekly('won'),
       drawLane: drawNightLane,
-      helpers: (env) => createThroneTeam({ ...env, send: (gang) => this.mood.send(gang) }),
+      helpers: (env) => createThroneTeam({ ...env, particles: runner.particles, lives: () => runner.lives, send: (gang) => this.mood.send(gang) }),
     });
     warmThroneArt();
     warmTeam();
+    loadMini().catch(() => { /* ภาพมาไม่ถึง = ลูกสมุนผลักลังมาแทน (throne-team.js) */ });
     loadBananaBoss();
     loadBanana();
-    note('บอสกล้วย · เก็บดาว 5 ดวงเพื่อปะทะ', 170);
   }
 
   /** เฟสนี้บอสต้องออกกี่ท่าก่อนจะเวียนหัวได้ */
@@ -231,11 +234,15 @@ export class BananaEncounter {
   }
 
   update(dt) {
-    const S = this.state, game = this.runner;
-    this.accumulator += dt;
+    const S = this.state, game = this.runner, team = this.fight.team, slow = S.phase === 'boss' && !S.sp ? team.slowK : 1;
+    if (S.phase === 'boss') team.drift(dt);
+    this.accumulator += dt * slow;
+    if (slow < 1) this.glide = true;
+    else if (this.glide) this.accumulator += Math.min(0.03, Math.ceil(this.accumulator) - this.accumulator);      // เก็บเศษก้าวให้หมดก่อนเลิกเลื่อน ภาพจึงไม่กระตุกกลับ
     while (this.accumulator >= 1 && S.phase === 'boss') {
       this.accumulator--;
       S.f++;
+      this.lastY = S.P.y;
       game.tick++;
       S.inv = Math.max(0, S.inv - 1);
       S.hurt = Math.max(0, S.hurt - 0.06);
@@ -255,6 +262,7 @@ export class BananaEncounter {
         game.syncMusic();
       }
     }
+    if (slow === 1 && this.accumulator < 1e-9 || S.phase !== 'boss') this.glide = false;
   }
 
   drawCat(ctx, skin) {
@@ -272,11 +280,12 @@ export class BananaEncounter {
     const dead = S.phase === 'over';
     const speed = dead || stand ? 0 : sp?.ph === 'rush' ? SPEED.run * 2.6 : SPEED.run;
     // ขยับแอนิเมชันอย่างมากหนึ่งครั้งต่อขั้นฟิสิกส์ แม้จอวาดซ้ำหรือกดพัก
-    if (this.animFrame !== S.f) {
-      this.animFrame = S.f;
+    const now = S.f + (this.glide ? this.accumulator : 0), step = now - (this.animAt ?? now - 1);      // โลกช้า = ก้าวเป็นเศษ ขาจึงวิ่งช้าลงแบบลื่น ๆ
+    if (step > 1e-6 || !this.pose) {
+      this.animAt = now;
       this.pose = stepRunAnim(S.anim, P, { catId: skin.id, outfit: skin.outfit?.id, hurt: S.hurt, dead,
         mood: S.phase === 'win' ? 'happy' : sp?.ph === 'counter' ? 'hurt' : '', tired, gait: 1,
-        speed, stand, scale: CAT_S, keep: true, dt: 1 });
+        speed, stand, scale: CAT_S, keep: true, dt: Math.min(1, step) || 1 });
     }
     const x = PX + (sp?.dx || 0) + S.gx;
     drawRunShadow(ctx, x, P.y, CAT_LOOK);
@@ -292,14 +301,24 @@ export class BananaEncounter {
     ctx.save();
     if (S.inv > 0 && Math.floor(S.inv / 5) % 2) ctx.globalAlpha = 0.45;
     if (sp?.ph === 'back') { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+    if (!sp) this.fight.team.lean(ctx);
+    const face = S.hurt > 0.2 || sp || dead ? null : this.fight.team.face, more = face && { face: { ...mojiSkin(skin).face, ...face } };
     if (peelFly && peelFly.f < PEEL_ROLL) {
       const k = peelFly.f / PEEL_ROLL, lift = Math.sin(k * Math.PI) * this.catH * 0.55;
       drawCat2Run(ctx, x, P.y - lift, CAT_S, skin, S.f, { ...this.pose, spin: k * k * (3 - 2 * k) * 2 * Math.PI, j2k: Math.sin(k * Math.PI) });
-    } else drawCat2Run(ctx, x, P.y, CAT_S, skin, S.f, this.pose);
+    } else drawCat2Run(ctx, x, P.y, CAT_S, skin, S.f, this.pose, more);
     ctx.restore();
   }
 
-  draw(ctx, drawBackdrop, drawHUD, drawRoof) {
+  draw(ctx, ...layers) {
+    const S = this.state, { P, boss } = S, k = this.glide ? this.accumulator : 0; if (!k) return this.drawAll(ctx, ...layers);
+    // ระหว่างโลกช้า: เลื่อนกล้อง ดาว และตัวน้องตามเศษก้าว แล้วคืนค่าจริงหลังวาด (หลักเดียวกับ game.js)
+    const { cam } = S, { y } = P, view = this.runner.camera, s = this.runner.renderScale || 1;
+    S.cam = this.runner.camera = Math.round((cam + SPEED.run * k) * s) / s; if (Math.abs(y - this.lastY) < 40) P.y = this.lastY + (y - this.lastY) * k; for (const q of boss.stars) q.x -= STAR_V * k;
+    try { return this.drawAll(ctx, ...layers); } finally { S.cam = cam; this.runner.camera = view; P.y = y; for (const q of boss.stars) q.x += STAR_V * k; }
+  }
+
+  drawAll(ctx, drawBackdrop, drawHUD, drawRoof) {
     const S = this.state, skin = getSkin(), sp = S.sp;
     const quake = S.shake > 0.4; beginEdges(ctx);
     ctx.save();

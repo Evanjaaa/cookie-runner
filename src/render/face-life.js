@@ -27,6 +27,8 @@ const ACT = {
   peep: [48, (k, e) => ({ l: 1 - e, r: 1, bend: -1, mouth: 'bleh', open: 0.45, wag: sin(k * 0.5) })],
   giggle: [50, (k, e) => { const b = abs(sin(k * 0.4)); return { l: 1, r: 1, bend: -1, mouth: 'open', open: 0.35 + 0.65 * b, nod: b * e }; }],
   scream: [40, (k, e) => ({ l: e, r: e, sq: 1, big: e * (1 + 0.3 * sin(k * 1.1)) })],
+  chat: [34, (k, e) => ({ mouth: 'open', open: 0.34 + 0.5 * abs(sin(k * 0.3)) * e })],          // ขยับแค่ปาก ตาลืมตลอด
+  gasp: [34, (k, e) => ({ big: e * (0.8 + 0.2 * sin(k * 1.1)) })],
 };
 /** ชุดหน้าของแต่ละช่วง: acts วนตามลำดับ (เริ่มที่ไหนตาม seed) · wait = รอก่อนเริ่มหน้าแรก · gap = พักระหว่างหน้า (กระพริบตาในช่วงนี้) · still = ไม่กระพริบ · quick = กระพริบไวกี่เท่า · shut = ภาพเดิมหลับตาอยู่แล้ว */
 const KIND = {
@@ -38,6 +40,9 @@ const KIND = {
   shout: { acts: ['nya', 'wink'], wait: 8, gap: 12 },
   strain: { acts: ['strain'], wait: 0, gap: 20, still: true },
   peep: { acts: ['peep', 'giggle', 'peep'], wait: 8, gap: 26, still: true, shut: true },
+  // ลูกกระจ๊อกด่าน 1: ลืมตากับกระพริบตาเท่านั้น ห้ามหลับตายิ้ม ขยิบ หรือตา > < (ผู้ใช้สั่ง 1 ม.ค. 2027)
+  calm: { acts: ['chat'], wait: 30, gap: 44, once: true },
+  startle: { acts: ['gasp'], wait: 14, gap: 24, quick: 1.9 },
   fear: { acts: ['scream'], wait: 14, gap: 24, quick: 1.9 },          // ตาโตก่อนเสมอ แล้วกระพริบไว ๆ
 };
 const LONG = Math.max(...Object.values(ACT).map((a) => a[0]));
@@ -51,7 +56,7 @@ export function faceAt(kind, clock, seed = 0, w = 1) {
   const [len, act] = actOf(i), at = clock - from(i);
   if (at > 0 && at < len) { const e = ease(clamp(at / 6)) * ease(clamp((len - at) / 7)) * w; Object.assign(f, act(at, e, hash(i + 9, seed) < 0.5 ? 'l' : 'r')); if (f.mouth) f.mk = e; }
   else if (!K.still) {          // พักระหว่างหน้า: กระพริบหนึ่งหรือสองที จบก่อนหน้าถัดไปเริ่มเสมอ
-    const n = at < 0 ? i - 1 : i, a = n < 0 ? 0 : from(n) + actOf(n)[0], room = from(n + 1) - a, two = room > 32, x = clock - a - (room - (two ? 25 : 12)) * (0.2 + 0.6 * hash(n + 9, seed + 3)); const z = K.quick || 1; if (room > 13 && !(K.quick && n < 0)) { f.l = f.r = Math.max(blinkAt(x * z), two ? blinkAt((x - 13) * z) : 0) * w; }
+    const n = at < 0 ? i - 1 : i, a = n < 0 ? 0 : from(n) + actOf(n)[0], room = from(n + 1) - a, two = !K.once && room > 32, x = clock - a - (room - (two ? 25 : 12)) * (0.2 + 0.6 * hash(n + 9, seed + 3)); const z = K.quick || 1; if (room > 13 && !(K.quick && n < 0)) { f.l = f.r = Math.max(blinkAt(x * z), two ? blinkAt((x - 13) * z) : 0) * w; }
   }
   return f;
 }

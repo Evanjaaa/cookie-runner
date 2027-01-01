@@ -14,6 +14,8 @@ import { sfx } from './audio.js';
 export class BananaShuffleScene {
   /** ต้องเริ่มก่อนถึงกลางลานกี่หน่วย (กล้องค่อย ๆ หยุดตรงลานพอดี) */
   static RUN_IN = SHUFFLE_RUNIN;
+  /** เพลงตอนเล่น (PAGE_SONGS) */
+  static SONG = 'mini1';
 
   constructor(game, seed = (Math.random() * 2 ** 31) | 0) {
     this.game = game; this.base = game.camera; this.live = true; this.acc = 0; this.hud = 1;

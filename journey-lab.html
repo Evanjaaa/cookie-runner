@@ -134,9 +134,10 @@
   import { StageJourney, PHASE } from './src/stage-journey.js';
   import { setSoft } from './src/render/soft-load.js';
   import { JOURNEY, journeyConfig } from './src/journey-config.js';
-  import { adventureSummary, clockText } from './src/journey-log.js';
+  import { adventureSummary, clockText, scoreOf } from './src/journey-log.js';
   import { BANANA_JOURNEY } from './src/weekly-journey-banana.js';
   import { createJourneyUI } from './src/journey-ui.js';
+  import { initJelly } from './src/jelly-btn.js';
   import { createReplay } from './src/lab-replay.js';
   import { sfx, unlockAudio } from './src/audio.js';
   import { setMusicTrack, startMusic, stopMusic, SILENT } from './src/music.js';
@@ -159,6 +160,7 @@
   G.minigames = { bananaShuffle: BananaShuffleScene, vineSwing: VineSwingScene, raftRun: RaftRunScene, starSeal: StarSealScene };
   G.FishTrain = class extends FishTrain { constructor(g, o) { super(g, { ...o, sound: say }); } };
   const J = G.journey = new StageJourney(G, { theme: BANANA_JOURNEY, config: S.tune, sound: say, onSave: (save) => { write(SAVE, save); table(); }, onChange: flow, onFinal: (sum) => ui.showFinal(sum, { skin: getFishSkin(), title: 'ผจญภัยสำเร็จ!' }), gateway: net });
+  initJelly();      // ปุ่มวุ้นเด้งชุดเดียวกับหน้าแรก
   const ui = createJourneyUI($('stage'), { onOk: () => tip('จบการผจญภัยแล้ว กดเลือกช่วงด้านบนเพื่อดูใหม่ได้เลย'), onPause: (on) => (on ? hold() : play()), onReplay: (save) => run(save), onQuit: () => G.finishWeekly('quit') });
 
   // ── จำลองเน็ต ──
@@ -168,9 +170,9 @@
 
   // ── เริ่มแต่ละช่วง ──
   /** ของตัวอย่างที่ถือเข้าด่าน i ตอนกดดูเฉพาะช่วง (ไม่ได้เล่นมาจริง) — บอกไว้ในตารางว่าเป็นตัวอย่าง */
-  const SAMPLE = [[318400, 126, 2, 9, 0, 88], [276200, 118, 2, 8, 1, 71], [341900, 134, 3, 8, 0, 96], [305700, 121, 2, 7, 1, 92]];
+  const SAMPLE = [[126, 2, 9, 0, 88, 1, 2], [118, 2, 8, 1, 71, 1, 0], [134, 3, 8, 0, 96, 0, 1], [121, 2, 7, 1, 92, 1, 1]];
   function sample(i) {
-    const st = WEEK.previewAdventure.stages, log = SAMPLE.slice(0, i).map(([score, fish, stars, lives, lost, time], k) => ({ index: k, name: st[k].name, score, fish, stars, starsTotal: st[k].stars.length + 1, livesIn: lives + lost, lives, lost, time, sample: true })), add = (k) => log.reduce((n, r) => n + r[k], 0);
+    const st = WEEK.previewAdventure.stages, log = SAMPLE.slice(0, i).map(([fish, stars, lives, lost, time, won, beat], k) => ({ index: k, name: st[k].name, fish, mini: { played: true, won: !!won }, foe: { met: Math.max(1, beat), beat }, stars, starsTotal: st[k].stars.length + 1, livesIn: lives + lost, lives, lost, time, sample: true })).map((r) => ({ ...r, score: scoreOf(r) })), add = (k) => log.reduce((n, r) => n + r[k], 0);
     return { week: WEEK.week, index: i, lives: log.at(-1)?.lives ?? LIVES.max, stars: add('stars'), score: add('score'), fish: add('fish'), items: {}, log };
   }
   const nearEnd = () => { const w = G.weekly; if (!w || w.stage.boss || J.locked || G.mini) return; const to = w.stage.end - 1500; if (G.camera - w.startX < to) { G.skipWeekly(to); for (const k of ['obstacles', 'pits', 'hazards', 'fallers']) G.level[k] = G.level[k].filter((o) => o.x > G.camera + 700); } };
@@ -182,7 +184,7 @@
     G.start(WEEK, (g) => new BananaEncounter(g), save); play();
     // เล่นจริงเกมเตรียมด่านถัดไปไว้ตั้งแต่กลางด่าน — หน้านี้เริ่มใกล้เส้นชัย จึงเตรียมให้ครบก่อนปล่อยวิ่ง (จำลองเน็ตช้า/ล่ม = ไม่รอ)
     if (jump && S.net === 'ok') { busy(true); J.prepare(save.index + 1); setSoft(false); while (me === turn && J.load?.state === 'busy') await wait(60); if (me !== turn) return; busy(false); }
-    if (jump) { nearEnd(); const w = G.weekly; for (const p of w.pickups) if (p.kind === 'star') { p.got = true; w.stars++; } for (let i = 0; i < 40; i++) G.fish.add(-20 - i * 4, 240 + (i % 3) * 20); G.treat += 164000; }
+    if (jump) { nearEnd(); const w = G.weekly; for (const p of w.pickups) if (p.kind === 'star') { p.got = true; w.stars++; } for (let i = 0; i < 40; i++) G.fish.add(-20 - i * 4, 240 + (i % 3) * 20); w.minigame.used = true; w.stars++; G.fish.met = G.fish.caught = w.index ? 1 : 2; }
     if (win) finishBoss();
     flow(); table();
   }
@@ -251,7 +253,7 @@
     run: [['เวลาแต่ละช่วง'], ...T_.map((r) => ['time', ...r, 0.1, sec]), ['time', 'intro', 'ชื่อด่านถัดไป', 1, 5, 0.1, sec]],
     gate: [['เวลาแต่ละช่วง'], ...T_.map((r) => ['boss', ...r, 0.1, sec]), ['boss', 'walk', 'วิ่งต่อไปเรื่อย ๆ', 0, 4, 0.1, sec], ['boss', 'quake', 'แผ่นดินไหว', 1, 4, 0.1, sec], ['boss', 'drop', 'ประตูร่วงจากฟ้า', 0.3, 1.2, 0.05, (v) => (+v).toFixed(2) + ' วิ'], ['boss', 'dust', 'กระแทกพื้น น้องตกใจ', 1, 3, 0.1, sec], ['boss', 'open', 'ประตูเปิด', 1, 5, 0.1, sec], ['boss', 'ready', 'ฮึดสู้', 1.4, 3, 0.1, sec], ['boss', 'enter', 'วิ่งแล้วกระโดดเข้าประตู', 1.4, 4, 0.1, sec], ['boss', 'reveal', 'กระโดดออกมาในลานบัลลังก์', 1, 5, 0.1, sec], ['boss', 'intro', 'ชื่อด่านสุดท้าย บอสลงมา', 2, 6, 0.1, sec]],
     win: [['หลังชนะบอส'], ['final', 'slow', 'ชะลอหยุด', 0.5, 4, 0.1, sec], ['final', 'cheer', 'น้องฉลอง', 1, 8, 0.1, sec]],
-    more: [['ความเร็วและกล้อง'], ['speed', 'jog', 'วิ่งเหยาะเร็วแค่ไหน', 0.35, 1, 0.01, pct], ['cat', 'at', 'น้องอยู่ตรงไหนของจอ', 0.4, 0.55, 0.01, pct], ['camera', 'zoom', 'กล้องถอยออก', 0.88, 1, 0.01, pct], ['safe', 'after', 'ทางโล่งก่อนสิ่งกีดขวางแรก', 1.5, 5, 0.1, sec], ['wipe', 'speed', 'ใบไม้ปัดผ่านเร็วแค่ไหน', 1200, 3000, 50, (v) => times(v / JOURNEY.wipe.speed)], ['music', 'low', 'เพลงเบาลงเหลือ', 0, 1, 0.05, pct], ['farewell', 'count', 'ปลาแถวสุดท้าย', 0, 12, 1, (v) => v + ' ตัว']],
+    more: [['ความเร็วและกล้อง'], ['speed', 'jog', 'วิ่งเหยาะเร็วแค่ไหน', 0.35, 1, 0.01, pct], ['cat', 'side', 'น้องอยู่ตรงไหนตอนกรอบผลโชว์', 0.08, 0.2, 0.002, pct], ['cat', 'at', 'น้องอยู่ตรงไหนก่อนประตูร่วง', 0.4, 0.55, 0.01, pct], ['camera', 'zoom', 'กล้องถอยออก', 0.88, 1, 0.01, pct], ['safe', 'after', 'ทางโล่งก่อนสิ่งกีดขวางแรก', 1.5, 5, 0.1, sec], ['wipe', 'speed', 'ใบไม้ปัดผ่านเร็วแค่ไหน', 1200, 3000, 50, (v) => times(v / JOURNEY.wipe.speed)], ['music', 'low', 'เพลงเบาลงเหลือ', 0, 1, 0.05, pct], ['farewell', 'count', 'ปลาแถวสุดท้าย', 0, 12, 1, (v) => v + ' ตัว']],
   };
   function showTune() {
     const rows = [...(S.leg === 'win' ? ROWS.win : S.leg === '3' ? ROWS.gate : ROWS.run), ...(S.leg === 'win' ? [] : ROWS.more)], box = $('tune'); box.innerHTML = '';

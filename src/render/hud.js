@@ -201,12 +201,12 @@ export function drawHUD(ctx, game) {
 }
 
 // ── แถบบนของโหมดผจญภัย (ผู้ใช้จัดใหม่ 30 ธ.ค. 2026 ตามภาพ "uiหน้าเกมweek") ──
-//   ซ้าย: โหลปลา (fish-train.js วาดเอง) · คอมโบ · จำนวนปลา   ขวา: หัวใจเก้าดวงติดปุ่มพัก · แถบดาวของด่าน
-//   ไม่มีนาฬิกา หน้าโปรไฟล์ หลอดเส้นทาง คำว่า "ปลาในโหล" และแถบชื่อด่านข้างล่าง (ชื่อด่านขึ้นเป็นป้ายตอนเริ่ม)
+//   ซ้าย: โหลปลา (fish-train.js วาดเอง) · จำนวนปลา   ขวา: หัวใจเก้าดวงติดปุ่มพัก · แถบดาวของด่าน
+//   ไม่มีนาฬิกา หน้าโปรไฟล์ หลอดเส้นทาง คำว่า "ปลาในโหล" และแถบชื่อด่าน (ป้ายฟ้าชื่อด่านตอนเริ่มถอดออกแล้ว ผู้ใช้ 1 ม.ค. 2027)
 //   ปุ่มพักเป็น DOM — ขนาดกับที่วางในบล็อก .weekly-run ท้าย style.css ใช้เลขชุดเดียวกับ PAUSE
 const PAUSE = { edge: 18, r: 20, y: 32 };
 const weeklyEdge = (side) => Math.max(PAUSE.edge, side * SAFE_RATIO);
-/** ขนาดของชุดมุมซ้ายบน (โหล คอมโบ จำนวนปลา) — ย่อขยายพร้อมกันทั้งชุดที่เลขนี้ที่เดียว (ผู้ใช้ 30 ธ.ค.: ลดลง 10%) */
+/** ขนาดของชุดมุมซ้ายบน (โหล จำนวนปลา) — ย่อขยายพร้อมกันทั้งชุดที่เลขนี้ที่เดียว (ผู้ใช้ 30 ธ.ค.: ลดลง 10%) */
 export const LEFT_S = 0.9;
 /** ที่ประจำของโหลบนจอ (กลางลูกแก้ว · y นับจากขอบบนจริง) */
 export const jarHome = (ctx) => ({ x: Math.max(71 * LEFT_S, safeInsets(ctx).left * SAFE_RATIO + 54 * LEFT_S), y: 80 * LEFT_S });
@@ -216,9 +216,8 @@ function drawWeeklyHUD(ctx, game) {
   ctx.save();
   ctx.translate(0, -ext.top);
   if (fish) {
-    const left = 62, y = mix(60, 84, fish.row);          // นับจากกลางโหล · ยังไม่มีคอมโบ = จำนวนปลาเลื่อนขึ้นมาอยู่กลางโหล
+    const left = 62, y = 60;          // นับจากกลางโหล · จำนวนปลา = คะแนนของโหมดนี้ (ไม่มีคอมโบ ผู้ใช้ 1 ม.ค. 2027)
     ctx.save(); ctx.translate(jarHome(ctx).x, 0); ctx.scale(LEFT_S, LEFT_S);
-    drawCombo(ctx, game, { x: left, y: 44 });
     const pop = 1 + 0.22 * Math.sin(Math.max(0, fish.pop) / 14 * Math.PI);
     ctx.save(); ctx.translate(left + 17, y); ctx.scale(pop, pop); fish.icon(ctx, 0, 0, 11.5); ctx.restore();
     ctx.save(); ctx.translate(left + 41, y + 1); ctx.scale(pop, pop);
@@ -241,7 +240,6 @@ function drawWeeklyHUD(ctx, game) {
     ctx.fillRect(0, -ext.top, W, H + ext.top + ext.bottom);
   }
 }
-const mix = (a, b, k) => a + (b - a) * k;
 
 // ── ป้ายกลางจอแบบลูกกวาด (โบนัส / ผ่านด่าน) ─────────────────────
 //
@@ -1134,10 +1132,10 @@ function drawRunTime(ctx, game) {
  * ขึ้นขั้นตัวคูณ = เปลวไฟกับตัวเลขเด้ง (game.comboPop) · ×3 = การ์ดเปลี่ยนเป็นชมพูม่วง
  * คอมโบหลุด = การ์ดเทา "คอมโบหลุด!" จางหาย (game.comboBreak)
  */
-function drawCombo(ctx, game, at) {          // at = { x, y } ขอบซ้ายกับกลางป้าย (โหมดผจญภัย) · ไม่บอก = ชิดขวา
+function drawCombo(ctx, game) {
   // ขวาริม ใต้ค่าขนมเปียก (ตัวเลขจบราว TREAT_TOP+36) — คอมโบคือตัวคูณค่าขนม จึงอยู่คู่กัน (ผู้ใช้ 25 ต.ค.)
   const right = W - edgeInset(safeInsets(ctx).right);
-  const r = 14, cy = at?.y ?? TREAT_TOP + 66;   // ผู้ใช้ 25 ต.ค.: เล็กลง (ตัวหนังสือเท่าเดิม) + เว้นจากตัวเลขค่าขนม ~13
+  const r = 14, cy = TREAT_TOP + 66;   // ผู้ใช้ 25 ต.ค.: เล็กลง (ตัวหนังสือเท่าเดิม) + เว้นจากตัวเลขค่าขนม ~13
   const n = game.combo || 0;
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -1157,7 +1155,7 @@ function drawCombo(ctx, game, at) {          // at = { x, y } ขอบซ้า
     ctx.font = '800 13px Mali, sans-serif';
     const cw = m > 1 ? textWidth(ctx, chip) + 12 : 0;
     const w = r + 7 + lw + 5 + nw + (m > 1 ? 8 + cw : 0) + 10;
-    const cx = at ? at.x + r : right - w, tx = cx + r + 7;
+    const cx = right - w, tx = cx + r + 7;
     candyCard(ctx, cx, cy - 13, w, 26, theme, game.tick + 40);
     const flick = 1 + 0.07 * Math.sin(game.tick * 0.35);
     iconBadge(ctx, cx, cy, r * pop, m >= 3 ? '#FFB5F0' : '#FFE07A', m >= 3 ? '#C24DFF' : '#FF7A2E', (x, y, rr) => {
@@ -1197,7 +1195,7 @@ function drawCombo(ctx, game, at) {          // at = { x, y } ขอบซ้า
     ctx.font = "800 14px Mali, sans-serif";
     const lab = t('คอมโบหลุด!');
     const w = r + 7 + textWidth(ctx, lab) + 10;
-    const cx = at ? at.x + r : right - w, tx = cx + r + 7;
+    const cx = right - w, tx = cx + r + 7;
     candyCard(ctx, cx, cy - 12, w, 24, 'broke', 0, false);
     iconBadge(ctx, cx, cy, r, '#E4DAEE', '#9C8AB0', (x, y, rr) => {
       ctx.fillStyle = '#FFFFFF';

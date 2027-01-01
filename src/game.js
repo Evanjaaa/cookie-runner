@@ -11,7 +11,7 @@ import { Level } from './level.js';
 import { Particles } from './particles.js';
 import { loadBest, saveBest } from './storage.js';
 import { sfx, tagged, hushTag } from './audio.js';
-import { setMusicTrack, rewindTrack, SILENT } from './music.js';
+import { setMusicTrack, rewindTrack, preloadTrack, SILENT } from './music.js';
 import { drawSky, drawHills, drawGround, drawProps, BACKDROPS, GROUND_ART, ROOF_ART } from './render/background.js';
 import { drawPlats } from './render/platforms.js';
 import {
@@ -67,6 +67,9 @@ import { CAT2, drawCat2, primeMojiOutfit, drawCatAuto, cat2Act, useCat2, useCat2
 import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, drawContactShadow, RUN_K, RUN_SIZE } from './render/cat2-run.js';
 import { drawTrail } from './render/cat2.js';
 import { LIGHTS } from './render/props/kit.js';
+import { stageScore } from './journey-log.js';
+import { solidSpans } from './render/weekly-ground.js';
+import { GrassRow, grassCat, standing } from './render/weekly-grass.js';
 import { fillCoverExt, fillFullView, coverExt, HANG, beginEdges, markEdge, markPits, mixEdges } from './render/cover-ext.js';
 import { beginLens, endLens } from './render/lens.js';
 import { gfxLevel, catStride } from './graphics.js';
@@ -585,11 +588,12 @@ export class Game {
       setMusicTrack(this.weekly.outcome || boss.state === 'defeat' ? SILENT : own || (boss.rage ? 'stumpRage' : 'stump'));
     } else if (this.weekly?.stage.boss && this.journey?.trip) {
       setMusicTrack(SILENT);      // เพิ่งผ่านประตูเข้ามา บอสยังไม่โผล่ — เพลงของสนามขึ้นต้นพร้อมบอส (callBoss)
-    } else if (this.bonus > 0) setMusicTrack(this.scene.bonusTrack);
+    } else if (this.mini?.live && this.mini.tune !== 'stage') setMusicTrack(this.mini.tune === 'hush' ? SILENT : 'page-' + this.mini.constructor.SONG);      // มินิเกมกลางด่านมีเพลงของตัวเอง · บอสมาขู่ = เงียบ
+    else if (this.bonus > 0) setMusicTrack(this.scene.bonusTrack);
     else if (this.skill > 0) setMusicTrack(this.skillDef.tune.music);
     // เพลงประจำแมพ — ด่านที่ยังไม่ได้ประกาศ track ไว้ใช้เพลงกลางเหมือนเดิม
     // ปล่อยให้ตกกลับไป 'main' แทนที่จะบังคับให้ทุกด่านต้องมีเพลงของตัวเอง
-    else setMusicTrack(this.scene.track || 'main');
+    else setMusicTrack(this.scene.track || 'main', this.mini?.tune === 'stage' ? 'soft' : undefined);
   }
 
   reset(week = null, saved = null) {
@@ -888,7 +892,6 @@ export class Game {
     this.state = STATE.RUN;
     if (this.weekly) {
       this.score = this.weekly.score;
-      if (!this.handoff) this.showWeeklyStage();
       const { boss } = this.weekly.stage;
       if (boss && createWeeklyBoss) this.weeklyBoss = createWeeklyBoss(this, boss);
       this.starTray = boss ? null : new StarTray(this.weekly);
@@ -1127,7 +1130,7 @@ export class Game {
     // มินิเกมกลางด่าน — กล้องกับตัวน้องเดินตามฉาก ไม่ชน ไม่เก็บของ จนเลือกเสร็จ
     if (hold) {
       this.clockOff += dt;    // นาฬิกาบนจอหยุดรอระหว่างมินิเกม
-      this.mini.step(dt);
+      const { tune } = this.mini; this.mini.step(dt); if (!this.mini.live || this.mini.tune !== tune) this.syncMusic();      // เล่นจบ = กลับเพลงของด่าน
       this.fish?.step(dt);
       this.level.ensureAhead(this.camera);
       this.particles.update(dt);
@@ -1496,8 +1499,9 @@ export class Game {
     // เดินเวลาของสมบัติหลังเก็บของครบแล้ว ตัวนับในเฟรมนี้จึงถูกนับก่อนเช็คเงื่อนไข
     this.treasures.update(dt, this);
 
-    this.score = (this.weekly?.score ?? 0) +
-      Math.floor(this.distance / SCORING.pxPerScorePoint) + this.treat;
+    // โหมดผจญภัย: คะแนน = จำนวนปลาในโหล ไม่มีคอมโบ ตัวคูณ หรือระยะทาง (ผู้ใช้ 1 ม.ค. 2027)
+    this.score = this.weekly ? this.weekly.score + (this.fish?.count || 0)
+      : Math.floor(this.distance / SCORING.pxPerScorePoint) + this.treat;
 
     if (this.weekly && this.state === STATE.RUN) this.updateWeekly(cx, cy, dt);
     this.emitTrail(dt);
@@ -1528,11 +1532,13 @@ export class Game {
         if (this.fish) this.fish.add(f.x - this.camera, f.y, 1, 0, this.fish.kindAt(f.x)); else markGot(f, this.tick);      // เข้าโหล = ไม่หายวับ แต่ลอยไปหาโหล
         // อุ้งเท้าแมวคูณคะแนนของกินทุกชิ้น คูณหลังบวกโบนัสชุดแล้ว
         // ทั้งสองอย่างจึงทบกันได้จริงตามที่ตั้งใจ
-        // คอมโบความอร่อย: เก็บต่อเนื่อง ตัวคูณขึ้นเป็นขั้น (ดู COMBO)
-        this.combo++;
-        this.comboMiss = 0;
-        if (this.combo > this.comboBest) this.comboBest = this.combo;
-        if (COMBO.tiers.some(([at]) => at > 0 && at === this.combo)) this.comboPop = 30;
+        // คอมโบความอร่อย: เก็บต่อเนื่อง ตัวคูณขึ้นเป็นขั้น (ดู COMBO) — โหมดผจญภัยไม่มีคอมโบ
+        if (!this.weekly) {
+          this.combo++;
+          this.comboMiss = 0;
+          if (this.combo > this.comboBest) this.comboBest = this.combo;
+          if (COMBO.tiers.some(([at]) => at > 0 && at === this.combo)) this.comboPop = 30;
+        }
         const m = this.treasures.treatMult * this.skillTreatMult * this.comboMult * this.skillComboX;
         // เกจพุงอิ่ม: ระหว่างออกฤทธิ์/กะพริบไม่ชาร์จ
         if (!this.weekly && this.skill <= 0 && this.skillBlink <= 0 && this.belly < BELLY.full) {
@@ -1820,6 +1826,7 @@ export class Game {
       this.drawProps(ctx, 'near');
       return;
     }
+    if (this.weekly?.span) this.weekly.span.gaps = { level: this.level, pits: this.level.pits, off: this.weekly.shift || 0 };      // ฉากริมแม่น้ำ: ต้นไม้ไม่ขึ้นกลางหลุมน้ำ
     paint(ctx, this.sceneCam, this.tick, this.weekly?.span);
     const t = this.nextScene ? Math.min(1, this.fade / SCENE.fadeFrames) : 0;
     if (t > 0) {
@@ -2030,14 +2037,6 @@ export class Game {
     return Math.max(0, Math.min(1, k));
   }
 
-  showWeeklyStage() {
-    const { index, stage, week } = this.weekly;
-    this.noticeText = stage.boss
-      ? week.boss
-      : `ด่าน ${index + 1}: ${stage.name}`;
-    this.notice = SCENE.noticeFrames;
-  }
-
   updateWeekly(cx, cy, dt) {
     const weekly = this.weekly;
     const body = this.bodyRect(cx, cy);
@@ -2047,7 +2046,8 @@ export class Game {
     this.journey?.watch(dt);
     // ถึงลานโล่ง: เริ่มมินิเกมก่อนถึงกลางลานพอให้กล้องค่อย ๆ หยุดตรงพอดี
     const mg = weekly.minigame, Scene = mg && !mg.used && this.minigames?.[mg.id];
-    if (Scene && this.camera >= weekly.gladeCam - Scene.RUN_IN) { mg.used = true; this.fish?.rest(); this.mini = new Scene(this); return; }
+    if (Scene && !mg.warm && this.camera >= weekly.gladeCam - Scene.RUN_IN - 3000) { mg.warm = true; preloadTrack('page-' + Scene.SONG); }      // ใกล้ถึงแล้ว โหลดเพลงรอไว้
+    if (Scene && this.camera >= weekly.gladeCam - Scene.RUN_IN) { mg.used = true; this.fish?.rest(); this.mini = new Scene(this); this.syncMusic(); return; }
     if (weekly.stepFalls(this.camera - weekly.startX, dt)) sfx.hopeStarDrop();
     weekly.collect((x, y, r) => circleHitsRect(x + weekly.startX, y, r, body));
     if (cx - weekly.startX < weekly.stage.end) return;
@@ -2079,7 +2079,8 @@ export class Game {
   finishWeekly(outcome) {
     if (outcome === 'won' && this.journey?.win()) return;      // มีฉากฉลองต่อก่อนหน้าสรุปใหญ่
     const kept = outcome === 'quit' && this.journey?.leave();      // ออกระหว่างเดินทาง: ด่านที่เพิ่งผ่านบันทึกไปแล้ว
-    if (!this.weekly?.finish(outcome, { lives: this.lives, score: this.score, fish: this.fish?.count || 0 }) && !kept) return;
+    const score = outcome === 'cleared' ? this.weekly.score + stageScore(this).score : this.score;      // ผ่านด่าน = บวกคะแนนมินิเกม/ลูกสมุนด้วย
+    if (!this.weekly?.finish(outcome, { lives: this.lives, score, fish: this.fish?.count || 0 }) && !kept) return;
     this.state = STATE.DEAD;
     if (this.weeklyBoss) this.syncMusic();
     this.onWeeklyEnd(this.weekly);
@@ -2981,7 +2982,7 @@ export class Game {
     }, () => {
       drawHUD(ctx, this);
     }, () => {
-      fillCoverExt(ctx, { edges: true });
+      fillCoverExt(ctx, { edges: true }); this.drawDeepFloor(ctx, this.camera, []);
       const roof = ROOF_ART[this.scene.backdrop], over = roof ? coverExt(ctx).top : 0;
       if (over > 0) roof(ctx, this.sceneCam, over, this.tick, this.weekly.span);
       return over;
@@ -3007,6 +3008,11 @@ export class Game {
     else this.drawFloor(ctx, edges);
     // พื้นเหยียบได้ วาดต่อจากพื้นทันที เป็นส่วนหนึ่งของภูมิประเทศ ไม่ใช่ของวางบนด่าน
     drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme);
+    const tuft = GROUND_ART[this.scene.backdrop]?.tuft;      // กอหญ้าที่น้องวิ่งลุย (โหมดผจญภัย)
+    if (tuft) (this.grassRow ??= new GrassRow()).draw(ctx, tuft(), { camera: this.camera, tick: this.tick, pits: this.level.pits, gap: water || null, shift: water ? sh : 0, cat: this.state === STATE.DEAD || play || (J?.busy && J.catDeep) ? null : grassCat(this.player, this.camera, this.speed) });
+    const stand = tuft ? standing(this.camera, this.scene.theme, this.pal, this.level.obstacles, this.level.hazards) : [];      // สิ่งกีดขวางตั้งอยู่ในหญ้า: เงาใต้โคนก่อน หญ้าเตี้ยแซมโคนทีหลัง
+    if (tuft) this.grassRow.shade(ctx, stand);
+    this.hush = [];      // ช่วงที่มีวงเตือนบนพื้นเฟรมนี้ (ลูกสมุนเป็นคนบอก) กอหญ้าแถวหน้าหมอบลงให้เห็นวงชัด
     this.fish?.drawBack(ctx); if (J?.busy) J.drawBehind(ctx);
     // ทางเข้าด่าน ชั้นหลัง: ชานร้าน ข้างในร้าน ผนังหน้าร้าน — อยู่หลังของกินและตัวแมว
     const gateView = this.gate && this.gate.view(this.camera, this.tick);
@@ -3032,6 +3038,7 @@ export class Game {
       drawCans(c, this.level.cans, this.camera, this.tick);
       drawShields(c, this.level.shields, this.camera);
     }, outlineSpans([this.level.obstacles, this.level.fallers, this.level.hazards, rareTreats, this.level.potions, this.level.magnets, this.level.letters, this.level.nips, this.level.cans, this.level.shields], this.camera, VIEW.W));
+    if (tuft) this.grassRow.nest(ctx, stand);
     if (this.fish) this.fish.drawFree(ctx, plainFish); else drawTreats(ctx, plainFish, this.camera, this.tick, WET_SCENES.has(this.scene.backdrop));
     if (!this.weekly?.stage.boss) this.weekly?.drawCourse(ctx, this.camera - this.weekly.startX, this.tick);
     if (mini?.under) mini.draw(ctx);      // แท่นบูชาด่าน 4 อยู่หลังโหลปลา
@@ -3122,6 +3129,7 @@ export class Game {
       ctx.restore();
       ctx.globalAlpha = 1;
     }
+    if (tuft) this.grassRow.front(ctx, this.hush, stand);      // หญ้าบังเท้าน้อง แต่ไม่บังสิ่งกีดขวาง
     if (play) mini.drawScared(ctx);
     // "!" ตกใจเหนือหัวน้องช่วงต้นฉากพบน้อง
     if (this.boxScene && !(this.boxScene.walk > 0) && this.boxScene.t < 60) {
@@ -3174,7 +3182,7 @@ export class Game {
     ctx.restore();
     const wash = edges && !roof ? skillWash(this) : '';
     if (edges && (this.gate || wash)) mixEdges(ctx, this.level.obstacles.filter(hangs).map((o) => [o.x - this.camera - 14, o.x - this.camera + o.w + 14]), wash);
-    fillCoverExt(ctx, { edges }); mini?.drawDeep?.(ctx, coverExt(ctx).bottom);
+    fillCoverExt(ctx, { edges }); this.drawDeepFloor(ctx, water ? this.sceneCam : this.camera, this.level.pits); mini?.drawDeep?.(ctx, coverExt(ctx).bottom);
     const over = roof || edges ? coverExt(ctx).top : 0;
     if (over > 0 && !roof) this.drawHangers(ctx, over);
     if (over > 0 && roof) {
@@ -3222,6 +3230,9 @@ export class Game {
     const rim = art?.pit ? 0 : 4;      // ขอบหลุมของฉากปกติวาดอยู่บนพื้นสองข้าง
     paint(pits); markPits(ctx, holes.map((p) => [p.x - this.camera - rim, p.x - this.camera + p.w + rim]));
   }
+
+  /** จอ iPad: ฉากที่มีภาพดินชั้นล่างจริง ต่อดินลงไปใต้ขอบล่างแทนแถบที่ยืด */
+  drawDeepFloor(ctx, camera, pits) { const art = GROUND_ART[this.scene.backdrop], low = art?.deep ? coverExt(ctx).bottom : 0; if (low > 0) art.deep(ctx, camera, low, solidSpans(pits, this.camera, art.basin), pits.map((p) => [p.x - this.camera, p.w])); }
 
   /** จอ iPad: เสา/โซ่/เถาที่แขวนคานลากต่อขึ้นไปถึงขอบบนจริงของจอ (เส้นขอบชุดเดียวกับในฉาก) */
   drawHangers(ctx, over) {

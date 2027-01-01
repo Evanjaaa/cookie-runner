@@ -15,6 +15,8 @@ import { sfx } from './audio.js';
 
 export class VineSwingScene {
   static RUN_IN = VINE_RUNIN;
+  /** เพลงตอนเล่น (PAGE_SONGS) */
+  static SONG = 'mini2';
   /** โหลดภาพเจ้าปลีกล้วยไว้ก่อน จะได้อยู่ในฉากตั้งแต่เฟรมแรก */
   static warm() { loadThief().catch(() => {}); }
 

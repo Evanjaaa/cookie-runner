@@ -2,28 +2,60 @@
    ขนาดทุกอย่างอิงกล่องเวทีเกม (cqw/cqh) จึงได้สัดส่วนเดียวกันทั้งมือถือ iPad และคอม */
 .jn { position: absolute; inset: 0; container-type: size; pointer-events: none; font-family: Mali, Mitr, sans-serif; color: #6B2E63; text-wrap: balance; z-index: 6; }
 .jn button { font: 700 1em/1.6 Mali, Mitr, sans-serif; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.jn button:active { filter: brightness(.93); }
+.jn button:not(.jelly):active { filter: brightness(.93); }
 .jn button:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
 .jn [hidden] { display: none !important; }
 
 /* แถวเดียวบนเนื้อดิน ใต้กรอบผลและใต้เท้าน้อง (ผู้ใช้ 31 ธ.ค.): ป้ายรอโหลดกับสองปุ่ม
    ฉากกว้าง 960 หน่วย = 100cqw กลางฉาก (y 210) อยู่กลางกล่องเสมอทุกจอ → แถวเริ่มที่ y 341 พ้นเงาใต้เท้าน้อง */
-.jn-row { position: absolute; inset: calc(50cqh + 13.7cqw) max(1cqw, env(safe-area-inset-right)) auto max(1cqw, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6cqw, 22px); }
-.jn-acts { display: flex; gap: clamp(10px, 3.4cqw, 40px); animation: jn-fade .35s ease both; }
-.jn-acts .jn-act { min-width: clamp(118px, 18.5cqw, 236px); min-height: clamp(44px, 4.7cqw, 58px); font-size: clamp(14px, 1.7cqw, 21px) !important; }
+.jn-row { position: absolute; inset: min(calc(50cqh + 13.7cqw), calc(100cqh - 54px)) max(1cqw, env(safe-area-inset-right)) auto max(1cqw, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6cqw, 22px); }
+.jn-acts { display: flex; gap: clamp(12px, 3.2cqw, 40px); }
+.jn-acts .jn-act { min-width: clamp(136px, 20cqw, 252px); min-height: clamp(46px, 5.1cqw, 64px); font-size: clamp(15px, 1.95cqw, 24px) !important; }
+
+/* ── ปุ่มวุ้นใสเด้งดึ๋งแบบปุ่มเล่นหน้าแรก (#startBtn ใน style.css) ──
+   ผู้ใช้สั่งให้ปุ่มระหว่างด่านใช้แบบหน้าแรก 1 ม.ค. 2027 = ข้อยกเว้นของกฎ "ปุ่มเด้งใช้เฉพาะหน้าแรก"
+   เล่นด่านนี้ใหม่ = มิ้นต์ · หยุดเล่น = องุ่น (.grape) · กดยุบ-ปล่อยเด้ง: คลาสจาก jelly-btn.js (หน้าที่ใช้ต้องเรียก initJelly)
+   ไม่ใช้ backdrop-filter เพราะฉากข้างหลังขยับทุกเฟรม (มือถือจะหน่วง) — ความใสมาจากสีโปร่งกับแสงในเนื้อ */
 .jn-act {
-  min-height: 44px; padding: 4px clamp(12px, 1.5cqw, 20px); display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; font-size: clamp(13px, 1.5cqw, 17px) !important; color: #FFFFFF;
-  border: 1.5px solid rgba(255,236,250,.78); border-radius: 999px; text-shadow: 0 1px 3px rgba(70,20,90,.55);
-  background: linear-gradient(180deg, rgba(206,140,212,.8), rgba(150,84,176,.78) 60%, rgba(134,66,164,.84));
-  box-shadow: inset 0 2px 3px rgba(255,255,255,.55), inset 0 -5px 9px rgba(96,36,124,.3), 0 6px 14px rgba(70,24,90,.28);
+  --ink: #1E7A72; --glow: 222,255,250; --deep: 22,128,120; --cast: 30,140,130; --top: rgba(166,248,239,.97); --mid: rgba(96,222,212,.94); --low: rgba(62,196,186,.96);
+  position: relative; min-height: 48px; padding: 4px clamp(18px, 2.2cqw, 30px); display: inline-flex; align-items: center; justify-content: center; gap: .42em; white-space: nowrap;
+  font-weight: 800 !important; font-size: clamp(15px, 1.7cqw, 20px) !important; letter-spacing: .01em; color: #FFFFFF; border: 2px solid rgba(255,255,255,.7); border-radius: 999px;
+  text-shadow: .085em 0 0 var(--ink), -.085em 0 0 var(--ink), 0 -.085em 0 var(--ink), 0 .11em 0 var(--ink), .06em .06em 0 var(--ink), -.06em .06em 0 var(--ink), .06em -.06em 0 var(--ink), -.06em -.06em 0 var(--ink), 0 .2em .45em rgba(var(--deep),.4);
+  background:
+    radial-gradient(70% 46% at 50% 112%, rgba(var(--glow),.75) 0%, rgba(var(--glow),0) 72%),
+    radial-gradient(50% 50% at 26% 10%, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, var(--top), var(--mid) 50%, var(--low));
+  box-shadow:
+    0 12px 20px -7px rgba(var(--cast),.6), 0 3px 7px rgba(50,30,60,.2),
+    inset 0 -11px 15px -7px rgba(var(--deep),.36), inset 0 9px 12px -7px rgba(255,255,255,.75), inset 0 -2px 2px rgba(var(--glow),.65), inset 0 0 0 1px rgba(255,255,255,.16);
+  transform-origin: 50% 100%; transition: transform .1s cubic-bezier(.3,.7,.4,1), filter .15s ease; animation: jn-pop .62s linear both;
 }
-.jn-act svg { width: 1.1em; height: 1.1em; flex: none; }
+.jn-act.grape { --ink: #6A2A8C; --glow: 252,230,255; --deep: 112,44,164; --cast: 120,40,170; --top: rgba(242,204,255,.97); --mid: rgba(208,146,250,.94); --low: rgba(176,108,232,.96); animation-delay: .09s; }
+/* เงาวาวแคปซูล + จุดแสงเม็ดเล็กสองเม็ดแบบลูกอม */
+.jn-act::before {
+  content: ''; position: absolute; inset: 8% 7% auto; height: 40%; border-radius: 999px; pointer-events: none;
+  background:
+    radial-gradient(circle at 6% 54%, rgba(255,255,255,.95) 0 .17em, rgba(255,255,255,0) .22em),
+    radial-gradient(circle at 11% 30%, rgba(255,255,255,.85) 0 .08em, rgba(255,255,255,0) .12em),
+    linear-gradient(180deg, rgba(255,255,255,.56), rgba(255,255,255,.12) 75%, rgba(255,255,255,0));
+}
+.jn-act svg { position: relative; width: 1.12em; height: 1.12em; flex: none; overflow: visible; fill: none; stroke: #FFFFFF; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.jn-act svg .rim { stroke: var(--ink); stroke-width: 6.8; }
+.jn-act:hover { filter: brightness(1.05); }
+.jn-act:is(.jelly-press, :active) { transform: scale(1.05, .9) translateY(3px); animation: none; }
+.jn-act.jelly-boing { animation: jn-boing .62s linear both; }
+.jn-act.jelly-wiggle { animation: jn-wiggle .55s ease-out both; }
+@keyframes jn-pop { 0% { opacity: 0; transform: translateY(14px) scale(.8, .7); } 30% { opacity: 1; transform: translateY(-4px) scale(.97, 1.07); } 52% { transform: scale(1.03, .96); } 74% { transform: scale(.99, 1.02); } 100% { transform: none; } }
+@keyframes jn-boing { 0% { transform: scale(1.05, .9) translateY(3px); } 22% { transform: scale(.96, 1.08) translateY(-4px); } 42% { transform: scale(1.03, .96); } 60% { transform: scale(.985, 1.025); } 100% { transform: none; } }
+@keyframes jn-wiggle { 0%, 100% { transform: none; } 30% { transform: scale(1.03, .96); } 55% { transform: scale(.98, 1.03); } 80% { transform: scale(1.01, .99); } }
+
+/* กล่องถามก่อนทำจริง: กระจกลาเวนเดอร์ชมพูใสชุดเดียวกับหน้าต่างหน้าแรก */
 .jn-ask { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; pointer-events: auto; background: rgba(74,42,85,.34); animation: jn-fade .2s ease both; }
-.jn-ask section { max-width: min(94%, 440px); display: grid; justify-items: center; gap: 4px; padding: 14px 26px 18px; border-radius: 26px; text-align: center; background: linear-gradient(180deg, #FFFEFB, #FFF1F9); border: 2.5px solid #FFCF72; box-shadow: 0 14px 34px rgba(80,30,100,.32); }
-.jn-ask h2 { margin: 0; font: 700 20px/1.7 Mali, Mitr, sans-serif; }
-.jn-ask p { margin: 0 0 8px; font-size: 15px; line-height: 1.65; color: #85658F; }
-.jn-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.jn-ask button { font-size: 16px !important; min-width: 118px; }
+.jn-ask section { max-width: min(94%, 440px); display: grid; justify-items: center; gap: 4px; padding: 14px 26px 18px; border-radius: 26px; text-align: center; color: #FFFFFF; background: radial-gradient(70% 60% at 14% 0%, rgba(255,240,250,.85), rgba(255,240,250,0) 70%), linear-gradient(165deg, rgba(240,206,244,.95), rgba(200,174,246,.95) 52%, rgba(178,146,230,.96)); border: 2px solid rgba(255,255,255,.75); box-shadow: 0 16px 36px rgba(60,24,96,.38), inset 0 2px 3px rgba(255,255,255,.8), inset 0 -10px 18px -8px rgba(120,70,190,.4); }
+.jn-ask h2 { margin: 0; font: 800 22px/1.7 Mali, Mitr, sans-serif; color: #FFF6D2; text-shadow: 2px 0 0 #7A3F9E, -2px 0 0 #7A3F9E, 0 -2px 0 #7A3F9E, 0 2.4px 0 #7A3F9E, 1.4px 1.4px 0 #7A3F9E, -1.4px 1.4px 0 #7A3F9E, 1.4px -1.4px 0 #7A3F9E, -1.4px -1.4px 0 #7A3F9E; }
+.jn-ask p { margin: 0 0 10px; font-size: 15.5px; font-weight: 700; line-height: 1.65; color: #5E2F7C; }
+.jn-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.jn-ask button { font-size: 17px !important; min-width: 132px; }
 .jn-load {
   display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 2px 5px 2px 16px; border-radius: 999px; font: 700 clamp(13px, 1.5cqw, 17px)/1.6 Mali, Mitr, sans-serif;
   background: rgba(255,248,253,.92); border: 2px solid #FFD98A; box-shadow: 0 8px 20px rgba(70,24,90,.26);
@@ -67,6 +99,10 @@
 .jn-gift small { flex: 1 0 100%; }
 .jn-gift span { font-weight: 700; }
 .jn-rows small canvas { width: 1.25em; height: 1.25em; }
+.jn-rows small svg { width: 1.15em; height: 1.15em; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.jn-rows small svg circle { stroke: none; fill: #B9A6C4; }
+.jn-rows small .yes svg circle { fill: #35B58C; }
+.jn-rows small .yes { color: #1E8463; }
 .jn-ok { justify-self: center; font-size: 1.15em !important; min-width: 9em; }
 /* จอเตี้ย (มือถือแนวนอน): แต่ละด่านเหลือบรรทัดเดียว ให้ทุกอย่างอยู่ในจอโดยไม่ต้องเลื่อน */
 @container (max-height: 430px) {
@@ -93,4 +129,4 @@
 @keyframes jn-fade { from { opacity: 0; } }
 @keyframes jn-drop { from { opacity: 0; translate: 0 -2.2em; } }
 @container (max-width: 640px) and (min-height: 420px) { .jn-cols { grid-template-columns: 1fr; } .jn-card { --f: clamp(12px, 3cqw, 17px); } }
-@media (prefers-reduced-motion: reduce) { .jn-card, .jn-final { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .jn-card, .jn-final, .jn .jn-act { animation: none; } }

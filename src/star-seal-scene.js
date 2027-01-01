@@ -14,6 +14,8 @@ import { sfx } from './audio.js';
 
 export class StarSealScene {
   static RUN_IN = SEAL_RUNIN;
+  /** เพลงตอนเล่น (PAGE_SONGS) */
+  static SONG = 'mini4';
   /** วาดภาพแท่นกับผลึกเก็บไว้ก่อนออกวิ่ง ไม่ให้สะดุดตอนถึงแท่น */
   static warm() { warmStarSeal(); }
 
@@ -25,6 +27,8 @@ export class StarSealScene {
   }
   under = true;      // วาดก่อนโหลปลา น้องกับโหลวิ่งผ่านหน้าแท่น
   get cat() { return this.play.cat; }
+  /** เพลงตอนนี้ (game.syncMusic): เล่นเกม = เพลงมินิเกม · บอสมาขู่ = 'hush' เงียบ เหลือแค่เสียงบอส · บอสไปแล้ว = 'stage' เพลงของด่านจางกลับมาต่อจากที่ค้าง (ผู้ใช้ 2 ม.ค. 2027) */
+  get tune() { const { play } = this; return play.menace ? 'hush' : play.ph === 'king' || play.ph === 'done' ? 'stage' : 'mini'; }
   get shake() { return this.play.shake; }
 
   step(dt) {

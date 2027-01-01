@@ -24,6 +24,7 @@ import { warmValleyArt } from './render/valley.js';
 import { dropThrone, loadThrone, throneOk, thronePics } from './render/throne-art.js';
 import { warmThroneArt } from './render/throne.js';
 import { readyTeam } from './render/throne-team.js';
+import { loadMini } from './throne-mini.js';
 import { loadBananaBoss } from './render/bosses/banana.js';
 import { loadBlossom } from './render/blossom-mage.js';
 import { loadFlyer } from './render/leaf-flyer.js';
@@ -46,7 +47,7 @@ export const BANANA_JOURNEY = {
     { arts: ['jungle'], load: loadBlossom, text: 'แสงเวทมนตร์บางอย่างกำลังเคลื่อนไหวอยู่ในป่า...' },
     { arts: ['river', 'vale'], load: loadFlyer, text: 'เสียงน้ำตกดังอยู่ข้างหน้า มีบางตัวบินวนอยู่เหนือแม่น้ำ' },
     { arts: ['valley'], load: () => Promise.all([loadGuard(), loadPost()]), later: loadBananaBoss, text: 'หมอกสีม่วงปกคลุมทั้งหุบเขา ปราสาททองอยู่ไม่ไกลแล้ว' },
-    { arts: ['throne'], load: () => Promise.all([loadBananaBoss(), readyTeam()]), text: 'ราชากล้วยรออยู่ที่บัลลังก์แล้ว' },
+    { arts: ['throne'], load: () => Promise.all([loadBananaBoss(), readyTeam(), loadMini()]), text: 'ราชากล้วยรออยู่ที่บัลลังก์แล้ว' },
   ],
   legs: [
     {

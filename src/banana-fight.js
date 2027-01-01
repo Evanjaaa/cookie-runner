@@ -97,7 +97,7 @@ export function createBananaFight({
     else if (team?.has(id)) { B.state = 'team'; team.start(id, B.rage); }
     else B.state = id;
     if (id === 'throw') { B.throwN = (B.throwN || 0) + 1; const a = B.throwN % 2 ? 'low' : 'mid'; B.lanes = B.rage ? [a, a === 'low' ? 'mid' : 'low'] : [a]; }
-    if (!B.seen[id]) { B.seen[id] = 1; note(BAN_HINT[id], 170); }
+    if (!B.seen[id]) { B.seen[id] = 1; if (BAN_HINT[id]) note(BAN_HINT[id], 170); }
   }
   function bananaStep() {
     const B = S.boss, P = S.P, caught = !!S.grab;
@@ -176,7 +176,7 @@ export function createBananaFight({
       case 'grabWind': stepGrabWarn(B, Wt); break;
       case 'grabLow': case 'grabHigh': case 'grabAbove': stepReach(B, b, k); break;
       case 'summon': stepSummon(B); break;
-      case 'team': B.x += (BOSS_X - B.x) * 0.06; if (team.step(S, B, b)) toIdle(B); break;
+      case 'team': B.x += ((team.bossX ?? BOSS_X) - B.x) * 0.06; if (team.step(S, B, b)) toIdle(B); break;
       case 'stun': if (st > BG.stun) toIdle(B); break;
       // hold / pull / shakeHold / toss = stepGrab คุมเอง
     }

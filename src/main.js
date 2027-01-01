@@ -11560,7 +11560,7 @@ function showWeeklyResult(weekly) {
   const done = won ? stages.length : save.index;
   $('weeklyResultSteps').innerHTML = stages.map((s, i) => `<li class="${i < done ? 'done' : i === done ? 'now' : ''}${s.boss ? ' boss' : ''}">${i + 1}</li>`).join('');
   // แพ้ / ออกกลางทาง = โชว์ของที่จะได้ถือกลับเข้าด่านเดิม ไม่ใช่ของที่เหลือตอนจบ
-  const kit = stay ? save : { lives: game.lives, stars: weekly.stars, score: game.score };
+  const kit = stay ? save : { lives: game.lives, stars: weekly.stars, score: save.score ?? game.score };
   $('wrLives').textContent = `${kit.lives}/${LIVES.max}`;
   $('wrStars').textContent = kit.stars;
   $('wrScore').textContent = kit.score.toLocaleString('en-US');

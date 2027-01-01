@@ -34,7 +34,7 @@ export const GEMS = [
 const PATH = [SRC, C1, C2, C3, ORB], LEN = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])), SUM = LEN.reduce((a, v) => [...a, a.at(-1) + v], [0]);
 const TURN = 13, BEAM = 21, HIT = 62;                 // เฟรมต่อการหมุน · แสงวิ่งกี่ px ต่อเฟรม · รัศมีที่แตะโดน
 /** ช่วงหลังรู้ผล (เฟรมของเรื่อง) */
-const WIN_T = { crack: 8, burst: 62, drift: 92, got: 152, king: 246 }, LOSE_T = { shut: 44, sink: 58, gone: 104, sad: 112, king: 214 };
+const WIN_T = { crack: 8, burst: 62, drift: 92, got: 152, king: 284 }, LOSE_T = { shut: 44, sink: 58, gone: 104, sad: 112, king: 220 };
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export class StarSeal {
@@ -90,7 +90,7 @@ export class StarSeal {
     this.quake = Math.max(0, this.quake - 0.2 * dt - this.quake * 0.04 * dt);
     for (const b of this.bits) { b.t += raw; b.x += b.vx * raw; b.y += b.vy * raw; b.vx *= 0.95 ** raw; b.vy = b.vy * 0.95 ** raw - 0.012 * raw; }
     for (const s of this.shards) { s.t += raw; s.vy += 0.2 * raw; s.x += s.vx * raw; s.y += s.vy * raw; s.r += s.vr * raw; if (s.y > G - 2 && s.vy > 0) { s.y = G - 2; s.vy *= -0.32; s.vx *= 0.6; s.vr *= 0.5; } }
-    for (const q of this.talks) q.t += dt; const live = (q) => q.t < q.life; this.talks = this.talks.filter(live); this.bits = this.bits.filter(live); this.shards = this.shards.filter(live);
+    for (const q of this.talks) q.t += raw; const live = (q) => q.t < q.life; this.talks = this.talks.filter(live); this.bits = this.bits.filter(live); this.shards = this.shards.filter(live);
   }
   next(ph) { this.ph = ph; this.pf = 0; }
 
@@ -178,6 +178,8 @@ export class StarSeal {
     if (hit(K.brave)) { this.talk('brave'); this.cat.mood = 'happy'; }
     if (f >= K.go) { const n = K.end - K.go, g0 = this.go; this.go = Math.min(n, this.go + raw); const run = (g) => { const k = g / n; return RUN * n * (k * k * k - (k ** 4) / 2); }; this.cam += run(this.go) - run(g0); this.cat.dx = this.stop * (1 - ease(this.go / n)); if (this.go > 20) this.cat.mood = ''; if (this.go >= n) { this.cat.dx = 0; this.next('done'); } } else this.stop = this.cat.dx;
   }
+  /** เงาราชากล้วยกำลังขู่อยู่ (พื้นเริ่มสั่น → เงาจางหมด ฟ้ากลับมาสว่าง) */
+  get menace() { return this.ph === 'king' && this.pf < KING_T.calm; }
   get shake() { const q = this.quake; return q > 0.05 ? [Math.sin(this.t * 1.9) * q * 0.5, Math.abs(Math.cos(this.t * 2.3)) * q * 0.4] : [0, 0]; }
   get popping() { return this.popAt != null && this.t - this.popAt < 104; }
   get gone() { return this.ph === 'done' && this.cam > SEAL_RUNIN + W + 20; }

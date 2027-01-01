@@ -85,7 +85,7 @@
 <body data-foe="thief">
 <main>
   <h1><canvas id="mark" width="104" height="84" aria-hidden="true"></canvas>โหลเก็บปลา</h1>
-  <div class="row" role="group" aria-label="เลือกด่าน"><button id="st0" data-i="0">ด่าน 1 กล้วยแย่งปลา</button><button id="st1" data-i="1">ด่าน 2 เจ้าปลีกล้วย</button><button id="st2" data-i="2">ด่าน 3 เจ้ากล้วยจอมบิน</button><button id="st3" data-i="3">ด่าน 4 เจ้ากล้วยยาม</button></div>
+  <div class="row" role="group" aria-label="เลือกด่าน"><button id="st0" data-i="0">ด่าน 1 กล้วยแย่งปลา</button><button id="st1" data-i="1">ด่าน 2 เจ้าปลีกล้วย</button><button id="st2" data-i="2">ด่าน 3 เจ้ากล้วยจอมบิน</button><button id="st3" data-i="3">ด่าน 4 เจ้ากล้วยยาม</button><button id="st4">ด่าน 5 สนามราชากล้วย</button></div>
   <div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากวิ่ง แตะครึ่งซ้ายเพื่อกระโดด ครึ่งขวาเพื่อหมอบ"></canvas>
     <button type="button" class="toss" id="toss" data-aim="off" aria-label="ปาไหมพรม"><canvas id="tossC" width="80" height="80"></canvas><span id="tossT">รอก่อน</span></button>
     <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><b id="endN"></b><p id="endP"></p><div class="row"><button class="main" id="endB">เล่นอีกครั้ง</button><button id="endR">ย้อนดู</button></div></div></div>
@@ -302,6 +302,7 @@
     if (force === 'mock') m.mock = true; else { m.win = MAGE.need - 1; m.dodged({ x: G.camera + 150, w: 0, o: { y: 250, h: 40 } }); } force = null;
   }
   $('st0').onclick = $('st1').onclick = $('st2').onclick = $('st3').onclick = (e) => { unlockAudio(); S.stage = +e.currentTarget.dataset.i; e.currentTarget.blur(); begin(); };
+  $('st4').onclick = () => { location.href = './throne-lab.html'; };          // สนามบอสมีหน้าของตัวเอง
   $('zoom').onclick = () => { Z.on = !Z.on; $('zoom').classList.toggle('on', Z.on); $('zoom').setAttribute('aria-pressed', Z.on); };
   tool('tHit', () => { if (T().count < 10) more(10); const l = G.lives; G.invuln = 0; G.takeHit(G.camera + 230, 280); if (G.lives < l && G.lives > 0) G.lives = l; });
   tool('tMore', () => more(20));

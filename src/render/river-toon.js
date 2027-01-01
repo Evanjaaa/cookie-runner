@@ -1,7 +1,7 @@
 // src/render/river-toon.js
 // ─────────────────────────────────────────────────────────────
 // 🌊 ภาพสิ่งกีดขวางกับแท่นของด่าน 3 "เส้นทางหลบหนีริมแม่น้ำ" ชุดที่ผู้ใช้ออกแบบ (28 ธ.ค. 2026)
-//   บนพื้น 4 ชิ้น + สายน้ำพุ่ง (ขยับเอง) · หมอบลอด 3 ชิ้น · แท่น 3 แบบ · แอ่งน้ำลึก = หลุมของด่านนี้
+//   บนพื้น 4 ชิ้น + สายน้ำพุ่ง (ขยับเอง) · หมอบลอด 3 ชิ้น · แท่น 3 แบบ (หลุมน้ำกับน้ำทุกจุดอยู่ใน river-water.js)
 //
 // ใช้วิธีเดียวกับชุดด่าน 1–2: จุดพิกัด = พิกัดบนภาพแบบที่ซูม 1.5 เท่า แล้วค่อยย่อลงกล่องชน
 // ลำดับทุกชิ้น: ระบายเนื้อ → แสงเงาใน clip → เส้นขอบทับท้ายสุด (แสงจึงไม่มีทางเลยเส้น)
@@ -11,8 +11,10 @@ import { GROUND_Y, HAZARD } from '../config.js';
 import { TAU, hash, spriteStore } from './banana-kit.js';
 import { lg, fill, line, oval, ovalPath, boxPath } from './banana-toon.js';
 import { heart, inked, leaf, moss, part, tube } from './jungle-toon.js';
+import { PASS } from './outline-pass.js';
+import { drawSpout, droplet, foamLine, rings } from './river-water.js';      // น้ำทุกจุดของด่านใช้ชุดเดียวกัน
 
-const R_INK = '#20393B', AQUA_INK = '#128FA3', W_INK = '#3E1F0B';
+const R_INK = '#20393B', W_INK = '#3E1F0B';
 const BARK = ['#8A4A1E', '#C2763A', '#EBAC66'], ROPE = ['#BE8D4C', '#EFD59B', '#FFF4D2'], CREEP = ['#1F6E2C', '#41A23A', '#97D246'];
 
 // ── ชิ้นส่วนร่วม ──
@@ -22,17 +24,6 @@ function stone(c, d, y0, y1, sh, hl) {
 }
 /** หินก้อนเล็กที่โคนเสา */
 const pebble = (c, x, y, rx, ry) => stone(c, `M${x - rx} ${y} C ${x - rx * 1.02} ${y - ry * 0.8} ${x - rx * 0.5} ${y - ry * 1.9} ${x} ${y - ry * 1.9} C ${x + rx * 0.6} ${y - ry * 1.9} ${x + rx * 1.04} ${y - ry * 0.7} ${x + rx} ${y} C ${x + rx} ${y + ry * 0.3} ${x - rx} ${y + ry * 0.3} ${x - rx} ${y}Z`, y - ry * 1.9, y, `M${x - rx} ${y - ry * 0.4} C ${x - rx * 0.3} ${y - ry * 0.1} ${x} ${y - ry * 0.9} ${x + rx * 0.5} ${y - ry} L ${x + rx * 1.1} ${y - ry} L ${x + rx * 1.1} ${y + ry} L ${x - rx} ${y + ry}Z`, [x - rx * 0.32, y - ry * 1.32, rx * 0.24, ry * 0.26, -0.4]);
-/** หยดน้ำ/กลีบน้ำกระเซ็น: จากโคน (x,y) เอียง a ยาว L */
-function petal(c, x, y, a, L, w) {
-  c.save(); c.translate(x, y); c.rotate(a);
-  part(c, `M0 6 C ${-w * 0.5} ${-L * 0.2} ${-w * 1.1} ${-L * 0.62} ${-w * 0.9} ${-L * 0.82} C ${-w * 0.7} ${-L * 1.04} ${w * 0.7} ${-L * 1.04} ${w * 0.9} ${-L * 0.82} C ${w * 1.1} ${-L * 0.62} ${w * 0.5} ${-L * 0.2} 0 6Z`, lg(c, 0, -L, 0, 0, '#7FF1EC', '#33D6DC', '#1FC2D0'), (g) => oval(g, -w * 0.2, -L * 0.72, w * 0.28, L * 0.17, 0.1, '#F4FFFF'), AQUA_INK, 11);
-  c.restore();
-}
-const splash = (c, x, y, list) => { for (const [a, L, w] of list) petal(c, x, y, a, L, w); };
-function drop(c, x, y, r, a = 0) {
-  c.save(); c.translate(x, y); c.rotate(a);
-  part(c, `M0 ${-r * 1.7} C ${r * 0.4} ${-r * 0.9} ${r} ${-r * 0.4} ${r} ${r * 0.2} C ${r} ${r * 1.1} ${-r} ${r * 1.1} ${-r} ${r * 0.2} C ${-r} ${-r * 0.4} ${-r * 0.4} ${-r * 0.9} 0 ${-r * 1.7}Z`, lg(c, 0, -r * 1.6, 0, r, '#B6FAF6', '#3BDADF', '#1FBFD0'), (g) => oval(g, -r * 0.34, r * 0.06, r * 0.24, r * 0.4, 0.3, '#FFFFFF'), AQUA_INK, 9); c.restore();
-}
 /** กอหญ้าสดห้าแฉกที่พื้น */
 const LIME = ['#58B32C', '#A2DB2E', '#DDF24E'];
 const tuft = (c, x, y, k = 1) => {
@@ -65,7 +56,7 @@ function rocks(c) {
   moss(c, 'M200 84 C 205 60 240 46 290 46 C 330 46 345 66 360 82 C 392 84 408 110 410 128 C 410 146 384 140 376 134 C 382 156 360 166 350 156 C 338 150 336 130 312 126 C 304 138 284 142 270 136 C 244 134 240 108 236 98 C 220 96 202 96 200 84Z', 46, 160, 'M214 82 C 230 62 270 56 300 58 C 330 60 340 76 352 90 C 320 86 300 98 280 92 C 256 84 236 90 214 82Z');
   stone(c, 'M300 350 C 290 300 310 250 360 222 C 390 200 410 178 480 172 C 540 172 566 200 578 232 C 600 260 606 300 604 336 C 604 358 596 360 560 362 C 470 366 360 364 320 360 C 306 360 302 358 300 350Z', 172, 362, 'M304 316 C 340 310 360 336 388 330 C 420 330 430 290 470 286 C 510 282 540 276 556 250 L 620 240 L 620 376 L 300 376Z', [380, 250, 36, 20, -0.5]);
   moss(c, 'M386 204 C 400 184 440 174 480 174 C 530 176 562 200 578 232 C 570 242 556 232 540 230 C 536 246 518 244 508 236 C 500 252 474 252 466 234 C 450 234 440 228 436 216 C 420 222 390 222 386 204Z', 174, 250, 'M400 202 C 420 188 460 182 490 184 C 520 188 540 200 552 214 C 520 206 500 214 476 210 C 450 202 430 210 400 202Z');
-  splash(c, 104, 360, [[-1.22, 82, 17], [1.2, 84, 16], [-0.55, 70, 17], [0.5, 90, 19]]); splash(c, 572, 364, [[-1.1, 64, 14], [1.14, 62, 14], [-0.42, 48, 13], [0.28, 74, 15]]);
+ 
 }
 
 function log(c) {
@@ -78,9 +69,7 @@ function log(c) {
   }, W_INK);
   moss(c, 'M388 120 C 390 96 430 90 448 72 C 490 58 540 62 568 66 C 576 84 556 94 548 104 C 540 122 526 116 520 118 C 512 150 480 156 470 130 C 440 140 396 148 388 120Z', 60, 152, 'M404 112 C 420 98 444 92 460 78 C 494 68 530 70 554 74 C 540 92 520 92 506 102 C 470 104 440 118 404 112Z');
   part(c, 'M604 48 C 642 34 670 60 672 92 C 696 122 690 200 678 226 C 668 272 640 302 606 298 C 570 284 546 232 550 170 C 552 110 570 62 604 48Z', lg(c, 550, 0, 690, 0, '#9A5424', '#C27437', '#8E4B1E'), null, W_INK); cut(c, 614, 172, 56, 104, 0.1);
-  drop(c, 227, 196, 17); drop(c, 482, 190, 14); drop(c, 480, 232, 12);
   tuft(c, 108, 302, 0.92); tuft(c, 676, 300, 0.62);
-  part(c, 'M355 302 C 360 290 390 294 400 282 C 404 264 430 256 448 270 C 470 278 460 288 490 290 C 520 292 534 302 520 308 C 480 318 390 318 365 310Z', lg(c, 0, 258, 0, 316, '#C8FCF8', '#4FE0E2'), (g) => { oval(g, 426, 276, 16, 8, -0.2, '#FFFFFF'); oval(g, 492, 300, 20, 4, 0, '#FFFFFF'); }, AQUA_INK, 11);
 }
 
 /** ไม้กระดานหัก */
@@ -203,18 +192,18 @@ function lily(c, W) {
   }, '#17421C');
 }
 
-// ── น้ำรอบแท่น: ผืนขาวกับริ้วฟ้ากระเพื่อมช้า ๆ (วาดสด) ──
-const AQUA = '#2CCAD2';
-export function ripples(ctx, x, y, w, t = performance.now() / 1000) {
-  const n = Math.max(2, Math.round(w / 46)), s = w / n; ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
-  for (const [dy, h, col, ph] of [[0, 5.4, AQUA, 0], [-1.2, 2.6, '#FFFFFF', 0]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 7, y + dy + 1); for (let i = 0; i < n; i++) { const a = x + i * s, b = 2.2 * Math.sin(t * 1.7 + i * 1.6 + ph); ctx.quadraticCurveTo(a + s / 2, y + dy + 5 + b, a + s, y + dy + (i === n - 1 ? 1 : -1.6)); } ctx.lineTo(x + w + 7, y + dy + 1); for (let i = n - 1; i >= 0; i--) { const a = x + i * s, b = 2.2 * Math.sin(t * 1.7 + i * 1.6 + ph); ctx.quadraticCurveTo(a + s / 2, y + dy + 5 + h + b, a, y + dy + (i ? h * 0.45 : 1)); } ctx.closePath(); ctx.fill(); }
-  ctx.strokeStyle = 'rgba(214,252,250,.9)'; ctx.lineWidth = 1.5; for (let i = 0; i < n; i++) { const a = x + (i + 0.5) * s + 5 * Math.sin(t * 0.9 + i * 2.1), L = 7 + 5 * hash(i * 2.7); ctx.beginPath(); ctx.moveTo(a - L, y + 11.5 + (i % 2) * 3.6); ctx.quadraticCurveTo(a, y + 13.4 + (i % 2) * 3.6, a + L, y + 11.5 + (i % 2) * 3.6); ctx.stroke(); }
-  ctx.restore();
+// ── น้ำที่เกาะสิ่งกีดขวาง (วาดสดทับภาพ ไม่มีเส้นขอบ) · c = พิกัดภาพแบบ · t = เฟรม ──
+/** ท่อนไม้เปียก: หยดน้ำใสไหลลงมาเป็นแอ่งเล็กหน้าท่อนไม้ */
+function logWet(c, t) {
+  const g = c.createRadialGradient(438, 300, 6, 438, 300, 92); g.addColorStop(0, 'rgba(126,216,228,.95)'); g.addColorStop(0.55, 'rgba(58,174,198,.9)'); g.addColorStop(0.86, 'rgba(38,146,174,.72)'); g.addColorStop(1, 'rgba(38,146,174,0)');
+  c.save(); c.translate(0, 226); c.scale(1, 0.25); c.fillStyle = g; c.beginPath(); c.arc(438, 300, 92, 0, TAU); c.fill(); c.restore(); rings(c, 448, 300, 26, t, 2); oval(c, 412, 293, 30, 3.4, 0, 'rgba(255,255,255,.8)');
+  for (const [x, y, h, ph] of [[227, 190, 64, 0], [482, 180, 108, 0.4], [400, 236, 50, 0.72]]) { const p = (t * 0.006 + ph) % 1, a = Math.min(1, p * 5) * Math.min(1, (1 - p) * 6); droplet(c, x, y + h * p * p, 10, 0, 3 + 8 * p, a); }
 }
+const damp = (fn) => (c, sec) => { if (!PASS.shade) fn(c, sec * 60); };
 
 /** ภาพ → กล่องชน: ช่องเดียวกับ JUNGLE_TOON (s ย่อ · cx แกนกลางกล่อง · by ขอบล่างกล่อง · k ความหนาเส้น · box ขนาดภาพแบบ) */
 export const RIVER_TOON = Object.fromEntries(Object.entries({
-  rRocks: { paint: rocks, s: 0.128, cx: 328, by: 362, k: 0.8, box: [660, 380] }, rLog: { paint: log, s: 0.14, cx: 388, by: 300, k: 0.74, box: [740, 330] },
+  rRocks: { paint: rocks, s: 0.128, cx: 328, by: 362, k: 0.8, box: [660, 380] }, rLog: { live: damp(logWet), paint: log, s: 0.14, cx: 388, by: 300, k: 0.74, box: [740, 330] },
   rBridge: { paint: bridge, s: 0.116, cx: 404, by: 312, k: 0.86, box: [800, 330] }, rBranches: { paint: branches, s: 0.126, cx: 344, by: 408, k: 0.8, box: [680, 430] },
   rBeam: { paint: beamPiece, s: 0.25, cx: 446, by: 340, k: 0.44, box: [770, 520] }, rVines: { paint: vineCliff, s: 0.2, cx: 366, by: 470, k: 0.55, box: [700, 690] }, rBranch: { paint: branchPiece, s: 0.22, cx: 412, by: 378, k: 0.5, box: [800, 580] },
 }).map(([id, T]) => [id, { ...T, paint: (c) => inked(T.k, () => T.paint(c)) }]));
@@ -231,47 +220,8 @@ const baseRocks = () => sprite('geyserRocks', 82, 24, (c) => { c.translate(41, 2
   const back = (x) => { stone(c, `M${x - 82} 0 C ${x - 84} -50 ${x - 40} -86 ${x + 4} -86 C ${x + 50} -86 ${x + 84} -46 ${x + 82} 0Z`, -86, 0, `M${x - 20} -20 L ${x + 90} -60 L ${x + 90} 8 L ${x - 60} 8Z`, null); moss(c, `M${x - 56} -52 C ${x - 34} -84 ${x + 20} -90 ${x + 52} -62 C ${x + 56} -42 ${x + 34} -44 ${x + 26} -48 C ${x + 18} -30 ${x + 2} -36 ${x - 4} -44 C ${x - 16} -28 ${x - 34} -34 ${x - 36} -46 C ${x - 46} -40 ${x - 58} -44 ${x - 56} -52Z`, -88, -30, null); };
   back(-150); back(148); stone(c, 'M-92 2 C -94 -44 -44 -72 4 -72 C 56 -72 94 -40 92 2Z', -72, 2, 'M-60 -10 C -20 -8 20 -40 60 -60 L 100 -60 L 100 10 L -60 10Z', [-26, -50, 24, 10, -0.3]);
 }); });
-const CROWN = 'M-60 30 C -96 48 -124 20 -114 -12 C -118 -46 -76 -66 -50 -48 C -42 -92 6 -108 34 -90 C 58 -78 66 -56 62 -34 C 96 -44 124 -14 114 16 C 106 48 74 48 58 32 C 40 22 -34 22 -60 30Z';
-const crown = () => sprite('geyserCrown', 46, 34, (c) => { c.translate(23, 19); c.scale(0.17, 0.17); inked(0.62, () => part(c, CROWN, lg(c, 0, -100, 0, 46, '#E6FFFD', '#6FEDEA', '#28CFD8'), (g) => { fill(g, 'M-40 34 C -36 -30 -10 -76 34 -84 C 10 -50 4 -20 2 34Z', 'rgba(255,255,255,.85)'); fill(g, 'M20 34 C 20 0 36 -16 60 -18 C 50 0 46 16 46 34Z', 'rgba(255,255,255,.8)'); oval(g, -86, -22, 13, 19, 0.4, '#FFFFFF'); oval(g, 92, 2, 12, 9, 0.6, '#FFFFFF'); }, AQUA_INK)); });
-const foamy = () => sprite('geyserFoam', 50, 22, (c) => { c.translate(25, 20); c.scale(GS * 1.1, GS * 1.1); inked(0.62, () => part(c, 'M-132 0 C -150 -44 -104 -62 -84 -50 C -100 -92 -56 -110 -38 -76 C -28 -96 24 -98 34 -70 C 40 -112 92 -104 88 -62 C 116 -70 152 -36 128 0Z', lg(c, 0, -100, 0, 0, '#FFFFFF', '#C6F8F6', '#8FEBEA'), (g) => { for (const [x, y] of [[-78, -22], [-20, -34], [40, -26], [92, -22]]) oval(g, x, y, 22, 12, 0, '#FFFFFF'); }, AQUA_INK)); });
-const bead = () => sprite('geyserDrop', 12, 14, (c) => { c.translate(6, 8.4); c.scale(0.2, 0.2); inked(0.7, () => drop(c, 0, 0, 20)); });
 /** (x, y) = กลางฐานที่พื้น · high = ความสูงสายน้ำตอนพุ่งสุด */
 export function drawGeyser(ctx, x, y, k, bubble, tick, high = HAZARD.geyser.col) {
-  const put = (im, px, py, s = 1) => ctx.drawImage(im, px - im.lw * s / 2, py - im.lh * s, im.lw * s, im.lh * s); ctx.save();
-  if (k > 0.02) {
-    const top = y - 14 - (high - 14) * k + 1.6 * Math.sin(tick * 0.4), w0 = 6.6 + 0.5 * Math.sin(tick * 0.5), w1 = 7 + 6 * k, cy = top + 17;
-    const stem = () => { ctx.beginPath(); ctx.moveTo(x - w0, y - 8); ctx.bezierCurveTo(x - w0, y - 8 - (y - 8 - cy) * 0.5, x - w0 - 1, cy + 14 * k, x - w1, cy); ctx.lineTo(x + w1, cy); ctx.bezierCurveTo(x + w0 + 1, cy + 14 * k, x + w0, y - 8 - (y - 8 - cy) * 0.5, x + w0, y - 8); ctx.closePath(); };
-    stem(); const g = ctx.createLinearGradient(x - w1, 0, x + w1, 0); g.addColorStop(0, '#22C3D0'); g.addColorStop(0.4, '#4BE2E4'); g.addColorStop(1, '#19AFC2'); ctx.fillStyle = g; ctx.fill();
-    ctx.save(); stem(); ctx.clip(); ctx.lineCap = 'round'; for (let i = 0; i < 6; i++) { const px = x - 6 + i * 2.5, off = ((tick * 3.4 + i * 23) % 60); ctx.strokeStyle = i % 3 ? 'rgba(255,255,255,.75)' : 'rgba(10,140,166,.5)'; ctx.lineWidth = i % 3 ? 1.8 : 1.4; for (let q = y + 30 - off; q > cy - 20; q -= 60) { ctx.beginPath(); ctx.moveTo(px, q); ctx.lineTo(px, q - 24); ctx.stroke(); } } ctx.restore();
-    ctx.strokeStyle = AQUA_INK; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; stem(); ctx.stroke(); put(crown(), x, top + 26 * (0.6 + 0.4 * k), 0.6 + 0.5 * k);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(x - w1 + 0.9, cy - 8, w1 * 2 - 1.8, 14, [6, 6, 0, 0]); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(x - w1, cy - 8, w1 * 2, 14);   // กลบรอยต่อใต้ยอด
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(x - w1 * 0.4, cy + 2, 2.4, 9, 0.12, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + w1 * 0.36, cy + 4, 1.6, 7, -0.1, 0, TAU); ctx.fill(); ctx.restore();
-    for (let i = 0; i < 6; i++) { const p = ((tick * 0.022 + i / 6) % 1), d = i % 2 ? 1 : -1, z = Math.min(1, k * 1.4) * Math.min(1, 1.7 * Math.sin(Math.PI * p)); if (z < 0.12) continue; ctx.save();   // เล็กลงแทนการจาง (ชั้นเส้นขอบจะได้ไม่เห็นเป็นจุดดำ)
-      ctx.translate(x + d * (15 + 13 * p + (i % 3) * 3), top + 24 - Math.sin(Math.PI * p) * 12 + p * p * 46); ctx.rotate(d * (0.4 + p * 1.6)); put(bead(), 0, 6 * z, (0.62 + (i % 3) * 0.16) * z); ctx.restore(); }
-  }
-  const f = Math.max(k, bubble); if (f > 0.02) put(foamy(), x, y - 7 + 1.2 * Math.sin(tick * 0.5), 0.42 + 0.58 * f);
-  if (bubble > 0.02) for (let i = 0; i < 5; i++) { const p = ((tick * 0.03 + i / 5) % 1), z = Math.min(1, bubble * 1.4) * Math.min(1, 1.6 * Math.sin(Math.PI * p)); if (z < 0.2) continue; ctx.fillStyle = '#D9FBFB'; ctx.strokeStyle = AQUA_INK; ctx.lineWidth = 1.1 * z; ctx.beginPath(); ctx.arc(x - 14 + i * 7, y - 14 - 15 * p, (2.4 + (i % 3) * 0.7) * z, 0, TAU); ctx.fill(); ctx.stroke(); }
-  ctx.globalAlpha = 1; put(baseRocks(), x, y + 2.6); ctx.restore();
-}
-
-// ─────────────────────────────────────────────────────────────
-// แอ่งน้ำลึก = หลุมของด่านนี้: ก้นมน มีดินรองรับ น้ำเทอร์ควอยซ์ ฟองขาวสองข้าง หญ้าห้อยปากแอ่ง
-// ─────────────────────────────────────────────────────────────
-const LIP = 'M-86 30 C -100 10 -84 -22 -56 -20 C -46 -40 -10 -38 0 -26 C 20 -42 60 -40 74 -20 C 98 -22 110 4 98 18 C 108 34 88 46 74 38 C 66 58 40 56 32 42 C 16 60 -8 56 -14 42 C -30 58 -52 52 -54 38 C -70 46 -84 42 -86 30Z';
-const lip = () => sprite('poolLip', 34, 20, (c) => { c.translate(16, 9); c.scale(0.15, 0.15); inked(0.68, () => part(c, LIP, lg(c, 0, -40, 0, 56, '#D6F02C', '#A6D81E', '#6FB61C'), (g) => { fill(g, 'M-74 8 C -60 -12 -30 -26 -6 -14 C 20 -30 60 -26 84 -4 C 60 6 40 0 20 10 C -10 6 -40 18 -74 8Z', 'rgba(240,252,96,.8)'); }, '#3B6410')); });
-/** หญ้าห้อยปากตลิ่งที่ x · side 1 = น้ำอยู่ขวา -1 = น้ำอยู่ซ้าย (raft-river.js) */
-export function drawLip(ctx, x, side) { const L = lip(); ctx.save(); ctx.translate(x - side * 24, GROUND_Y - 7); ctx.scale(side, 1); ctx.drawImage(L, 0, 0, L.lw, L.lh); ctx.restore(); }
-export function drawFoam(ctx, x, y, k) { const f = foamy(); ctx.drawImage(f, x - f.lw * k / 2, y - f.lh * k, f.lw * k, f.lh * k); }
-/** a = ขอบซ้ายบนจอ · soil(s, e) = วาดดินของด่านลงช่วงนั้นก่อน (ก้นแอ่งจึงเป็นดินผืนเดียวกับพื้น) */
-export function drawPool(ctx, a, w, soil) {
-  const G = GROUND_Y, b = a + w, r = Math.min(w * 0.42, 66), D = Math.min(78, 40 + w * 0.3), t = performance.now() / 1000, bowl = () => { ctx.beginPath(); ctx.moveTo(a, G - 2); ctx.lineTo(a, G + 6); ctx.bezierCurveTo(a + 2, G + D * 0.62, a + r * 0.42, G + D, a + r, G + D); ctx.lineTo(b - r, G + D); ctx.bezierCurveTo(b - r * 0.42, G + D, b - 2, G + D * 0.62, b, G + 6); ctx.lineTo(b, G - 2); ctx.closePath(); };
-  ctx.save(); soil(a, b); bowl(); const g = ctx.createLinearGradient(0, G, 0, G + D); g.addColorStop(0, '#7FDCEA'); g.addColorStop(0.12, '#7FDCEA'); g.addColorStop(0.121, '#35D2D8'); g.addColorStop(0.5, '#17B4C2'); g.addColorStop(1, '#0C8A9F'); ctx.fillStyle = g; ctx.fill();
-  ctx.save(); bowl(); ctx.clip(); ctx.lineCap = 'round';
-  ctx.fillStyle = 'rgba(8,112,138,.4)'; ctx.beginPath(); ctx.moveTo(a, G + 26); for (let x = a; x <= b + 8; x += 8) ctx.lineTo(x, G + 27 + 3.4 * Math.sin(x * 0.05 + t * 1.1)); ctx.lineTo(b, G + 42); for (let x = b; x >= a - 8; x -= 8) ctx.lineTo(x, G + 42 + 4 * Math.sin(x * 0.044 + t * 0.9 + 1)); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(a, G + 6); for (let x = a; x <= b + 6; x += 6) ctx.lineTo(x, G + 9 + 1.6 * Math.sin(x * 0.07 + t * 2)); for (let x = b + 6; x >= a; x -= 6) ctx.lineTo(x, G + 12.4 + 2 * Math.sin(x * 0.07 + t * 2) + 1.4 * Math.sin(x * 0.17 - t)); ctx.fill();
-  ctx.strokeStyle = 'rgba(214,252,250,.75)'; ctx.lineWidth = 2; for (let i = 0; i < Math.max(2, w / 60); i++) { const x = a + 24 + hash(i * 3.3) * Math.max(10, w - 60) + 5 * Math.sin(t * 0.8 + i), y = G + 27 + (i % 3) * 13; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.quadraticCurveTo(x - 2, y - 4, x + 4, y); ctx.quadraticCurveTo(x + 9, y + 2.6, x + 14, y - 1); ctx.stroke(); }
-  for (let i = 0; i < Math.max(1, w / 90); i++) { const p = (t * 0.22 + hash(i * 5.1)) % 1, x = a + 20 + hash(i * 7.9) * (w - 40); ctx.globalAlpha = Math.sin(Math.PI * p); ctx.fillStyle = '#E6FFFE'; ctx.beginPath(); ctx.arc(x + 2 * Math.sin(p * 9), G + D - 12 - p * (D - 28), 2.6 + hash(i) * 1.6, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(90,216,222,.7)'; ctx.beginPath(); ctx.arc(x + 0.8 + 2 * Math.sin(p * 9), G + D - 11.3 - p * (D - 28), 1.6, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; ctx.restore();
-  ctx.strokeStyle = '#4A2A12'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(a, G + 6); ctx.bezierCurveTo(a + 2, G + D * 0.62, a + r * 0.42, G + D, a + r, G + D); ctx.lineTo(b - r, G + D); ctx.bezierCurveTo(b - r * 0.42, G + D, b - 2, G + D * 0.62, b, G + 6); ctx.stroke();
-  const L = lip(), f = foamy(); for (const [x, s] of [[a + 17, 0.62], [b - 17, 0.62]]) { const q = s * (1 + 0.05 * Math.sin(t * 2.4 + x * 0)); ctx.drawImage(f, x - f.lw * q / 2, G + 14 - f.lh * q, f.lw * q, f.lh * q); }
-  ctx.drawImage(L, a - 24, G - 7, L.lw, L.lh); ctx.save(); ctx.translate(b + 24, G - 7); ctx.scale(-1, 1); ctx.drawImage(L, 0, 0, L.lw, L.lh); ctx.restore(); ctx.restore();
+  const im = baseRocks(); ctx.save(); if (!PASS.shade) drawSpout(ctx, x, y, k, bubble, tick, high);
+  ctx.globalAlpha = 1; ctx.drawImage(im, x - im.lw / 2, y + 2.6 - im.lh, im.lw, im.lh); if (!PASS.shade && Math.max(k, bubble) > 0.05) foamLine(ctx, x, y - 1, 66, tick, 1, Math.max(k, bubble), 0); ctx.restore();
 }

@@ -1305,16 +1305,20 @@ const PAGE = 'page-';
 const PAGE_VOL = 0.44;
 let pages = null;
 const isPage = (name) => name.startsWith(PAGE);
-const instead = (name) => (name.startsWith(PAGE + 'adv') ? 'garden' : 'home');
+/** เพลงมินิเกมกลางด่าน (page-mini1–4) — โหลดไม่ได้ = เพลงของด่านนั้นเล่นต่อไปเหมือนเดิม */
+const MINI = PAGE + 'mini';
+const instead = (name) => (name.startsWith(MINI) ? name.replace(MINI, PAGE + 'adv') : name.startsWith(PAGE + 'adv') ? 'garden' : 'home');
 /** เพลงของหน้าที่เล่นไม่ได้ตอนนี้ → ใช้เพลงสำรองแทน */
 const usable = (name) => (isPage(name) && (!PAGE_SONGS[name.slice(PAGE.length)] || songDown(name.slice(PAGE.length))) ? instead(name) : name);
 /** โหลดเพลงของฉากที่กำลังจะไปรอไว้ก่อน (เฉพาะเพลงที่เป็นไฟล์) */
 export const preloadTrack = (name) => { if (name && isPage(name)) preloadSong(name.slice(PAGE.length)); };
 /** เริ่มวิ่งใหม่ = เพลงประจำด่านขึ้นต้นเพลง (เปลี่ยนไปเพลงพลังแล้วกลับมา ยังเล่นต่อจากที่ค้างตามเดิม) */
 export const rewindTrack = (name) => { if (name && isPage(name)) pages?.rewind(name.slice(PAGE.length)); };
-function playPage(name) {
+function playPage(name, prev = '', how) {
   pages ||= new PagePlayer(audioCtx(), musicOut(), PAGE_VOL, { cut: true });   // เข้าหน้า = ดังเต็มทันที · ออกมาหน้าแรก = เพลงหน้าแรกค่อย ๆ ดัง (FADE_IN)
-  pages.play(name.slice(PAGE.length), {
+  const id = name.slice(PAGE.length);
+  pages.play(id, {
+    how: how || (name.startsWith(MINI) ? 'cut' : prev.startsWith(MINI) && pages.has(id) ? 'soft' : undefined),      // เข้ามินิเกม = ขึ้นต้นเพลงดังเต็มทันที · จบ = จางกลับเพลงด่านต่อจากที่ค้าง
     onStart: () => { if (track === name) stopFile(CUT_OUT); },
     onFail: () => { if (track === name && master) { track = SILENT; setMusicTrack(instead(name)); } },
   });
@@ -1548,7 +1552,8 @@ export function stopMusic() {
  */
 export const SILENT = 'none';
 
-export function setMusicTrack(name) {
+/** how = 'soft' : เพลงหน้า/เพลงด่านจางเข้ามาต่อจากที่ค้าง (กลับมาจากช่วงที่เงียบ) · ไม่ใส่ = ตามปกติของเพลงนั้น */
+export function setMusicTrack(name, how) {
   name = usable(name);
   if (name !== SILENT && !isPage(name) && !TRACKS[name]) return;
   if (name === track) return;
@@ -1568,7 +1573,7 @@ export function setMusicTrack(name) {
   });
 
   // เข้าหน้าที่มีเพลงของตัวเอง: เพลงเดิมเล่นต่อจนเพลงใหม่พร้อม (playPage หยุดเพลงเดิมให้ตอนนั้น)
-  if (isPage(name)) { playPage(name); restartLoop(now + 0.05); return; }
+  if (isPage(name)) { playPage(name, prev, how); restartLoop(now + 0.05); return; }
   pages?.pause();
 
   // สลับระหว่างเพลงไฟล์กับเพลงสังเคราะห์ — ต้องปิดอีกฝั่งเสมอ ไม่งั้นซ้อนกันสองเพลง

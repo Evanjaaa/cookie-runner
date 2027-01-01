@@ -6,6 +6,7 @@
 // ที่นี่มีแค่ขนาดกรอบของแต่ละภาพ การโหลด และตัวแปะลงจอ · การจัดวางอยู่ใน jungle.js
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { groundSrc } from './weekly-ground.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 
 const { W } = VIEW;
@@ -53,6 +54,7 @@ const SRC = {
   near: new URL('./jungle/tree-near.webp', import.meta.url).href, mid: new URL('./jungle/tree-mid.webp', import.meta.url).href,
   roof: new URL('./jungle/roof.webp', import.meta.url).href, vines: new URL('./jungle/vines.webp', import.meta.url).href,
   under: new URL('./jungle/under.webp', import.meta.url).href, springs: new URL('./jungle/springs.webp', import.meta.url).href,
+  ...groundSrc('jungle'),      // พื้นที่วิ่ง (weekly-ground.js)
 };
 const pics = {};
 let loading = null;

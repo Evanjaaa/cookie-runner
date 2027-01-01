@@ -168,7 +168,7 @@
     else drawCat2Run(ctx, x, y, sc, skin, G.f, runR, { face });
     if (c.scared > 0) drawScared(ctx, x + 24, y - 104, G.f, c.scared);
     ctx.restore();
-    if (top) { fillCoverExt(ctx); G.drawDeep(ctx, cv.cover.extBottom); ROOF_ART.river(ctx, cam, top, G.t, SPAN); }
+    if (top) { fillCoverExt(ctx); GROUND_ART.river.deep(ctx, cam, cv.cover.extBottom, [[-20, W + 20]]); G.drawDeep(ctx, cv.cover.extBottom); ROOF_ART.river(ctx, cam, top, G.t, SPAN); }
     G.drawFront(ctx);
   }
 

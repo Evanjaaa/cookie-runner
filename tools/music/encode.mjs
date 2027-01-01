@@ -79,7 +79,7 @@ try {
       const w = new Int16Array(await (await fetch('/${id}.wav')).arrayBuffer(), 44), ab = await new OfflineAudioContext(2, 1, ${sr}).decodeAudioData(await (await fetch('/${id}.m4a')).arrayBuffer()), x = ab.getChannelData(0);
       const at = ${sr} * 20, W = 8192; let best = -1, bl = 0;
       for (let lag = -200; lag < 4200; lag++) { let c = 0; for (let i = 0; i < W; i += 4) c += w[(at + i) * 2] * x[at + i + lag]; if (c > best) { best = c; bl = lag; } }
-      let s = 0, e = 0; for (let i = 0; i < ${sr} * 8; i++) { const a = w[(at + i) * 2] / 32768, b = x[at + i + bl]; s += a * a; e += (a - b) ** 2; }
+      let s = 0, e = 0; for (let i = 0, n = Math.min(${sr} * 8, w.length / 2 - at, x.length - at - bl); i < n; i++) { const a = w[(at + i) * 2] / 32768, b = x[at + i + bl]; s += a * a; e += (a - b) ** 2; }
       return 'ยาว ' + ab.duration.toFixed(3) + ' เลื่อน ' + bl + ' ตัวอย่าง · ใกล้ต้นฉบับ ' + (10 * Math.log10(s / e)).toFixed(1) + ' dB';
     })()`);
     console.log(`${id}.m4a ${(statSync(join(out, id + '.m4a')).size / 1024).toFixed(0)} KB · ${chk}`);

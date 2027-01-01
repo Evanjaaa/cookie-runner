@@ -17,12 +17,13 @@ import { RAFT_HOP, RAFT_LINES, RAFT_MAP as M, RAFT_RUNIN, RAFT_SHIFT, RAFT_SPEED
 import { drawHopeStar, drawHopeStarBurst, drawHopeStarFall, HOPE_FALL } from './render/hope-star.js';
 import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
 import { jelly, label } from './render/mini-banner.js';
-import { drawPassing, drawRaft, drawRiverDeep, drawWideRiver, RAFT_LINE, wake } from './render/raft-river.js';
+import { POST_TIE, drawPassing, drawRaft, drawRiverDeep, drawWideRiver, RAFT_LINE, wake } from './render/raft-river.js';
 import { drawGeyser } from './render/river-toon.js';
+import { droplet, rings, spray } from './render/river-water.js';
 import { drawPiece } from './render/river-art.js';
 import { RIVER_PROPS } from './render/banana-obstacles.js';
 
-const TAU = Math.PI * 2, W = VIEW.W, G = GROUND_Y, RUN = SPEED.run, CAT_X = PLAYER_X + BODY.standW / 2;
+const W = VIEW.W, G = GROUND_Y, RUN = SPEED.run, CAT_X = PLAYER_X + BODY.standW / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (k) => k * k * (3 - 2 * k), back = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
@@ -87,7 +88,7 @@ export class RaftRun {
     const c = this.cat; c.speedK = (this.w - w0) / (RUN * raw); c.stand = c.raft && this.body.onGround && !this.body.sliding; c.scared = Math.max(0, c.scared - dt / 34);
     if (c.moodFor > 0 && (c.moodFor -= dt) <= 0) c.mood = '';
     for (const q of this.drops) { q.t += dt; q.vy += 0.34 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } this.drops = this.drops.filter((q) => q.t < q.life && q.y < G + 60);
-    for (const q of this.talks) q.t += dt; this.talks = this.talks.filter((q) => q.t < q.life);
+    for (const q of this.talks) q.t += raw; this.talks = this.talks.filter((q) => q.t < q.life);
   }
   mood(m, n = 50) { this.cat.mood = m; this.cat.moodFor = n; }
   /** น้ำกระเซ็นที่ระยะ at */
@@ -99,8 +100,8 @@ export class RaftRun {
     if (at(T.star)) { this.star = { mode: 'fall', at: this.fallAt(), t: 0 }; this.say('hopeStarDrop'); this.mood('happy', 80); }
     if (st.mode === 'fall') st.t = clamp((f - T.star) / (T.splash - T.star));
     if (at(T.splash)) { this.star = { mode: 'float', gap: this.star.at - this.s, dip: 1 }; this.splash(this.star.gap + this.s, 16, 1.2); this.say('splash'); this.mood('hurt', 46); this.cat.scared = 1; }
-    if (at(T.splash + 14)) this.talk('star');
-    if (at(T.raft + 12)) { this.mood('happy', 60); this.talk('raft'); }
+    if (at(T.splash + 6)) this.talk('star');
+    if (at(T.raft + 20)) { this.mood('happy', 60); this.talk('raft'); }
     this.float(dt, 480);
     // ถึงริมฝั่ง: กระโดดขึ้นแพเอง
     if (!this.hopped && this.s >= -RAFT_HOP) { this.hopped = true; this.v = T.walk; this.body.jump(); this.say('jump'); }
@@ -119,7 +120,7 @@ export class RaftRun {
   play(dt) {
     const k = this.marks.length, want = this.o.flow * (1 - 0.52 * ease(this.bump)); this.v += (want - this.v) * (1 - 0.95 ** dt);
     this.rush += (0.45 + 0.28 * k - this.rush) * 0.02 * dt; this.float(dt, this.gap);
-    const q = RAFT_TESTS[this.next]; if (q && this.warned !== q.id && this.x(q.at) < 770) { this.warned = q.id; this.talk(q.id); this.say('huh'); }
+    const q = RAFT_TESTS[this.next]; if (q && this.warned !== q.id && this.x(q.at) < (q.id === 'spout' ? 1010 : 920)) { this.warned = q.id; this.talk(q.id); this.say('huh'); }
     // คลื่นโยกแพเบา ๆ ตามกระแส
     const R = this.raft; R.vy += 0.05 * Math.sin(this.t * 0.07) * dt; R.vr += (0.00055 + 0.0007 * this.rush) * Math.sin(this.t * 0.083) * dt;
     if (this.s >= M.end) { this.ok = this.wins >= 2; this.body.slide(false); this.go('end'); }
@@ -178,25 +179,24 @@ export class RaftRun {
   /** ก่อนตัวน้อง (หลังพื้นดิน) · cam0 = กล้องของฉากตอนเริ่ม */
   draw(c, cam0 = 0) {
     const s = this.s, t = this.t, L = this.x(M.from), R = this.x(M.to); if (L > W + 60) return;
-    drawWideRiver(c, L, R, s, t, this.rush, cam0 + this.w);
+    drawWideRiver(c, L, R, s, t, this.rush); this.cam0 = cam0;
     drawPassing(c, s, t, L, R, false);
     for (const q of RAFT_TESTS) { const x = this.x(q.at); if (x > -260 && x < W + 260) this.paint(q.id, c, x, t); }
     if (this.star.mode === 'fall') drawHopeStarFall(c, this.x(this.star.at), G + 14, this.star.t * HOPE_FALL.T, t / 60, 3, STAR_R);
     else if (this.star.mode === 'float' || this.star.mode === 'leap') this.drawStar(c, t);
     const rx = CAT_X + (this.raft.on ? (this.raft.fix || 0) : (this.ph === 'intro' ? 0 : this.raft.s) - s);
     if (rx > -160 && rx < W + 160) { const free = this.raft.on ? 1 : 0; if (this.ph === 'intro' && !free) this.rope(c, rx, L); drawRaft(c, rx, G + this.deck, this.raft.rot, t, free * clamp(this.v / 6)); }
-    c.fillStyle = '#DDFBFA'; c.strokeStyle = '#1B9BAE'; c.lineWidth = 1.3;
-    for (const q of this.drops) { const x = this.x(q.x); c.globalAlpha = clamp((q.life - q.t) / 14); c.beginPath(); c.ellipse(x, q.y, q.r, q.r * 1.25, Math.atan2(q.vx, -q.vy), 0, TAU); c.fill(); c.stroke(); } c.globalAlpha = 1;
+    this.drops.forEach((q, i) => { const x = this.x(q.x), a = clamp((q.life - q.t) / 14); if (i % 3 === 0) spray(c, 'clump' + (i >> 2 & 3), x, q.y, q.r * 8, q.r * 7.4, a * 0.75, i); else droplet(c, x, q.y, q.r * 0.62, q.vx, q.vy, a); });
   }
   /** จอ iPad: ส่วนใต้ขอบล่างของฉาก (เรียกหลัง fillCoverExt) */
-  drawDeep(c, deep) { drawRiverDeep(c, this.x(M.from), this.x(M.to), this.s, deep); }
+  drawDeep(c, deep) { drawRiverDeep(c, this.x(M.from), this.x(M.to), this.s, this.t, this.rush, deep, (this.cam0 || 0) + this.w); }
   paint(id, c, x, t) { if (id === 'log') this.log(c, x, t); else if (id === 'branch') this.branch(c, x, t); else this.spoutDraw(c, x, t); }
-  rope(c, rx, L) { c.save(); c.strokeStyle = '#7A4A1E'; c.lineCap = 'round'; for (const [w, col] of [[5, '#6B4018'], [2.8, '#E9C98A']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(L - 10, G + 6); c.quadraticCurveTo((L + rx - 90) / 2, G + 34, rx - 84, G + 12 + this.deck); c.stroke(); } c.restore(); }
+  rope(c, rx, L) { c.save(); c.strokeStyle = '#7A4A1E'; c.lineCap = 'round'; for (const [w, col] of [[5, '#6B4018'], [2.8, '#E9C98A']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(L + POST_TIE.x + 5, G + POST_TIE.y); c.quadraticCurveTo((L + rx - 90) / 2, G + 30, rx - 84, G + 12 + this.deck); c.stroke(); } c.restore(); }
   /** ดาวลอยน้ำ: ครึ่งล่างจมนิด มีแสงกับวงคลื่น */
   drawStar(c, t) {
     const st = this.star, leap = st.mode === 'leap', [x, y] = leap ? this.leapAt(st) : [CAT_X + st.gap, G + 16 + 3.2 * Math.sin(t * 0.075) + 26 * Math.sin((st.dip || 0) * Math.PI) * (st.dip || 0)];
     if (x > W + 60) return;
-    if (!leap) { c.save(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; for (let i = 0; i < 2; i++) { const p = (t * 0.014 + i / 2) % 1; c.globalAlpha = 0.8 * Math.sin(Math.PI * p); c.beginPath(); c.ellipse(x - p * 14, G + 32, 17 + 26 * p, 3.6 + 5 * p, 0, 0, TAU); c.stroke(); } c.restore(); }
+    if (!leap) rings(c, x, G + 32, 18, t);
     drawHopeStar(c, x, y, STAR_R, t / 60, { bob: false, rot: 0.16 * Math.sin(t * 0.06) });
     if (!leap) wake(c, x, G + 32, 15, t, 9, 0.6);
   }

@@ -64,6 +64,7 @@ writeFileSync(resolve(OUT, 'index.html'), `<!DOCTYPE html>
   <p>ห้องทดสอบตัวละครของเกม สำหรับทีมออกแบบ</p>
   <a href="./journey-lab.html?leg=all"><i>🍌</i><span>ผจญภัยบอสกล้วย ด่าน 1–5<small>วิ่งต่อเนื่องทุกด่านจนถึงราชากล้วย · กดดูเฉพาะช่วงต่อด่านได้</small></span></a>
   <a href="./fish-lab.html"><i>🐟</i><span>ลูกสมุนป่วนด่าน 1–4<small>ลูกสมุนแย่งปลา วางกับดัก บินทิ้งกล้วย เป่าแตร · ย้อนดูที่เพิ่งเล่นได้</small></span></a>
+  <a href="./throne-lab.html"><i>👑</i><span>ลูกสมุนป่วนด่าน 5<small>เจ้าปลีกล้วย เจ้ากล้วยจอมบิน เจ้ากล้วยยาม มาช่วยราชากล้วย · ปรับความยากเองได้</small></span></a>
   <a href="./shuffle-lab.html"><i>🌴</i><span>มินิเกมด่าน 1<small>ต้นกล้วยซ่อนดาว</small></span></a>
   <a href="./swing-lab.html"><i>🌿</i><span>มินิเกมด่าน 2<small>โหนเถาวัลย์คว้าดาว</small></span></a>
   <a href="./raft-lab.html"><i>🛶</i><span>มินิเกมด่าน 3<small>แพกล้วยหนีแก่ง</small></span></a>

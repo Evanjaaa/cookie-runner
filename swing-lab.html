@@ -172,7 +172,7 @@
     else drawCat2Run(ctx, x, y, sc, skin, G.f, runR, { face });
     if (c.scared > 0) drawScared(ctx, x + 24, y - 104, G.f, c.scared);
     ctx.restore();
-    if (top) { fillCoverExt(ctx); ROOF_ART.jungle(ctx, cam, top, G.f); ctx.save(); ctx.beginPath(); ctx.rect(0, -top, W, top + 0.5); ctx.clip(); G.draw(ctx); ctx.restore(); }
+    if (top) { fillCoverExt(ctx); GROUND_ART.jungle.deep(ctx, cam, cv.cover.extBottom, [[-20, W + 20]]); ROOF_ART.jungle(ctx, cam, top, G.f); ctx.save(); ctx.beginPath(); ctx.rect(0, -top, W, top + 0.5); ctx.clip(); G.draw(ctx); ctx.restore(); }
     G.drawFront(ctx);
   }
 

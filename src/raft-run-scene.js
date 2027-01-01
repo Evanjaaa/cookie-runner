@@ -15,6 +15,8 @@ import { sfx } from './audio.js';
 
 export class RaftRunScene {
   static RUN_IN = RAFT_RUNIN;
+  /** เพลงตอนเล่น (PAGE_SONGS) */
+  static SONG = 'mini3';
 
   constructor(game, seed = (Math.random() * 2 ** 31) | 0) {
     this.game = game; this.base = game.camera; this.live = true; this.acc = 0; this.hud = 1;

@@ -590,7 +590,7 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   // บนด่านกลางคืนพอมองออกเพราะทุกอย่างมืดอยู่แล้ว แต่ด่านสว่างจะสับสนทันที
   for (const p of pits) {
     const a = p.x - camera;
-    if (p.open || a > VW + 40 || a + p.w < -40) continue;   // open = ผืนน้ำของมินิเกม วาดเอง ไม่ใช่หลุม
+    if (p.open || detail?.clear || a > VW + 40 || a + p.w < -40) continue;   // open = ผืนน้ำของมินิเกม วาดเอง ไม่ใช่หลุม · clear = หลุมที่เห็นฉากหลังทะลุ (ช่องแม่น้ำ)
     const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
     grad.addColorStop(0, pal.pitFill);
     grad.addColorStop(1, pal.pitDeep);
@@ -638,6 +638,6 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   // แอ่งน้ำของฉากริมแม่น้ำ: วาดหลังพื้น หญ้าปากแอ่งจึงห้อยคร่อมขอบได้
   if (detail?.pit) for (const p of pits) {
     const a = p.x - camera; if (p.open || a > VW + 40 || a + p.w < -40) continue;
-    detail.pit(ctx, a, p.w, (s, e) => detail(ctx, Math.max(s, -40), Math.min(e, VW + 40), camera, pal));
+    detail.pit(ctx, a, p.w, (s, e) => detail(ctx, Math.max(s, -40), Math.min(e, VW + 40), camera, pal), camera, pits);
   }
 }

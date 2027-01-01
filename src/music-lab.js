@@ -22,7 +22,8 @@ const ICON = {
 const PANEL_TH = { shopPanel: 'ร้านเหมียว', gachaPanel: 'ตู้กาช่า', mapPanel: 'แผนที่', modePanel: 'เลือกโหมด', lvPanel: 'รางวัลเลเวล', blessPanel: 'พรติดตัว', talentPanel: 'แพ็กเกจพุงอิ่ม' };
 const SHOP_TH = { food: 'ร้านอาหารในเมือง', care: 'ร้านดูแลเหมียว', home: 'ร้านอัปเกรดอุปกรณ์', toy: 'ร้านของเล่น', exchange: 'ร้านแลกของรางวัล' };
 const PLACE_TH = { castle1: 'ปราสาทชั้น 1', castle2: 'ปราสาทชั้น 2', castle3: 'ดาดฟ้าปราสาท', boat: 'ยังไม่ได้ใช้ในเกม', bedroom: 'ห้องนอน (เปิดแผ่นเสียง)', nursery: 'ห้องเลี้ยงแมว (เปิดแผ่นเสียง)', peek: 'เกมจ๊ะเอ๋เจ้าเหมียว', claw: 'เกมคีบของให้เจ้าเหมียว',
-  adv1: 'ผจญภัยด่าน\u00A01 ทุ่งกล้วยแห่งความสุข', adv2: 'ผจญภัยด่าน\u00A02 ป่ากล้วยลึกลับ', adv3: 'ผจญภัยด่าน\u00A03 เส้นทางหลบหนีริมแม่น้ำ', adv4: 'ผจญภัยด่าน\u00A04 หุบเขากล้วยต้องคำสาป', adv5: 'ผจญภัยด่าน\u00A05 สู้ราชากล้วย' };
+  adv1: 'ผจญภัยด่าน\u00A01 ทุ่งกล้วยแห่งความสุข', adv2: 'ผจญภัยด่าน\u00A02 ป่ากล้วยลึกลับ', adv3: 'ผจญภัยด่าน\u00A03 เส้นทางหลบหนีริมแม่น้ำ', adv4: 'ผจญภัยด่าน\u00A04 หุบเขากล้วยต้องคำสาป', adv5: 'ผจญภัยด่าน\u00A05 สู้ราชากล้วย',
+  mini1: 'มินิเกมด่าน\u00A01 ต้นกล้วยซ่อนดาว', mini2: 'มินิเกมด่าน\u00A02 ลูกสมุนโหนเถาวัลย์', mini3: 'มินิเกมด่าน\u00A03 แพกล้วยหนีแก่ง', mini4: 'มินิเกมด่าน\u00A04 ปลดผนึกดาวแห่งความหวัง' };
 /** แนวเพลง + สีแผ่น */
 const MOOD = {
   castle1: ['วอลตซ์ช้า ฮาร์ป เครื่องสาย ฟลุต', 268], castle2: ['แจ๊สช้า เปียโน ไวบราโฟน', 340], castle3: ['ใต้แสงดาว ฮาร์ป เซเลสตา', 228],
@@ -32,6 +33,7 @@ const MOOD = {
   nursery: ['เพลงกล่อม เปียโนของเล่น', 190], boat: ['โคลงเคลงตามคลื่น กีตาร์', 210], bedroom: ['โลไฟนุ่ม ๆ เปียโนไฟฟ้า', 250],
   peek: ['ย่องเบาซุกซน คลาริเน็ต ระฆัง', 335], claw: ['ตู้เกมยามค่ำ สดใสชวนลุ้น', 262],
   adv1: ['Forest Hideaway', 95], adv2: ['Trickster Vines', 145], adv3: ['Grove Chase', 185], adv4: ['Golden Gate', 46], adv5: ['Banana King', 300],
+  mini1: ['Star Shuffle', 45], mini2: ['Vine Dodge', 125], mini3: ['Grove Dash', 195], mini4: ['Guard March', 20],
 };
 const usesOf = (id) => [
   ...Object.keys(PANEL_TH).filter((p) => PANEL_SONG[p] === id).map((p) => PANEL_TH[p]),
@@ -41,10 +43,10 @@ const usesOf = (id) => [
 const file = (s, use) => ({ key: 'file:' + s.file, kind: 'file', file: s.file, name: s.title, mood: s.artist + ' · ' + s.from, use: [use], hue: s.hue });
 const live = (id, name, mood, use, hue) => ({ key: 'live:' + id, kind: 'live', id, name, mood, use: [use], hue });
 const run = (id, name, use, hue, mood = 'เพลงในด่าน') => ({ key: 'run:' + id, kind: 'run', id, name, mood, use: [use], hue });
-const isAdv = ([id]) => id.startsWith('adv');
+const isAdv = ([id]) => /^(adv|mini)\d/.test(id);
 const page = ([id, [name, len, { from = 0, gain = 1 } = {}]]) => ({ key: 'page:' + id, kind: 'page', id, name, len: from + len, loop: len, back: from, gain, mood: MOOD[id]?.[0] || '', hue: MOOD[id]?.[1] ?? 300, use: usesOf(id) });
 const GROUPS = [
-  ['เพลงโหมดผจญภัย ด่าน 1–5', 'วนไม่มีรอยต่อ', Object.entries(PAGE_SONGS).filter(isAdv).map(page)],
+  ['เพลงโหมดผจญภัย ด่าน 1–5 และมินิเกม', 'วนไม่มีรอยต่อ', Object.entries(PAGE_SONGS).filter(isAdv).map(page)],
   ['เพลงประจำหน้า', 'แต่งเองทั้งหมด', Object.entries(PAGE_SONGS).filter((e) => !isAdv(e)).map(page)],
   ['เพลงหน้าแรกและบ้านลูกเหมียว', 'ผู้เล่นเลือกได้ในตั้งค่า', [...HOME_SONGS.map((s) => file(s, 'หน้าแรก')), ...ROOM_SONGS.map((s) => file(s, 'บ้านลูกเหมียว'))]],
   ['เพลงในเมือง', 'เล่นสด วนไม่มีจบ', [live('town', 'เจ้าเหมียววิ่งเร็ว', 'เพลงร้องเหมียว เปียโน กลอง', 'ถนนในเมือง', 28), live('garden', 'สวนดอกไม้ในฝัน', 'กล่องดนตรี ฟลุต ฮาร์ป', 'สวนดอกไม้', 120)]],

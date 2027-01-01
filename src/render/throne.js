@@ -17,12 +17,13 @@
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
 import { coverExt } from './cover-ext.js';
-import { hash, paintGround, spriteStore, tileAcross } from './banana-kit.js';
+import { hash, spriteStore, tileAcross } from './banana-kit.js';
+import { drawDeepSoil, drawGroundTile } from './weekly-ground.js';
 import { dot, puff } from './jungle.js';
 import { MIST } from './valley-art.js';
 import { CASTLE, FAR, PROPS, SKY, YARD, drawAt, drawProp, loadThrone, pic } from './throne-art.js';
 
-const { W, H } = VIEW, G = GROUND_Y;
+const { W } = VIEW, G = GROUND_Y;
 const Y = { castle: 288, far: 290, hedge: 296, yard: 302, near: G + 2 };
 const THRONE_X = 350;      // บัลลังก์อยู่ตรงนี้ของจอ (ระหว่างน้องกับบอส)
 const wrap = (v, m) => { const r = v % m; return r < 0 ? r + m : r; };
@@ -177,17 +178,13 @@ function wisps(ctx, cam, tick, gloom, night) { const a = (0.24 + 0.5 * gloom) * 
 function motes(ctx, cam, tick, heat, night) { for (let i = 0; i < 18; i++) { const x = wrap(hash(i * 3.9) * (W + 80) - cam * (0.4 + hash(i) * 0.4) + 12 * Math.sin(tick * 0.012 + i), W + 80) - 40, p = wrap(tick * (0.0016 + 0.0012 * hash(i * 2) + 0.0014 * heat) + hash(i * 6.1), 1), y = 306 - p * (150 + 90 * hash(i * 7)), s = 2.2 + hash(i * 2.2) * 2.4, a = Math.sin(Math.PI * p) * (0.6 + 0.3 * Math.sin(tick * 0.06 + i * 2.6)); if (i % 2) lightPuff(ctx, heat * night, x, y, s * 1.8, s * 1.8, a); else puff(ctx, glowOf(0), x, y, s * 1.6, s * 1.6, a * 0.8); } ctx.globalAlpha = 1; }
 
 // ── พื้นที่วิ่ง ──
-const SOIL = {
-  night: { soil: ['#7A3A3C', '#8A4636', '#7C3D36', '#5C2C3A'], stone: ['rgba(52,18,38,.5)', '#A8746C', '#7C4F52', 'rgba(236,196,180,.5)'], drop: 'rgba(48,18,36,.55)', lip: '#4F5A2C', grass: ['#C9CC5E', '#9CA846', '#6F823A'], dab: 'rgba(232,232,140,.5)', top: '#E0DE80', moss: 'rgba(92,98,48,.5)' },
-  dawn: { soil: ['#A2553C', '#BC6A42', '#AC5C40', '#86443E'], stone: ['rgba(96,38,40,.42)', '#D8A288', '#AC7260', 'rgba(255,230,206,.6)'], drop: 'rgba(96,40,36,.5)', lip: '#7C8A34', grass: ['#EEEA74', '#C8CE50', '#98AC42'], dab: 'rgba(255,250,170,.7)', top: '#FAF5A0', moss: 'rgba(140,140,62,.5)' },
-};
-const GT = 960, tile = (k) => sprite('ground-' + k, GT, H - G, (c, w, h) => paintGround(c, w, h, SOIL[k]));
 /** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ */
-export const THRONE_PAL = { ground: '#7C3D36', crust: '#9CA846', crustTop: '#E0DE80', crumb: '#7C3D36', pitEdge: '#3E1C30', pitFill: 'rgba(60,24,96,.96)', pitDeep: 'rgba(20,8,44,.99)' };
+export const THRONE_PAL = { ground: '#7E6EA0', crust: '#BEB0D6', crustTop: '#D6C8EC', crumb: '#7E6EA0', pitEdge: '#3E1C30', pitFill: 'rgba(60,24,96,.96)', pitDeep: 'rgba(20,8,44,.99)' };
 export function drawThroneGround(ctx, s, e, camera) {
-  ctx.save(); ctx.beginPath(); ctx.rect(s, G, e - s, H - G); ctx.clip();
-  for (const [k, a] of [['night', soil < 1 ? 1 : 0], ['dawn', soil]]) if (a > 0.005) { const img = tile(k); ctx.globalAlpha = a; for (let x = s - wrap(s + camera, GT); x < e; x += GT) ctx.drawImage(img, x, G, GT + 0.6, H - G); }
-  ctx.restore();
+  const a0 = ctx.globalAlpha; for (const [im, a] of looks('ground')) if (im && a > 0.005) { ctx.globalAlpha = a0 * a; drawGroundTile(ctx, im, s, e, camera); } ctx.globalAlpha = a0;
 }
+/** ลานหินปราสาทกลางคืน → เช้า ทับกันตามค่า soil (ผังเดียวกันเป๊ะ) */
+const looks = (k) => { const dawn = pic('dawn-' + k); return [[pic('night-' + k), soil < 1 || !dawn ? 1 : 0], [dawn, soil]]; };
+drawThroneGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, looks('deepsoil'), camera, h, solids);
 /** เตรียมทุกชิ้นก่อนเริ่มสู้ */
-export function warmThroneArt() { loadThrone(); return [tile('night'), tile('dawn'), ...[0, 1, 2, 3].map(lantern), ...[0, 1, 2].map(glowOf), DUSK(), GLOOM(), MORNING(), RAYS(), WISP(), ...Array.from({ length: 12 }, (_, i) => CRACKED(i + 1)), FIRE(), BLAZE(), shard(0), shard(1)]; }
+export function warmThroneArt() { loadThrone(); return [...[0, 1, 2, 3].map(lantern), ...[0, 1, 2].map(glowOf), DUSK(), GLOOM(), MORNING(), RAYS(), WISP(), ...Array.from({ length: 12 }, (_, i) => CRACKED(i + 1)), FIRE(), BLAZE(), shard(0), shard(1)]; }

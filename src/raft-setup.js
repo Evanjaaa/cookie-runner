@@ -4,12 +4,12 @@
  */
 import { SAVED_RAFT_LINES } from './raft-lines-saved.js';
 import { SAVED_RAFT_SPEED } from './raft-speed-saved.js';
-import { cleanLine, seenLength } from './banana-lines.js';
+import { cleanLine, lifeOf, readFrames } from './banana-lines.js';
 import { SPEED } from './config.js';
 
 const RUN = SPEED.run;
 /** ช่วงเปิดเรื่อง (เฟรมของเรื่อง): ดาวเริ่มตก · ลงน้ำ · น้องชะลอ [เริ่ม, จบ] · เห็นแพ · กระโดด · walk = ความเร็วหลังชะลอ */
-export const RAFT_T = { star: 48, splash: 142, slow: [70, 120], raft: 176, jump: 216, walk: 4.9 };
+export const RAFT_T = { star: 24, splash: 104, slow: [70, 120], raft: 176, jump: 216, walk: 4.9 };
 /** ระยะลอยตัวหนึ่งครั้งตอนกระโดดขึ้นแพ (32 เฟรม) */
 export const RAFT_HOP = 157;
 /** ฉากเลื่อนไปกี่ px ตั้งแต่เริ่มจนน้องลงถึงแพ */
@@ -22,15 +22,15 @@ export const RAFT_SHIFT = 5760;
 /** ผังแม่น้ำ (ระยะนับจากจุดที่น้องลงถึงแพ) */
 export const RAFT_MAP = { from: -112, log: 1200, branch: 2620, spout: 4040, end: 4170, dock: 5540, to: 5642 };
 
-// ── บทพูด ── when = ตอนไหน · on = หัวข้อในหน้าแล็บ · life = กล่องค้างกี่เฟรม · more = ข้อความยาวค้างต่อได้อีกกี่เฟรม
+// ── บทพูด ── when = ตอนไหน · on = หัวข้อในหน้าแล็บ · เวลาค้างคิดจากความยาวข้อความ (readFrames)
 export const RAFT_SCRIPT = {
-  star: { who: 'cat', when: 'ดาวตกลงแม่น้ำ', text: 'ดาวตกน้ำไปแล้ว!', life: 56, more: 6 },
-  raft: { who: 'cat', when: 'เห็นแพริมฝั่ง', text: 'มีแพด้วย!', life: 44, more: 8 },
-  log: { who: 'cat', on: 'play', when: 'ท่อนไม้ลอยมา', text: 'ท่อนไม้! กระโดดเร็ว!', life: 62, more: 20 },
-  branch: { who: 'cat', on: 'play', when: 'กิ่งไม้ยื่นมา', text: 'กิ่งไม้! ก้มเร็ว!', life: 62, more: 20 },
-  spout: { who: 'cat', on: 'play', when: 'สายน้ำพุ่ง', text: 'รอน้ำหยุดแล้วค่อยโดดนะ', life: 74, more: 20 },
-  yay: { who: 'cat', on: 'win', when: 'ได้ดาว', text: 'เย้! จับดาวได้แล้ว!', life: 66, more: 16 },
-  sad: { who: 'cat', on: 'lose', when: 'ดาวลอยหายไป', text: 'ลอยไปไกลแล้ว…', life: 66, more: 16 },
+  star: { who: 'cat', when: 'ดาวตกลงแม่น้ำ', text: 'ดาวตกน้ำไปแล้ว!' },
+  raft: { who: 'cat', when: 'เห็นแพริมฝั่ง', text: 'มีแพด้วย!' },
+  log: { who: 'cat', on: 'play', when: 'ท่อนไม้ลอยมา', text: 'ท่อนไม้! กระโดดเร็ว!' },
+  branch: { who: 'cat', on: 'play', when: 'กิ่งไม้ยื่นมา', text: 'กิ่งไม้! ก้มเร็ว!' },
+  spout: { who: 'cat', on: 'play', when: 'สายน้ำพุ่ง', text: 'รอน้ำหยุดแล้วค่อยโดดนะ' },
+  yay: { who: 'cat', on: 'win', when: 'ได้ดาว', text: 'เย้! จับดาวได้แล้ว!' },
+  sad: { who: 'cat', on: 'lose', when: 'ดาวลอยหายไป', text: 'ลอยไปไกลแล้ว…' },
 };
 export function cleanRaftLines(o) {
   const out = {};
@@ -41,8 +41,8 @@ export function cleanRaftLines(o) {
 export const RAFT_LINES = {};
 export function useRaftLines(changed) { const o = cleanRaftLines(changed); for (const k in RAFT_SCRIPT) RAFT_LINES[k] = o[k] ?? RAFT_SCRIPT[k].text; }
 useRaftLines(SAVED_RAFT_LINES);
-export const raftLineLife = (k) => RAFT_SCRIPT[k].life + Math.min(RAFT_SCRIPT[k].more, Math.max(0, (seenLength(RAFT_LINES[k]) - 17) * 3));
-export const raftTooLong = (k) => seenLength(RAFT_LINES[k]) > ((RAFT_SCRIPT[k].life + RAFT_SCRIPT[k].more) / 48) * 15;
+export const raftLineLife = (k) => lifeOf(RAFT_LINES[k]);
+export const raftTooLong = (k) => readFrames(RAFT_LINES[k]) > 180;
 
 // ── จังหวะ ──
 export const RAFT_RANGE = {

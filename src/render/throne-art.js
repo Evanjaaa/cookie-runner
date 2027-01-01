@@ -7,6 +7,7 @@
 // ที่นี่มีแค่ขนาดกรอบ การโหลด และตัวแปะลงจอ · การจัดวางกับของที่ขยับอยู่ใน throne.js
 // ─────────────────────────────────────────────────────────────
 import { VIEW } from '../config.js';
+import { groundSrc } from './weekly-ground.js';
 
 const { W } = VIEW;
 /** ฟ้ากับเมฆผืนเดียว ต่อซ้ำได้ · y ติดลบ = ส่วนที่ iPad เห็นเหนือขอบบน */
@@ -29,8 +30,8 @@ export const PROPS = { Q: 2, list: pack(900, [
 
 // ── ภาพ ──
 const SRC = {
-  night: { sky: new URL('./throne/night-sky.webp', import.meta.url).href, far: new URL('./throne/night-far.webp', import.meta.url).href, castle: new URL('./throne/night-castle.webp', import.meta.url).href, yard: new URL('./throne/night-yard.webp', import.meta.url).href, props: new URL('./throne/night-props.webp', import.meta.url).href },
-  dawn: { sky: new URL('./throne/dawn-sky.webp', import.meta.url).href, far: new URL('./throne/dawn-far.webp', import.meta.url).href, castle: new URL('./throne/dawn-castle.webp', import.meta.url).href, yard: new URL('./throne/dawn-yard.webp', import.meta.url).href, props: new URL('./throne/dawn-props.webp', import.meta.url).href },
+  night: { sky: new URL('./throne/night-sky.webp', import.meta.url).href, far: new URL('./throne/night-far.webp', import.meta.url).href, castle: new URL('./throne/night-castle.webp', import.meta.url).href, yard: new URL('./throne/night-yard.webp', import.meta.url).href, props: new URL('./throne/night-props.webp', import.meta.url).href, ...groundSrc('night') },
+  dawn: { sky: new URL('./throne/dawn-sky.webp', import.meta.url).href, far: new URL('./throne/dawn-far.webp', import.meta.url).href, castle: new URL('./throne/dawn-castle.webp', import.meta.url).href, yard: new URL('./throne/dawn-yard.webp', import.meta.url).href, props: new URL('./throne/dawn-props.webp', import.meta.url).href, ...groundSrc('dawn') },
   mist: new URL('./valley/mist.webp', import.meta.url).href,      // ทะเลหมอกผืนเดียวกับด่าน 4
 };
 const pics = {}, sets = {}, made = {};

@@ -95,7 +95,7 @@
     const k = cv.width / W, top = cv.cover?.extTop || 0; ctx.setTransform(k, 0, 0, k, 0, top * k); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     BACKDROPS[S.st.id](ctx, S.cam, S.tick, S.st.span); GROUND_ART[S.st.id](ctx, -20, W + 20, S.cam);
     if (S.cat && runR) { const x = PLAYER_X + BODY.standW / 2; drawRunShadow(ctx, x, cat.y, CAT_LOOK); drawCat2Run(ctx, x, cat.y, CAT_LOOK * RUN_K, skin, S.tick, runR, { face: mojiSkin(skin).face }); }
-    ctx.restore(); if (top) { fillCoverExt(ctx); ROOF_ART[S.st.id]?.(ctx, S.cam, top, S.tick, S.st.span); }
+    ctx.restore(); if (top) { fillCoverExt(ctx); GROUND_ART[S.st.id].deep?.(ctx, S.cam, cv.cover.extBottom, [[-20, W + 20]]); ROOF_ART[S.st.id]?.(ctx, S.cam, top, S.tick, S.st.span); }
   }
   let last = 0, acc = 0;
   function loop(now) { requestAnimationFrame(loop); acc += Math.min(100, now - last); last = now; let n = 0; while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; step(); } if (n) draw(); }

@@ -14,7 +14,8 @@
 import { VIEW, GROUND_Y } from '../config.js';
 import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
-import { TAU, hash, paintGround, spriteStore } from './banana-kit.js';
+import { TAU, hash, spriteStore } from './banana-kit.js';
+import { drawCaps, drawDeepSoil, drawGroundTile, drawHole } from './weekly-ground.js';
 import { DEEP, WOODS, FLOOR, ROOF, SPRINGS, UNDER, drawTallTree, drawUnder, drawVine, loadJungle, pic, strip } from './jungle-art.js';
 
 const { W, H } = VIEW;
@@ -191,17 +192,13 @@ function motes(ctx, cam, tick, late) {
 }
 
 // ── พื้นที่วิ่ง ──
-const SOIL = {
-  soil: ['#9E4F2B', '#C26E3E', '#B8643A', '#9F522F'], stone: ['rgba(98,42,24,.7)', '#D3A794', '#B08474', 'rgba(242,214,196,.75)'],
-  drop: 'rgba(88,36,18,.55)', lip: '#2C7F2C', grass: ['#A6E24A', '#7BCB3C', '#4FAE37'], dab: 'rgba(206,244,122,.7)', top: '#D4F57C', moss: 'rgba(122,128,42,.72)',
-};
-const GT = 960, tile = () => sprite('ground', GT, H - G, (c, w, h) => paintGround(c, w, h, SOIL));
-/** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ */
-export const JUNGLE_PAL = { ground: '#B8643A', crust: '#6FC23A', crustTop: '#D4F57C', crumb: '#B8643A', pitEdge: '#6E351E', pitFill: 'rgba(72,34,24,.94)', pitDeep: 'rgba(30,18,18,.98)' };
+/** ช่องสีเดียวกับ stage.palette ที่ drawGround ใช้ (เห็นเฉพาะตอนภาพพื้นยังโหลดไม่เสร็จ) */
+export const JUNGLE_PAL = { ground: '#A66444', crust: '#5FCB4E', crustTop: '#A2E858', crumb: '#A66444', pitEdge: '#331C15', pitFill: 'rgba(72,34,24,.94)', pitDeep: 'rgba(30,18,18,.98)' };
 export function drawJungleGround(ctx, s, e, camera) {
-  const img = tile(); ctx.save(); ctx.beginPath(); ctx.rect(s, G, e - s, H - G); ctx.clip();
-  for (let x = s - wrap(s + camera, GT); x < e; x += GT) ctx.drawImage(img, x, G, GT + 0.6, H - G);
-  ctx.restore();
+  drawGroundTile(ctx, pic('ground'), s, e, camera);
 }
+drawJungleGround.pit = (ctx, a, w, soil, camera) => { drawHole(ctx, pic('ground'), pic('rim'), a, w, camera, '54,26,24'); drawCaps(ctx, pic('cap'), a, w); };
+drawJungleGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids);
+drawJungleGround.tuft = () => pic('tuft');
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
-export function warmJungleArt() { loadJungle(); return [tile(), ...SKY(), GOLD(), wisp(), flow(), shade(), rays(0), rays(1)]; }
+export function warmJungleArt() { loadJungle(); return [...SKY(), GOLD(), wisp(), flow(), shade(), rays(0), rays(1)]; }

@@ -14,7 +14,8 @@ import { HANG } from './cover-ext.js';
 import { NEAR, TAU, hash, spriteStore, banana, bunch, blade } from './banana-kit.js';
 import { TOON, TOON_STEPS, paintToon } from './banana-toon.js';
 import { JUNGLE_TOON, JUNGLE_STEPS } from './jungle-toon.js';
-import { RIVER_TOON, RIVER_STEPS, ripples } from './river-toon.js';
+import { RIVER_TOON, RIVER_STEPS } from './river-toon.js';
+import { afloat } from './river-water.js';
 import { VALLEY_TOON, VALLEY_STEPS } from './valley-toon.js';
 import { TRAP_PROPS } from './blossom-trap.js';
 
@@ -207,7 +208,8 @@ export const bananaSteps = Object.fromEntries(Object.entries({ ...TOON_STEPS, ..
       if (steps.size >= 24) steps.delete(steps.keys().next().value);
     }
     steps.set(key, im); ctx.drawImage(im, x - M, y - S.y * S.s, im.width / Q, im.height / Q);
-    if (S.foot === 'water') ripples(ctx, x + 5, GROUND_Y - 5, w - 10); else if (S.foot && GROUND_Y - y <= 60) ripples(ctx, x + 4, y + (S.foot - S.y) * S.s - 5, w - 8);   // ลอยอยู่บนน้ำ
+    const line = S.foot === 'water' ? GROUND_Y - 5 : S.foot && GROUND_Y - y <= 60 ? y + (S.foot - S.y) * S.s - 5 : 0;
+    if (line) afloat(ctx, im, x - M, im.width / Q, (line - y + S.y * S.s) * Q, x + 4, line, w - 8);   // ลอยอยู่บนน้ำ
   };
   ledge.shadow = S.air ? 'rgba(58,24,74,.22)' : typeof S.h === 'function' ? 'rgba(10,84,96,.2)' : 'rgba(70,96,10,.24)';
   return [id, ledge];

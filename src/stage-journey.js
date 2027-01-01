@@ -19,11 +19,12 @@ import { sfx, setMusicFade } from './audio.js';
 import { preloadTrack } from './music.js';
 import { stageById } from './stages.js';
 import { journeyConfig } from './journey-config.js';
-import { adventureSummary, stageRecord, stageStart } from './journey-log.js';
+import { adventureSummary, bonusOf, stageRecord, stageStart } from './journey-log.js';
 import { loadWall, wallPic } from './render/journey/walls.js';
 import { setSoft } from './render/soft-load.js';
 import { drawAir, drawBloom, drawMist, makeWipe } from './render/journey/veil.js';
-import { drawResultCard, drawStageTitle, warmCard, warmTitle } from './render/journey/card.js';
+import { BEAT, drawResultCard, drawStageTitle, landAt, sumEnd, warmTitle } from './render/journey/card.js';
+import { boardPics, loadBoard } from './render/journey/board-pics.js';
 import { drawParty, drawSpirit, drawVictoryCat, runCat, SPIRIT, standCat, warmHero } from './render/journey/hero.js';
 
 export const PHASE = {
@@ -87,8 +88,8 @@ export class StageJourney {
     const { count, from } = this.cfg.farewell, g = this.game, w = g.weekly; this.sown = true;
     for (let i = 0; i < count; i++) { const f = { x: w.startX + w.stage.end + from + i * FISH_GAP, y: GROUND_Y - 40 - 16 * Math.sin((i / Math.max(1, count - 1)) * Math.PI), r: 11, got: false }; this.row.push(f); g.level.fishes.push(f); }
   }
-  /** เก็บปลาแถวสุดท้ายที่ยังเหลือ ผ่านทางเดียวกับการวิ่งชนจริง (คะแนน คอมโบ โหล) */
-  sweep() { const g = this.game, was = g.treat; for (const f of this.row) if (!f.got) g.pickTreats(f.x, f.y, false); this.row = []; g.score += g.treat - was; }
+  /** เก็บปลาแถวสุดท้ายที่ยังเหลือ ผ่านทางเดียวกับการวิ่งชนจริง (เข้าโหล = คะแนน) */
+  sweep() { const g = this.game; for (const f of this.row) if (!f.got) g.pickTreats(f.x, f.y, false); this.row = []; }
 
   // ── ภาพของด่านถัดไป ───────────────────────────────────────
   prepare(i) {
@@ -99,7 +100,7 @@ export class StageJourney {
   }
   async fetch(L) {
     L.state = 'busy'; this.changed(); setSoft(true);      // ผู้เล่นยังวิ่งอยู่ = ทยอยทำทีละชิ้น (soft-load.js)
-    try { await this.gateway?.(L.i); L.made = await loadStage(this.theme, L.i); if (this.load === L) { L.state = 'ok'; if (this.trip) this.send(); setSoft(true); this.theme.stages[L.i].later?.(); } }
+    try { await this.gateway?.(L.i); await loadBoard(); L.made = await loadStage(this.theme, L.i); if (this.load === L) { L.state = 'ok'; if (this.trip) this.send(); setSoft(true); this.theme.stages[L.i].later?.(); } }
     catch (e) { if (this.load !== L) return; L.error = e; L.tries++; L.state = L.tries <= this.cfg.load.retry ? 'again' : 'fail'; L.left = this.cfg.load.wait; }
     if (this.load === L) this.changed();
   }
@@ -110,14 +111,14 @@ export class StageJourney {
   /** ส่งภาพของด่านใหม่เข้าการ์ดจอทีละผืนระหว่างที่ฉากเก่ายังวิ่งอยู่ (วาดจุดจาง ๆ ที่มุมจอ) สลับฉากแล้วจะได้ไม่สะดุด */
   async send() {
     const L = this.load; if (!L || L.sent != null) return; L.sent = false; L.age = 0; const S = this.theme.stages[L.i], G = this.theme.legs[L.i - 1], had = this.theme.stages[L.i - 1].arts;
-    const list = [wallPic('strays'), wallPic(G.wall), ...S.arts.filter((k) => !had.includes(k)).flatMap((k) => this.theme.arts[k].pics?.() || []), ...L.made].filter((im) => im && (im.naturalWidth || im.width));
+    const list = [...boardPics(), wallPic('strays'), wallPic(G.wall), ...S.arts.filter((k) => !had.includes(k)).flatMap((k) => this.theme.arts[k].pics?.() || []), ...L.made].filter((im) => im && (im.naturalWidth || im.width));
     for (const im of list) { await im.decode?.().catch(() => {}); if (this.load !== L) return; await new Promise((ok) => { L.pic = { im, ok }; }); }
     L.sent = true;
   }
   /** พร้อมสลับจริง: ภาพมาครบและส่งเข้าการ์ดจอแล้ว (รอไม่เกิน cfg.load.send วินาที) */
   get primed() { const L = this.load; return this.ready && (L.sent || L.age > this.cfg.load.send); }
   /** ภาพของด่านแรกที่จะเล่น (ก่อนกดเริ่ม) */
-  async open(i) { setSoft(false); try { await this.gateway?.(i); await loadStage(this.theme, i, false); this.theme.warm?.(); warmHero(getSkin()); } finally { setSoft(true); } }
+  async open(i) { setSoft(false); try { await this.gateway?.(i); await Promise.all([loadStage(this.theme, i, false), loadBoard()]); this.theme.warm?.(); warmHero(getSkin()); } finally { setSoft(true); } }
   /** ทิ้งภาพฉากที่ด่านนี้และด่านถัดไปไม่ใช้แล้ว */
   release() {
     const i = this.game.weekly.index, S = this.theme.stages, keep = new Set([...S[i].arts, ...(S[i + 1]?.arts || [])]);
@@ -134,7 +135,7 @@ export class StageJourney {
       i: w.index, entry: w.entry, leg, gate, at, t: 0, real: 0, run: 0, wait: 0, landed: false, swapped: false, since: 0, skip: false, wipe: null, env: 0, rec: null, tick: g.tick,
       name: w.stage.name, next: this.theme.stages[w.index + 1], nextName: w.stages[w.index + 1].name, card: 0, fade: 1, done: {}, v: SPEED.run, x0: 0,
     };
-    this.prepare(w.index + 1); if (this.ready) this.send(); warmCard(g.renderScale); this.changed();
+    this.prepare(w.index + 1); if (this.ready) this.send(); this.changed();
   }
 
   // ── เส้นโค้งทั้งหมด (ขึ้นกับนาฬิกาอย่างเดียว) ─────────────────
@@ -145,13 +146,13 @@ export class StageJourney {
     return t < at.intro ? jog : mix(jog, 1, ease(part(t, at.intro, at.end - 0.25)));
   }
   oxAt(t) {
-    const { at, gate, swapped, x0 } = this.trip, { at: c, lead } = this.cfg.cat, mid = VIEW.W * c - PLAYER_X - BODY.standW / 2;
+    const { at, gate, swapped, x0 } = this.trip, { at: c, side, lead } = this.cfg.cat, mid = VIEW.W * c - PLAYER_X - BODY.standW / 2, left = VIEW.W * side - PLAYER_X - BODY.standW / 2;      // left = ข้างกรอบผล · mid = กลางจอ (หน้าประตูปราสาท)
     if (gate && swapped) return x0 * (1 - ease(part(t, at.reveal, at.intro + 0.4)));
     if (gate && t >= at.dust) {      // แรงกระแทกดันถอยหลัง → ถอยอีกก้าวตอนตั้งท่า → พุ่งไปถีบตัวหน้าประตู → ลอยเข้ากลางช่องประตู
       const door = gate.spot().x - PLAYER_X - BODY.standW / 2, off = door - 118, back = mid - 36 * (1 - (1 - part(t, at.dust, at.dust + 0.42)) ** 2) - 16 * ease(part(t, at.enter - 0.4, at.enter - 0.05));
       return t < at.leap ? mix(back, off, part(t, at.enter, at.leap) ** 1.7) : mix(off, door, 1 - (1 - part(t, at.leap, at.gone)) ** 2.2);
     }
-    const k = ease(part(t, at.camera - lead, at.count + lead)); return mid * (gate ? k : k * (1 - ease(part(t, at.out, at.end - 0.15))));
+    const k = ease(part(t, at.camera - lead, at.count + lead)); return gate ? mix(left * k, mid, ease(part(t, at.out, at.quake - 0.1))) : left * k * (1 - ease(part(t, at.out, at.end - 0.15)));
   }
   zoomAt(t) {
     const { at, gate, swapped } = this.trip, z = this.cfg.camera.zoom, k = ease(part(t, at.camera - 0.2, at.count + 0.2));
@@ -231,24 +232,22 @@ export class StageJourney {
   /** บันทึกผลของด่าน — ครั้งเดียว ก่อนเริ่มด่านใหม่ */
   record() {
     const T = this.trip, g = this.game, w = g.weekly; if (T.rec || w.outcome) return;
-    this.sweep(); T.rec = stageRecord(g, this.mark, T.tick); T.total = g.score;
+    this.sweep(); T.rec = stageRecord(g, this.mark, T.tick); g.score = w.score + T.rec.score;
     w.finish('cleared', { lives: g.lives, score: g.score, fish: g.fish?.count || 0, record: T.rec }); this.onSave(w.save); this.changed();
   }
   /** เวลาที่รายการหนึ่งเริ่มขึ้น */
   itemAt(k) { const { at } = this.trip; return at.count + this.cfg.items[k] * (at.hold - at.count); }
-  /** ตัวเลขบนกรอบตอนนี้ (ภาพล้วน ๆ) */
-  get board() {
-    const T = this.trip, r = T.rec, n = (k, d = 0.7) => { const v = part(T.t, this.itemAt(k), this.itemAt(k) + d); return 1 - (1 - v) ** 3; }, show = (k) => part(T.t, this.itemAt(k), this.itemAt(k) + 0.28);
-    if (!r) return null; const stars = r.starsTotal ? clamp((T.t - this.itemAt('stars')) / 0.26, 0, r.stars) : 0;
-    return { name: show('name'), fish: show('fish'), fishN: Math.round(r.fish * n('fish')), stars: show('stars'), starsN: stars, hearts: show('hearts'), score: show('score'), scoreN: Math.round(r.score * n('score', 0.6)), total: show('total'), totalN: Math.round(mix(T.total - r.score, T.total, n('total', 0.55))) };
-  }
+  /** เสียงของแต่ละรายการบนกรอบ — จังหวะย่อยชุดเดียวกับภาพ (BEAT ใน card.js) */
   stepCount(on) {
-    const T = this.trip, r = T.rec; if (!r) return;
-    if (on('nFish', this.itemAt('fish')) && r.fish) this.sound('tally');
-    for (let i = 0; i < Math.min(r.stars, r.starsTotal); i++) if (on('star' + i, this.itemAt('stars') + 0.26 * i)) this.sound('hopeStar', i + 2);
-    if (on('nHeart', this.itemAt('hearts'))) this.sound('heartLand');
-    if (on('nScore', this.itemAt('score'))) this.sound('tally');
-    if (on('nTotal', this.itemAt('total') + 0.5)) this.sound('missionDone');
+    const T = this.trip, r = T.rec; if (on('land', T.at.camera + 0.42)) this.sound('boardDrop');
+    if (!r) return; const sum = this.itemAt('total');
+    if (on('nFish', this.itemAt('fish') + 0.1)) this.sound('boardPop'); if (on('nFish2', this.itemAt('fish') + 0.95) && r.fish) this.sound('tally');
+    for (let i = 0; i < Math.min(r.stars, r.starsTotal); i++) if (on('star' + i, this.itemAt('stars') + 0.3 + BEAT.star * i)) this.sound('hopeStar', i + 2);
+    if (on('nHeart', this.itemAt('hearts') + 0.15)) this.sound('heartLand');
+    for (const [k, ok] of [['mini', r.mini?.won], ['foe', r.foe?.beat]]) if (on('n' + k, this.itemAt(k) + BEAT.mark + 0.3)) this.sound(ok ? 'sweetBell' : 'boardPop');
+    if (on('nTotal', sum)) this.sound('sweetShimmer');
+    for (let i = 0, n = bonusOf(r).length; i < n; i++) if (on('plus' + i, sum + landAt(i))) this.sound('tally');
+    if (on('nEnd', sum + sumEnd(r))) this.sound('missionDone');
   }
 
   // ── แนวใบไม้บังจอ ──────────────────────────────────────────
@@ -359,7 +358,7 @@ export class StageJourney {
   /** finishWeekly('won') เรียก — คืน true = รับช่วงต่อแล้ว */
   win() {
     const g = this.game, w = g.weekly; if (this.fin) return true; const rec = stageRecord(g, this.mark, g.tick);
-    if (!w.finish('won', { lives: g.lives, score: g.score, record: rec })) return true;
+    if (!w.finish('won', { lives: g.lives, score: w.score + rec.score, record: rec })) return true;
     this.onSave(w.save); this.fin = { t: 0, rec, dx: 0, done: false, acc: 0, did: {}, summary: adventureSummary(w.save, w.week) }; g.syncMusic(); this.changed(); return true;
   }
   get finEnd() { const F = this.cfg.final; return F.slow + F.cheer; }
@@ -420,7 +419,7 @@ export class StageJourney {
     if (pic) { this.load.pic = null; const { im, ok } = pic, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; if (iw) { ctx.save(); ctx.globalAlpha = 0.004; ctx.drawImage(im, iw / 2, ih / 2, 8, 8, 0, VIEW.H - 4, 4, 4); ctx.restore(); } ok(); }
     if (T.env > 0) drawAir(ctx, leg, T.env, T.real);
     if (T.wipe) { if (T.wipe.bloom) { const G = T.gate, [x, y] = T.swapped ? [T.gate.exit - g.camera, GROUND_Y - 90] : this.through(...G.door()); (G.veil || drawBloom)(ctx, x, y, T.wipe.k, T.swapped, t); } else T.wipe.draw(ctx); }
-    if (T.card > 0 && t < at.intro && T.fade > 0) drawResultCard(ctx, { index: T.i, title: `ผ่านด่านที่ ${T.i + 1}`, name: T.name, rec: T.rec, board: this.board, lives: g.lives, skin: g.fish?.fishSkin, in: part(T.card, 0, 0.6), out: Math.max(part(t, at.out, at.out + 0.7), 1 - T.fade), t: T.real });
+    if (T.card > 0 && t < at.intro && T.fade > 0) drawResultCard(ctx, { index: T.i, title: `สรุปผลด่านที่ ${T.i + 1}`, name: T.name, rec: T.rec, since: (k) => T.t - this.itemAt(k), lives: g.lives, skin: g.fish?.fishSkin, sec: T.card, out: Math.max(part(t, at.out, at.out + 0.7), 1 - T.fade), t: T.real });
     const title = T.t >= at.count && { no: `ด่านที่ ${T.i + 2}`, name: T.nextName, text: T.next.text, boss: !!T.gate }; if (title && !T.named) { T.named = true; warmTitle(ctx, title); }
     if (T.swapped && t >= at.intro) drawStageTitle(ctx, { ...title, k: part(t, at.intro + 0.05, at.intro + 0.6), out: T.gate ? part(t, at.intro + BOSS_IN - 0.15, at.intro + BOSS_IN + 0.25) : part(t, at.end - 0.5, at.end - 0.05), t: T.real });
   }

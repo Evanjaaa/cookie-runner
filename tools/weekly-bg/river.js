@@ -2,8 +2,9 @@
 //   โทนหลัก: ฟ้าเทอร์ควอยซ์ เขียวมรกต น้ำตาลทอง · ต้นกล้วย/หญ้า/ดอกไม้ใช้ตัววาดด่าน 1 · พุ่ม/หิน/ผืนน้ำตกใช้ตัววาดด่าน 2
 import { TAU, clamp, mix, smooth, rng, noise, fbm, rgb, mixc, css, ramp, sheet, lg, glow, oval } from './brush.js';
 import { paintTree, tussock, blossom, leaf } from './banana-tree.js';
-import { bush, fern, sprout, curtain, foam, hem } from './jungle.js';
+import { bush, fern, sprout, curtain, hem } from './jungle.js';
 import { beam, line, post, lily } from './homestead.js';
+import { clump, lace } from './water.js';
 import { PEAKS, WATER, CLIFFS, BANKS, ISLES, SHORE, BOUGHS } from '/src/render/river-art.js';
 
 const AIR = rgb('#D6F3F6'), SKYHAZE = rgb('#BFE6F2');
@@ -71,7 +72,7 @@ function rock(c, x, y, w, h, seed, { k = 0, moss = 1, wet = 1 } = {}) {
 const clumps = (c, list, k = 0.2) => { for (const [x, y, w, h, s, lit = 0] of list) bush(c, x, y, w, h, s, { k, lit, tone: GREEN, mist: AIR, size: 0.72 }); };
 
 // ── ผากับน้ำตก ──
-const SPRAY = (c, falls) => falls.forEach(([, , d, e, , y1], i) => { foam(c, (d + e) / 2, y1 + 3, (e - d) * 0.72, 40 + i); glow(c, (d + e) / 2, y1 - 6, (e - d) * 1.5, 22, '#FFFFFF', 0.62); });
+const SPRAY = (c, falls) => falls.forEach(([, , d, e, , y1], i) => { surf(c, [[(d + e) / 2, y1 + 1, (e - d) * 0.6, 40 + i]]); glow(c, (d + e) / 2, y1 - 6, (e - d) * 1.5, 22, '#FFFFFF', 0.62); });
 const cliffArt = {   // พุ่มวาดก่อนผาของตัวเองเสมอ ขอบหญ้าบนผาจะปิดโคนพุ่มให้
   grand(c, M, rf) {
     clumps(c, [[-262, -106, 84, 34, 1], [-196, -108, 76, 32, 2], [280, -158, 80, 38, 3], [222, -160, 70, 32, 4]], 0.34); rf([{ x0: -300, x1: -150, top: -120, seed: 3, k: 0.34, fade: 60 }, { x0: 150, x1: 318, top: -172, seed: 4, k: 0.26, fade: 70 }]);
@@ -92,7 +93,7 @@ const cliffArt = {   // พุ่มวาดก่อนผาของตั�
   steps(c, M, rf) {
     clumps(c, [[-190, -108, 104, 38, 51], [190, -124, 110, 40, 52]], 0.34); rf([{ x0: -262, x1: -120, top: -122, seed: 31, k: 0.34, fade: 60 }, { x0: 110, x1: 264, top: -138, seed: 32, k: 0.3, fade: 60 }]);
     rf([{ x0: -66, x1: 48, top: -148, seed: 33, k: 0.14, lit: -0.18, cap: 3 }]); curtain(c, M.falls[0], 14); clumps(c, [[-144, -154, 80, 40, 53], [-84, -156, 64, 34, 54, 0.04], [62, -160, 64, 38, 55], [118, -160, 70, 40, 56, 0.04]], 0.12); rf([{ x0: -190, x1: -44, top: -170, seed: 34, k: 0.1, fw: 30 }, { x0: 22, x1: 160, top: -176, seed: 35, k: 0.1, fw: 30 }]);
-    rf([{ x0: -34, x1: 98, top: -84, seed: 36, k: 0.06, lit: -0.12, cap: 3 }]); foam(c, -8, -82, 34, 15); glow(c, -8, -88, 60, 16, '#FFFFFF', 0.5); curtain(c, M.falls[1], 16);
+    rf([{ x0: -34, x1: 98, top: -84, seed: 36, k: 0.06, lit: -0.12, cap: 3 }]); surf(c, [[-8, -84, 26, 15]]); glow(c, -8, -88, 60, 16, '#FFFFFF', 0.5); curtain(c, M.falls[1], 16);
     clumps(c, [[-110, -78, 88, 38, 57, 0.04], [-42, -78, 44, 26, 58], [134, -84, 100, 40, 59, 0.04]], 0.06); rf([{ x0: -160, x1: -6, top: -90, seed: 37, k: 0.04 }, { x0: 72, x1: 200, top: -96, seed: 38, k: 0.04 }]);
     SPRAY(c, M.falls.slice(1)); for (const [x, w, h, s] of [[-34, 44, 20, 60], [100, 40, 19, 61], [-120, 40, 17, 62]]) rock(c, x, 4, w, h, s, { k: 0.14 });
   },
@@ -192,7 +193,9 @@ const bankArt = {
 export const paintBanks = () => board(BANKS, bankArt);
 
 // ── เกาะ โขดหิน บัว ──
-const surf = (c, list) => { for (const [x, y, w, s] of list) { const R = rng(s); glow(c, x, y, w * 1.1, 8, '#FFFFFF', 0.55); for (let i = 0; i < w * 0.9; i++) { const u = R() * 2 - 1, r = 1.4 + R() * 3.4 * (1 - Math.abs(u) * 0.6); c.fillStyle = R() > 0.25 ? 'rgba(255,255,255,.9)' : 'rgba(190,242,244,.9)'; oval(c, x + u * w, y + 3 - R() * 7 * (1 - Math.abs(u)), r * 1.3, r * 0.74); } } };
+let suds = null;
+/** น้ำแตกรอบหิน: ฟองลูกไม้ชุดเดียวกับน้ำหน้าเวที (water.js) */
+const surf = (c, list) => { suds ??= { flat: [1, 2, 3].map((n) => lace(120, 28, 3, n)), up: [1, 2, 3].map((n) => clump(54, 50, 3, n)) }; for (const [x, y, w, s] of list) { const R = rng(s); glow(c, x, y, w * 1.05, 7, '#FFFFFF', 0.34); for (let i = 0; i < 2 + w / 9; i++) { const u = R() * 2 - 1, L = w * (0.9 + R() * 0.6); c.drawImage(suds.flat[i % 3], x + u * w * 0.55 - L / 2, y + 1 - R() * 3, L, L * 0.2 + 2); } for (let i = 0; i < 1 + w / 11; i++) { const u = R() * 2 - 1, z = (8 + w * 0.2) * (0.7 + R() * 0.6); c.drawImage(suds.up[i % 3], x + u * w * 0.6 - z * 0.65, y + 3 - z * (0.6 + 0.3 * (1 - Math.abs(u))), z * 1.3, z); } } };
 /** น้ำเชี่ยวพับข้ามหิน: ผืนโค้งใส มีเส้นขาวไหลตาม */
 function chute(c, x0, x1, y, h, seed) {
   const R = rng(seed), p = () => { c.beginPath(); c.moveTo(x0, y - h); c.bezierCurveTo(mix(x0, x1, 0.3), y - h * 1.25, mix(x0, x1, 0.7), y - h * 1.1, x1, y - h * 0.8); c.bezierCurveTo(x1 + 4, y - h * 0.3, x1 - 2, y, x1 + 4, y + 3); c.lineTo(x0 - 8, y + 4); c.bezierCurveTo(x0 - 8, y - h * 0.3, x0 - 2, y - h * 0.5, x0, y - h); c.closePath(); };
