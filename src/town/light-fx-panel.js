@@ -16,7 +16,7 @@ const CSS = `
   body.scope .fxp-row, .fxp.at-plaza .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
 }
 .fxp.off, body.photo .fxp { display: none; }   /* โหมดถ่ายรูป = จอโล่ง */
-body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: calc(72px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 48px)); }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
+body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: calc(104px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 48px)); }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
 @media (max-width: 1150px) { body.fxp-on .online { margin-top: calc(66px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 70px)); } }   /* จอแคบ: กล่องแชตหลบลงใต้แผงเทส */
 .fxp-row { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .fxp-row > b { min-width: 3.4em; color: #6B4FA0; font-size: 12px; font-weight: 700; }

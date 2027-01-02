@@ -58,6 +58,7 @@ import { riverGap, RIVER_SRC_P, drawRiverSource, drawRiverFar, drawBridgeWater, 
 import { onLayer, shade } from './cafe/diner.js';
 import { stepPlay, bump, drawPlay, drawPlayFront } from './play.js';
 import { drawBoat, boatSeat, ferryHead, setBoatLit, setBoatShade, BOAT_SEAT } from './boat-art.js';
+import { seatGlow, stepBoatHint, drawBoatHint, boatHintOn, endBoatHint } from './boat-call.js';
 import { ME, boats, boatMoving, dockOf, mateOf, pick, arriveLine, boatStatus, atHome, sendHome, stepBoats, sailDur, dockX, boardPath, backOff, landPath, pathAt, rideCode, isRide, backCode, backAge, seatKey, applyFerry, dropFerry, friendHop, drawFerries } from './ferries.js';
 import { drawPierRope } from './town-pier.js';
 import { GW, G_PLACES, G_SURFACES, G_SPAWN, stepGarden, squish, drawGardenSky, drawGardenFar, drawGardenHillsFar, drawGardenHillsNear, drawGardenTrees, drawGardenWorld, drawGardenAirWorld, drawGardenFront, drawGardenOverlay, drawWarp, drawPhotoFrameOverlay, pickBurst } from './garden.js';
@@ -93,7 +94,7 @@ import { SNACKS, startAct, stepAct, actPose, randomSnack, drawSnackFlight, burst
 import { openScope, scopeStep, scopeDrag, scopeZoom, drawScope, lensOf } from './castle-scope.js';
 import { RW, R_PLACES, R_SURFACES, R_SPAWN, STAR_LINES, roofWish, roofWishSend, drawRoofBack, drawRoofWorld, roofLights, ROOF_STRIPS, ROOF_AIR, warmRoofLight, leaveRoof, roofAhead } from './castle-roof.js';
 import { drawLightFx as drawLightFxRaw, toggleLightFx, lightFxOn, lightFxLevel, setLightFxLevel, FX_SKIP } from './light-fx.js';
-import { drawSunCat, sunLightOn, SUN_LIGHT, setSunLight } from './sun-light.js';
+import { drawSunCat, seatPool, sunLightOn, SUN_LIGHT, setSunLight } from './sun-light.js';
 import { TOWN_SUN, setTownSun, townSunOn, townDisc, townHaze, townGlare, townWorld, townWorldEnd, townNight, townShade, townBoatShade, townScene, townFront, sunRider, restTownSun, townSky } from './town-sun.js';   // แสงเงาแบบใหม่ของเมือง (ผู้ใช้ 31 ธ.ค. 2026)
 import { catBox } from './cat-box.js';
 import { roomLightOn, leaveRooms } from './room-light.js';
@@ -1066,7 +1067,7 @@ function bubbleFor(p) {
   if (!p || paused || cat.moving || cat.sit === p) return false;
   if (p.id === 'millTop' && !topHint) return false;
   if (p.kind === 'candy' && !stallQuiet()) return false;   // น้องหุ่นสายไหมกำลังพูด/ทำของให้ = ไม่มีป้ายบังตัว
-  if (p.kind === 'dock' && boats[p.ferry].st !== 'home') return true;   // เรือไม่อยู่ = บอกสถานะทุกครั้ง (มือถือด้วย)
+  if (p.kind === 'dock') return boats[p.ferry].st !== 'home';   // เรือไม่อยู่ = บอกสถานะทุกครั้ง (มือถือด้วย) · เรือจอดอยู่ = ออร่าที่เบาะบอกแทนป้าย (boat-call.js · ผู้ใช้ 2 ม.ค. 2027)
   if (p.kind === 'showpad' && (!desk || padCloudOn())) return false;   // ไอแพดโชว์รูม: ก้อนเมฆเป็นป้าย · เมฆหายแล้วคอมขึ้นป้ายบอกปุ่ม E ตามปกติ (มือถือมีปุ่มชมพู)
   if (document.body.classList.contains('ui-off')) return false;   // ปุ่มตาซ่อน UI (ห้องน้องเหมียว) = ไม่มีป้ายเหนือหัวด้วย
   if (p.kind === 'wish' && (wishBurstAt != null || wishToastAt != null)) return false;   // ระหว่างดาวลอย: ไม่มีป้ายทับพระจันทร์
@@ -1142,11 +1143,17 @@ function ferrySay(b, text, life = 230) { if (ferryTalkOn) b.talk = { text, t0: t
 const onStreet = () => WD === TOWN && scene === 'town';
 /** เรือลำอื่นอยู่ใกล้พอให้ได้ยิน/เห็นคำพูด */
 const boatNear = (b) => onStreet() && Math.abs(b.x - (ride ? ride.b.x : cat.x)) < 520;
+const seatXOf = (b) => boatSeat(b).x;
+/** เรือที่จอดว่าง = ออร่าที่เบาะผู้โดยสาร · มีเพื่อนนั่ง = วาดเพื่อน */
+const boatSeatArt = (b) => (b.st !== 'home' ? friendSeat(b) : photo ? null : (c) => seatGlow(c, b, tick, Math.abs(b.x - cat.x) < 420));
 /** ทักตอนเดินเข้าใกล้เรือ + หมดเวลาฟองคำพูด (เรียกทุกเฟรมจาก update) */
 function ferryGreet() {
   for (const b of boats) if (b.talk && tick - b.talk.t0 > b.talk.life) b.talk = null;
   const pier = onStreet() && !ride && PIERS.find((p) => Math.abs(cat.x - p.door) < 330);
+  const near = pier && !photo && !fade && !fadeDir ? boats.filter((o) => o.pier === pier.id && o.st === 'home' && Math.abs(seatXOf(o) - camX - vw / 2) < vw * (desk ? 0.44 : 0.3)) : [];   // เบาะอยู่ในจอ (มือถือ: ไม่อยู่ใต้จอย/ปุ่มกระโดด)
+  stepBoatHint(near.sort((a, b) => Math.abs(a.x - cat.x) - Math.abs(b.x - cat.x))[0] || null, performance.now());
   if (!pier) { ferryNear = null; return; }
+  if (boatHintOn()) return;   // กรอบ "แตะเพื่อนั่งเรือ" ขึ้นอยู่ = คนพายรอทักทีหลัง ไม่ทับกัน
   if (ferryNear?.pier === pier.id && Math.abs(cat.x - pier.door) < 34) return;   // อยู่กลางท่า = ยังนับเป็นฝั่งเดิม
   const b = boats.find((o) => o.pier === pier.id && o.side === (cat.x < pier.door ? -1 : 1));
   if (b === ferryNear) return;
@@ -1300,10 +1307,17 @@ function land(f) {
 let routeBoat = null;
 let routeFrom = null, routePick = [];
 const routeOv = $('routeOv');
+/** แตะเรือที่จอดอยู่ (ทุกระยะ ไม่ขึ้นกับตั้งค่าแตะพื้นให้เดิน): ยังไม่ถึง = เดินไปที่ท่าก่อนแล้วเปิดหน้าเลือกจุดแวะเอง */
+function goBoat(p) {
+  if (nearPlace() === p) { use(p); return; }
+  if (cat.on) wantDrop = true;   // อยู่บนที่สูง = ลงมาก่อน
+  cat.target = p.door; cat.pending = p;
+}
 /** p = จุดขึ้นเรือ (dock) ของลำที่จอดอยู่ */
 function openRoute(p) {
   if (fadeDir || ride) return;
   routeBoat = boats[p.ferry];
+  endBoatHint();
   routeFrom = placeById(p.pier);
   $('routeTitle').textContent = `ล่องเรือกับ${routeBoat.name} · เลือกจุดแวะ`;
   // เปิดใหม่ทุกครั้ง = ยังไม่เลือกจุดไหน (ผู้ใช้ 31 ต.ค. — ไม่เลือกท่าฝั่งตรงข้ามไว้ให้ก่อน) · ปุ่มออกเรือรอจนแตะเลือก
@@ -1539,8 +1553,15 @@ function stepRide(dt) {
     P.onGround = true; P.vy = 0;
   }
 }
+/** เงาใต้ตัวบนเบาะเรือ b (ช่องผู้โดยสารของ drawBoat · กราบหน้าบังขอบล่างให้เอง) · h = กำลังกระโดดขึ้น/ลง (pathAt): ยิ่งใกล้เบาะยิ่งชัด · ไม่มี h = นั่งอยู่ */
+function boatShade(c, b, n, h = null) {
+  if (!castOn() || !lightFxOn() || !sceneEnv()) return;
+  const s = boatSeat(b), near = h ? Math.max(0, Math.min(1, (h.sea - 0.36) / 0.34)) * Math.max(0, 1 - (s.y - h.y) / 120) ** 1.3 : 1;
+  if (near > 0) seatPool(c, (h ? h.x : s.x) - b.x, BOAT_SEAT.y - 11, 60 * SC * n, near);
+}
 /** วาดคนนั่งในเรือ b (พิกัดเรือ: กลางลำที่ระดับน้ำ) — แสงขอบ + เงาในตัว ไม่มีเงาทอด อยู่บนน้ำ (ผู้ใช้ 16 พ.ย. "นั่งเรือแล้วแสงเงาหาย") */
 function seatInBoat(c, b, body, z, n = 1, skin = townSkin()) {   // n = ขนาดตัวคนนั่ง (seatK)
+  boatShade(c, b, n);
   c.save();
   if (b.dir < 0) c.scale(-1, 1);
   const E = lightFxOn() ? sceneEnv() : null, s = boatSeat(b);
@@ -1552,9 +1573,22 @@ function seatInBoat(c, b, body, z, n = 1, skin = townSkin()) {   // n = ขน�
 const drawPassenger = (c) => seatInBoat(c, ride.b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * seatK(cat), townSkin(), tick, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 }, ...heldOpt() }), potionBub(), seatK(cat));
 /** เพื่อนที่นั่งเรือลำ b (ออนไลน์) */
 const friendSeat = (b) => {
-  const q = peers.get(b.by);
+  const q = peers.get(b.by), h = friendHop(b);
+  if (h) return q && ((c) => boatShade(c, b, seatK(q), h));   // ตัวเขาวาดใน drawFriendRiders
   return q && ((c) => seatInBoat(c, b, (g) => drawCat2(g, BOAT_SEAT.x, BOAT_SEAT.y, SC * 0.88 * seatK(q), peerSkin(q), tick + q.tOff, { k: 1, shape: { sit: 1, turn: 0, noHang: 1 } }), q.pot?.bub, seatK(q), peerSkin(q)));
 };
+/** แสงของฉากช่วงกระโดดขึ้น/ลงเรือ (h = pathAt): เงาทอดบนฝั่งจางลงเมื่อพ้นฝั่ง (ในเรือ = boatShade) · บนน้ำ/ในเรือไม่มีภาพสะท้อนแบบพื้นหิน */
+const hopEnv = (E, h) => (h.sea > 0 ? { ...E, soft: (E.soft || 1) * Math.max(0.001, 1 - 1.2 * h.sea), shine: (x) => (E.shine?.(x) || 0) * Math.max(0, 1 - h.sea * 3) } : E);
+/** ตัวเพื่อนตอนกระโดดขึ้น/ลงเรือ: แสง + เงาทอดชุดเดียวกับตอนเดินบนถนน (drawPeer) */
+function hopPeer(c, q, P, h) {
+  const skin = peerSkin(q), D = (h.dir || q.dir) < 0 ? -1 : 1, E = lightFxOn() ? sceneEnv() : null, { x, y } = h;
+  if (!E) return peerBody(c, q, skin, P, x, y, D);
+  const B = Math.max(SC, SC0), hug = () => catBox(skin, 'run', x, y, D, SC, q.A, Math.abs(q.pot?.bub?.tilt || 0) * 70 * SC);
+  let head;
+  (realSun(E) ? drawSunCat : drawWithRim)(c, { x0: x - 95 * B, x1: x + 95 * B, y0: y - 140 * B, y1: y + 16 * B }, (g) => { head = peerBody(g, q, skin, P, x, y, D); },
+    { hug, tall: 60 * SC, x, y: y - 30 * SC, neck: y - 25 * SC, floor: h.floor, feet: y }, { camX, camY, vw, H, ...hopEnv(E, h) });
+  return head;
+}
 /** เพื่อนที่กำลังกระโดดขึ้น/ลงเรือ + ป้ายชื่อ/ฟองแชตของเพื่อนในเรือ (วาดหลังเรือทุกลำ) */
 function drawFriendRiders(c) {
   for (const b of boats) {
@@ -1565,7 +1599,7 @@ function drawFriendRiders(c) {
     if (h) {
       const P = q.P;
       x = h.x; q.air = !h.done; q.sit = q.on = null; P.onGround = h.done; P.vy = h.vy; P.jumps = h.done ? 0 : 1;
-      head = sized(seatK(q), () => peerBody(c, q, peerSkin(q), P, h.x, h.y, h.dir || q.dir));
+      head = sized(seatK(q), () => hopPeer(c, q, P, h));
       if (bubOn(q.pot?.bub)) wrapBub(c, q, q.pot.bub, h.x, h.y, seatK(q));
     }
     nameTag(c, x, head, q.name, q.m);
@@ -1807,7 +1841,7 @@ function follow(dt) {
   if (lastNear && lastNear !== p) markSeen(lastNear);   // เดินพ้นที่นั้นแล้ว = เคยเห็นป้ายแล้ว
   lastNear = p;
   const act = $('btnAct');
-  const lab = actionLabel(p);
+  const lab = p?.kind === 'dock' ? '' : actionLabel(p);   // เรือ: ไม่มีปุ่มชมพู แตะที่เรือเอง (ผู้ใช้ 2 ม.ค. 2027)
   act.textContent = lab || 'ใช้งาน';
   act.classList.toggle('off', !lab || warping || (lift && lift.t < LIFT.end));   // กำลังวาป = ซ่อนปุ่มใช้งาน
 }
@@ -2665,9 +2699,9 @@ function seatAt(x, y, sit) {
 const surfClip = (s, floor, gy) => (s && s.pts && floor < gy - 4 ? { pts: s.pts.map(([x, y]) => [x, y + (s.dy || 0)]), depth: 14 } : null);
 /** เส้นคอของแสงขอบ (หัว = แถบบาง · ตัว = แถบหนา) — นั่งบนที่สูงต้องนับจากเบาะ ไม่งั้นเส้นแบ่งไปตัดกลางต้นขา */
 const neckY = (q, y) => (q.sit ? y - seatUp(q) : y) - 25 * SC;
-function drawCatRim(c) {
-  const gy = cat.y + hov, floor = cat.P.onGround ? gy : floorAt(cat.x, gy, 0.5).y;   // gy = ระดับจริง (ในฟองยักษ์ภาพถูกยกขึ้น)
-  const surf = surfClip(cat.P.onGround ? cat.on : floorAt(cat.x, gy, 0.5).s, floor, WD.ground(cat.x));
+function drawCatRim(c, hop = null, over = null) {   // hop = กำลังกระโดดขึ้น/ลงเรือ (pathAt): พื้นใต้ตัวคือฝั่ง/ไม้ที่ยื่น ไม่ใช่ผิวของเมือง · over = วาดเรือคั่นระหว่างเงากับตัว
+  const gy = cat.y + hov, floor = hop ? hop.floor : cat.P.onGround ? gy : floorAt(cat.x, gy, 0.5).y;   // gy = ระดับจริง (ในฟองยักษ์ภาพถูกยกขึ้น)
+  const surf = hop ? null : surfClip(cat.P.onGround ? cat.on : floorAt(cat.x, gy, 0.5).s, floor, WD.ground(cat.x));
   const up = Math.min(1, (floor - cat.y) / 160), sw = 1 - up * 0.45;
   // เบาะ/โซฟายุบตามตัว (ผู้ใช้ 16 พ.ย.: "โซฟากับเบาะไม่ยุบตาม") — ดัดพิกเซลฉากจริงก่อน (ลำดับเดิม: รอยยุบ → เงา → ตัว) แล้วค่อยวาดตัวลงผืนแยก
   const onStairs = cat.P.onGround && cat.on && !hov && /stairs/.test(cat.on.id);
@@ -2693,7 +2727,7 @@ function drawCatRim(c) {
     && !(cat.A.parts?.length || cat.A.ribbon?.length);
   const fit = plain ? { x0: cat.x - 60 * SC, x1: cat.x + 60 * SC, y0: cat.y - 80 * SC, y1: cat.y + 8 * SC } : null;
   noFloorShadow = true;
-  const at = { x: cat.x, y: cat.y - 30 * SC, neck: neckY(cat, cat.y), floor: lounge ? null : floor, feet: cat.y, surf, fit, hug, tall: 60 * SC, ...seatAt(cat.x, gy, cat.sit) }, scene = { camX, camY, vw, H, ...sceneEnv() };
+  const at = { x: cat.x, y: cat.y - 30 * SC, neck: neckY(cat, cat.y), floor: lounge ? null : floor, feet: cat.y, surf, fit, hug, over, tall: 60 * SC, ...seatAt(cat.x, gy, cat.sit) }, E = sceneEnv(), scene = { camX, camY, vw, H, ...(hop ? hopEnv(E, hop) : E) };
   try { (realSun(scene) ? drawSunCat : drawWithRim)(c, box, drawCat, at, scene); }
   finally { noFloorShadow = false; }
 }
@@ -2864,7 +2898,7 @@ function paintWorld() {
   if (real) townFront(false);
   drawPierRope(ctx, camX, vw, veil);   // ราวเชือกริมน้ำของท่าเรือ (หน้าตัวน้อง หลังเรือ)
   setBoatShade(real ? townBoatShade(S) : riverShade(lighting));
-  if (!bare) drawFerries(ctx, camX, vw, tick, false, friendSeat);   // เรือในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
+  if (!bare) drawFerries(ctx, camX, vw, tick, false, boatSeatArt);   // เรือในแม่น้ำหน้าเมือง ทับถนน/ลานน้ำพุ
   drawFriendRiders(ctx);
   drawBridgeFront(ctx, camX, vw, tick, S);
   drawEmoteFx(ctx);
@@ -2876,6 +2910,7 @@ function paintWorld() {
   perfPhaseEnd();
   sceneLightFx();
   drawFerryTalk();
+  if (boatHintOn() && !ride && !photo) { ctx.setTransform(k, 0, 0, k, -camX * k, camY * k); drawBoatHint(ctx, tick, promptView()); }
   drawFade();
 }
 
@@ -3079,18 +3114,20 @@ function drawRide() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, rideCv.width, rideCv.height);
   g.setTransform(k, 0, 0, k, -camX * k, camY * k);
-  const seated = aboard();
+  const seated = aboard(), hop = seated ? null : pathAt(ride.path, ride.u), lit = hop && lightFxOn() && sceneEnv();   // lit = กระโดดขึ้น/ลง: แสง + เงาทอดแบบเดียวกับตอนเดิน (วาดบนฉากจริงข้างล่าง เงาจึงตกบนไม้ได้)
   if (seated) sized(seatK(cat), () => drawRideTrail(g));
-  if (ride.ph !== 'off') drawBoat(g, ride.b, tick, seated ? drawPassenger : null, ride.ph === 'sail');
-  if (!seated) sized(seatK(cat), () => drawCat(g));
+  if (ride.ph !== 'off') drawBoat(g, ride.b, tick, seated ? drawPassenger : (c) => boatShade(c, ride.b, seatK(cat), hop), ride.ph === 'sail');
+  if (!seated && !lit) sized(seatK(cat), () => drawCat(g));
   // ลอดใต้ซุ้มเฉพาะตอนนั่งในเรือ · กระโดดขึ้น/ลงเรือ (เช่นขึ้นศาลาสะพาน) อยู่หน้าหน้าสะพาน ไม่โดนบัง
   if (seated) {
     g.globalCompositeOperation = 'source-atop';
     drawBridgeArch(g, camX, vw);
     g.globalCompositeOperation = 'source-over';
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(rideCv, 0, 0);
+  const boat = () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(rideCv, 0, 0); ctx.restore(); };
+  if (!lit) { boat(); return; }
+  ctx.setTransform(k, 0, 0, k, -camX * k, camY * k);
+  sized(seatK(cat), () => drawCatRim(ctx, hop, boat));   // ลำดับ: เงาบนฝั่ง → เรือ (บังเงา) → ตัวน้อง
 }
 
 /** ม่านจางตอนเปลี่ยนฉาก (เมือง ↔ ในร้าน) */
@@ -3896,6 +3933,16 @@ window.addEventListener('keyup', (e) => {
 // แตะในฉาก: โดนร้าน/ม้านั่ง/ปราสาท = เดินไปหน้าประตูแล้วใช้งาน · โดนที่อื่น = เดินไปตรงนั้น
 // ถ่ายรูปอยู่: แตะตรงไหนก็ได้ = กลับ (จับก่อนปุ่มอื่น ๆ — ปุ่มซ่อนอยู่แล้ว)
 window.addEventListener('pointerdown', (e) => { if (photo?.phase === 'shot') { e.stopPropagation(); e.preventDefault(); photoAgain(); } }, { capture: true });
+// มือถือ: ขอบล่องหนของปุ่มท่าทาง/วิ่งทับเบาะเรือได้ (ลำที่อยู่ค่อนไปทางขวาจอ) — แตะใกล้เบาะกว่ากลางปุ่ม = ขึ้นเรือ
+window.addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest?.('#btnEmote, #btnRun');
+  if (!btn || paused || ride || photo || scope || WD !== TOWN || scene !== 'town') return;
+  const r = cv.getBoundingClientRect(), u = (r.width / cv.width) * k, q = btn.getBoundingClientRect();   // u = จุดจอต่อหน่วยโลก
+  const far = (b) => { const s = boatSeat(b); return Math.hypot(e.clientX - r.left - (s.x - camX) * u, e.clientY - r.top - (s.y - 8 + camY) * u); };
+  const b = boats.find((o) => o.st === 'home' && far(o) < Math.max(30, 20 * u) && far(o) < Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2));
+  if (!b) return;
+  e.stopPropagation(); e.preventDefault(); mark = null; goBoat(dockOf(b));
+}, { capture: true });
 cv.addEventListener('pointerdown', (e) => {
   if (scope) {
     if (scope.dir > 0) { scopePts.set(e.pointerId, scopeXY(e)); scope.drag = true; }
@@ -3917,7 +3964,8 @@ cv.addEventListener('pointerdown', (e) => {
     const gy = p.gy ?? GY;
     return p.kind !== 'deco' && p.kind !== 'pier' && wx >= p.x && wx <= p.x + p.w && wy >= gy - p.h - 20 && wy <= gy + (p.tapDy ?? -4);
   });
-  if (hit) {
+  if (tapBoat) { mark = null; goBoat(hit); }
+  else if (hit) {
     mark = null;
     if (hit.tap) use(hit);   // โคมไฟ: แตะแล้วเปิด/ปิดทันที ไม่ต้องเดินไป
     else if (nearPlace() === hit) use(hit);

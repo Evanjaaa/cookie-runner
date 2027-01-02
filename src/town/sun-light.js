@@ -400,12 +400,27 @@ export function drawSunCat(c, box, draw, at, scene) {
   }
   if (at.floor != null) floorUnder(c, dx0, dy0, W, H, m, at, scene, D, L, onFloor, pose, under);
   if (castOn() && (scene.strips || R)) onBehind(c, W, H, dx0, dy0, m, box, scene, D, pose, under);
+  at.over?.(c);   // ของที่บังเงาแต่ไม่บังตัว (เรือที่กำลังกระโดดขึ้น)
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(O, q.x, q.y, q.w, q.h, dx0 + q.x, dy0 + q.y, q.w, q.h); c.restore();
   if (halo) shapeHalo(c, halo, dx0 + crop.x, dy0 + crop.y);
   if (R) {   // แผนที่แสงของห้องไม่กดสีตัวน้อง
     if (pose) room.keep(castSprite(pose.ground, shadeOf(S).rgb, 'behind'), new DOMMatrix([1, 0, 0, 1, dx0, dy0]).multiply(pose.T), k, R.keep, false);
     else if (U?.soft) room.keep({ cv: U.soft.cv, sx: U.soft.x, sy: U.soft.y, sw: U.soft.w, sh: U.soft.h, ...U.at }, new DOMMatrix([1, 0, 0, 1, dx0, dy0]), k, R.keep, true);
   }
+}
+
+/** เงาสัมผัสนุ่ม ๆ บนที่นั่ง (เบาะเรือ): สีเดียวกับเงาใต้ตัวบนถนน · unit = ตัวสูงกี่หน่วยฉาก · a = แรง 0..1 (ลอยสูง/ไกล = จาง) */
+export function seatPool(c, x, y, unit, a) {
+  const s = unit / 85, col = shadeOf(sunDir().S).rgb.map((v) => Math.round(v * 0.82)).join(), g1 = a * [0, 0.8, 1, 1.1][lightFxLevel()];
+  c.save(); c.globalCompositeOperation = 'multiply';
+  for (const [rx, ry, al] of [[36, 8, 0.5], [24, 4.6, 0.5]]) {
+    if (al * g1 < 0.02) continue;
+    c.save(); c.translate(x, y); c.scale(rx * s * (1.35 - 0.35 * a), ry * s);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.5, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`);
+    c.globalAlpha = al * g1; c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+  }
+  c.restore();
 }
 
 /** เงาตัวน้องตกบนของที่อยู่ข้างหลัง (พนักม้านั่ง ราว กระถาง) — เฉพาะตรงที่มีของจริง ไม่ลอยบนฟ้า */
