@@ -11,6 +11,8 @@
 import { VIEW } from '../config.js';
 
 export let VW = VIEW.W;
+/** กล้องถอยออกแล้วเห็นเหนือขอบบนเพิ่มอีกเท่าไร (0 = ไม่ได้ซูมออก) — แยกจากส่วนต่อของจอ iPad */
+export let LIFT = 0;
 let kept = null, open = false;
 
 /** เริ่มวาดผ่านเลนส์ — คืน false = ไม่ได้ซูม (ไม่ต้องเรียก endLens) */
@@ -23,10 +25,11 @@ export function beginLens(ctx, z, ax = 0, ay = VIEW.H) {
   if (z < 1) {
     VW = VIEW.W / z;
     const top = was?.extTop || 0, bottom = was?.extBottom || 0;
+    LIFT = (VIEW.H + top) / z - VIEW.H - top;
     cv.cover = { extTop: (VIEW.H + top) / z - VIEW.H, extBottom: bottom / z };      // ส่วนที่เห็นเพิ่มเหนือขอบบน ใช้ทางเดียวกับจอ iPad
   }
   return true;
 }
 export function endLens(ctx) {
-  if (!open) return; open = false; VW = VIEW.W; kept.cv.cover = kept.was; kept = null; ctx.restore();
+  if (!open) return; open = false; VW = VIEW.W; LIFT = 0; kept.cv.cover = kept.was; kept = null; ctx.restore();
 }

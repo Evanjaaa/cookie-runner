@@ -27,6 +27,10 @@ export class BananaShuffleScene {
     game.player.setSlide(false); game.player.pendingJump = false;
   }
   get cat() { return this.play.cat; }
+  /** ระดับเพลงตอนนี้: เบาตั้งแต่เข้าฉาก ดังขึ้นเป็นปกติตอนเริ่มสลับที่ */
+  get volume() { return this.play.volume; }
+  /** ให้กอหญ้าลู่ตามน้องเหมือนตอนวิ่งปกติ ทั้งตอนวิ่งไปหาดาวและตอนถอยหลัง */
+  get grassCat() { const P = this.game.player; return this.play.grassCat(this.game.camera, P.onGround && Math.abs(P.y - GROUND_Y) < 3); }
   get cam() { return this.game.camera - this.base; }
 
   step(dt) {

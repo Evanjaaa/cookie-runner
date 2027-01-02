@@ -12,7 +12,7 @@
 // ใช้ที่: BACKDROPS.jungle / GROUND_ART.jungle / ROOF_ART.jungle (background.js)
 // ─────────────────────────────────────────────────────────────
 import { VIEW, GROUND_Y } from '../config.js';
-import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
+import { LIFT, VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { coverExt } from './cover-ext.js';
 import { TAU, hash, spriteStore } from './banana-kit.js';
 import { drawCaps, drawDeepSoil, drawGroundTile, drawHole } from './weekly-ground.js';
@@ -152,7 +152,7 @@ function scene(ctx, cam, tick, span, up, above) {
   const P = planFor(span), f = clamp01((cam + W * 0.35) / P.end), late = ease((f - JUNGLE_ZONES.c + 0.1) / 0.22), sun = lit(late), ms = cam * D.mid, ns = cam * D.near, [s0, s1] = SKY();
   ctx.save();
   stillLayer(ctx, 'sky', 300, late, up, (c, l) => { c.drawImage(s0, 0, 0, 4, 300, 0, -up, W, 300 + up); c.globalAlpha = l; c.drawImage(s1, 0, 0, 4, 300, 0, -up, W, 300 + up); puff(c, GOLD(), 190, 34 - up * 0.6, 420, 250 + up * 0.4, 0.85 * lit(l)); puff(c, FOG(), 640, 170, 420, 130, 0.6); });
-  ctx.globalAlpha = 0.86; const dk = 1 + up / DEEP.h; strip(ctx, 'deep', cam * DEEP.d * dk, DEEP.P * dk, -up, DEEP.h * dk);   // iPad ขยายทั้งแผ่นเท่ากันทุกด้าน
+  ctx.globalAlpha = 0.86; const dk = 1 + up / DEEP.h; strip(ctx, 'deep', wrap(cam * DEEP.d, DEEP.P) * dk, DEEP.P * dk, -up, DEEP.h * dk);   // iPad ขยายทั้งแผ่นเท่ากันทุกด้าน
   stillLayer(ctx, 'shade', 230, late, up, (c, l) => { c.drawImage(shade(), 0, 0, 4, 200, 0, -up, W, 200 + up); puff(c, GOLD(), 170, 20 - up * 0.6, 300, 210 + up * 0.4, 0.42 * lit(l)); });
   strip(ctx, 'woodfar', cam * WOODS.far.d, WOODS.far.P, WOODS.far.y - WOODS.far.base, WOODS.far.h);
   if (!above) mist(ctx, cam, tick, 0.2, 150, 0.8 + 0.2 * late, 3);
@@ -173,7 +173,8 @@ function scene(ctx, cam, tick, span, up, above) {
   each(P.near, ns, 260, (t, x) => drawTallTree(ctx, 'near', t.i, x, NEAR_Y, t.s, t.flip, breeze(tick, t.u) * 0.007));
   if (!above) each(P.front, ns, 100, (t, x) => drawUnder(ctx, t.key, x, NEAR_Y + 3, t.s, t.flip, breeze(tick, t.u + 60) * 0.012));
   each(P.vNear, ns, 200, (v, x) => drawVine(ctx, v.i, x, v.y - up, v.s, v.flip, breeze(tick, v.u) * 0.028));
-  if (!up) strip(ctx, 'roof', ns, ROOF.P, -ROOF.up - up, ROOF.h);
+  // เพดานใบ: จอ iPad ไม่มี (ผู้ใช้ 28 ธ.ค.) · กล้องถอยออกตอนต่อด่าน = ยกพ้นขอบบนไปกับกล้อง กล้องกลับเข้าที่ = ค่อย ๆ ห้อยลงมา ห้ามโผล่ทั้งแผงในเฟรมเดียว (ผู้ใช้ 2 ม.ค. 2027)
+  const away = clamp01(LIFT / 31); if (up - LIFT < 1.5 && away < 1) strip(ctx, 'roof', ns, ROOF.P, -ROOF.up - LIFT - away * (ROOF.h - ROOF.up + 6), ROOF.h);
   if (!above) motes(ctx, cam, tick, late);
   ctx.restore();
 }
@@ -200,5 +201,6 @@ export function drawJungleGround(ctx, s, e, camera) {
 drawJungleGround.pit = (ctx, a, w, soil, camera) => { drawHole(ctx, pic('ground'), pic('rim'), a, w, camera, '54,26,24'); drawCaps(ctx, pic('cap'), a, w); };
 drawJungleGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids);
 drawJungleGround.tuft = () => pic('tuft');
+drawJungleGround.turf = { kind: 'jungle', get im() { return pic('mound'); } };      // เนินหญ้า (grass-mound.js)
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
 export function warmJungleArt() { loadJungle(); return [...SKY(), GOLD(), wisp(), flow(), shade(), rays(0), rays(1)]; }

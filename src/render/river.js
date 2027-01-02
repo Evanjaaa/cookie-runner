@@ -174,5 +174,6 @@ const clock = () => performance.now() * 0.06;
 drawRiverGround.basin = drawRiverGround.clear = true; drawRiverGround.pit = (ctx, a, w, soil, camera, pits = []) => drawChannel(ctx, a, a + w, camera, clock(), 0, landRoom(a, w, pits.map((p) => [p.x - camera, p.w])));
 drawRiverGround.deep = (ctx, camera, h, solids, pits = []) => { drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids, (y) => { for (const [a, w] of pits) drawChannelDeep(ctx, a, a + w, camera, clock(), 0, h, y, landRoom(a, w, pits)); }); };
 drawRiverGround.tuft = () => pic('tuft');
+drawRiverGround.turf = { kind: 'river', get im() { return pic('mound'); } };      // เนินหญ้า (grass-mound.js)
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
 export function warmRiverArt() { loadRiver(); loadVale(); return [SKY(), FOG(), SUN(), flow()]; }

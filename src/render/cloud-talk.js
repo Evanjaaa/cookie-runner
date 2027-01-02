@@ -8,7 +8,7 @@
  * ข้อความสั้น = บรรทัดเดียว · ยาวเกิน ONE = แบ่งสองบรรทัดยาวใกล้กัน ตัดตรงรอยต่อคำเท่านั้น (ไม่มีคำเดี่ยวตกบรรทัด)
  * เวลาที่กล่องค้างคิดจากความยาวข้อความ: readFrames() ใน banana-lines.js
  */
-const PX = 17, ONE = 250, GAP = 25, HALF = 19, PAD = 18, RIM = 3.4, TAIL = 38;      // ONE = กว้างสุดของบรรทัดเดียว · GAP = ระยะระหว่างสองบรรทัด · HALF = ครึ่งความสูงบรรทัดเดียว · RIM = ขอบวุ้นหนา
+const PX = 17, ONE = 250, GAP = 25, HALF = 20, PAD = 24, RIM = 3.4, TAIL = 38;      // ONE = กว้างสุดของบรรทัดเดียว · GAP = ระยะระหว่างสองบรรทัด · HALF = ครึ่งความสูงบรรทัดเดียว · RIM = ขอบวุ้นหนา
 const FONT = `700 ${PX}px Mali, Mitr, sans-serif`;
 const TONE = {          // rim = ขอบไล่บน→ล่าง · fill = เนื้อกล่องไล่บน→ล่าง
   cat: { rim: ['#FFC4DB', '#F58FB8'], fill: ['#FFFFFF', '#FFF0F6'], text: '#7A2F5C' },
@@ -18,18 +18,18 @@ const TONE = {          // rim = ขอบไล่บน→ล่าง · fill
 };
 
 const SPLIT = new Map(), seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
-/** แบ่งข้อความ → { rows, w } (จำผลไว้ ไม่วัดซ้ำทุกเฟรม) */
+/** แบ่งข้อความ → { rows, w } (จำผลไว้ · ความกว้างจริงเปลี่ยน = ฟอนต์เพิ่งโหลดเสร็จ ต้องแบ่งใหม่ ไม่งั้นตัวหนังสือล้นชิดขอบกล่อง) */
 function layout(c, text) {
-  const ready = !!globalThis.document?.fonts?.check?.(FONT, text), id = (ready ? '1' : '0') + text;     // ฟอนต์โหลดเสร็จแล้ววัดใหม่
-  let r = SPLIT.get(id); if (r) return r;
-  c.save(); c.font = FONT; const wide = (s) => c.measureText(s).width, w = wide(text); r = { rows: [text], w };
+  c.save(); c.font = FONT; const wide = (s) => c.measureText(s).width, w = wide(text);
+  let r = SPLIT.get(text); if (r?.full === w) { c.restore(); return r; }
+  r = { rows: [text], w, full: w };
   if (w > ONE) {
     let cuts = seg ? [...seg.segment(text)].map((q) => q.index).filter((i) => i > 0) : [];
-    cuts = cuts.filter((i) => !/^[\s!?.,…ๆฯ)\]"'”’]/.test(text.slice(i)));            // ห้ามขึ้นบรรทัดใหม่ด้วยเครื่องหมายหรือไม้ยมก
+    cuts = cuts.filter((i) => !/^[\s!?.,…ๆฯ)\]"'”’]/.test(text.slice(i)) && !(text.slice(0, i).endsWith('ไป') && text.slice(i).startsWith('หา')));            // ห้ามขึ้นบรรทัดใหม่ด้วยเครื่องหมายหรือไม้ยมก
     if (!cuts.length) cuts = [...text.matchAll(/ (?=[^\s!?.,…ๆฯ])/g)].map((m) => m.index + 1);
-    for (const i of cuts) { const rows = [text.slice(0, i).trimEnd(), text.slice(i)], q = Math.max(...rows.map(wide)), cost = q - (/\s$/.test(text.slice(0, i)) ? 30 : 0); if (cost < (r.cost ?? 1e9)) r = { rows, w: q, cost }; }   // ชอบตัดตรงเว้นวรรคมากกว่า
+    for (const i of cuts) { const rows = [text.slice(0, i).trimEnd(), text.slice(i)], q = Math.max(...rows.map(wide)), cost = q - (/\s$/.test(text.slice(0, i)) ? 30 : 0); if (cost < (r.cost ?? 1e9)) r = { rows, w: q, cost, full: w }; }   // ชอบตัดตรงเว้นวรรคมากกว่า
   }
-  c.restore(); if (SPLIT.size > 200) SPLIT.clear(); SPLIT.set(id, r); return r;
+  c.restore(); if (SPLIT.size > 200) SPLIT.clear(); SPLIT.set(text, r); return r;
 }
 /** ความกว้างของทั้งกล่อง (รวมขอบ) */
 export function cloudWidth(c, text) { return layout(c, text).w + (PAD + RIM) * 2; }

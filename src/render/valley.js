@@ -171,5 +171,6 @@ function chasm(ctx, a, w, soil, camera) {
 drawValleyGround.pit = chasm;
 drawValleyGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids);
 drawValleyGround.tuft = () => pic('tuft');
+drawValleyGround.turf = { kind: 'valley', get im() { return pic('mound'); } };      // เนินหญ้า (grass-mound.js)
 /** เตรียมทุกชิ้นก่อนออกวิ่ง */
 export function warmValleyArt() { loadValley(); return [GOLD(), VIO(), LILAC(), VEIL(), AIR(), WISP()]; }

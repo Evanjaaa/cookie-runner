@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────
 // พื้นที่วิ่งของโหมดผจญภัยด่าน 1–5 (ผู้ใช้ 1 ม.ค. 2027: สวยขึ้น เด่นกว่าฉากหลัง แนวสมจริงนิดหน่อย ไม่การ์ตูนจ๋า)
 //   ภาพอยู่ใน ./ground/ อบจาก tools/weekly-bg/ground.js ด้วย node tools/bake-weekly-bg.mjs ground [ชื่อ]
-//   <ชื่อ>.webp = พื้นในจอ (ยอดหญ้าเหนือเส้นพื้น UP หน่วย ถึงขอบล่างจอ) · <ชื่อ>-deep.webp = ดินชั้นล่างที่เห็นเฉพาะจอ iPad · <ชื่อ>-cap.webp = ปากหลุม · <ชื่อ>-tuft.webp = กอหญ้าแถวหน้าที่น้องวิ่งลุย (weekly-grass.js)
+//   <ชื่อ>.webp = พื้นในจอ (ยอดหญ้าเหนือเส้นพื้น UP หน่วย ถึงขอบล่างจอ) · <ชื่อ>-deep.webp = ดินชั้นล่างที่เห็นเฉพาะจอ iPad · <ชื่อ>-cap.webp = ปากหลุม · <ชื่อ>-mound.webp = ผืนหญ้าของเนิน (grass-mound.js) · <ชื่อ>-tuft.webp = กอหญ้าแถวหน้าที่น้องวิ่งลุย (weekly-grass.js)
 // ตัวโหลดภาพอยู่กับฉากของแต่ละด่าน (banana-vale.js jungle-art.js river-art.js valley-art.js throne-art.js) ที่นี่มีแค่ขนาดกับตัวแปะลงจอ
 // ─────────────────────────────────────────────────────────────
 import { GROUND_Y, VIEW } from '../config.js';
@@ -22,8 +22,9 @@ const deep = { banana: new URL('./ground/banana-deep.webp', import.meta.url).hre
 const cap = { banana: new URL('./ground/banana-cap.webp', import.meta.url).href, jungle: new URL('./ground/jungle-cap.webp', import.meta.url).href, valley: new URL('./ground/valley-cap.webp', import.meta.url).href };
 const tuft = { banana: new URL('./ground/banana-tuft.webp', import.meta.url).href, jungle: new URL('./ground/jungle-tuft.webp', import.meta.url).href, river: new URL('./ground/river-tuft.webp', import.meta.url).href, valley: new URL('./ground/valley-tuft.webp', import.meta.url).href };
 const rim = { banana: new URL('./ground/banana-rim.webp', import.meta.url).href, jungle: new URL('./ground/jungle-rim.webp', import.meta.url).href, valley: new URL('./ground/valley-rim.webp', import.meta.url).href };
+const mound = { banana: new URL('./ground/banana-mound.webp', import.meta.url).href, jungle: new URL('./ground/jungle-mound.webp', import.meta.url).href, river: new URL('./ground/river-mound.webp', import.meta.url).href, valley: new URL('./ground/valley-mound.webp', import.meta.url).href };
 /** รายการภาพพื้นของด่านหนึ่ง ใส่รวมกับภาพฉากของด่านนั้น (โหลด ส่งเข้าการ์ดจอ และทิ้งพร้อมกัน) */
-export const groundSrc = (k) => ({ ground: url[k], deepsoil: deep[k], ...(cap[k] ? { cap: cap[k] } : {}), ...(tuft[k] ? { tuft: tuft[k] } : {}), ...(rim[k] ? { rim: rim[k] } : {}) });
+export const groundSrc = (k) => ({ ground: url[k], deepsoil: deep[k], ...(cap[k] ? { cap: cap[k] } : {}), ...(tuft[k] ? { tuft: tuft[k] } : {}), ...(rim[k] ? { rim: rim[k] } : {}), ...(mound[k] ? { mound: mound[k] } : {}) });
 /** ช่วงพื้นตันบนจอ (เว้นหลุม) ให้ drawDeepSoil · basin = หลุมมีก้นดิน นับเป็นพื้นตันทั้งหมด */
 export function solidSpans(pits, camera, basin) { let out = [[-40, VW + 40]]; if (!basin) for (const p of pits) { const a = p.x - camera, b = a + p.w; out = out.flatMap(([s, e]) => (b <= s || a >= e ? [[s, e]] : [[s, a], [b, e]].filter(([x, y]) => y > x))); } return out; }
 
@@ -32,7 +33,7 @@ const wrap = (v, m) => { const r = v % m; return r < 0 ? r + m : r; };
 function tile(ctx, im, s, e, camera, y0, h, q) {
   s = Math.max(s, -60); e = Math.min(e, VW + 60); if (!im || e <= s) return;
   const m = ctx.getTransform(), px = (x) => (Math.round(x * m.a + m.e) - m.e) / m.a;
-  for (let x = s - wrap(s + camera, P); x < e; x += P) { const a = Math.max(s, x <= s ? s : px(x)), b = x + P >= e ? e : px(x + P); if (b > a) ctx.drawImage(im, Math.max(0, a - x) * q, 0, Math.min(P * q, (b - a) * q), im.naturalHeight, a, y0, b - a, h); }
+  for (let x = s - wrap(s + camera, P); x < e; x += P) { const a = Math.max(s, x <= s ? s : px(x)), b = x + P >= e ? e : px(x + P); if (b <= a) continue; const from = Math.max(0, a - x) * q; ctx.drawImage(im, from, 0, Math.min(P * q - from, (b - a) * q), im.naturalHeight, a, y0, b - a, h); }          // ขอเกินขอบภาพแม้เศษพิกเซล = ปลายทางหดตาม เห็นเป็นเส้นบางที่รอยต่อ
 }
 /** พื้นช่วง s..e · im = ภาพ ground ของด่าน */
 export const drawGroundTile = (ctx, im, s, e, camera) => tile(ctx, im, s, e, camera, GROUND_Y - UP, UP + LOW, Q);

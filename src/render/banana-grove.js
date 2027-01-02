@@ -244,3 +244,4 @@ export function drawBananaGround(ctx, s, e, camera) { drawGroundTile(ctx, pic('g
 drawBananaGround.pit = (ctx, a, w, soil, camera) => { drawHole(ctx, pic('ground'), pic('rim'), a, w, camera, '70,32,20'); drawCaps(ctx, pic('cap'), a, w); };
 drawBananaGround.deep = (ctx, camera, h, solids) => drawDeepSoil(ctx, [[pic('deepsoil'), 1]], camera, h, solids);
 drawBananaGround.tuft = () => pic('tuft');
+drawBananaGround.turf = { kind: 'banana', get im() { return pic('mound'); } };      // เนินหญ้า (grass-mound.js)

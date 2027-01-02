@@ -155,7 +155,7 @@
   function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
   function hold() { S.paused = true; $('pause').textContent = 'เล่นต่อ'; }
   const as = (who, ok) => () => { script = who; until(ok); }, story = (n) => () => G.ph === 'king' && G.pf >= n;
-  for (const [name, go] of [['ดาวตก', () => seek(T.star - 6)], ['แท่นดูดดาว', () => seek(T.wake)], ['เริ่มหมุนผลึก', () => { script = null; until(() => G.ph === 'play'); }], ['แสงถึงดาว', as('win', () => G.ph === 'win')], ['หมดเวลา', as('lose', () => G.ph === 'play' && G.left < 90)], ['ผนึกปิด', as('lose', () => G.ph === 'lose')], ['พื้นสั่น', as('win', story(0))], ['ราชากล้วยขู่', as('win', story(KING_T.say - 6))], ['เห็นประตู', as('win', story(KING_T.fade + 20))]]) {
+  for (const [name, go] of [['ดาวตก', () => seek(T.star - 6)], ['แท่นดูดดาว', () => until(() => G.f >= T.wake)], ['นึกวิธีช่วยดาว', () => until(() => G.cue === 'help')], ['เริ่มหมุนผลึก', () => { script = null; until(() => G.ph === 'play'); }], ['แสงถึงดาว', as('win', () => G.ph === 'win')], ['หมดเวลา', as('lose', () => G.ph === 'play' && G.left < 90)], ['ผนึกปิด', as('lose', () => G.ph === 'lose')], ['พื้นสั่น', as('win', story(0))], ['ราชากล้วยขู่', as('win', story(KING_T.say - 6))], ['ราชาท้า', as('win', () => G.dared)], ['เห็นประตู', as('win', story(KING_T.fade + 20))]]) {
     const b = document.createElement('button'); b.textContent = name; b.onclick = () => { unlockAudio(); play(); go(); }; $('jumps').append(b);
   }
   const spot = (e) => { const top = cv.cover?.extTop || 0, k = W / cv.clientWidth; return [e.offsetX * k, e.offsetY * k - top]; };
@@ -225,7 +225,7 @@
   });
 
   function fit() {
-    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh); $('scrub').max = 2000;
+    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh); $('scrub').max = 3400;
     const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = S.pad ? { extTop: ext, extBottom: ext } : null;
   }
   addEventListener('resize', fit);

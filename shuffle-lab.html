@@ -105,6 +105,7 @@
         <label for="rate">ทั้งฉาก</label><span>ช้า</span><input id="rate" type="range" min="50" max="100"><span>เร็ว</span><b id="rateV"></b>
         <label for="spd">ตอนสลับ</label><span>ช้า</span><input id="spd" type="range" min="36" max="90"><span>เร็ว</span><b id="spdV"></b>
         <label for="num">จำนวนครั้ง</label><span>น้อย</span><input id="num" type="range" min="3" max="8"><span>มาก</span><b id="numV"></b>
+        <label for="time">เวลาเลือก</label><span>น้อย</span><input id="time" type="range" min="5" max="20"><span>มาก</span><b id="timeV"></b>
       </div>
       <div class="row">
         <button class="main" id="speedSave">บันทึกลงเกมจริง</button>
@@ -133,7 +134,9 @@
   import { drawBananaBackdrop, drawBananaGround, BANANA_SPAN } from './src/render/banana-grove.js';
   import { loadVale } from './src/render/banana-vale.js';
   import { drawScared } from './src/run-extras.js';
-  import { sfx, unlockAudio } from './src/audio.js';
+  import { sfx, unlockAudio, audioLive, setMusicFade } from './src/audio.js';
+  import { setMusicTrack, startMusic, stopMusic, preloadTrack, SILENT } from './src/music.js';
+  import { GrassRow } from './src/render/weekly-grass.js';
   import { BananaShuffle, SHUFFLE_RUNIN, SHUFFLE, SHUFFLE_T as T, SHUFFLE_FACE as G_FACE } from './src/banana-shuffle.js';
   import { SPEED_RANGE, SPEED_NOW, cleanSpeed, fullSpeed } from './src/banana-speed.js';
   import { SCRIPT, LINES, LINE_MAX, useLines, cleanLines, tooLong } from './src/banana-lines.js';
@@ -143,24 +146,25 @@
   const cv = $('view'), ctx = cv.getContext('2d'), W = VIEW.W, H = VIEW.H;
   const skin = SKINS.find((s) => s.id === 'orange') || SKINS[0];
   const BASE = BANANA_SPAN.end * BANANA_SPAN.clearAt - SHUFFLE_RUNIN;    // น้องหยุดตรงลานโล่งท้ายด่านพอดี
-  const S = { seed: 7, paused: false, slow: false, sound: true, peek: false, rate: SHUFFLE.rate, swapT: SHUFFLE.swapT, swaps: SHUFFLE.swaps, wait: 0 };
+  const S = { seed: 7, paused: false, slow: false, sound: true, peek: false, rate: SHUFFLE.rate, swapT: SHUFFLE.swapT, swaps: SHUFFLE.swaps, time: SHUFFLE.time, wait: 0 };
   const FACE = G_FACE;
-  let G, cat, anim, runR, script = null;
+  let G, cat, anim, runR, script = null, grass = null, ticks = 0;
+  const SONG = 'page-mini1'; preloadTrack(SONG);      // เพลงเดียวกับมินิเกมในด่านจริง เบาก่อน แล้วดังเป็นปกติตอนเริ่มสลับที่
 
   function reset(seed = S.seed) {
     S.seed = seed; S.wait = 0;
-    G = new BananaShuffle({ seed, rate: S.rate, swapT: S.swapT, swaps: S.swaps, peek: S.peek, sound: (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); } });
-    cat = new Player(); anim = createRunAnim(); runR = null; stepCat();
+    G = new BananaShuffle({ seed, rate: S.rate, swapT: S.swapT, swaps: S.swaps, time: S.time, peek: S.peek, sound: (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); } });
+    cat = new Player(); anim = createRunAnim(); runR = null; grass = new GrassRow(); stepCat();
   }
   function stepCat() {
     const k = G.cat, v = k.speedK * SPEED.run;
     cat.runPhase += v * 0.06 * (k.back ? 1.35 : 1);      // ถอยหลัง = ขาซอยย้อน
     runR = stepRunAnim(anim, cat, { catId: skin.id, dt: 1, mood: k.mood, hurt: 0, tired: 0, gait: 1, outfit: skin.outfit?.id, speed: Math.abs(v), stand: k.stand, scale: CAT_LOOK * RUN_K });
   }
-  /** หนึ่งเฟรมของฉาก · script = เลือกให้เอง (ตอนกดดูแบบเลือกถูก/ผิด หรือลากแถบเวลา) */
+  /** หนึ่งเฟรมของฉาก · script = เลือกให้เอง (ตอนกดดูแบบเลือกถูก/ผิด หรือลากแถบเวลา) · 'late' = ไม่เลือก ปล่อยให้หมดเวลา */
   function tick() {
-    G.step(1);
-    if (script && G.ph === 'pick' && G.pf >= 40) {
+    G.step(1); ticks++;
+    if (script && script !== 'late' && G.ph === 'pick' && G.pf >= 40) {
       const home = G.trees[G.home].slot; G.choose(script === 'right' ? home : (home + 1) % 3);
     }
     stepCat();
@@ -168,6 +172,8 @@
   }
   /** กรอไปเฟรมที่ n (เดินเรื่องใหม่จากต้นแบบไม่วาด ไม่มีเสียง) */
   function seek(n) { S.mute = true; reset(S.seed); while (G.f < n && G.ph !== 'done') tick(); S.mute = false; }
+  /** กรอไปจุดที่ n ของเนื้อเรื่องช่วงเปิด (ไม่นับเวลาที่หยุดรอให้อ่าน) · Infinity = จนเริ่มสลับที่ */
+  function seekStory(n) { S.mute = true; reset(S.seed); while (G.ph === 'intro' && G.cue < n) tick(); S.mute = false; }
 
   function draw() {
     const k = cv.width / W;
@@ -176,6 +182,7 @@
     drawBananaBackdrop(ctx, cam, G.f);
     ctx.save(); ctx.translate(qx, qy);
     drawBananaGround(ctx, -20, W + 20, cam);
+    grass.draw(ctx, drawBananaGround.tuft(), { camera: cam, tick: ticks, pits: [], cat: G.grassCat(cam, cat.onGround) });
     G.draw(ctx);
     const x = PLAYER_X + BODY.standW / 2 + G.cat.dx, hop = G.cat.hop + (G.cat.back ? Math.abs(Math.sin(G.f * 0.42)) * 5 : 0), sc = CAT_LOOK * RUN_K;
     const jit = G.cat.scared > 0 && G.cat.stand ? Math.sin(G.f * 1.7) * 0.9 * G.cat.scared : 0;
@@ -184,23 +191,27 @@
     if (G.cat.stand) { const m = mojiSkin(skin); drawCat2(ctx, x + jit, cat.y - hop, sc / 0.93, { ...m, face: { ...m.face, ...FACE[G.cat.mood] } }, G.f, { k: 1, shape: { turn: -0.6, noHang: 1, armFar: 1, side: 1 } }); }
     else if (G.cat.back) { ctx.save(); ctx.translate(x, cat.y - hop); ctx.rotate(-0.3); drawCat2Run(ctx, 0, 0, sc, skin, G.f, runR, { face: { ...mojiSkin(skin).face, ...FACE[G.cat.mood] } }); ctx.restore(); }   // เอนตัวหนีไปข้างหลัง
     else drawCat2Run(ctx, x, cat.y - hop, sc, skin, G.f, runR, { face: { ...mojiSkin(skin).face, ...FACE[G.cat.mood] } });
+    grass.front(ctx);
     if (G.cat.scared > 0) drawScared(ctx, x + 24, cat.y - 104 - hop, G.f, G.cat.scared);
     ctx.restore();
     G.drawFront(ctx);
   }
 
   // ── ปุ่ม ──
-  const JUMPS = [['ดาวร่วง', T.star - 4], ['น้องวิ่งไปเก็บ', T.land - 12], ['ดินสั่น ตกใจถอยหลัง', T.rumble - 4], ['ผุดจากดิน', T.burst - 6], ['ยืดใบตะครุบดาว', T.cock - 4], ['กอดดาว', T.pull - 2], ['อีก 2 ต้นโผล่', T.again], ['สลับที่', T.ready], ['เลือกถูก', 'right'], ['เลือกผิด', 'wrong']];
+  const JUMPS = [['ดาวร่วง', T.star - 4], ['น้องวิ่งไปเก็บ', T.land - 12], ['ดินสั่น ตกใจถอยหลัง', T.rumble - 4], ['ผุดจากดิน', T.burst - 6], ['ยืดใบตะครุบดาว', T.cock - 4], ['กอดดาว', T.pull - 2], ['น้องถาม', T.how - 1], ['ชวนเล่นเกม อีก 2 ต้นโผล่', T.play - 1], ['สลับที่', Infinity], ['เลือกถูก', 'right'], ['เลือกผิด', 'wrong'], ['ไม่เลือก หมดเวลา', 'late']];
   const pickAt = () => { S.mute = true; const keep = script; script = null; reset(S.seed); let n = 0; while (G.ph !== 'pick' && n < 5000) { G.step(1); n++; } script = keep; S.mute = false; return G.f; };
   for (const [name, to] of JUMPS) {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => {
       unlockAudio(); play();
-      if (typeof to === 'number') { script = null; seek(to); } else { const n = pickAt(); script = to; seek(n); }
+      if (typeof to === 'number') { script = null; seekStory(to); } else { const n = pickAt(); script = to; seek(to === 'late' ? n + 260 : n); }      // หมดเวลา: ข้ามไปช่วง 4 วินาทีสุดท้าย
     };
     $('jumps').append(b);
   }
   function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
+  // เบราว์เซอร์ให้เริ่มเสียงได้ตอนแตะจอครั้งแรกเท่านั้น
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (audioLive()) return; unlockAudio(); startMusic(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic(); else if (audioLive()) startMusic(); });
   $('again').onclick = () => { unlockAudio(); script = null; play(); reset(S.seed + 1); };
   $('pause').onclick = () => { S.paused = !S.paused; $('pause').textContent = S.paused ? 'เล่นต่อ' : 'หยุด'; };
   $('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
@@ -209,21 +220,22 @@
   // ── ความเร็ว ── (ค่าเดิมกับช่วงอยู่ใน src/banana-speed.js · บันทึกลง src/banana-speed-saved.js ด่าน 1 ใช้ชุดเดียวกัน)
   const FLIP = SPEED_RANGE.swapT.min + SPEED_RANGE.swapT.max;       // swapT มาก = ช้า แต่แถบเลื่อนขวา = เร็ว
   let speedSaved = cleanSpeed(SPEED_NOW), canSave = false;
-  const speedNow = () => cleanSpeed({ rate: S.rate, swapT: S.swapT, swaps: S.swaps }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const speedNow = () => cleanSpeed({ rate: S.rate, swapT: S.swapT, swaps: S.swaps, time: S.time }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function speedMark(note) {
-    $('rate').value = Math.round(S.rate * 100); $('spd').value = FLIP - S.swapT; $('num').value = S.swaps;
-    $('rateV').textContent = Math.round(S.rate * 100) + '%'; $('spdV').textContent = (S.swapT / S.rate / 60).toFixed(1) + ' วิ/ครั้ง'; $('numV').textContent = S.swaps + ' ครั้ง';
+    $('rate').value = Math.round(S.rate * 100); $('spd').value = FLIP - S.swapT; $('num').value = S.swaps; $('time').value = S.time;
+    $('rateV').textContent = Math.round(S.rate * 100) + '%'; $('spdV').textContent = (S.swapT / S.rate / 60).toFixed(1) + ' วิ/ครั้ง'; $('numV').textContent = S.swaps + ' ครั้ง'; $('timeV').textContent = S.time + ' วินาที';
     const now = speedNow(), dirty = !same(now, speedSaved);
     $('speedSave').disabled = !canSave || !dirty; $('speedBack').disabled = !Object.keys(now).length;
     $('speedMsg').textContent = note || (!canSave ? 'ลิงก์นี้บันทึกลงเกมไม่ได้ บอกค่าที่ชอบในแชตได้เลย' : dirty ? 'กำลังลองค่าใหม่ เกมจริงยังใช้ค่าที่บันทึกไว้' : 'เกมจริงใช้ค่านี้อยู่');
   }
-  const setSpeed = (o, from) => { Object.assign(S, o); script = null; play(); if (from) seek(from); else reset(S.seed); speedMark(); };
+  const setSpeed = (o, from) => { Object.assign(S, o); script = null; play(); if (from) seekStory(from); else reset(S.seed); speedMark(); };
   $('spd').oninput = (e) => { S.swapT = FLIP - e.target.value; speedMark(); };
   $('rate').oninput = (e) => { S.rate = e.target.value / 100; speedMark(); };
   $('num').oninput = (e) => { S.swaps = +e.target.value; speedMark(); };
-  $('spd').onchange = $('num').onchange = () => setSpeed({}, T.ready);
+  $('time').oninput = (e) => { S.time = +e.target.value; speedMark(); };
+  $('spd').onchange = $('num').onchange = $('time').onchange = () => setSpeed({}, Infinity);
   $('rate').onchange = () => setSpeed({});
-  $('speedBack').onclick = () => setSpeed(fullSpeed({}), T.ready);
+  $('speedBack').onclick = () => setSpeed(fullSpeed({}), Infinity);
   /** ส่งค่าไปเขียนลงไฟล์เกม (มีเฉพาะตอนเปิดผ่านเครื่องที่รันเกมอยู่) */
   async function post(path, o) {
     const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-banana-lab': '1' }, body: JSON.stringify(o) });
@@ -362,8 +374,9 @@
     if (n || S.paused) draw();
     if (n) { drawThumbs(); drawFaces(); }
     if (n && !S.paused) $('scrub').value = G.f;
+    setMusicTrack(S.sound && !S.paused && G.ph !== 'done' ? SONG : SILENT); setMusicFade(G.volume);
   }
-  reset(7); fit();
+  $('scrub').max = Math.ceil(pickAt() + 400); reset(7); fit();
   loadVale().finally(() => { requestAnimationFrame((t) => { last = t; loop(t); }); });
   window.__lab = { S, seek, draw, tick, reset, get G() { return G; }, set script(v) { script = v; }, pickAt };
 </script>

@@ -735,7 +735,7 @@ function paintKitThumb(canvas, kit, src = null) {
   const pal = st.palette;
   const paint = (c) => {
     if (kit.t === 'pin') return fishPin(c, kit.kind, 300, 0, kit.foe);
-    drawPlats(c, sc.plats || [], 0, pal, theme);
+    drawPlats(c, sc.plats || [], 0, pal, theme, GROUND_ART[st.backdrop]?.turf);
     drawObstacles(c, sc.obs, 0, theme);
     drawFallers(c, (sc.fallers || []).map((f) => ({ ...f, warn: 0, y: FALL_Y })), 0, theme);
     drawHazards(c, (sc.hazards || []).map((h) => (h.kind === 'bee' ? { ...h, y: HAZARD.bee.midY } : h.kind === 'geyser' ? { ...h, k: h.t ? 1 : 0.62 } : h)), 0, 0, pal);
@@ -1555,7 +1555,7 @@ function draw() {
   }
   const gate = bonusView ? null : gateView(cam);
   if (gate) drawGateBack(ctx, gate.def, gate.v);
-  if (!bonusView) drawPlats(ctx, scene.plats || [], cam, pal, st.theme);
+  if (!bonusView) drawPlats(ctx, scene.plats || [], cam, pal, st.theme, GROUND_ART[st.backdrop]?.turf);
 
   // ทั้งด่านมีจุดกดหลายสิบจุด วาดส่วนโค้งทุกจุดทุกเฟรมคือเปลืองเปล่า ๆ
   // เอาเฉพาะที่อยู่ใกล้จอพอจะมองเห็น เผื่อข้างละ 400px ให้เส้นที่เริ่มนอกจอยังต่อเนื่อง

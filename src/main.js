@@ -722,7 +722,7 @@ function paintStageScene(canvas, stage, logicalW) {
   drawStageBackdrop(c, cam, stage, pal, 0);
   drawGround(c, [], cam, pal, GROUND_ART[stage.backdrop]);
   // เนินหนึ่งลูก (ลาย THEMES ของด่านนั้นจาก platforms.js)
-  drawPlats(c, [{ kind: 'hill', x: cam + 60, w: 300, h: 56 }], cam, pal, stage.theme);
+  drawPlats(c, [{ kind: 'hill', x: cam + 60, w: 300, h: 56 }], cam, pal, stage.theme, GROUND_ART[stage.backdrop]?.turf);
   // สิ่งกีดขวางชุดของด่านนั้นจริง ๆ (PROP_OBSTACLES) สองชิ้น: กระโดดชั้นเดียว + สองชั้น
   const prop = (slot, x) => {
     const d = PROP_LIST.find((o) => o.stage === stage.id && o.slot === slot);
@@ -11931,7 +11931,7 @@ setupInput(document.getElementById('stage'), {
   onSlideEnd: () => game.setSlide(false),
   onTogglePause: () => setPaused(game.state === STATE.RUN),
   onJumpEnd: () => game.jumpRelease(),
-  onSkill: () => { unlockAudio(); if (game.fish) game.fish.toss(); else game.useSkill(); },   // เกจพุงอิ่มเต็ม = กดใช้สกิล (เดิม: ท่าพิเศษของพรสวรรค์)
+  onSkill: () => { unlockAudio(); if (game.mini?.live) return void (game.state === STATE.RUN && game.mini.skill?.()); if (game.fish) game.fish.toss(); else game.useSkill(); },   // เกจพุงอิ่มเต็ม = กดใช้สกิล (เดิม: ท่าพิเศษของพรสวรรค์)
 });
 
 // ── แผงที่ "เพิ่งเปิด" ──────────────────────────────────────
@@ -12006,16 +12006,21 @@ function updateSkillPad() {
   }
 }
 
-// ── ปุ่มปาไหมพรม (โหมดผจญภัย) ── โผล่ตอนมีลูกสมุนแย่งปลา · เขียน DOM เฉพาะตอนสถานะเปลี่ยน
-let yarnAim = 'off';
+// ── ปุ่มปาไหมพรม (โหมดผจญภัย) ── โผล่ตอนมีลูกสมุนแย่งปลา · ปุ่มเดียวกันใช้พยุงตัวตอนแพโยกแรงในมินิเกมด่าน 3 (aim 'brace') · เขียน DOM เฉพาะตอนสถานะเปลี่ยน
+let yarnAim = 'off', yarnPic = '';
+const PAD_WORD = { ready: 'ปาเลย!', brace: 'กดรัว ๆ!' };
 function updateYarnPad() {
-  const aim = game.fish && game.state === STATE.RUN && !game.mini?.live ? game.fish.aim : 'off';
+  const aim = game.state !== STATE.RUN ? 'off' : game.mini?.live ? game.mini.aim || 'off' : game.fish ? game.fish.aim : 'off';
   if (aim === yarnAim) return;
-  if (yarnAim === 'off') { const c = document.getElementById('yarnIco').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96); import('./render/yarn.js').then((m) => m.drawYarnBall(c, 44, 46, 35, 0)); }
-  yarnAim = aim;
+  const pic = aim === 'off' ? yarnPic : aim === 'brace' ? 'paw' : 'yarn';
+  if (pic !== yarnPic) {
+    yarnPic = pic; const c = document.getElementById('yarnIco').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96);
+    if (pic === 'paw') import('./render/dreambg.js').then((m) => m.drawPawPrint(c, 48, 52, 32, 0, 1, '150,78,18')); else import('./render/yarn.js').then((m) => m.drawYarnBall(c, 44, 46, 35, 0));
+  }
+  yarnAim = aim; canvas.parentElement.classList.toggle('mini-brace', aim === 'brace');
   document.getElementById('yarnPad').classList.toggle('off', aim === 'off');
-  document.getElementById('btnYarn').dataset.aim = aim;
-  document.getElementById('yarnLabel').textContent = aim === 'ready' ? 'ปาเลย!' : 'รอก่อน';
+  const b = document.getElementById('btnYarn'); b.dataset.aim = aim; b.setAttribute('aria-label', aim === 'brace' ? 'ช่วยน้องทรงตัว กดรัว ๆ' : 'ปาไหมพรม');
+  document.getElementById('yarnLabel').textContent = PAD_WORD[aim] || 'รอก่อน';
 }
 
 const root = document.documentElement;
@@ -12427,8 +12432,8 @@ function loop(now) {
   stepHomeSound(now);
   if (!EMBED) game.update(dt);
   // มินิเกมกลางด่าน (style.css): แตะเลือกต้นไม้ = ซ่อนปุ่มทั้งหมด (.mini-on) · เล่นด้วยปุ่มกระโดด = เหลือปุ่มกระโดดไว้ (.mini-jump) · กระโดดกับหมอบ = ซ่อนแค่สกิล (.mini-raft)
-  const mini = !game.mini?.live ? '' : game.mini.slide ? 'mini-raft' : game.mini.jump ? 'mini-jump' : 'mini-on';
-  if (miniOn !== mini) { const cl = canvas.parentElement.classList; if (miniOn) cl.remove(miniOn); if (mini) cl.add(mini); miniOn = mini; }
+  const mini = !game.mini?.live ? '' : game.mini.busy ? 'mini-on' : game.mini.slide ? 'mini-raft' : game.mini.jump ? 'mini-jump' : 'mini-on';
+  if (miniOn !== mini) { const cl = canvas.parentElement.classList; if (miniOn) cl.remove(miniOn); if (mini) cl.add(mini); miniOn = mini; document.getElementById('btnJump').textContent = (mini && game.mini.word) || 'กระโดด'; }
   // แถบบนของโหมดผจญภัย: ปุ่มพักวุ้นชมพูต่อท้ายแถวหัวใจ (.weekly-run ท้าย style.css)
   if (weeklyOn !== !!game.weekly) { weeklyOn = !!game.weekly; canvas.parentElement.classList.toggle('weekly-run', weeklyOn); }
   const homeBg = syncHomeView();

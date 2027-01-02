@@ -10,10 +10,10 @@ import { Player } from './player.js';
 import { Level } from './level.js';
 import { Particles } from './particles.js';
 import { loadBest, saveBest } from './storage.js';
-import { sfx, tagged, hushTag } from './audio.js';
+import { sfx, tagged, hushTag, setMusicFade } from './audio.js';
 import { setMusicTrack, rewindTrack, preloadTrack, SILENT } from './music.js';
 import { drawSky, drawHills, drawGround, drawProps, BACKDROPS, GROUND_ART, ROOF_ART } from './render/background.js';
-import { drawPlats } from './render/platforms.js';
+import { drawPlats, turfTop } from './render/platforms.js';
 import {
   drawObstacles, drawObstacleFronts, drawTreats, WET_SCENES, drawPlayer, drawShields, drawShieldRing, drawPotions,
   drawCatPose, drawMagnets, drawSuction, drawLetters, drawClouds,
@@ -601,6 +601,7 @@ export class Game {
     // saved = ของที่ถือเข้าด่าน (weekly-save.js / save ของด่านก่อน) · null = เริ่มการผจญภัยใหม่
     this.weekly = week ? new WeeklyAdventure(week, saved) : null;
     this.weeklyBoss = null;
+    if (this.mini) setMusicFade(1);      // ออกกลางมินิเกมตอนเพลงยังเบาอยู่
     this.mini = null;         // ฉากมินิเกมในด่านประจำสัปดาห์ (banana-shuffle-scene.js)
     this.starTray = null;     // แถบดาวของด่านประจำสัปดาห์ (render/star-tray.js)
     this.fish = null;         // โหลเก็บปลาของด่านประจำสัปดาห์ (fish-train.js) — ตัวคลาสมากับ loadWeeklyParts ใน main.js
@@ -1130,7 +1131,7 @@ export class Game {
     // มินิเกมกลางด่าน — กล้องกับตัวน้องเดินตามฉาก ไม่ชน ไม่เก็บของ จนเลือกเสร็จ
     if (hold) {
       this.clockOff += dt;    // นาฬิกาบนจอหยุดรอระหว่างมินิเกม
-      const { tune } = this.mini; this.mini.step(dt); if (!this.mini.live || this.mini.tune !== tune) this.syncMusic();      // เล่นจบ = กลับเพลงของด่าน
+      const { tune } = this.mini; this.mini.step(dt); setMusicFade(this.mini.live ? this.mini.volume ?? 1 : 1); if (!this.mini.live || this.mini.tune !== tune) this.syncMusic();      // เล่นจบ = กลับเพลงของด่าน
       this.fish?.step(dt);
       this.level.ensureAhead(this.camera);
       this.particles.update(dt);
@@ -2047,7 +2048,7 @@ export class Game {
     // ถึงลานโล่ง: เริ่มมินิเกมก่อนถึงกลางลานพอให้กล้องค่อย ๆ หยุดตรงพอดี
     const mg = weekly.minigame, Scene = mg && !mg.used && this.minigames?.[mg.id];
     if (Scene && !mg.warm && this.camera >= weekly.gladeCam - Scene.RUN_IN - 3000) { mg.warm = true; preloadTrack('page-' + Scene.SONG); }      // ใกล้ถึงแล้ว โหลดเพลงรอไว้
-    if (Scene && this.camera >= weekly.gladeCam - Scene.RUN_IN) { mg.used = true; this.fish?.rest(); this.mini = new Scene(this); this.syncMusic(); return; }
+    if (Scene && this.camera >= weekly.gladeCam - Scene.RUN_IN) { mg.used = true; this.fish?.rest(); this.mini = new Scene(this); setMusicFade(this.mini.volume ?? 1); this.syncMusic(); return; }
     if (weekly.stepFalls(this.camera - weekly.startX, dt)) sfx.hopeStarDrop();
     weekly.collect((x, y, r) => circleHitsRect(x + weekly.startX, y, r, body));
     if (cx - weekly.startX < weekly.stage.end) return;
@@ -2684,7 +2685,7 @@ export class Game {
     } else {
       this.drawBackdrop(ctx);
       drawGround(ctx, this.level.pits, this.camera, this.pal, GROUND_ART[this.scene.backdrop]);
-      drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme);
+      drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme, GROUND_ART[this.scene.backdrop]?.turf);
       const [plainFish, rareTreats] = splitFish(this.level.fishes);
       const L = this.level;
       drawOutlined(ctx, (c) => {
@@ -3007,9 +3008,15 @@ export class Game {
     if (water) drawGround(ctx, [...this.level.pits.map((p) => ({ ...p, x: p.x + sh })), { x: this.sceneCam + water[0], w: water[1] - water[0], open: true }], this.sceneCam, this.pal, GROUND_ART[this.scene.backdrop]);
     else this.drawFloor(ctx, edges);
     // พื้นเหยียบได้ วาดต่อจากพื้นทันที เป็นส่วนหนึ่งของภูมิประเทศ ไม่ใช่ของวางบนด่าน
-    drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme);
+    drawPlats(ctx, this.level.plats, this.camera, this.pal, this.scene.theme, GROUND_ART[this.scene.backdrop]?.turf);
     const tuft = GROUND_ART[this.scene.backdrop]?.tuft;      // กอหญ้าที่น้องวิ่งลุย (โหมดผจญภัย)
-    if (tuft) (this.grassRow ??= new GrassRow()).draw(ctx, tuft(), { camera: this.camera, tick: this.tick, pits: this.level.pits, gap: water || null, shift: water ? sh : 0, cat: this.state === STATE.DEAD || play || (J?.busy && J.catDeep) ? null : grassCat(this.player, this.camera, this.speed) });
+    if (tuft) {
+      const row = { camera: this.camera, tick: this.tick, pits: this.level.pits, gap: water || null, shift: water ? sh : 0, cat: this.state === STATE.DEAD || (J?.busy && J.catDeep) ? null : play ? mini.grassCat ?? null : grassCat(this.player, this.camera, this.speed) };
+      // บนเนินมีกอหญ้าของตัวเองอีกแถว เกาะตามผิวเนิน (วาดก่อน กอของพื้นจึงบังตีนเนิน)
+      const top = (x) => turfTop(this.level.plats, this.scene.theme, x), foot = row.cat && top(row.cat.x); this.hillRow = this.level.plats.some((p) => p.kind === 'hill' && p.x < this.camera + VIEW.W + 120 && p.x + p.w > this.camera - 120) ? this.hillRow ?? new GrassRow() : null;
+      this.hillRow?.draw(ctx, tuft(), { ...row, top, cat: row.cat && foot != null ? { ...row.cat, foot: this.player.onGround && Math.abs(this.player.y - foot) < 4 } : null });
+      (this.grassRow ??= new GrassRow()).draw(ctx, tuft(), row);
+    }
     const stand = tuft ? standing(this.camera, this.scene.theme, this.pal, this.level.obstacles, this.level.hazards) : [];      // สิ่งกีดขวางตั้งอยู่ในหญ้า: เงาใต้โคนก่อน หญ้าเตี้ยแซมโคนทีหลัง
     if (tuft) this.grassRow.shade(ctx, stand);
     this.hush = [];      // ช่วงที่มีวงเตือนบนพื้นเฟรมนี้ (ลูกสมุนเป็นคนบอก) กอหญ้าแถวหน้าหมอบลงให้เห็นวงชัด
@@ -3129,7 +3136,7 @@ export class Game {
       ctx.restore();
       ctx.globalAlpha = 1;
     }
-    if (tuft) this.grassRow.front(ctx, this.hush, stand);      // หญ้าบังเท้าน้อง แต่ไม่บังสิ่งกีดขวาง
+    if (tuft) { this.hillRow?.front(ctx); this.grassRow.front(ctx, this.hush, stand); }      // หญ้าบังเท้าน้อง แต่ไม่บังสิ่งกีดขวาง
     if (play) mini.drawScared(ctx);
     // "!" ตกใจเหนือหัวน้องช่วงต้นฉากพบน้อง
     if (this.boxScene && !(this.boxScene.walk > 0) && this.boxScene.t < 60) {

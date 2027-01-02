@@ -2,7 +2,7 @@
  * เจ้ากล้วยจอมซนแห่งเถาวัลย์ (มินิเกมด่าน 2) — ภาพผู้ใช้ 7 ไฟล์ 31 ธ.ค. 2026 ใน ./vine-thief/ (ห้ามแก้ต้นฉบับ)
  *   stretch ยืดตัว (โผล่จากพุ่ม พุ่งขึ้น) · jump กระโดดกางเปลือก · hang ห้อยถือดาว · swing จังหวะโหน · smile ยิ้มชอบใจ · smirk ยิ้มเหลี่ยม · drop ตกใจทำดาวหลุดมือ
  * วาดสดจากเส้นในไฟล์ (live-svg.js): ปลายเปลือกโค้งตามแรงเหวี่ยง หน้าเปลี่ยนบนตัวเดียวกันได้ เพราะ hang/smile/smirk เป็นตัวเดียวกันต่างแค่หน้า
- * ไม่วาดจากไฟล์: ดาวม่วง (ตัวอย่าง → ใช้ดาวแห่งความหวังของเกม) กับเถาสั้น ๆ (ใช้ drawThiefVine เส้นยาวสีเดียวกัน ใบจากไฟล์)
+ * ไม่วาดจากไฟล์: ดาวม่วง (ตัวอย่าง → ใช้ดาวแห่งความหวังของเกม) กับเถาสั้น ๆ (เถาเส้นยาวอยู่ ../thief-vine.js)
  */
 import stretch from './vine-thief/banana-stretch-v01.svg?raw';
 import jump from './vine-thief/banana-jump-v01.svg?raw';
@@ -18,7 +18,7 @@ import { bend, far, paint, readSvg, swirl, trace } from '../live-svg.js';
 /** หน่วยไฟล์ → หน่วยเกม (ห้อยเต็มตัวสูงราว 87 · น้องแมวราว 90) */
 export const THIEF_K = 0.12;
 const RAW = { stretch, jump, hang, swing, smile, smirk, drop }, PRE = { stretch: 'stretch_', jump: 'jump_', hang: 'hang_', swing: 'swing_', smile: 'hang_', smirk: 'hang_', drop: 'drop_' };
-const LW = 1.35, INK = '#3b1e07', PEN = { line: INK, lw: 6 }, TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+const LW = 1.35, INK = '#3b1e07', PEN = { line: INK, lw: 6 }, TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** จุดยึดในไฟล์: มือที่จับเถา · กลางหน้า (ตอนลอย ใช้ให้ทุกท่าต่อกันที่จุดเดียว) */
 const GRIP = { hang: [642, 440], swing: [635, 437], drop: [505, 392] }, HEART = { stretch: [478, 592], jump: [478, 592], hang: [497, 600], drop: [505, 640] };
 /** ในไฟล์ตกใจ เถาเอียงอยู่แล้วเท่านี้ */
@@ -138,29 +138,4 @@ export function drawLaunch(c, x, y, k, rot = 0) {
   c.save(); c.translate(-497, -1146 - e * 60); for (let i = 1; i <= 4; i++) paint(c, J['jump_motion_0' + i], (px, py) => [497 + (px - 497) * (1 - e * 0.25), 1146 - (1146 - py) * (0.35 + 0.75 * Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.5) - 0.5 * k)], 2.1, ink); c.restore();
   c.translate(-497, -1215); for (let i = 1; i <= 4; i++) paint(c, J['jump_dust_0' + i], (px, py) => [497 + (px - 497) * (0.6 + e * 0.75), 1215 + (py - 1215) * (0.6 + e * 0.6) - e * 14], 2.1, ink);
   c.restore();
-}
-
-/**
- * เถาที่โหน สีและใบตามไฟล์ผู้ใช้ · (x0, y0) จุดแขวน → (x1, y1) มือที่จับ · rot = เอียงของตัว (เถาช่วงที่กำอยู่หักตามมือ)
- * tail = ปลายเถาสะบัดไปทางไหน · held = มีมือกำอยู่
- */
-export function drawThiefVine(c, x0, y0, x1, y1, { rot = 0, tail = 0, bow = 0, held = false, f = 0 } = {}) {
-  if (!thiefReady()) return;
-  const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, s = Math.sin(rot), q = Math.cos(rot), in_ = held ? 13 : 0, tx = held ? mix(ux, -s, 0.7) : ux, ty = held ? mix(uy, q, 0.7) : uy;
-  const gx = x1 - tx * in_, gy = y1 - ty * in_, m = Math.hypot(gx - x0, gy - y0) / 3, P = [];          // เถาช่วงบน → ช่วงที่กำ → ปลาย
-  const cub = (a, b, d, e, n, from) => { for (let i = from; i <= n; i++) { const t = i / n, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; P.push([a[0] * w[0] + b[0] * w[1] + d[0] * w[2] + e[0] * w[3], a[1] * w[0] + b[1] * w[1] + d[1] * w[2] + e[1] * w[3]]); } };
-  cub([x0, y0], [x0 + ux * m - uy * bow, y0 + uy * m + ux * bow], [gx - tx * m * (held ? 0.35 : 1) - uy * bow * 0.7, gy - ty * m * (held ? 0.35 : 1) + ux * bow * 0.7], [gx, gy], 26, 0); const top = P.length;
-  const bx = x1 + tx * in_, by = y1 + ty * in_, a = Math.atan2(ty, tx) - tail, len = held ? 31 : 38, ex = Math.cos(a) * len, ey = Math.sin(a) * len + 2; if (held) cub([gx, gy], [mix(gx, bx, 0.33), mix(gy, by, 0.33)], [mix(gx, bx, 0.66), mix(gy, by, 0.66)], [bx, by], 5, 1); const low = P.length;
-  cub([bx, by], [bx + tx * len * 0.42, by + ty * len * 0.42], [bx + mix(tx * len, ex, 0.55) * 0.8, by + mix(ty * len, ey, 0.55) * 0.8], [bx + ex, by + ey], 12, 1);
-  const n = P.length, W = (i) => 3.9 * (i < low ? 1 : Math.sqrt(Math.max(0, 1 - ((i - low + 1) / (n - low)) ** 2.2)) * 0.96 + 0.04), N = P.map((p, i) => { const g = P[Math.max(0, i - 1)], h = P[Math.min(n - 1, i + 1)], d = Math.hypot(h[0] - g[0], h[1] - g[1]) || 1; return [-(h[1] - g[1]) / d, (h[0] - g[0]) / d]; });
-  const side = (k0, k1, from = 0, to = n) => { c.beginPath(); for (let i = from; i < to; i++) c.lineTo(P[i][0] + N[i][0] * W(i) * k0, P[i][1] + N[i][1] * W(i) * k0); for (let i = to - 1; i >= from; i--) c.lineTo(P[i][0] + N[i][0] * W(i) * k1, P[i][1] + N[i][1] * W(i) * k1); c.closePath(); };
-  c.save(); c.lineJoin = c.lineCap = 'round';
-  // ใบ (หลังก้าน) สลับข้าง ไหวเบา ๆ
-  for (let i = 0; i < 9; i++) {
-    const at = Math.min(top - 2, 5 + i * 2.15), j = Math.floor(at), w = at - j, p = [mix(P[j][0], P[j + 1][0], w), mix(P[j][1], P[j + 1][1], w)], d = i % 2 ? -1 : 1, z = THIEF_K * (1.05 + (i * 5 % 4) * 0.1);
-    c.save(); c.translate(...p); c.rotate(Math.atan2(uy, ux) - Math.PI / 2 + d * (0.1 * Math.sin(f * 0.05 + i * 1.7) + bow * 0.01)); c.scale(z * d, z); c.translate(-660, -262); paint(c, ART.hang.vine_leaf, null, LW); c.restore();
-  }
-  side(1, -1); c.fillStyle = '#8bd74b'; c.fill(); side(-0.1, -1); c.fillStyle = '#72b63a'; c.fill();
-  if (held) { side(1, -1, top, low); c.fillStyle = 'rgba(66,112,24,.6)'; c.fill(); }          // เงามือบนเถา
-  side(1, -1); c.strokeStyle = INK; c.lineWidth = 4.4 * LW * THIEF_K; c.stroke(); c.restore();
 }

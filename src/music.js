@@ -1429,6 +1429,8 @@ let queued = false;
 let retry = 0;
 /** ตอนนี้ตั้งใจให้เพลงเล่นอยู่ไหม (startMusic แล้วยังไม่ stopMusic) — main.js ใช้จำสถานะก่อนสลับแอป */
 export const musicIsWanted = () => wanted;
+/** เพลงที่สั่งไว้ (want) กับเพลงประจำหน้า/ด่านที่ดังอยู่จริง (now = ชื่อใน PAGE_SONGS · null = ยังไม่ดัง) — หน้าทดลองใช้บอกว่ากำลังเล่นเพลงอะไร */
+export const songNow = () => ({ want: track, now: (timer && pages?.playing) || null });
 
 /**
  * ── พักเพลงเพราะหน้านั้นมีเสียงของตัวเอง (ท่าเปิดตัวสกินระดับ S) ──

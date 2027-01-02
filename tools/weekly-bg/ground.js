@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────
 import { P, UP, LOW, DEEP, CAP, RIM, TUFT } from '../../src/render/weekly-ground.js';
 import { BANK, bankEdge } from '../../src/render/river-art.js';
+import { MOUND, bloom } from '../../src/render/grass-mound.js';
 
 const TAU = Math.PI * 2, { floor, round, min, max, sin, cos, abs, hypot, sqrt } = Math;
 const hash = (n) => { const s = sin(n * 12.9898 + 4.1414) * 43758.5453; return s - floor(s); };
@@ -135,8 +136,6 @@ function under(c, T, x0, x1, put, s) {
   const hair = hex(T.hair); for (let i = 0; i < (x1 - x0) / (T.hairEvery || 34); i++) { const x = r(x0, x1), len = r(16, 40), a = r(-0.5, 0.5), b = r(-12, 12), lw = r(0.6, 1.2), col = rgb(mixc(hair, hex(T.soil[1]), r(0.3, 0.75))); put(x, 30, () => { for (const [d, k, w] of [[0.9, `rgba(${T.shade},.4)`, lw + 0.6], [0, col, lw]]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 14 + d); c.bezierCurveTo(a * 20, 14 + len * 0.4 + d, b, 14 + len * 0.6 + d, b + a * 16, 14 + len + d); c.stroke(); } }); }
   c.restore();
 }
-/** ดอกเล็กห้ากลีบแบบบนพุ่มด่าน 2 */
-function bloom(c, x, y, R0, rot, [inn, out, heart] = ['#C79BF2', '#F8EAFF', '#FFE27A']) { c.save(); c.translate(x, y); c.scale(1, 0.86); c.rotate(rot); for (let i = 0; i < 5; i++) { c.rotate(TAU / 5); const g = c.createRadialGradient(0, -R0 * 0.2, 0, 0, -R0 * 0.6, R0 * 0.8); g.addColorStop(0, inn); g.addColorStop(1, out); c.fillStyle = g; c.beginPath(); c.ellipse(0, -R0 * 0.62, R0 * 0.42, R0 * 0.56, 0, 0, TAU); c.fill(); } c.fillStyle = heart; c.beginPath(); c.arc(0, 0, R0 * 0.3, 0, TAU); c.fill(); c.restore(); }
 const PUT = (c) => (x, r, fn) => at(c, x, r, fn);
 
 // ── ของเล็ก ๆ บนพื้น (ไม่มีเส้นขอบ) ──
@@ -321,4 +320,28 @@ export function paintTufts(name, q) {
   }
   c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = grad(c, root - 2, root + 5, 'rgba(0,0,0,0)', '#000'); c.fillRect(0, root - 2, w * n, h); c.restore();          // โคนกอกลืนลงในพงหญ้าของพื้น
   leaf(c, tone, w * (n + 0.5), h / 2 + 5.5, 11, 0, 4, 0.14, 0.66); return cv;
+}
+/**
+ * ผืนหญ้าหนาของเนิน (src/render/grass-mound.js ดัดตามโค้งเนินเอง) · y 0 = ผิวที่น้องเหยียบ
+ * กอหญ้าเรียงเป็นชั้นจากสันลงมา ชั้นหน้าทับโคนของชั้นหลัง: สันสว่างคมชัด ยิ่งลึกยิ่งนวลเรียบ ให้ปลาและของบนเนินอ่านง่าย · ดอกไม้วาดตอนประกอบเนิน (หลังลงเงา สีจึงสด)
+ */
+export function paintMound(name, q) {
+  const T = THEMES[name], tone = toneOf(T), { P: M, up, deep } = MOUND, [cv, c] = canvas(M, up + deep, q), r = dice(T.seed * 5 + 2), sun = T.sun || 0;
+  const put = (x, rad, fn) => { for (const o of [0, -M, M]) if (x + o + rad > 0 && x + o - rad < M) { c.save(); c.translate(x + o, 0); fn(); c.restore(); } };
+  const wave = (x, y) => (sin(x / M * TAU * 3 + y * 0.07) * 0.5 + sin(x / M * TAU * 7 - y * 0.11 + 2) * 0.3 + sin(x / M * TAU * 13 + y * 0.05 + 4) * 0.2);
+  const lit = (y) => mix(0.74, 0.4, smooth(0, 84, y)) + sun;
+  c.translate(0, up);
+  // เนื้อพื้น: สีไล่จากสันลงท้องเนิน
+  const g = c.createLinearGradient(0, 0, 0, deep); for (const k of [0, 0.15, 0.35, 0.6, 1]) g.addColorStop(k, tone(lit(k * deep) - 0.12)); c.fillStyle = g; c.fillRect(0, 3, M, deep);
+  // แถวหลังเหนือสัน สีเข้ม = ขอบธรรมชาติที่ตัดกับฉาก
+  const row = (y, gap, fn) => { const n = round(M / gap); for (let i = 0; i < n; i++) { const x = (i + r(0.1, 0.9)) * M / n; put(x, 30, ((s) => () => fn(x, s))(r(0, 1))); } };
+  row(0, 5.5, (x) => { const q2 = dice(x * 3.1 + 1); fan(c, tone, 0, 5, 4, 13 * (1 + 0.3 * wave(x, 0)), 0.6, 0.32 + sun, q2); });
+  for (let y = 4, n = 0; y < deep + 10; n++) {
+    const k = smooth(0, 60, y), gap = mix(5.4, 9.5, k), len = mix(11.5, 13.5, k);
+    row(y, gap, (x) => { const q2 = dice(x * 7.3 + n * 91 + 3), v = wave(x, y * 1.6), dy = q2(-2.4, 2.4), l = lit(y) + 0.1 * v + (1 - k) * 0.06; if (k > 0.4 && q2() < 0.24) return; fan(c, tone, 0, y + dy + len * 0.5, k > 0.6 ? 4 : 5, len * (1 + 0.22 * v) * q2(0.85, 1.12), mix(1.05, 0.85, k), l, q2, mix(0.27, 0.34, k)); });
+    // ไอนวลทับโคนชั้นก่อนหน้า ยิ่งลึกยิ่งหนา ลายจึงนุ่มลง
+    c.fillStyle = tone(lit(y) - 0.04, mix(0.02, 0.13, k)); c.fillRect(0, y + 4, M, deep);
+    y += mix(6.2, 9.5, k);
+  }
+  return cv;
 }

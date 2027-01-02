@@ -2,6 +2,7 @@
  * มินิเกมด่าน 4 "ปลดผนึกดาวแห่งความหวัง" + ฉากเงาราชากล้วยก่อนด่านบอส (ผู้ใช้เล่าเรื่องเอง 29 ธ.ค. 2026)
  *
  *   ดาวตกจากฟ้า → แท่นบูชาตื่น วงเวทม่วงดูดดาวเข้าลูกแก้ว น้องตกใจ หยุดวิ่ง กล้องเลื่อนให้เห็นแท่นกับผลึกครบ
+ *   → น้องเห็นแสงจากแท่น นึกวิธีช่วยออก ผลึกสว่างทีละอันบอกใบ้ (บทผู้ใช้ 2 ม.ค. 2027) อ่านจบแล้วค่อยเริ่มจับเวลา
  *   → แตะผลึกให้หมุน ส่งแสงจากแท่น → ผลึก 1 → 2 → 3 → วงเวท (ผลึกละ 2–3 ทิศ · หมุนผิดไม่โดนอะไร หมุนใหม่ได้)
  *   → ทันเวลา: วงเวทร้าว แตก ดาวลอยมาหาน้อง · ไม่ทัน: ผลึกสั่นม่วง วงเวทปิด ดาวจมลงแท่น (ไม่เสียหัวใจ ไม่เสียดาวเดิม)
  *   → แท่นกับพื้นสั่น หมอกหนา ฟ้ามืด เงาราชากล้วยโผล่ในหมอก พูดขู่ แล้วคำสาปคลาย เห็นประตูอาณาจักร → วิ่งต่อ
@@ -12,16 +13,17 @@
 import { ALTAR, PED_FOOT, drawAltar, drawBeam, drawCircle, drawCrystal, drawKing, drawOrb, drawPedestal, drawShard, drawSource, drawTurnHint, spark, warmSeal } from './render/seal-altar.js';
 import { HOPE_FALL, drawHopeStar, drawHopeStarBurst, drawHopeStarFall } from './render/hope-star.js';
 import { cloudWidth, drawCloudTalk } from './render/cloud-talk.js';
-import { jelly, label } from './render/mini-banner.js';
+import { jelly, label, timeBar } from './render/mini-banner.js';
 import { fillFullView } from './render/cover-ext.js';
 import { BODY, GROUND_Y, PLAYER_X, SPEED, VIEW } from './config.js';
+import { talking, unread } from './banana-lines.js';
 import { KING_T, SEAL_LINES, SEAL_RUNIN, SEAL_SCRIPT, SEAL_SPEED, SEAL_T as T, glide, sealLineLife } from './seal-setup.js';
 
 const TAU = Math.PI * 2, { W, H } = VIEW, G = GROUND_Y, RUN = SPEED.run, CAT_X = PLAYER_X + BODY.standW / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), back = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const deg = (d) => (d * Math.PI) / 180, aim = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 /** หน้าของน้องตามอารมณ์ (ชื่อตา/ปากในชุดหน้าหันข้างของโมจิ) */
-export const SEAL_FACE = { hurt: { eye: 'shocked', mouth: 'shocked' }, happy: { eye: 'sparkling', mouth: 'happy' }, sad: { mouth: 'sad' } };
+export const SEAL_FACE = { hurt: { eye: 'shocked', mouth: 'shocked' }, happy: { eye: 'sparkling', mouth: 'happy' }, sad: { mouth: 'sad' }, firm: { mouth: 'sulky' } };
 
 // ── ผัง (พิกัดจอตอนกล้องหยุด) ──
 const ORB = ALTAR.orb, SRC = ALTAR.source, C1 = [366, 214], C2 = [500, 80], C3 = [866, 128], STAR = [452, 252], STAR_R = 17;
@@ -35,6 +37,8 @@ const PATH = [SRC, C1, C2, C3, ORB], LEN = PATH.slice(1).map((p, i) => Math.hypo
 const TURN = 13, BEAM = 21, HIT = 62;                 // เฟรมต่อการหมุน · แสงวิ่งกี่ px ต่อเฟรม · รัศมีที่แตะโดน
 /** ช่วงหลังรู้ผล (เฟรมของเรื่อง) */
 const WIN_T = { crack: 8, burst: 62, drift: 92, got: 152, king: 284 }, LOSE_T = { shut: 44, sink: 58, gone: 104, sad: 112, king: 220 };
+/** ตอนบอกใบ้: ผลึกสว่างทีละอัน เริ่มเฟรมไหน ห่างกันเท่าไหร่ */
+const SHOW = { from: 26, each: 44 };
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export class StarSeal {
@@ -43,7 +47,7 @@ export class StarSeal {
     this.o = { ...SEAL_SPEED, ...o }; this.rnd = rng(o.seed ?? 7); this.fx = rng((o.seed ?? 7) * 31 + 5);
     this.f = 0; this.t = 0; this.pf = 0; this.ph = 'intro'; this.cam = 0; this.ok = null; this.stars = 0;
     this.cat = { speedK: 1, stand: false, dx: 0, mood: '', scared: 0, hop: 0 }; this.hopAt = -99;
-    this.star = { mode: 'none' }; this.ring = 0; this.orb = 0; this.crack = 0; this.sink = 0; this.src = 0; this.wake = 0; this.dim = 0;
+    this.star = { mode: 'none' }; this.ring = 0; this.orb = 0; this.crack = 0; this.sink = 0; this.src = 0; this.wake = 0; this.dim = 0; this.cue = ''; this.cueT = 0; this.show = -1;
     // สุ่มทิศเริ่มต้น: ทุกอันต้องหันผิดก่อนเสมอ
     this.gems = GEMS.map((q) => { const wrong = q.dirs.map((_, i) => i).filter((i) => i !== q.ok), n = wrong[Math.floor(this.rnd() * wrong.length)]; return { ...q, n, a: q.dirs[n], from: q.dirs[n], to: q.dirs[n], turn: 1, queue: 0, gold: 0, jolt: 0, bad: 0, shake: 0 }; });
     this.reach = 0; this.lit = 0; this.left = this.o.time * 60; this.idle = 0; this.hover = -1; this.tapped = 0;
@@ -51,8 +55,10 @@ export class StarSeal {
     this.mood = Object.assign(this.o.mood || {}, { dark: 0, calm: 0, gate: 0, haze: 0, far: (c, above) => this.drawFar(c, above) });
   }
   say(name, ...a) { this.o.sound?.(name, ...a); }
-  talk(key) { const who = SEAL_SCRIPT[key].who; this.talks = this.talks.filter((q) => q.who !== who); this.talks.push({ key, who, t: 0, life: sealLineLife(key) }); }
-  hush() { for (const q of this.talks) q.life = Math.min(q.life, q.t + 7); }
+  /** พูดประโยคใหม่: กล่องเดิมของคนเดียวกันหุบก่อน แล้วกล่องใหม่ค่อยเด้ง */
+  talk(key) { const who = SEAL_SCRIPT[key].who, old = this.talks.some((q) => q.who === who && q.life - q.t > 1 && SEAL_LINES[q.key]); this.hush(who); this.talks.push({ key, who, t: old ? -7 : 0, ...sealLineLife(key) }); }
+  hush(who) { for (const q of this.talks) if (!who || q.who === who) q.life = Math.min(q.life, q.t + 7); }
+  get read() { return !unread(this.talks); }
   /** ประกายเวทกระจายจากจุด (พิกัดจอตอนกล้องหยุด) */
   puffs(x, y, n, gold, v = 2.4) { for (let i = 0; i < n; i++) { const r = this.fx, a = r() * TAU, s = v * (0.35 + r()); this.bits.push({ x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 14, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.4, s: 2.2 + r() * 3.6, r: r() * TAU, gold: r() < gold, t: 0, life: 26 + r() * 26 }); } }
 
@@ -90,7 +96,7 @@ export class StarSeal {
     this.quake = Math.max(0, this.quake - 0.2 * dt - this.quake * 0.04 * dt);
     for (const b of this.bits) { b.t += raw; b.x += b.vx * raw; b.y += b.vy * raw; b.vx *= 0.95 ** raw; b.vy = b.vy * 0.95 ** raw - 0.012 * raw; }
     for (const s of this.shards) { s.t += raw; s.vy += 0.2 * raw; s.x += s.vx * raw; s.y += s.vy * raw; s.r += s.vr * raw; if (s.y > G - 2 && s.vy > 0) { s.y = G - 2; s.vy *= -0.32; s.vx *= 0.6; s.vr *= 0.5; } }
-    for (const q of this.talks) q.t += raw; const live = (q) => q.t < q.life; this.talks = this.talks.filter(live); this.bits = this.bits.filter(live); this.shards = this.shards.filter(live);
+    for (const q of this.talks) q.t += raw; const live = (q) => q.t < q.life; this.talks = this.talks.filter(talking); this.bits = this.bits.filter(live); this.shards = this.shards.filter(live);
   }
   next(ph) { this.ph = ph; this.pf = 0; }
 
@@ -108,11 +114,20 @@ export class StarSeal {
     if (this.star.mode === 'pull') { this.star.t = clamp((f - T.pull) / (T.shut - T.pull)); if (this.fx() < 0.6) { const [x, y] = this.pullAt(this.star.t); this.puffs(x, y, 1, 0.6, 0.9); } }
     this.orb = back(clamp((f - T.shut + 14) / 20)) * (f > T.shut - 14 ? 1 : 0);
     if (at(T.shut)) { this.star = { mode: 'caged' }; this.say('snowConjure'); this.quake = 4; this.puffs(...ORB, 16, 0.2, 3); }
-    if (at(T.shut + 10)) this.talk('trap');
-    if (at(T.light)) { this.say('crystal'); this.puffs(...SRC, 10, 1, 2); this.cat.mood = ''; }
-    this.src = ease(clamp((f - T.light) / 14));
-    if (at(T.light + 16)) this.talk('hint');
-    if (f >= T.ready) { this.cam = SEAL_RUNIN; this.next('play'); }
+    if (at(T.shut + 10)) { this.talk('trap'); this.cue = 'trap'; this.cueT = 0; }
+    if (this.cue) this.story(dt);
+  }
+  /** หลังดาวโดนขัง: เดินเรื่องตามบทพูด ประโยคก่อนหน้าอ่านจบแล้วจึงไปขั้นถัดไป */
+  story(dt) {
+    const was = this.cueT, q = (this.cueT += dt), on = (n) => was < n && q >= n, read = this.read && q > 16, next = (n) => { this.cue = n; this.cueT = 0; this.talk(n); };
+    if (this.cue === 'trap') { if (read) { this.cat.mood = 'firm'; this.hopAt = this.f; this.say('mew'); next('help'); } }
+    else if (this.cue === 'help') { if (read) { this.cat.mood = ''; this.say('crystal'); this.puffs(...SRC, 12, 1, 2); next('odd'); } }
+    else if (this.cue === 'odd') { this.src = ease(clamp(q / 14)); if (read) { this.src = 1; this.say('huh'); next('hint'); } }
+    else {
+      const i = Math.floor((q - SHOW.from) / SHOW.each); this.show = i >= 0 && i < 3 ? i : -1; this.showK = this.show < 0 ? 0 : Math.sin(Math.PI * clamp(((q - SHOW.from) % SHOW.each) / SHOW.each));
+      for (let n = 0; n < 3; n++) if (on(SHOW.from + n * SHOW.each + 1)) { const g = this.gems[n]; g.jolt = 1; this.say('crystal'); this.puffs(...g.at, 12, 1, 2.4); }
+      if (read && q > SHOW.from + 3 * SHOW.each + 6) { this.cue = ''; this.show = -1; this.cam = SEAL_RUNIN; this.next('play'); }
+    }
   }
   /** ดาวหมุนวนเข้าหาลูกแก้ว */
   pullAt(k) { const e = ease(k), a = e * TAU * 1.15, R = Math.sin(Math.PI * e) * 34; return [STAR[0] + (ORB[0] - STAR[0]) * e + Math.cos(a) * R, STAR[1] + (ORB[1] - STAR[1]) * e - Math.sin(a) * R * 0.8]; }
@@ -150,7 +165,7 @@ export class StarSeal {
     if (f > WIN_T.drift) this.star.t = clamp((f - WIN_T.drift) / (WIN_T.got - WIN_T.drift));
     if (hit(WIN_T.got)) { this.star = { mode: 'got' }; this.stars++; this.o.onStar?.(); this.say('hopeStar', 2); this.hopAt = this.f; this.flash = { cat: true, f0: this.t }; this.popAt = this.t; }
     if (hit(WIN_T.got + 8)) this.talk('yay');
-    if (hit(WIN_T.king)) this.next('king');
+    if (f >= WIN_T.king && this.read) this.next('king');
   }
   /** ดาวค่อย ๆ ลอยมาหาน้อง ผ่านช่องระหว่างผลึกหนึ่งกับสอง */
   driftAt(k) { const e = ease(k), [x, y] = this.hand(); return [ORB[0] + (x - ORB[0]) * e, ORB[1] + (y - ORB[1]) * e - Math.sin(Math.PI * e) * 80 + 5 * Math.sin(this.t * 0.08)]; }
@@ -163,12 +178,16 @@ export class StarSeal {
     this.ring = 1 - 0.7 * ease(clamp((f - LOSE_T.shut) / 40)); if (f > LOSE_T.gone - 12) this.ring = Math.max(0, 0.3 - (f - LOSE_T.gone + 12) * 0.025);
     this.sink = clamp((f - LOSE_T.sink) / (LOSE_T.gone - LOSE_T.sink)) ** 1.7; if (hit(LOSE_T.gone)) { this.star = { mode: 'none' }; this.orb = 0; this.say('thump'); this.quake = 4; this.puffs(ORB[0], 276, 16, 0.3, 2.6); }
     if (hit(LOSE_T.sad)) { this.cat.mood = 'sad'; this.talk('sad'); this.popAt = this.t; }
-    if (hit(LOSE_T.king)) this.next('king');
+    if (f >= LOSE_T.king && this.read) this.next('king');
   }
 
   // ── เงาราชากล้วย ──
   king(f, hit, raw) {
-    const K = KING_T, up = ease(clamp((f - K.quake) / 66)), calm = ease(clamp((f - K.calm + 20) / 70)); this.kf = f;
+    const K = KING_T;
+    // ราชาพูดจบประโยคแรกแล้วค่อยท้าต่อ เงายังไม่จางจนกว่าจะอ่านครบ
+    if (f > K.say + 20 && !this.dared && this.read) { this.dared = true; this.talk('dare'); this.say('bananaRoar'); this.quake = Math.max(this.quake, 4); }
+    if (!this.told && f >= K.fade - 24) { if (this.dared && this.read) this.told = true; else f = this.pf = K.fade - 24; }
+    const up = ease(clamp((f - K.quake) / 66)), calm = ease(clamp((f - K.calm + 20) / 70)); this.kf = f;
     if (hit(K.quake + 1)) { this.say('bananaQuake'); this.quake = 7; this.hush(); } if (hit(K.quake + 6)) { this.cat.mood = 'hurt'; this.cat.scared = 1; this.hopAt = this.f; this.say('startle'); }
     if (f < K.rise + 30) this.quake = Math.max(this.quake, 2.6); if (hit(K.rise)) this.say('shadow'); if (hit(K.say - 6)) this.say('bananaRoar');
     this.mood.haze = up * (1 - calm); this.mood.dark = 0.86 * up * (1 - calm); this.mood.calm = calm; this.dim = up * (1 - calm);
@@ -203,7 +222,7 @@ export class StarSeal {
     for (const q of this.gems) drawPedestal(c, q.kind, ...this.gemAt(q));
     this.beams(c, t); const near = this.ph === 'play' ? this.need : -1;
     this.gems.forEach((q, i) => {
-      const [x, y] = this.gemAt(q); drawCrystal(c, i, x, y, { a: q.a, dirs: q.dirs, gold: q.gold, lit: q.good ? 1 : 0, hot: (this.hover === i ? 1 : 0) + (this.ph === 'win' ? 0.8 * this.crack : 0), jolt: q.jolt, curse: this.ph === 'lose' ? q.shake : 0, tick: t });
+      const [x, y] = this.gemAt(q); drawCrystal(c, i, x, y, { a: q.a, dirs: q.dirs, gold: q.gold, lit: q.good ? 1 : 0, hot: (this.hover === i ? 1 : 0) + (this.show === i ? this.showK : 0) + (this.ph === 'win' ? 0.8 * this.crack : 0), jolt: q.jolt, curse: this.ph === 'lose' ? q.shake : 0, tick: t });
       if (i === near && !this.solved) drawTurnHint(c, x, y, t, clamp((this.tapped ? (this.idle - 150) / 26 : (this.pf - 4) / 20)));
     });
     for (const s of this.shards) { c.globalAlpha = clamp((s.life - s.t) / 18); drawShard(c, s.x, s.y, s.s, s.r, s.gold); } c.globalAlpha = 1;
@@ -242,10 +261,7 @@ export class StarSeal {
   }
   /** เวลาหมุนผลึก: ตัวเลขวินาที + หลอดที่ค่อย ๆ หด */
   clock(c, a) {
-    const s = Math.ceil(this.left / 60), low = s <= 4 && !this.solved, beat = low ? 1 + 0.05 * Math.max(0, Math.cos((this.left % 60) / 60 * TAU)) : 1, u = clamp(this.left / (this.o.time * 60)), w = 150;
-    c.save(); c.globalAlpha *= a; c.translate(706, 34 - 20 * (1 - ease(a))); c.scale(beat, beat); jelly(c, 238, 40, 'plum');
-    c.save(); c.beginPath(); c.roundRect(-w / 2 + 28, -6, w, 13, 6.5); c.fillStyle = 'rgba(58,22,82,.5)'; c.fill(); c.clip(); const g = c.createLinearGradient(0, -6, 0, 7); g.addColorStop(0, low ? '#FFC2D6' : '#FFF0A6'); g.addColorStop(1, low ? '#FF7FA8' : '#FFC23E'); c.fillStyle = g; c.beginPath(); c.roundRect(-w / 2 + 28, -6, Math.max(13, w * u), 13, 6.5); c.fill(); c.restore();
-    c.translate(-84, 0); label(c, String(s), 24, low ? '#FFE0EA' : '#FFFFFF', 'rgba(58,22,72,.6)'); c.restore();
+    c.save(); c.globalAlpha *= a; c.translate(706, 34 - 20 * (1 - ease(a))); timeBar(c, this.left, this.o.time * 60, this.solved); c.restore();
   }
   banner(c, text, y, a, tone, s = 1) {
     c.save(); c.globalAlpha *= a; c.font = '700 22px Mali, Mitr, sans-serif'; const w = c.measureText(text).width + 54;

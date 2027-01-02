@@ -12,9 +12,11 @@ const TONE = ramp([[0, '#31BBCB'], [0.18, '#2BB2C6'], [0.44, '#219FB9'], [0.72, 
 function ripple(x, yy, r, n, P) {
   const y = r.y + yy, s = (r.y + r.h / 2 - 190) / 132, cx = Math.round(P / (20 + 72 * s)), fx = cx / P, tall = 27 * s;
   const Y = yy / tall + n * 31.7, warp = (loop(x * fx * 2, Y * 0.9, cx * 2, n + 41) - 0.5) * 0.5;
-  const A = (o) => loop(x * fx + o, Y + warp, cx, n + 45), B = (o) => loop(x * fx * 2 + o, Y * 1.9 + warp, cx * 2, n + 49), C = (o) => loop(x * fx * 4 + o, Y * 3.7 + warp * 1.6, cx * 4, n + 57);
+  const A = (o, v = 0) => loop(x * fx + o, Y + v + warp, cx, n + 45), B = (o, v = 0) => loop(x * fx * 2 + o, (Y + v) * 1.9 + warp, cx * 2, n + 49), C = (o) => loop(x * fx * 4 + o, Y * 3.7 + warp * 1.6, cx * 4, n + 57);
   const a = A(0), b = B(0), c = C(0), big = loop(x * 9 / P, y * 0.021, 9, n + 53), flat = (f, d, k) => smooth(k, k * 0.24, Math.abs(f(d) - f(-d)));
-  const crest = Math.pow(1 - Math.abs(a * 2 - 1), 9) * 0.8 * flat(A, 0.06, 0.1) + Math.pow(1 - Math.abs(b * 2 - 1), 9) * 0.62 * flat(B, 0.08, 0.13) + Math.pow(1 - Math.abs(c * 2 - 1), 8) * 0.34 * flat(C, 0.1, 0.18);
+  // ตรงที่คลื่นแบนทั้งสองแนว เส้นแสงจะบานเป็นแผ่นเหลี่ยม — ให้จางลง เหลือเฉพาะที่เป็นเส้นจริง (2 ม.ค. 2027)
+  const thin = (f) => 0.1 + 0.9 * smooth(0.02, 0.075, Math.abs(f(0, 0.06) - f(0, -0.06)));
+  const crest = Math.pow(1 - Math.abs(a * 2 - 1), 9) * 0.8 * flat(A, 0.06, 0.1) * thin(A) + Math.pow(1 - Math.abs(b * 2 - 1), 9) * 0.62 * flat(B, 0.08, 0.13) * thin(B) + Math.pow(1 - Math.abs(c * 2 - 1), 8) * 0.34 * flat(C, 0.1, 0.18);
   let co = mixc(TONE((y - 306) / 264), rgb('#0F7FA3'), 0.56 * smooth(0.52, 0.9, a) + 0.22 * smooth(0.55, 0.9, b));
   co = mixc(co, rgb('#7FE6E4'), 0.4 * (1 - 0.8 * smooth(390, 500, y)) * smooth(0.5, 0.9, big) + 0.16 * smooth(0.6, 0.95, 1 - a));
   return mixc(co, WHITE, clamp(crest * (0.3 + 0.95 * big) * 0.78));

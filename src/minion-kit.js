@@ -47,6 +47,8 @@ export function gifts(train, x0, y0, n) {
   spots.forEach((p, i) => train.loose.push({ n: 1, t: -i * 3, gift: true, x0, y0, x: p.x, y: p.y, ph: i * 1.7, v: train.kindAt(p.x) })); train.sound('splash');
 }
 /** กล่องคำพูด s = { text, t, dur } · หางชี้ที่ (tx, ty) บนจอ */
+/** คนพูดยังอยู่ในจอแค่ไหน (1 = อยู่ · 0 = พ้นขอบแล้ว): กล่องคำพูดหุบตามตัวที่ออกจากจอ ไม่ค้างอยู่ที่ขอบ (ผู้ใช้สั่ง 2 ม.ค. 2027) */
+export const inFrame = (x) => clamp((VIEW.W + 8 - x) / 34) * clamp((x + 8) / 34);
 export function drawSay(c, s, { x, y, tx, ty, tone, f }) {
-  const w = cloudWidth(c, s.text) / 2, k = ease(clamp(s.t / 9) * clamp((s.dur - s.t) / 8)); drawCloudTalk(c, { text: s.text, x: clamp(x - w * 0.35, w + 12, VIEW.W - w - 14), y, tx, ty, k, tone, t: f });
+  const w = cloudWidth(c, s.text) / 2, k = ease(clamp(s.t / 9) * clamp((s.dur - s.t) / 8) * inFrame(tx)); drawCloudTalk(c, { text: s.text, x: clamp(x - w * 0.35, w + 12, VIEW.W - w - 14), y, tx, ty, k, tone, t: f });
 }

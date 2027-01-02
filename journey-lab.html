@@ -94,8 +94,8 @@
     <p class="note">แป้นพิมพ์: เว้นวรรค = เล่น/หยุด · ลูกศรซ้าย ขวา = ทีละภาพ · Esc = กลับไปที่เกม</p>
   </section>
   <div class="row play-row"><button class="main big" id="jump">กระโดด<kbd>W</kbd></button><button class="main big" id="duck">หมอบ<kbd>S</kbd></button><button class="big" id="skill">สกิล<kbd>E</kbd></button></div>
-  <div class="row play-row">
-    <button id="again">เริ่มช่วงนี้ใหม่</button><button id="toEnd">ไปใกล้เส้นชัย</button><button id="pause">หยุด</button><button id="slow">ภาพช้า</button><button id="replay">ย้อนดูที่เพิ่งเล่น</button><button id="sound">เสียง: เปิด</button><button id="safe">น้องไม่เจ็บ</button><button id="size">จอ: คอม</button>
+  <div class="row play-row" style="max-width: 720px; margin-inline: auto">
+    <button id="again">เริ่มช่วงนี้ใหม่</button><button id="toEnd">ไปใกล้เส้นชัย</button><button id="pause">หยุด</button><button id="slow">ภาพช้า</button><button id="replay">ย้อนดูที่เพิ่งเล่น</button><button id="music">เพลง: เปิด</button><button id="sound">เสียงทั้งหมด: เปิด</button><button id="safe">น้องไม่เจ็บ</button><button id="size">จอ: คอม</button>
   </div>
   <div class="two">
     <section class="card">
@@ -139,8 +139,10 @@
   import { createJourneyUI } from './src/journey-ui.js';
   import { initJelly } from './src/jelly-btn.js';
   import { createReplay } from './src/lab-replay.js';
-  import { sfx, unlockAudio } from './src/audio.js';
-  import { setMusicTrack, startMusic, stopMusic, SILENT } from './src/music.js';
+  import { sfx, unlockAudio, audioLive, getMix, setMix } from './src/audio.js';
+  import { setMusicTrack, startMusic, stopMusic, preloadTrack, songNow, SILENT } from './src/music.js';
+  import { PAGE_SONGS } from './src/page-songs.js';
+  import { stageById } from './src/stages.js';
 
   const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW, WEEK = WEEKS[0], N = WEEK.previewAdventure.stages.length;
   const SAVE = 'journey-lab:save', TUNE = 'journey-lab:tune', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* โหมดส่วนตัว = แค่ไม่จำ */ } };
@@ -178,7 +180,7 @@
   const nearEnd = () => { const w = G.weekly; if (!w || w.stage.boss || J.locked || G.mini) return; const to = w.stage.end - 1500; if (G.camera - w.startX < to) { G.skipWeekly(to); for (const k of ['obstacles', 'pits', 'hazards', 'fallers']) G.level[k] = G.level[k].filter((o) => o.x > G.camera + 700); } };
   let turn = 0;
   async function run(save, { jump = false, win = false } = {}) {
-    const me = ++turn; R.close(); R.start(); $('end').hidden = true; ui.hideFinal(); busy(true);
+    const me = ++turn; R.close(); R.start(); $('end').hidden = true; ui.hideFinal(); busy(true); preloadTrack(stageById(WEEK.previewAdventure.stages[save.index].scene)?.track);
     try { const keep = S.net; S.net = 'ok'; try { await J.open(save.index); } finally { S.net = keep; } } catch { if (me === turn) { busy(false); tip('เปิดฉากด่านนี้ไม่ได้ ลองกดใหม่อีกครั้ง'); } return; }
     if (me !== turn) return; busy(false); worst = 0;
     G.start(WEEK, (g) => new BananaEncounter(g), save); play();
@@ -186,7 +188,7 @@
     if (jump && S.net === 'ok') { busy(true); J.prepare(save.index + 1); setSoft(false); while (me === turn && J.load?.state === 'busy') await wait(60); if (me !== turn) return; busy(false); }
     if (jump) { nearEnd(); const w = G.weekly; for (const p of w.pickups) if (p.kind === 'star') { p.got = true; w.stars++; } for (let i = 0; i < 40; i++) G.fish.add(-20 - i * 4, 240 + (i % 3) * 20); w.minigame.used = true; w.stars++; G.fish.met = G.fish.caught = w.index ? 1 : 2; }
     if (win) finishBoss();
-    flow(); table();
+    flow(); table(); if (S.sound && getMix('music') <= 0) tip('เพลงปิดอยู่ กดปุ่ม "เพลง" ใต้จอเพื่อเปิด'); else if (S.sound && !audioLive()) tip('แตะจอหนึ่งครั้งเพื่อเปิดเพลง');
   }
   /** ข้ามการสู้: บอสแพ้ทันที เล่นท่าแพ้ของเดิมต่อ */
   function finishBoss() { const E = G.weeklyBoss, S0 = E?.state, b = S0?.boss; if (!b || S0.phase !== 'boss' || b.state === 'defeat') return; E.fight.clear(S0); S0.sp = null; Object.assign(b, { crack: E.phases, state: 'defeat', st: 0, x: Math.min(b.x, 760) }); }
@@ -219,6 +221,14 @@
   addEventListener('resize', fit); addEventListener('visibilitychange', () => { if (document.hidden && G.state === STATE.RUN) hold(); });
 
   // ── ปุ่มเล่น ──
+  // เบราว์เซอร์ล็อกเสียงไว้จนกว่าจะมีการแตะจริง — แตะตรงไหนของหน้าก็เปิดเพลงให้เลย (แบบเดียวกับเกมจริง)
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (audioLive()) return; unlockAudio(); if (!S.paused) startMusic(); }, { capture: true, passive: true });
+  /** เพลงที่ดังอยู่ตอนนี้ + โหลดเพลงด่านถัดไปรอไว้ (กดข้ามช่วงไปมา เพลงที่เคยโหลดรอไว้อาจถูกลบไปแล้ว) */
+  function song(w) {
+    if (!S.sound) return 'ปิดเสียงอยู่'; if (getMix('music') <= 0) return 'ปิดอยู่ กดปุ่มเพลง'; if (!audioLive()) return 'แตะจอเพื่อเปิดเพลง';
+    const { want, now } = songNow(), next = w.stages[w.index + 1]; if (now && !G.mini?.live && next) preloadTrack(stageById(next.scene)?.track);
+    return S.paused ? 'หยุดอยู่' : want === SILENT ? 'ช่วงเงียบ' : now && want === 'page-' + now ? PAGE_SONGS[now][0] : want.startsWith('page-') ? 'กำลังโหลด' : 'เพลงสำรอง';
+  }
   function play() { S.paused = false; startMusic(); $('pause').textContent = 'หยุด'; }
   function hold() { S.paused = true; stopMusic(); $('pause').textContent = 'เล่นต่อ'; }
   const hit = (e, fn) => { e.preventDefault(); unlockAudio(); if (!S.paused && !S.busy) fn(); }, jump = () => G.jump(), duck = (on) => G.setSlide(on);
@@ -228,7 +238,7 @@
   cv.addEventListener('pointerdown', (e) => hit(e, () => { if (G.weeklyBoss?.tapAim()) return; if (G.mini?.live && G.mini.tap) return G.mini.tap(...spot(e)); e.offsetX < cv.clientWidth / 2 ? jump() : duck(true); }));
   cv.addEventListener('pointermove', (e) => { if (G.mini) cv.style.cursor = G.mini.hover(...spot(e)) ? 'pointer' : ''; });
   for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { G.jumpRelease?.(); G.setSlide(false); });
-  const skill = () => { if (G.state !== STATE.RUN || J.locked) return; if (G.fish) { if (!G.fish.toss()) tip('สกิลใช้ได้ตอนลูกสมุนมาแย่งปลา'); } else G.useSkill(); };
+  const skill = () => { if (G.state !== STATE.RUN || J.locked) return; if (G.mini?.live) return void G.mini.skill?.(); if (G.fish) { if (!G.fish.toss()) tip('สกิลใช้ได้ตอนลูกสมุนมาแย่งปลา'); } else G.useSkill(); };
   $('skill').onpointerdown = (e) => hit(e, skill); $('skill').onclick = (e) => { if (!e.detail && !S.paused) skill(); };
   const KEY = { Space: 'up', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' }, typing = (e) => e.target.closest?.('input');
   addEventListener('keydown', (e) => {
@@ -239,7 +249,10 @@
   $('pause').onclick = () => (S.paused ? play() : hold());
   const flip = (id, key, after) => { $(id).onclick = () => { S[key] = !S[key]; $(id).classList.toggle('on', S[key]); $(id).setAttribute('aria-pressed', S[key]); after?.(); }; };
   flip('slow', 'slow'); flip('safe', 'safe');
-  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; G.syncMusic(); $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; G.syncMusic(); $('sound').textContent = 'เสียงทั้งหมด: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  // ระดับเพลงเป็นค่าเดียวกับหน้าตั้งค่าของเกม (เคยปิดในเกมไว้ หน้านี้ก็เงียบตาม) — กดเปิดจากตรงนี้ได้เลย
+  let loud = 0.8; const musicTag = () => { $('music').textContent = 'เพลง: ' + (getMix('music') > 0 ? 'เปิด' : 'ปิด'); }; musicTag();
+  $('music').onclick = () => { const v = getMix('music'); if (v > 0) { loud = v; setMix('music', 0); } else { setMix('music', loud); if (!S.paused) startMusic(); } musicTag(); };
   $('size').onclick = () => { S.size = (S.size + 1) % SIZES.length; $('size').textContent = 'จอ: ' + SIZES[S.size][1]; $('size').classList.toggle('on', S.size > 0); fit(); };
   $('net').onclick = (e) => { const n = e.target.dataset?.net; if (n) { S.net = n; nets(); } };
   const nets = () => { for (const b of $('net').children) { const on = b.dataset.net === S.net; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
@@ -287,7 +300,7 @@
   let beats = [], costs = [], worst = 0, told = 0;
   function facts(now) {
     if (now - told < 250) return; told = now; const w = G.weekly; if (!w) return;
-    $('now').innerHTML = fact('ด่าน', w.index + 1) + fact('หัวใจ', `${G.lives}/${LIVES.max}`) + fact('คะแนนรวม', num(G.score)) + fact('ปลาในโหล', G.fish?.count ?? '–') + fact('ดาวที่ถือ', w.stars) + fact('ภาพด่านถัดไป', { busy: 'กำลังโหลด', again: 'ลองใหม่เอง', fail: 'ไม่สำเร็จ', ok: 'พร้อมแล้ว' }[J.load?.state] || (w.stage.boss ? 'ไม่มีแล้ว' : 'ยังไม่เริ่ม'));
+    $('now').innerHTML = fact('ด่าน', w.index + 1) + fact('เพลง', song(w)) + fact('หัวใจ', `${G.lives}/${LIVES.max}`) + fact('คะแนนรวม', num(G.score)) + fact('ปลาในโหล', G.fish?.count ?? '–') + fact('ดาวที่ถือ', w.stars) + fact('ภาพด่านถัดไป', { busy: 'กำลังโหลด', again: 'ลองใหม่เอง', fail: 'ไม่สำเร็จ', ok: 'พร้อมแล้ว' }[J.load?.state] || (w.stage.boss ? 'ไม่มีแล้ว' : 'ยังไม่เริ่ม'));
     const avg = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), mb = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'วัดไม่ได้';
     $('perf').innerHTML = fact('ภาพต่อวินาที', beats.length > 5 ? Math.round(1000 / avg(beats)) : '–') + fact('วาดหนึ่งภาพ', avg(costs).toFixed(1) + ' ms') + fact('ช้าสุดตอนต่อด่าน', worst ? worst.toFixed(1) + ' ms' : '–') + fact('ความจำที่ใช้', mb);
   }
@@ -299,6 +312,7 @@
     if (R.opened || S.busy) return R.frame(false);
     const t0 = performance.now(), dt = Math.max(0, Math.min(3, gap / 16.667)) * (S.slow ? 0.3 : 1), trip = J.busy, at = J.trip?.t;
     if (!S.paused) G.update(dt); if (late && !J.busy) { late = false; J.cfg = journeyConfig(S.tune); }
+    $('skill').classList.toggle('on', G.mini?.live && G.mini.aim === 'brace' || false);      // แพโยกแรง = ปุ่มสกิลสว่าง ให้กดรัว ๆ
     draw(); ui.sync(J, S.paused); const cost = performance.now() - t0;
     if (!S.paused) { beats.push(gap); costs.push(cost); if (beats.length > 90) { beats.shift(); costs.shift(); } if (trip) { worst = Math.max(worst, cost); if (cost > 20) hitch.push([+at.toFixed(2), +cost.toFixed(1)]); } }
     flow(); facts(now); if (Math.floor(now / 500) !== Math.floor((now - gap) / 500)) table(); R.frame(!S.paused && G.state === STATE.RUN);

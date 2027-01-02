@@ -3809,6 +3809,9 @@ canvas[hidden] { display: none; }
 .stage.mini-jump :is(#btnSlide, .skillpad) { visibility: hidden; pointer-events: none; }
 /* มินิเกมแพกล้วย: ใช้ทั้งกระโดดกับหมอบ */
 .stage.mini-raft .skillpad { visibility: hidden; pointer-events: none; }
+/* แพโยกแรง: ปุ่มสกิลโผล่มาให้กดรัว ๆ (ใหญ่กว่าปกติ) · กระโดดกับหมอบยังใช้ไม่ได้ช่วงนี้ จึงจางลง */
+.stage.mini-raft.mini-brace .yarnpad { visibility: visible; pointer-events: auto; }
+.stage.mini-brace .touchpad button { opacity: .3; }
 
 /* ── จอแคบ = เวทีเตี้ย ─────────────────────── */
 /* เวทีล็อกสัดส่วน 960:420 พอจอกว้าง 390 เวทีจึงสูงแค่ ~156px
@@ -8702,11 +8705,15 @@ canvas[hidden] { display: none; }
 }
 #btnYarn canvas { width: calc(var(--sk) * .5); height: calc(var(--sk) * .5); }
 #btnYarn b { font-size: calc(var(--sk) * .2); font-weight: 700; line-height: 1.6; }
-#btnYarn[data-aim="ready"] {
+#btnYarn:is([data-aim="ready"], [data-aim="brace"]) {
   opacity: 1; color: #6B3208; background: linear-gradient(#FFF3C2, #FFC95C);
   box-shadow: inset 0 2px 3px rgba(255,255,255,.9), 0 0 0 5px rgba(255,236,150,.75), 0 0 26px 8px rgba(255,214,90,.8);
 }
 #btnYarn:active { filter: brightness(.93); }
+.stage.mini-brace #btnYarn { width: calc(var(--sk) * 1.4); height: calc(var(--sk) * 1.4); margin: calc(var(--sk) * -.2); }
+.stage.mini-brace #btnYarn::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 4px solid rgba(255,226,120,.95); pointer-events: none; animation: padCall .5s ease-in-out infinite alternate; }
+@keyframes padCall { from { opacity: .15; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .stage.mini-brace #btnYarn::after { animation: none; } }
 #btnSkill:active { transform: scale(.94); }
 
 /* พร้อมใช้: เรืองมิ้นต์เต้นเบา ๆ บอกว่ากดได้แล้ว (เต้นด้วย opacity ของชั้นแสงอย่างเดียว) */

@@ -28,7 +28,7 @@ import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
 import { lifeOf } from './banana-lines.js';
 import { drawScared } from './run-extras.js';
 import { wayAt } from './minion-path.js';
-import { CAT_FACE as FACE } from './minion-kit.js';
+import { CAT_FACE as FACE, inFrame } from './minion-kit.js';
 import { BlossomMage } from './blossom-mage.js';
 import { LeafFlyer } from './leaf-flyer.js';
 import { HornGuard } from './horn-guard.js';
@@ -536,7 +536,7 @@ export class FishTrain {
     this.minion?.drawFront(c);
     const q = this.thief, s = q?.say; if (!s) return;
     const by = ON.includes(q.st);          // ยืนบนโหล = กล่องเยื้องขวา ไม่ทับถุง
-    const w = cloudWidth(c, s.text) / 2, k = clamp(s.t / 9) * clamp((s.dur - s.t) / 8), tx = q.x, ty = q.y - (['dip', 'bag', 'tie'].includes(q.st) ? 82 : 80), high = ty < 176;      // ลอยสูง = กล่องไปอยู่ข้าง ๆ ไม่ทับแถบหัวใจ
+    const w = cloudWidth(c, s.text) / 2, k = clamp(s.t / 9) * clamp((s.dur - s.t) / 8) * inFrame(q.x), tx = q.x, ty = q.y - (['dip', 'bag', 'tie'].includes(q.st) ? 82 : 80), high = ty < 176;      // ลอยสูง = กล่องไปอยู่ข้าง ๆ ไม่ทับแถบหัวใจ
     drawCloudTalk(c, { text: s.text, x: clamp(high ? tx + w + 70 : by ? tx + w + 34 : tx + w - 18, w + 12, VIEW.W - w - 190), y: high ? Math.max(150, ty + 10) : by ? Math.max(156, ty - 34) : ty - 48, tx: high ? tx + 34 : tx, ty: high ? Math.max(156, q.y - 50) : ty, k: ease(k), tone: 'tree', t: this.f });
   }
 }

@@ -2,9 +2,10 @@
  * มินิเกม Banana Star Shuffle — ท้ายด่าน 1 ของผจญภัยรายสัปดาห์ (ผู้ใช้เล่าเรื่องเอง 28 ธ.ค. 2026)
  *
  *   ดาวร่วงจากฟ้าลงมาลอยรอ → น้องแมววิ่งจะไปเก็บ → จู่ ๆ ดินสั่น น้องตกใจวิ่งถอยหลังกลับมา
- *   → ต้นกล้วยผุดจากดินตรงนั้น ดาวกระเด็นไปทางน้องแมว ต้นยืดใบมือข้างเดียวกางออกไปตะครุบ ดึงกลับมากอดเก็บเข้าตัว → ดินสั่นอีกรอบ อีก 2 ต้นหน้าตาเหมือนกันโผล่ขึ้นมา
- *   → วิ่งสลับที่ ดินกระจาย (ช้าพอให้มองตามทัน)
- *   → เลือกต้นที่ตะครุบดาว: ถูก = เปิดใบยื่นดาวคืนแล้วมุดดิน · ผิด = สั่นโกรธแล้วมุดหนีไปพร้อมดาว (ไม่เสียหัวใจ)
+ *   → ต้นกล้วยผุดจากดินตรงนั้น ดาวกระเด็นไปทางน้องแมว ต้นยืดใบมือข้างเดียวกางออกไปตะครุบ ดึงกลับมากอดเก็บเข้าตัว
+ *   → น้องถามว่าต้องทำยังไงถึงจะคืน ต้นกล้วยพูด "งั้นก็เล่นเกมซะ!" ดินสั่นอีกรอบ อีก 2 ต้นหน้าตาเหมือนกันโผล่ขึ้นมาตรงประโยคนี้ → ชวนทายดาว น้องรับคำท้า (ผู้ใช้ 2 ม.ค. 2027)
+ *   → รอบข้างมืดลง เหลือแสงส่องที่ต้นกล้วย เพลงที่เบาอยู่ดังขึ้นเป็นปกติ → วิ่งสลับที่ ดินกระจาย (ช้าพอให้มองตามทัน)
+ *   → เลือกต้นที่ตะครุบดาวภายใน 10 วิ: ถูก = เปิดใบยื่นดาวคืนแล้วมุดดิน · ผิด = สั่นโกรธแล้วมุดหนีไปพร้อมดาว · หมดเวลา = ยึดดาวไปเลย (ไม่เสียหัวใจทั้งสองแบบ ผู้ใช้ 2 ม.ค. 2027)
  *   → วิ่งต่อ
  *
  * ไฟล์นี้คุมเรื่อง จังหวะ และวาดทั้งฉาก (หน้าแล็บ shuffle-lab.html กับเกมใช้ตัวเดียวกัน)
@@ -13,10 +14,11 @@
 import { createTree, poseTree, stepTree, lookTree, drawMagicBanana, treePoint, leafPoint, palmPoint, facePoint, warmTree, drawSoilChip, drawSoilPuff } from './render/magic-banana.js';
 import { drawHopeStar, drawHopeStarBurst, drawHopeStarFall, HOPE_FALL } from './render/hope-star.js';
 import { drawCloudTalk, cloudWidth } from './render/cloud-talk.js';
-import { jelly, label } from './render/mini-banner.js';
+import { jelly, label, timeBar } from './render/mini-banner.js';
 import { SPEED_NOW } from './banana-speed.js';            // ความเร็วที่ผู้ใช้บันทึกจากหน้าแล็บ
 import { fillFullView } from './render/cover-ext.js';
-import { LINES, lineLife, unread } from './banana-lines.js';      // บทพูดทั้งหมด แก้คำได้จากหน้าแล็บ
+import { focusLight } from './render/focus-light.js';
+import { LINES, lineLife, talking, unread } from './banana-lines.js';      // บทพูดทั้งหมด แก้คำได้จากหน้าแล็บ
 import { BODY, GROUND_Y, PLAYER_X, SPEED, VIEW } from './config.js';
 
 const TAU = Math.PI * 2, W = VIEW.W, H = VIEW.H, G = GROUND_Y;
@@ -26,9 +28,11 @@ const ease = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) ** 3;
 export const SHUFFLE = {
   size: 0.4,                    // ต้นสูงราว 180 บนจอ (น้องแมวสูงราว 90)
   slots: [400, 603, 806],       // ที่ยืนสามช่องบนจอตอนน้องหยุดแล้ว
-  ...SPEED_NOW,                 // rate ความเร็วทั้งฉาก · swapT เฟรมต่อการสลับ (แล้วเร็วขึ้นทีละนิด) · swaps สลับกี่ครั้ง — ดู banana-speed.js
+  ...SPEED_NOW,                 // rate ความเร็วทั้งฉาก · swapT เฟรมต่อการสลับ (แล้วเร็วขึ้นทีละนิด) · swaps สลับกี่ครั้ง · time เวลาเลือกต้น — ดู banana-speed.js
   swapUp: 0.97,
   rest: 14,                     // พักระหว่างสลับ
+  spot: 20,                     // พักเพิ่มก่อนสลับครั้งแรก รอให้รอบข้างมืดลงและตาไปจับที่ต้นกล้วยก่อน
+  soft: 0.45,                   // เพลงดังแค่ไหนตั้งแต่เข้าฉากจนถึงก่อนสลับที่ (1 = ปกติ)
   star: 17,                     // รัศมีดาวตอนร่วง
 };
 /** หน้าของน้องตามอารมณ์ในฉาก (ชื่อตา/ปากในชุดหน้าหันข้างของโมจิ) */
@@ -41,14 +45,17 @@ export const SHUFFLE_T = {
   hop: 113, back: [129, 172],               // สะดุ้ง · วิ่งถอยหลังกลับมาที่เดิม
   burst: 172, open: 191, cock: 208, lunge: 230, snatch: 254, grab: 268,   // ผุด · เห็นดาว · เงื้อใบ · ยืดกางใบพุ่งไป · งุ้มใบ · คว้าได้
   pull: 304, hug: 332, gulp: 394, calm: 420,                              // ดึงกลับ · กอดแนบอก · ดาวจมเข้าตัว · คลายใบ
-  again: 440, hop2: 474, twin: [472, 490],  // ดินสั่นอีกรอบ → อีก 2 ต้น
-  ready: 546, dash: 576,
+  never: 440, how: 466, wantBack: 486, play: 506,                         // ไม่ยอมคืน · น้องถาม · ต้นกล้วยถามกลับ · ชวนเล่นเกม
+  again: 512, hop2: 530, twin: [528, 546],  // พูดชวนเล่นปุ๊บ ดินสั่นอีกรอบ → อีก 2 ต้นโผล่ (ห้ามโผล่ก่อนประโยคนี้ ผู้ใช้สั่ง 2 ม.ค. 2027)
+  guess: 586, accept: 606,                  // ขึ้นมายืนครบแล้วค่อยท้าให้ทาย · น้องรับคำท้า
+  ready: 618, dash: 646,
 };
 /** จุดที่เนื้อเรื่องรอให้อ่านประโยคก่อนหน้าจบ (ก่อนเกิดเหตุการณ์เฟรมถัดไป) — ตัวละครยังขยับเบา ๆ อยู่ ไม่ค้างแข็ง */
-const WAIT = { intro: [SHUFFLE_T.grab + 6, SHUFFLE_T.hug + 13, SHUFFLE_T.gulp + 8, SHUFFLE_T.again, SHUFFLE_T.twin[1] + 24, SHUFFLE_T.dash], right: [50, 134], wrong: [70, 122] };
+const WAIT = { intro: [SHUFFLE_T.grab + 6, SHUFFLE_T.hug + 13, SHUFFLE_T.gulp + 8, SHUFFLE_T.never, SHUFFLE_T.how, SHUFFLE_T.wantBack, SHUFFLE_T.play, SHUFFLE_T.guess, SHUFFLE_T.accept, SHUFFLE_T.dash], right: [50, 86, 134], wrong: [70, 122] };
 /** จุดที่ใบอุ้มดาวตอนตะครุบ (พิกัดของแบบต้น) */
 const HOLD = [126, 322], CHEST = [2, 408], GRAB = [-206, 356];   // GRAB = กลางอุ้งใบตอนงุ้มคว้าดาว
 const T = SHUFFLE_T, RUN = SPEED.run;
+const SPOT = focusLight({ x: SHUFFLE.slots[1], half: 282, top: 104, foot: G });      // แสงโฟกัสที่ต้นกล้วยสามต้น
 /** ความเร็วที่ค่อย ๆ ลดจากเต็มเหลือศูนย์ในช่วง [a, b] → ระยะที่ไปได้ถึงเฟรม f */
 const glide = (f, [a, b]) => { const k = clamp((f - a) / (b - a)); return RUN * (Math.min(f, a) + (b - a) * (k - k * k * k + (k ** 4) / 2)); };
 const camAt = (f) => glide(f, T.slow);
@@ -72,7 +79,11 @@ export class BananaShuffle {
     this.star = { mode: 'none' };     // none → fall → held → in → give → fly → got
     this.bits = []; this.puffs = []; this.leaves = []; this.marks = [];
     this.hover = -1; this.choice = -1; this.ok = null;
+    this.left = this.o.time * 60;     // เวลาเลือกที่เหลือ (เฟรมของเวลาจริง)
+    this.late = false;                // หมดเวลาโดยไม่ได้เลือก
     this.quake = 0; this.dark = 0;
+    this.focus = 0;                   // รอบข้างมืดลงแค่ไหน (0..1) ตั้งแต่เริ่มสลับจนเลือกเสร็จ
+    this.volume = this.o.soft;        // ระดับเพลง (1 = ปกติ) ฉากไม่ตั้งเสียงเอง ให้คนเรียกเอาไปใช้
     this.cat = { speedK: 1, stand: false, back: false, dx: 0, mood: '', scared: 0, hop: 0 };   // dx = อยู่หน้าจุดวิ่งปกติกี่หน่วย · back = กำลังวิ่งถอยหลัง
     this.talks = [];                  // กล่องคำพูดที่ลอยอยู่ (คนละไม่เกินหนึ่งกล่อง)
     this.bulges = [];
@@ -82,7 +93,10 @@ export class BananaShuffle {
 
   say(name, ...a) { this.o.sound?.(name, ...a); }
   /** ให้ who ('cat' หรือต้นกล้วย) พูดบท key (คำและเวลาอยู่ใน banana-lines.js) */
-  talk(who, key) { this.talks = this.talks.filter((q) => q.who !== who); this.talks.push({ who, key, t: 0, life: lineLife(key), side: this.trees.length < 2 }); }   // side จำที่ไว้ตั้งแต่เด้งขึ้น กล่องเดิมห้ามย้ายที่กลางคัน
+  talk(who, key) {
+    const old = this.talks.filter((q) => q.who === who && q.life - q.t > 1 && LINES[q.key]); this.hush(who);      // คนเดิมพูดต่อ: กล่องเก่าหุบก่อน กล่องใหม่ค่อยเด้ง
+    this.talks.push({ who, key, t: old.length ? -7 : 0, ...lineLife(key), side: this.trees.length < 2 && !(this.cue >= T.wantBack) });
+  }   // side จำที่ไว้ตั้งแต่เด้งขึ้น กล่องเดิมห้ามย้ายที่กลางคัน · ตั้งแต่ถามกลับขึ้นไปอยู่เหนือยอด เผื่อที่ให้ต้นขวาโผล่
   hush(who) { for (const q of this.talks) if (!who || q.who === who) q.life = Math.min(q.life, q.t + 7); }
 
   /** ลำดับการสลับ: ต้นที่มีดาวต้องขยับอย่างน้อย 3 ครั้ง และไม่สลับคู่เดิมซ้ำติดกัน */
@@ -141,10 +155,12 @@ export class BananaShuffle {
     this.f += dt; const key = this.ph === 'intro' ? 'cue' : 'pf', was = this[key];
     if (!(unread(this.talks) && WAIT[this.ph]?.some((n) => was < n && was + dt >= n))) this[key] += dt;
     const f = this.cue, at = (n) => was < n && f >= n; this.p0 = was;
-    const before = this.cam + this.cat.dx;
+    const before = this.cam + this.cat.dx, show = this.ph === 'swap' || this.ph === 'pick';
+    this.focus = clamp(this.focus + (show ? raw / 34 : -raw / 30));
+    if (this.ph !== 'intro') this.volume = Math.min(1, this.volume + raw / 80);
     if (this.ph === 'intro') this.intro(f, at, dt, was);
     else if (this.ph === 'swap') this.shuffle(dt);
-    else if (this.ph === 'pick') { if (this.p0 < 1 && this.pf >= 1) this.say('huh'); this.innocent(); }
+    else if (this.ph === 'pick') { if (this.p0 < 1 && this.pf >= 1) this.say('huh'); this.innocent(); this.countdown(raw); }
     else if (this.ph === 'right') this.right(dt, raw);
     else if (this.ph === 'wrong') this.wrong(dt, raw);
     else this.cam += SPEED.run * raw;                // จบฉากแล้ววิ่งต่อ
@@ -161,7 +177,7 @@ export class BananaShuffle {
     for (const m of this.marks) m.t += dt;
     for (const q of this.talks) q.t += raw;      // กล่องคำพูดนับเวลาจริง
     const live = (q) => q.t < q.life;
-    this.talks = this.talks.filter(live);
+    this.talks = this.talks.filter(talking);
     this.bits = this.bits.filter(live); this.puffs = this.puffs.filter(live); this.leaves = this.leaves.filter(live); this.marks = this.marks.filter((m) => m.t < 420);
   }
   stepOne(t, dt) {
@@ -214,8 +230,13 @@ export class BananaShuffle {
     if (at(T.grab + 6)) this.talk(main, 'got');
     if (at(T.hug + 13)) this.talk(main, 'hold');
     if (at(T.gulp + 8)) this.talk('cat', 'giveBack');
-    if (at(T.again + 6)) this.talk(main, 'never');              // หุบก่อนต้นขวาโผล่เต็มตัว กล่องอยู่ที่เดิมตลอด
-    if (at(T.twin[1] + 24)) this.talk(main, 'guess');
+    if (at(T.never)) this.talk(main, 'never');
+    // ── น้องรวบรวมความกล้าถาม ต้นกล้วยชวนเล่นเกม ──
+    if (at(T.how)) { this.hush(main); this.talk('cat', 'how'); this.say('mew'); this.cat.mood = 'sad'; for (const t of this.trees) t.gazeTo = -0.9; }
+    if (at(T.wantBack)) { this.talk(main, 'wantBack'); this.feel(main, 'smirk', -0.9); main.sqv = 0.03; }
+    if (at(T.play)) { this.talk(main, 'play'); this.say('bananaChuckle'); this.feel(main, 'gloat', -0.6); main.sqv = 0.045; }
+    if (at(T.guess)) { this.talk(main, 'guess'); for (const t of this.trees) { this.feel(t, 'grin', -0.9); t.sqv = 0.03; } this.say('bananaRustle', 0.05); this.cat.mood = ''; }
+    if (at(T.accept)) { this.talk('cat', 'accept'); this.say('trill'); this.cat.mood = 'happy'; this.hopAt = f; }
     if (at(T.pull)) { poseTree(main, 'hug', T.hug - T.pull + 6, 'grin'); main.gazeTo = 0; main.sqv = 0.05; this.say('swish'); }       // ดึงดาวกลับมากอด
     if (at(T.hug)) { this.star = { mode: 'in', t: 0, from: CHEST, hide: 44 }; main.grip = 0; main.sqv = -0.075; this.quake = Math.max(this.quake, 2.4); this.leaf(main.x, G - 90, 3); this.say('bananaRustle', 0.07); }
     if (at(T.hug + 13)) this.feel(main, 'strain');                                           // ดาวดิ้น ต้องกอดแน่น ๆ
@@ -229,14 +250,14 @@ export class BananaShuffle {
     }
     if (at(T.gulp)) { main.sqv = 0.07; this.say('nom'); }
     if (at(T.calm)) poseTree(main, 'idle', 24, 'gloat');       // คลายใบ หัวเราะสะใจ
-    if (at(T.again + 10)) this.feel(main, 'smirk', -0.8);
+    if (at(T.never + 4)) this.feel(main, 'smirk', -0.8);
     if (at(T.twin[0] + 6)) main.gazeTo = -1;
     if (at(T.twin[1] + 6)) main.gazeTo = 1;
-    // ── ดินสั่นอีกรอบ อีก 2 ต้นโผล่ ──
+    // ── พูด "งั้นก็เล่นเกมซะ!" แล้วดินสั่นอีกรอบ อีก 2 ต้นโผล่ ──
     if (at(T.again)) { this.say('bananaStumpRumble'); this.swell(0, T.twin[0]); this.swell(2, T.twin[1]); }
     if (at(T.twin[0])) this.spawn(0);
     if (at(T.twin[1])) this.spawn(2);
-    if (at(T.hop2)) { this.say('startle'); this.hopAt = f; }
+    if (at(T.hop2)) { this.say('startle'); this.hopAt = f; this.cat.mood = 'hurt'; }
     for (const [i, n] of T.twin.entries()) if (at(n + 18)) { const t = this.trees[i + 1]; poseTree(t, 'idle', 20, 'grin'); t.gazeTo = i ? -0.8 : 0.8; }
     for (const b of this.bulges) {
       b.k = clamp((f - b.from) / (b.to - b.from));
@@ -247,7 +268,7 @@ export class BananaShuffle {
     this.cat.dx = aheadAt(f);
     this.cat.back = f > T.back[0] && f < T.back[1];
     this.cat.hop = this.hopAt != null && f - this.hopAt < 17 ? Math.sin(((f - this.hopAt) / 17) * Math.PI) * 18 : 0;
-    this.cat.scared = f < T.hop ? 0 : clamp((f - T.hop) / 6) * clamp((T.dash - f) / 16);
+    this.cat.scared = Math.max(clamp((f - T.hop) / 6) * clamp((T.how - f) / 16), clamp((f - T.hop2) / 6) * clamp((T.guess - f) / 16));
     if (at(T.ready)) for (const t of this.trees) { t.t = 0; poseTree(t, 'hug', 24, 'smirk'); t.gazeTo = 0; t.sqv = -0.04; }      // ตั้งแต่ตรงนี้ สามต้นทำหน้าเหมือนกัน แยกจากหน้าไม่ออก
     if (f >= T.dash) this.go('swap');
   }
@@ -255,7 +276,6 @@ export class BananaShuffle {
   go(ph) {
     this.ph = ph; this.pf = 0;
     if (ph === 'swap') { this.si = 0; this.sf = 0; this.cat.mood = ''; this.cat.scared = 0; this.cat.hop = 0; this.lead(); this.talk('cat', 'watch'); }
-    if (ph === 'pick') this.talk('cat', 'once');
     if (ph === 'right' || ph === 'wrong') this.hush();
   }
   bySlot(s) { return this.trees.find((t) => t.slot === s); }
@@ -271,12 +291,12 @@ export class BananaShuffle {
     }
   }
   shuffle(dt) {
-    const s = this.plan[this.si];
+    const s = this.plan[this.si], rest = this.o.rest + (this.si ? 0 : this.o.spot);
     this.sf += dt;
     if (s) {
-      const k = clamp((this.sf - this.o.rest) / s.dur), e = ease(k), arc = Math.sin(k * Math.PI);
+      const k = clamp((this.sf - rest) / s.dur), e = ease(k), arc = Math.sin(k * Math.PI);
       const xa = SHUFFLE_RUNIN + this.o.slots[s.a], xb = SHUFFLE_RUNIN + this.o.slots[s.b];
-      if (this.sf - dt < this.o.rest && this.sf >= this.o.rest) {
+      if (this.sf - dt < rest && this.sf >= rest) {
         for (const t of this.trees) t.z = t === s.L || t === s.R ? ((t === s.L) === s.front ? 2 : 1) : 0;      // ใครบังใครตอนสวนกัน (ต้นที่ยืนรออยู่หลังสุด)
         this.say('swish'); this.say('bananaRustle', 0.05); }
       for (const [t, from, to] of [[s.L, xa, xb], [s.R, xb, xa]]) {     // สวนกันบนแนวพื้นเดียวกัน ขนาดเท่าเดิม ไม่อ้อมหน้าหลัง (ผู้ใช้สั่ง 30 ธ.ค.)
@@ -311,6 +331,15 @@ export class BananaShuffle {
     }
   }
 
+  /** นับถอยหลังระหว่างรอให้เลือก (เริ่มเมื่อป้ายขึ้นครบแล้ว) · หมดเวลา = ยึดดาวไปเลย */
+  countdown(raw) {
+    if (this.pf < 14) return;
+    const was = Math.ceil(this.left / 60); this.left = Math.max(0, this.left - raw);
+    const s = Math.ceil(this.left / 60); if (s !== was && s < 5 && s > 0) this.say('pat');
+    if (this.left > 0) return;
+    this.late = true; this.ok = false; this.hover = -1; this.pick = this.trees.find((t) => t.id !== this.home); this.go('wrong');
+  }
+
   /** ต้นที่จุดนี้บนจอ (−1 = ไม่โดนต้นไหน) */
   hit(sx, sy) {
     if (this.ph !== 'pick' || sy < 96) return -1;
@@ -326,6 +355,8 @@ export class BananaShuffle {
     this.go(this.ok ? 'right' : 'wrong');
     return true;
   }
+  /** น้องในพิกัดโลกสำหรับกอหญ้าบนพื้น (weekly-grass.js) · ความเร็วติดลบ = วิ่งถอยหลัง · down = เท้าแตะพื้นอยู่ · near = กอหน้าเท้าน้องชัดแค่ไหน (จางไปตอนรอบข้างมืด ไม่ให้สว่างกว่าพื้น) */
+  grassCat(cam, down = true) { return { x: cam + PLAYER_X + this.cat.dx, foot: down && this.cat.hop < 3, speed: this.cat.speedK * SPEED.run, near: 1 - ease(this.focus) }; }
   /** จุดที่น้องแมวรับดาว */
   catAt() { return [this.cam + PLAYER_X + this.cat.dx + 24, G - 62]; }
   runOn(from, raw) {
@@ -351,7 +382,7 @@ export class BananaShuffle {
       this.star.t += dt / 42;
       if (this.star.t >= 1) {
         const [x, y] = this.catAt(); this.star = { mode: 'got' }; this.flash = { x, y, f0: this.f };
-        this.say('hopeStar', 2); this.o.onStar?.(); this.popAt = this.f;
+        this.say('hopeStar', 2); this.o.onStar?.(); this.popAt = this.f; this.hush(t);      // ป้ายได้ดาวขึ้นแล้ว กล่องของต้นกล้วยหลบให้
       }
     }
     if (at(88)) { this.feel(t, 'sob', -1); for (const q of this.trees) if (q !== t) this.feel(q, 'shock', Math.sign(t.slot - q.slot)); }     // เสียดายดาว
@@ -364,19 +395,24 @@ export class BananaShuffle {
     if (f >= 186) this.runOn(186, raw);
     if (this.done && this.ph === 'right') this.finish();
   }
-  wrong(dt, raw) {
-    const f = this.pf, at = (n) => this.p0 < n && f >= n, t = this.pick, h = this.trees[this.home];
-    if (at(12)) this.talk(t, 'notMe');
-    if (at(74)) this.talk(h, 'here');
-    if (at(130)) this.talk('cat', 'sad');
-    if (at(12)) { poseTree(t, 'angry', 20); this.say('bananaRoar'); this.cat.mood = 'hurt'; }
+  /** ต้นที่ถูกเลือกผิดโกรธ สั่นแรงขึ้นเรื่อย ๆ */
+  angry(t, f, at, dt) {
+    if (at(12)) { this.talk(t, 'notMe'); poseTree(t, 'angry', 20); this.say('bananaRoar'); this.cat.mood = 'hurt'; }
     if (f > 9 && !t.down) {
-      t.shake = 7.5 * ease(clamp((f - 9) / 50)) + 1.2;                    // สั่นแรงขึ้นเรื่อย ๆ
+      t.shake = 7.5 * ease(clamp((f - 9) / 50)) + 1.2;
       this.quake = Math.max(this.quake, 0.6 + 2 * clamp((f - 9) / 50));
       if (Math.floor(f / 6) !== Math.floor((f - dt) / 6)) this.spray(t.x, 2, 0.45);
     }
     this.dark = f < 116 ? clamp(f / 26) : clamp(1 - (f - 116) / 32);
     this.cat.scared = clamp((f - 10) / 10) * clamp((160 - f) / 20);
+  }
+  wrong(dt, raw) {
+    const f = this.pf, at = (n) => this.p0 < n && f >= n, t = this.pick, h = this.trees[this.home];
+    if (this.late) {                            // ไม่ได้เลือก: ทั้งสามต้นหัวเราะเยาะ ไม่มีต้นไหนโกรธ
+      if (at(6)) { for (const q of this.trees) { this.feel(q, 'gloat', -0.6); q.sqv = 0.045; } this.say('bananaChuckle'); this.cat.mood = 'hurt'; }
+    } else this.angry(t, f, at, dt);
+    if (at(74)) this.talk(h, 'here');
+    if (at(130)) this.talk('cat', 'sad');
     if (at(70)) { poseTree(h, 'catch', 20, 'taunt'); h.gazeTo = 0; const o = this.trees.find((q) => q !== t && q !== h); this.feel(o, 'gloat'); this.star = { mode: 'peek', t: 0 }; this.say('bananaChuckle'); }     // ต้นตัวจริงแลบดาวให้ดูแวบหนึ่ง
     if (this.star.mode === 'peek') this.star.t += dt;
     if (at(122)) { this.sinkTree(t, 'mean'); this.cat.mood = 'sad'; }
@@ -462,6 +498,7 @@ export class BananaShuffle {
       c.fillStyle = '#9A6A2C'; c.beginPath(); c.ellipse(m.x, m.y, m.w, m.w * 0.24, 0, 0, TAU); c.fill();
     }
     c.globalAlpha = 1;
+    if (this.focus > 0) { c.save(); c.translate(cam, 0); SPOT.back(c, ease(this.focus)); c.restore(); }      // ฉากหลังกับพื้นมืด ต้นกล้วยที่วาดต่อจากนี้สว่างเต็มสี
     for (const b of this.bulges) {
       const t = createBulge();
       t.bed = 0.25 + b.k * 0.75; t.shake = 2 + b.k * 5; t.t = this.f + b.slot * 7; t.sink = 1;
@@ -505,6 +542,7 @@ export class BananaShuffle {
   /** ดาวที่ลอยไปหาน้อง + ความมืดขอบจอ + ป้ายให้เลือก (วาดหลังตัวน้องแมว) */
   drawFront(ctx, cam = this.cam) {
     const c = ctx, st = this.star, time = this.f / 60;
+    if (this.focus > 0) SPOT.front(c, ease(this.focus));
     if (st.mode === 'fly') {
       const [tx, ty] = this.catAt(), k = clamp(st.t), e = ease(k);
       const pos = (q) => [st.x + (tx - st.x) * q - cam, st.y + (ty - st.y) * q - Math.sin(q * Math.PI) * 74];
@@ -518,7 +556,10 @@ export class BananaShuffle {
       c.fillStyle = g; fillFullView(c, W, H);
     }
     for (const q of this.talks) this.drawTalk(c, q, cam);
+    const was = (this.ph === 'right' || this.ph === 'wrong') && this.pf < 12;
+    if (this.ph === 'pick' || was) this.drawTime(c, was ? 1 - this.pf / 12 : clamp(this.pf / 14));
     if (this.ph === 'pick') this.drawPick(c);
+    if (this.late && this.ph === 'wrong' && this.pf < 70) this.banner(c, 'หมดเวลาแล้ว!', 102, clamp(this.pf / 7) * clamp((70 - this.pf) / 8), 'plum');
     if (this.popAt != null) {
       const k = (this.f - this.popAt) / 96;
       if (k < 1) this.banner(c, this.ok ? 'ได้ดาวแห่งความหวัง +1' : 'ต้นกล้วยยึดดาวไปแล้ว…', 102 - 8 * out(clamp(k * 5)), clamp(k * 9) * clamp((1 - k) * 5), this.ok ? 'gold' : 'plum');
@@ -543,6 +584,8 @@ export class BananaShuffle {
     g.addColorStop(0, `rgba(255,250,200,${a})`); g.addColorStop(0.6, `rgba(255,240,160,${a * 0.45})`); g.addColorStop(1, 'rgba(255,236,150,0)');
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 112, 0, TAU); c.fill(); c.restore();
   }
+  /** แถบนับถอยหลังเหนือป้ายคำถาม (หน้าตาเดียวกับด่าน 4) */
+  drawTime(c, a) { c.save(); c.globalAlpha *= a; c.translate(this.o.slots[1], 46 - 16 * (1 - ease(a))); timeBar(c, this.left, this.o.time * 60, this.ok === true); c.restore(); }
   drawPick(c) {
     const k = clamp(this.pf / 14), e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
     this.banner(c, 'ดาวอยู่กับต้นไหนนะ?', 102, clamp(k * 2), 'plum', e);

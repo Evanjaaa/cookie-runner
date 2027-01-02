@@ -71,8 +71,8 @@
 <body>
 <main>
   <h1>🍌 เจ้ากล้วยจอมซนแห่งเถาวัลย์</h1>
-  <div class="pin"><div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากมินิเกม แตะเพื่อกระโดด"></canvas></div></div>
-  <div class="row"><button class="main" id="jump">กระโดด</button></div>
+  <div class="pin"><div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากมินิเกม แตะเพื่อกดให้ตรงช่องแดง"></canvas></div></div>
+  <div class="row"><button class="main" id="jump">กด!</button></div>
   <div class="row">
     <button id="again">เริ่มใหม่</button>
     <button id="pause">หยุด</button>
@@ -81,7 +81,7 @@
     <button id="pad">มุมมอง iPad</button>
     <button id="talkBtn" aria-expanded="false" aria-controls="talk">แก้บทพูด</button>
   </div>
-  <p class="note">แตะที่ฉาก กดปุ่มกระโดด หรือกดเว้นวรรคก็ได้</p>
+  <p class="note">กดตอนกล้วยบนหลอดวิ่งเข้าช่องแดง · แตะที่ฉาก กดปุ่ม หรือกดเว้นวรรคก็ได้</p>
   <section class="card" id="talk" hidden>
     <h2>แก้บทพูด</h2>
     <p class="note">แตะประโยคไหน ฉากจะไปหยุดที่ช่วงนั้น พิมพ์แล้วเห็นในกล่องทันที ลบจนว่าง = ไม่พูดประโยคนั้น</p>
@@ -95,14 +95,17 @@
     <section class="card">
       <h2>ดูทีละช่วง</h2>
       <div class="row" id="jumps"></div>
-      <input id="scrub" type="range" min="0" max="1300" value="0" aria-label="เลื่อนดูทีละเฟรม">
+      <input id="scrub" type="range" min="0" max="2800" value="0" aria-label="เลื่อนดูทีละเฟรม">
       <p class="note">ลากแถบเพื่อดูทีละเฟรม แล้วกด “เล่นต่อ” ได้เลย</p>
     </section>
     <section class="card">
       <h2>จังหวะ</h2>
       <div class="speeds">
-        <label for="period">การโหน</label><span>ช้า</span><input id="period" type="range" min="20" max="36"><span>เร็ว</span><b id="periodV"></b>
-        <label for="chances">โอกาส</label><span>น้อย</span><input id="chances" type="range" min="2" max="5"><span>มาก</span><b id="chancesV"></b>
+        <label for="period">กล้วยแกว่ง</label><span>ช้า</span><input id="period" type="range" min="12" max="30"><span>เร็ว</span><b id="periodV"></b>
+        <label for="sweep">กล้วยบนหลอด</label><span>ช้า</span><input id="sweep" type="range" min="50" max="160" step="5"><span>เร็ว</span><b id="sweepV"></b>
+        <label for="zone">ช่องแดง</label><span>แคบ</span><input id="zone" type="range" min="14" max="40" step="2"><span>กว้าง</span><b id="zoneV"></b>
+        <label for="misses">พลาดได้</label><span>น้อย</span><input id="misses" type="range" min="1" max="5"><span>มาก</span><b id="missesV"></b>
+        <label for="time">เวลา</label><span>น้อย</span><input id="time" type="range" min="10" max="40"><span>มาก</span><b id="timeV"></b>
         <label for="rate">เนื้อเรื่อง</label><span>ช้า</span><input id="rate" type="range" min="50" max="100"><span>เร็ว</span><b id="rateV"></b>
       </div>
       <div class="row">
@@ -128,7 +131,10 @@
   import { fillCoverExt } from './src/render/cover-ext.js';
   import { loadJungle } from './src/render/jungle-art.js';
   import { drawScared } from './src/run-extras.js';
-  import { sfx, unlockAudio } from './src/audio.js';
+  import { sfx, unlockAudio, audioLive, setMusicFade } from './src/audio.js';
+  import { setMusicTrack, startMusic, stopMusic, preloadTrack, SILENT } from './src/music.js';
+  import { GrassRow } from './src/render/weekly-grass.js';
+  import { vineCatPose } from './src/vine-swing-scene.js';
   import { VineSwing, VINE_T as T, VINE_FACE as FACE } from './src/vine-swing.js';
   import { VINE_SCRIPT as SCRIPT, VINE_LINES as LINES, VINE_RUNIN, VINE_SPEED, VINE_RANGE, useVineLines, cleanVineLines, cleanVineSpeed, fullVineSpeed, vineTooLong } from './src/vine-setup.js';
   import { LINE_MAX } from './src/banana-lines.js';
@@ -139,37 +145,39 @@
   const skin = SKINS.find((s) => s.id === 'orange') || SKINS[0], BASE = 28000 * 0.665 - VINE_RUNIN;       // ช่วง 65–80% ของด่าน
   const S = { seed: 7, paused: false, slow: false, sound: true, pad: false, wait: 0, ...VINE_SPEED };
   const FLAT = { surfaceAt: (cx, px, y0, y1, on) => (on || y1 >= GROUND_Y ? GROUND_Y : null) };             // พื้นเรียบ ไม่มีหลุม
-  let G, cat, anim, runR, script = null;
+  let G, cat, anim, runR, script = null, grass = new GrassRow(), ticks = 0;
 
   function reset(seed = S.seed) {
-    S.seed = seed; S.wait = 0; cat = new Player(); anim = createRunAnim(); runR = null;
-    const p = cat, body = { get y() { return p.y; }, get onGround() { return p.onGround; }, jump: () => p.jump(), step: (speed, dt) => { p.update(dt, { speed, camera: BASE + (G?.cam || 0), level: FLAT, pitsSolid: true }); if (p.pendingJump) { p.pendingJump = false; p.jump(); } } };
-    G = new VineSwing({ body, seed, rate: S.rate, period: S.period, chances: S.chances, sound: (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); } });
+    S.seed = seed; S.wait = 0; cat = new Player(); anim = createRunAnim(); runR = null; grass = new GrassRow();
+    const p = cat, body = { get y() { return p.y; }, get onGround() { return p.onGround; }, jump: () => p.jump(), boost: (vy) => { p.vy = vy; }, step: (speed, dt) => { p.update(dt, { speed, camera: BASE + (G?.cam || 0), level: FLAT, pitsSolid: true }); if (p.pendingJump) { p.pendingJump = false; p.jump(); } } };
+    G = new VineSwing({ body, seed, rate: S.rate, period: S.period, sweep: S.sweep, zone: S.zone, misses: S.misses, time: S.time, sound: (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); } });
     pose();
   }
   function pose() { const k = G.cat; runR = stepRunAnim(anim, cat, { catId: skin.id, dt: 1, mood: k.mood, hurt: 0, tired: 0, gait: 1, outfit: skin.outfit?.id, speed: Math.abs(k.speedK) * SPEED.run, stand: k.stand, scale: CAT_LOOK * RUN_K }); }
   function press() { if (!S.paused && !script) G.jump(); }
-  /** หนึ่งเฟรม · script = เล่นให้เองตอนดูทีละช่วง ('win' คว้าได้ในโอกาสแรก · 'lose' กดผิดจังหวะ) */
+  /** หนึ่งเฟรม · script = เล่นให้เองตอนดูทีละช่วง ('win' กดโดนครั้งแรก · 'lose' พลาดทุกครั้ง · 'miss' พลาดครั้งเดียวแล้วรอ · 'late' ไม่กดเลยจนหมดเวลา) */
   function tick() {
-    G.step(1);
-    if (script === 'win' && G.ph === 'play' && G.pass >= 1 && cat.onGround && G.goodIn(0) && !G.goodIn(-16) && G.goodIn(12)) G.jump();
-    if (script === 'win' && G.ph === 'play' && G.pass >= 1 && cat.onGround && G.goodIn(-12)) G.jump();
-    if (script === 'lose' && G.ph === 'play' && G.pass === 1 && G.pf - G.T < 1.5) G.jump();
+    G.step(1); ticks++; cat.ox = G.cat.dx;
+    if (script && script !== 'late' && G.canPress && G.pf > 90 && (script === 'win' ? G.inZone(0.09) : !G.inZone(-0.1) && (script === 'lose' || !G.miss))) G.press();
     pose();
     if (G.ph === 'done' && ++S.wait > 80) { script = null; reset(S.seed + 1); }
   }
   function seek(n) { S.mute = true; reset(S.seed); for (let i = 0; i < 4000 && G.f < n && G.ph !== 'done'; i++) tick(); S.mute = false; }
+  function seekStory(n) { S.mute = true; reset(S.seed); while (G.ph === 'intro' && G.cue < n) tick(); S.mute = false; }
   function until(ok) { S.mute = true; reset(S.seed); for (let i = 0; i < 4000 && !ok(); i++) tick(); S.mute = false; }
 
   function draw() {
     const k = cv.width / W, top = cv.cover?.extTop || 0, cam = BASE + G.cam;
     ctx.setTransform(k, 0, 0, k, 0, top * k); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     BACKDROPS.jungle(ctx, cam, G.f); GROUND_ART.jungle(ctx, -20, W + 20, cam);
+    grass.draw(ctx, GROUND_ART.jungle.tuft(), { camera: cam, tick: ticks, pits: [], cat: G.grassCat(cam, cat.onGround) });
     G.draw(ctx);
-    const c = G.cat, x = PLAYER_X + BODY.standW / 2, sc = CAT_LOOK * RUN_K, m = mojiSkin(skin), face = { ...m.face, ...FACE[c.mood] }, y = cat.y - c.hop;
+    const c = G.cat, x = PLAYER_X + BODY.standW / 2 + c.dx, sc = CAT_LOOK * RUN_K, m = mojiSkin(skin), face = { ...m.face, ...FACE[c.mood] }, y = cat.y - c.hop;
     drawRunShadow(ctx, x, cat.y, CAT_LOOK);
-    if (c.stand && cat.onGround) drawCat2(ctx, x + (c.scared > 0 ? Math.sin(G.f * 1.7) * 0.9 * c.scared : 0), y, sc / 0.93, { ...m, face }, G.f, { k: 1, shape: { turn: -0.6, noHang: 1, armFar: 1, side: 1 } });
-    else drawCat2Run(ctx, x, y, sc, skin, G.f, runR, { face });
+    ctx.save(); vineCatPose(ctx, x, y, c, G.f);
+    if (c.stand && cat.onGround) drawCat2(ctx, c.scared > 0 ? Math.sin(G.f * 1.7) * 0.9 * c.scared : 0, 0, sc / 0.93, { ...m, face }, G.f, { k: 1, shape: { turn: -0.6, noHang: 1, armFar: 1, side: 1 } });
+    else drawCat2Run(ctx, 0, 0, sc, skin, G.f, runR, { face });
+    ctx.restore(); grass.front(ctx);
     if (c.scared > 0) drawScared(ctx, x + 24, y - 104, G.f, c.scared);
     ctx.restore();
     if (top) { fillCoverExt(ctx); GROUND_ART.jungle.deep(ctx, cam, cv.cover.extBottom, [[-20, W + 20]]); ROOF_ART.jungle(ctx, cam, top, G.f); ctx.save(); ctx.beginPath(); ctx.rect(0, -top, W, top + 0.5); ctx.clip(); G.draw(ctx); ctx.restore(); }
@@ -179,8 +187,10 @@
   // ── ปุ่ม ──
   function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
   function hold() { S.paused = true; $('pause').textContent = 'เล่นต่อ'; }
-  const START = () => G.ph === 'play';
-  for (const [name, go] of [['ดาวตก', () => seek(T.star - 6)], ['ดาวติดเถา', () => seek(T.stuck - 6)], ['พุ่มไม้สั่น', () => seek(T.shake - 4)], ['คว้าเถา แย่งดาว', () => seek(T.pop - 4)], ['ยิ้มเยาะ', () => seek(T.tease - 4)], ['เริ่มโหน', () => until(START)], ['คว้าได้', () => { script = 'win'; until(() => G.ph === 'play' && G.pf > G.T * 1.12); }], ['คว้าไม่ได้', () => { script = 'lose'; until(() => G.ph === 'play' && G.pf > G.T * (S.chances + 0.55)); }]]) {
+  const START = () => G.ph === 'play', SONG = 'page-mini2'; preloadTrack(SONG);      // เพลงเดียวกับมินิเกมในด่านจริง
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (audioLive()) return; unlockAudio(); startMusic(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic(); else if (audioLive()) startMusic(); });
+  for (const [name, go] of [['ดาวตก', () => seekStory(T.star - 6)], ['ดาวติดเถา', () => seekStory(T.stuck - 6)], ['พุ่มไม้สั่น', () => seekStory(T.shake - 4)], ['คว้าเถา แย่งดาว', () => seekStory(T.pop - 4)], ['เถียงกัน', () => seekStory(T.tease - 2)], ['น้องทวงดาว', () => seekStory(T.back - 2)], ['เริ่มแกว่ง', () => seekStory(T.pull - 2)], ['แถบขึ้น', () => until(() => START() && G.pf > 24)], ['กดโดน', () => { script = 'win'; until(() => G.ph === 'leap'); }], ['กดพลาด', () => { script = 'miss'; until(() => G.miss > 0); }], ['พลาดเกิน', () => { script = 'lose'; until(() => G.miss > S.misses); }], ['หมดเวลา', () => { script = 'late'; until(() => START() && G.left <= 240); }]]) {
     const b = document.createElement('button'); b.textContent = name; b.onclick = () => { unlockAudio(); script = null; play(); go(); }; $('jumps').append(b);
   }
   $('jump').onpointerdown = (e) => { e.preventDefault(); unlockAudio(); press(); };
@@ -192,7 +202,7 @@
   $('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
   $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
   $('pad').onclick = () => { S.pad = !S.pad; $('pad').classList.toggle('on', S.pad); fit(); };
-  $('scrub').oninput = (e) => { hold(); if (!script) script = 'win'; seek(+e.target.value); };
+  $('scrub').oninput = (e) => { hold(); if (script !== 'lose') script = 'win'; seek(+e.target.value); };
 
   // ── บันทึก ── (มีเฉพาะตอนเปิดผ่านเครื่องที่รันเกมอยู่ · ค่าอยู่ใน src/vine-setup.js)
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -200,16 +210,17 @@
   const stored = (path) => fetch(path).then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).catch(() => null);
   let canSave = false, speedSaved = cleanVineSpeed(VINE_SPEED);
   const FLIP = (VINE_RANGE.period.min + VINE_RANGE.period.max) * 10;            // วินาทีมาก = ช้า แต่แถบเลื่อนขวา = เร็ว
-  const speedNow = () => cleanVineSpeed({ rate: S.rate, period: S.period, chances: S.chances });
+  const FLOP = (VINE_RANGE.sweep.min + VINE_RANGE.sweep.max) * 100;
+  const speedNow = () => cleanVineSpeed({ rate: S.rate, period: S.period, sweep: S.sweep, zone: S.zone, misses: S.misses, time: S.time });
   function speedMark(note) {
-    $('period').value = FLIP - Math.round(S.period * 10); $('chances').value = S.chances; $('rate').value = Math.round(S.rate * 100);
-    $('periodV').textContent = S.period.toFixed(1) + ' วิ/รอบ'; $('chancesV').textContent = S.chances + ' รอบ'; $('rateV').textContent = Math.round(S.rate * 100) + '%';
+    $('period').value = FLIP - Math.round(S.period * 10); $('sweep').value = FLOP - Math.round(S.sweep * 100); $('zone').value = Math.round(S.zone * 100); $('misses').value = S.misses; $('time').value = S.time; $('rate').value = Math.round(S.rate * 100);
+    $('periodV').textContent = S.period.toFixed(1) + ' วิ/รอบ'; $('sweepV').textContent = S.sweep.toFixed(2) + ' วิ/เที่ยว'; $('zoneV').textContent = Math.round(S.zone * 100) + '%'; $('missesV').textContent = S.misses + ' ครั้ง'; $('timeV').textContent = S.time + ' วินาที'; $('rateV').textContent = Math.round(S.rate * 100) + '%';
     const now = speedNow(), dirty = !same(now, speedSaved); $('speedSave').disabled = !canSave || !dirty; $('speedBack').disabled = !Object.keys(now).length;
     $('speedMsg').textContent = note || (!canSave ? 'ลิงก์นี้บันทึกไม่ได้ บอกค่าที่ชอบในแชตได้เลย' : dirty ? 'กำลังลองค่าใหม่ ยังไม่ได้บันทึก' : 'ตรงกับที่บันทึกไว้แล้ว');
   }
   const retime = (story) => { script = null; play(); if (story) reset(S.seed); else until(START); speedMark(); };
-  $('period').oninput = (e) => { S.period = (FLIP - e.target.value) / 10; speedMark(); }; $('chances').oninput = (e) => { S.chances = +e.target.value; speedMark(); }; $('rate').oninput = (e) => { S.rate = e.target.value / 100; speedMark(); };
-  $('period').onchange = $('chances').onchange = () => retime(); $('rate').onchange = () => retime(true);
+  $('period').oninput = (e) => { S.period = (FLIP - e.target.value) / 10; speedMark(); }; $('sweep').oninput = (e) => { S.sweep = (FLOP - e.target.value) / 100; speedMark(); }; $('zone').oninput = (e) => { S.zone = e.target.value / 100; speedMark(); }; $('misses').oninput = (e) => { S.misses = +e.target.value; speedMark(); }; $('time').oninput = (e) => { S.time = +e.target.value; speedMark(); }; $('rate').oninput = (e) => { S.rate = e.target.value / 100; speedMark(); };
+  for (const id of ['period', 'sweep', 'zone', 'misses', 'time']) $(id).onchange = () => retime(); $('rate').onchange = () => retime(true);
   $('speedBack').onclick = () => { Object.assign(S, fullVineSpeed({})); retime(); };
   $('speedSave').onclick = async () => { const o = speedNow(); $('speedSave').disabled = true; try { await post('/__vine-speed', o); speedSaved = o; speedMark('บันทึกแล้ว'); } catch (e) { speedMark('บันทึกไม่สำเร็จ ลองกดอีกครั้ง (' + e.message + ')'); } };
 
@@ -230,7 +241,7 @@
   }
   let part = null;
   for (const [key, q] of Object.entries(SCRIPT)) {
-    const name = { play: 'ระหว่างโหน', win: 'ตอนคว้าได้', lose: 'ตอนคว้าไม่ได้' }[q.on] || 'เปิดเรื่อง', el = (tag, cls, text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+    const name = { play: 'ระหว่างเล่น', win: 'ตอนได้ดาวคืน', lose: 'ตอนอดได้ดาว' }[q.on] || 'เปิดเรื่อง', el = (tag, cls, text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
     if (name !== part) $('lines').append(el('p', 'part', part = name));
     const box = el('div', 'line ' + q.who), input = el('input', ''), back = el('button', 'back', 'คืนคำเดิม'), tip = el('p', 'tip');
     input.maxLength = LINE_MAX; input.value = LINES[key]; input.placeholder = q.text; input.autocomplete = 'off'; input.setAttribute('aria-label', WHO[q.who] + ' ' + q.when);
@@ -253,15 +264,15 @@
   // ── ภาพทั้ง 7 ──
   const thumbs = THIEF_ART.map(({ id, name, use, p }, i) => {
     const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('small'); b.className = 'pose'; c.width = 276; c.height = 300; b.append(c, (i + 1) + '. ' + name, s); s.textContent = use; $('poses').append(b);
-    const to = { stretch: T.pop + 4, jump: T.pop + 18, smirk: T.tease + 18, smile: T.tease + 52 }[id];
-    b.onclick = () => { script = null; if (to) seek(to); else { script = id === 'drop' ? 'win' : 'lose'; until(() => (id === 'drop' ? G.mob.pose === 'shock' && G.mob.since > 14 : G.ph === 'play' && G.pass > 0 && G.mob.swinging === (id === 'swing') && Math.abs(G.a) < 0.05)); } hold(); cv.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    const to = { stretch: T.pop + 4, jump: T.pop + 18, smirk: T.mine + 14, smile: T.bleh + 14 }[id];
+    b.onclick = () => { script = null; if (to) seekStory(to); else { script = id === 'drop' ? 'win' : null; until(() => (id === 'drop' ? G.mob.pose === 'shock' && G.mob.since > 14 : G.ph === 'play' && G.pf > 20 && G.mob.swinging === (id === 'swing') && Math.abs(G.a) < 0.05)); } hold(); cv.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
     return { id, p, x: c.getContext('2d') };
   });
   let seen = false; new IntersectionObserver((e) => { seen = e[0].isIntersecting; }).observe($('poses'));
   function drawThumbs() { if (seen) for (const { id, p, x } of thumbs) { const t = performance.now() / 1000, air = id === 'stretch' || id === 'jump'; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 276, 300); x.setTransform(2.6, 0, 0, 2.6, 0, 0); drawThief(x, air ? 52 : id === 'drop' ? 58 : 68, air ? 48 : id === 'drop' ? 30 : 32, { ...p, wave: t * 4, rot: 0.05 * Math.sin(t * 2), flail: 0.2 * Math.sin(t * 9) }); } }
 
   function fit() {
-    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh); $('scrub').max = 1300;
+    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh);
     const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = S.pad ? { extTop: ext, extBottom: ext } : null;
   }
   addEventListener('resize', fit);
@@ -269,6 +280,7 @@
   function loop(now) {
     requestAnimationFrame(loop); acc += Math.min(100, now - last) * (S.slow ? 0.3 : 1); last = now; let n = 0;
     while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) tick(); }
+    setMusicTrack(S.sound && !S.paused && G.ph !== 'done' ? SONG : SILENT); setMusicFade(G.volume ?? 1);
     if (n || S.paused) draw(); if ((odd ^= 1)) drawThumbs(); if (n && !S.paused) $('scrub').value = G.f;
   }
   reset(7); fit();

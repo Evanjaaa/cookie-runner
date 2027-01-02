@@ -49,11 +49,11 @@ export function drawPassing(c, s, t, L, R, front) {
 export const wake = (c, x, y, w, t, seed = 0, power = 1) => wash(c, x, y, w, t, seed, power);
 /** แพ: (x, y) = กลางพื้นแพ · rot = เอียง · push 0..1 = แรงคลื่นหัวแพ */
 export function drawRaft(c, x, y, rot, t, push) {
-  const im = RAFT(), line = y + RAFT_LINE, wave = (i) => line + 0.5 + 1.3 * Math.sin(i * 1.7 - t * 0.12) + rot * (i - 4) * 22;
+  const im = RAFT(), line = y + RAFT_LINE, wave = (i) => line + 0.5 + 1.3 * Math.sin(i * 1.7 - t * 0.12) + rot * (i - 4) * 7;      // ผิวน้ำแทบไม่เอียงตาม: ขอบแพข้างหนึ่งจม อีกข้างยกพ้นน้ำ
   waterShade(c, x, line + 4, 214, 24, t, 0.6);
   c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(im, -im.lw / 2, -RAFT_DECK, im.lw, im.lh); c.restore();
   // ท้องแพจมอยู่ใต้ผิวน้ำ เห็นเงาสะท้อนลาง ๆ
-  const sunk = (low) => () => { c.beginPath(); c.moveTo(x - 114, line + low); for (let i = 0; i <= 8; i++) c.lineTo(x - 114 + i * 28.5, wave(i)); c.lineTo(x + 114, line + low); c.closePath(); }, dock = nearBank(x - 130, x + 130), low = dock ? 36 : 20;
+  const sunk = (low) => () => { c.beginPath(); c.moveTo(x - 114, line + low); for (let i = 0; i <= 8; i++) c.lineTo(x - 114 + i * 28.5, wave(i)); c.lineTo(x + 114, line + low); c.closePath(); }, dock = nearBank(x - 130, x + 130), low = (dock ? 36 : 20) + Math.max(0, Math.abs(rot) - 0.12) * 110;      // เอียงมาก ขอบแพจมลึก น้ำต้องคลุมถึง
   c.save(); if (!dock) inWater(c); drown(c, sunk(low), x - 114, x + 114, line - 4, line + low, dock ? 0.97 : 0.92);
   mirror(c, im, x - im.lw / 2, line + 2, im.lw, (RAFT_DECK + RAFT_LINE) * (im.width / im.lw), 30, im.lw / im.width, t, 0.38);
   if (dock) { c.save(); sunk(low)(); c.clip(); shoreAgain(c); c.restore(); inWater(c); }

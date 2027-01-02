@@ -22,6 +22,7 @@
 import { GROUND_Y, VIEW, LEVEL } from '../config.js';
 import { platTop } from '../level.js';
 import { bananaPlats, bananaSteps } from './banana-obstacles.js';
+import { drawMound, warmMound } from './grass-mound.js';
 
 const { ledgeThick: T } = LEVEL;
 const TAU = Math.PI * 2;
@@ -63,14 +64,19 @@ const now = () => performance.now() / 1000;
  *
  * ชิ้นไหนมี p.art (ธีมของด่านอื่น) ใช้หน้าตานั้นแทน — หน้าออกแบบวางเนินสวนในด่านครัวได้
  * ไม่มี p.art = ตามด่านที่วางอยู่ (ชิ้นเดิมทั้งหมดในเกมเป็นแบบนี้)
+ * @param turf GROUND_ART[ด่าน].turf — ผืนหญ้าของด่านผจญภัย เนินธีม 'banana' ใช้ผืนนี้ (ภาพยังไม่มา = เนินวาดสดแบบเดิม)
  */
-export function drawPlats(ctx, plats, camera, pal, theme = 'bakery') {
+export function drawPlats(ctx, plats, camera, pal, theme = 'bakery', turf = null) {
   const base = THEMES[theme] || THEMES.bakery;
+  const im = turf?.im; let ready = false;
   for (const p of plats) {
-    const x0 = p.x - camera;
+    const x0 = p.x - camera, grass = im && p.kind === 'hill' && (p.art || theme) === 'banana';
+    // เนินที่ใกล้เข้าจอ ประกอบภาพรอไว้เฟรมละลูก ตอนโผล่จริงจะไม่สะดุด
+    if (grass && !ready && x0 > VIEW.W && x0 < VIEW.W + 900) ready = warmMound(p, turf.kind, im, rise(p));
     if (x0 > VIEW.W + 30 || x0 + p.w < -30) continue;
     const art = (p.art && THEMES[p.art]) || base;
-    if (p.kind === 'hill') drawHill(ctx, p, camera, pal, art.hill);
+    if (grass) drawMound(ctx, p, turf.kind, im, rise(p), camera);
+    else if (p.kind === 'hill') drawHill(ctx, p, camera, pal, art.hill);
     else drawLedge(ctx, p, camera, pal, art.ledge);
   }
 }
@@ -78,6 +84,15 @@ export function drawPlats(ctx, plats, camera, pal, theme = 'bakery') {
 // ─────────────────────────────────────────────────────────────
 // โครงเนิน — ส่วนที่เหมือนกันทุกด่าน
 // ─────────────────────────────────────────────────────────────
+
+/** ความสูงผิวเนินจากเส้นพื้น ณ ระยะ u จากปลายซ้าย (เส้นเดียวกับฟิสิกส์) */
+const rise = (p) => { const q = { ...p, x: 0 }; return (u) => GROUND_Y - (platTop(q, Math.max(0, Math.min(p.w, u))) ?? GROUND_Y); };
+/** ผิวเนินหญ้าที่สูงสุด ณ x โลก ให้แถวกอหญ้าบนเนิน (weekly-grass.js) · ไม่มีเนินหรือเตี้ยติดพื้น = null */
+export function turfTop(plats, theme, x) {
+  let best = null;
+  for (const p of plats) if (p.kind === 'hill' && (p.art || theme) === 'banana') { const y = platTop(p, x); if (y !== null && y < GROUND_Y - 6 && (best === null || y < best)) best = y; }
+  return best;
+}
 
 /** จุดบนเส้นผิวทุก 4px ตามพิกัดโลก — เส้นเดียวกับที่ฟิสิกส์ใช้ */
 function surface(p) {

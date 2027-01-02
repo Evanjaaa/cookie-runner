@@ -2,14 +2,13 @@
  * ต่อมินิเกมแพกล้วยเข้ากับด่านจริง (ลานโล่งของด่าน 3) — แบบเดียวกับ vine-swing-scene.js
  * เรื่อง จังหวะ และภาพอยู่ใน raft-run.js ทั้งหมด (ชุดเดียวกับหน้าแล็บ)
  *
- * ต่างจากเถาวัลย์: ใช้ทั้งปุ่มกระโดดและหมอบ (.stage.mini-raft) · ระหว่างอยู่บนแพ กล้องของด่านหยุด
+ * ต่างจากเถาวัลย์: ใช้ทั้งปุ่มกระโดดและหมอบ (.stage.mini-raft) แพโยกแรงใช้ปุ่มสกิล (aim) ตกน้ำแล้วแตะป้ายเริ่มใหม่ (tap) · ระหว่างอยู่บนแพ กล้องของด่านหยุด
  * แต่ฉากหลังเลื่อนต่อด้วย game.weekly.shift (ระยะทาง เวลา และสิ่งกีดขวางของด่านจึงหยุดรอ)
  */
-import { RAFT_FACE, RaftRun } from './raft-run.js';
+import { RaftRun } from './raft-run.js';
 import { RAFT_RUNIN, RAFT_SHIFT } from './raft-setup.js';
 import { BODY, GROUND_Y, PLAYER_X, SPEED } from './config.js';
-import { drawCat2, mojiSkin } from './render/cat2.js';
-import { drawCat2Run } from './render/cat2-run.js';
+import { drawRaftCat } from './render/raft-cat.js';
 import { drawScared } from './run-extras.js';
 import { sfx } from './audio.js';
 
@@ -57,7 +56,13 @@ export class RaftRunScene {
 
   jump() { return this.live && this.play.jump(); }
   slide(on) { if (this.live) this.play.slide(on); }
-  hover() { return false; }
+  skill() { return this.live && this.play.skill(); }
+  /** ปุ่มสกิลโผล่เฉพาะตอนแพโยกแรง (updateYarnPad ใน main.js) */
+  get aim() { return this.live && this.play.brace ? 'brace' : 'off'; }
+  /** ตกน้ำ/เกมโอเวอร์ = ซ่อนปุ่มทั้งหมด แตะจอตรงไหนก็เริ่มใหม่ได้ */
+  get busy() { return this.play.down; }
+  get tap() { return this.live && this.play.ph === 'over' ? () => this.play.retry() : undefined; }
+  hover(x, y) { return this.live && this.play.hot(x, y); }
   choose() { return false; }
 
   draw(ctx) { this.play.draw(ctx, this.base); }
@@ -69,15 +74,12 @@ export class RaftRunScene {
 
   /** ท่าของน้อง: ยืนหันข้างบนแพ · หมอบ กระโดด วิ่ง ใช้ท่าปกติ · hop = ขึ้นลงตามแพ */
   catOpt(skin) {
-    const k = this.cat, f = this.play.f, moji = mojiSkin(skin), face = { ...moji.face, ...RAFT_FACE[k.mood] }, on = this.game.player.onGround;
-    k.hop = k.raft && on ? -this.play.deck : 0;
+    const { play } = this, k = this.cat, f = play.f, F = play.fall, on = this.game.player.onGround;
+    k.hop = play.catHop;
     return {
-      speed: Math.abs(k.speedK) * SPEED.run, stand: k.stand, key: `${k.stand}|${k.mood}`, hop: k.hop,
-      dx: k.scared > 0 && k.stand ? Math.sin(f * 1.7) * 0.9 * k.scared : 0,
-      paint: (c, x, y, sc, r, tick) => {
-        if (k.stand && on) return drawCat2(c, x, y, sc / 0.93, { ...moji, face }, tick, { k: 1, shape: { turn: -0.6, noHang: 1, armFar: 1, side: 1 } });
-        drawCat2Run(c, x, y, sc, skin, tick, r, { face });
-      },
+      speed: Math.abs(k.speedK) * SPEED.run, stand: k.stand, key: `${k.stand}|${k.mood}|${F ? play.pf : ''}`, hop: k.hop, shade: F ? Math.max(0, 1 - play.pf / 12) : 1,
+      dx: k.dx + (k.scared > 0 && k.stand ? Math.sin(f * 1.7) * 0.9 * k.scared : 0),
+      paint: (c, x, y, sc, r, tick) => drawRaftCat(c, x, y, sc, play, skin, tick, r, on),
     };
   }
 }

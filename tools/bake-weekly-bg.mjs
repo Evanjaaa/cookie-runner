@@ -4,7 +4,7 @@
 // ด่าน 4: node tools/bake-weekly-bg.mjs valley [sky|peaks|castle|cliffs|mist|terrace|ruins|trees|brush|gate|post]  (post = ป้อมประตูกับป้อมยามของเจ้ากล้วยยาม tools/weekly-bg/keep.js)
 // ด่าน 5: node tools/bake-weekly-bg.mjs throne [night-castle|dawn-sky|…]  (night / dawn × sky far castle yard props)
 // กรอบสรุปผลด่าน: node tools/bake-weekly-bg.mjs board [board|leaf|banana|chip|plate|cloud|sprout]  → src/render/journey/board-*.webp
-// พื้นที่วิ่งด่าน 1–5: node tools/bake-weekly-bg.mjs ground [banana|jungle|river|valley|night|dawn] [tile|deep|cap|tuft|rim]  → src/render/ground/*.webp
+// พื้นที่วิ่งด่าน 1–5: node tools/bake-weekly-bg.mjs ground [banana|jungle|river|valley|night|dawn] [tile|deep|cap|tuft|rim|mound]  → src/render/ground/*.webp
 // เปลี่ยนด่าน: node tools/bake-weekly-bg.mjs journey [leaves|vines|stone]  → src/render/journey/wall-*.webp
 // อบฉากไกลของผจญภัยรายสัปดาห์ จากต้นฉบับ tools/weekly-bg/*.js → src/render/banana/*.webp src/render/jungle/*.webp src/render/river/*.webp หรือ src/render/valley/*.webp (เฉพาะไฟล์ชุดนี้ ไม่แตะภาพอื่น)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,9 +20,9 @@ try {
   await ch.cdp.send('Page.navigate', { url: srv.url + 'tools/level-bg/blank.html' });
   await new Promise((r) => setTimeout(r, 800));
   const list = await ch.cdp.evaluate(ground ? `(async()=>{
-    const { THEMES, paintTile, paintCap, paintRim, paintTufts } = await import('/tools/weekly-bg/ground.js'), G = await import('/src/render/weekly-ground.js'), out = [];
+    const { THEMES, paintTile, paintCap, paintRim, paintTufts, paintMound } = await import('/tools/weekly-bg/ground.js'), { MOUND } = await import('/src/render/grass-mound.js'), G = await import('/src/render/weekly-ground.js'), out = [];
     const part = '${process.argv[4] || ''}', want = (p) => !part || part === p, save = (name, cv, q) => out.push([name, cv.width, cv.height, cv.toDataURL('image/webp', q).split(',')[1]]), cut = (cv, y, h) => { const o = document.createElement('canvas'); o.width = cv.width; o.height = Math.round(h); o.getContext('2d').drawImage(cv, 0, -Math.round(y)); return o; };
-    for (const k in THEMES) { if ('${only}' && '${only}' !== k) continue; if (want('tile')) save(k, cut(paintTile(k, G.Q, G.UP + G.LOW), 0, (G.UP + G.LOW) * G.Q), 0.88); if (want('deep')) save(k + '-deep', cut(paintTile(k, G.DQ), (G.UP + G.LOW) * G.DQ, G.DEEP * G.DQ), 0.84); if (!THEMES[k].castle) { if (!THEMES[k].basin && want('cap')) save(k + '-cap', paintCap(k, G.CAP.Q), 0.9); if (want('tuft')) save(k + '-tuft', paintTufts(k, G.TUFT.Q), 0.9); if (!THEMES[k].basin && want('rim')) save(k + '-rim', paintRim(k, G.RIM.Q), 0.86); } }
+    for (const k in THEMES) { if ('${only}' && '${only}' !== k) continue; if (want('tile')) save(k, cut(paintTile(k, G.Q, G.UP + G.LOW), 0, (G.UP + G.LOW) * G.Q), 0.88); if (want('deep')) save(k + '-deep', cut(paintTile(k, G.DQ), (G.UP + G.LOW) * G.DQ, G.DEEP * G.DQ), 0.84); if (!THEMES[k].castle) { if (!THEMES[k].basin && want('cap')) save(k + '-cap', paintCap(k, G.CAP.Q), 0.9); if (want('tuft')) save(k + '-tuft', paintTufts(k, G.TUFT.Q), 0.9); if (want('mound')) save(k + '-mound', paintMound(k, MOUND.Q), 0.86); if (!THEMES[k].basin && want('rim')) save(k + '-rim', paintRim(k, G.RIM.Q), 0.86); } }
     return out; })()` : board ? `(async()=>{
     const { paintPart } = await import('/tools/weekly-bg/board.js'), out = [];
     for (const k of ['board', 'leaf', 'banana', 'chip', 'plate', 'cloud', 'sprout']) { if ('${only}' && '${only}' !== k) continue; const cv = paintPart(k); out.push(['board-' + k, cv.width, cv.height, cv.toDataURL('image/webp', 0.9).split(',')[1]]); }

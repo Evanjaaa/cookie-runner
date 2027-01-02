@@ -15,6 +15,7 @@ import { PASS } from './outline-pass.js';
 import { drawSpout, droplet, foamLine, rings } from './river-water.js';      // น้ำทุกจุดของด่านใช้ชุดเดียวกัน
 
 const R_INK = '#20393B', W_INK = '#3E1F0B';
+export { W_INK, grain, tuft };      // raft-gate.js ใช้ชุดเดียวกัน
 const BARK = ['#8A4A1E', '#C2763A', '#EBAC66'], ROPE = ['#BE8D4C', '#EFD59B', '#FFF4D2'], CREEP = ['#1F6E2C', '#41A23A', '#97D246'];
 
 // ── ชิ้นส่วนร่วม ──

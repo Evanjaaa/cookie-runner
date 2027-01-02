@@ -60,7 +60,7 @@ const pics = {};
 let loading = null;
 /** โหลดภาพฉาก (เรียกตอนเปิดหน้าผจญภัย ก่อนออกวิ่ง) — เรียกซ้ำได้ */
 export function loadValley() {
-  loading ??= Promise.all([...NAMES, 'ground', 'deepsoil', 'cap', 'tuft', 'rim'].filter((k) => SRC[k]).map((k) => { const im = pics[k] = new Image(); im.src = SRC[k]; return im.decode().catch(() => { im.failed = true; }); }));
+  loading ??= Promise.all([...NAMES, 'ground', 'deepsoil', 'cap', 'tuft', 'rim', 'mound'].filter((k) => SRC[k]).map((k) => { const im = pics[k] = new Image(); im.src = SRC[k]; return im.decode().catch(() => { im.failed = true; }); }));
   return loading;
 }
 /** ภาพทุกผืนที่ถืออยู่ (ให้ stage-journey.js ส่งเข้าการ์ดจอก่อนสลับด่าน) */

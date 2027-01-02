@@ -6,8 +6,9 @@ import { SAVED_SPEED } from './banana-speed-saved.js';
 
 export const SPEED_RANGE = {
   rate: { def: 0.72, min: 0.5, max: 1 },       // ความเร็วของเรื่องทั้งฉาก (1 = เวลาจริง) ผู้ใช้ขอให้ช้าลง ไม่ต้องรีบ (28 ธ.ค.)
-  swapT: { def: 60, min: 36, max: 90, whole: true },   // เฟรมต่อการสลับครั้งแรก (มากกว่า = ช้ากว่า)
+  swapT: { def: 42, min: 36, max: 90, whole: true },   // เฟรมต่อการสลับครั้งแรก (มากกว่า = ช้ากว่า) · 42 = 1.0 วิ/ครั้ง ผู้ใช้เลือก 2 ม.ค. 2027 (เดิม 60)
   swaps: { def: 5, min: 3, max: 8, whole: true },      // สลับกี่ครั้ง
+  time: { def: 10, min: 5, max: 20, whole: true },     // เวลาให้เลือกต้น (วินาที) หมดเวลา = ต้นกล้วยยึดดาวไป
 };
 /** รับเฉพาะค่าที่รู้จัก อยู่ในช่วง และต่างจากค่าเดิม */
 export function cleanSpeed(o) {

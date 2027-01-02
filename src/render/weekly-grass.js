@@ -20,23 +20,25 @@ export class GrassRow {
   /** ตำแหน่งโลกของกอที่ i */
   at(i) { return (i + 0.5 + (hash(i) - 0.5) * 0.7) * STEP; }
   slot(i) { const k = i & (N - 1); if (this.id[k] !== i) { this.id[k] = i; this.b[k] = this.v[k] = this.low[k] = 0; } return k; }
-  /** cat = { x, foot, speed } พิกัดโลกของน้อง (foot = เท้าแตะพื้นอยู่) หรือ null ถ้าน้องไม่ได้วิ่งบนพื้น */
+  /** cat = { x, foot, speed } พิกัดโลกของน้อง (foot = เท้าแตะพื้นอยู่ · speed ติดลบ = วิ่งถอยหลัง กอลู่ไปทางซ้าย) หรือ null ถ้าน้องไม่ได้วิ่งบนพื้น */
   step(dt, camera, cat) {
-    const i0 = Math.floor((camera - 30) / STEP), i1 = Math.ceil((camera + VW + 30) / STEP), foot = !!cat?.foot, land = foot && this.air; this.air = !!cat && !foot;
+    const i0 = Math.floor((camera - 30) / STEP), i1 = Math.ceil((camera + VW + 30) / STEP), foot = !!cat?.foot, back = foot && cat.speed < 0, run = foot ? Math.abs(cat.speed) : 0, mid = back ? 33 : 7, land = foot && this.air; this.air = !!cat && !foot;
     for (let i = i0; i <= i1; i++) {
       const k = this.slot(i); let b = this.b[k], v = this.v[k]; if (!foot && Math.abs(b) < 0.002 && Math.abs(v) < 0.002) continue;
-      if (foot) { const d = this.at(i) - cat.x; if (land && Math.abs(d) < 70) v += Math.sign(d || 1) * 0.34 * (1 - Math.abs(d) / 70); if (d > -20 && d < 34 && cat.speed > 0.3) v += (1.15 * (1 - Math.abs(d - 7) / 34) - b) * 0.34 * dt; }
+      if (foot) { const d = this.at(i) - cat.x; if (land && Math.abs(d) < 70) v += Math.sign(d || 1) * 0.34 * (1 - Math.abs(d) / 70); if (Math.abs(d - mid) < 27 && run > 0.3) v += ((back ? -1.15 : 1.15) * (1 - Math.abs(d - mid) / 34) - b) * 0.34 * dt; }
       v += (-STIFF * b - DAMP * v) * dt; b = clamp(b + v * dt, -1.2, 1.2); this.b[k] = b; this.v[k] = v;
     }
-    if (foot && cat.speed > 0.3) { this.run -= cat.speed * dt; if (this.run < 0) { this.run = 60 + Math.random() * 60; this.leaf(cat.x - 6, cat.speed); } if (land) for (let i = 0; i < 6; i++) this.leaf(cat.x + (Math.random() - 0.5) * 30, cat.speed, 1.35); }
+    if (run > 0.3) { this.run -= run * dt; if (this.run < 0) { this.run = 60 + Math.random() * 60; this.leaf(cat.x + (back ? 46 : -6), cat.speed); } if (land) for (let i = 0; i < 6; i++) this.leaf(cat.x + (Math.random() - 0.5) * 30, cat.speed, 1.35); }
     for (let i = this.bits.length - 1; i >= 0; i--) { const p = this.bits[i]; p.t += dt; if (p.t > p.life) { this.bits.splice(i, 1); continue; } p.vy += 0.085 * dt; p.vx *= 0.975 ** dt; p.x += (p.vx + Math.sin(p.t * 0.2 + p.s) * 0.4) * dt; p.y += p.vy * dt; p.a += p.va * dt; }
   }
-  leaf(x, speed, k = 1) { if (this.bits.length < 20) this.bits.push({ x, y: GROUND_Y - 2, vx: speed * 0.45 + (Math.random() - 0.5) * 2.4 * k, vy: -(1.3 + Math.random() * 1.2) * k, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, t: 0, life: 34 + Math.random() * 16, s: Math.random() * 6 }); }
+  leaf(x, speed, k = 1) { if (this.bits.length < 20) this.bits.push({ x, y: (this.top ? this.top(x) ?? GROUND_Y : GROUND_Y) - 2, vx: speed * 0.45 + (Math.random() - 0.5) * 2.4 * k, vy: -(1.3 + Math.random() * 1.2) * k, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, t: 0, life: 34 + Math.random() * 16, s: Math.random() * 6 }); }
   /**
    * วาดทั้งแถวต่อจากพื้น (ก่อนปลาและสิ่งกีดขวาง ของพวกนั้นจึงเห็นเต็มตัว) แล้ว front() วาดเฉพาะกอรอบตัวน้องซ้ำอีกชั้นหลังวาดน้อง
+   * top(x โลก) = ความสูงผิวของแถวที่อยู่บนเนิน (ไม่มีเนินตรงนั้น = null) ไม่ส่ง = แถวบนพื้นปกติ
    * im = ภาพกอหญ้าของด่าน · pits = หลุม · gap = [ซ้าย, ขวา] ช่วงจอที่เป็นผืนน้ำของมินิเกม · shift = ลายพื้นเลื่อนจากกล้องเท่าไร
    */
-  draw(ctx, im, { camera, tick, cat, pits, gap = null, shift = 0 }) {
+  draw(ctx, im, { camera, tick, cat, pits, gap = null, shift = 0, top = null }) {
+    this.top = top && ((x) => top(x - shift));
     if (this.tick === null || tick < this.tick) this.tick = tick;
     const dt = Math.min(3, tick - this.tick), cam = camera + shift; this.tick = tick; cat = cat && { ...cat, x: cat.x + shift }; if (dt > 0) this.step(dt, cam, cat);
     this.now = im && { im, cam, cat, dt, gap, holes: pits.filter((p) => p.x + p.w > camera - 40 && p.x < camera + VW + 40).map((p) => [p.x - camera - 9, p.x - camera + p.w + 9]) };
@@ -50,7 +52,7 @@ export class GrassRow {
     const N0 = this.now; if (!N0) return; const { im, cam, cat, dt } = N0;
     const solid = stand.flatMap((o) => o.feet.map(([l, r]) => [o.x + l, o.x + r]));
     if (cat) for (let i = Math.floor((cat.x - NEAR) / STEP), i1 = Math.ceil((cat.x + NEAR) / STEP); i <= i1; i++) {
-      const x = this.at(i) - cam, k = this.slot(i), a = clamp((NEAR - Math.abs(this.at(i) - cat.x)) / 34, 0, 1); this.low[k] += ((hush.some(([l, r]) => x > l && x < r) ? 1 : 0) - this.low[k]) * Math.min(1, 0.25 * dt); let open = 1; for (const [l, r] of solid) open = Math.min(open, clamp((Math.max(l - x, x - r) - 16) / 18, 0, 1)); const show = a * open * (1 - 0.85 * this.low[k]); if (show > 0.02) this.one(ctx, i, show);
+      const x = this.at(i) - cam, k = this.slot(i), a = clamp((NEAR - Math.abs(this.at(i) - cat.x)) / 34, 0, 1) * (cat.near ?? 1); this.low[k] += ((hush.some(([l, r]) => x > l && x < r) ? 1 : 0) - this.low[k]) * Math.min(1, 0.25 * dt); let open = 1; for (const [l, r] of solid) open = Math.min(open, clamp((Math.max(l - x, x - r) - 16) / 18, 0, 1)); const show = a * open * (1 - 0.85 * this.low[k]); if (show > 0.02) this.one(ctx, i, show);
     }
     for (const p of this.bits) { const f = Math.cos(p.t * 0.28 + p.s); ctx.save(); ctx.globalAlpha *= Math.min(1, (p.life - p.t) / 10); ctx.translate(p.x - cam, p.y); ctx.rotate(p.a); ctx.scale(Math.abs(f) < 0.2 ? 0.2 : f, 1); ctx.drawImage(im, n * w * Q, 0, w * Q, h * Q, -w * 0.4, -h * 0.4, w * 0.8, h * 0.8); ctx.restore(); }
   }
@@ -65,9 +67,9 @@ export class GrassRow {
   }
   /** กอเดียว · a = ความทึบ */
   one(ctx, i, a) {
-    const { im, cam, gap, holes } = this.now, wx = this.at(i), x = wx - cam; if (gap && x > gap[0] - 12 && x < gap[1] + 12) return; for (const [l, r] of holes) if (x > l && x < r) return;
+    const { im, cam, gap, holes } = this.now, wx = this.at(i), x = wx - cam; if (gap && x > gap[0] - 12 && x < gap[1] + 12) return; const y = this.top ? this.top(wx) : GROUND_Y; if (y === null) return; for (const [l, r] of holes) if (x > l && x < r) return;
     const b = this.b[this.slot(i)], t = this.tick, lean = b * 0.85 + Math.sin(t * 0.045 - wx * 0.035) * 0.07 + Math.sin(t * 0.1 + i * 1.9) * 0.025, s = 0.98 + 0.36 * hash(i * 3.3), c = Math.floor(hash(i * 5.7) * n) % n;
-    ctx.save(); if (a < 1) ctx.globalAlpha *= a; ctx.translate(x, GROUND_Y + 7 + 3 * hash(i * 7.9)); ctx.transform(hash(i * 2.1) < 0.5 ? -s : s, 0, -lean * s, s * (1 - 0.34 * Math.min(1, Math.abs(b))), 0, 0); ctx.drawImage(im, c * w * Q, 0, w * Q, h * Q, -w / 2, -root, w, h); ctx.restore();
+    ctx.save(); if (a < 1) ctx.globalAlpha *= a; ctx.translate(x, y + 7 + 3 * hash(i * 7.9)); ctx.transform(hash(i * 2.1) < 0.5 ? -s : s, 0, -lean * s, s * (1 - 0.34 * Math.min(1, Math.abs(b))), 0, 0); ctx.drawImage(im, c * w * Q, 0, w * Q, h * Q, -w / 2, -root, w, h); ctx.restore();
   }
 }
 
