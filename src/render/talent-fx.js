@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────
 import { VIEW, CAT_LOOK, BODY } from '../config.js';
 import { drawPlayer } from './entities.js';
+import { fillFullView } from './cover-ext.js';
 
 const { W, H } = VIEW;
 
@@ -398,12 +399,12 @@ export function drawTalentScreen(ctx, game) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, edge);
     ctx.fillStyle = slow ? 'rgba(90,120,255,.10)' : 'rgba(70,20,110,.10)';
-    ctx.fillRect(0, 0, W, H);
+    fillFullView(ctx, W, H);
     const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.7);
     g.addColorStop(0, 'rgba(0,0,0,0)');
     g.addColorStop(1, slow ? 'rgba(40,60,160,.38)' : 'rgba(40,10,70,.42)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    fillFullView(ctx, W, H);
     ctx.restore();
   }
 }

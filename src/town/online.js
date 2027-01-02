@@ -10,6 +10,7 @@
 // ไฟล์นี้แค่รับ-ส่งข้อความ — การเดินของแมวตัวอื่น/การวาดอยู่ใน main.js (หัวข้อ "ออนไลน์ในปราสาท")
 // ─────────────────────────────────────────────────────────────
 import { accessToken } from '../net/cloud.js';
+import { toWire, fromWire } from './wire.js';
 
 const BASE = (import.meta.env.VITE_CASTLE_WS || (import.meta.env.DEV ? `ws://${location.hostname}:8787` : '')).replace(/\/+$/, '');
 /** เปิดระบบออนไลน์ได้ไหม (มีที่อยู่เซิร์ฟเวอร์) */
@@ -23,7 +24,7 @@ export const onlineRoom = () => code;
 let myId = null;
 let me = { m: 0, name: '', u: '' };   // ห้องบอกว่าเราเป็นใคร: m = 1 สมาชิก (ผูกอีเมล · พิมพ์คุยได้) · 0 ผู้มาเยือน
 let hello = () => ({});
-let on = { reset() {}, join() {}, state() {}, look() {}, leave() {}, nosit() {}, say() {}, sayno() {}, room() {}, lamp() {}, full() {}, cafe() {}, cafeno() {} };
+let on = { reset() {}, join() {}, state() {}, look() {}, leave() {}, nosit() {}, say() {}, sayno() {}, room() {}, lamp() {}, full() {}, cafe() {}, cafeno() {}, picnic() {}, picnicno() {} };
 
 /**
  * ตัวรับเหตุการณ์จาก main.js: reset() · join(p, isNew) · state(id, st) · look(id, look) · leave(id) · nosit({ w, sit, x })
@@ -85,7 +86,7 @@ function connect() {
     // ตั๋วล็อกอิน (ถ้ามี) ให้ห้องตรวจกับ Supabase เอง — ห้องไม่เชื่อชื่อ/สถานะสมาชิกจากเครื่องเรา
     const tk = await accessToken().catch(() => null);
     if (s.readyState !== 1 || ws !== s) return;
-    s.send(JSON.stringify({ t: 'hi', ...hello(), tk, cid }));
+    s.send(JSON.stringify({ t: 'hi', ...toWire(hello()), tk, cid }));
     clearInterval(ping);
     ping = setInterval(() => { if (s.readyState === 1) s.send('ping'); }, 25000);
   };
@@ -102,18 +103,21 @@ function connect() {
     if (m.t === 'welcome') {
       myId = m.id; me = { m: m.me?.m ? 1 : 0, name: m.me?.name || '', u: m.me?.u || '' };
       on.reset();
-      for (const p of m.peers || []) on.join(p, false);
+      for (const p of m.peers || []) on.join(fromWire(p), false);
       if (m.room) on.room(m.room);
       if (m.cafe) on.cafe(m);
+      if (m.picnic) on.picnic(m);   // เซิร์ฟเวอร์รุ่นเก่าไม่มีก้อนนี้ = ลานปิกนิกเล่นในเครื่อง
     }
     else if (m.t === 'lamp') on.lamp(m);
     else if (m.t === 'cafe') on.cafe(m);
     else if (m.t === 'cafeno') on.cafeno(m);
-    else if (m.t === 'nosit') on.nosit(m);
+    else if (m.t === 'picnic') on.picnic(m);
+    else if (m.t === 'picnicno') on.picnicno(m);
+    else if (m.t === 'nosit') on.nosit(fromWire(m));
     else if (m.t === 'say') on.say(m);
     else if (m.t === 'sayno') on.sayno(m.why);
-    else if (m.t === 'join' && m.p) on.join(m.p, true);
-    else if (m.t === 'st') on.state(m.id, m);
+    else if (m.t === 'join' && m.p) on.join(fromWire(m.p), true);
+    else if (m.t === 'st') on.state(m.id, fromWire(m));
     else if (m.t === 'look') on.look(m.id, m);
     else if (m.t === 'leave') on.leave(m.id);
   };
@@ -134,12 +138,14 @@ function send(obj) {
   if (ws?.readyState === 1 && myId) ws.send(JSON.stringify(obj));
 }
 /** สถานะตัวเราเปลี่ยน (เดิน/หยุด/หัน/กระโดด/นั่ง/ทำท่า/เปลี่ยนชั้น) */
-export const sendState = (st) => send({ t: 'st', ...st });
+export const sendState = (st) => send({ t: 'st', ...toWire(st) });
 /** เปลี่ยนชื่อ/ตัว/ชุด */
 export const sendLook = (look) => send({ t: 'look', ...look });
 /** แชต: k = 'p' ประโยคสำเร็จรูป · 's' สติกเกอร์ · 'x' พิมพ์เอง (สมาชิก) — ห้องตรวจแล้วส่งกลับมาให้ทุกตัวในชั้น */
 export const sendSay = (k, v) => send({ t: 'say', k, v });
 /** โต๊ะอาหาร: { a: 'sit'|'stand'|'pick'|'ask'|'yes'|'no'|'off'|'order', ... } — กติกาอยู่ใน cafe/rules.js ห้องเป็นคนตัดสิน */
 export const sendCafe = (m) => send({ ...m, t: 'cafe' });
+/** ลานปิกนิก: คำสั่งแบบเดียวกับโต๊ะอาหาร (กติกา picnic/rules.js) */
+export const sendPicnic = (m) => send({ ...m, t: 'picnic' });
 /** กดโคมไฟชั้น 2 — ทุกคนในห้องเห็นเปิด/ปิดตาม */
 export const sendLamp = (lampOn) => send({ t: 'lamp', on: !!lampOn });

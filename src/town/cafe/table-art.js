@@ -154,7 +154,7 @@ export function drawPatio(c) {
   for (let k = 0; k < 3; k++) P(c, `M${wire[k]} -226 Q${(wire[k] + wire[k + 1]) / 2} -195 ${wire[k + 1]} -226`, null, '#9B7BC8', 1.3);
   BULBS.forEach(([x, y], i) => { R(c, x - 1.6, y, 3.2, 3.4, 1, '#C99556'); E(c, x, y + 7, 4.2, 4.8, G(c, x - 3, y + 3, x + 3, y + 12, '#FFFFFF', ['#FFD9E4', '#D9F2DC', '#FFEFB8'][i % 3], ['#F49AB4', '#8DCBA0', '#F3C466'][i % 3])); E(c, x - 1.3, y + 5.2, 1.3, 1.1, '#fff'); });
   planter(c, POSTS[1], 0); planter(c, POSTS[2], 2);
-  c.save(); c.translate(POSTS[0] - 47, 0); drawMenuBoard(c); c.restore();   // ป้ายเมนูอยู่ซ้ายเสา ไม่ชิดเก้าอี้ (ผู้ใช้ 22 ธ.ค.)
+  c.save(); c.translate(POSTS[0] - 36, 0); drawMenuBoard(c); c.restore();   // ป้ายเมนูอยู่ซ้ายเสา ไม่ชิดเก้าอี้ (ผู้ใช้ 22 ธ.ค.)
   planter(c, POSTS[3], 1);
 }
 /** ไอคอนโต๊ะร่มจิ๋วบนแผนที่เรือ */

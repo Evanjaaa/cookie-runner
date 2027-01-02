@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="2172" height="724" viewBox="0 0 2172 724">
+  <title>Round banana trio | cleanup-v02</title>
+  <g id="background-white" inkscape:groupmode="layer" inkscape:label="00 White background"><rect width="2172" height="724" fill="#fefefe"/></g>
+  <g id="pose-01-low-reach" inkscape:groupmode="layer" inkscape:label="01 Low reach" transform="translate(0 0)">
+    <defs>
+<linearGradient id="pose-01-low-reach-gold" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#ffe455"/><stop offset="1" stop-color="#ffde47"/></linearGradient>
+<linearGradient id="pose-01-low-reach-cream" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#fff2a5"/><stop offset="1" stop-color="#fff6b7"/></linearGradient>
+<linearGradient id="pose-01-low-reach-amber" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#ffb41b"/><stop offset="1" stop-color="#ffb719"/></linearGradient>
+<linearGradient id="pose-01-low-reach-lime" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#99ca1c"/><stop offset="1" stop-color="#71a50b"/></linearGradient>
+<linearGradient id="pose-01-low-reach-stem-gold" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#c56c21"/><stop offset="1" stop-color="#db8528"/></linearGradient>
+<linearGradient id="pose-01-low-reach-lip" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#cb3427"/><stop offset="1" stop-color="#ea5140"/></linearGradient>
+<linearGradient id="pose-01-low-reach-leaf-shadow" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#81b41a"/><stop offset="1" stop-color="#487d01"/></linearGradient>
+<clipPath id="pose-01-low-reach-leaf-clip"><use href="#pose-01-low-reach-leaf-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-left-foot-clip"><use href="#pose-01-low-reach-left-foot-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-right-foot-clip"><use href="#pose-01-low-reach-right-foot-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-far-arm-clip"><use href="#pose-01-low-reach-far-arm-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-body-clip"><use href="#pose-01-low-reach-body-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-peel-clip"><use href="#pose-01-low-reach-peel-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-stem-clip"><use href="#pose-01-low-reach-stem-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-near-arm-clip"><use href="#pose-01-low-reach-near-arm-fill"/></clipPath>
+<clipPath id="pose-01-low-reach-left-eye-clip"><use href="#pose-01-low-reach-left-eye-white"/></clipPath>
+<clipPath id="pose-01-low-reach-right-eye-clip"><use href="#pose-01-low-reach-right-eye-white"/></clipPath>
+<clipPath id="pose-01-low-reach-mouth-clip"><use href="#pose-01-low-reach-mouth-fill"/></clipPath>
+    </defs>
+    <g id="pose-01-low-reach-leaf" >
+      <path id="pose-01-low-reach-leaf-fill" fill="url(#pose-01-low-reach-lime)"  d="M513 481 C555 411 650 457 661 495 C600 482 591 543 518 533Z"/>
+      <path id="pose-01-low-reach-leaf-shade" fill="url(#pose-01-low-reach-leaf-shadow)" clip-path="url(#pose-01-low-reach-leaf-clip)" d="M511 488 Q571 443 651 491 Q591 461 554 518 Q620 483 666 497 L518 552Z"/>
+      <path id="pose-01-low-reach-leaf-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M513 481 C555 411 650 457 661 495 C600 482 591 543 518 533Z"/>
+    </g>
+    <g id="pose-01-low-reach-left-foot" >
+      <path id="pose-01-low-reach-left-foot-fill" fill="url(#pose-01-low-reach-amber)"  d="M280 558 C226 571 231 616 281 618 Q328 620 351 580Z"/>
+      <path id="pose-01-low-reach-left-foot-shade" fill="url(#pose-01-low-reach-gold)" clip-path="url(#pose-01-low-reach-left-foot-clip)" d="M229 551 L304 594 Q275 610 229 587Z"/>
+      <path id="pose-01-low-reach-left-foot-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M280 558 C226 571 231 616 281 618 Q328 620 351 580Z"/>
+    </g>
+    <g id="pose-01-low-reach-right-foot" >
+      <path id="pose-01-low-reach-right-foot-fill" fill="url(#pose-01-low-reach-amber)"  d="M427 573 C440 625 501 636 525 614 C548 590 518 558 490 556Z"/>
+      <path id="pose-01-low-reach-right-foot-shade" fill="url(#pose-01-low-reach-gold)" clip-path="url(#pose-01-low-reach-right-foot-clip)" d="M520 572 Q491 579 468 596 Q492 622 539 592Z"/>
+      <path id="pose-01-low-reach-right-foot-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M427 573 C440 625 501 636 525 614 C548 590 518 558 490 556Z"/>
+    </g>
+    <g id="pose-01-low-reach-far-arm" >
+      <path id="pose-01-low-reach-far-arm-fill" fill="url(#pose-01-low-reach-gold)"  d="M227 453 C174 443 116 475 113 519 C108 559 160 572 175 539 Q195 543 197 517 Q217 511 245 517Z"/>
+      <path id="pose-01-low-reach-far-arm-shade" fill="url(#pose-01-low-reach-amber)" clip-path="url(#pose-01-low-reach-far-arm-clip)" d="M111 520 C125 552 169 542 154 525 Q150 508 170 516 C186 530 202 514 188 504 Q178 494 222 493 L241 562 H105Z"/>
+      <path id="pose-01-low-reach-far-arm-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M227 453 C174 443 116 475 113 519 C108 559 160 572 175 539 Q195 543 197 517 Q217 511 245 517Z"/>
+    </g>
+      <path id="pose-01-low-reach-fingers" fill="#471600"  d="M168 542 C170 531 153 526 159 519 Q165 513 182 532 L179 542Z M191 519 L192 505 Q198 511 207 509 L203 519Z"/>
+    <g id="pose-01-low-reach-body" >
+      <path id="pose-01-low-reach-body-fill" fill="#ffdd72"  d="M252 312 C216 344 195 391 202 447 C212 538 294 594 391 595 C474 596 554 538 558 452 C565 344 362 245 252 312Z"/>
+      <path id="pose-01-low-reach-body-shade" fill="url(#pose-01-low-reach-cream)" clip-path="url(#pose-01-low-reach-body-clip)" d="M191 423 Q226 310 266 355 L290 376 Q306 391 325 376 Q415 306 491 406 L534 461 C540 525 455 578 355 563 Q250 553 191 423Z"/>
+      <path id="pose-01-low-reach-body-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M252 312 C216 344 195 391 202 447 C212 538 294 594 391 595 C474 596 554 538 558 452 C565 344 362 245 252 312Z"/>
+    </g>
+    <g id="pose-01-low-reach-peel" >
+      <path id="pose-01-low-reach-peel-fill" fill="url(#pose-01-low-reach-gold)"  d="M334 229 Q346 183 319 151 L395 97 Q391 111 408 121 Q464 153 491 214 C563 172 668 212 689 295 C705 362 638 397 604 344 Q582 311 554 304 L545 308 C583 350 599 407 576 453 Q566 469 551 456 C511 420 467 337 404 333 Q362 329 316 366 Q306 374 298 365 C274 334 252 312 229 302 Q205 312 185 339 C147 390 78 360 97 293 C119 213 230 160 334 229Z"/>
+      <path id="pose-01-low-reach-peel-shadow" fill="url(#pose-01-low-reach-amber)" clip-path="url(#pose-01-low-reach-peel-clip)" d="M105 377 C123 266 226 265 268 319 L187 385Z M491 339 C516 262 657 264 677 367 L594 382 L577 447 C572 355 476 370 491 339Z M337 239 Q376 189 338 137 L310 148Z"/>
+      <path id="pose-01-low-reach-peel-gloss" fill="#fff5ae" clip-path="url(#pose-01-low-reach-peel-clip)" d="M171 246 C186 218 238 211 258 225 Q270 236 244 239 Q216 241 185 255 Q164 262 171 246Z M393 169 C383 134 446 192 441 231 C437 262 405 258 404 222 Q404 196 393 169Z M510 237 C525 211 579 216 596 232 Q607 247 579 244 Q555 241 524 249 Q504 252 510 237Z"/>
+      <path id="pose-01-low-reach-peel-folds" fill="#471600"  d="M326 285 Q324 251 332 222 L342 215 Q329 259 326 285Z M435 288 Q443 234 490 208 L509 211 Q461 226 435 288Z M139 317 Q182 269 244 302 L230 306 Q185 290 139 317Z M507 339 C530 291 607 277 641 316 Q591 294 552 310 Q526 320 507 339Z"/>
+      <path id="pose-01-low-reach-peel-rim" fill="none" stroke="#471600" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M334 229 Q346 183 319 151 L395 97 Q391 111 408 121 Q464 153 491 214 C563 172 668 212 689 295 C705 362 638 397 604 344 Q582 311 554 304 L545 308 C583 350 599 407 576 453 Q566 469 551 456 C511 420 467 337 404 333 Q362 329 316 366 Q306 374 298 365 C274 334 252 312 229 302 Q205 312 185 339 C147 390 78 360 97 293 C119 213 230 160 334 229Z"/>
+    </g>
+    <g id="pose-01-low-reach-stem" >
+      <path id="pose-01-low-reach-stem-fill" fill="url(#pose-01-low-reach-stem-gold)"  d="M319 152 C272 162 250 125 286 95 C319 68 380 49 395 77 C411 110 356 145 319 152Z"/>
+      <path id="pose-01-low-reach-stem-shade" fill="#a74808" clip-path="url(#pose-01-low-reach-stem-clip)" d="M263 112 C272 174 410 91 382 65 L414 82 L353 162 H264Z"/>
+      <path id="pose-01-low-reach-stem-rim" fill="none" stroke="#471600" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M319 152 C272 162 250 125 286 95 C319 68 380 49 395 77 C411 110 356 145 319 152Z"/>
+    </g>
+    <g id="pose-01-low-reach-near-arm" >
+      <path id="pose-01-low-reach-near-arm-fill" fill="url(#pose-01-low-reach-gold)"  d="M398 518 C433 501 470 512 475 535 C480 565 441 582 404 576 C367 571 362 535 398 518Z"/>
+      <path id="pose-01-low-reach-near-arm-shade" fill="url(#pose-01-low-reach-amber)" clip-path="url(#pose-01-low-reach-near-arm-clip)" d="M367 537 Q393 596 478 529 L477 582 H366Z"/>
+      <path id="pose-01-low-reach-near-arm-rim" fill="none" stroke="#471600" stroke-width="11.5" stroke-linejoin="round" stroke-linecap="round" d="M398 518 C433 501 470 512 475 535 C480 565 441 582 404 576 C367 571 362 535 398 518Z"/>
+    </g>
+    <g id="pose-01-low-reach-left-eye" >
+      <path id="pose-01-low-reach-left-eye-white" fill="#fffefe"  d="M228 372 Q253 398 281 420 C266 489 197 437 228 372Z"/>
+<ellipse id="pose-01-low-reach-left-eye-pupil" cx="260" cy="439" rx="17" ry="16" fill="#441401" clip-path="url(#pose-01-low-reach-left-eye-clip)"/>
+      <path id="pose-01-low-reach-left-eye-rim" fill="none" stroke="#471600" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="M228 372 Q253 398 281 420 C266 489 197 437 228 372Z"/>
+    </g>
+    <g id="pose-01-low-reach-right-eye" >
+      <path id="pose-01-low-reach-right-eye-white" fill="#fffefe"  d="M329 427 Q381 407 437 380 C446 468 347 484 329 427Z"/>
+<ellipse id="pose-01-low-reach-right-eye-pupil" cx="354" cy="439" rx="26" ry="22" fill="#441401" clip-path="url(#pose-01-low-reach-right-eye-clip)"/>
+      <path id="pose-01-low-reach-right-eye-rim" fill="none" stroke="#471600" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="M329 427 Q381 407 437 380 C446 468 347 484 329 427Z"/>
+    </g>
+    <g id="pose-01-low-reach-mouth" >
+      <path id="pose-01-low-reach-mouth-fill" fill="url(#pose-01-low-reach-lip)"  d="M273 473 Q317 484 365 474 C360 541 284 539 273 473Z"/>
+    <g id="pose-01-low-reach-mouth-details" clip-path="url(#pose-01-low-reach-mouth-clip)">
+      <path id="pose-01-low-reach-smile-shadow" fill="#b93824"  d="M271 470 L362 473 Q306 482 293 507Z"/>
+      <path id="pose-01-low-reach-tongue" fill="#ff878b"  d="M291 517 Q300 475 362 502 L347 535H295Z"/>
+    </g>
+      <path id="pose-01-low-reach-mouth-rim" fill="none" stroke="#471600" stroke-width="9.5" stroke-linejoin="round" stroke-linecap="round" d="M273 473 Q317 484 365 474 C360 541 284 539 273 473Z"/>
+    </g>
+  </g>
+  <g id="pose-02-side-reach" inkscape:groupmode="layer" inkscape:label="02 Side reach" transform="translate(702 0)">
+    <defs>
+<linearGradient id="pose-02-side-reach-gold" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#ffe455"/><stop offset="1" stop-color="#ffde47"/></linearGradient>
+<linearGradient id="pose-02-side-reach-cream" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#fff2a5"/><stop offset="1" stop-color="#fff6b7"/></linearGradient>
+<linearGradient id="pose-02-side-reach-amber" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#ffb41b"/><stop offset="1" stop-color="#ffb719"/></linearGradient>
+<linearGradient id="pose-02-side-reach-lime" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#99ca1c"/><stop offset="1" stop-color="#71a50b"/></linearGradient>
+<linearGradient id="pose-02-side-reach-stem-gold" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#c56c21"/><stop offset="1" stop-color="#db8528"/></linearGradient>
+<linearGradient id="pose-02-side-reach-lip" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#cb3427"/><stop offset="1" stop-color="#ea5140"/></linearGradient>
+<linearGradient id="pose-02-side-reach-leaf-shadow" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#81b41a"/><stop offset="1" stop-color="#487d01"/></linearGradient>
+<clipPath id="pose-02-side-reach-leaf-clip"><use href="#pose-02-side-reach-leaf-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-left-foot-clip"><use href="#pose-02-side-reach-left-foot-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-right-foot-clip"><use href="#pose-02-side-reach-right-foot-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-far-arm-clip"><use href="#pose-02-side-reach-far-arm-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-body-clip"><use href="#pose-02-side-reach-body-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-peel-clip"><use href="#pose-02-side-reach-peel-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-stem-clip"><use href="#pose-02-side-reach-stem-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-arm-clip"><use href="#pose-02-side-reach-arm-fill"/></clipPath>
+<clipPath id="pose-02-side-reach-left-eye-clip"><use href="#pose-02-side-reach-left-eye-white"/></clipPath>
+<clipPath id="pose-02-side-reach-right-eye-clip"><use href="#pose-02-side-reach-right-eye-white"/></clipPath>
+<clipPath id="pose-02-side-reach-mouth-clip"><use href="#pose-02-side-reach-mouth-fill"/></clipPath>
+    </defs>
+    <g id="pose-02-side-reach-leaf" >
+      <path id="pose-02-side-reach-leaf-fill" fill="url(#pose-02-side-reach-lime)"  d="M499 477 C540 417 642 452 657 499 C597 485 591 544 514 535Z"/>
+      <path id="pose-02-side-reach-leaf-shade" fill="url(#pose-02-side-reach-leaf-shadow)" clip-path="url(#pose-02-side-reach-leaf-clip)" d="M511 488 Q571 443 651 491 Q591 461 554 518 Q620 483 666 497 L518 552Z"/>
+      <path id="pose-02-side-reach-leaf-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M499 477 C540 417 642 452 657 499 C597 485 591 544 514 535Z"/>
+    </g>
+    <g id="pose-02-side-reach-left-foot" >
+      <path id="pose-02-side-reach-left-foot-fill" fill="url(#pose-02-side-reach-amber)"  d="M279 558 C223 568 220 614 274 618 Q317 622 345 583Z"/>
+      <path id="pose-02-side-reach-left-foot-shade" fill="url(#pose-02-side-reach-gold)" clip-path="url(#pose-02-side-reach-left-foot-clip)" d="M229 551 L304 594 Q275 610 229 587Z"/>
+      <path id="pose-02-side-reach-left-foot-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M279 558 C223 568 220 614 274 618 Q317 622 345 583Z"/>
+    </g>
+    <g id="pose-02-side-reach-right-foot" >
+      <path id="pose-02-side-reach-right-foot-fill" fill="url(#pose-02-side-reach-amber)"  d="M419 572 C440 628 503 636 523 612 C544 585 514 559 484 553Z"/>
+      <path id="pose-02-side-reach-right-foot-shade" fill="url(#pose-02-side-reach-gold)" clip-path="url(#pose-02-side-reach-right-foot-clip)" d="M520 572 Q491 579 468 596 Q492 622 539 592Z"/>
+      <path id="pose-02-side-reach-right-foot-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M419 572 C440 628 503 636 523 612 C544 585 514 559 484 553Z"/>
+    </g>
+    <g id="pose-02-side-reach-far-arm" >
+      <path id="pose-02-side-reach-far-arm-fill" fill="url(#pose-02-side-reach-gold)"  d="M221 433 C179 385 119 374 95 412 C72 448 114 473 137 449 Q146 470 161 463 Q189 488 230 505Z"/>
+      <path id="pose-02-side-reach-far-arm-shade" fill="url(#pose-02-side-reach-amber)" clip-path="url(#pose-02-side-reach-far-arm-clip)" d="M88 411 Q104 458 139 431 Q159 418 156 443 Q155 453 172 443 Q180 438 179 451 L236 478 L232 512 L87 469Z"/>
+      <path id="pose-02-side-reach-far-arm-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M221 433 C179 385 119 374 95 412 C72 448 114 473 137 449 Q146 470 161 463 Q189 488 230 505Z"/>
+    </g>
+      <path id="pose-02-side-reach-fingers" fill="#471600"  d="M127 448 C137 441 146 424 152 431 Q156 436 142 457Z M150 460 C161 459 170 443 174 448 Q178 454 163 468Z"/>
+    <g id="pose-02-side-reach-body" >
+      <path id="pose-02-side-reach-body-fill" fill="#ffdd72"  d="M256 307 C215 339 194 391 202 450 C217 547 299 598 393 595 C481 593 552 535 556 451 C565 346 360 242 256 307Z"/>
+      <path id="pose-02-side-reach-body-shade" fill="url(#pose-02-side-reach-cream)" clip-path="url(#pose-02-side-reach-body-clip)" d="M191 423 Q226 310 266 355 L290 376 Q306 391 325 376 Q415 306 491 406 L534 461 C540 525 455 578 355 563 Q250 553 191 423Z"/>
+      <path id="pose-02-side-reach-body-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M256 307 C215 339 194 391 202 450 C217 547 299 598 393 595 C481 593 552 535 556 451 C565 346 360 242 256 307Z"/>
+    </g>
+    <g id="pose-02-side-reach-peel" >
+      <path id="pose-02-side-reach-peel-fill" fill="url(#pose-02-side-reach-gold)"  d="M333 228 Q343 179 315 150 L390 96 Q386 110 401 119 Q461 152 489 215 C565 171 672 214 690 296 C705 363 641 393 604 342 Q585 314 556 304 L546 308 C585 352 603 407 577 453 Q568 469 552 454 C510 406 469 335 408 331 Q366 327 321 360 Q310 368 302 357 Q260 306 230 298 Q205 308 185 336 C142 388 76 353 96 286 C121 207 228 160 333 228Z"/>
+      <path id="pose-02-side-reach-peel-shadow" fill="url(#pose-02-side-reach-amber)" clip-path="url(#pose-02-side-reach-peel-clip)" d="M105 377 C123 266 226 265 268 319 L187 385Z M491 339 C516 262 657 264 677 367 L594 382 L577 447 C572 355 476 370 491 339Z M337 239 Q376 189 338 137 L310 148Z"/>
+      <path id="pose-02-side-reach-peel-gloss" fill="#fff5ae" clip-path="url(#pose-02-side-reach-peel-clip)" d="M171 246 C186 218 238 211 258 225 Q270 236 244 239 Q216 241 185 255 Q164 262 171 246Z M393 169 C383 134 446 192 441 231 C437 262 405 258 404 222 Q404 196 393 169Z M510 237 C525 211 579 216 596 232 Q607 247 579 244 Q555 241 524 249 Q504 252 510 237Z"/>
+      <path id="pose-02-side-reach-peel-folds" fill="#471600"  d="M326 285 Q324 251 332 222 L342 215 Q329 259 326 285Z M435 288 Q443 234 490 208 L509 211 Q461 226 435 288Z M139 313 Q182 266 244 297 L230 301 Q185 286 139 313Z M507 339 C530 291 607 277 641 316 Q591 294 552 310 Q526 320 507 339Z"/>
+      <path id="pose-02-side-reach-peel-rim" fill="none" stroke="#471600" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M333 228 Q343 179 315 150 L390 96 Q386 110 401 119 Q461 152 489 215 C565 171 672 214 690 296 C705 363 641 393 604 342 Q585 314 556 304 L546 308 C585 352 603 407 577 453 Q568 469 552 454 C510 406 469 335 408 331 Q366 327 321 360 Q310 368 302 357 Q260 306 230 298 Q205 308 185 336 C142 388 76 353 96 286 C121 207 228 160 333 228Z"/>
+    </g>
+    <g id="pose-02-side-reach-stem" >
+      <path id="pose-02-side-reach-stem-fill" fill="url(#pose-02-side-reach-stem-gold)"  d="M315 151 C271 162 246 128 280 97 C315 65 375 51 390 76 C407 109 353 144 315 151Z"/>
+      <path id="pose-02-side-reach-stem-shade" fill="#a74808" clip-path="url(#pose-02-side-reach-stem-clip)" d="M263 112 C272 174 410 91 382 65 L414 82 L353 162 H264Z"/>
+      <path id="pose-02-side-reach-stem-rim" fill="none" stroke="#471600" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M315 151 C271 162 246 128 280 97 C315 65 375 51 390 76 C407 109 353 144 315 151Z"/>
+    </g>
+    <g id="pose-02-side-reach-near-arm" >
+      <path id="pose-02-side-reach-arm-outline" fill="#471600"  d="M466 516 C419 492 355 500 352 538 C350 582 465 599 480 555 L456 544Z"/>
+      <path id="pose-02-side-reach-arm-fill" fill="url(#pose-02-side-reach-gold)"  d="M466 516 C452 526 381 497 367 532 C354 570 454 581 486 547 L475 566 Q504 529 466 516Z"/>
+      <path id="pose-02-side-reach-arm-shadow" fill="url(#pose-02-side-reach-amber)" clip-path="url(#pose-02-side-reach-arm-clip)" d="M366 539 C389 567 459 566 487 545 Q474 577 409 572 Q365 566 366 539Z"/>
+    </g>
+    <g id="pose-02-side-reach-left-eye" >
+      <path id="pose-02-side-reach-left-eye-white" fill="#fffefe"  d="M233 359 L283 408 C263 474 196 417 233 359Z"/>
+<ellipse id="pose-02-side-reach-left-eye-pupil" cx="260" cy="423" rx="17" ry="17" fill="#441401" clip-path="url(#pose-02-side-reach-left-eye-clip)"/>
+      <path id="pose-02-side-reach-left-eye-rim" fill="none" stroke="#471600" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="M233 359 L283 408 C263 474 196 417 233 359Z"/>
+    </g>
+    <g id="pose-02-side-reach-right-eye" >
+      <path id="pose-02-side-reach-right-eye-white" fill="#fffefe"  d="M333 417 Q392 400 448 380 C446 471 346 474 333 417Z"/>
+<ellipse id="pose-02-side-reach-right-eye-pupil" cx="359" cy="431" rx="26" ry="21" fill="#441401" clip-path="url(#pose-02-side-reach-right-eye-clip)"/>
+      <path id="pose-02-side-reach-right-eye-rim" fill="none" stroke="#471600" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="M333 417 Q392 400 448 380 C446 471 346 474 333 417Z"/>
+    </g>
+    <g id="pose-02-side-reach-mouth" >
+      <path id="pose-02-side-reach-mouth-fill" fill="url(#pose-02-side-reach-lip)"  d="M270 457 Q309 469 355 463 C347 525 274 518 270 457Z"/>
+    <g id="pose-02-side-reach-mouth-details" clip-path="url(#pose-02-side-reach-mouth-clip)">
+      <path id="pose-02-side-reach-smile-shadow" fill="#b93824"  d="M265 454 L350 462 Q300 469 284 490Z"/>
+      <path id="pose-02-side-reach-tongue" fill="#ff878b"  d="M284 494 Q304 461 349 489 L336 516H288Z"/>
+    </g>
+      <path id="pose-02-side-reach-mouth-rim" fill="none" stroke="#471600" stroke-width="9.5" stroke-linejoin="round" stroke-linecap="round" d="M270 457 Q309 469 355 463 C347 525 274 518 270 457Z"/>
+    </g>
+  </g>
+  <g id="pose-03-hands-forward" inkscape:groupmode="layer" inkscape:label="03 Hands forward" transform="translate(1402 0)">
+    <defs>
+<linearGradient id="pose-03-hands-forward-gold" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#ffe455"/><stop offset="1" stop-color="#ffde47"/></linearGradient>
+<linearGradient id="pose-03-hands-forward-cream" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#fff2a5"/><stop offset="1" stop-color="#fff6b7"/></linearGradient>
+<linearGradient id="pose-03-hands-forward-amber" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#ffb41b"/><stop offset="1" stop-color="#ffb719"/></linearGradient>
+<linearGradient id="pose-03-hands-forward-lime" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#99ca1c"/><stop offset="1" stop-color="#71a50b"/></linearGradient>
+<linearGradient id="pose-03-hands-forward-stem-gold" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#c56c21"/><stop offset="1" stop-color="#db8528"/></linearGradient>
+<linearGradient id="pose-03-hands-forward-lip" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#cb3427"/><stop offset="1" stop-color="#ea5140"/></linearGradient>
+<linearGradient id="pose-03-hands-forward-leaf-shadow" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#81b41a"/><stop offset="1" stop-color="#487d01"/></linearGradient>
+<clipPath id="pose-03-hands-forward-leaf-clip"><use href="#pose-03-hands-forward-leaf-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-left-foot-clip"><use href="#pose-03-hands-forward-left-foot-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-right-foot-clip"><use href="#pose-03-hands-forward-right-foot-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-body-clip"><use href="#pose-03-hands-forward-body-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-peel-clip"><use href="#pose-03-hands-forward-peel-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-stem-clip"><use href="#pose-03-hands-forward-stem-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-far-arm-clip"><use href="#pose-03-hands-forward-far-arm-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-arm-clip"><use href="#pose-03-hands-forward-arm-fill"/></clipPath>
+<clipPath id="pose-03-hands-forward-left-eye-clip"><use href="#pose-03-hands-forward-left-eye-white"/></clipPath>
+<clipPath id="pose-03-hands-forward-right-eye-clip"><use href="#pose-03-hands-forward-right-eye-white"/></clipPath>
+<clipPath id="pose-03-hands-forward-mouth-clip"><use href="#pose-03-hands-forward-mouth-fill"/></clipPath>
+    </defs>
+    <g id="pose-03-hands-forward-leaf" >
+      <path id="pose-03-hands-forward-leaf-fill" fill="url(#pose-03-hands-forward-lime)"  d="M516 482 C558 419 642 455 657 500 C599 486 587 543 520 537Z"/>
+      <path id="pose-03-hands-forward-leaf-shade" fill="url(#pose-03-hands-forward-leaf-shadow)" clip-path="url(#pose-03-hands-forward-leaf-clip)" d="M511 488 Q571 443 651 491 Q591 461 554 518 Q620 483 666 497 L518 552Z"/>
+      <path id="pose-03-hands-forward-leaf-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M516 482 C558 419 642 455 657 500 C599 486 587 543 520 537Z"/>
+    </g>
+    <g id="pose-03-hands-forward-left-foot" >
+      <path id="pose-03-hands-forward-left-foot-fill" fill="url(#pose-03-hands-forward-amber)"  d="M269 555 C212 574 220 620 276 619 Q318 620 344 585Z"/>
+      <path id="pose-03-hands-forward-left-foot-shade" fill="url(#pose-03-hands-forward-gold)" clip-path="url(#pose-03-hands-forward-left-foot-clip)" d="M229 551 L304 594 Q275 610 229 587Z"/>
+      <path id="pose-03-hands-forward-left-foot-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M269 555 C212 574 220 620 276 619 Q318 620 344 585Z"/>
+    </g>
+    <g id="pose-03-hands-forward-right-foot" >
+      <path id="pose-03-hands-forward-right-foot-fill" fill="url(#pose-03-hands-forward-amber)"  d="M420 576 C436 625 499 638 523 611 C545 585 512 556 481 554Z"/>
+      <path id="pose-03-hands-forward-right-foot-shade" fill="url(#pose-03-hands-forward-gold)" clip-path="url(#pose-03-hands-forward-right-foot-clip)" d="M520 572 Q491 579 468 596 Q492 622 539 592Z"/>
+      <path id="pose-03-hands-forward-right-foot-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M420 576 C436 625 499 638 523 611 C545 585 512 556 481 554Z"/>
+    </g>
+    <g id="pose-03-hands-forward-body" >
+      <path id="pose-03-hands-forward-body-fill" fill="#ffdd72"  d="M249 308 C203 349 186 412 202 466 C227 551 302 608 386 604 C476 601 549 547 558 452 C567 347 363 239 249 308Z"/>
+      <path id="pose-03-hands-forward-body-shade" fill="url(#pose-03-hands-forward-cream)" clip-path="url(#pose-03-hands-forward-body-clip)" d="M191 423 Q226 310 266 355 L290 376 Q306 391 325 376 Q415 306 491 406 L534 461 C540 525 455 578 355 563 Q250 553 191 423Z"/>
+      <path id="pose-03-hands-forward-body-rim" fill="none" stroke="#471600" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" d="M249 308 C203 349 186 412 202 466 C227 551 302 608 386 604 C476 601 549 547 558 452 C567 347 363 239 249 308Z"/>
+    </g>
+    <g id="pose-03-hands-forward-peel" >
+      <path id="pose-03-hands-forward-peel-fill" fill="url(#pose-03-hands-forward-gold)"  d="M334 229 Q347 181 317 151 L394 98 Q391 111 408 121 Q463 154 491 215 C567 171 673 215 700 293 C719 359 650 397 614 344 Q591 312 561 304 L551 308 C587 351 610 403 580 455 Q571 469 557 454 C516 408 472 335 410 331 Q369 328 319 363 Q309 370 302 362 Q261 311 228 300 Q204 310 182 339 C142 390 75 357 97 290 C122 209 230 161 334 229Z"/>
+      <path id="pose-03-hands-forward-peel-shadow" fill="url(#pose-03-hands-forward-amber)" clip-path="url(#pose-03-hands-forward-peel-clip)" d="M105 377 C123 266 226 265 268 319 L187 385Z M491 339 C516 262 657 264 677 367 L594 382 L577 447 C572 355 476 370 491 339Z M337 239 Q376 189 338 137 L310 148Z"/>
+      <path id="pose-03-hands-forward-peel-gloss" fill="#fff5ae" clip-path="url(#pose-03-hands-forward-peel-clip)" d="M171 246 C186 218 238 211 258 225 Q270 236 244 239 Q216 241 185 255 Q164 262 171 246Z M393 169 C383 134 446 192 441 231 C437 262 405 258 404 222 Q404 196 393 169Z M510 237 C525 211 579 216 596 232 Q607 247 579 244 Q555 241 524 249 Q504 252 510 237Z"/>
+      <path id="pose-03-hands-forward-peel-folds" fill="#471600"  d="M326 285 Q324 251 332 222 L342 215 Q329 259 326 285Z M435 288 Q443 234 490 208 L509 211 Q461 226 435 288Z M139 317 Q182 269 244 300 L230 303 Q185 290 139 317Z M507 339 C530 291 607 277 641 316 Q591 294 552 310 Q526 320 507 339Z"/>
+      <path id="pose-03-hands-forward-peel-rim" fill="none" stroke="#471600" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M334 229 Q347 181 317 151 L394 98 Q391 111 408 121 Q463 154 491 215 C567 171 673 215 700 293 C719 359 650 397 614 344 Q591 312 561 304 L551 308 C587 351 610 403 580 455 Q571 469 557 454 C516 408 472 335 410 331 Q369 328 319 363 Q309 370 302 362 Q261 311 228 300 Q204 310 182 339 C142 390 75 357 97 290 C122 209 230 161 334 229Z"/>
+    </g>
+    <g id="pose-03-hands-forward-stem" >
+      <path id="pose-03-hands-forward-stem-fill" fill="url(#pose-03-hands-forward-stem-gold)"  d="M318 152 C268 162 248 126 285 94 C320 65 379 51 394 77 C410 109 355 144 318 152Z"/>
+      <path id="pose-03-hands-forward-stem-shade" fill="#a74808" clip-path="url(#pose-03-hands-forward-stem-clip)" d="M263 112 C272 174 410 91 382 65 L414 82 L353 162 H264Z"/>
+      <path id="pose-03-hands-forward-stem-rim" fill="none" stroke="#471600" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M318 152 C268 162 248 126 285 94 C320 65 379 51 394 77 C410 109 355 144 318 152Z"/>
+    </g>
+    <g id="pose-03-hands-forward-far-arm" >
+      <path id="pose-03-hands-forward-far-arm-fill" fill="url(#pose-03-hands-forward-gold)"  d="M225 509 C186 514 187 563 226 576 C260 587 289 575 289 548 C288 524 260 509 225 509Z"/>
+      <path id="pose-03-hands-forward-far-arm-shade" fill="url(#pose-03-hands-forward-amber)" clip-path="url(#pose-03-hands-forward-far-arm-clip)" d="M193 521 C208 564 281 574 293 542 L286 593 H184Z"/>
+      <path id="pose-03-hands-forward-far-arm-rim" fill="none" stroke="#471600" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" d="M225 509 C186 514 187 563 226 576 C260 587 289 575 289 548 C288 524 260 509 225 509Z"/>
+    </g>
+    <g id="pose-03-hands-forward-near-arm" >
+      <path id="pose-03-hands-forward-arm-outline" fill="#471600"  d="M417 538 C366 518 312 512 292 546 C272 595 409 620 437 578 L404 555Z"/>
+      <path id="pose-03-hands-forward-arm-fill" fill="url(#pose-03-hands-forward-gold)"  d="M417 538 C406 548 310 517 301 554 C288 600 409 608 444 569 L429 589 Q465 546 417 538Z"/>
+      <path id="pose-03-hands-forward-arm-shadow" fill="url(#pose-03-hands-forward-amber)" clip-path="url(#pose-03-hands-forward-arm-clip)" d="M299 558 C320 589 410 592 444 568 Q427 603 345 596 Q298 586 299 558Z"/>
+    </g>
+    <g id="pose-03-hands-forward-left-eye" >
+      <path id="pose-03-hands-forward-left-eye-white" fill="#fffefe"  d="M227 367 Q254 393 282 416 C263 481 190 432 227 367Z"/>
+<ellipse id="pose-03-hands-forward-left-eye-pupil" cx="259" cy="433" rx="17" ry="17" fill="#441401" clip-path="url(#pose-03-hands-forward-left-eye-clip)"/>
+      <path id="pose-03-hands-forward-left-eye-rim" fill="none" stroke="#471600" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="M227 367 Q254 393 282 416 C263 481 190 432 227 367Z"/>
+    </g>
+    <g id="pose-03-hands-forward-right-eye" >
+      <path id="pose-03-hands-forward-right-eye-white" fill="#fffefe"  d="M334 422 Q389 404 448 380 C445 470 348 476 334 422Z"/>
+<ellipse id="pose-03-hands-forward-right-eye-pupil" cx="360" cy="436" rx="26" ry="21" fill="#441401" clip-path="url(#pose-03-hands-forward-right-eye-clip)"/>
+      <path id="pose-03-hands-forward-right-eye-rim" fill="none" stroke="#471600" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="M334 422 Q389 404 448 380 C445 470 348 476 334 422Z"/>
+    </g>
+    <g id="pose-03-hands-forward-mouth" >
+      <path id="pose-03-hands-forward-mouth-fill" fill="url(#pose-03-hands-forward-lip)"  d="M271 467 Q317 479 361 470 C351 534 278 529 271 467Z"/>
+    <g id="pose-03-hands-forward-mouth-details" clip-path="url(#pose-03-hands-forward-mouth-clip)">
+      <path id="pose-03-hands-forward-smile-shadow" fill="#b93824"  d="M268 464 L353 469 Q303 473 288 503Z"/>
+      <path id="pose-03-hands-forward-tongue" fill="#ff878b"  d="M288 505 Q299 474 355 494 L341 531H290Z"/>
+    </g>
+      <path id="pose-03-hands-forward-mouth-rim" fill="none" stroke="#471600" stroke-width="9.5" stroke-linejoin="round" stroke-linecap="round" d="M271 467 Q317 479 361 470 C351 534 278 529 271 467Z"/>
+    </g>
+  </g>
+</svg>

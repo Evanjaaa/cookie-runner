@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <title>Pastel pink yarn | Cleanup v01</title>
+  <g id="pastel-pink-yarn" inkscape:groupmode="layer" inkscape:label="Pastel pink yarn">
+    <g id="yarn-loose-end" inkscape:groupmode="layer" inkscape:label="01 Loose end">
+      <path id="yarn-loose-end-outline" fill="#824030" d="M945 791 C973 810 987 841 1022 841 C1067 841 1094 782 1154 782 C1186 782 1216 799 1216 829 C1216 853 1197 870 1171 866 C1146 861 1137 867 1114 884 C1084 906 1056 920 1016 920 C972 920 940 906 910 881 Q886 862 875 845 Z"/>
+      <defs>
+        <linearGradient id="yarn-loose-end-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-loose-end-clip"><use href="#yarn-loose-end-fill"/></clipPath>
+      </defs>
+      <path id="yarn-loose-end-fill" fill="url(#yarn-loose-end-pink)" d="M927.5 868.5 Q949 853 969 838.5 C990 855 1016 865 1045 856 C1082 845 1103 800 1154 800 C1178 800 1197 811 1196.5 829 C1196 842 1185 850 1174 847 C1145 839 1126 853 1101 872 C1050 913 975 913 927.5 868.5Z"/>
+      <g clip-path="url(#yarn-loose-end-clip)">
+        <path id="yarn-loose-end-shadow" fill="#d55981" opacity=".32" d="M913 828 L1005 849 C970 850 958 867 971 877 C1013 904 1077 895 1127 853 C1159 828 1183 847 1201 833 L1210 919 H920Z"/>
+      </g>
+    </g>
+    <g id="yarn-ball-base" inkscape:groupmode="layer" inkscape:label="02 Yarn ball">
+      <path id="yarn-ball-base-outline" fill="#824030" d="M784 137 C843 125 910 145 947 196 C1004 205 1063 261 1066 330 C1113 372 1137 450 1137 524 C1137 575 1126 618 1099 660 C1098 706 1071 756 1025 779 C1005 814 952 856 910 881 C865 908 816 923 771 927 C700 950 600 950 538 894 C483 873 413 828 397 771 C346 746 321 685 328 618 C312 566 318 512 342 463 C330 390 371 316 436 273 C469 209 540 165 617 148 C666 120 727 113 784 137 Z"/>
+    </g>
+    <g id="yarn-rear-wraps" inkscape:groupmode="layer" inkscape:label="03 Rear wraps">
+    <g id="yarn-left-tip">
+      <defs>
+        <linearGradient id="yarn-left-tip-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-left-tip-clip"><use href="#yarn-left-tip-fill"/></clipPath>
+      </defs>
+      <path id="yarn-left-tip-fill" fill="url(#yarn-left-tip-pink)" d="M343 580 Q338 536 353 493.5 Q361 513 373.5 531 Q355 556 343 580Z"/>
+      <g clip-path="url(#yarn-left-tip-clip)">
+        <path id="yarn-left-tip-shadow" fill="#d55981" opacity=".32" d="M360 504 Q365 528 343 547 L334 597 H380 V500Z"/>
+      </g>
+    </g>
+    <g id="yarn-left-loop">
+      <defs>
+        <linearGradient id="yarn-left-loop-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-left-loop-clip"><use href="#yarn-left-loop-fill"/></clipPath>
+      </defs>
+      <path id="yarn-left-loop-fill" fill="url(#yarn-left-loop-pink)" d="M386 515 C340 441 358 366 431 302.5 Q417 371 449 447 Q416 478 386 515Z"/>
+      <g clip-path="url(#yarn-left-loop-clip)">
+        <path id="yarn-left-loop-shadow" fill="#d55981" opacity=".32" d="M361 381 C363 428 384 490 400 477 Q425 453 434 440 Q438 425 429 375 L460 422 V531 H351Z"/>
+      </g>
+    </g>
+    <g id="yarn-upper-left">
+      <defs>
+        <linearGradient id="yarn-upper-left-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-upper-left-clip"><use href="#yarn-upper-left-fill"/></clipPath>
+      </defs>
+      <path id="yarn-upper-left-fill" fill="url(#yarn-upper-left-pink)" d="M464 433 C409 286 481 217 590.5 177.5 C541 240 518 314 524.5 382 Q494 406 464 433Z"/>
+      <g clip-path="url(#yarn-upper-left-clip)">
+        <path id="yarn-upper-left-shadow" fill="#d55981" opacity=".32" d="M445 376 C454 418 469 421 485 406 C494 397 481 320 561 218 L597 215 L542 450 H450Z"/>
+      </g>
+    </g>
+    <g id="yarn-crown">
+      <defs>
+        <linearGradient id="yarn-crown-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-crown-clip"><use href="#yarn-crown-fill"/></clipPath>
+      </defs>
+      <path id="yarn-crown-fill" fill="url(#yarn-crown-pink)" d="M544 367.5 C540 303 573 223 610 184 C642 148 701 135 753.5 149 C698 178 664 228 643 300.5 Q591 333 544 367.5Z"/>
+      <g clip-path="url(#yarn-crown-clip)">
+        <path id="yarn-crown-shadow" fill="#d55981" opacity=".32" d="M712 138 Q735 148 721 161 Q675 204 657 256 Q642 304 619 316 L658 317 L768 146Z"/>
+        <path id="yarn-crown-accent" fill="#db5f84" opacity=".26" d="M593 340 C600 300 615 257 639 230 Q612 286 611 325Z"/>
+      </g>
+    </g>
+    <g id="yarn-upper-right">
+      <defs>
+        <linearGradient id="yarn-upper-right-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-upper-right-clip"><use href="#yarn-upper-right-fill"/></clipPath>
+      </defs>
+      <path id="yarn-upper-right-fill" fill="url(#yarn-upper-right-pink)" d="M667 286 C697 205 745 151 824 155.5 Q882 157 916.5 196 C842 193 749 236 667 286Z"/>
+      <g clip-path="url(#yarn-upper-right-clip)">
+        <path id="yarn-upper-right-shadow" fill="#d55981" opacity=".32" d="M862 159 Q886 177 850 186 Q748 213 699 242 Q691 241 697 225 L651 283 L656 304 L930 212 L892 162Z"/>
+      </g>
+    </g>
+    <g id="yarn-right-loop">
+      <defs>
+        <linearGradient id="yarn-right-loop-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#ffa4b9"/><stop offset="1" stop-color="#fb97b3"/></linearGradient>
+        <clipPath id="yarn-right-loop-clip"><use href="#yarn-right-loop-fill"/></clipPath>
+      </defs>
+      <path id="yarn-right-loop-fill" fill="url(#yarn-right-loop-pink)" d="M1021 328 C1107 357 1141 532 1091 630 C1075 597 1031 572 1005 553 Q1004 551 1006 544 C1029 453 1037 383 1021 328Z"/>
+      <g clip-path="url(#yarn-right-loop-clip)">
+        <path id="yarn-right-loop-shadow" fill="#cf5176" opacity=".32" d="M1000 551 Q1034 588 1048 554 Q1074 497 1065 431 Q1087 501 1063 585 Q1070 649 1108 562 L1116 516 L1132 638 L1078 650Z"/>
+      </g>
+    </g>
+    <g id="yarn-right-mid">
+      <defs>
+        <linearGradient id="yarn-right-mid-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#ff9eb7"/><stop offset="1" stop-color="#f58eac"/></linearGradient>
+        <clipPath id="yarn-right-mid-clip"><use href="#yarn-right-mid-fill"/></clipPath>
+      </defs>
+      <path id="yarn-right-mid-fill" fill="url(#yarn-right-mid-pink)" d="M998.5 570.5 C1036 593 1076 621 1077 650 C1081 689 1059 731 1025.5 752 Q1017 729 948.5 699 Q977 641 998.5 570.5Z"/>
+      <g clip-path="url(#yarn-right-mid-clip)">
+        <path id="yarn-right-mid-shadow" fill="#cf5176" opacity=".32" d="M959 663 Q1003 689 1025 695 C1054 700 1062 640 1049 605 L1092 627 V777 L930 711Z"/>
+      </g>
+    </g>
+    <g id="yarn-right-low">
+      <defs>
+        <linearGradient id="yarn-right-low-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#ff9eb7"/><stop offset="1" stop-color="#f58eac"/></linearGradient>
+        <clipPath id="yarn-right-low-clip"><use href="#yarn-right-low-fill"/></clipPath>
+      </defs>
+      <path id="yarn-right-low-fill" fill="url(#yarn-right-low-pink)" d="M940 715.5 C965 726 999 744 1006.5 757 C1010 787 888 889 791.5 904 C852 860 905 781 940 715.5Z"/>
+      <g clip-path="url(#yarn-right-low-clip)">
+        <path id="yarn-right-low-shadow" fill="#cf5176" opacity=".32" d="M976 728 C1022 757 931 803 877 808 L775 917 L921 912 L1026 751Z"/>
+      </g>
+    </g>
+    <g id="yarn-bottom-left">
+      <defs>
+        <linearGradient id="yarn-bottom-left-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#ff9eb7"/><stop offset="1" stop-color="#f58eac"/></linearGradient>
+        <clipPath id="yarn-bottom-left-clip"><use href="#yarn-bottom-left-fill"/></clipPath>
+      </defs>
+      <path id="yarn-bottom-left-fill" fill="url(#yarn-bottom-left-pink)" d="M477 624.5 Q499 656 539 695.5 C523 770 524 832 555 872.5 C518 869 427 813 418 759 Q414 699 477 624.5Z"/>
+      <g clip-path="url(#yarn-bottom-left-clip)">
+        <path id="yarn-bottom-left-shadow" fill="#cf5176" opacity=".32" d="M410 691 Q432 776 515 811 Q531 818 530 793 L570 889 H406Z"/>
+        <path id="yarn-bottom-left-accent" fill="#db5f84" opacity=".26" d="M443 669 Q462 649 462 682 Q463 733 477 760 C469 722 472 643 485 649 Q493 649 537 711 L545 691 L474 612Z"/>
+      </g>
+    </g>
+    <g id="yarn-bottom-inner">
+      <defs>
+        <linearGradient id="yarn-bottom-inner-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#ff9eb7"/><stop offset="1" stop-color="#f58eac"/></linearGradient>
+        <clipPath id="yarn-bottom-inner-clip"><use href="#yarn-bottom-inner-fill"/></clipPath>
+      </defs>
+      <path id="yarn-bottom-inner-fill" fill="url(#yarn-bottom-inner-pink)" d="M555 710 Q624 771 696.5 800.5 C661 831 611 864 576.5 870 C543 835 543 764 555 710Z"/>
+      <g clip-path="url(#yarn-bottom-inner-clip)">
+        <path id="yarn-bottom-inner-shadow" fill="#cf5176" opacity=".32" d="M539 774 C549 809 598 828 619 831 Q625 832 623 826 Q613 784 614 751 L628 761 Q618 772 633 825 Q636 841 670 823 L560 887Z"/>
+      </g>
+    </g>
+    </g>
+    <g id="yarn-center-wraps" inkscape:groupmode="layer" inkscape:label="04 Center wraps">
+    <g id="yarn-center-tip">
+      <defs>
+        <linearGradient id="yarn-center-tip-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#f99ab3"/><stop offset="1" stop-color="#ec809f"/></linearGradient>
+      </defs>
+      <path id="yarn-center-tip-fill" fill="url(#yarn-center-tip-pink)" d="M794 383 Q850 354 893.5 345 Q891 383 881.5 428.5 Q847 402 794 383Z"/>
+    </g>
+    <g id="yarn-center-upper">
+      <defs>
+        <linearGradient id="yarn-center-upper-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-center-upper-clip"><use href="#yarn-center-upper-fill"/></clipPath>
+      </defs>
+      <path id="yarn-center-upper-fill" fill="url(#yarn-center-upper-pink)" d="M688 444.5 Q766 393 774 396 C794 399 847 426 877 448.5 Q872 480 855.5 530.5 Q784 503 688 444.5Z"/>
+      <g clip-path="url(#yarn-center-upper-clip)">
+        <path id="yarn-center-upper-shadow" fill="#d55981" opacity=".32" d="M809 404 Q793 400 718 444 Q752 470 847 515 Q861 521 864 510 L856 547 L676 453 L779 382Z"/>
+      </g>
+    </g>
+    <g id="yarn-center-mid">
+      <defs>
+        <linearGradient id="yarn-center-mid-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-center-mid-clip"><use href="#yarn-center-mid-fill"/></clipPath>
+      </defs>
+      <path id="yarn-center-mid-fill" fill="url(#yarn-center-mid-pink)" d="M587 520 Q622 490 669 458 Q671 456 675 459 Q754 505 850 547.5 Q831 609 800.5 661.5 Q663 599 588 525 Q585 522 587 520Z"/>
+      <g clip-path="url(#yarn-center-mid-clip)">
+        <path id="yarn-center-mid-shadow" fill="#d55981" opacity=".32" d="M700 467 Q686 460 613 518 C626 534 728 591 817 610 Q828 612 833 598 L814 673 L570 548 L573 499 L674 441Z"/>
+      </g>
+    </g>
+    <g id="yarn-center-low">
+      <defs>
+        <linearGradient id="yarn-center-low-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-center-low-clip"><use href="#yarn-center-low-fill"/></clipPath>
+      </defs>
+      <path id="yarn-center-low-fill" fill="url(#yarn-center-low-pink)" d="M491 608 Q525 569 570 534 C628 591 703 639 791 678.5 Q755 744 712.5 786 C666 772 551 698 492 614 Q490 611 491 608Z"/>
+      <g clip-path="url(#yarn-center-low-clip)">
+        <path id="yarn-center-low-shadow" fill="#d55981" opacity=".32" d="M592 549 Q578 534 531 584 C566 652 691 749 738 755 L737 844 L470 664 L470 601 L506 552 L570 519Z"/>
+        <path id="yarn-center-low-accent" fill="#db5f84" opacity=".26" d="M619 640 Q687 686 769 726 L761 733 Q673 697 619 640Z"/>
+      </g>
+    </g>
+    </g>
+    <g id="yarn-right-sweep" inkscape:groupmode="layer" inkscape:label="05 Right sweep">
+      <defs>
+        <linearGradient id="yarn-right-sweep-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-right-sweep-clip"><use href="#yarn-right-sweep-fill"/></clipPath>
+      </defs>
+      <path id="yarn-right-sweep-fill" fill="url(#yarn-right-sweep-pink)" d="M569 890 C614 885 668 849 701 820 C745 782 773 744 800 699 C863.5 593.5 899 467 913.5 342 Q914 337 920 335 C937 328 975 320 996 323.5 Q998 324 1000 328 C1018 364 1007.5 449 1000 490 C986 565 961.5 633 928.5 700 C896 766 826.6 873.5 754 905 C705 927 625 926 569 890Z"/>
+      <g clip-path="url(#yarn-right-sweep-clip)">
+        <path id="yarn-right-sweep-shadow" fill="#d55981" opacity=".32" d="M560 895 C700 946 838 757 895 645 C884 702 792 841 724 882 C739 890 811 865 848 828 L795 949 H551Z"/>
+        <path id="yarn-right-sweep-accent" fill="#db5f84" opacity=".26" d="M903 623 Q945 501 966 380 C978 417 925 597 903 623Z"/>
+      </g>
+    </g>
+    <g id="yarn-top-diagonal" inkscape:groupmode="layer" inkscape:label="06 Top diagonal">
+      <defs>
+        <linearGradient id="yarn-top-diagonal-pink" x1="0.3" y1="0" x2="0.7" y2="1"><stop stop-color="#feacc1"/><stop offset="1" stop-color="#fda4ba"/></linearGradient>
+        <clipPath id="yarn-top-diagonal-clip"><use href="#yarn-top-diagonal-fill"/></clipPath>
+      </defs>
+      <path id="yarn-top-diagonal-fill" fill="url(#yarn-top-diagonal-pink)" d="M397.5 745 C356 717.5 340 650 353 604 C366 558 431 487 471.7 450 C559 371 709 270 821 231.5 C942 189 1018 234 1040 313.5 C1012 300 964 300 902 320 C780 359 667.5 431 570.5 510 C495.5 571 409 652 397.5 745Z"/>
+      <g clip-path="url(#yarn-top-diagonal-clip)">
+        <path id="yarn-top-diagonal-shadow" fill="#d55981" opacity=".28" d="M350 710 C372 605 480 503 588 422 Q640 381 666 371 C614 418 404 578 392 659 C389 683 403 681 417 670 C570 466 795 315 976 274 Q1016 265 986 236 L1048 261 L1056 360 L420 803 L340 783Z"/>
+        <path id="yarn-top-diagonal-accent" fill="#db5f84" opacity=".26" d="M732 328 C759 304 830 271 863 274 Q810 296 732 328Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

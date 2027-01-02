@@ -24,14 +24,15 @@ export function slotPos(si, id) {
 }
 
 /** ของที่เก็บแล้วในตู้: จาน/ชามซ้อนกันฝั่งซ้าย (คราบสีตามเมนู) · แก้วเปล่าตั้งฝั่งขวา ไม่กลายเป็นจาน (ผู้ใช้ 22 ธ.ค.) */
-const STAIN = { omurice: '#F0B93E', salmon: '#F28E6C', curry: '#A8662F', ebi: '#E2A04A', steak: '#8A5239', pancake: '#E5A04C', fries: '#E4573F', taiyaki: '#C08150', cake: '#FF9DB8', mochi: '#B3CB7A' };
+const STAIN = { omurice: '#F0B93E', salmon: '#F28E6C', curry: '#A8662F', ebi: '#E2A04A', steak: '#8A5239', pancake: '#E5A04C', fries: '#E4573F', taiyaki: '#C08150', cake: '#FF9DB8', mochi: '#B3CB7A',
+  friedrice: '#F0C16C', ramen: '#C07C35', spaghetti: '#D6452F', pizza: '#EDA24A', chickenrice: '#D9B98C', donut: '#FF9CC0', pudding: '#B8641F', nugget: '#E8583F', icecream: '#FFB4C8', mangorice: '#7FB457' };
 function dirtyRack(c, cx, ids) {
   const cups = ids.filter((id) => catOf(id)?.id === 'drink'), flat = ids.filter((id) => catOf(id)?.id !== 'drink');
   const px = cups.length ? cx - (cups.length > 1 ? 9 : 7.5) : cx, rx = cups.length > 1 ? 8.8 : cups.length ? 10 : 13; let y = -55.6;
   flat.slice(0, 4).forEach((id, i) => {
     const x = px + (i % 2 ? 0.7 : -0.5), col = STAIN[id] || '#E5A04C';
-    if (id === 'curry') {   // ชามแกง
-      P(c, `M${x - rx * 0.8} ${y - 4.2} Q${x - rx * 0.62} ${y + 0.8} ${x} ${y + 0.8} Q${x + rx * 0.62} ${y + 0.8} ${x + rx * 0.8} ${y - 4.2}Z`, G(c, x - rx, 0, x + rx, 0, '#FFFDF9', '#E3CBD0')); E(c, x, y - 4.2, rx * 0.8, 1.7, '#FFFFFF'); E(c, x, y - 4, rx * 0.62, 1.1, col); y -= 4.6;
+    if (id === 'curry' || id === 'ramen') {   // ชามแกง ชามราเมน
+      P(c, `M${x - rx * 0.8} ${y - 4.2} Q${x - rx * 0.62} ${y + 0.8} ${x} ${y + 0.8} Q${x + rx * 0.62} ${y + 0.8} ${x + rx * 0.8} ${y - 4.2}Z`, G(c, x - rx, 0, x + rx, 0, '#FFFDF9', '#E3CBD0')); E(c, x, y - 4.2, rx * 0.8, 1.7, id === 'ramen' ? '#F9BAC3' : '#FFFFFF'); E(c, x, y - 4, rx * 0.62, 1.1, col); y -= 4.6;
     } else { E(c, x, y, rx, 2.3, '#D3B4BC'); E(c, x, y - 0.9, rx, 2.1, '#FFFDF9'); E(c, x, y - 0.8, rx * 0.66, 1.2, '#F0E0E2'); E(c, x + (i % 2 ? -2.4 : 2), y - 0.9, rx * 0.3, 0.75, col); E(c, x + (i % 2 ? 2.8 : -3), y - 0.6, 0.8, 0.45, col); y -= 2.5; }
   });
   if (flat.length) { c.save(); c.translate(px - 1, y + 0.4); c.rotate(-0.12); R(c, -rx * 0.62, -0.7, rx * 1.1, 1.1, 0.5, '#B9A9BC'); R(c, rx * 0.4, -1.3, 3.6, 2.2, 1, '#D9CCDC'); c.restore(); }   // ส้อมพาดบนสุด
@@ -230,7 +231,7 @@ export function botPose(b, ti, now) {
       return h;
     });
     p.mood = (ms % 2600) < 900 ? 'happy' : 'open';
-    if (step.k === 'go' && step.a === BOT_HOME) {   // โผล่จากแสงในร้านตรงช่องประตู
+    if (step.k === 'go' && (step.a === BOT_HOME || step.home)) {   // โผล่จากแสงในร้านตรงช่องประตู
       const home = ramp(ms, 0, 620); p.sc = mix(0.8, 1, home); p.y = mix(-7, -2, home); p.a = Math.min(1, home * 5);
       if (home < 0.5) { p.hop = 0; p.lean *= home * 2; }
     }

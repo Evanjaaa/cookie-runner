@@ -1864,6 +1864,17 @@ export function pullPool() {
 
 const owned = new Set(loadOwned());
 
+/** ชุดที่ให้ยืมใส่ในเมืองระหว่างใช้เงินทดลอง — ใส่ได้ถึงปิดหน้า ไม่บันทึกลงบัญชี (town/gacha-here.js) */
+const lent = new Set();
+export function lendOutfits(ids) { for (const id of ids) if (!owned.has(id)) { owned.add(id); lent.add(id); } }
+export const isLent = (id) => lent.has(id);
+/** อ่านรายการชุดจากเครื่องใหม่ (หน้ากาช่าที่เปิดซ้อนเพิ่งได้ชุดมา) → ชุดที่เพิ่มขึ้น */
+export function reloadOwned() {
+  const add = loadOwned().filter((id) => !owned.has(id) || lent.has(id));
+  for (const id of add) { owned.add(id); lent.delete(id); }
+  return add;
+}
+
 export function isOwned(id) {
   return id === 'none' || owned.has(id);
 }
@@ -1871,7 +1882,7 @@ export function isOwned(id) {
 export function grantOutfit(id) {
   if (owned.has(id)) return false;
   owned.add(id);
-  saveOwned([...owned]);
+  saveOwned([...owned].filter((x) => !lent.has(x)));
   return true;
 }
 
@@ -1926,7 +1937,7 @@ export function getOutfit() {
 export function setOutfit(id) {
   const o = resolve(id);
   chosen = o.id;
-  saveOutfit(o.id);
+  if (!lent.has(o.id)) saveOutfit(o.id);
   return o;
 }
 

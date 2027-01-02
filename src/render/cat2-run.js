@@ -326,6 +326,7 @@ export function stepRunAnim(A, P, info = {}) {
       body = RUN4[beat];
       bob4 = body.bob;
     }
+    if (info.sole && ground && !A.j2) bob4 = info.sole[beat < 0 ? 1 : beat];   // แมพเดินเล่น: เท้าเหยียบระดับเดียวกับท่ายืน (runSole)
     const b = body.shape;
     for (const k of ['runBody', 'earRun', 'tailBase', 'tailShort', 'armSwingL', 'armSwingR', 'turn', 'noCrotchFill']) shape[k] = b[k];
     shape.kickL = shape.kickR = shape.liftL = shape.liftR = shape.elbowL = shape.elbowR = 0;
@@ -470,6 +471,17 @@ function stepTrail(A, P, info, emit, bob = 0, spin = 0) {
  * แมพเดินเล่น (town/main.js ตั้ง 0.93 · 0.9 แล้วหัวเล็กกว่าท่ายืนเกินไป · ผู้ใช้ 30 พ.ย. "ท่าวิ่งตัวใหญ่กว่าท่าอยู่นิ่ง ๆ"): ตัวในภาพวิ่งหนากว่าตัวยืน หัวเท่ากันแต่ภาพรวมดูใหญ่กว่า
  */
 export const MOJI_RUN_SIZE = { k: 1 };
+/**
+ * ค่ายกตัวต่อจังหวะ (Up · Down · Up · Down) ที่ทำให้เท้าแตะพื้นระดับเดียวกับท่ายืน — แมพเดินเล่นทุกแมพ (ผู้ใช้ 25 ธ.ค. "ตอนวิ่งเท้าน้องไม่แตะพื้น")
+ *   ส่งเป็น info.sole ของ stepRunAnim · ไม่ส่ง = ตัวลอยตามจังหวะแบบเกมวิ่ง (RUN4 bob 5/2)
+ *   วัดจากขอบล่างของภาพทุกชุด: ภาพโมจิ เท้าอยู่ที่พื้นพอดีทุกจังหวะ (ขนมหวาน: รองเท้าจังหวะ 4 ห้อยต่ำกว่า 2) · ท่าวิ่งเดิมใส่ชุด: ก้าวยาวสูงไป 1 / เท้าลงต่ำไป 2–2.5
+ * s = สกิน · held = ถือของอยู่ (ใส่ชุด + ถือของ = ท่าวิ่งเดิม เหมือน drawCat2Run)
+ */
+const SOLE = { moji: [0, 0, 0, 0], sweet: [0, 0.5, 0, 2], old: [-1, 2, -1, 2.5] };
+export function runSole(s, held = false) {
+  const of = s?.outfit && s.outfit.id !== 'none' ? s.outfit.id : null;
+  return (of && held) || !mojiRunFrame(s, 'up') ? SOLE.old : SOLE[of] || SOLE.moji;
+}
 // more.face = หน้าที่ผู้เล่นเลือก (เกมวิ่งส่งสกินดิบ) · ไม่ส่ง = หน้าในสกินสไตล์โมจิ (เมือง/แผนที่ด่าน) · แมวผู้เล่นอื่นไม่มี = หน้าปกติ
 export function drawCat2Run(ctx, x, feetY, scale, s, t, r, more = null) {
   if (r.parts || r.ribbon) drawTrail(ctx, r.parts, x, scale, r.ribbon);   // ประกายหลุดจากชุด — อยู่หลังตัว

@@ -20,6 +20,7 @@
 // ภาพน้องในคัตซีน: ฝั่งเกมส่ง drawCat(c, x, feetY, k, pose, frame) มา (pose = 'charge' | 'blast' | 'miss') — ท่าจริงมาแทนได้โดยไม่แตะไฟล์นี้
 // ─────────────────────────────────────────────────────────────
 import { drawHopeStar, drawHopeStarBurst } from './hope-star.js';
+import { coverExt, fillFullView } from './cover-ext.js';   // iPad: จอสูงกว่าฉาก 420 — แถบดำ/แสงวาบ/ม่านมืดต้องคลุมถึงขอบจอจริง
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -79,7 +80,7 @@ export function drawHopeRush(c, sp, o) {
   // โฟกัส: ขอบจอมืดลงนิด ๆ (โลกหยุด สายตาไปที่น้อง)
   const v = c.createRadialGradient(catX + 60, feetY - 60, 80, catX + 60, feetY - 60, W * 0.8);
   v.addColorStop(0, 'rgba(40,16,70,0)'); v.addColorStop(1, `rgba(40,16,70,${0.35 * ease(k * 2)})`);
-  c.fillStyle = v; c.fillRect(0, 0, W, H);
+  c.fillStyle = v; fillFullView(c, W, H);
   // ริบบิ้นแสงไล่หลัง: ชมพู → ทองที่ตัวน้อง ขอบบนเป็นคลื่นพลิ้ว
   if (catX - startX > 8) {
     const top = feetY - 58, bot = feetY - 6;
@@ -99,8 +100,9 @@ export function drawHopeRush(c, sp, o) {
   }
   // เส้นความเร็วแบบมังงะทั้งจอ
   c.lineCap = 'round';
+  const ext = coverExt(c), tall = H + ext.top + ext.bottom;
   for (let i = 0; i < 26; i++) {
-    const y = 40 + ((i * 53.7) % (H - 80)), len = 80 + rnd(i) * 220, sp2 = 30 + rnd(i + 5) * 30;
+    const y = 40 - ext.top + ((i * 53.7) % (tall - 80)), len = 80 + rnd(i) * 220, sp2 = 30 + rnd(i + 5) * 30;
     const x = W - ((sp.f * sp2 + rnd(i + 9) * W * 1.6) % (W * 1.6));
     c.strokeStyle = i % 4 ? `rgba(255,255,255,${0.32 * e})` : `rgba(255,214,240,${0.5 * e})`;
     c.lineWidth = 1 + (i % 3) * 1.2;
@@ -164,7 +166,7 @@ export function drawHopeCounter(c, sp, o) {
   c.save();
   const v = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
   v.addColorStop(0, 'rgba(255,60,120,0)'); v.addColorStop(1, `rgba(255,60,120,${0.4 * (1 - k)})`);
-  c.fillStyle = v; c.fillRect(0, 0, W, H);
+  c.fillStyle = v; fillFullView(c, W, H);
   for (let i = 0; i < 3; i++) {                // ดาวมึนวนหัว
     const an = t * 6 + (i / 3) * TAU, x = catX + Math.cos(an) * 20, y = headY + Math.sin(an) * 6;
     c.globalAlpha = 0.6 + 0.4 * Math.sin(an);
@@ -177,7 +179,8 @@ export function drawHopeCounter(c, sp, o) {
 export function drawHopeLetterbox(c, sp, W, H) {
   const k = sp.ph === 'rush' ? clamp(sp.f / 10) : sp.ph === 'back' ? 1 - clamp(sp.f / 18) : 1, h = 30 * ease(k);
   if (h <= 0.5) return;
-  c.fillStyle = '#140A20'; c.fillRect(0, 0, W, h); c.fillRect(0, H - h, W, h);
+  const e = coverExt(c);
+  c.fillStyle = '#140A20'; c.fillRect(0, -e.top, W, h); c.fillRect(0, H + e.bottom - h, W, h);
 }
 
 /** แสงวาบทั้งจอตามจังหวะ (ส่งเข้าคัตซีน · กระทบผลึก · โดนสวน) — วาดท้ายสุด */
@@ -188,7 +191,7 @@ export function drawHopeFlash(c, sp, W, H) {
   else if (sp.ph === 'strike' && sp.f >= HOPE.impact) a = (1 - clamp((sp.f - HOPE.impact) / 12)) * 0.6;
   else if (sp.ph === 'counter' && sp.f >= (sp.bonk ?? HOPE.bonk)) { a = (1 - clamp((sp.f - (sp.bonk ?? HOPE.bonk)) / 12)) * 0.35; rgb = '255,90,140'; }
   if (a <= 0.01) return;
-  c.fillStyle = `rgba(${rgb},${a})`; c.fillRect(0, 0, W, H);
+  c.fillStyle = `rgba(${rgb},${a})`; fillFullView(c, W, H);
 }
 
 // ══════════════════ คัตซีนกลางจอ ══════════════════
@@ -205,7 +208,7 @@ export function drawHopeCut(c, sp, o) {
   const ox = (1 - inK) * W * 1.05 - outK * W * 1.1;
   // แผงสั่นตอนปล่อยพลัง / ตอนพลาด
   const jolt = ph === 'blast' ? Math.sin(f * 2.3) * 6 * (1 - clamp(f / 14)) : miss ? Math.sin(f * 2.9) * 4 * (1 - clamp(f / 12)) : 0;
-  c.fillStyle = `rgba(20,8,36,${0.5 * clamp(ph === 'cut' ? f / 8 : 1) * (1 - outK)})`; c.fillRect(0, 0, W, H);   // สนามหรี่ลง
+  c.fillStyle = `rgba(20,8,36,${0.5 * clamp(ph === 'cut' ? f / 8 : 1) * (1 - outK)})`; fillFullView(c, W, H);   // สนามหรี่ลง
 
   const top = 58, bot = 328, sk = 52, x0 = 58 + ox + jolt, x1 = 902 + ox + jolt;
   const para = (dx, dy, grow = 0) => { const q = new Path2D(); q.moveTo(x0 + sk + dx - grow, top + dy - grow); q.lineTo(x1 + dx + grow, top + dy - grow); q.lineTo(x1 - sk + dx + grow, bot + dy + grow); q.lineTo(x0 + dx - grow, bot + dy + grow); q.closePath(); return q; };
@@ -352,10 +355,11 @@ export function drawHopeCut(c, sp, o) {
   c.strokeStyle = miss ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.75)'; c.lineWidth = 2.5; c.stroke(para(0, 0, -5));
   // เส้นแสงวิ่งเฉียงตอนแผงเข้า (แว้บ)
   if (ph === 'cut' && f < 16) {
+    const e = coverExt(c), hi = -e.top, lo = H + e.bottom, lean = 100 * (lo - hi) / H;      // เอียงเท่าเดิม ยาวถึงขอบจอจริง
     for (let i = 0; i < 3; i++) {
       const p = clamp(f / 14 - i * 0.12), x = -200 + p * (W + 400);
       c.fillStyle = `rgba(255,255,255,${0.7 * (1 - p)})`;
-      c.beginPath(); c.moveTo(x - 30 - i * 30, H); c.lineTo(x + 70 - i * 30, 0); c.lineTo(x + 92 - i * 30, 0); c.lineTo(x - 8 - i * 30, H); c.fill();
+      c.beginPath(); c.moveTo(x - 30 - i * 30, lo); c.lineTo(x - 30 + lean - i * 30, hi); c.lineTo(x - 8 + lean - i * 30, hi); c.lineTo(x - 8 - i * 30, lo); c.fill();
     }
   }
   c.restore();

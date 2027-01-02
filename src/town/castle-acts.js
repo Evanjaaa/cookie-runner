@@ -9,6 +9,7 @@
 import { drawTeacup } from './lounge-tea.js';
 import { serve } from './lounge-pastries.js';
 import { heart, star } from './world.js';
+import { eatPose, stepEat } from './candy/hold.js';   // กินสายไหมสองมือ (ร้านสายไหมในเมือง · ผู้ใช้ 24 ธ.ค. 2026)
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -73,6 +74,7 @@ export function startAct(kind, snack = null) { return { kind, t: 0, snack, bites
 
 /** รูปร่างท่าตอนนี้ { k, shape, holdDraw } (ส่งให้ drawCat2 ตรง ๆ) */
 export function actPose(a, tick) {
+  if (a.kind === 'floss') return eatPose(a, tick);
   const t = a.t;
   if (a.kind === 'tea') {
     const k = ramp(t, 0, 18) * (1 - ramp(t, 274, 298));
@@ -115,6 +117,14 @@ export function actPose(a, tick) {
  * env = { sfx(name), at() → { top, head, mouth, chest: {x,y} } พิกัดโลก (top = เหนือหูขึ้นไป)
  */
 export function stepAct(a, dt, env) {
+  if (a.kind === 'floss') {
+    const ev = stepEat(a, dt), A = env.at();
+    for (const e of ev || []) {
+      if (e === 'bite') { burst('fluff', A.mouth.x, A.mouth.y + 4, 8, a.col); env.sfx('nom'); env.bite?.(a.bites); }
+      else { burst('heart', A.head.x, A.head.y, 5); burst('note', A.head.x, A.top.y + 10, 2); env.sfx('yum'); }
+    }
+    return !!ev;
+  }
   const t0 = a.t;
   a.t += dt;
   const hit = (f) => t0 < f && a.t >= f;
@@ -151,13 +161,14 @@ export function drawSnackFlight(c, a, from, to, s, tick) {
 // ── ของประกอบลอย (พิกัดโลก): หัวใจ ประกาย โน้ตเพลง เศษขนม Zzz ─────────────
 const fx = [];
 const rnd = (a, b) => a + Math.random() * (b - a);
-export function burst(kind, x, y, n) {
+export function burst(kind, x, y, n, col) {
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? 1 : -1;
     if (kind === 'heart') fx.push({ kind, x: x + side * rnd(8, 22), y: y + rnd(-6, 6), vx: side * rnd(0.2, 0.6), vy: rnd(-1.1, -0.6), r: rnd(3.4, 5.4), age: -i * 5, life: 60 });
     else if (kind === 'spark') { const a = (i / n) * TAU; fx.push({ kind, x, y, vx: Math.cos(a) * rnd(1.2, 2.2), vy: Math.sin(a) * rnd(1.2, 2.2) - 0.5, r: rnd(3.5, 6), age: 0, life: 32 }); }
     else if (kind === 'note') fx.push({ kind, x: x + side * rnd(14, 26), y, vx: side * rnd(0.3, 0.6), vy: rnd(-0.9, -0.6), r: rnd(9, 12), age: -i * 8, life: 70, ch: i % 2 ? '♪' : '♫' });
     else if (kind === 'crumb') fx.push({ kind, x: x + rnd(-8, 8), y, vx: rnd(-1.2, 1.2), vy: rnd(-1.6, -0.4), g: 0.12, r: rnd(1.2, 2.4), age: 0, life: 46, col: Math.random() < 0.5 ? '#E9B57E' : '#F7D29A' });
+    else if (kind === 'fluff') fx.push({ kind: 'crumb', x: x + rnd(-9, 9), y: y + rnd(-5, 5), vx: rnd(-0.9, 0.9), vy: rnd(-1.1, -0.2), g: 0.03, r: rnd(1.6, 3.4), age: 0, life: 58, col: i % 3 ? col || '#FFC9DA' : '#FFFFFF' });   // ปุยสายไหมฟุ้ง
     else if (kind === 'z') fx.push({ kind, x, y, vx: 0.32, vy: -0.42, r: rnd(7, 10), age: 0, life: 90 });
   }
 }

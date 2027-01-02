@@ -195,6 +195,18 @@ export function settleCloud() {
   return lastPush;
 }
 
+/** ส่งขึ้นคลาวด์จนสำเร็จ (ลองซ้ำไม่เกิน n ครั้ง) — หน้ากาช่าที่เปิดซ้อนในเมืองเรียกก่อนปิดตัวเอง ของที่เพิ่งสุ่มได้จะไม่หาย */
+export async function pushUntilSaved(n = 4) {
+  if (!online) return false;
+  let ok = await settleCloud();
+  for (let i = 1; ok === false && i < n; i++) {
+    await new Promise((r) => setTimeout(r, 900 * i));
+    flush();
+    ok = await lastPush;
+  }
+  return ok !== false;
+}
+
 function schedule() {
   if (!online) return;
   clearTimeout(timer);

@@ -20,6 +20,8 @@ export const FACE_EYES = [
   ['half', 'ตาครึ่งดวงง่วง'], ['halfAwake', 'ตาครึ่งดวง ไม่ง่วง'], ['wink', 'ขยิบตา'], ['closed', 'ยิ้มตาหยี'], ['crying', 'ตาคลอ'], ['mischievous', 'เจ้าเล่ห์'],
   ['dizzy', 'ตามึน'], ['pain', 'หยีตา ><'],
 ];
+// น้องไข่มุก (แมวขาว · ผู้ใช้ 23 ธ.ค.): คุณโมจิวาดตาหัวใจไว้สองแบบ — 'heart' = หัวใจในวงตา (แบบที่ 1) · 'heartFull' = หัวใจเต็มดวง (แบบที่ใช้อยู่ก่อนหน้า คงไว้ให้เลือก)
+const MANEE_EYES = FACE_EYES.flatMap((e) => (e[0] === 'heart' ? [e, ['heartFull', 'ตาหัวใจโต']] : [e]));
 export const FACE_MOUTHS = [
   ['', 'ดั้งเดิม'], ['closed', 'ยิ้มเหมียว'], ['happy', 'ยิ้มกว้าง'], ['open', 'อ้าปากนิด'], ['playful', 'แลบลิ้น'],
   ['mischievous', 'ยิ้มเจ้าเล่ห์'], ['hungry', 'น้ำลายไหล'], ['shocked', 'ปากตกใจ'], ['sulky', 'งอน'], ['sad', 'ปากเบ้'],
@@ -176,7 +178,7 @@ function paint() {
   const body = el.querySelector('.cf-body');
   body.innerHTML = '';
   if (tab === 'color') return paintColors(body, face);
-  const list = tab === 'eye' ? FACE_EYES : FACE_MOUTHS, key = tab;
+  const list = tab !== 'eye' ? FACE_MOUTHS : coatOf(ui.skin) ? MANEE_EYES : FACE_EYES, key = tab;
   const grid = document.createElement('div');
   grid.className = 'cf-grid';
   const jobs = [];

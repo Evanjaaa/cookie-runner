@@ -12,7 +12,7 @@ import { tree as floweringTree } from './town-grove.js';
 // ตำแหน่ง/ผิวยืน: layout.js (REALM · PLACES castle · SURFACES realm:/rlamp:/cas:) — แก้ภาพตรงไหนต้องแก้ตรงนั้นด้วย
 // ─────────────────────────────────────────────────────────────
 
-import { GY, ROAD_B, WORLD_W, REALM, placeById } from './layout.js';
+import { GY, ROAD_B, REALM, placeById } from './layout.js';
 import { cached, light, lg, star, heart, ears, catFace, plaque, bush, flowers } from './world.js';
 
 const TAU = Math.PI * 2;
@@ -158,7 +158,7 @@ function goldCat(c, x, by, d) {
 export function drawRealmGround(c, camX, vw) {
   // ถนนหลวงเริ่มที่ขอบนอกฐานเสาซ้ายของซุ้ม (กลางซุ้ม −120 −23) — ปูลอดใต้ซุ้มทั้งช่วง (ผู้ใช้ 31 ต.ค.)
   const g = REALM.gate - 143;
-  const x0 = Math.max(g, camX - 10), x1 = Math.min(WORLD_W + 10, camX + vw + 10);
+  const x0 = Math.max(g, camX - 10), x1 = Math.min(REALM.end, camX + vw + 10);
   if (x1 <= x0) return;
   // The lavender paving continues from the main street in town-paving.js.
   // ธรณีประตูเขต: แถบทองขวางถนนตรงต้นถนนหลวง (ใต้เสาซ้าย)

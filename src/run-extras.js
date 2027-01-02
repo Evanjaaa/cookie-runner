@@ -17,6 +17,7 @@
 import { VIEW, GROUND_Y, PLAYER_X, LEVEL } from './config.js';
 import { sfx } from './audio.js';
 import { t as t2 } from './i18n.js';
+import { coverExt } from './render/cover-ext.js';
 
 /**
  * จุดเลเซอร์แดง — หน่วยเวลาเป็นเฟรม 60fps
@@ -394,7 +395,7 @@ function drawWarning(ctx, w, t) {
   ctx.fillStyle = vg;
   ctx.fillRect(-400, -400, VW + 800, VH + 800);
   // แถบเหลือง-ดำเลื่อน (ล่างจอ) — บนจอโดน HUD บังจึงไม่ทำ
-  const bh = 12, by = VH - bh;
+  const bh = 12, by = VH + coverExt(ctx).bottom - bh;      // iPad: ขอบล่างจริงของจออยู่ต่ำกว่าฉาก
   ctx.save();
   ctx.beginPath(); ctx.rect(-400, by, VW + 800, bh); ctx.clip();
   ctx.fillStyle = '#FFD23F';

@@ -173,7 +173,7 @@ function paint() {
       + (owned ? `<span class="have">${it.id === 'grow' ? (growBuyable().why === 'done' ? 'ซื้อแล้ววันนี้' : 'ยังไม่เปิดขาย') : 'มีแล้ว'}</span>`
         : `<span class="qty"><button type="button" data-step="-1" aria-label="ลด"${n ? '' : ' disabled'}>−</button><i>${n}</i><button type="button" data-step="1" aria-label="เพิ่ม"${n >= max ? ' disabled' : ''}>+</button></span>`);
     d.querySelector('.nm').textContent = it.name;
-    d.querySelector('.ds').textContent = it.id === 'grow' ? growNote() : it.desc;
+    d.querySelector('.ds').textContent = (it.id === 'grow' ? growNote() : it.desc).replace(/ · /g, '\u00A0· ');   // จุดคั่นติดคำหน้า ไม่ขึ้นต้นบรรทัดใหม่
     grid.appendChild(d);
   }
   // ตะกร้า

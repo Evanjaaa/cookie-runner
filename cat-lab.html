@@ -7,6 +7,7 @@
   <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น: ไม่อยู่ใน rollupOptions.input ของ vite.config.js
        จึงไม่ถูก build และไม่ขึ้นเว็บจริง เปิดได้เฉพาะตอนรัน npm run dev → /cat-lab.html
        ใช้ตรวจน้องแบบใหม่ (src/render/cat2.js) ทีละท่าก่อนเอาลงหน้าจริง
+       โครงหน้า (27 ธ.ค. 2026): แถบบน = แมว/ชุด/ท่า · แท็บ 7 อัน + หน้าย่อย (GROUPS) · การ์ดภาพวาดจากตัววาดจริง
        ไอดีของปุ่ม (#introPlay #actPose #play #stop …, [data-id], [data-of]) และ window.__lab
        สคริปต์ทดสอบใช้อยู่ — ย้ายที่ได้ แต่ห้ามเปลี่ยนชื่อ -->
   <meta name="robots" content="noindex, nofollow">
@@ -15,14 +16,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #150B21; --panel: rgba(40,24,60,.88); --panel2: #2F1C46; --line: rgba(255,244,220,.12);
-      --ink: #FFF4DC; --dim: rgba(255,244,220,.58); --accent: #FF9FC4; --accent2: #7FE3D0; --warn: #FFC36B;
-      --glass: rgba(21,11,33,.66); --r: 18px;
+      --bg: #1B1029; --panel: #2A1A40; --panel2: #33214D; --line: rgba(255,244,220,.14);
+      --ink: #FFF6E4; --dim: rgba(255,244,220,.72); --accent: #FF9FC4; --accent2: #8FEBDA; --warn: #FFC36B;
+      --glass: rgba(33,19,50,.72); --on: rgba(255,159,196,.24); --r: 20px;
+      --jelly: inset 0 1.5px 0 rgba(255,255,255,.18), inset 0 -6px 10px rgba(20,8,34,.16), 0 3px 10px rgba(10,4,20,.22);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; color: var(--ink); }
     body {
-      font: 400 14px Mitr, sans-serif; text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      font: 400 15px/1.6 Mitr, sans-serif; text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
       background:
         radial-gradient(60vw 50vh at 8% -10%, rgba(255,159,196,.16), transparent 70%),
         radial-gradient(50vw 50vh at 100% 110%, rgba(127,227,208,.10), transparent 70%),
@@ -31,22 +34,25 @@
     }
     input, textarea { text-wrap: wrap; }
     button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
-    button:focus-visible, select:focus-visible, .track:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+    /* ปุ่มทั้งหน้า: วุ้นใส กดแล้วแค่สว่างลด ไม่ขยับ (CLAUDE.md) */
+    button:active:not(:disabled) { filter: brightness(.93); }
+    button:focus-visible, select:focus-visible, input:focus-visible, .track:focus-visible, summary:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+    svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
 
     /* โครง: จอภาพ | ขอบลากปรับ | แผงข้าง (กว้างตาม --sideW · ย่อเหลือแถบไอคอนได้) */
     .wrap {
-      display: grid; grid-template-columns: minmax(0, 1fr) 12px var(--sideW, 390px); gap: 2px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 12px var(--sideW, 440px); gap: 2px;
       padding: 14px max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left));
       margin: 0 auto;
     }
-    body.side-mini .wrap { grid-template-columns: minmax(0, 1fr) 12px 68px; }
+    body.side-mini .wrap { grid-template-columns: minmax(0, 1fr) 12px 76px; }
     body.wide .wrap { grid-template-columns: minmax(0, 1fr); }
     body.wide .side, body.wide .resizer { display: none; }
     .resizer {
       position: sticky; top: 14px; align-self: start; height: calc(100dvh - 28px);
       cursor: col-resize; display: grid; place-items: center; touch-action: none; user-select: none;
     }
-    .resizer::before { content: ''; width: 4px; height: 46px; border-radius: 4px; background: rgba(255,244,220,.18); transition: height .15s, background .15s; }
+    .resizer::before { content: ''; width: 4px; height: 46px; border-radius: 4px; background: rgba(255,244,220,.22); transition: height .15s, background .15s; }
     .resizer:hover::before, .resizer.drag::before { height: 96px; background: var(--accent); }
     body.side-mini .resizer { cursor: default; }
     body.side-mini .resizer::before { opacity: 0; }
@@ -54,282 +60,341 @@
 
     /* ── เวที (ติดจอ เลื่อนแผงข้างแล้วยังเห็นน้องเสมอ) ── */
     .stage {
-      position: sticky; top: 14px; align-self: start; z-index: 5;
+      position: sticky; top: 14px; align-self: start; z-index: 5; height: calc(100dvh - 28px); min-height: 460px;
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
-      display: flex; flex-direction: column; box-shadow: 0 18px 40px rgba(0,0,0,.35);
+      display: flex; flex-direction: column; box-shadow: 0 18px 40px rgba(0,0,0,.3);
     }
-    .view { position: relative; width: 100%; height: calc(100dvh - 160px); min-height: 320px; }
+    .view { position: relative; width: 100%; flex: 1; min-height: 0; }
     .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
 
+    /* ── แถบเลือกด่วน: แมว · ชุด · ท่า (เห็นตลอด ไม่ว่าเปิดแท็บไหน) ── */
+    .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 10px 12px; background: var(--panel2); border-bottom: 1px solid var(--line); }
+    .qk { display: flex; align-items: stretch; min-width: 0; border-radius: 15px; background: rgba(255,244,220,.08); border: 1px solid var(--line); box-shadow: var(--jelly); overflow: hidden; }
+    .qk button { border: 0; background: transparent; cursor: pointer; }
+    .qk button:hover { background: rgba(255,244,220,.09); }
+    .qk .ar { width: 38px; flex: none; display: grid; place-items: center; color: var(--accent); }
+    .qk .mid { flex: 1; min-width: 0; padding: 4px 4px 5px; text-align: center; line-height: 1.55; }
+    .qk .mid small { display: block; font-size: 12px; color: var(--dim); line-height: 1.4; }
+    .qk .mid b { display: block; font-weight: 500; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qk.na .ar { visibility: hidden; }
+    .qk.na .mid b { color: var(--dim); }
+
     /* ป้าย/ปุ่มลอยบนจอภาพ */
-    .ov { position: absolute; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; pointer-events: none; }
+    .ov { position: absolute; display: flex; gap: 7px; align-items: center; flex-wrap: wrap; pointer-events: none; }
     .ov > * { pointer-events: auto; }
-    .ov.tl { left: 10px; top: 10px; right: 110px; }
-    .ov.tr { right: 10px; top: 10px; }
-    .ov.bl { left: 10px; bottom: 10px; }
-    .ov.br { right: 10px; bottom: 10px; }
+    .ov.tl { left: 12px; top: 12px; right: 84px; }
+    .ov.tr { right: 12px; top: 12px; flex-direction: column; }
+    .ov.bl { left: 12px; bottom: 12px; }
+    .ov.br { right: 12px; bottom: 12px; }
     /* ซ่อนปุ่มบนจอภาพ (ดูคลิปเต็ม ๆ บนมือถือ) — เหลือแค่ปุ่มสลับกลับ จาง ๆ มุมขวาบน */
     .view.clean .ov.tl, .view.clean .ov.bl, .view.clean .ov.br, .view.clean .ov.tr > :not(#clean) { display: none; }
-    .view.clean #clean { opacity: .45; }
+    .view.clean #clean { opacity: .5; }
     .view.clean #clean:hover { opacity: 1; }
     .pill {
-      padding: 5px 11px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(8px);
-      font-size: 12.5px; pointer-events: none; border: 1px solid rgba(255,244,220,.1); max-width: 100%;
+      padding: 3px 12px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(8px);
+      font-size: 13.5px; pointer-events: none; border: 1px solid rgba(255,244,220,.14); max-width: 100%;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .pill.state::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); margin-right: 6px; vertical-align: 1px; animation: pulse 1.2s infinite; }
-    .pill.state.paused { background: rgba(255,159,196,.9); color: #2A0F22; }
-    .pill.state.paused::before { background: #2A0F22; animation: none; }
+    .pill.state::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); margin-right: 7px; vertical-align: 1px; animation: pulse 1.2s infinite; }
+    .pill.state.paused { background: rgba(255,176,208,.95); color: #3A1530; }
+    .pill.state.paused::before { background: #3A1530; animation: none; }
     @keyframes pulse { 50% { opacity: .3; } }
     .pill b { font-weight: 600; }
+    /* สิ่งที่ปรับไว้ต่างจากปกติ — กดที่ป้ายเพื่อกลับเป็นปกติ */
+    .mods { display: contents; }
+    .mods button { padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(255,159,196,.55); background: rgba(92,38,74,.82); backdrop-filter: blur(8px); font-size: 13.5px; cursor: pointer; }
+    .mods button span { opacity: .75; margin-left: 5px; }
     .icon {
-      width: 36px; height: 36px; border-radius: 12px; border: 1px solid rgba(255,244,220,.12);
-      background: var(--glass); backdrop-filter: blur(8px); cursor: pointer; display: grid; place-items: center; font-size: 16px;
+      width: 56px; padding: 6px 2px 4px; border-radius: 15px; border: 1px solid rgba(255,244,220,.16); box-shadow: var(--jelly);
+      background: var(--glass); backdrop-filter: blur(8px); cursor: pointer; display: grid; justify-items: center; gap: 1px; font-size: 11.5px; line-height: 1.5;
     }
-    .icon:hover { background: rgba(21,11,33,.85); }
-    .icon.on { background: rgba(127,227,208,.3); border-color: var(--accent2); }
+    .icon:hover { background: rgba(48,28,72,.9); }
+    .icon.on { background: rgba(150,66,112,.88); border-color: var(--accent); }
+    .icon .b { display: none; }
+    .icon.on .a:has(+ .b) { display: none; }
+    .icon.on .a + .b { display: block; }
     .view.lens-on #cv { cursor: none; touch-action: none; }
-    .ov.br { display: flex; gap: 6px; }
-    .ov .seg.zoomstep button { font-size: 16px; font-weight: 700; min-width: 38px; }
+    .ov .seg.zoomstep button { min-width: 42px; display: grid; place-items: center; }
     .view.zoomed:not(.lens-on) #cv { cursor: grab; touch-action: none; }
-    .ov .seg { background: var(--glass); backdrop-filter: blur(8px); border-color: rgba(255,244,220,.12); flex: none; }
-    .ov .seg button { padding: 7px 11px; font-size: 12.5px; }
+    .ov .seg { background: var(--glass); backdrop-filter: blur(8px); flex: none; }
+    .ov .seg button { padding: 7px 13px; font-size: 14px; }
 
     /* ── แถบควบคุมแบบเครื่องเล่นวิดีโอ ── */
-    .transport { padding: 6px 14px 10px; border-top: 1px solid var(--line); background: var(--panel2); }
-    .track { position: relative; height: 26px; cursor: pointer; touch-action: none; user-select: none; }
-    .rail { position: absolute; left: 0; right: 0; top: 11px; height: 5px; border-radius: 5px; background: rgba(255,244,220,.16); transition: height .12s, top .12s; }
-    .track:hover .rail, .track.drag .rail { top: 10px; height: 7px; }
-    .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, #FF7FB0, var(--accent)); }
-    .hoverfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: rgba(255,244,220,.18); display: none; }
+    .transport { padding: 6px 14px 12px; border-top: 1px solid var(--line); background: var(--panel2); }
+    .track { position: relative; height: 28px; cursor: pointer; touch-action: none; user-select: none; }
+    .rail { position: absolute; left: 0; right: 0; top: 11px; height: 7px; border-radius: 7px; background: rgba(255,244,220,.18); }
+    .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: linear-gradient(90deg, #FF7FB0, var(--accent)); }
+    .hoverfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: rgba(255,244,220,.18); display: none; }
     .track:hover .hoverfill { display: block; }
     .knob {
-      position: absolute; top: 13px; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%;
-      background: #fff; box-shadow: 0 0 0 4px rgba(255,159,196,.45); transform: scale(.85); transition: transform .12s;
+      position: absolute; top: 14.5px; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+      background: #fff; box-shadow: 0 0 0 4px rgba(255,159,196,.45);
     }
-    .track:hover .knob, .track.drag .knob { transform: scale(1.1); }
-    .mark { position: absolute; top: 2px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--accent2); pointer-events: none; }
+    .mark { position: absolute; top: 1px; width: 3px; height: 8px; margin-left: -1.5px; border-radius: 2px; background: var(--accent2); pointer-events: none; }
     .mark.fx { background: var(--warn); }
     .tip {
-      position: absolute; bottom: 26px; transform: translateX(-50%); padding: 2px 7px; border-radius: 6px;
-      background: #0E0816; font-size: 12px; white-space: nowrap; pointer-events: none; display: none;
+      position: absolute; bottom: 27px; transform: translateX(-50%); padding: 1px 9px; border-radius: 8px;
+      background: #120A1C; font-size: 13px; white-space: nowrap; pointer-events: none; display: none;
     }
     .track:hover .tip, .track.drag .tip { display: block; }
 
-    .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { gap: 6px 10px; }
-    .grp { display: flex; gap: 4px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ctl { gap: 8px 12px; margin-top: 2px; }
+    .grp { display: flex; gap: 6px; }
     .ib {
-      min-width: 38px; height: 36px; padding: 0 11px; border-radius: 11px; border: 1px solid var(--line);
-      background: rgba(255,244,220,.06); cursor: pointer; font-weight: 500; white-space: nowrap;
+      min-width: 42px; min-height: 40px; padding: 5px 13px; border-radius: 13px; border: 1px solid var(--line); box-shadow: var(--jelly);
+      background: rgba(255,244,220,.09); cursor: pointer; font-weight: 500; font-size: 14px; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .ib:hover { background: rgba(255,244,220,.12); }
-    .ib:active { transform: translateY(1px); }
-    .ib.play { min-width: 96px; background: linear-gradient(180deg, #FFB4D2, #FF8DBA); color: #2A0F22; border-color: transparent; font-weight: 600; box-shadow: 0 3px 0 #C25A88; }
-    .ib.play:active { transform: translateY(2px); box-shadow: 0 1px 0 #C25A88; }
-    .ib.gold { background: linear-gradient(180deg, #FFE08A, #FFC36B); color: #3A2208; border-color: transparent; font-weight: 600; box-shadow: 0 3px 0 #B9822F; }
-    .ib:disabled { opacity: .38; cursor: default; transform: none; box-shadow: none; }
+    .ib:hover { background: rgba(255,244,220,.15); }
+    .ib.play, .ib.main {
+      background: linear-gradient(180deg, #C9F8EC, #8FE6D3); color: #17453C; border-color: rgba(255,255,255,.5); font-weight: 600;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.65), inset 0 -7px 12px rgba(40,150,128,.24), 0 4px 14px rgba(70,200,175,.25);
+    }
+    .ib.play { min-width: 104px; font-size: 16px; }
+    .ib:disabled { opacity: .4; cursor: default; box-shadow: none; }
+    #ctlMore { display: none; }
     .ctl .seg { flex: none; }
-    .ctl .seg button { padding: 6px 9px; }
-    .time { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 13px; margin-left: auto; white-space: nowrap; }
+    .ctl .seg button { padding: 6px 11px; min-height: 38px; }
+    .time { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 14px; margin-left: auto; white-space: nowrap; }
     .time b { color: var(--ink); font-weight: 600; }
 
-    /* ── แผงข้าง: แท็บ ── */
-    /* แผงข้าง: แถบแท็บแนวตั้งด้านซ้าย + เนื้อหา */
+    /* ── แผงข้าง: แถบแท็บแนวตั้งด้านซ้าย + เนื้อหา ── */
     .side {
-      position: sticky; top: 14px; align-self: start; height: calc(100dvh - 28px);
-      display: grid; grid-template-columns: 68px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+      position: sticky; top: 14px; align-self: start; height: calc(100dvh - 28px); min-height: 460px;
+      display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
       background: var(--panel); border: 1px solid var(--line);
-      border-radius: var(--r); overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.35);
+      border-radius: var(--r); overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.3);
     }
-    body.side-mini .side { grid-template-columns: 68px; }
+    body.side-mini .side { grid-template-columns: 76px; }
     body.side-mini .brand, body.side-mini .panes { display: none; }
-    .brand { grid-column: 2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
-    .brand a { color: var(--accent2); font-size: 12px; text-decoration: none; }
+    .brand { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+    .brand a { color: var(--accent2); font-size: 13.5px; text-decoration: none; white-space: nowrap; }
     .brand a:hover { text-decoration: underline; }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .2px; }
-    .brand h1 span { background: linear-gradient(90deg, var(--accent), var(--warn)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .brand p { margin: 0; color: var(--dim); font-size: 12px; }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.5; color: var(--accent); white-space: nowrap; }
     .tabs {
-      grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 3px; padding: 8px 6px;
-      border-right: 1px solid var(--line); overflow-y: auto; background: rgba(14,8,22,.35);
+      grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 5px; padding: 10px 7px;
+      border-right: 1px solid var(--line); overflow-y: auto; background: rgba(18,9,28,.3);
     }
     .tab {
-      border: 0; border-radius: 12px; background: transparent; cursor: pointer; padding: 7px 2px 6px; flex: none;
-      display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; line-height: 1.2; color: var(--dim); text-align: center;
+      border: 0; border-radius: 15px; background: transparent; cursor: pointer; padding: 7px 2px 5px; flex: none;
+      display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 13px; line-height: 1.6; color: var(--dim); text-align: center;
     }
-    .tab.mini { margin-bottom: 4px; border: 1px dashed var(--line); }
-    .tab.mini i { font-size: 15px; }
-    .tab i { font-style: normal; font-size: 18px; line-height: 1.2; }
-    .tab:hover { background: rgba(255,244,220,.06); color: var(--ink); }
-    .tab.on { background: rgba(255,159,196,.18); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255,159,196,.5); }
-    .tab.star.on { background: rgba(255,195,107,.18); box-shadow: inset 0 0 0 1px rgba(255,195,107,.55); }
-    .panes { grid-column: 2; overflow: auto; padding: 12px 14px 16px; overscroll-behavior: contain; }
-    details.help { margin-top: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 6px 10px; }
-    details.help summary { cursor: pointer; color: var(--dim); font-size: 12.5px; }
-    details.help[open] summary { margin-bottom: 2px; }
-    details.help .note { margin-top: 6px; }
-    /* ── พ่อค้าแม่ค้า (แมวประจำร้านในเมือง · ไม่วิ่งในเกม) — แท็บรอออกแบบ ── */
-    .kp-card { margin-top: 10px; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255,244,220,.045); }
-    .kp-card h4 { margin: 0 0 6px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-    .kp-card h4 i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-    .kp-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12.5px; }
-    .kp-card dt { color: var(--dim); }
-    .kp-card dd { margin: 0; color: var(--ink); }
-    .kp-card dd.wait { color: var(--warn); }
-    .pane { display: none; }
+    .tab i { font-style: normal; font-size: 22px; line-height: 1.35; }
+    .tab canvas { width: 42px; height: 42px; display: block; }
+    .tab svg.ic { width: 27px; height: 27px; margin: 6px 0 5px; }
+    .tab:hover { background: rgba(255,244,220,.08); color: var(--ink); }
+    .tab.on { background: var(--on); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .tabs hr { width: 34px; border: 0; border-top: 1px solid var(--line); margin: 5px auto; flex: none; }
+    .tab.mini { margin-top: auto; font-size: 12px; }
+    .tab.mini i { font-size: 16px; }
+    .panes { grid-column: 2; overflow: auto; padding: 0 16px 20px; overscroll-behavior: contain; }
+    /* แถบย่อยในแท็บ (เช่น ชุด: ทุกชุด · ท่าเปิดตัว · ขนมหวาน) */
+    .subnav { display: flex; gap: 7px; flex-wrap: wrap; padding-top: 14px; }
+    .subnav:empty { display: none; }
+    .fchip {
+      border: 1px solid var(--line); border-radius: 999px; background: rgba(255,244,220,.06); cursor: pointer; padding: 4px 13px; font-size: 14px; white-space: nowrap;
+    }
+    .fchip:hover { background: rgba(255,244,220,.12); }
+    .fchip.on { background: var(--on); border-color: var(--accent); }
+    .pane { display: none; padding-top: 12px; }
     .pane.on { display: block; animation: fade .18s; }
     @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
-    .sec { margin: 4px 0 8px; font-size: 12.5px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
-    .sec:not(:first-child) { margin-top: 14px; }
-    .sec .line { flex: 1; height: 1px; background: var(--line); }
+    .lead { margin: 0 0 10px; color: var(--dim); font-size: 14px; }
+    .sec { margin: 0 0 9px; font-size: 15px; font-weight: 500; line-height: 1.6; }
+    .sec small { font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 6px; }
+    .sec:not(:first-child), .msec + .msec { margin-top: 20px; }
+    .note { color: var(--dim); font-size: 13.5px; margin: 10px 0 0; line-height: 1.65; }
+    .note b { color: var(--warn); font-weight: 500; }
 
-    .moves { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .chip {
-      padding: 8px 10px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255,244,220,.045);
-      cursor: pointer; text-align: left; line-height: 1.25; display: flex; align-items: center; gap: 8px; min-width: 0;
+    /* ช่องค้นหา + ตัวกรอง ติดบนตอนเลื่อนรายการ */
+    .finder { position: sticky; top: 0; z-index: 3; margin: 0 -16px 12px; padding: 12px 16px 10px; background: var(--panel); display: grid; gap: 9px; }
+    .finder input {
+      width: 100%; padding: 8px 14px 8px 40px; border-radius: 14px; border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.6;
+      background: rgba(18,9,28,.4) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF9FC4' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") 12px 50% / 20px no-repeat;
     }
-    .chip .em { font-size: 19px; flex: none; width: 24px; text-align: center; }
+    .finder input::placeholder { color: rgba(255,244,220,.5); }
+    .fchips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fchips .fchip { padding: 4px 11px; }
+    .none { padding: 24px 0; text-align: center; color: var(--dim); }
+
+    /* ── การ์ดภาพ (ท่า / ชุด / แมว) ── */
+    .tiles, .of-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; }
+    .chip {
+      padding: 9px 11px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255,244,220,.06);
+      cursor: pointer; text-align: left; line-height: 1.5; display: flex; align-items: center; gap: 9px; min-width: 0;
+    }
+    .chip .em { font-size: 20px; flex: none; width: 26px; text-align: center; }
     .chip .tx { min-width: 0; flex: 1; }
-    .chip small { display: block; color: var(--dim); font-size: 11.5px; }
-    .chip:hover { background: rgba(255,244,220,.1); }
-    .chip.on { background: rgba(255,159,196,.2); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,159,196,.12); }
+    .chip small { display: block; color: var(--dim); font-size: 12.5px; }
+    .chip:hover { background: rgba(255,244,220,.12); }
+    .chip.on { background: var(--on); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,159,196,.35); }
+    .chip.tile { position: relative; flex-direction: column; justify-content: flex-start; gap: 3px; padding: 6px 5px 7px; text-align: center; }
+    .chip.tile canvas { width: 100%; aspect-ratio: 1; border-radius: 11px; background: linear-gradient(180deg, #F6DDF3 0 74%, #E9CDAE 74%); display: block; }
+    .chip.tile .nm { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+    .chip.tile small { font-size: 12px; line-height: 1.45; }
+    .chip.tile .star { position: absolute; right: 9px; top: 9px; padding: 0 7px; border-radius: 999px; font-size: 11px; line-height: 1.7; background: rgba(60,30,80,.8); color: #FFE7A6; }
+    .moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     /* ── ลองชุด ── */
-    .of-tier { margin: 14px 0 6px; font-size: 12.5px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
-    .of-tier b { padding: 1px 8px; border-radius: 999px; color: #2A0F22; font-size: 11px; font-weight: 600; }
-    .of-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .of-grid .chip { justify-content: space-between; gap: 6px; padding: 7px 9px; }
-    .of-grid .chip .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-    .of-grid .chip .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
-    .tag.new { background: rgba(127,227,208,.22); color: var(--accent2); }
-    .tag.old { background: rgba(255,195,107,.18); color: var(--warn); }
-    .tag.s { padding: 0; font-size: 12px; }
-    .prog { height: 6px; border-radius: 6px; background: rgba(255,244,220,.1); overflow: hidden; margin: 2px 0 10px; }
-    .prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), #B9F5EA); border-radius: 6px; }
+    .of-tier { margin: 20px 0 9px; font-size: 14px; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+    .of-tier:first-child { margin-top: 0; }
+    .of-tier b { padding: 1px 11px; border-radius: 999px; color: #2A0F22; font-size: 13px; font-weight: 600; }
+    .tag { font-size: 12px; padding: 0 8px; border-radius: 999px; white-space: nowrap; }
+    .tag.old { background: rgba(255,195,107,.2); color: var(--warn); }
+    .prog { height: 7px; border-radius: 7px; background: rgba(255,244,220,.12); overflow: hidden; margin: 2px 0 10px; }
+    .prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), #C9F8EC); border-radius: 7px; }
+    #ofIntro { width: 100%; }
 
     /* ── ท่าเปิดตัว ── */
-    .intro-card {
-      border-radius: 16px; padding: 12px; margin-bottom: 10px;
-      background: linear-gradient(160deg, rgba(255,195,107,.16), rgba(255,159,196,.12));
-      border: 1px solid rgba(255,195,107,.35);
-    }
-    .intro-card .row { margin-top: 8px; }
-    .intro-card .ib { flex: 1; }
-    .steps { margin: 6px 0 0; padding-left: 18px; color: var(--dim); font-size: 12.5px; line-height: 1.6; }
+    .card { border-radius: 17px; padding: 14px; margin: 0 0 12px; background: rgba(255,244,220,.06); border: 1px solid var(--line); }
+    .card .row { margin-top: 11px; }
+    .card .ib { flex: 1; }
+    .steps { margin: 8px 0 0; padding-left: 20px; color: var(--dim); font-size: 13.5px; line-height: 1.65; }
 
-    .opts { display: flex; flex-direction: column; gap: 9px; }
-    .opt { display: flex; align-items: center; gap: 8px; }
-    .opt > span { flex: 0 0 5.6em; color: var(--dim); }
-    .seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
-    .seg button { flex: 1; padding: 7px 4px; border: 0; background: transparent; cursor: pointer; font-size: 13px; white-space: nowrap; }
+    details.help { margin-top: 16px; border: 1px solid var(--line); border-radius: 15px; padding: 7px 13px; background: rgba(255,244,220,.03); }
+    details.help summary { cursor: pointer; font-size: 14px; line-height: 1.7; }
+    details.help[open] { padding-bottom: 13px; }
+    details.help[open] summary { margin-bottom: 7px; }
+
+    .opts { display: flex; flex-direction: column; gap: 12px; }
+    .opt { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+    .opt > span { color: var(--dim); font-size: 14px; }
+    .seg { display: flex; flex: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: rgba(255,244,220,.06); box-shadow: var(--jelly); }
+    .seg button { flex: 1; padding: 7px 8px; border: 0; background: transparent; cursor: pointer; font-size: 14px; white-space: nowrap; }
     .seg button + button { border-left: 1px solid var(--line); }
-    .seg button:hover { background: rgba(255,244,220,.07); }
-    .seg button.on { background: rgba(127,227,208,.24); color: var(--accent2); font-weight: 500; }
-    /* ชุดหน้าโมจิ: ปุ่มอารมณ์ (หลายปุ่ม — เรียงเป็นตาราง) */
-    .emo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 7px; }
-    .emo-grid button { padding: 6px 3px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
-    .emo-grid button:hover { background: rgba(255,244,220,.07); }
-    .emo-grid button.on { background: rgba(127,227,208,.24); color: var(--accent2); font-weight: 500; }
-    /* แท็บแต่งหน้า */
-    .face-now { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; display: grid; gap: 5px; font-size: 13px; background: rgba(255,244,220,.04); }
-    .face-now .fr { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; align-items: start; }
-    .face-now .sub { display: block; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .face-cats { display: flex; flex-wrap: wrap; gap: 6px; }
-    .face-cats button { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
-    .face-cats button i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #5A3420; flex: none; }
-    .face-cats button:hover { background: rgba(255,244,220,.07); }
-    .face-cats button.on { background: rgba(255,159,196,.2); border-color: var(--accent); }
-    .face-now .k { color: var(--dim); flex: none; width: 34px; }
-    .face-now code, .face-grid code { color: var(--accent2); font-size: 11.5px; }
-    .face-now .file { color: var(--dim); font-size: 11.5px; }
-    .face-copy { margin-top: 7px; width: 100%; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
-    .face-copy:hover { background: rgba(255,244,220,.07); }
+    .seg button:hover { background: rgba(255,244,220,.09); }
+    .seg button.on { background: rgba(255,159,196,.36); font-weight: 500; }
+    /* ตัวเลือกเยอะ → ปุ่มเรียงเป็นตาราง ไม่ล้นแผง */
+    .seg.grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 7px; border: 0; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+    .seg.grid3 button { border: 1px solid var(--line); border-radius: 13px; padding: 7px 6px; min-height: 44px; white-space: normal; line-height: 1.45; background: rgba(255,244,220,.06); }
+    .seg.grid3 button.on { border-color: var(--accent); background: var(--on); }
+    /* ภาพหน้า/ลูกแมวเต็มกรอบ: พื้นสีเดียว (ไม่มีเส้นพื้น) */
+    .chip.tile.plain canvas { background: #F4DFF4; }
+
+    /* แต่งหน้าเอง */
+    .face-now { border: 1px solid var(--line); border-radius: 15px; padding: 10px 13px; display: grid; gap: 6px; font-size: 14px; background: rgba(255,244,220,.05); }
+    .face-now .fr { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 8px; align-items: start; }
+    .face-now .k { color: var(--dim); }
+    .face-now .sub, .face-grid .chip small { display: none; }   /* ชื่อชั้น/ไฟล์ = สำหรับคุยกับนักวาด · เปิดได้จากปุ่มด้านล่าง */
+    .show-files .face-now .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .show-files .face-grid .chip small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .face-now code, .face-grid code { color: var(--accent2); font-size: 12px; }
+    .face-now .file { color: var(--dim); font-size: 12px; }
+    .show-files .face-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .show-files .face-grid .chip small { max-width: 100%; }
+    .face-cats { display: flex; flex-wrap: wrap; gap: 7px; }
+    .face-cats button { display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 7px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,244,220,.06); font-size: 14px; cursor: pointer; }
+    .face-cats button i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #5A3420; flex: none; }
+    .face-cats button:hover { background: rgba(255,244,220,.12); }
+    .face-cats button.on { background: var(--on); border-color: var(--accent); }
+    .wbtn { margin-top: 9px; width: 100%; }
     /* สีประจำตัว: เม็ดสีสำเร็จ + วงล้อสี */
-    .col-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 9px; }
-    .col-row > span { flex: 0 0 3.2em; color: var(--dim); font-size: 12.5px; }
-    .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,244,220,.25); cursor: pointer; padding: 0; flex: none; }
+    .col-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 11px; }
+    .col-row > span { flex: 0 0 3.2em; color: var(--dim); font-size: 14px; }
+    .sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,244,220,.3); cursor: pointer; padding: 0; flex: none; }
     .sw.def { background: conic-gradient(#ffc95a 0 25%, #f3a08a 0 50%, #ff8c8c 0 75%, #ffe9a0 0); }
     .sw.on { border-color: #fff; box-shadow: 0 0 0 3px var(--accent); }
-    .sw-pick { position: relative; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: none; border: 2px dashed rgba(255,244,220,.45); background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+    .sw-pick { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex: none; border: 2px dashed rgba(255,244,220,.5); background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
     .sw-pick.on { border: 2px solid #fff; box-shadow: 0 0 0 3px var(--accent); }
-    .sw-pick input { position: absolute; inset: -8px; width: 44px; height: 44px; opacity: 0; cursor: pointer; border: 0; padding: 0; }
-    /* ปุ่มตา/ปาก: แผงแคบ = คอลัมน์เดียว · ลากแผงกว้าง = สองคอลัมน์ (ชื่อชั้น/ไฟล์ไม่ตัดกลางคำ) */
-    .moves.face-grid { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
-    .face-grid .chip { padding: 7px 10px; }
-    .face-grid .chip small { line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* ปุ่มท่าทางลูกแมว: 6 ปุ่ม แถวเดียวล้นแผง → ตาราง 3 คอลัมน์ ปุ่มใหญ่กดง่าย (ผู้ใช้ 14 พ.ย.) */
-    .seg.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border: 0; overflow: visible; }
-    .seg.grid3 button { border: 1px solid var(--line); border-radius: 10px; padding: 9px 2px; min-height: 40px; font-size: 12.5px; }
-    .seg.grid3 button + button { border-left: 1px solid var(--line); }
-    .opt.wrap { align-items: flex-start; }
-    /* ตัวเลือกหลายปุ่ม (ลายเส้น 5 แบบ) — ป้ายอยู่บน ปุ่มเต็มความกว้าง ไม่ล้นแผงตอนแผงแคบ */
-    .opt.stack { flex-direction: column; align-items: stretch; gap: 5px; }
-    .opt.stack > span { flex: none; }
-    .opt.stack .seg { flex-wrap: wrap; }
-    .opt.stack .seg button { flex: 1 0 auto; padding: 7px 8px; }
-    .opt.wrap > span { padding-top: 10px; }
+    .sw-pick input { position: absolute; inset: -8px; width: 50px; height: 50px; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+
+    /* แม่ค้า */
+    .kp-card { margin-top: 12px; padding: 12px 14px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255,244,220,.05); }
+    .kp-card h4 { margin: 0 0 7px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .kp-card h4 i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+    .kp-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 14px; }
+    .kp-card dt { color: var(--dim); white-space: nowrap; }
+    .kp-card dd { margin: 0; }
+    .kp-card dd.wait { color: var(--warn); }
     select {
-      flex: 1; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--line);
-      background: var(--panel2); color: var(--ink); font: inherit; min-width: 0;
+      width: 100%; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--panel2); color: var(--ink); font: inherit; font-size: 16px; min-width: 0;
     }
-    .vals { font: 12px ui-monospace, Consolas, monospace; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; min-height: 20px; }
+    .vals { font: 13.5px/1.6 ui-monospace, Consolas, monospace; display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; min-height: 20px; }
     .vals .k { color: var(--dim); }
     .vals .k.miss { color: var(--warn); }
-    .note { color: var(--dim); font-size: 12px; margin: 10px 0 0; line-height: 1.55; }
-    .note b { color: var(--warn); font-weight: 500; }
-    .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 12.5px; color: var(--dim); align-items: center; }
-    kbd { font: 11px ui-monospace, Consolas, monospace; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; color: var(--ink); white-space: nowrap; }
+    .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 14px; color: var(--dim); align-items: center; }
+    kbd { font: 13px/1.5 ui-monospace, Consolas, monospace; padding: 1px 8px; border-radius: 7px; border: 1px solid var(--line); background: rgba(255,244,220,.08); color: var(--ink); white-space: nowrap; }
     .toast {
-      position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; transition: .2s;
-      padding: 8px 16px; border-radius: 999px; background: #0E0816; border: 1px solid var(--line); z-index: 50; pointer-events: none;
+      position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; transition: .2s; font-size: 15px;
+      padding: 7px 20px; border-radius: 999px; background: #120A1C; border: 1px solid var(--line); z-index: 50; pointer-events: none;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-    /* ── มือถือ/จอแคบ: จอภาพติดบนสุด แผงแท็บอยู่ใต้ ── */
+    /* จอคอมแคบ: ชื่อใต้ไอคอนบนจอหาย เหลือไอคอน */
+    @media (max-width: 1180px) and (min-width: 861px) {
+      .quick { gap: 7px; padding: 9px; }
+      .qk .ar { width: 30px; }
+      .ov .seg.zoomstep { display: none; }
+    }
+
+    /* ── มือถือ/จอแคบ: จอภาพติดบนสุด แท็บติดใต้จอภาพ รายการเลื่อนอยู่ล่าง ── */
     @media (max-width: 860px) {
-      .wrap, body.side-mini .wrap { grid-template-columns: 1fr; padding: 0 0 14px; gap: 10px; }
-      .resizer, .tab.mini { display: none; }
-      .side, body.side-mini .side { display: block; height: auto; }
+      .wrap, body.side-mini .wrap, body.wide .wrap { grid-template-columns: minmax(0, 1fr); padding: 0 0 14px; gap: 0; }
+      .resizer, .tab.mini, .tabs hr, .brand, #wide { display: none; }
+      .stage { top: 0; height: auto; min-height: 0; border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
+      .view { flex: none; height: 38svh; min-height: 230px; }
+      .quick { gap: 6px; padding: 7px 8px; }
+      .qk .ar { width: 27px; }
+      .qk .ar svg { width: 17px; height: 17px; }
+      .qk .mid { padding: 2px 0 3px; }
+      .qk .mid small { font-size: 11px; }
+      .qk .mid b { font-size: 13.5px; }
+      .ov.tl { left: 8px; top: 8px; right: 62px; }
+      .ov.tr { right: 8px; top: 8px; gap: 5px; }
+      .ov.bl { left: 8px; bottom: 8px; }
+      .ov.br { right: 8px; bottom: 8px; }
+      .ov .seg.zoomstep, #now { display: none; }
+      .ov .seg button { padding: 5px 9px; font-size: 13px; }
+      .icon { width: 46px; padding: 5px 0 3px; font-size: 11px; }
+      .icon svg.ic { width: 18px; height: 18px; }
+      .transport { padding: 3px 10px 9px; }
+      .ctl { gap: 8px; }
+      .ib { padding: 5px 10px; }
+      .ib.play { min-width: 84px; }
+      #ctlMore { display: inline-flex; }
+      .transport:not(.more) .extra { display: none; }
+      .time { font-size: 12.5px; }
+      .side, body.side-mini .side { display: block; position: static; height: auto; min-height: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
       body.side-mini .panes { display: block; }
-      .tabs { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
-      .tabs::-webkit-scrollbar { display: none; }
-      .tab { min-width: 60px; }
-      .stage { top: 0; border-radius: 0 0 var(--r) var(--r); border-top: 0; }
-      .view { height: 36svh; min-height: 220px; }
-      .brand { display: none; }
-      .transport { padding: 4px 10px 8px; }
-      .ib { height: 34px; min-width: 34px; padding: 0 9px; }
-      .ib.play { min-width: 82px; }
-      .side { position: static; max-height: none; margin: 0 10px; }
-      .panes { overflow: visible; }
-      #wide { display: none; }
-      .ov .seg button { padding: 6px 8px; font-size: 12px; }
-      .ctl .seg button { padding: 6px 7px; font-size: 12px; }
-      .time { font-size: 12px; }
+      body.wide .side { display: block; }
+      .tabs { position: sticky; top: var(--stageH, 0px); z-index: 4; flex-direction: row; gap: 2px; padding: 5px 5px; border-right: 0; border-bottom: 1px solid var(--line); background: var(--panel2); }
+      .tab { flex: 1 1 0; min-width: 0; font-size: 12px; padding: 4px 0 2px; white-space: nowrap; }
+      .tab canvas { width: 32px; height: 32px; }
+      .tab svg.ic { width: 22px; height: 22px; margin: 5px 0; }
+      .panes { overflow: visible; padding: 0 12px 30px; }
+      .finder { position: static; margin: 0; padding: 0 0 12px; }
+      .tiles, .of-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <section class="stage">
+      <!-- แถบเลือกด่วน: ลูกศร = ก่อนหน้า/ถัดไป · กดชื่อ = เปิดรายการทั้งหมด -->
+      <div class="quick">
+        <div class="qk" id="qkCat"><button type="button" class="ar" data-d="-1" aria-label="แมวตัวก่อน"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button><button type="button" class="mid" title="ดูแมวทุกตัว"><small>แมว</small><b id="qCat"></b></button><button type="button" class="ar" data-d="1" aria-label="แมวตัวถัดไป"><svg class="ic" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button></div>
+        <div class="qk" id="qkOf"><button type="button" class="ar" data-d="-1" aria-label="ชุดก่อน"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button><button type="button" class="mid" title="ดูชุดทั้งหมด"><small>ชุด</small><b id="qOf"></b></button><button type="button" class="ar" data-d="1" aria-label="ชุดถัดไป"><svg class="ic" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button></div>
+        <div class="qk" id="qkMove"><button type="button" class="ar" data-d="-1" aria-label="ท่าก่อน"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button><button type="button" class="mid" title="ดูท่าทั้งหมด"><small>ท่า</small><b id="qMove"></b></button><button type="button" class="ar" data-d="1" aria-label="ท่าถัดไป"><svg class="ic" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button></div>
+      </div>
       <div class="view">
         <canvas id="cv" aria-label="ตัวน้องแมว (แตะเพื่อหยุด/เล่น)"></canvas>
         <div class="ov tl">
           <div class="pill state" id="badge">กำลังเล่น</div>
           <div class="pill" id="now"></div>
+          <div class="mods" id="mods"></div>
         </div>
         <div class="ov tr">
-          <button type="button" class="icon" id="lens" title="แว่นขยาย: เลื่อนเมาส์/ลากนิ้วบนจอ · หมุนล้อปรับขยาย (Z)" aria-label="แว่นขยาย" aria-pressed="false">🔍</button>
-          <button type="button" class="icon" id="clean" title="ซ่อน/โชว์ปุ่มบนจอภาพ (H)" aria-label="ซ่อนปุ่มบนจอภาพ" aria-pressed="false">👁</button>
-          <button type="button" class="icon" id="shot" title="บันทึกภาพเฟรมนี้ (P)" aria-label="บันทึกภาพ">📷</button>
-          <button type="button" class="icon" id="wide" title="ขยายจอภาพ ซ่อนแผงข้าง (F)" aria-label="ขยายจอภาพ">⛶</button>
+          <button type="button" class="icon" id="clean" title="ซ่อน/โชว์ปุ่มบนจอภาพ (H)" aria-label="ซ่อนปุ่มบนจอภาพ" aria-pressed="false"><svg class="ic a" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="ic b" viewBox="0 0 24 24"><path d="M3 10.500c2.3 3.3 5.3 5 9 5s6.7-1.7 9-5M5.8 14l-1.6 2.300M12 15.700v2.800M18.2 14l1.6 2.3"/></svg><span>ซ่อนปุ่ม</span></button>
+          <button type="button" class="icon" id="lens" title="แว่นขยาย: เลื่อนเมาส์/ลากนิ้วบนจอ · หมุนล้อปรับขยาย (Z)" aria-label="แว่นขยาย" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>แว่น</span></button>
+          <button type="button" class="icon" id="shot" title="บันทึกภาพเฟรมนี้ (P)" aria-label="บันทึกภาพ"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 7.500h3l1.7-2.500h5.600l1.7 2.500h3a1.5 1.5 0 0 1 1.5 1.500v9a1.5 1.5 0 0 1-1.5 1.500h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.500Z"/><circle cx="12" cy="13" r="3.4"/></svg><span>เก็บภาพ</span></button>
+          <button type="button" class="icon" id="wide" title="ขยายจอภาพ ซ่อนแผงข้าง (F)" aria-label="ขยายจอภาพ"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4.500h4.500M20 9V4.500h-4.500M4 15v4.500h4.500M20 15v4.500h-4.5"/></svg><span>จอใหญ่</span></button>
         </div>
         <div class="ov bl"><div class="seg" id="view" aria-label="มุมมอง"></div></div>
-        <div class="ov br"><div class="seg zoomstep"><button type="button" id="zoomOut" title="ซูมออก (−)" aria-label="ซูมออก">－</button><button type="button" id="zoomIn" title="ซูมเข้า (+) · ซูมอยู่ลากจอเพื่อเลื่อน" aria-label="ซูมเข้า">＋</button></div><div class="seg" id="zoom" aria-label="ขนาด"></div></div>
+        <div class="ov br"><div class="seg zoomstep"><button type="button" id="zoomOut" title="ซูมออก (−)" aria-label="ซูมออก"><svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button type="button" id="zoomIn" title="ซูมเข้า (+) · ซูมอยู่ลากจอเพื่อเลื่อน" aria-label="ซูมเข้า"><svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><div class="seg" id="zoom" aria-label="ขนาด"></div></div>
       </div>
-      <div class="transport">
+      <div class="transport" id="transport">
         <div class="track" id="track" role="slider" aria-label="ตำแหน่งในท่า" tabindex="0">
           <div class="rail"><div class="hoverfill" id="hoverfill"></div><div class="fill" id="fill"></div></div>
           <div id="marks"></div>
@@ -338,14 +403,15 @@
         </div>
         <div class="row ctl">
           <button type="button" class="ib play" id="play">⏸ พัก</button>
-          <div class="grp">
-            <button type="button" class="ib" id="stop" title="หยุดแล้วกลับต้นท่า">⏹</button>
-            <button type="button" class="ib" id="back" title="ถอยหนึ่งเฟรม (←)">⏮︎</button>
-            <button type="button" class="ib" id="fwd" title="เดินหน้าหนึ่งเฟรม (→)">⏭︎</button>
-            <button type="button" class="ib" id="restart" title="เล่นใหม่จากต้นท่า (Home)">↺</button>
+          <button type="button" class="ib" id="restart" title="เล่นใหม่จากต้นท่า">↺ เริ่มใหม่</button>
+          <button type="button" class="ib" id="ctlMore" aria-expanded="false" aria-controls="transport">เพิ่มเติม</button>
+          <div class="grp extra">
+            <button type="button" class="ib" id="back" title="ถอยหนึ่งเฟรม (←)">‹ เฟรม</button>
+            <button type="button" class="ib" id="fwd" title="เดินหน้าหนึ่งเฟรม (→)">เฟรม ›</button>
+            <button type="button" class="ib" id="stop" title="หยุดแล้วกลับต้นท่า (Home)">⏹ ต้นท่า</button>
           </div>
-          <div class="seg" id="speed" title="ความเร็ว"></div>
-          <div class="seg" id="loop" title="เล่นวน"></div>
+          <div class="seg extra" id="speed" title="ความเร็ว"></div>
+          <div class="seg extra" id="loop" title="เล่นวน"></div>
           <span class="time" id="time"><b>0.00</b> / 0.00 วิ</span>
         </div>
       </div>
@@ -354,197 +420,212 @@
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="ลากปรับความกว้างแผงข้าง" title="ลากปรับความกว้างแผงข้าง · ดับเบิลคลิก = ขนาดเดิม"></div>
 
     <aside class="side">
-      <div class="brand" title="ตรวจน้องแบบใหม่ทีละท่าก่อนลงหน้าจริง">
-        <h1>🐾 <span>Cat Lab</span></h1>
-        <a href="./run-lab.html">🏃 Run Lab →</a>
+      <div class="brand">
+        <h1>Cat Lab</h1>
+        <a href="./run-lab.html">ไปหน้าวิ่ง Run Lab →</a>
       </div>
       <nav class="tabs" role="tablist">
+        <button type="button" class="tab" data-tab="moves" role="tab"><canvas data-tabpic="moves"></canvas>ท่า</button>
+        <button type="button" class="tab" data-tab="outfits" role="tab"><canvas data-tabpic="outfits"></canvas>ชุด</button>
+        <button type="button" class="tab" data-tab="cats" role="tab"><canvas data-tabpic="cats"></canvas>แมว</button>
+        <button type="button" class="tab" data-tab="emo" role="tab"><canvas data-tabpic="emo"></canvas>หน้า</button>
+        <hr>
+        <button type="button" class="tab" data-tab="kitten" role="tab"><canvas data-tabpic="kitten"></canvas>ลูกแมว</button>
+        <button type="button" class="tab" data-tab="keepers" role="tab"><canvas data-tabpic="keepers"></canvas>แม่ค้า</button>
+        <button type="button" class="tab" data-tab="settings" role="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.800"/><circle cx="9" cy="17" r="2.800"/></svg>ตั้งค่า</button>
         <button type="button" class="tab mini" id="sideMini" title="ย่อ/ขยายแผงข้าง (B)" aria-label="ย่อแผงข้าง"><i>⇥</i>ย่อ</button>
-        <button type="button" class="tab" data-tab="moves" role="tab"><i>🐱</i>ท่า</button>
-        <button type="button" class="tab" data-tab="face" role="tab"><i>🎭</i>แต่งหน้า</button>
-        <button type="button" class="tab" data-tab="outfits" role="tab"><i>👗</i>ชุด</button>
-        <button type="button" class="tab" data-tab="kitten" role="tab"><i>🐣</i>ลูกแมว</button>
-        <button type="button" class="tab" data-tab="chibi" role="tab"><i>🍼</i>จิบิ</button>
-        <button type="button" class="tab" data-tab="keepers" role="tab"><i>🛍️</i>แม่ค้า</button>
-        <button type="button" class="tab star" data-tab="intro" role="tab"><i>✨</i>เปิดตัว S</button>
-        <button type="button" class="tab star" data-tab="v2" role="tab"><i>🍰</i>เวอร์ชั่นใหม่</button>
-        <button type="button" class="tab" data-tab="settings" role="tab"><i>⚙️</i>ตั้งค่า</button>
-        <button type="button" class="tab" data-tab="vals" role="tab"><i>📊</i>ค่า</button>
       </nav>
       <div class="panes">
-        <section class="pane" data-pane="moves">
-          <div class="sec">ลายเส้น <span class="line"></span></div>
-          <div class="opts">
-            <div class="opt stack"><span>แสดง</span><div class="seg" id="art" title="ลายเส้นใหม่จากนักวาด (โมจิ) — public/cat-orange-front.svg"></div></div>
-            <div class="opt"><span>หน้า</span><div class="seg" id="mface" title="ชุดหน้าตามอารมณ์ของโมจิ — src/render/cat2/cat-orange-emotion.svg (ตา 7 แบบ ปาก 6 แบบ)"></div></div>
-          </div>
-          <div class="emo-grid" id="emo" aria-label="บังคับอารมณ์"></div>
-          <details class="help"><summary>ℹ️ อธิบายลายเส้น / ชุดหน้า</summary>
-          <p class="note">😺 <b>ชุดหน้าโมจิ</b> (ไฟล์ <code>cat-orange-emotion</code>) ใช้กับตัว <b>เดิม+โมจิ</b> (ไฟล์ <code>cat-orange-emotion-2</code> = ชุดเพิ่ม V.3) · ปุ่มอารมณ์บังคับหน้าทับท่าที่เล่นอยู่ — <b>ตามท่า</b> = หน้าที่ท่านั้นตั้งไว้ · ยังไม่เปิดในเกม/หน้าแรก</p>
-          <p class="note" id="artNote">✨ <b>เดิม+โมจิ</b> = ตัววาดเดิม (ท่า มุม ชุด หางครบ) ยืมรายละเอียดจากไฟล์นักวาด: ลาย หูใน แก้ม พุง ตา อุ้งเท้า จมูก — ยังไม่เปิดในเกม · ✏️ <b>ไฟล์โมจิ</b> = วาดตามไฟล์ตรง ๆ ไว้เป็นเป้าหมาย (มีแค่ด้านหน้ายืน ไม่มีหาง) · สไตล์โมจิมีแค่น้องส้มตัวหลัก</p>
-          </details>
-          <div class="sec">แมว (ทรงเดียวกัน ใส่ชุดได้ทุกตัว) <span class="line"></span></div>
-          <div class="moves" id="cats"></div>
-          <div class="sec">ท่าหน้าแรก (แตะน้อง) <span class="line"></span></div>
-          <div class="moves" id="moves"></div>
-          <div class="sec">ท่าว่าง (ไม่มีใครแตะ) <span class="line"></span></div>
-          <div class="moves" id="movesRest"></div>
-          <div class="sec">น้องไข่มุก · ยืนเอง (ไม่มีใครแตะ) <span class="line"></span></div>
-          <div class="moves" id="movesManee"></div>
-          <div class="sec">น้องไข่มุก · แตะตัวน้อง (สุ่ม 7 ท่า) <span class="line"></span></div>
-          <div class="moves" id="movesManeeTap"></div>
-          <div class="moves" style="margin-top:9px"><button type="button" class="chip on" id="shineMove" aria-pressed="true" style="grid-column: 1 / -1">✨ จุดแสงในตาขยับตามมุม: เปิด</button></div>
-        </section>
+        <!-- แถบย่อยของแท็บ (สร้างจากตาราง GROUPS ในสคริปต์) -->
+        <div class="subnav" id="subnav"></div>
 
-        <section class="pane" data-pane="face">
-          <div class="sec">หน้าที่เลือก <span class="line"></span></div>
-          <div class="face-now" id="faceNow"></div>
-          <button type="button" class="face-copy" id="faceCopy" title="คัดลอกชื่อชั้น SVG + ชื่อไฟล์ ไว้ส่งให้นักวาด">📋 คัดลอกชื่อชั้นและไฟล์</button>
-          <div class="opts" style="margin-top:9px">
-            <div class="opt"><span>แบบ</span><div class="seg" id="faceMode"></div></div>
+        <section class="pane" data-pane="moves">
+          <div class="finder">
+            <input type="search" id="moveFind" placeholder="ค้นหาท่า เช่น โบกมือ" aria-label="ค้นหาท่า" autocomplete="off">
+            <div class="fchips" id="moveCats"></div>
           </div>
-          <div class="sec">🎨 สีหน้า <span class="line"></span></div>
-          <div class="col-row" id="colEye"><span>สีตา</span></div>
-          <div class="col-row" id="colCheek"><span>แก้ม</span></div>
-          <div class="col-row" id="colNose"><span>จมูก</span></div>
-          <div class="sec">👀 ตา <span class="line"></span></div>
-          <div class="moves face-grid" id="faceEyes"></div>
-          <div class="sec">👄 ปาก <span class="line"></span></div>
-          <div class="moves face-grid" id="faceMouths"></div>
-          <div class="sec">🎨 สีน้องแมว <span class="line"></span></div>
-          <div class="face-cats" id="faceCats"></div>
-          <div class="sec">ท่าทาง <span class="line"></span></div>
-          <div class="moves" id="faceMoves"></div>
-          <details class="help"><summary>ℹ️ วิธีใช้แท็บนี้</summary>
-          <p class="note">🎭 เลือกตา + ปากได้อิสระ ทับหน้าของท่าที่เล่นอยู่ · <b>ตามท่า</b> = ใช้หน้าที่ท่านั้นตั้งไว้ · ชื่อใต้ปุ่ม = ชื่อชั้นใน SVG ของโมจิ + ไฟล์ (<code>src/render/cat2/</code>) · น้องส้มใช้ลายเส้นโมจิ สีอื่นเป็นตัวเดิมที่ใส่หน้าโมจิ (สีตาเป็นสีจากไฟล์ของโมจิ) · หน้านี้ใช้ทดลองเท่านั้น ไม่มีผลในเกม</p>
-          </details>
+          <div class="msec" data-cat="home"><div class="sec">หน้าแรก <small>เล่นตอนแตะน้อง</small></div><div class="tiles" id="moves"></div></div>
+          <div class="msec" data-cat="rest"><div class="sec">ท่าว่าง <small>เล่นเองตอนไม่มีใครแตะ</small></div><div class="tiles" id="movesRest"></div></div>
+          <div class="msec" data-cat="gait"><div class="sec">วิ่งและกระโดด <small>ตัวเดียวกับในเกมวิ่ง</small></div><div class="tiles" id="movesGait"></div></div>
+          <div class="msec" data-cat="manee"><div class="sec">ไข่มุก ยืนเอง <small>กดแล้วเปลี่ยนเป็นไข่มุกให้</small></div><div class="tiles" id="movesManee"></div></div>
+          <div class="msec" data-cat="manee"><div class="sec">ไข่มุก ตอนแตะตัว <small>ในเกมสุ่มท่า</small></div><div class="tiles" id="movesManeeTap"></div></div>
+          <div class="none" id="moveNone" hidden>ไม่เจอท่านี้ ลองพิมพ์คำสั้นลงค่ะ</div>
         </section>
 
         <section class="pane" data-pane="outfits">
-          <div class="sec">ความคืบหน้าแบบใหม่ <b id="ofStat" style="font-weight:500;color:var(--ink)"></b><span class="line"></span></div>
-          <div class="prog"><i id="ofBar"></i></div>
-          <div class="opts">
-            <div class="opt"><span>แสดง</span><div class="seg" id="ofFilter"></div></div>
-            <div class="opt"><span>เทียบแบบเดิม</span><div class="seg" id="compare"></div></div>
+          <div class="finder">
+            <input type="search" id="ofFind" placeholder="ค้นหาชุด" aria-label="ค้นหาชุด" autocomplete="off">
+            <button type="button" class="ib main" id="ofIntro" hidden>▶ ดูท่าเปิดตัวของชุดนี้</button>
+          </div>
+          <!-- ความคืบหน้า: โชว์เฉพาะตอนมีชุดที่ยังไม่ได้วาดแบบใหม่ -->
+          <div id="ofProg">
+            <div class="sec">วาดแบบใหม่แล้ว <small id="ofStat"></small></div>
+            <div class="prog"><i id="ofBar"></i></div>
+            <div class="opts" style="margin-bottom:14px"><div class="opt"><div class="seg" id="ofFilter"></div></div></div>
           </div>
           <div id="outfits"></div>
-          <p class="note"><span class="tag new">ใหม่</span> วาดใหม่ให้เข้ากับน้องแล้ว · <span class="tag old">เดิม</span> ยังไม่ทำ (โชว์ตัวเดิมข้างน้องไว้เทียบ) · <span class="tag s">✨</span>มีท่าเปิดตัว</p>
-        </section>
-
-        <section class="pane" data-pane="kitten">
-          <p class="note" style="margin-top:0">🍼 <b>ลูกแมว (Lv1–2) = น้องจิบิแล้ว</b> (13 พ.ย.) — เริ่มที่ยืนนิ่ง: กะพริบ หูกระดิก หางแกว่ง ร้องเหมียว/หาวแทรกเป็นพัก ๆ · มุมจากปุ่มมุมมอง (หน้า/เฉียง/หลัง) · ยังเป็นสีขาวทุกสายพันธุ์ · ท่าจากแท็บ 🐱 ยังไม่ใช้กับน้องจิบิ</p>
-          <p class="note">🐣 <b>วัยรุ่น (Lv3–4) — ร่างเดิม (น้องส้ม)</b> — ดัดสัดส่วนจากน้องตัวโต: หัวโต ตาโต หูปลายมน มีปอยขนบนหัว ตัวป้อม ขาสั้น แขนสั้น หางสั้น · ใช้ได้ทุกท่าในแท็บ 🐱 ท่า · สีอื่นยังเป็นลูกแมวตัววาดเดิม (หน้าตาเดียวกับในเกมตอนนี้)</p>
-          <div class="sec">วัย <span class="line"></span></div>
-          <div class="opts">
-            <div class="opt"><span>แสดง</span><div class="seg" id="kAges" title="กดเปิด/ปิดแต่ละวัย · เปิดหลายวัย = ยืนเทียบกัน"></div></div>
-            <div class="opt wrap"><span>ท่าทาง</span><div class="seg grid3" id="kPose"></div></div>
-          </div>
-          <div class="sec">สี <span class="line"></span></div>
-          <div class="moves" id="kCats"></div>
-          <ol class="steps">
-            <li>ลูกแมว (Lv1–2) ตัว 62% ของตัวโต · วัยรุ่น (Lv3–4) 82% · Lv5 โตเต็มวัย = น้องแบบใหม่</li>
-            <li>ท่าเลือกจากแท็บ 🐱 ท่า ได้ (ท่าเปิดตัว/ท่าแอ็คของสกิน S ลูกแมวยืนเฉย)</li>
-            <li>เทียบ 3 วัย = ลูกแมว · วัยรุ่น · ตัวโต ยืนเรียงกันบนพื้นเดียวกัน</li>
-          </ol>
-        </section>
-
-        <section class="pane" data-pane="chibi">
-          <p class="note" style="margin-top:0">🍼 <b>แมวจิบิวัยเด็ก</b> — วาดตามชีทมาตรฐานของผู้ใช้ (ชีทรอบ 3 · 13 พ.ย.) หัวกลมโต ตากลมน้ำตาลเข้ม ตัวเล็กป้อม ยืนนิ่งแขนห้อยแนบตัว หางโค้งมน · ตัววาดแยก <code>src/render/chibi.js</code> ยังไม่เข้าเกม</p>
-          <div class="sec">มุม <span class="line"></span></div>
-          <div class="opts">
-            <div class="opt"><span>แสดง</span><div class="seg" id="cbView"></div></div>
-            <div class="opt"><span>ท่า</span><div class="seg" id="cbMove"></div></div>
-            <div class="opt"><span>ท่าทาง</span><div class="seg" id="cbAct"></div></div>
-            <div class="opt"><span>สี</span><div class="seg" id="cbLook"></div></div>
-            <div class="opt"><span>ภาพแบบ</span><div class="seg" id="cbRef"></div></div>
-          </div>
-          <div class="sec">ชีทแบบของผู้ใช้ <span class="line"></span></div>
-          <img src="./ref/chibi-sheet-v3.jpg" alt="ชีทแบบแมวจิบิของผู้ใช้" style="width:100%;border-radius:10px;background:#fff">
-          <ol class="steps">
-            <li>เรียงครบ = นั่ง · หน้า · เฉียง · ข้าง · หลัง เรียงแบบชีท</li>
-            <li>ขยับเอง: หายใจ กะพริบตา หูกระดิก หางส่าย (ผูกกับหลอดเวลา ลากกลับมาได้ภาพเดิม)</li>
-            <li>ภาพแบบ "ซ้อน" = วางชีทจาง ๆ ไว้หลังตัว ใช้เทียบสัดส่วน</li>
-          </ol>
-        </section>
-
-        <section class="pane" data-pane="keepers">
-          <p class="note" style="margin-top:0">🛍️ <b>พ่อค้าแม่ค้าประจำร้าน</b> — น้องแมวที่ยืนประจำในร้านค้าของเมืองแมวเหมียว 5 ร้าน 5 ตัว · <b>ไม่วิ่งในเกม</b> (อยู่หลังเคาน์เตอร์ในร้านอย่างเดียว) · ตอนนี้เป็นช่องรอ ยังไม่ได้ออกแบบ</p>
-          <div class="sec">ร้าน <span class="line"></span></div>
-          <div class="moves" id="keepers"></div>
-          <div class="kp-card" id="keeperCard"></div>
-          <ol class="steps">
-            <li>เลือกร้าน = ดูช่องของน้องประจำร้านนั้น (ภาพในจอยังเป็นป้ายรอออกแบบ)</li>
-            <li>ออกแบบเสร็จแล้วจะโชว์ตัวจริงตรงนี้ ใช้ท่าจากแท็บ 🐱 ท่า ได้</li>
-            <li>ระหว่างรอ ในเมืองยังใช้แมวสีเดิมยืนแทนชั่วคราว (ช่อง "ตอนนี้ในเมือง")</li>
-          </ol>
+          <div class="none" id="ofNone" hidden>ไม่เจอชุดนี้ ลองพิมพ์คำสั้นลงค่ะ</div>
+          <details class="help"><summary>เทียบกับตัววาดแบบเก่า</summary>
+            <div class="opts"><div class="opt"><span>ตัวเก่าใส่ชุดเดียวกัน ยืนข้างน้อง (เห็นตอนหันหน้าตรงหรือหันหลัง)</span><div class="seg" id="compare"></div></div></div>
+          </details>
         </section>
 
         <section class="pane" data-pane="intro">
-          <div class="intro-card">
-            <div class="opt"><span>สกิน</span><select id="introOf" aria-label="เลือกสกินที่มีท่าเปิดตัว"></select></div>
+          <p class="lead">ท่าเปิดตัวของสกินระดับ S เล่นพร้อมเสียง พักหรือลากหลอดเวลาได้เหมือนดูวิดีโอ</p>
+          <div class="card">
+            <select id="introOf" aria-label="เลือกสกินที่มีท่าเปิดตัว"></select>
             <div class="row">
-              <button type="button" class="ib gold" id="introPlay">▶ ท่าเปิดตัว</button>
-              <button type="button" class="ib" id="introSkip" disabled>⏭ ข้าม</button>
-              <button type="button" class="ib" id="actPose">✦ ท่าแอ็ค</button>
+              <button type="button" class="ib main" id="introPlay">▶ ท่าเปิดตัว</button>
+              <button type="button" class="ib" id="introSkip" disabled>ข้าม</button>
+              <button type="button" class="ib" id="actPose">ท่าแอ็ค</button>
             </div>
+            <p class="note" id="introNote"></p>
           </div>
-          <p class="note" id="introNote"></p>
           <ol class="steps">
-            <li>▶ ท่าเปิดตัว = ใส่ชุดแล้วเล่นทันที (เปิดเสียงให้เอง)</li>
-            <li>⏭ ข้าม = ไหลเข้าท่าแอ็คเนียน ๆ เสียงค่อย ๆ จาง</li>
-            <li>✦ ท่าแอ็ค = ยืนค้างหน้าล็อบบี้ (หายใจ กะพริบ ขยิบตา)</li>
-            <li>พัก/ลากหลอดเวลาได้เหมือนดูวิดีโอ</li>
+            <li>ข้าม = ไหลเข้าท่าแอ็คเนียน ๆ เสียงค่อย ๆ จาง</li>
+            <li>ท่าแอ็ค = ยืนค้างหน้าล็อบบี้ (หายใจ กะพริบ ขยิบตา)</li>
           </ol>
         </section>
 
         <section class="pane" data-pane="v2">
-          <p class="note" style="margin-top:0">🍰 <b>สกิน S ขนมหวาน — เวอร์ชั่นใหม่</b> (ผู้ใช้ 9 ธ.ค.) · ชุดจากไฟล์ผู้ใช้ทั้งชุด + คทาใหม่ + เอฟเฟกต์ใหม่ · <b>ใช้ในเกมแล้ว (10 ธ.ค.)</b> แบบเดิมเก็บไว้เป็น sweetOld</p>
-          <div class="kp-card">
-            <h4><i style="background:#FF9FC4"></i>สถานะ</h4>
-            <p class="note" id="v2Note" style="margin:0"></p>
-          </div>
+          <p class="lead">เทียบชุดเหมียวขนมหวานแบบใหม่ (ใช้ในเกมแล้ว) กับแบบเดิม</p>
           <div class="opts">
             <div class="opt"><span>แสดง</span><div class="seg" id="v2Mode"></div></div>
-            <div class="opt"><span>ไฟล์ต้นฉบับ</span><div class="seg" id="v2Ghost" title="ซ้อนภาพไฟล์ชุดของผู้ใช้จาง ๆ ทับตัวใหม่ (ดูว่าชิ้นตรงตำแหน่งไหม · เฉพาะในเครื่อง)"></div></div>
+            <div class="opt"><span>ซ้อนไฟล์ต้นฉบับจาง ๆ (เฉพาะในเครื่อง)</span><div class="seg" id="v2Ghost" title="ดูว่าชิ้นชุดตรงตำแหน่งไหม"></div></div>
           </div>
-          <div class="sec">เอฟเฟกต์ใหม่ <span class="line"></span></div>
+          <p class="note" id="v2Note"></p>
+          <details class="help"><summary>รายละเอียดเอฟเฟกต์</summary>
           <ol class="steps">
-            <li>ริบบิ้นแสงสองสายวนรอบตัว (ชมพู→ม่วง→ฟ้า บิดตัวเหมือนผ้า หัวสายเป็นหัวใจ) — ด้านหลังอ้อมหลังตัว ด้านหน้าผ่านระดับเท้า</li>
-            <li>แสงฟุ้งพาสเทลหลังตัว: ชมพูรอบอก ฟ้ารอบกระโปรง (สีเดียวกับชุด)</li>
+            <li>ริบบิ้นแสงสองสายวนรอบตัว (ชมพู→ม่วง→ฟ้า หัวสายเป็นหัวใจ)</li>
+            <li>แสงฟุ้งพาสเทลหลังตัว: ชมพูรอบอก ฟ้ารอบกระโปรง</li>
             <li>ฟองสบู่หัวใจลอยขึ้นหลังตัว แล้วแตกเป็นประกาย</li>
             <li>เม็ดน้ำตาลสีรุ้งลอยวนรอบตัว (หน้าใหญ่ หลังเล็ก)</li>
-            <li>ดาวขาววิ้งร่วงจากชายกระโปรงกากเพชรถึงพื้นแล้วจาง · ตอนวิ่งเป็นทางประกายค้างกับฉาก</li>
-            <li>ประกายวิ้งในหัวใจอัญมณีทุกเม็ด + กากเพชรระยิบที่ระบายชมพู/เข็มขัด/ซับในม่วง</li>
-            <li>ชุด: ริบบิ้นโบว์หูสองเส้นพลิ้วคนละจังหวะ · จี้สร้อยมุก+หัวใจทองห้อยแกว่ง (ไม่ติดเข็มขัด) · กระโปรงแกว่งเบา ๆ</li>
-            <li>คทา: หัวใจคริสตัลเต้นเรือง (ตุบ-ตุบ) · ผงน้ำตาล/หัวใจจิ๋วร่วงจากหัวคทา · ฟองหัวใจลอยออกจากหัวใจคริสตัล</li>
+            <li>ดาวขาววิ้งร่วงจากชายกระโปรง · ตอนวิ่งเป็นทางประกาย</li>
+            <li>ประกายวิ้งในหัวใจอัญมณี + กากเพชรที่ระบาย/เข็มขัด/ซับใน</li>
+            <li>โบว์หูสองเส้นพลิ้วคนละจังหวะ · จี้สร้อยแกว่ง · กระโปรงแกว่งเบา ๆ</li>
+            <li>คทา: หัวใจคริสตัลเต้นเรือง · ผงน้ำตาลร่วงจากหัวคทา</li>
           </ol>
-          <p class="note">ท่า/มุมเลือกจากแท็บ 🐱 ท่า ได้ · ชุดใหม่วาดจากภาพมุมหน้า — มุมข้าง/หลังยังเป็นภาพมุมหน้าที่ย่อตามตัว</p>
+          <p class="note">ชุดนี้วาดจากภาพมุมหน้า มุมข้าง/หลังเป็นภาพมุมหน้าที่ย่อตามตัว</p>
+          </details>
+        </section>
+
+        <section class="pane" data-pane="cats">
+          <div class="tiles" id="cats"></div>
+          <details class="help"><summary>สีเดิมที่ยังไม่ออกแบบใหม่</summary>
+            <select id="skin" aria-label="เลือกสีแมว"></select>
+          </details>
+        </section>
+
+        <section class="pane" data-pane="emo">
+          <p class="lead">กด "ตามท่า" เพื่อกลับเป็นหน้าปกติ</p>
+          <div class="tiles" id="emo" aria-label="บังคับอารมณ์"></div>
+        </section>
+
+        <section class="pane" data-pane="face">
+          <p class="lead">จับคู่ตา ปาก และสีเองได้ ไม่มีผลในเกม</p>
+          <div class="face-now" id="faceNow"></div>
+          <button type="button" class="ib wbtn" id="faceReset">↺ ล้างหน้าและสีที่แต่งไว้</button>
+          <div class="sec">ตา</div>
+          <div class="tiles face-grid" id="faceEyes"></div>
+          <div class="sec">ปาก</div>
+          <div class="tiles face-grid" id="faceMouths"></div>
+          <div class="sec">สี</div>
+          <div class="col-row" id="colEye"><span>ตา</span></div>
+          <div class="col-row" id="colCheek"><span>แก้ม</span></div>
+          <div class="col-row" id="colNose"><span>จมูก</span></div>
+          <div class="sec">ใช้หน้านี้ตอนไหน</div>
+          <div class="seg" id="faceMode"></div>
+          <details class="help"><summary>เปลี่ยนแมวหรือท่าจากตรงนี้</summary>
+            <div class="face-cats" id="faceCats"></div>
+            <div class="tiles" id="faceMoves" style="margin-top:10px"></div>
+          </details>
+          <details class="help" id="faceFiles"><summary>ชื่อชั้นและไฟล์ (ส่งให้นักวาด)</summary>
+            <button type="button" class="ib wbtn" id="faceCopy" style="margin-top:0">คัดลอกชื่อชั้นและไฟล์ของหน้าที่เลือก</button>
+            <p class="note">เปิดกล่องนี้ไว้ = โชว์ชื่อชั้น SVG และไฟล์ใต้ปุ่มตา/ปากด้วย · ไฟล์อยู่ใน <code>src/render/cat2/</code></p>
+          </details>
+        </section>
+
+        <section class="pane" data-pane="kitten">
+          <div class="opts">
+            <div class="opt"><span>วัย (กดเปิดหลายวัย = ยืนเทียบกัน)</span><div class="seg" id="kAges"></div></div>
+            <div class="opt"><span>ท่าของลูกแมว Lv1–2</span><div class="tiles" id="kPose"></div></div>
+          </div>
+          <div class="sec">สี</div>
+          <div class="tiles" id="kCats"></div>
+          <details class="help"><summary>แต่ละวัยต่างกันยังไง</summary>
+          <ol class="steps">
+            <li>ลูกแมว (Lv1–2) = น้องจิบิ ตัว 62% ของตัวโต ใช้ท่าในหน้านี้</li>
+            <li>วัยรุ่น (Lv3–4) = ตัว 82% หัวโต ตาโต ขาสั้น ใช้ท่าจากแถบ "ท่า" ด้านบนได้ (น้องส้มเป็นแบบใหม่ สีอื่นยังเป็นตัววาดเดิม)</li>
+            <li>โตเต็มวัย (Lv5) = น้องแบบใหม่ตัวเต็ม</li>
+          </ol>
+          </details>
+        </section>
+
+        <section class="pane" data-pane="chibi">
+          <p class="lead">ตัววาดแมวจิบิ เทียบกับชีทแบบที่วาดไว้</p>
+          <div class="opts">
+            <div class="opt"><span>มุม</span><div class="seg grid3" id="cbView"></div></div>
+            <div class="opt"><span>การเดิน</span><div class="seg grid3" id="cbMove"></div></div>
+            <div class="opt"><span>ท่าทาง</span><div class="seg grid3" id="cbAct"></div></div>
+            <div class="opt"><span>สี</span><div class="seg grid3" id="cbLook"></div></div>
+            <div class="opt"><span>ภาพชีทจาง ๆ หลังตัว</span><div class="seg" id="cbRef"></div></div>
+          </div>
+          <details class="help"><summary>ดูชีทแบบ</summary>
+          <img src="./ref/chibi-sheet-v3.jpg" alt="ชีทแบบแมวจิบิ" style="width:100%;border-radius:12px;background:#fff;display:block">
+          </details>
+        </section>
+
+        <section class="pane" data-pane="keepers">
+          <p class="lead">น้องแมวประจำร้านในเมือง 5 ร้าน ใช้ท่าและมุมจากแถบบนจอได้</p>
+          <div class="tiles" id="keepers"></div>
+          <div class="kp-card" id="keeperCard"></div>
         </section>
 
         <section class="pane" data-pane="settings">
           <div class="opts">
             <div class="opt"><span>พื้นหลัง</span><div class="seg" id="bg"></div></div>
             <div class="opt"><span>เสียงน้อง</span><div class="seg" id="sound"></div></div>
-            <div class="opt"><span>สีแมว</span><select id="skin" aria-label="เลือกสีแมว"></select></div>
           </div>
-          <div class="sec">ปุ่มลัด <span class="line"></span></div>
+          <button type="button" class="ib wbtn" id="reset" style="margin-top:16px">↺ คืนค่าทั้งหน้าเป็นเริ่มต้น</button>
+          <div class="sec">วิธีใช้</div>
+          <ol class="steps">
+            <li>แถบบนสุด: ลูกศร = เปลี่ยนทีละอัน · กดที่ชื่อ = เปิดรายการทั้งหมด</li>
+            <li>แตะที่ตัวน้อง = หยุด/เล่น · ลากหลอดเวลา = ดูทีละจังหวะ</li>
+            <li>ป้ายสีชมพูบนจอ = ค่าที่ปรับไว้ กดที่ป้ายเพื่อกลับเป็นปกติ</li>
+            <li>หน้านี้จำทุกอย่างที่เลือกไว้ เปิดใหม่ก็กลับมาที่เดิม</li>
+          </ol>
+          <div class="sec">ปุ่มลัด <small>ใช้ได้ทั้งแป้นไทยและอังกฤษ</small></div>
           <div class="keys">
-            <kbd>Space</kbd><span>หยุด / เล่น (แตะจอภาพก็ได้)</span>
-            <kbd>← →</kbd><span>ทีละเฟรม · <kbd>Shift</kbd> = 10 เฟรม</span>
-            <kbd>Home</kbd><span>กลับต้นท่า</span>
+            <kbd>Space</kbd><span>หยุด / เล่น</span>
             <kbd>[ ]</kbd><span>ท่าก่อน / ท่าถัดไป</span>
             <kbd>, .</kbd><span>ชุดก่อน / ชุดถัดไป</span>
-            <kbd>1–4</kbd><span>มุม หน้า · เฉียงซ้าย · เฉียงขวา · หลัง</span>
-            <kbd>F</kbd><span>ขยายจอภาพ</span>
-            <kbd>B</kbd><span>ย่อ/ขยายแผงข้าง (ลากขอบแผงปรับความกว้าง · ดับเบิลคลิกขอบ = ขนาดเดิม)</span>
-            <kbd>P</kbd><span>บันทึกภาพเฟรมนี้</span>
+            <kbd>1 2 3 4</kbd><span>หันหน้า · ซ้าย · ขวา · หลัง</span>
+            <kbd>← →</kbd><span>ทีละเฟรม (กด Shift ด้วย = 10 เฟรม)</span>
+            <kbd>Home</kbd><span>กลับต้นท่า</span>
+            <kbd>+ −</kbd><span>ซูมเข้า / ออก</span>
+            <kbd>/</kbd><span>ค้นหาท่า</span>
+            <kbd>F</kbd><span>จอใหญ่</span>
+            <kbd>B</kbd><span>ย่อ / ขยายแผงข้าง</span>
+            <kbd>H</kbd><span>ซ่อนปุ่มบนจอ</span>
+            <kbd>Z</kbd><span>แว่นขยาย</span>
+            <kbd>P</kbd><span>เก็บภาพ</span>
           </div>
-          <p class="note">หน้านี้จำท่า ชุด เฟรม และการตั้งค่าไว้ — แก้โค้ดแล้วหน้ารีโหลด จะกลับมาที่เดิม</p>
+        </section>
+
+        <section class="pane" data-pane="lines">
+          <p class="lead">ปกติโชว์ตัวเดียวกับในเกม เปิดเทียบได้ตอนตรวจลายเส้น</p>
+          <div class="opts">
+            <div class="opt"><span>ตัวที่โชว์</span><div class="seg grid3" id="art"></div></div>
+            <div class="opt"><span>ชุดหน้า</span><div class="seg" id="mface"></div></div>
+          </div>
+          <button type="button" class="chip on wbtn" id="shineMove" aria-pressed="true">จุดแสงในตาขยับตามมุม: เปิด</button>
+          <p class="note" id="artNote"><b>ไฟล์นักวาด</b> = วาดตามไฟล์คุณโมจิตรง ๆ มีแค่น้องส้มยืนหน้าตรง ไม่มีหาง ไม่ใส่ชุด · หันซ้าย/ขวาจะโชว์ตัวเดียวเสมอ</p>
         </section>
 
         <section class="pane" data-pane="vals">
+          <p class="lead">ค่าที่ท่ากำลังส่งให้ตัววาด ณ เฟรมนี้ (ใช้ตอนแก้โค้ด)</p>
           <div class="vals" id="vals"></div>
-          <p class="note">ขีดบนหลอด: <span style="color:var(--accent2)">■</span> เสียงร้อง · <span style="color:var(--warn)">■</span> เอฟเฟกต์ · ค่า<b>สีเหลือง</b> = น้องแบบใหม่ยังไม่รองรับ</p>
+          <p class="note">ขีดบนหลอดเวลา: <span style="color:var(--accent2)">■</span> เสียงร้อง · <span style="color:var(--warn)">■</span> เอฟเฟกต์ · ค่า<b>สีเหลือง</b> = น้องแบบใหม่ยังไม่รองรับ</p>
         </section>
       </div>
     </aside>
@@ -554,13 +635,13 @@
   <script type="module">
     import { drawChibi, CHIBI_VIEWS, chibiLookFor, CHIBI_WALK_SPEED, CHIBI_WALK4_SPEED, chibiWalk4At } from './src/render/chibi.js';
     import { drawChibiAct, CHIBI_ACTS } from './src/render/chibi-acts.js';
-    import { drawCat2, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT, SHINE_MOVE } from './src/render/cat2.js';
+    import { drawCat2 as drawCat2Any, withHomeCoat, cat2Outfits, cat2Intro, cat2Act, CAT2_BREEDS, CAT2_KEEPERS, cat2Backdrop, drawCat2Backdrop, MOJI_FLOAT, CAT2_UNIT, SHINE_MOVE, coatOf, drawMojiRun, drawMojiJump, drawMojiDJump } from './src/render/cat2.js';
     MOJI_FLOAT.on = true;   // ท่าลอยฟ้าใหม่ของโมจิ (ไฟล์ cat-orange-float · ผู้ใช้ 29 พ.ย.) — เปิดในเกมจริงแล้ว 30 พ.ย. (บรรทัดนี้เหลือไว้กันลืม)
     import { drawCatMoji, loadCatMoji, catMojiError } from './src/render/cat-moji.js';
     import { ALL_OUTFITS as OUTFITS, RARITY } from './src/outfits.js';
     // หน้าทดสอบเห็นทุกชุด รวมชุดที่ยังซ่อนในเกม (HIDDEN_OUTFITS)
     const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
-    import { HOME_MOVES, LOVE_MOVE, ARCHIVED_MOVES, E, mixShape } from './src/home-moves.js';
+    import { HOME_MOVES, LOVE_MOVE, E, mixShape } from './src/home-moves.js';
     import { MANEE_IDLES, MANEE_TAPS, maneeStand, maneeWeight, drawManeeProp } from './src/home-manee.js';   // นิสัยน้องไข่มุกตอนยืนหน้าแรก
     import { IDLE_SHAPE, drawCatPose } from './src/render/entities.js';
     import { SKINS } from './src/skins.js';
@@ -569,13 +650,33 @@
     const ALL_CATS = [...NEW_CATS, ...SKINS.slice(1)];
     const catById = (id) => ALL_CATS.find((c) => c.id === id) || NEW_CATS[0];
     import { sfx, unlockAudio, fadeSfx } from './src/audio.js';
+    import { Player } from './src/player.js';
+    import { createRunAnim, stepRunAnim, drawCat2Run, RUN_K } from './src/render/cat2-run.js';
+    import { SPEED, GROUND_Y, CAT_LOOK } from './src/config.js';
+    import { NEUTRAL_MODS } from './src/talent-run.js';
 
+    // ── มุมมองซ้าย/ขวา = ภาพเดียวกับน้องในแมพเดินเล่น (ผู้ใช้ 25 ธ.ค.) ──
+    // ยืนเฉย: shape.side (ทั้งตัว + หน้าจากไฟล์หันข้างของคุณโมจิ) · ท่าอื่น: ตัววาดหันเฉียง + หน้าจากไฟล์หันข้างชุดเดียวกัน
+    // หันซ้าย = กลับภาพทั้งตัวแบบในเมือง (faceFlip) → ปาก/สีตาฝั่งซ้ายใช้ภาพของหัวหันซ้ายในไฟล์
+    const SIDE_EMO = { normal: [], blink: ['closed'], happy: ['closed', 'happy'], starry: ['sparkling', 'happy'], wink: ['wink'], sleepy: ['half', 'sad'], sad: ['crying', 'sad'], shocked: ['shocked', 'shocked'], hungry: ['sparkling', 'hungry'], talk: ['open', 'open'], shout: ['open', 'yawn'], yawn: ['closed', 'yawn'], bleh: ['wink', 'playful'], hurt: ['pain', 'pain'], dizzy: ['dizzy', 'shocked'], love: ['heartFull', 'happy'], mischievous: ['mischievous', 'mischievous'], sulky: ['half', 'sulky'] };
+    const isSide = () => st.view === 'qleft' || st.view === 'qright';
+    /** shape ของมุมที่เลือก · still = ยืนเฉย (ใช้ท่ายืนหันข้างของเมือง) */
+    function viewShape(shape, still) {
+      if (st.view === 'front') return shape;
+      if (!isSide()) return { ...(shape || {}), turn: Math.PI };
+      return still ? { turn: -0.75, armFar: 1, side: 1 } : { ...(shape || {}), turn: -0.75, armFar: 1 };
+    }
+    /** วาด f() ตามมุม: หันซ้าย = กลับภาพรอบ x */
+    function inView(x, f) {
+      if (st.view !== 'qleft') return f();
+      ctx.save(); ctx.translate(2 * x, 0); ctx.scale(-1, 1); f(); ctx.restore();
+    }
     // ── ท่าทั้งหมด (เวลาในท่าเป็นเฟรมที่ 60fps เหมือนในเกม) ──
     const NAMES = {
       idle: ['ยืนเฉย ๆ', 'หายใจ มองรอบ ๆ', '🐱'],
       wave: ['โบกมือ', 'ทักคนแตะ', '👋'], scratch: ['โยกเยก', 'นั่งโยกตัวน่ารัก', '😽'],
       curl: ['นอนขด', 'ขดตัวหลับ', '💤'], float: ['ลอยฟ้า', 'ลอยแล้วแอบมอง', '🎈'],
-      tail: ['ไล่หาง', 'เก็บไว้ · ไม่อยู่ในเกมแล้ว', '🗄️'], heart: ['ส่งหัวใจ', 'ประกบมือเป็นหัวใจ', '💗'],
+      heart: ['ส่งหัวใจ', 'ประกบมือเป็นหัวใจ', '💗'],
       love: ['รับหัวใจ', 'ได้หัวใจจากเพื่อน', '💝'],
       'rest-yawn': ['หาว', 'ท่าว่าง', '🥱'], 'rest-sit': ['นั่ง', 'ท่าว่าง', '🐈'],
       'rest-groom': ['เลียอุ้งเท้า', 'ท่าว่าง', '🐾'], 'rest-loaf': ['หมอบ', 'ก้อนขนมปัง', '🍞'],
@@ -593,8 +694,7 @@
         return o;
       },
     });
-    // ท่าที่เก็บไว้ (ARCHIVED_MOVES — เช่นไล่หาง) ต่อท้าย: ไม่อยู่ในเกมแล้ว ดู/ลองท่าได้ที่นี่
-    const MAIN = [IDLE, ...HOME_MOVES, LOVE_MOVE, ...ARCHIVED_MOVES];
+    const MAIN = [IDLE, ...HOME_MOVES, LOVE_MOVE];
     const RESTS = [rest('yawn', 180), rest('sit', 360, 48), rest('groom', 420), rest('loaf', 240)];
     // นิสัยน้องไข่มุก (แมวขาวมณี · ผู้ใช้ 22 ธ.ค.): ท่ายืน + ท่าที่เล่นเองตอนไม่มีใครแตะ — ผสมเข้า-ออกท่ายืนแบบเดียวกับเกม
     const MANEE_TX = { butterfly: ['อยากรู้อยากเห็น', '🦋'], meow: ['หมอบเก็บแขน คุยจ้อ', '💬'], groom2: ['รักสะอาด', '🪞'], heart: ['ท่าเดียวกับน้องส้ม', '💗'], listen: ['ตื่นตัว ฉลาด', '👂'], rub: ['นั่งโยกตัวอ้อน', '🥰'], giggle: ['นั่งขำตัวสั่น', '🤭'], stretch: ['ตื่นนอน', '🥱'], nap: ['ง่วงแล้วขดหลับ', '😴'], pout: ['โดนจิ้มแล้วงอน', '😾'], float: ['ท่าเดียวกับน้องส้ม', '🎈'] };
@@ -602,12 +702,20 @@
     const MANEE = [{ id: 'm-stand', dur: 60 * 20, voices: [], fx: [], shape: (f) => maneeStand(f) }, ...maneeMoves(MANEE_IDLES)], MANEE_TAP = maneeMoves(MANEE_TAPS);
     NAMES['m-stand'] = ['ท่ายืน', 'มองรอบ ๆ หูกระดิก', '🤍'];
     for (const a of [...MANEE_IDLES, ...MANEE_TAPS]) NAMES['m-' + a.id] = [a.name, ...MANEE_TX[a.id]];
-    const MOVES = [...MAIN, ...RESTS, ...MANEE, ...MANEE_TAP];
+    // วิ่ง · กระโดด · ตีลังกา (ผู้ใช้ 27 ธ.ค.): ตัวเดียวกับในเกมวิ่ง — sim = Player จริงกดกระโดดที่เฟรม at · set = ภาพนิ่งทุกภาพในไฟล์ของคุณโมจิเรียงกัน
+    const gait = (id, dur, more) => ({ id: 'g-' + id, dur, voices: [], fx: [], shape: null, gait: more });
+    // น้องขาวหันหน้าตรง = สีตัวชุดใหม่แบบหน้าแรกของเกม (มุมอื่น/วิ่ง ยังสีตามไฟล์ของท่านั้น)
+    const drawCat2 = (...a) => (st.view === 'front' ? withHomeCoat(() => drawCat2Any(...a)) : drawCat2Any(...a));
+    const GAIT = [gait('run', 120, { at: [] }), gait('jump', 96, { at: [16] }), gait('djump', 120, { at: [16, 30] }),
+      gait('set-run', 60 * 20, { set: 'run', n: 4 }), gait('set-jump', 60 * 20, { set: 'jump', n: 4 }), gait('set-djump', 60 * 20, { set: 'djump', n: 3 })];
+    Object.assign(NAMES, { 'g-run': ['วิ่ง', '4 จังหวะวน', '🏃'], 'g-jump': ['กระโดด', 'ครั้งเดียว', '⬆️'], 'g-djump': ['กระโดดสองชั้น', 'ตีลังกา', '🤸'],
+      'g-set-run': ['วิ่ง 1–4', 'ภาพนิ่งเทียบสี', '🖼️'], 'g-set-jump': ['กระโดด 1–4', 'ภาพนิ่งเทียบสี', '🖼️'], 'g-set-djump': ['ตีลังกา 1–3', 'ภาพนิ่งเทียบสี', '🖼️'] });
+    const MOVES = [...MAIN, ...RESTS, ...GAIT, ...MANEE, ...MANEE_TAP];
     // ช่องที่น้องแบบใหม่ยังไม่ได้วาด — โชว์สีเหลืองให้รู้ว่ายังขาด
     const MISSING = new Set(['earLay', 'sway']);
     const SCALE = 2.6;   // ขนาดเดียวกับหน้าแรกบนคอม
 
-    const st = { move: IDLE, f: 0, playing: true, speed: 1, zoom: 1, bg: 'skin', loop: true, sound: false, skin: NEW_CATS[0], view: 'front', outfit: 'none', compare: true, tab: 'moves', ofFilter: 'all', kAge: 'baby', kAges: ['baby'], kCat: 'orange', keeper: 'food', kPose: 'auto', cbView: 'all', cbLook: 'sketch', cbRef: false, cbPose: 'idle', cbAct: 'idle', cbMove: 'stand', art: 'three', mface: true, emo: 'auto', faceEye: 'auto', faceMouth: 'auto', faceMode: 'lock', eyeColor: '', cheekColor: '', noseColor: '' };
+    const st = { move: IDLE, f: 0, playing: true, speed: 1, zoom: 1, bg: 'skin', loop: true, sound: false, skin: NEW_CATS[0], view: 'front', outfit: 'none', compare: false, moveCat: 'all', tab: 'moves', ofFilter: 'all', kAge: 'baby', kAges: ['baby'], kCat: 'orange', keeper: 'food', kPose: 'auto', cbView: 'all', cbLook: 'sketch', cbRef: false, cbPose: 'idle', cbAct: 'idle', cbMove: 'stand', art: 'styled', mface: true, emo: 'auto', faceEye: 'auto', faceMouth: 'auto', faceMode: 'lock', eyeColor: '', cheekColor: '', noseColor: '' };
     window.__lab = st;   // เปิดให้สคริปต์ทดสอบปรับมุมกล้องได้
     const $ = (id) => document.getElementById(id);
     const cv = $('cv'), ctx = cv.getContext('2d');
@@ -620,20 +728,23 @@
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch { saved = null; }
     if (saved) {
-      for (const k of ['speed', 'zoom', 'bg', 'loop', 'view', 'compare', 'tab', 'ofFilter', 'kAge', 'kAges', 'kCat', 'keeper', 'kPose', 'cbView', 'cbLook', 'cbRef', 'cbPose', 'cbAct', 'cbMove', 'art', 'mface', 'emo', 'faceEye', 'faceMouth', 'faceMode', 'eyeColor', 'cheekColor', 'noseColor']) if (saved[k] !== undefined) st[k] = saved[k];
+      for (const k of ['speed', 'zoom', 'bg', 'loop', 'view', 'compare', 'moveCat', 'tab', 'ofFilter', 'kAge', 'kAges', 'kCat', 'keeper', 'kPose', 'cbView', 'cbLook', 'cbRef', 'cbPose', 'cbAct', 'cbMove', 'art', 'mface', 'emo', 'faceEye', 'faceMouth', 'faceMode', 'eyeColor', 'cheekColor', 'noseColor']) if (saved[k] !== undefined) st[k] = saved[k];
+      if (saved.ui !== 2) { st.art = 'styled'; st.compare = false; }   // หน้าแบบใหม่ (27 ธ.ค.): เปิดมาเห็นตัวเดียวแบบในเกม · เทียบลายเส้นอยู่ในตั้งค่า
       if (!saved.bgSkin) st.bg = 'skin';   // ฉากหลังประจำสกินมาใหม่ (14 ต.ค.) — เปิดให้เห็นครั้งแรก แล้วจำตามที่เลือกต่อ
       if (saved.outfit && outfitById(saved.outfit)) st.outfit = saved.outfit;
       st.skin = catById(saved.skin);
       if (saved.wide) document.body.classList.add('wide');
       if (saved.clean) document.querySelector('.view').classList.add('clean');
     }
+    let noSave = false;   // กดคืนค่าเริ่มต้น = ไม่เขียนค่าเดิมทับตอนรีโหลด
     function save() {
+      if (noSave) return;
       try {
         const plain = !st.move.intro && st.move.id !== 'act';
         localStorage.setItem(SAVE_KEY, JSON.stringify({
           move: plain ? st.move.id : 'idle', f: plain ? st.f : 0, playing: st.playing,
           outfit: st.outfit, skin: st.skin.id, wide: document.body.classList.contains('wide'), clean: isClean(), bgSkin: true,
-          speed: st.speed, zoom: st.zoom, bg: st.bg, loop: st.loop, view: st.view, compare: st.compare, tab: st.tab, ofFilter: st.ofFilter,
+          speed: st.speed, zoom: st.zoom, bg: st.bg, loop: st.loop, view: st.view, ui: 2, compare: st.compare, moveCat: st.moveCat, tab: st.tab, ofFilter: st.ofFilter,
           kAge: st.kAge, kAges: st.kAges, kCat: st.kCat, keeper: st.keeper, kPose: st.kPose, cbView: st.cbView, cbLook: st.cbLook, cbRef: st.cbRef, cbPose: st.cbPose, cbAct: st.cbAct, cbMove: st.cbMove, art: st.art, mface: st.mface, emo: st.emo, faceEye: st.faceEye, faceMouth: st.faceMouth, faceMode: st.faceMode, eyeColor: st.eyeColor, cheekColor: st.cheekColor, noseColor: st.noseColor,
         }));
       } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ }
@@ -650,16 +761,47 @@
     };
 
     // ── แท็บแผงข้าง ──
+    // แท็บหลัก → หน้าย่อย (แถวปุ่มใต้หัวแผง) · หน้าย่อยแต่ละหน้ายังเป็น st.tab ของตัวเอง
+    const GROUPS = {
+      moves: [['moves', 'ท่า']],
+      outfits: [['outfits', 'ทุกชุด'], ['intro', 'ท่าเปิดตัว'], ['v2', 'เทียบชุดขนมหวาน']],
+      cats: [['cats', 'แมว']],
+      emo: [['emo', 'เลือกอารมณ์'], ['face', 'แต่งหน้าเอง']],
+      kitten: [['kitten', 'ลูกแมวในเกม'], ['chibi', 'ตัววาดจิบิ']],
+      keepers: [['keepers', 'แม่ค้า']],
+      settings: [['settings', 'ทั่วไป'], ['lines', 'เทียบลายเส้น'], ['vals', 'ค่าของท่า']],
+    };
+    const groupOf = (id) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([p]) => p === id));
+    /** บนมือถือแผงอยู่ใต้จอภาพ — เปลี่ยนแท็บแล้วเริ่มดูรายการจากบนสุด */
+    const panesTop = () => {
+      document.querySelector('.panes').scrollTop = 0;
+      if (innerWidth <= 860 && scrollY > 0) scrollTo({ top: 0 });
+    };
+    let faceZoomed = false;
     function setTab(id) {
+      const g = groupOf(id);
+      if (!g) return setTab('moves');
       if (document.body.classList.contains('side-mini')) setSideMini(false);   // กดแท็บตอนย่อ = ขยายแผงกลับ
-      if (id === 'face' && st.tab !== 'face' && st.zoom < 1.2) setTimeout(() => setSeg('zoom', 2.6));   // แต่งหน้า: เปิดมาซูมที่หน้า
+      // แต่งหน้า: เปิดมาซูมที่หน้า · ออกจากแท็บ = คืนขนาดเดิมให้
+      if (id === 'face' && st.tab !== 'face' && st.zoom < 1.2) { faceZoomed = true; setTimeout(() => setSeg('zoom', 2.6)); }
+      else if (id !== 'face' && faceZoomed) { faceZoomed = false; if (st.zoom === 2.6) setTimeout(() => setSeg('zoom', 1)); }
       st.tab = id;
-      for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.tab === id);
+      for (const t of document.querySelectorAll('.tab')) { t.classList.toggle('on', t.dataset.tab === g); if (t.dataset.tab) t.setAttribute('aria-selected', String(t.dataset.tab === g)); }
+      const nav = $('subnav');
+      nav.textContent = '';
+      if (GROUPS[g].length > 1) for (const [p, label] of GROUPS[g]) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'fchip' + (p === id ? ' on' : ''); b.dataset.tab = p; b.textContent = label;
+        b.onclick = () => setTab(p);
+        nav.append(b);
+      }
       for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.dataset.pane === id);
+      panesTop();
+      paintQuick?.();
     }
     for (const t of document.querySelectorAll('.tab[data-tab]')) t.onclick = () => setTab(t.dataset.tab);
     // ── แผงข้าง: ลากขอบปรับความกว้าง · ย่อเหลือแถบไอคอน (จำค่าไว้ในเครื่อง) ──
-    const SIDE_KEY = 'catlab.side', SIDE_W = 390;
+    const SIDE_KEY = 'catlab.side', SIDE_W = 440;
     let sideCfg = {};
     try { sideCfg = JSON.parse(localStorage.getItem(SIDE_KEY) || '{}') || {}; } catch { sideCfg = {}; }
     const saveSide = () => { try { localStorage.setItem(SIDE_KEY, JSON.stringify(sideCfg)); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ } };
@@ -698,10 +840,105 @@
       });
     }
     addEventListener('keydown', (e) => {
-      // B = ย่อ/ขยายแผงข้าง ( [ ] ใช้เปลี่ยนท่าอยู่แล้ว)
-      if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, textarea, select')) { e.preventDefault(); setSideMini(!sideCfg.mini); }
+      // B = ย่อ/ขยายแผงข้าง (e.code — ใช้ได้ตอนเปิดแป้นไทย)
+      if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, textarea, select')) { e.preventDefault(); setSideMini(!sideCfg.mini); }
     });
     applySide();
+
+    // ── ภาพตัวอย่างในการ์ด (ท่า · ชุด · แมว) ──
+    // วาดด้วยตัววาดเดียวกับในเกม · วาดเฉพาะการ์ดที่เห็นอยู่ ทีละใบ คั่นเฟรม (ไม่กระตุกตัวน้องบนจอ)
+    // เปลี่ยนแมว/ชุด = วาดใหม่ตามตัวที่เลือก · ภาพของชุดโหลดทีหลัง → วาดซ้ำอีกสองรอบให้ครบชิ้น
+    const THUMB_F = {};   // เฟรมที่เห็นท่าชัดสุด (ไม่ระบุ = 45% ของท่า)
+    const thumbs = new Map(), TH_AGAIN = [0, 900, 3500];
+    const thumbIO = new IntersectionObserver((es) => { for (const e of es) { const t = thumbs.get(e.target); if (t) t.seen = e.isIntersecting; } });
+    function addThumb(c, draw) {
+      thumbs.set(c, { draw, seen: false, n: 0, at: 0, kind: '' });
+      thumbIO.observe(c);
+    }
+    function dirtyThumbs(kind) {
+      for (const [c, t] of thumbs) {
+        if (!t.kind) t.kind = c.closest('.msec') ? 'move' : c.closest('#outfits') ? 'outfit' : c.closest('#cats') ? 'cat' : c.closest('.pane')?.dataset.pane || 'tab';
+        if (t.kind === kind) { t.n = 0; t.at = 0; }
+      }
+    }
+    let thLast = 0;
+    function stepThumbs(now) {
+      if (now - thLast < 45) return;
+      for (const [c, t] of thumbs) {
+        if (!t.seen || t.n >= TH_AGAIN.length || now - t.at < TH_AGAIN[t.n]) continue;
+        const px = Math.round((c.clientWidth || 90) * Math.min(2, devicePixelRatio || 1));
+        if (c.width !== px) c.width = c.height = px;
+        const g = c.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
+        g.save();
+        try { t.draw(g, px, px); } catch (e) { console.error(e); }
+        g.restore();
+        t.n++; t.at = now; thLast = performance.now();
+        return;
+      }
+    }
+    /** น้องหนึ่งตัวในท่าหนึ่ง พอดีกรอบสี่เหลี่ยม */
+    function thumbPose(c, W, H, skin, m, of = null) {
+      const f = THUMB_F[m.id] ?? Math.round(m.dur * 0.45), u = H / 196, t = 600 + f;
+      c.setTransform(u, 0, 0, u, W / 2, H * 0.92);
+      const sk = { ...skin, outfit: of || undefined, moji: true, mojiFace: true };
+      const shape = m.shape ? m.shape(f) : null;
+      c.fillStyle = 'rgba(0,0,0,.2)';
+      c.beginPath(); c.ellipse((shape?.dx || 0) * SCALE, 4, 42, 8, 0, 0, Math.PI * 2); c.fill();
+      if (m.gait) {
+        const q = SCALE * 0.74, up = m.gait.set === 'djump' ? 14 : m.gait.at?.length ? 20 : 8;   // ท่าวิ่งตัวยาว + ลอย: ย่อให้หาง/ขาอยู่ในกรอบ
+        c.translate(9, -up);
+        if (m.gait.set) {
+          const a = { t: 0, tick: t, still: true, coat: coatOf(sk), of: of?.id };
+          if (m.gait.set === 'run') drawMojiRun(c, 0, 0, q, 2, a);
+          else if (m.gait.set === 'jump') drawMojiJump(c, 0, 0, q, 2, a);
+          else drawMojiDJump(c, 0, 0, q, 0, a);
+          return;
+        }
+        const fr = gaitSim(m)[f], k = q / (CAT_LOOK * RUN_K);
+        c.scale(k, k);
+        drawCat2Run(c, 0, 0, CAT_LOOK * RUN_K, sk, t, fr.r);
+        return;
+      }
+      const arg = shape ? { k: 1, shape, pose: m.id } : null;
+      if (arg && m.ease != null) Object.assign(arg, { poseT: f, hold: m.src?.hold ?? m.dur, ease: m.ease });
+      drawCat2(c, 0, -Math.min(3, shape?.lift || 0) * SCALE, SCALE, sk, t, arg);
+      if (m.src?.prop) drawManeeProp(c, m.src, f, 0, 0, SCALE);
+    }
+
+    /** การ์ดภาพ: ภาพตัวอย่าง + ชื่อ */
+    function tile(name, sub, draw) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip tile';
+      const c = document.createElement('canvas'), nm = document.createElement('span');
+      nm.className = 'nm'; nm.textContent = name;
+      b.append(c, nm);
+      if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); }
+      addThumb(c, draw);
+      return b;
+    }
+    /** หน้าน้องระยะใกล้ (อารมณ์ / ตา / ปาก) — หน้าจากตัววาดจริง ไม่ใช้อีโมจิแทน */
+    function thumbFace(c, W, H, skin, sh, crop = 'face', colors = undefined) {
+      const [tall, mid] = { face: [92, 101], mouth: [54, 88], body: [184, 84] }[crop], u = H / tall;
+      c.setTransform(u, 0, 0, u, W / 2, H * 0.5 + mid * u);
+      drawCat2(c, 0, 0, SCALE, { ...skin, moji: true, mojiFace: true, face: colors }, 660, { k: 1, shape: { ...(sh || {}) }, pose: 'idle' });
+    }
+    function thumbKeeper(c, W, H, k) {
+      const d = keeperDesign(k.id), u = H / 196;
+      c.setTransform(u, 0, 0, u, W / 2, H * 0.92);
+      if (d) drawCat2(c, 0, 0, SCALE, d, 660, null);
+    }
+    /** ไอคอนแท็บ = น้องตัวจริง */
+    const TAB_PIC = {
+      moves: (c, W, H) => thumbPose(c, W, H, catById('orange'), MAIN.find((m) => m.id === 'wave')),
+      outfits: (c, W, H) => thumbPose(c, W, H, catById('orange'), IDLE, outfitById('sweet')),
+      cats: (c, W, H) => thumbPose(c, W, H, catById('pearl'), IDLE),
+      emo: (c, W, H) => thumbFace(c, W, H, catById('orange'), { mood: 'happy' }),
+      kitten: (c, W, H) => { const u = H / 118; c.setTransform(u, 0, 0, u, W / 2, H * 0.94); drawChibi(c, 0, 0, KIT_CHIBI_S, { view: 'front', t: 640, look: chibiLookFor('orange'), act: 'idle' }); },
+      keepers: (c, W, H) => thumbKeeper(c, W, H, KEEPERS[0]),
+    };
+    for (const c of document.querySelectorAll('[data-tabpic]')) addThumb(c, TAB_PIC[c.dataset.tabpic]);
 
     // ── พ่อค้าแม่ค้าประจำร้าน (ผู้ใช้ 1 พ.ย.) — 5 ร้าน 5 ตัว · ช่องรอออกแบบ (ไม่วิ่งในเกม) ──
     // now = แมวที่ยืนแทนในร้าน ถ้ายังไม่มีแม่ค้าออกแบบ (src/town/interior.js keeper) · ออกแบบแล้ว = แม่ค้าตัวจริงอยู่ในร้าน
@@ -725,18 +962,15 @@
       const k = keeperNow();
       const nowName = SKINS.find((s) => s.id === k.now)?.name || k.now;
       const wait = '<dd class="wait">รอออกแบบ</dd>', d = keeperDesign(k.id), lk = KEEPER_LOOK[k.id];
-      $('keeperCard').innerHTML = `<h4><i style="background:${k.col}"></i>${k.em} ${k.shop}</h4><dl>`
+      $('keeperCard').innerHTML = `<h4><i style="background:${k.col}"></i>${k.shop}</h4><dl>`
         + `<dt>ชื่อน้อง</dt><dd class="wait">รอตั้งชื่อ</dd>`
         + `<dt>สี/สายพันธุ์</dt>${d && lk ? `<dd>${lk.look} · ${lk.sex}</dd>` : wait}`
         + `<dt>ชุด</dt>${lk?.outfit ? `<dd>${lk.outfit}</dd>` : d ? '<dd class="wait">รอเติม (ใส่ทีหลัง)</dd>' : wait}<dt>ของประจำตัว</dt>${lk?.item ? `<dd>${lk.item}</dd>` : wait}<dt>นิสัย</dt>${wait}`
         + `<dt>ร้านขาย</dt><dd>${k.sells}</dd><dt>ตอนนี้ในเมือง</dt><dd>${d ? 'ประจำอยู่ในร้านแล้ว' : `${nowName} (ยืนแทนชั่วคราว)`}</dd></dl>`;
     }
     for (const k of KEEPERS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
+      const b = tile(k.shop, keeperDesign(k.id) ? '' : 'รอออกแบบ', (c, W, H) => thumbKeeper(c, W, H, k));
       b.dataset.id = k.id;
-      b.innerHTML = `<span class="em">${k.em}</span><span class="tx">${k.shop}<small>${keeperDesign(k.id)?.outfit ? 'ตัวน้อง + ชุดเสร็จ' : keeperDesign(k.id) ? 'ตัวน้องเสร็จ · ชุดรอเติม' : 'รอออกแบบ'}</small></span>`;
       b.onclick = () => { st.keeper = k.id; paintKeepers(); save(); };
       $('keepers').append(b);
     }
@@ -748,13 +982,12 @@
         // ออกแบบแล้ว: น้องตัวจริง เล่นท่า/มุมจากแท็บ 🐱 ท่า ได้ (ท่าเปิดตัว/ท่าแอ็คสกิน S = ยืนเฉย)
         const plain = !st.move.intro && st.move.id !== 'act';
         const shape = plain ? shapeAt() : null;
-        const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-        const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+        const sh = viewShape(shape, false);
         const lift = (shape?.lift || 0) * SCALE;
         ctx.globalAlpha = 0.28 * (1 - Math.min(0.42, lift / 40)); ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse((shape?.dx || 0) * SCALE, 5, 44, 8.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
-        drawCat2(ctx, 0, -lift, SCALE, d, 600 + st.f, sh ? { k: 1, shape: sh, pose: st.move.id } : null);
+        inView(0, () => drawCat2(ctx, 0, -lift, SCALE, d, 600 + st.f, sh ? { k: 1, shape: sh, pose: st.move.id } : null));
         showVals(shape);
         return;
       }
@@ -776,8 +1009,8 @@
     const S2_OF = outfitById('sweet');   // ชุดใหม่ = ช่อง sweet (ตัวหลักตั้งแต่ 10 ธ.ค.)
     const S2_OLD = { ...outfitById('sweet'), id: 'sweetOld', name: 'เหมียวขนมหวาน (แบบเดิม)' };   // แบบเดิมเก็บไว้ (sweetOld)
     const V2 = { mode: 'pair', ghost: false };
-    try { Object.assign(V2, JSON.parse(localStorage.getItem('catlab.v2') || '{}')); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ }
-    const saveV2 = () => { try { localStorage.setItem('catlab.v2', JSON.stringify(V2)); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ } };
+    try { Object.assign(V2, JSON.parse(localStorage.getItem('catlab.sweet') || '{}')); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ }
+    const saveV2 = () => { try { localStorage.setItem('catlab.sweet', JSON.stringify(V2)); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ } };
     // ภาพไฟล์ต้นฉบับ (public/*.svg ไม่ขึ้นเว็บ — มีเฉพาะในเครื่อง) · viewBox −140 −60 584 700 · พิกัดตัว = ไฟล์ + (88, 40.449)
     let v2GhostImg = null;
     function loadGhost() {
@@ -803,8 +1036,7 @@
     function renderSweetV2(w, u) {
       const plain = !st.move.intro && st.move.id !== 'act';
       const shape = plain ? shapeAt() : null;
-      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const sh = viewShape(shape, st.move.id === 'idle');
       const lift = (shape?.lift || 0) * SCALE;
       const hopK = 1 - Math.min(0.42, lift / 40);
       const halfW = (w / 2) / (u / st.zoom);
@@ -820,7 +1052,7 @@
         ctx.globalAlpha = 0.28 * hopK; ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse((shape?.dx || 0) * SCALE, 5, 44 * hopK, 8.5 * hopK, 0, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
-        drawCat2(ctx, 0, -lift, SCALE, { ...st.skin, outfit: sl.of, moji: true, mojiFace: st.mface }, t, arg);
+        inView(0, () => drawCat2(ctx, 0, -lift, SCALE, { ...st.skin, outfit: sl.of, moji: true, mojiFace: st.mface }, t, arg));
         if (sl.isNew && V2.ghost) {
           loadGhost();
           if (v2GhostImg.complete && !v2GhostImg.bad && v2GhostImg.naturalWidth) {
@@ -848,28 +1080,68 @@
     $('shineMove').onclick = (e) => {
       const on = (SHINE_MOVE.on = !SHINE_MOVE.on), b = e.currentTarget;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      b.textContent = '✨ จุดแสงในตาขยับตามมุม: ' + (on ? 'เปิด' : 'ปิด (แบบเดิม)');
+      b.textContent = 'จุดแสงในตาขยับตามมุม: ' + (on ? 'เปิด' : 'ปิด (แบบเดิม)');
     };
-    for (const [box, list] of [['moves', MAIN], ['movesRest', RESTS], ['faceMoves', [...MAIN, ...RESTS]], ['movesManee', MANEE], ['movesManeeTap', MANEE_TAP]]) {
+    /** เลือกท่า — นิสัยไข่มุก = เปลี่ยนเป็นน้องไข่มุกให้เลย · ภาพนิ่งวิ่ง/กระโดด = ต้องเป็นตัวที่มีไฟล์ */
+    function chooseMove(m) {
+      if (isManeeMove(m) && st.skin.id !== 'pearl') setCat('pearl');
+      if (m.gait?.set && !gaitOwn()) setCat('orange');
+      pick(m);
+    }
+    const isManeeMove = (m) => m.id.startsWith('m-');
+    for (const [box, list] of [['moves', MAIN], ['movesRest', RESTS], ['movesGait', GAIT], ['movesManee', MANEE], ['movesManeeTap', MANEE_TAP]]) {
       for (const m of list) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'chip';
+        const [name, sub] = NAMES[m.id] || [m.id, ''];
+        const b = tile(name, box === 'movesRest' ? '' : sub, (c, W, H) => thumbPose(c, W, H, isManeeMove(m) ? catById('pearl') : m.gait?.set && !gaitOwn() ? catById('orange') : st.skin, m, st.outfit !== 'none' && isNewOf(st.outfit) ? outfitById(st.outfit) : null));
         b.dataset.id = m.id;
-        const [name, sub, em] = NAMES[m.id] || [m.id, '', '•'];
-        b.innerHTML = `<span class="em">${em}</span><span class="tx">${name}<small>${sub} · ${(m.dur / 60).toFixed(1)} วิ</small></span>`;
-        b.onclick = () => { if (box.startsWith('movesManee') && st.skin.id !== 'pearl') setCat('pearl'); pick(m); };   // ท่านิสัย = เปลี่ยนเป็นน้องไข่มุกให้เลย
+        b.title = `${name} · ${(m.dur / 60).toFixed(1)} วิ`;
+        b.onclick = () => chooseMove(m);
         $(box).append(b);
       }
     }
+    for (const m of [...MAIN, ...RESTS]) {   // แท็บแต่งหน้า: ปุ่มเล็ก
+      const b = tile(NAMES[m.id][0], '', (c, W, H) => thumbPose(c, W, H, st.skin, m));
+      b.dataset.id = m.id;
+      b.onclick = () => pick(m);
+      $('faceMoves').append(b);
+    }
+    // ค้นหา + หมวดของท่า
+    const norm = (x) => x.toLowerCase().replace(/\s+/g, '');
+    const MOVE_CATS = [['all', 'ทั้งหมด'], ['home', 'หน้าแรก'], ['rest', 'ท่าว่าง'], ['gait', 'วิ่ง'], ['manee', 'ไข่มุก']];
+    if (!MOVE_CATS.some(([id]) => id === st.moveCat)) st.moveCat = 'all';
+    for (const [id, label] of MOVE_CATS) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fchip'; b.dataset.cat = id; b.textContent = label;
+      b.onclick = () => { st.moveCat = id; filterMoves(); };
+      $('moveCats').append(b);
+    }
+    function filterMoves() {
+      const q = norm($('moveFind').value);
+      let any = false;
+      for (const b of $('moveCats').children) b.classList.toggle('on', b.dataset.cat === st.moveCat);
+      for (const g of document.querySelectorAll('.msec')) {
+        let n = 0;
+        for (const b of g.querySelectorAll('.chip')) {
+          const vis = (q || st.moveCat === 'all' || g.dataset.cat === st.moveCat) && norm(b.textContent).includes(q);   // พิมพ์ค้นหา = หาทุกหมวด
+          b.hidden = !vis;
+          if (vis) n++;
+        }
+        g.hidden = !n;
+        if (n) any = true;
+      }
+      $('moveNone').hidden = any;
+    }
+    $('moveFind').oninput = filterMoves;
+    filterMoves();
     function pick(m) {
       st.move = m;
       st.f = 0;
       st.playing = true;
-      for (const b of document.querySelectorAll('#moves .chip, #movesRest .chip, #movesManee .chip, #movesManeeTap .chip, #faceMoves .chip')) b.classList.toggle('on', b.dataset.id === m.id);
+      for (const b of document.querySelectorAll('.msec .chip, #faceMoves .chip')) b.classList.toggle('on', b.dataset.id === m.id);
       $('introSkip').disabled = !m.intro;
       drawMarks();
       sync();
+      paintQuick?.();
     }
 
     // ── ท่าเปิดตัว / ท่าแอ็ค ของชุดระดับ S (CAT2_OUTFITS[id].intro / .act ใน cat2.js) ──
@@ -910,9 +1182,12 @@
       for (const x of document.querySelectorAll('#outfits .chip')) x.classList.toggle('on', x.dataset.of === id);
       refreshIntro();
       sync();
+      dirtyThumbs('move');
+      paintQuick?.();
     }
     function refreshIntro() {
       if (introOf()) $('introOf').value = st.outfit;   // ใส่ชุดที่มีท่าเปิดตัวอยู่ = ช่องเลือกตามชุดนั้น
+      $('ofIntro').hidden = !introOf();
       const any = INTRO_OFS.length > 0;
       for (const id of ['introPlay', 'actPose', 'introOf']) $(id).disabled = !any;
       $('introNote').textContent = !any
@@ -936,6 +1211,7 @@
       refreshIntro();
       showStage();
     };
+    $('ofIntro').onclick = () => { $('introOf').value = st.outfit; $('introPlay').onclick(); };
     $('introSkip').onclick = () => {
       if (!st.move.intro) return;
       const fs = Math.min(st.f, st.move.dur);
@@ -981,16 +1257,16 @@
     /** ตั้งค่าแบบแถบจากปุ่มลัด (ซิงก์ปุ่มด้วย) */
     const setSeg = (id, val) => [...$(id).children].find((b) => b.dataset.val === String(val))?.click();
     seg('speed', 'speed', [[0.1, '0.1×', 'ช้ามาก'], [0.25, '¼×', 'ช้า ¼'], [0.5, '½×', 'ช้า ½'], [1, '1×', 'ความเร็วจริง']]);
-    seg('zoom', 'zoom', [[1, 'เต็มตัว'], [1.6, 'ขยาย'], [2.6, 'หน้า']], () => { st.focus = null; st.focusX = 0; document.querySelector('.view').classList.toggle('zoomed', st.zoom > 1.01); });
-    // มุมมอง: บังคับหมุนตัว (ช่อง turn ของท่า) — ตรวจตัวด้านข้าง/ด้านหลังโดยไม่ต้องรอท่าไล่หาง
-    seg('view', 'view', [['front', 'หน้า'], ['qleft', '◤ ซ้าย', 'เฉียงซ้าย'], ['qright', 'ขวา ◥', 'เฉียงขวา'], ['back', 'หลัง']]);
+    seg('zoom', 'zoom', [[1, 'เต็มตัว'], [1.6, 'ครึ่งตัว'], [2.6, 'ใบหน้า']], () => { st.focus = null; st.focusX = 0; document.querySelector('.view').classList.toggle('zoomed', st.zoom > 1.01); });
+    // มุมมอง: บังคับหมุนตัว (ช่อง turn ของท่า) — ตรวจตัวด้านข้าง/ด้านหลังได้ทุกท่า
+    seg('view', 'view', [['front', 'หันหน้า', 'หันหน้าตรง (1)'], ['qleft', 'ซ้าย', 'หันซ้าย (2)'], ['qright', 'ขวา', 'หันขวา (3)'], ['back', 'หลัง', 'หันหลัง (4)']]);
     seg('compare', 'compare', [[true, 'โชว์'], [false, 'ซ่อน']]);
     // ลายเส้น (ผู้ใช้ 21 พ.ย.): แบบเดิม (cat2.js) · แบบโมจิ (ไฟล์นักวาดใหม่ cat-moji.js) · เทียบคู่ = ยืนข้างกัน ท่าเดียวกัน เวลาเดียวกัน
-    if (!['old', 'styled', 'moji', 'pair', 'three'].includes(st.art)) st.art = 'three';   // ค่าเก่า 'both' (รอบแรก) → เทียบ 3 ตัว
-    seg('art', 'art', [['old', 'เดิม', 'ตัววาดเดิมตามที่อยู่ในเกมตอนนี้'], ['styled', '✨ เดิม+โมจิ', 'ตัววาดเดิม + สไตล์โมจิ (ตัวที่กำลังปรับ)'], ['moji', '✏️ ไฟล์โมจิ', 'วาดตามไฟล์นักวาดตรง ๆ (เป้าหมาย)'], ['pair', 'ปรับ ↔ เป้า', 'เทียบ เดิม+โมจิ กับ ไฟล์โมจิ'], ['three', 'เทียบ 3 ตัว']]);
+    if (!['old', 'styled', 'moji', 'pair', 'three'].includes(st.art)) st.art = 'styled';
+    seg('art', 'art', [['styled', 'ในเกมตอนนี้'], ['old', 'แบบเก่า', 'ตัววาดเก่าก่อนมีสไตล์โมจิ'], ['moji', 'ไฟล์นักวาด', 'วาดตามไฟล์คุณโมจิตรง ๆ'], ['pair', 'ในเกม ↔ ไฟล์'], ['three', 'เทียบ 3 ตัว']]);
     loadCatMoji().catch((e) => toast('อ่านไฟล์ลายเส้นโมจิไม่ได้: ' + e.message));
     // ชุดหน้าตามอารมณ์ของโมจิ (ผู้ใช้ 24 พ.ย.): เปิดที่ตัว "เดิม+โมจิ" · ปุ่มอารมณ์ = บังคับหน้าทับท่าที่เล่นอยู่ (ตามท่า = หน้าที่ท่านั้นตั้งไว้)
-    seg('mface', 'mface', [[true, '😺 ชุดหน้าโมจิ', 'ตา/ปากตามอารมณ์จากไฟล์ cat-orange-emotion'], [false, 'หน้าเดิม', 'ตา/ปากที่ตัววาดวาดเอง (แบบที่หน้าแรกใช้ตอนนี้)']]);
+    seg('mface', 'mface', [[true, 'ในเกมตอนนี้', 'ตา/ปากตามอารมณ์จากไฟล์ cat-orange-emotion'], [false, 'แบบเก่า', 'ตา/ปากที่ตัววาดเก่าวาดเอง']]);
     const EMO_RESET = { mood: '', mouth: 0, shut: 0, bleh: 0, wink: 0, winkCute: 0, chirp: 0, lick: 0 };
     const EMO = [
       ['auto', 'ตามท่า', null],
@@ -1016,25 +1292,38 @@
     ];
     const EMO_SHAPE = Object.fromEntries(EMO.map(([id, , sh]) => [id, sh && { ...EMO_RESET, ...sh }]));
     for (const [id, label] of EMO) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.textContent = label; b.dataset.val = id;
+      const b = tile(label, '', (c, W, H) => thumbFace(c, W, H, st.skin, EMO_SHAPE[id], id === 'lick' ? 'body' : 'face'));
+      b.classList.add('plain'); b.dataset.val = id;
       b.classList.toggle('on', st.emo === id);
       b.onclick = () => { st.emo = id; for (const x of $('emo').children) x.classList.toggle('on', x === b); };
       $('emo').append(b);
     }
-    seg('loop', 'loop', [[true, '🔁', 'เล่นวน'], [false, '1×▸', 'เล่นครั้งเดียว']]);
-    seg('bg', 'bg', [['skin', 'ฉากสกิน', 'ฉากหลังประจำสกิน (ชุดระดับ S ที่มีฉาก) · ชุดอื่นใช้ม่วงอ่อน'], ['home', 'ม่วงอ่อน'], ['dark', 'มืด'], ['grid', 'ตาราง']]);
-    seg('sound', 'sound', [[false, '🔇 ปิด'], [true, '🔊 เปิด']]);
+    seg('loop', 'loop', [[true, 'วนซ้ำ', 'เล่นวน'], [false, 'รอบเดียว', 'เล่นครั้งเดียวแล้วหยุด']]);
+    seg('bg', 'bg', [['skin', 'ฉากของชุด', 'ฉากหลังประจำสกิน (ชุดระดับ S ที่มีฉาก) · ชุดอื่นใช้ม่วงอ่อน'], ['home', 'ม่วงอ่อน'], ['dark', 'มืด'], ['grid', 'ตาราง']]);
+    seg('sound', 'sound', [[false, 'ปิด'], [true, 'เปิด']]);
     seg('ofFilter', 'ofFilter', [['all', 'ทั้งหมด'], ['new', 'แบบใหม่'], ['old', 'ยังไม่ทำ']], () => filterOutfits());
     seg('cbView', 'cbView', [['all', 'เรียงครบ'], ['sit', 'นั่ง'], ['front', 'หน้า'], ['q', 'เฉียง'], ['side', 'ข้าง'], ['back', 'หลัง']]);
-    seg('cbMove', 'cbMove', [['stand', '🧍 ยืน'], ['walk4', '🚶 เดิน 4 จังหวะ'], ['walk', '↔ เดินมุมข้าง']]);
-    seg('cbAct', 'cbAct', [['auto', '🎬 รวมท่า'], ['idle', 'ปกติ'], ['sleep', '😴 หลับตา'], ['meow', '😺 ร้องเหมียว'], ['yawn', '🥱 หาว']]);
-    seg('cbLook', 'cbLook', [['sketch', 'ขาวตามแบบ'], ['soft', 'ใส่สีอ่อน'], ['orange', '🧡 ส้ม'], ['pearl', '🤍 ไข่มุก'], ['calico', 'ขนมชั้น'], ['siamese', 'วิเชียรมาศ'], ['konja', 'โกนจา'], ['wilat', 'วิลาศ'], ['supha', 'ศุภลักษณ์'], ['korat', 'โคราช'], ['salid', 'ลายสลิด'], ['tortie', 'สีเปรอะ'], ['cow', 'ลายวัว'], ['manee', 'ขาวมณี'], ['somsa', 'ส้มซ่า'], ['suea', 'เสือน้อย']]);
+    seg('cbMove', 'cbMove', [['stand', 'ยืน'], ['walk4', 'เดินเฉียง'], ['walk', 'เดินมุมข้าง']]);
+    seg('cbAct', 'cbAct', [['auto', 'รวมท่า'], ['idle', 'ปกติ'], ['sleep', 'หลับตา'], ['meow', 'ร้องเหมียว'], ['yawn', 'หาว']]);
+    seg('cbLook', 'cbLook', [['sketch', 'ขาวตามแบบ'], ['soft', 'ใส่สีอ่อน'], ['orange', 'ส้ม'], ['pearl', 'ไข่มุก'], ['calico', 'ขนมชั้น'], ['siamese', 'วิเชียรมาศ'], ['konja', 'โกนจา'], ['wilat', 'วิลาศ'], ['supha', 'ศุภลักษณ์'], ['korat', 'โคราช'], ['salid', 'ลายสลิด'], ['tortie', 'สีเปรอะ'], ['cow', 'ลายวัว'], ['manee', 'ขาวมณี'], ['somsa', 'ส้มซ่า'], ['suea', 'เสือน้อย']]);
     seg('cbRef', 'cbRef', [[false, 'ซ่อน'], [true, 'ซ้อน']]);
     // ท่าทางของลูกแมว (น้องจิบิ) — นั่ง = มุมท่านั่ง · ที่เหลือ = ท่าทางใบหน้า (act ของ drawChibi)
     // ท่าใหม่ (ผู้ใช้ 15 พ.ย. 2026 — src/render/chibi-acts.js): วิ่ง · กระโดด · กินข้าว · อาบน้ำ (มีของประกอบ ชาม/อ่าง)
     seg('kPose', 'kPose', [['auto', '🎬 รวมท่า'], ['idle', '🧍 ยืนนิ่ง'], ['walk', '🚶 เดิน'], ['sit', '🐈 นั่ง'], ['sleep', '😴 หลับตา'], ['meow', '😺 ร้องเหมียว'], ['yawn', '🥱 หาว'],
       ...Object.entries(CHIBI_ACTS).map(([id, a]) => [id, a.icon + ' ' + a.name])]);
+    const chibiPic = (pose, look) => (c, W, H) => {
+      const s = KIT_CHIBI_S, A = CHIBI_ACTS[pose], u = H / ({ jump: 196, feather: 196 }[pose] || (A ? 150 : 124));
+      c.setTransform(u, 0, 0, u, W / 2, H * 0.92);
+      if (A) { drawChibiAct(c, 0, 0, s, { act: pose, t: Math.round(A.intro + A.loop * 0.35), look: look(), faceRight: false }); return; }
+      const walk = pose === 'walk';
+      drawChibi(c, 0, 0, s, { view: walk ? 'q' : pose === 'sit' ? 'sit' : 'front', t: { meow: 743, yawn: 735 }[pose] || 640, look: look(), act: walk || pose === 'sit' || pose === 'auto' ? 'idle' : pose, ...(walk ? chibiWalk4At(640) : {}) });
+    };
+    for (const b of $('kPose').children) {
+      const c = document.createElement('canvas'), nm = document.createElement('span');
+      nm.className = 'nm'; nm.textContent = b.textContent.replace(/^\S+ /, '');
+      b.className += ' chip tile plain'; b.textContent = ''; b.append(c, nm);
+      addThumb(c, chibiPic(b.dataset.val, () => chibiLookFor(st.kCat)));
+    }
     // เลือกวัยที่โชว์ (ผู้ใช้ 14 พ.ย.): กดเปิด/ปิดทีละวัย — เปิดหลายวัย = ยืนเทียบกันกลางจอ · ต้องเหลืออย่างน้อยหนึ่งวัย
     const K_AGES = [['baby', 'ลูกแมว', 'Lv1–2'], ['young', 'วัยรุ่น', 'Lv3–4'], ['adult', 'โตเต็มวัย', 'Lv5']];
     if (!Array.isArray(st.kAges) || !st.kAges.length) st.kAges = st.kAge === 'all' ? ['baby', 'young', 'adult'] : [st.kAge || 'baby'];
@@ -1062,18 +1351,16 @@
     // + แมวแบบใหม่ที่อยู่แค่หน้าทดลอง (ขาวมณี ส้มซ่า เสือน้อย) — ไม่ซ้ำ id กับ SKINS
     const K_CATS = [...SKINS, ...CAT2_BREEDS.filter((b) => !SKINS.some((x) => x.id === b.id))].filter((x) => x.id !== 'mine' && chibiLookFor(x.id) !== 'soft');
     for (const c of K_CATS) {   // น้องระบายสีเองไม่ใช่สายพันธุ์จากกล่อง — ไม่มีลูกแมว
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.dataset.kcat = c.id;
-      const dot = c.pal?.cat || c.cat || '#F8C08A';
-      b.innerHTML = `<span class="em" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${dot};border:2px solid #5A3420"></span><span class="tx">${c.name || c.id}<small>${c.note || ''}</small></span>`;
+      const b = tile(c.name || c.id, '', chibiPic('idle', () => chibiLookFor(c.id)));
+      b.classList.add('plain'); b.dataset.kcat = c.id; b.title = c.note || '';
       b.onclick = () => setKCat(c.id);
       $('kCats').append(b);
     }
     function setKCat(id) {
       st.kCat = K_CATS.some((c) => c.id === id) ? id : 'orange';
       for (const b of $('kCats').children) b.classList.toggle('on', b.dataset.kcat === st.kCat);
+      dirtyThumbs('kitten');
+      paintQuick?.();
     }
     setKCat(st.kCat);
 
@@ -1088,43 +1375,48 @@
         const h = document.createElement('div');
         h.className = 'of-tier';
         const nNew = list.filter((o) => o.id !== 'none' && DONE.has(o.id)).length;
-        h.innerHTML = key ? `<b style="background:${color}">${label}</b> ใหม่ ${nNew}/${list.length}` : `<b style="background:${color}">${label}</b>`;
+        h.innerHTML = key ? `<b style="background:${color}">${label}</b> ${nNew < list.length ? `วาดใหม่แล้ว ${nNew}/${list.length}` : `${list.length} ชุด`}` : `<b style="background:${color}">${label}</b>`;
         box.append(h);
         const grid = document.createElement('div');
         grid.className = 'of-grid';
         for (const o of list) {
           const ok = isNewOf(o.id);
           if (o.id !== 'none') { nAll++; if (ok) nDone++; }
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'chip' + (o.id === st.outfit ? ' on' : '');
+          const b = tile(o.name, '', (c, W, H) => thumbPose(c, W, H, st.skin, IDLE, ok && o.id !== 'none' ? o : null));
+          b.classList.toggle('on', o.id === st.outfit);
           b.dataset.of = o.id;
           b.dataset.state = o.id === 'none' ? 'none' : ok ? 'new' : 'old';
           b.title = o.name;
-          b.innerHTML = `<span class="dot" style="background:${color}"></span><span class="nm">${o.name}</span>`
-            + (cat2Intro(o.id) ? '<span class="tag s">✨</span>' : '')
-            + (o.id === 'none' ? '' : `<span class="tag ${ok ? 'new' : 'old'}">${ok ? 'ใหม่' : 'เดิม'}</span>`);
+          if (cat2Intro(o.id)) b.insertAdjacentHTML('beforeend', '<span class="star">เปิดตัว</span>');
+          if (!ok) b.insertAdjacentHTML('beforeend', '<span class="tag old">ยังไม่ทำ</span>');
           b.onclick = () => setOutfit(o.id);
           grid.append(b);
         }
         box.append(grid);
       }
       $('ofStat').textContent = `${nDone}/${nAll}`;
+      $('ofProg').hidden = nDone >= nAll;   // วาดครบแล้ว = ไม่ต้องโชว์ความคืบหน้า/ตัวกรอง
+      if (nDone >= nAll) st.ofFilter = 'all';
       $('ofBar').style.width = (nAll ? (nDone / nAll) * 100 : 0) + '%';
     }
     /** กรองชุดตามสถานะ — ซ่อนหัวระดับที่ไม่เหลือชุดให้เห็น */
     function filterOutfits() {
+      const q = norm($('ofFind').value);
+      let any = false;
       for (const grid of document.querySelectorAll('#outfits .of-grid')) {
         let shown = 0;
         for (const c of grid.children) {
-          const vis = st.ofFilter === 'all' || c.dataset.state === 'none' || c.dataset.state === st.ofFilter;
+          const vis = (st.ofFilter === 'all' || c.dataset.state === 'none' || c.dataset.state === st.ofFilter) && norm(c.title).includes(q);
           c.hidden = !vis;
           if (vis) shown++;
         }
         grid.hidden = !shown;
         grid.previousElementSibling.hidden = !shown;
+        if (shown) any = true;
       }
+      $('ofNone').hidden = any;
     }
+    $('ofFind').oninput = filterOutfits;
     filterOutfits();
 
     // ── เลือกแมว: ปุ่มในแท็บท่า (แบบใหม่) + ช่องเลือกในแท็บตั้งค่า (รวมสีเดิม) — สองที่ซิงก์กัน ──
@@ -1146,14 +1438,14 @@
       for (const b of $('cats').children) b.classList.toggle('on', b.dataset.cat === st.skin.id);
       for (const b of $('faceCats').children) b.classList.toggle('on', b.dataset.cat === st.skin.id);
       paintFace?.();
+      for (const k of ['move', 'outfit', 'face', 'emo']) dirtyThumbs(k);
+      paintQuick?.();
     }
     for (const c of NEW_CATS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
+      const b = tile(`${c.name} ${sexMark(c)}`, '', (g, W, H) => thumbPose(g, W, H, c, IDLE));
       b.dataset.cat = c.id;
+      b.title = c.note || '';
       const dot = c.pal?.cat || c.cat || '#F8C08A';
-      b.innerHTML = `<span class="em" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${dot};border:2px solid #5A3420"></span><span class="tx">${c.name} ${sexMark(c)}<small>${c.note || ''}</small></span>`;
       b.onclick = () => setCat(c.id);
       $('cats').append(b);
       const b2 = document.createElement('button');   // แท็บแต่งหน้า: ปุ่มเม็ดสีกะทัดรัด
@@ -1179,7 +1471,7 @@
       ['sparkling', 'ตาดาวประกาย', 'eye-sparkling', 6, '🤩'],
       ['dizzy', 'ตามึน (ก้นหอย)', 'eye-dizzy', 3, '😵'],
       ['heart', 'ตาหัวใจ', 'eye-heart', 3, '😍'],
-      ['heartFull', 'ตาหัวใจเต็มดวง (V.6)', 'eye-heart', 6, '💖'],
+      ['heartFull', 'ตาหัวใจเต็มดวง', 'eye-heart', 6, '💖'],
       ['pain', 'ตาเจ็บ ><', 'eye-pain', 3, '😣'],
       ['mischievous', 'ตาเจ้าเล่ห์', 'eye-mischievous', 3, '😏'],
     ];
@@ -1198,36 +1490,43 @@
       ['mischievous', 'ยิ้มเจ้าเล่ห์', 'mouth-mischievous', 3, '😼'],
     ];
     const faceOf = (list, id) => list.find((x) => x[0] === id) || list[0];
+    // น้องไข่มุก (แมวขาว) มีไฟล์ชุดหน้าของตัวเอง (ผู้ใช้ 23 ธ.ค.): หน้าตรง V.1 · V.2 = ตาหัวใจแบบมีวงตา + แก้มฟุ้ง · หันข้างใช้ cat-khaomanee-emotion-perspective.svg
+    const MANEE_FILE = 'cat-khaomanee-emotion.svg', isManee = () => st.skin.id === 'pearl';
+    const fileOf = (x) => (!isManee() ? FACE_FILE[x[3]] : x[0] === 'heart' ? 'cat-khaomanee-emotion-v2.svg' : MANEE_FILE), layerOf = (x) => (isManee() && x[0] === 'heart' ? 'eye-heartV.1' : x[2]);
     function faceChips(box, list, key) {
-      for (const [id, th, layer, file, em] of list) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'chip';
+      for (const [id, th, layer] of list) {
+        const b = tile(th, '', (c, W, H) => thumbFace(c, W, H, st.skin, id === 'auto' ? {} : { [key]: id }, key === 'faceEye' ? 'face' : 'mouth', faceColors()));
+        b.classList.add('plain');
         b.dataset.id = id;
-        b.title = layer ? `${layer} · ${FACE_FILE[file]}` : 'ใช้หน้าที่ท่านั้นตั้งไว้';
-        b.innerHTML = `<span class="em">${em}</span><span class="tx">${th}<small>${layer ? `<code>${layer}</code><br>${FACE_FILE[file]}` : 'หน้าตามท่าที่เล่น'}</small></span>`;
+        if (layer) b.insertAdjacentHTML('beforeend', '<small><code></code><br><span class="ff"></span></small>');
+        if (!layer) b.title = 'ใช้หน้าที่ท่านั้นตั้งไว้';
         b.onclick = () => { st[key] = id; paintFace(); };
         $(box).append(b);
       }
     }
+    const faceColors = () => ({ eyeColor: st.eyeColor || undefined, cheekColor: st.cheekColor || undefined, noseColor: st.noseColor || undefined });
     faceChips('faceEyes', FACE_EYES, 'faceEye');
     faceChips('faceMouths', FACE_MOUTHS, 'faceMouth');
     function faceText() {
       const e = faceOf(FACE_EYES, st.faceEye), m = faceOf(FACE_MOUTHS, st.faceMouth);
-      const line = (k, x) => (x[2] ? `${k}: ${x[1]} — ${x[2]} (${FACE_FILE[x[3]]})` : `${k}: ตามท่า`);
+      const line = (k, x) => (x[2] ? `${k}: ${x[1]} — ${layerOf(x)} (${fileOf(x)})` : `${k}: ตามท่า`);
       const cl = (k, v) => `${k}: ${v || 'สีเดิม'}`;
       return [line('ตา', e), line('ปาก', m), cl('สีตา', st.eyeColor), cl('สีแก้ม', st.cheekColor), cl('สีจมูก', st.noseColor), `แมว: ${st.skin.name || st.skin.id}`].join('\n');
     }
     function paintFace() {
       for (const b of $('faceEyes').children) b.classList.toggle('on', b.dataset.id === st.faceEye);
       for (const b of $('faceMouths').children) b.classList.toggle('on', b.dataset.id === st.faceMouth);
-      const row = (k, x) => `<div class="fr"><span class="k">${k}</span><span>${x[4]} <b>${x[1]}</b>${x[2] ? `<span class="sub"><code>${x[2]}</code></span><span class="sub file">${FACE_FILE[x[3]]}</span>` : ''}</span></div>`;
+      for (const [box, list] of [['faceEyes', FACE_EYES], ['faceMouths', FACE_MOUTHS]]) for (const b of $(box).children) {
+        const x = faceOf(list, b.dataset.id);
+        if (x[2]) { b.querySelector('code').textContent = layerOf(x); b.querySelector('.ff').textContent = fileOf(x); b.title = `${layerOf(x)} · ${fileOf(x)}`; }
+      }
+      const row = (k, x) => `<div class="fr"><span class="k">${k}</span><span><b>${x[1]}</b>${x[2] ? `<span class="sub"><code>${layerOf(x)}</code></span><span class="sub file">${fileOf(x)}</span>` : ''}</span></div>`;
       $('faceNow').innerHTML = row('ตา', faceOf(FACE_EYES, st.faceEye)) + row('ปาก', faceOf(FACE_MOUTHS, st.faceMouth))
         + `<div class="fr"><span class="k">สี</span><span>${[['ตา', st.eyeColor], ['แก้ม', st.cheekColor], ['จมูก', st.noseColor]].map(([k, v]) => `${k} <i style="display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;border:1px solid rgba(255,244,220,.4);background:${v || 'transparent'}"></i>${v ? '' : ' เดิม'}`).join(' · ')}</span></div>`
         + `<div class="fr"><span class="k">แมว</span><span>${st.skin.name || st.skin.id}</span></div>`;
     }
     // โหมด: 🔒 หน้าประจำตัว (แบบผู้เล่น — ยกเว้นกะพริบ หาว หลับ โดนชน) · บังคับตลอด (ดูไฟล์ทุกจังหวะ)
-    seg('faceMode', 'faceMode', [['lock', '🔒 หน้าประจำตัว', 'แบบที่ผู้เล่นจะได้: หน้าที่เลือกเป็นหน้าหลัก ยกเว้นกะพริบตา หาว หลับ/หมอบ โดนชน'], ['force', 'บังคับตลอด', 'โชว์หน้าที่เลือกทุกจังหวะ (ดูไฟล์)']]);
+    seg('faceMode', 'faceMode', [['lock', 'แบบผู้เล่นได้', 'แบบที่ผู้เล่นจะได้: หน้าที่เลือกเป็นหน้าหลัก ยกเว้นกะพริบตา หาว หลับ/หมอบ โดนชน'], ['force', 'บังคับตลอด', 'โชว์หน้าที่เลือกทุกจังหวะ (ดูไฟล์)']]);
     // สีประจำตัว: '' = สีเดิมของไฟล์ · ชุดสีสำเร็จ + วงล้อสี (เลือกอิสระ)
     const COLORS = {
       eyeColor: ['colEye', [['#FFC95A', 'ทอง'], ['#5BB8FF', 'ฟ้า'], ['#3E7BEB', 'น้ำเงิน'], ['#4CC27A', 'เขียว'], ['#9FD34A', 'เขียวอ่อน'], ['#B07CFF', 'ม่วง'], ['#FF7FB8', 'ชมพู'], ['#E0405A', 'แดง'], ['#B8834A', 'น้ำตาลอำพัน'], ['#9AA7B5', 'เทา']]],
@@ -1235,6 +1534,7 @@
       noseColor: ['colNose', [['#FF8C8C', 'ชมพู'], ['#E8607A', 'ชมพูเข้ม'], ['#9B5A44', 'น้ำตาล'], ['#3A2418', 'ดำ'], ['#C78EFF', 'ม่วง'], ['#F5B08A', 'พีช']]],
     };
     function paintColors() {
+      dirtyThumbs('face');
       for (const [key, [box, list]] of Object.entries(COLORS)) {
         const v = st[key], preset = list.some(([h]) => h.toLowerCase() === v.toLowerCase());
         for (const b of $(box).querySelectorAll('.sw')) b.classList.toggle('on', (b.dataset.v || '') === v);
@@ -1266,6 +1566,9 @@
       try { await navigator.clipboard.writeText(faceText()); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้ — เลือกข้อความในกล่องแทน'); }
     };
     paintFace();
+    const faceClear = () => { Object.assign(st, { faceEye: 'auto', faceMouth: 'auto', eyeColor: '', cheekColor: '', noseColor: '' }); paintColors(); paintFace(); };
+    $('faceReset').onclick = () => { faceClear(); toast('กลับเป็นหน้าเดิมแล้ว'); };
+    $('faceFiles').ontoggle = (e) => document.querySelector('[data-pane="face"]').classList.toggle('show-files', e.target.open);
     $('skin').onchange = (e) => setCat(e.target.value);
     setCat(st.skin.id);
 
@@ -1279,7 +1582,7 @@
         a.download = name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        toast('📷 บันทึกภาพแล้ว');
+        toast('เก็บภาพแล้ว');
       });
     }
     const toggleWide = () => {
@@ -1293,14 +1596,14 @@
       const v = document.querySelector('.view');
       v.classList.toggle('clean');
       const on = v.classList.contains('clean');
-      $('clean').textContent = on ? '🙈' : '👁';
+      $('clean').classList.toggle('on', on);
       $('clean').setAttribute('aria-pressed', String(on));
       $('clean').setAttribute('aria-label', on ? 'โชว์ปุ่มบนจอภาพ' : 'ซ่อนปุ่มบนจอภาพ');
-      toast(on ? 'ซ่อนปุ่มบนจอแล้ว — กด 🙈 มุมขวาบนเพื่อโชว์' : 'โชว์ปุ่มบนจอแล้ว');
+      toast(on ? 'ซ่อนปุ่มบนจอแล้ว — กดปุ่มรูปตามุมขวาบนเพื่อโชว์' : 'โชว์ปุ่มบนจอแล้ว');
       save();
     }
     $('clean').onclick = toggleClean;
-    if (isClean()) { $('clean').textContent = '🙈'; $('clean').setAttribute('aria-pressed', 'true'); }
+    if (isClean()) { $('clean').classList.add('on'); $('clean').setAttribute('aria-pressed', 'true'); }
     $('wide').classList.toggle('on', document.body.classList.contains('wide'));
 
     // ── หลอดเวลา (ลากได้แบบวิดีโอ) ──
@@ -1370,7 +1673,7 @@
       $('lens').classList.toggle('on', on);
       $('lens').setAttribute('aria-pressed', String(on));
       document.querySelector('.view').classList.toggle('lens-on', on);
-      toast(on ? '🔍 แว่นขยาย: เลื่อน/ลากบนจอ · หมุนล้อปรับขยาย' : 'ปิดแว่นขยาย');
+      toast(on ? 'แว่นขยาย: เลื่อน/ลากบนจอ · หมุนล้อปรับขยาย' : 'ปิดแว่นขยาย');
     }
     $('lens').onclick = () => setLens(!lens.on);
     const lensMove = (e) => {
@@ -1390,7 +1693,7 @@
     // ── ซูม ＋/－ (ผู้ใช้ 14 พ.ย.): ขั้นละ 1.25 เท่า 1–8 เท่า วาดตัวน้องใหม่ทุกครั้ง (คมไม่แตก) · ซูมอยู่ลากจอ = เลื่อนดู ──
     const ZMIN = 1, ZMAX = 8;
     /** จุดเล็งกลางจอที่ใช้อยู่ (หน่วยเกมเหนือเท้า) — ตรงกับใน render */
-    const focusNow = () => st.focus ?? (st.zoom > 2 ? 104 : st.zoom > 1.2 ? 72 : (cv.height * 0.3) / ((cv.height / 250) * st.zoom));
+    const focusNow = () => st.focus ?? (st.zoom > 2 ? 104 * lowK() : st.zoom > 1.2 ? 72 * lowK() : (cv.height * 0.3) / ((cv.height / 250) * st.zoom));
     function zoomBy(k) {
       const f = focusNow();
       st.zoom = Math.max(ZMIN, Math.min(ZMAX, Math.round(st.zoom * k * 100) / 100));
@@ -1468,34 +1771,110 @@
     $('restart').onclick = () => { fadeSfx(0.1); st.f = 0; st.playing = true; sync(); };
     /** ท่า/ชุดก่อน-ถัดไป (ปุ่มลัด) */
     function cycleMove(d) {
-      const i = MOVES.findIndex((m) => m.id === st.move.id);
-      pick(MOVES[(Math.max(0, i) + d + MOVES.length) % MOVES.length]);
+      // วนในหมวดที่เลือกไว้ · ท่าของไข่มุกข้ามไปถ้าไม่ได้เลือกไข่มุกอยู่ (ไม่สลับตัวเองกลางทาง)
+      const inCat = { home: MAIN, rest: RESTS, gait: GAIT, manee: [...MANEE, ...MANEE_TAP] }[st.moveCat] || MOVES;
+      const list = inCat.filter((m) => st.moveCat === 'manee' || !isManeeMove(m) || st.skin.id === 'pearl');
+      const i = list.findIndex((m) => m.id === st.move.id);
+      chooseMove(list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length]);
+      toast(NAMES[st.move.id]?.[0] || st.move.id);
+    }
+    function cycleCat(d) {
+      if (st.tab === 'kitten') {
+        const i = K_CATS.findIndex((c) => c.id === st.kCat);
+        setKCat(K_CATS[(Math.max(0, i) + d + K_CATS.length) % K_CATS.length].id);
+        paintQuick();
+        return;
+      }
+      const i = NEW_CATS.findIndex((c) => c.id === st.skin.id);
+      setCat(NEW_CATS[(Math.max(0, i) + d + NEW_CATS.length) % NEW_CATS.length].id);
     }
     function cycleOutfit(d) {
       const ids = [...document.querySelectorAll('#outfits .chip')].filter((c) => !c.hidden).map((c) => c.dataset.of);
       if (!ids.length) return;
       const i = ids.indexOf(st.outfit);
       setOutfit(ids[(Math.max(0, i) + d + ids.length) % ids.length]);
-      toast('👗 ' + (outfitById(st.outfit)?.name || 'ไม่ใส่ชุด'));
+      toast(outfitById(st.outfit)?.name || 'ไม่ใส่ชุด');
     }
+    // ── แถบเลือกด่วนบนจอ ──
+    // บางแท็บใช้บางช่องไม่ได้ (เช่นจิบิไม่มีชุด) — ลูกศรช่องนั้นหายไป แต่กดชื่อไปหน้ารายการได้เสมอ
+    function paintQuick() {
+      const QK_NA = { kitten: ['Of'], chibi: ['Cat', 'Of', 'Move'], keepers: ['Cat', 'Of'], v2: ['Of'] };
+      const kit = st.tab === 'kitten' ? K_CATS.find((c) => c.id === st.kCat) : null, c = kit || st.skin;
+      $('qCat').textContent = c.name || c.id;
+      $('qOf').textContent = st.outfit === 'none' ? 'ไม่ใส่ชุด' : outfitById(st.outfit).name;
+      $('qMove').textContent = NAMES[st.move.id]?.[0] || st.move.id;
+      for (const k of ['Cat', 'Of', 'Move']) $('qk' + k).classList.toggle('na', !!QK_NA[st.tab]?.includes(k));
+    }
+    for (const [box, tab, cycle, sel] of [['qkCat', 'cats', cycleCat, '#cats .chip.on'], ['qkOf', 'outfits', cycleOutfit, '#outfits .chip.on'], ['qkMove', 'moves', cycleMove, '.msec .chip.on']]) {
+      for (const b of $(box).querySelectorAll('.ar')) b.onclick = () => cycle(+b.dataset.d);
+      $(box).querySelector('.mid').onclick = () => {
+        if (document.body.classList.contains('wide')) toggleWide();
+        setTab(tab);
+        if (innerWidth > 860) document.querySelector(sel)?.scrollIntoView({ block: 'center' });
+      };
+    }
+    // ป้ายสีชมพูบนจอ: ค่าที่ปรับไว้ต่างจากปกติ — กด = กลับปกติ (กันงงว่าทำไมน้องหน้าไม่เหมือนท่า)
+    const PLAIN = ['kitten', 'chibi', 'keepers', 'v2'];   // แท็บที่วาดเอง — อารมณ์/ลายเส้นไม่มีผล ไม่ต้องขึ้นป้าย
+    const MODS = [
+      [() => st.emo !== 'auto' && st.tab !== 'face' && !PLAIN.includes(st.tab), () => 'หน้า: ' + (EMO.find((x) => x[0] === st.emo)?.[1] || ''), () => $('emo').children[0].click()],
+      [() => st.tab === 'face' && !!(st.faceEye !== 'auto' || st.faceMouth !== 'auto' || st.eyeColor || st.cheekColor || st.noseColor), () => 'แต่งหน้าไว้', () => faceClear()],
+      [() => st.speed !== 1, () => 'ช้าลง ' + st.speed + '×', () => setSeg('speed', 1)],
+      [() => st.art !== 'styled' && !PLAIN.includes(st.tab), () => 'ลายเส้น: ' + $('art').querySelector('.on')?.textContent, () => setSeg('art', 'styled')],
+      [() => !st.mface && !PLAIN.includes(st.tab), () => 'ชุดหน้าแบบเก่า', () => setSeg('mface', true)],
+    ];
+    let modsKey = '';
+    function paintMods() {
+      const on = MODS.filter(([test]) => test()), key = on.map(([, text]) => text()).join('|');
+      if (key === modsKey) return;
+      modsKey = key;
+      $('mods').textContent = '';
+      for (const [, text, off] of on) {
+        const b = document.createElement('button'), x = document.createElement('span');
+        b.type = 'button'; b.textContent = text(); b.title = 'กดเพื่อกลับเป็นปกติ';
+        x.textContent = '✕'; x.setAttribute('aria-hidden', 'true');
+        b.append(x); b.onclick = off;
+        $('mods').append(b);
+      }
+    }
+    // มือถือ: ปุ่มที่ใช้ไม่บ่อยพับไว้ใต้ "เพิ่มเติม"
+    $('ctlMore').onclick = () => {
+      const on = $('transport').classList.toggle('more');
+      $('ctlMore').textContent = on ? 'ย่อ' : 'เพิ่มเติม';
+      $('ctlMore').setAttribute('aria-expanded', String(on));
+    };
+    // แท็บติดใต้จอภาพพอดี (มือถือ) — วัดความสูงจริงของจอภาพ
+    new ResizeObserver(() => document.documentElement.style.setProperty('--stageH', document.querySelector('.stage').offsetHeight + 'px')).observe(document.querySelector('.stage'));
+    // คืนค่าเริ่มต้น: กดสองครั้ง (กันพลาด)
+    $('reset').onclick = (e) => {
+      const b = e.currentTarget;
+      if (!b.dataset.sure) {
+        b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อยืนยัน';
+        setTimeout(() => { delete b.dataset.sure; b.textContent = '↺ คืนค่าทั้งหน้าเป็นเริ่มต้น'; }, 3000);
+        return;
+      }
+      noSave = true;
+      try { for (const k of [SAVE_KEY, SIDE_KEY, 'catlab.sweet']) localStorage.removeItem(k); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ }
+      location.reload();
+    };
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const VIEWS = { 1: 'front', 2: 'qleft', 3: 'qright', 4: 'back' };
+      const VIEWS = { Digit1: 'front', Digit2: 'qleft', Digit3: 'qright', Digit4: 'back' };   // e.code — ใช้ได้ตอนเปิดแป้นไทย
       if (e.code === 'Space') { e.preventDefault(); toggle(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(e.shiftKey ? -10 : -1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(e.shiftKey ? 10 : 1); }
       else if (e.key === 'Home') { st.f = 0; sync(); }
-      else if (e.key === '[') cycleMove(-1);
-      else if (e.key === ']') cycleMove(1);
-      else if (e.key === ',') cycleOutfit(-1);
-      else if (e.key === '.') cycleOutfit(1);
-      else if (VIEWS[e.key]) setSeg('view', VIEWS[e.key]);
-      else if (e.key === 'f' || e.key === 'F') toggleWide();
-      else if (e.key === 'p' || e.key === 'P') shot();
-      else if (e.key === 'h' || e.key === 'H') toggleClean();
+      else if (e.code === 'BracketLeft') cycleMove(-1);
+      else if (e.code === 'BracketRight') cycleMove(1);
+      else if (e.code === 'Comma') cycleOutfit(-1);
+      else if (e.code === 'Period') cycleOutfit(1);
+      else if (VIEWS[e.code]) setSeg('view', VIEWS[e.code]);
+      else if (e.code === 'KeyF') toggleWide();
+      else if (e.code === 'KeyP') shot();
+      else if (e.code === 'KeyH') toggleClean();
       else if (e.code === 'KeyZ') setLens(!lens.on);
-      else if (e.key === '+' || e.key === '=') zoomBy(1.25);
-      else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.25);
+      else if (e.code === 'Slash') { e.preventDefault(); if (document.body.classList.contains('wide')) toggleWide(); setTab('moves'); $('moveFind').focus(); }
+      else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(1.25);
+      else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(1 / 1.25);
     });
 
     /** อัปเดตหลอด ปุ่ม และป้าย ให้ตรงกับสถานะ */
@@ -1503,13 +1882,14 @@
       const p = (st.f / durOf()) * 100;
       $('fill').style.width = p + '%';
       $('knob').style.left = p + '%';
-      $('time').innerHTML = `<b>${fmt(st.f)}</b> / ${fmt(durOf())} วิ · เฟรม ${Math.round(st.f)}`;
+      $('time').innerHTML = `<b>${fmt(st.f)}</b> / ${fmt(durOf())} วิ`;
+      $('time').title = 'เฟรม ' + Math.round(st.f);
       $('play').textContent = st.playing ? '⏸ พัก' : '▶ เล่น';
       $('badge').textContent = st.playing ? 'กำลังเล่น' : 'หยุดค้าง';
       $('badge').classList.toggle('paused', !st.playing);
-      const [name, , em] = NAMES[st.move.id] || [st.move.id, '', ''];
+      const [name] = NAMES[st.move.id] || [st.move.id];
       const of = st.outfit !== 'none' ? outfitById(st.outfit)?.name : '';
-      $('now').innerHTML = `${em} <b>${name}</b>${of ? ' · 👗 ' + of : ''}`;
+      $('now').innerHTML = `<b>${name}</b>${of ? ' · ' + of : ''}`;
       track.setAttribute('aria-valuenow', fmt(st.f));
     }
 
@@ -1564,9 +1944,56 @@
       return new DOMMatrix().translate(px, py).rotate((c.rot * 180) / Math.PI).scale(c.z).translate(-px, -py).translate(c.dx * k, c.dy * k);
     }
 
+    /** ลูกแมวล้วน (ไม่มีตัวโตยืนเทียบ) = จุดเล็งต่ำลงตามความสูงตัว */
+    function lowK() { return st.tab === 'kitten' && !st.kAges.includes('adult') ? (st.kAges.includes('young') ? 0.8 : 0.62) : 1; }
     function shapeAt() {
       const m = st.move;
       return m.shape ? m.shape(Math.min(st.f, m.dur)) : null;
+    }
+
+    // ── วิ่ง · กระโดด · ตีลังกา ──
+    /** มีภาพวิ่ง/กระโดดจากไฟล์คุณโมจิไหม (น้องส้ม · น้องไข่มุก — สีอื่นเป็นตัววาดเดิม) */
+    const gaitOwn = () => st.skin.id === 'orange' || !!coatOf(st.skin);
+    const gaitSims = new Map();
+    /** จำลอง Player ตัวจริงตั้งแต่เฟรม 0 (แบบ run-lab) — ลากหลอดเวลาย้อนได้ ภาพเดิมเป๊ะ */
+    function gaitSim(m) {
+      const key = m.id + '|' + st.skin.id + '|' + st.outfit;
+      if (gaitSims.has(key)) return gaitSims.get(key);
+      const P = new Player(), A = createRunAnim(), out = [], game = { speed: SPEED.run, camera: 0, pitsSolid: true, level: { surfaceAt: (cx, px, py, y) => (y >= GROUND_Y ? GROUND_Y : null) } };
+      P.mods = { ...NEUTRAL_MODS };
+      for (let f = 0; f <= m.dur; f++) {
+        if (m.gait.at.includes(f)) P.jump();
+        out.push({ up: GROUND_Y - P.y, r: stepRunAnim(A, P, { catId: st.skin.id, mood: '', mouth: false, hurt: 0, dead: false, tired: 0, outfit: st.outfit === 'none' ? undefined : st.outfit, gait: 1, speed: SPEED.run, scale: CAT_LOOK * RUN_K, keep: true }) });
+        P.gaitK = 1; P.update(1, game);
+        if (P.pendingJump) { P.pendingJump = false; P.jump(); }
+        game.camera += game.speed;
+      }
+      gaitSims.set(key, out);
+      return out;
+    }
+    const GAIT_UP = 0.26, GAIT_K = 0.7;   // ท่ากระโดด: ความสูงกับขนาดตัวย่อลงให้อยู่ในจอทั้งวง (ท่าทาง/จังหวะเท่าในเกม)
+    function renderGait(w, u) {
+      const m = st.move, of = outfitById(st.outfit), dress = isNewOf(st.outfit) && of && of.id !== 'none', skin = { ...st.skin, ...(dress && { outfit: of }) };
+      const flip = st.view === 'qleft' ? -1 : 1, t = 600 + st.f;
+      const shadow = (x, k) => { ctx.globalAlpha = 0.28 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, 5, 44 * k, 8.5 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; };
+      if (!m.gait.set) {
+        const fr = gaitSim(m)[Math.min(m.dur, Math.floor(st.f))], q = (SCALE / (CAT_LOOK * RUN_K)) * (m.gait.at.length ? GAIT_K : 1);
+        shadow(0, 1 - Math.min(0.42, fr.up / 300));
+        ctx.save(); ctx.scale(q * flip, q);
+        drawCat2Run(ctx, 0, -fr.up * GAIT_UP, CAT_LOOK * RUN_K, skin, t, fr.r);
+        ctx.restore();
+        return;
+      }
+      const n = m.gait.n, gap = Math.min(170, ((w / 2) / (u / st.zoom)) * 2 * 0.92 / n), sc = Math.min(SCALE, gap / (m.gait.set === 'djump' ? 62 : 70)), a = { t: 0, tick: t, still: true, coat: coatOf(skin), of: dress ? of.id : undefined };
+      for (let i = 0; i < n; i++) {
+        const x = (i - (n - 1) / 2) * gap;
+        ctx.save(); ctx.translate(x, 0); ctx.scale(flip, 1);
+        if (m.gait.set === 'run') drawMojiRun(ctx, 0, 0, sc, i + 1, a);
+        else if (m.gait.set === 'jump') drawMojiJump(ctx, 0, 0, sc, i + 1, a);
+        else drawMojiDJump(ctx, 0, 0, sc, [Math.PI, 0, Math.PI * 2][i], a);   // ภาพ 1 กลับหัว · 2 ม้วนกลม · 3 คลายตัว
+        ctx.restore();
+        if (!isClean()) { ctx.fillStyle = 'rgba(42,15,34,.6)'; ctx.font = '600 9px Mitr, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ภาพ ' + (i + 1), x, 18); }
+      }
     }
 
     function render() {
@@ -1574,7 +2001,7 @@
       // หน่วยเกม → พิกเซล: ทั้งตัว (~200 หน่วยรวมที่ลอย) พอดีความสูงจอ แล้วคูณซูม
       // จุดที่เล็งไว้กลางจอ (หน่วยเกมเหนือเท้า): เต็มตัว = เท้าค่อนล่าง · ขยาย = กลางตัว · ดูหน้า = กลางหน้า
       const u = (h / 250) * st.zoom;
-      const focus = st.focus ?? (st.zoom > 2 ? 104 : st.zoom > 1.2 ? 72 : null);
+      const focus = st.focus ?? (st.zoom > 2 ? 104 * lowK() : st.zoom > 1.2 ? 72 * lowK() : null);
       const groundY = focus == null ? h * 0.8 : h * 0.5 + focus * u;
       const cam = camMatrix(w, u, groundY) || new DOMMatrix();
       ctx.setTransform(cam);
@@ -1587,6 +2014,7 @@
       if (st.tab === 'chibi') return renderChibi(w, u);
       if (st.tab === 'keepers') return renderKeeperSlot();
       if (st.tab === 'v2') return renderSweetV2(w, u);
+      if (st.move.gait) { renderGait(w, u); showVals(null); return; }
       const shape = shapeAt();
       const lift = (shape?.lift || 0) * SCALE;
       // เงาหดตอนลอย (เหมือนหน้าแรก)
@@ -1596,7 +2024,8 @@
       // ลายเส้น (ผู้ใช้ 21 พ.ย.): ตัวที่โชว์ตามโหมด — เดิม · เดิม+สไตล์โมจิ (ตัววาดเดิมยืมรายละเอียดจากไฟล์ใหม่) · ไฟล์โมจิ (วาดตามไฟล์ตรง ๆ = เป้าหมาย)
       // เทียบ 3 ตัว = ยืนเรียงซ้าย→ขวา ท่า/เวลาเดียวกัน · ระยะห่างคิดจากจอไม่ซูม (ซูมเข้าแล้วไม่ซ้อนกัน ลากจอเลื่อนดูตัวอื่น)
       const ART_MODES = { old: ['old'], styled: ['styled'], moji: ['moji'], pair: ['styled', 'moji'], three: ['old', 'styled', 'moji'] };
-      const cats = st.tab === 'face' ? ['styled'] : ART_MODES[st.art] || ART_MODES.three;   // แต่งหน้า: ตัวเดียว
+      // แต่งหน้า / หันซ้าย-ขวา: ตัวเดียว = ตัวที่อยู่ในเกม (ไฟล์เป้าหมายมีแต่หน้าตรง/หลัง) · "เดิม" ยังดูตัวเก่าได้
+      const cats = st.tab === 'face' ? ['styled'] : isSide() ? [st.art === 'old' ? 'old' : 'styled'] : ART_MODES[st.art] || ART_MODES.three;
       const halfW = (w / 2) / (u / st.zoom);
       const gap = cats.length > 1 ? Math.min(cats.length > 2 ? 118 : 140, (halfW * 2 * 0.86) / cats.length) : 0;
       const xs = cats.map((_, i) => (i - (cats.length - 1) / 2) * gap);
@@ -1609,8 +2038,8 @@
       }
       ctx.globalAlpha = 1;
       // เวลาของจังหวะชีวิต (หายใจ กะพริบ) ผูกกับหลอดเวลาด้วย — ลากกลับมาจุดเดิมได้ภาพเดิมเป๊ะ
-      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const sideStand = isSide() && (st.move.id === 'idle' || st.move.id === 'm-stand');
+      const sh = viewShape(shape, sideStand);
       const of = outfitById(st.outfit);
       const isNew = isNewOf(st.outfit);
       // ท่าเปิดตัว: ส่งเฟรมในท่าไปด้วย (ตัววาดเล่นเอฟเฟกต์ตามจังหวะ) · ช่วงกดข้าม: เฟรมเดินต่อ + skip ไล่ 0→1 ให้เอฟเฟกต์จางออก
@@ -1624,7 +2053,8 @@
         mouth: st.faceMode === 'lock' && st.faceMouth !== 'auto' ? st.faceMouth : undefined,
         eyeColor: st.eyeColor || undefined, cheekColor: st.cheekColor || undefined, noseColor: st.noseColor || undefined,
       } : undefined;
-      const sh2 = emoSh ? { ...(sh || {}), ...emoSh } : faceSh ? { ...(sh || {}), ...faceSh } : sh;
+      const sideEmo = sideStand && emoSh && SIDE_EMO[st.emo];   // ยืนหันข้าง: อารมณ์ที่เลือก = ตา/ปากของไฟล์หันข้างตรง ๆ
+      const sh2 = sideEmo ? { ...sh, faceEye: sideEmo[0] || 'open', faceMouth: sideEmo[1] || 'closed' } : emoSh ? { ...(sh || {}), ...emoSh, ...(sideStand && { side: 0 }) } : faceSh ? { ...(sh || {}), ...faceSh } : sh;
       let idleArg = sh2 ? { k: 1, shape: sh2, pose: st.move.id } : null;
       // ท่าว่าง: ส่งเวลาในท่าแบบเดียวกับเกม (poseT/hold/ease) — ท่าที่จัดจังหวะเองในท่า (เลียอุ้งเท้า) จะเริ่ม-จบตรงกับท่า
       if (idleArg && st.move.ease != null) Object.assign(idleArg, { poseT: Math.min(st.f, st.move.dur), hold: st.move.src?.hold ?? st.move.dur, ease: st.move.ease });
@@ -1634,10 +2064,11 @@
       // ชุดที่ยังไม่ทำแบบใหม่: น้องแบบใหม่ไม่ใส่ชุด (ยังใส่ไม่ได้) — ดูชุดจากตัวเดิมข้าง ๆ
       const tNow = (st.move.tBase ?? 600) + st.f;
       const skinNow = isNew && of ? { ...st.skin, outfit: of } : st.skin;
-      const LABEL = { old: 'แบบเดิม', styled: 'เดิม + สไตล์โมจิ', moji: 'ไฟล์โมจิ (เป้าหมาย)' };
+      const LABEL = { old: 'แบบเก่า', styled: 'ในเกมตอนนี้', moji: 'ไฟล์นักวาด' };
       cats.forEach((kind, i) => {
         ctx.save();
         ctx.translate(xs[i], 0);
+        if (st.view === 'qleft') ctx.scale(-1, 1);   // หันซ้าย = กลับภาพทั้งตัวแบบในเมือง
         // สไตล์โมจิมีแค่น้องส้มตัวหลัก — สีอื่นตัววาดไม่สลับให้ (ออกมาเหมือนแบบเดิม)
         if (kind === 'old') drawCat2(ctx, 0, -lift, SCALE, { ...skinNow, moji: false }, tNow, idleArg);
         else if (kind === 'styled') drawCat2(ctx, 0, -lift, SCALE, { ...skinNow, moji: true, mojiFace: faceTab || st.mface, face: faceSkin }, tNow, idleArg);
@@ -1658,7 +2089,7 @@
         cats.forEach((kind, i) => ctx.fillText(LABEL[kind], xs[i], 18));
       }
       // เทียบแบบเดิม (ตัววาดเดิมใส่ชุดเดียวกัน) ทางขวา ย่อลง — ไม่โชว์ตอนท่าเปิดตัว/ท่าแอ็ค (ตัวเดิมไม่มีท่านี้) · โชว์เฉพาะตอนดูตัวเดียว (ไม่งั้นทับตัวที่เทียบอยู่)
-      if (cats.length === 1 && cats[0] !== 'moji' && st.compare && !isClean() && st.outfit !== 'none' && of && !st.move.intro && st.move.id !== 'act') {
+      if (cats.length === 1 && !isSide() && cats[0] !== 'moji' && st.compare && !isClean() && st.outfit !== 'none' && of && !st.move.intro && st.move.id !== 'act') {
         ctx.save();
         ctx.translate(Math.min(150, (w / 2) / u - 48), 0);
         ctx.globalAlpha = 0.95;
@@ -1681,8 +2112,7 @@
       const base = K_CATS.find((c) => c.id === st.kCat) || SKINS[0];
       const plain = !st.move.intro && st.move.id !== 'act';
       const shape = plain ? shapeAt() : null;
-      const TURN = { qleft: 0.75, left: Math.PI / 2, qright: -0.75, right: -Math.PI / 2, back: Math.PI };
-      const sh = st.view !== 'front' ? { ...(shape || {}), turn: TURN[st.view] } : shape;
+      const sh = viewShape(shape, false);
       const arg = sh ? { k: 1, shape: sh, pose: st.move.id } : null;
       const t = 600 + st.f;
       const ages = st.kAges?.length ? st.kAges : ['baby'];
@@ -1700,8 +2130,7 @@
         if (age === 'adult') {
           // ตัวโต: แบบใหม่ถ้าสายพันธุ์นี้ออกแบบแล้ว (ส้ม ไข่มุก ขนมชั้น วิเชียรมาศ) — สีอื่นตัววาดเดิม
           const nc = NEW_CATS.find((c) => c.id === base.id);
-          if (nc) drawCat2(ctx, x, -lift, SCALE, nc, t, arg);
-          else drawCatPose(ctx, x, -lift, SCALE / 0.86, base, t, arg);
+          inView(x, () => (nc ? drawCat2(ctx, x, -lift, SCALE, nc, t, arg) : drawCatPose(ctx, x, -lift, SCALE / 0.86, base, t, arg)));
         } else if (age === 'baby') {
           // ลูกแมว Lv1–2 = น้องจิบิ (ผู้ใช้ 13 พ.ย.: แทนลูกแมวตัวเก่า) — เริ่มที่ยืนนิ่ง (รวมท่า: กะพริบ หูกระดิก หางแกว่ง ร้องเหมียว/หาวเป็นพัก ๆ)
           // มุมจากปุ่มมุมมอง: หน้า / เฉียงซ้าย / เฉียงขวา (กลับด้าน) / หลัง · ท่าจากแท็บ 🐱 ยังไม่ใช้กับน้องจิบิ · สีขนยังเป็นขาวตามแบบ
@@ -1831,6 +2260,8 @@
       }
       render();
       drawLens();
+      paintMods();
+      stepThumbs(now);
     }
     setTab(st.tab);
     setOutfit(st.outfit);

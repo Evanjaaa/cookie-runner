@@ -11,14 +11,15 @@
 //   แต่ "ยังไม่ถึงมือ" จนกว่าจะเดินไปรับกล่องพัสดุหน้าประตู → กันไว้ (hold) · W.bag = ของในกระเป๋า − ของที่ยังไม่ได้รับ
 //   ทุกที่ที่อ่าน W.bag (เทอาหาร อาบน้ำ ของเล่น กระเป๋า) จึงใช้ของได้เฉพาะที่รับแล้ว
 // ─────────────────────────────────────────────────────────────
-import { restoreSession, callRpc, cloudReady } from '../net/cloud.js';
-import { loadPref, savePref, saveGold } from '../storage.js';
+import { restoreSession, callRpc, cloudReady, pushPlayer } from '../net/cloud.js';
+import { loadPref, savePref, saveGold, loadGold } from '../storage.js';
 import { getGold } from '../gacha.js';
 import { getGems, addGems } from '../vault.js';
 import { SHOP_ITEMS, EXCHANGE, shopToday, GROW_SALE, growSale } from '../shop.js';
 import { now, dayKey } from '../clock.js';
 import { priceOf } from './cafe/menu.js';
 import { potion } from './potion/potions.js';
+import { PRICE as CANDY_PRICE } from './candy/goods.js';
 import { ON_TEST_SITE } from '../test-site.js';
 
 const DEMO_PREF = 'townDemo';
@@ -105,6 +106,23 @@ export async function endTrial() {
   return true;
 }
 
+/** ใช้เงินจริงของบัญชีอยู่ไหม (ไม่ใช่โหมดทดลอง/เงินเสก) */
+export const realMoney = () => live();
+/** ยอดหลังสุ่มกาช่าในเมืองด้วยเงินทดลอง */
+export function setTrialMoney(gold, gems) { if (live()) return; W.gold = gold; W.gems = gems; saveDemo(); }
+/** สุ่มกาช่าในเมืองด้วยเงินจริงแล้ว: โชว์ยอดในเครื่องทันที แล้วค่อยถามเซิร์ฟเวอร์ (หลังส่งขึ้นเสร็จ) */
+export function peekLocalMoney() { if (live()) { W.gold = loadGold(); W.gems = getGems(); } }
+export async function syncWallet() {
+  if (!live()) return;
+  const { data, error } = await callRpc('town_state');
+  if (!error) applyServer(data);
+}
+/** หน้าเมืองไม่มีตัวซิงก์: เปลี่ยนชุด/ตัวน้องแล้วส่งขึ้นคลาวด์เอง ไม่งั้นกลับหน้าแรกแล้วได้ชุดเก่า */
+let look = null, lookT = 0, lookDone = Promise.resolve();
+export function flushLook() { clearTimeout(lookT); if (look && W.mode === 'server') { const l = look; look = null; lookDone = pushPlayer(l).catch(() => false); } return lookDone; }
+export function saveLook(l) { if (W.mode !== 'server') return; look = { ...look, ...l }; clearTimeout(lookT); lookT = setTimeout(flushLook, 500); }
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (look) flushLook(); });
+
 function applyServer(d) {
   if (!d || REAL) return;
   W.gold = Number(d.gold) || 0;
@@ -164,7 +182,7 @@ export async function initWallet() {
   }
   W.mode = 'server';
   W.reason = '';
-  W.uid = user.id;
+  W.uid = user;   // restoreSession คืนรหัสบัญชีมาเลย
   applyServer(data);
   return W;
 }
@@ -319,6 +337,33 @@ export async function payPotion(id, pay = 'gold') {
   } else {
     if (W.gold < p.price) return { ok: false, msg: 'ทองไม่พอ' };
     W.gold -= p.price;
+  }
+  saveDemo();
+  return { ok: true };
+}
+
+/**
+ * ซื้อสายไหม/ลูกโป่ง (town/candy/) → { ok, msg, note } · kind = 'floss' | 'balloon' · pay = 'gold' | 'gems'
+ * server = town_candy_buy คิดราคาเอง (supabase/town-candy.sql) · ยังไม่ได้รัน SQL = ไม่หักทอง บอกตรง ๆ ว่าชิ้นนี้ฟรี · demo = ทองทดลอง
+ */
+export async function payCandy(kind, pay = 'gold') {
+  const price = CANDY_PRICE[kind], gem = pay === 'gems';
+  if (!price) return { ok: false, msg: 'ไม่มีสินค้านี้' };
+  if (live()) {
+    const { data, error } = await callRpc('town_candy_buy', { p_item: kind, p_pay: gem ? 'gems' : 'gold' });
+    if (error) {
+      if (error.code === 'PGRST202' || /town_candy_buy/.test(error.message || '')) return { ok: true, note: 'ระบบจ่ายเงินของร้านนี้ยังไม่เปิด ชิ้นนี้น้องหุ่นให้ฟรีนะ' };
+      return { ok: false, msg: errText(error) };
+    }
+    applyServer(data);
+    return { ok: true };
+  }
+  if (gem) {
+    if (W.gems < gemCost(price)) return { ok: false, msg: 'อัญมณีไม่พอ' };
+    W.gems -= gemCost(price);
+  } else {
+    if (W.gold < price) return { ok: false, msg: 'ทองไม่พอ' };
+    W.gold -= price;
   }
   saveDemo();
   return { ok: true };

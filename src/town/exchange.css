@@ -1,0 +1,106 @@
+/* ซุ้มแลกของรางวัล (ผู้ใช้ 24 ธ.ค. 2026): ซุ้มอยู่ซ้ายจอ กล่องแลกลอยเรียงฝั่งขวา ไม่มีแผงขาวใบใหญ่/ฉากในร้าน
+   กรมท่า-ทองเข้าชุดกับซุ้ม · ขนาดตัวหนังสืออิงความสูงจอ (--xu) ใช้ได้ทั้งมือถือแนวนอน iPad คอม */
+.shop[data-shop="exchange"] {
+  --sp-a: #EDB45C; --sp-b: #C98A3A; --sp-ink: #2C2C6A; --sp-soft: #FFF9EE;
+  --xu: clamp(12px, min(3.15dvh, 1.95vw), 26px);
+  --xg-gold: linear-gradient(180deg, #FFEBB4, #F3BC62 55%, #D79240);
+}
+/* ฝั่งขวาเข้มลงนุ่ม ๆ ให้กล่องลอยเด่น ฝั่งซ้ายเห็นซุ้มเต็มสี */
+.shop[data-shop="exchange"]::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(28,24,76,0) 42%, rgba(28,24,76,.34) 62%, rgba(28,24,76,.5));
+  animation: xgDim .4s ease both;
+}
+@keyframes xgDim { from { opacity: 0; } }
+.shop[data-shop="exchange"].closing::before { opacity: 0; transition: opacity .22s; animation: none; }
+.shop.wait::before { display: none; }
+.shop.wait .sp, .shop.wait .keeper-say, .shop.wait .shop-out { visibility: hidden; animation: none; pointer-events: none; }
+body.booth :is(.topbar, .pad, .keyhint, .khtoggle, .wardbtn, .online, .chat, .hudico, .po-chips, .ca-chips, .twallet, .backlab, .fxp, .cafe-bar) { opacity: 0; pointer-events: none; transition: opacity .25s; }
+body.booth :is(.topbar, .pad, .hudico, .chat, .fxp) * { pointer-events: none !important; }
+
+.shop[data-shop="exchange"] .sp {
+  width: min(46vw, calc(var(--xu) * 29));
+  justify-content: center; gap: calc(var(--xu) * .55);
+  background: none; box-shadow: none; border-radius: 0; overflow: visible; animation: none;
+}
+.shop[data-shop="exchange"].closing .sp { opacity: 0; transform: translateX(40px); transition: opacity .2s ease-in, transform .2s ease-in; }
+.shop[data-shop="exchange"] .sp-head, .xg-card { border-radius: calc(var(--xu) * 1.15); animation: xgIn .42s cubic-bezier(.2,1.1,.35,1) both; }
+@keyframes xgIn { from { opacity: 0; transform: translateX(46px); } }
+/* กล่องหัว: กรมท่าขอบทอง ชื่อร้าน + ทองที่มี */
+.shop[data-shop="exchange"] .sp-head {
+  flex: 0 0 auto; padding: calc(var(--xu) * .5) calc(var(--xu) * .9);
+  border: 2px solid transparent;
+  background: linear-gradient(180deg, #3D3D8C, #28285F) padding-box, var(--xg-gold) border-box;
+  box-shadow: inset 0 1px 0 rgba(180,180,255,.4), 0 6px 18px rgba(20,14,60,.35);
+}
+.shop[data-shop="exchange"] .sp-title h2 { font-size: calc(var(--xu) * 1.18); line-height: 1.6; color: #FFE7AE; text-shadow: 0 1px 3px rgba(10,8,40,.5); }
+.shop[data-shop="exchange"] .sp-title small { display: block; margin-top: -.25em; font-size: calc(var(--xu) * .76); line-height: 1.6; color: #D9D8FF; opacity: 1; }
+.shop[data-shop="exchange"] .sp-gold { flex: 0 0 auto; font-size: calc(var(--xu) * 1); background: rgba(14,12,50,.42); border-color: rgba(255,226,154,.55); color: #FFF3D2; text-shadow: 0 1px 2px rgba(10,8,40,.6); box-shadow: inset 0 2px 5px rgba(8,6,36,.5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.shop[data-shop="exchange"] .sp-body { flex: 0 1 auto; display: block; padding: 0; overflow: visible; }
+.shop[data-shop="exchange"] .sp-ex { overflow: visible; }
+
+.xg { display: flex; flex-direction: column; gap: calc(var(--xu) * .55); color: #3A3370; font-size: var(--xu); }
+.xg-card {
+  padding: calc(var(--xu) * .62) calc(var(--xu) * .95);
+  border: 2px solid transparent;
+  background: linear-gradient(180deg, #FFFDF7, #FFF3E2) padding-box, var(--xg-gold) border-box;
+  box-shadow: inset 0 1px 0 #FFFFFF, inset 0 -3px 8px rgba(214,150,84,.16), 0 6px 18px rgba(20,14,60,.28);
+}
+.xg-card:nth-child(1) { animation-delay: .06s; }
+.xg-card:nth-child(2) { animation-delay: .12s; }
+.xg-card:nth-child(3) { animation-delay: .18s; }
+.xg.still .xg-card, .xg.still .xg-go { animation: none; }   /* เปลี่ยนตัวเลข = ไม่เลื่อนเข้าซ้ำ */
+.xg-row { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--xu) * .6); line-height: 1.6; }
+.xg-row > span { font-size: calc(var(--xu) * .9); font-weight: 600; }
+.xg-row > b { font-size: calc(var(--xu) * .98); color: #2C2C6A; white-space: nowrap; }
+.xg-row > b small { font-size: .8em; font-weight: 600; color: #8B80B4; }
+.xg-row.sm > span { font-size: calc(var(--xu) * .76); color: #7C70A8; }
+.xg-bar { position: relative; height: calc(var(--xu) * .72); margin: calc(var(--xu) * .16) 0 calc(var(--xu) * .1); border-radius: 99px; background: #E7DDF0; box-shadow: inset 0 2px 4px rgba(70,50,120,.22); overflow: hidden; }
+.xg-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(180deg, #FFE7A6, #F5B95A 60%, #E39C40); box-shadow: inset 0 2px 2px rgba(255,255,255,.7); transition: width .4s ease; }
+.xg-bar i.used { background: linear-gradient(180deg, #D8CDEB, #B8A9D8); box-shadow: inset 0 2px 2px rgba(255,255,255,.5); }
+/* อัตราแลก: ค่าขนม → ทอง */
+.xg-rate { display: flex; align-items: center; justify-content: center; gap: calc(var(--xu) * .7); line-height: 1.6; }
+.xg-side { display: flex; align-items: center; gap: calc(var(--xu) * .42); min-width: 0; }
+.xg-side b { display: block; font-size: calc(var(--xu) * 1.08); line-height: 1.35; color: #2C2C6A; white-space: nowrap; }
+.xg-side small { display: block; font-size: calc(var(--xu) * .74); line-height: 1.6; font-weight: 600; color: #7C70A8; }
+.xg-ico { flex: 0 0 auto; width: calc(var(--xu) * 2.1); height: calc(var(--xu) * 2.1); display: block; }
+.xg-arrow { flex: 0 0 auto; width: calc(var(--xu) * 1.7); height: calc(var(--xu) * 1.2); }
+/* เลือกจำนวน */
+.xg-steps { display: flex; gap: 4px; padding: 3px; border-radius: 99px; background: #E9E0F3; box-shadow: inset 0 2px 4px rgba(70,50,120,.18); }
+.xg-steps button {
+  padding: calc(var(--xu) * .3) calc(var(--xu) * .85) calc(var(--xu) * .12); border: 0; border-radius: 99px; background: transparent;
+  font: inherit; font-size: calc(var(--xu) * .86); font-weight: 700; line-height: 1.6; color: #6B5F98; cursor: pointer;
+}
+.xg-steps button.on { background: linear-gradient(180deg, #5555AC, #35357C); color: #FFF3D2; box-shadow: inset 0 1px 1px rgba(200,200,255,.6), 0 2px 6px rgba(40,34,100,.3); }
+.xg-steps button:active { filter: brightness(.93); }
+.xg-sum { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--xu) * .5); margin-top: calc(var(--xu) * .4); padding: calc(var(--xu) * .34) calc(var(--xu) * .7); border-radius: calc(var(--xu) * .8); background: rgba(243,188,98,.2); }
+.xg-sum .xg-ico { width: calc(var(--xu) * 1.6); height: calc(var(--xu) * 1.6); }
+.xg-sum .xg-side b { font-size: calc(var(--xu) * 1); }
+.xg-sum .get b { color: #A8621A; }
+/* ปุ่มแลก = วุ้นทอง (จ่าย/รับของ) */
+.xg-go {
+  align-self: stretch; padding: calc(var(--xu) * .5) calc(var(--xu) * 1.4); border-radius: 99px;
+  border: 1.5px solid rgba(255,248,220,.9);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 60%), linear-gradient(180deg, #FFDF8E, #F7BC55 60%, #EDA640);
+  box-shadow: inset 0 -5px 10px rgba(190,110,20,.26), inset 0 2px 3px rgba(255,255,255,.8), 0 8px 20px rgba(60,30,10,.3);
+  font: inherit; font-size: calc(var(--xu) * 1.16); font-weight: 700; line-height: 1.6; color: #6E3E0C; cursor: pointer;
+  animation: xgIn .42s .24s cubic-bezier(.2,1.1,.35,1) both;
+}
+.xg-go:active { filter: brightness(.93); }
+.xg-go:disabled { cursor: default; filter: none; color: #7F72A6; border-color: rgba(255,255,255,.7); background: linear-gradient(180deg, #EFE8F8, #D9CEEB); box-shadow: inset 0 2px 3px rgba(255,255,255,.8), 0 6px 16px rgba(30,20,70,.2); }
+
+/* ฟองคำพูดแม่ค้า: ครีมขอบทอง พูดจบแล้วจางไป เห็นตราในตู้เต็ม ๆ */
+.shop[data-shop="exchange"] .keeper-say { font-size: calc(var(--xu) * .92); line-height: 1.6; padding: calc(var(--xu) * .28) calc(var(--xu) * .9); background: #FFFBF2; box-shadow: 0 0 0 2px #F0BC66, 0 6px 16px rgba(20,14,60,.3); transition: opacity .35s; z-index: 1; }
+.shop[data-shop="exchange"] .keeper-say::after { bottom: -9px; border-top-color: #F0BC66; }
+.shop[data-shop="exchange"] .keeper-say.gone { opacity: 0; }
+.shop[data-shop="exchange"] .sp-pop { top: 46%; box-shadow: 0 0 0 2px #F0BC66, 0 12px 32px rgba(20,14,60,.4); }
+
+/* จอแนวตั้ง: ซุ้มอยู่บน กล่องแลกอยู่ล่าง */
+@media (max-aspect-ratio: 1/1) {
+  .shop[data-shop="exchange"] { --xu: clamp(13px, 3.7vw, 22px); }
+  .shop[data-shop="exchange"]::before { background: linear-gradient(180deg, rgba(28,24,76,0) 34%, rgba(28,24,76,.6) 52%); }
+  .shop[data-shop="exchange"] .sp { width: auto; left: 12px; right: 12px; bottom: 12px; top: auto; height: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .shop[data-shop="exchange"] .sp-head, .xg-card, .xg-go, .shop[data-shop="exchange"]::before { animation-duration: .01s; } }
+/* iPad แนวนอน (จอเกือบจัตุรัส): เรียงกล่องชิดล่าง ให้ป้ายชื่อซุ้มโชว์เต็มเหนือกล่อง */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) { .shop[data-shop="exchange"] .sp { justify-content: flex-end; } }

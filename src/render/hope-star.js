@@ -18,7 +18,7 @@ function star4(c, x, y, r, a = 1) {
 }
 
 /** ดาว 5 แฉกปลายมนอ้วน ๆ (มุมทุกจุดโค้งมน โคนแฉกโค้งนุ่มกว่า) */
-function starPath(r, inner = 0.52, round = 0.3, ox = 0, oy = 0, p = new Path2D()) {
+export function starPath(r, inner = 0.52, round = 0.3, ox = 0, oy = 0, p = new Path2D()) {
   const pts = [];
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, rr = i % 2 ? r * inner : r; pts.push([ox + Math.cos(a) * rr, oy + Math.sin(a) * rr]); }
   const lp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];

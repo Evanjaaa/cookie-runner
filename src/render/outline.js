@@ -19,6 +19,7 @@
 // ของใหม่ที่เพิ่มในอนาคตได้เส้นขอบเองแค่วาดในบล็อกที่ส่งเข้ามา
 // หน้าแรกกับห้องไม่ผ่านที่นี่ — ใช้เฉพาะตอนวิ่งในด่านกับฉากโบนัส (และหน้าออกแบบด่าน ที่วาดชุดเดียวกันให้เห็นเหมือนในเกม)
 // ─────────────────────────────────────────────────────────────
+import { PASS } from './outline-pass.js';
 import { OUTLINE, treatOf } from '../config.js';
 import { GLOW } from './entities.js';
 
@@ -115,8 +116,8 @@ export function drawOutlined(ctx, paint, spans = null) {
       layerCtx.clearRect(0, 0, w, h);
       layerCtx.setTransform(m);
       const glow = GLOW.on;
-      GLOW.on = false;
-      try { paint(layerCtx); } finally { GLOW.on = glow; }
+      GLOW.on = false; PASS.shade = true;
+      try { paint(layerCtx); } finally { GLOW.on = glow; PASS.shade = false; }
 
       // ทาสีเส้นทับทั้งรูป — source-in เก็บความโปร่งใสของรูปเดิมไว้ ขอบจึงยังนุ่มเท่าเดิม
       //

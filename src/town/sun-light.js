@@ -317,7 +317,7 @@ function lightOn(at, scene, D, shade) {
   };
   const srcs = [sun];
   // โคมใกล้ตัว (ค่ำ/กลางคืน): แสงอุ่นอีกดวง
-  const lamp = lightSources(at.x, at.y, scene).find((s) => s.col === '255,196,120');
+  const lamp = lightSources(at.wx ?? at.x, at.wy ?? at.y, scene).find((s) => s.col === '255,196,120');
   if (lamp && S.day < 0.7) srcs.push({ ux: lamp.ux, uy: lamp.uy, a: Math.min(0.9, lamp.a * 1.15), light: [255, 208, 140], glow: 0.62 * rim });
   return { K: [0, 0.66, 1, 1.25][LV], ao: at3(P.ao), air: mix(S, P.air[0], P.air[1], P.air[2]).map((v) => Math.round(v / 2) * 2), amb: round(mix(S, [220, 160, 168], [206, 136, 146], [148, 124, 190])), srcs, lamp };
 }
@@ -341,6 +341,7 @@ function hugOf(at, m, dx0, dy0, W, H) {
 export function drawSunCat(c, box, draw, at, scene) {
   const room = scene.room, R = room && room.cat(at);   // ในปราสาทชั้น 1–2: แสงของห้อง ณ จุดที่ยืน (room-light.js)
   if (R) scene = { ...scene, mirror: room.shine(at.x), back: R.back };
+  else if (scene.shine) scene = { ...scene, mirror: scene.shine(at.x) };   // เมือง: พื้นแต่ละช่วงเงาไม่เท่ากัน (หินขัด หญ้า ไม้)
   const m = c.getTransform(), k = m.d, D = R ? R.D : sunDir(), S = D.S, LV = lightFxLevel();
   const dx0 = Math.floor(m.a * box.x0 + m.e), dy0 = Math.floor(k * box.y0 + m.f), W = Math.ceil(m.a * (box.x1 - box.x0)) + 2, H = Math.ceil(k * (box.y1 - box.y0)) + 2;
   if (W < 4 || H < 4) { draw(c); return; }
@@ -351,7 +352,7 @@ export function drawSunCat(c, box, draw, at, scene) {
   for (const s of (scene.strips || []).slice(1)) { const d = Math.max(3, (at.feet ?? at.floor ?? scene.gy) > scene.gy - 4 ? scene.gy - s.base : 2) / D.q; if (d < s.tall) veil.push([s, d]); }
 
   let { cv: O, g: og } = sheet('cat', W, H);
-  const L = R ? R.L : lightOn(at, scene, D, 0);
+  const L = R ? R.L : lightOn(at, scene, D, scene.dim?.(at) || 0);   // dim = ยืนอยู่ในเงาตึกแค่ไหน (เมือง)
   og.setTransform(m.a, m.b, m.c, m.d, m.e - dx0, m.f - dy0);
   // ท่าที่ไม่มีแผ่นแสงเงา (ใส่ชุด แมวพันธุ์อื่น ช่วงเปลี่ยนท่า): แยกก้อนตัวกับก้อนหัว แล้วลงแสงจากรูปทรงตอนนั้น (shape-light.js)
   let B = null, U = null;
@@ -399,12 +400,27 @@ export function drawSunCat(c, box, draw, at, scene) {
   }
   if (at.floor != null) floorUnder(c, dx0, dy0, W, H, m, at, scene, D, L, onFloor, pose, under);
   if (castOn() && (scene.strips || R)) onBehind(c, W, H, dx0, dy0, m, box, scene, D, pose, under);
+  at.over?.(c);   // ของที่บังเงาแต่ไม่บังตัว (เรือที่กำลังกระโดดขึ้น)
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(O, q.x, q.y, q.w, q.h, dx0 + q.x, dy0 + q.y, q.w, q.h); c.restore();
   if (halo) shapeHalo(c, halo, dx0 + crop.x, dy0 + crop.y);
   if (R) {   // แผนที่แสงของห้องไม่กดสีตัวน้อง
     if (pose) room.keep(castSprite(pose.ground, shadeOf(S).rgb, 'behind'), new DOMMatrix([1, 0, 0, 1, dx0, dy0]).multiply(pose.T), k, R.keep, false);
     else if (U?.soft) room.keep({ cv: U.soft.cv, sx: U.soft.x, sy: U.soft.y, sw: U.soft.w, sh: U.soft.h, ...U.at }, new DOMMatrix([1, 0, 0, 1, dx0, dy0]), k, R.keep, true);
   }
+}
+
+/** เงาสัมผัสนุ่ม ๆ บนที่นั่ง (เบาะเรือ): สีเดียวกับเงาใต้ตัวบนถนน · unit = ตัวสูงกี่หน่วยฉาก · a = แรง 0..1 (ลอยสูง/ไกล = จาง) */
+export function seatPool(c, x, y, unit, a) {
+  const s = unit / 85, col = shadeOf(sunDir().S).rgb.map((v) => Math.round(v * 0.82)).join(), g1 = a * [0, 0.8, 1, 1.1][lightFxLevel()];
+  c.save(); c.globalCompositeOperation = 'multiply';
+  for (const [rx, ry, al] of [[36, 8, 0.5], [24, 4.6, 0.5]]) {
+    if (al * g1 < 0.02) continue;
+    c.save(); c.translate(x, y); c.scale(rx * s * (1.35 - 0.35 * a), ry * s);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.5, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`);
+    c.globalAlpha = al * g1; c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+  }
+  c.restore();
 }
 
 /** เงาตัวน้องตกบนของที่อยู่ข้างหลัง (พนักม้านั่ง ราว กระถาง) — เฉพาะตรงที่มีของจริง ไม่ลอยบนฟ้า */
@@ -453,8 +469,8 @@ function behindInto(g, ox, oy, W, H, dx0, dy0, m, box, scene, D, pose, U, R) {
 }
 
 /** เงาทอดของตัว: ดวงหลัก + โคม (กลางคืน) · [เอียง, ยาว, สี, เข้ม, ช่อง] */
-function castsOf(D, L, S, F, up) {
-  const LV = lightFxLevel(), sh = shadeOf(S), g0 = [0, 0.74, 1, 1.2][LV] * (1 - 0.55 * up);
+function castsOf(D, L, S, F, up, soft = 1) {   // soft = เงาบนพื้นเบาลงเท่าไร (ถนนในเมือง · ไม่มีแผ่นแสงพื้น F)
+  const LV = lightFxLevel(), sh = shadeOf(S), g0 = [0, 0.74, 1, 1.2][LV] * (1 - 0.55 * up) * soft;
   if (L.casts) return L.casts.map(([kx, q, a, slot, sun]) => [kx, q, F ? F.cast : sh.rgb, a * g0 * (F ? 1 : slot === 'cast' ? sun * 0.4 : 0.7), slot, slot === 'cast' && !!F]).filter((v) => v[3] >= 0.02);
   const out = [F ? [D.kx, D.q, F.cast, 0.94 * (0.45 + 0.55 * D.clear) * (1 - 0.55 * up), 'cast'] : [D.kx, D.q, sh.rgb, sh.a * 1.12 * D.clear * g0, 'cast']];
   if (L.lamp && S.day < 0.7) out.push([Math.max(-1.3, Math.min(1.3, -L.lamp.ux / Math.max(0.3, -L.lamp.uy) * 0.45)), 0.3, [112, 72, 132], 0.34 * L.lamp.a * g0 * (F ? FLOOR.shade : 1), 'castLamp']);   // โคม: เงาอีกอันทอดออกจากโคม (จางกว่า)
@@ -472,7 +488,7 @@ function underSheet(U, O, W, H, q, dx0, dy0, m, box, at, scene, D, L, onFloor) {
   const bm = U.far, sx0 = Math.max(0, q.x - bm), sy0 = Math.max(0, q.y - bm), sx1 = Math.min(W, q.x + q.w + bm), sy1 = Math.min(H, q.y + q.h + bm);   // รูปเงานุ่มฟุ้งเลยเนื้อภาพได้ไม่เกิน bm
   // เงาทอด: พับรูปเงาสามระดับรอบเท้า ลงช่องเล็ก (1.5 พิกเซล/หน่วย)
   let fx = 0, tall = 0;
-  const folds = (U.mask ? castsOf(D, L, S, F, upOf(at)) : []).map(([kx, q, rgb, a, , sun = !!F]) => {
+  const folds = (U.mask ? castsOf(D, L, S, F, upOf(at), scene.soft) : []).map(([kx, q, rgb, a, , sun = !!F]) => {
     const T = new DOMMatrix([1, 0, -kx, -q, kx * Ft, Ft * (1 + q) + (Fy - Ft)]);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     const span = (l, t, r, b) => { x0 = 1e9; x1 = -1e9; y0 = 1e9; y1 = -1e9; for (const [px, py] of [[l, t], [r, t], [l, b], [r, b]]) { const v = T.transformPoint({ x: px, y: py }); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } };
@@ -557,7 +573,7 @@ function floorUnder(c, dx0, dy0, W, H, m, at, scene, D, L, onFloor, pose, U) {
       g.restore();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(Q.cv, 0, 0, w, h, x0, y0, w / z, h / z);
     };
-    for (const v of castsOf(D, L, S, F, up)) cast(...v);
+    for (const v of castsOf(D, L, S, F, up, scene.soft)) cast(...v);
   }
   // ── เงาสัมผัส: แสงเข้าไม่ถึงใต้ตัว — เข้มแคบตรงเท้า + ฟุ้งกว้างใต้ลำตัว ──
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply';
@@ -568,7 +584,7 @@ function floorUnder(c, dx0, dy0, W, H, m, at, scene, D, L, onFloor, pose, U) {
     g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.45, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`);
     c.globalAlpha = a; c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
   };
-  const s = unit / 85, g1 = [0, 0.8, 1, 1.1][LV] * (1 - up) ** 2;
+  const s = unit / 85, g1 = [0, 0.8, 1, 1.1][LV] * (1 - up) ** 2 * (scene.soft || 1);
   pool(34 * s * (1 + up), 7.5 * s, 0.34 * g1);
   pool(23 * s, 3.4 * s, 0.4 * g1);
   c.restore();

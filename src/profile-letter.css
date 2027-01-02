@@ -459,7 +459,7 @@
   100% { opacity: 0; transform: perspective(600px) rotateX(180deg); z-index: 0; }
 }
 @keyframes pflSealPop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(0) rotate(30deg); opacity: 0; } }
-@keyframes pflPaperUp { 0% { transform: translateY(300px); animation-timing-function: cubic-bezier(.3,.6,.35,1); } 78% { transform: translateY(-7px); animation-timing-function: cubic-bezier(.4,0,.4,1); } 100% { transform: none; } }
+@keyframes pflPaperUp { 0% { transform: translateY(var(--pfl-dip, 300px)); animation-timing-function: cubic-bezier(.3,.6,.35,1); } 78% { transform: translateY(-7px); animation-timing-function: cubic-bezier(.4,0,.4,1); } 100% { transform: none; } }
 @keyframes pflTabOut { from { transform: translateX(-112px); opacity: 0; } 30% { opacity: 1; } }
 /* ประกาย (ตอนจดหมายโผล่ + ตอนเลือกแท็บ) */
 #pfPop .pfl-spark { position: absolute; z-index: 6; pointer-events: none; font-size: 14px; line-height: 1; font-style: normal; animation: pflSpark 1s ease-out both; }
@@ -470,6 +470,17 @@
   #pfPop .opening :is(.pfl-flap, .pfl-seal) { animation: none; opacity: 0; }
   #pfPop :is(.pfl-sky .front, .pfl-sky .tw, .pfl-route .glow, .pfl-b-grid.picking .pfl-b-it) { animation: none; }
 }
+
+/* ══ iPad (.tall · profile-letter.js fit): จดหมายเต็มความสูงจอ + น้องยืนกลางช่องซ้าย ══
+   ตัวเลขทั้งหมดคิดจากขนาดจอจริงใน fit() — จดหมายยาวขึ้น (--pfl-lh) เนื้อหาแต่ละหน้าอยู่ที่เดิม ซองเลื่อนลงไปที่ขอบล่าง
+   น้อง: สเกลของตัวเอง (--pfl-c) จุดยึดที่เท้า (240, 466 หน่วยเวที) · ลูกโป่งความคิดย้ายขึ้นเหนือหัว · ป้ายชื่อ + ปุ่มรูปลักษณ์อยู่กลางใต้ตัว */
+#pfPop.tall :is(.pfl-letter, .pfl-sc) { top: var(--pfl-ly); height: var(--pfl-lh); }
+#pfPop.tall .pfl-tabs { top: var(--pfl-ty); }
+#pfPop.tall .pfl-cat { translate: var(--pfl-x) var(--pfl-y); scale: var(--pfl-ck); transform-origin: 240px 466px; }
+#pfPop.tall .pfl-thought { left: 246px; top: 34px; }
+#pfPop.tall .pfl-pen-status { left: 355px; top: 35px; }
+#pfPop.tall .pfl-pen-bg { right: 64px; }
+#pfPop.tall .pfl-corner.bl { left: var(--pfl-cx); translate: -50% 0; align-items: center; transform-origin: 50% 100%; }
 
 /* ── กล่องแก้สเตตัส / แก้ชื่อ (การ์ดกล่องตกแต่งโปรไฟล์ชุดเดียวกัน .pf-frames) ── */
 #pfPop .pfl-dlg .pf-frames-card { width: min(92%, 460px); }
@@ -546,13 +557,20 @@
   mask-image: linear-gradient(90deg, transparent 0, #000 20%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0, transparent 14%, #000 40%, #000 93%, transparent 100%);
   mask-composite: intersect; }
 
+/* iPad: การ์ดพื้นหลัง + แนวพื้นตามที่ยืนของน้อง (เท้าห่างขอบล่าง --pfl-cy · สเกล --pfl-c) */
+#pfPop.tall[data-bgtheme] .pfl-scene .pf-catbg {
+  left: calc(var(--pfl-cx) - 302px * var(--pfl-c)); top: calc(100% - var(--pfl-cy) - 376px * var(--pfl-c));
+  width: calc(624px * var(--pfl-c)); height: calc(390px * var(--pfl-c)); }
+#pfPop.tall[data-bgtheme] .pfl-bgx::after { height: calc(var(--pfl-cy) + (var(--fl, 120px) - 24px) * var(--pfl-c)); }
+
 /* พื้นต่อสองข้างการ์ด (สี/ลายเดียวกับพื้นในการ์ด · ขอบบนจางเข้าฟ้า) */
 #pfPop[data-bgtheme="sweet"] { --fl: 127px; }
 #pfPop[data-bgtheme="sweet"] .pfl-bgx::after {
   background:
     linear-gradient(180deg, #FCDDEB 0, rgba(252,221,235,0) 38%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23CFE5FF'/%3E%3Cpath d='M20 0L40 20L20 40L0 20Z' fill='%23FFCCE4'/%3E%3C/svg%3E") 0 0 / calc(52px * var(--pfl-s, 1)) calc(22px * var(--pfl-s, 1));
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Crect width='40' height='40' fill='%23CFE5FF'/%3E%3Cpath d='M20 0L40 20L20 40L0 20Z' fill='%23FFCCE4'/%3E%3C/svg%3E") 0 0 / calc(52px * var(--pfl-s, 1)) calc(22px * var(--pfl-s, 1));   /* preserveAspectRatio='none' — ไม่งั้นข้าวหลามตัดเหลือเป็นแท่ง ๆ เว้นช่อง */
 }
+#pfPop.tall[data-bgtheme="sweet"] .pfl-bgx::after { background-size: auto, calc(66px * var(--pfl-c)) calc(30px * var(--pfl-c)); }   /* iPad เห็นพื้นหน้าน้องด้วย — ลายใหญ่ขึ้นตามระยะใกล้ */
 #pfPop[data-bgtheme="princess"] { --fl: 114px; }
 #pfPop[data-bgtheme="princess"] .pfl-bgx::after { background: linear-gradient(180deg, rgba(244,230,255,0) 0, #F2F6FF 22%, #FFFFFF 48%, #D6E4FF 100%); }
 #pfPop[data-bgtheme="noble"] { --fl: 106px; }

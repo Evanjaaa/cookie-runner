@@ -10,6 +10,7 @@
 //   shutter   กล้อง "แชะ!" · tick นับถอยหลัง · warp ประตูวาประยิบ
 //   splash    ลงเรือ "จ๋อม" · paddle พายเรือ "ซู่" เบา ๆ · bell ระฆังเรือแวะท่า · boop ชนลูกไหมพรม
 //   waterSplash น้องกระโดดลงน้ำในอ่างน้ำพุ "จ๋อม!" + หยดน้ำกระเซ็น · waterStep เดินลุยน้ำ "แจ๋บ" เบา ๆ
+//   critterSplash สัตว์ในแม่น้ำ (กบ ปลา เป็ด เต่า) โดนน้ำ "ติ๋ง / จุ๋ม / จ๋อม!" ตามแรง · ดังตามระยะ
 //   step      ก้าวเท้าตอนเดิน/วิ่งบนพื้น "ตึ๊บ" นุ่ม ๆ (สลับซ้ายขวา)
 //   pick      เก็บดอกไม้ "ปิ๊ง~" ระฆังแก้วไต่ขึ้น (ดอกสีรุ้งหายาก = ยาวขึ้น วิบวับกว่า)
 //   bot* dish wipe  หุ่นยนต์แมวเสิร์ฟอาหารในลานอาหาร (ร้อง กลิ้งล้อ วาง/เก็บจาน เช็ดโต๊ะ)
@@ -48,6 +49,38 @@ export class TownSfx extends GameSfx {
     this._tone(f * 0.5, t, 0.1, 'sine', 0.3 * k, f * 0.9);
     this._bell(this._midi(88), t + 0.06, 0.3, 0.16 * k);
     this._bell(this._midi(95), t + 0.12, 0.35, 0.12 * k);
+  }
+
+  /** เห็ดกระโดดสี่สี: เด้งนุ่ม + โน้ตไต่ขึ้นตามสี (โด มี ซอล โดสูง) */
+  shroom(i = 0) {
+    const t = this._now(), n = [72, 76, 79, 84][i] || 72;
+    this.mushroom(5);
+    this._bell(this._midi(n), t + 0.02, 0.42, 0.24);
+    this._bell(this._midi(n + 12), t + 0.09, 0.3, 0.09);
+  }
+
+  /** กระดานหก: ปลายไม้แตะพื้นนุ่ม ๆ (down) · ถีบตัวเด้งขึ้น (up) */
+  seesaw(up = false) {
+    const t = this._now(), f = this._vary(up ? 300 : 170);
+    this._tone(f, t, up ? 0.16 : 0.12, 'sine', up ? 0.2 : 0.34, up ? f * 1.7 : f * 0.62);
+    if (!up) this._noiseHit(t, 0.05, 'lowpass', 380, 0.2);
+  }
+
+  /** ไถลสไลเดอร์: ลมวูบไต่ลง ยาว ~1 วินาที */
+  slide() {
+    const t = this._now(), f = this._vary(880);
+    this._noiseHit(t, 0.9, 'bandpass', 1500, 0.16);
+    this._tone(f, t, 0.85, 'sine', 0.14, f * 0.36);
+  }
+  /** ลงถึงปลายสไลเดอร์: "ฮุย!" สองโน้ตร่าเริง */
+  slideEnd() {
+    const t = this._now();
+    this._bell(this._midi(79), t, 0.24, 0.16); this._bell(this._midi(84), t + 0.08, 0.34, 0.18);
+  }
+  /** จ๊ะเอ๋! */
+  peek() {
+    const t = this._now(), f = this._vary(520);
+    this._tone(f, t, 0.1, 'triangle', 0.2, f * 1.5); this._tone(f * 1.5, t + 0.13, 0.18, 'triangle', 0.22, f * 1.25);
   }
 
   /** แทรมโพลีน: สปริง "ด๊องง~" สั่นเร็วแล้วไต่ขึ้นตามตัวที่เด้งขึ้น */
@@ -128,11 +161,63 @@ export class TownSfx extends GameSfx {
     src.stop(t + 0.75);
   }
 
+  /** ประตูกังหัน: กลอนคลิก → บานไม้เปิดนุ่ม ๆ */
+  millDoor() {
+    const t = this._now();
+    this._tone(980, t, 0.03, 'triangle', 0.14, 620);
+    this._noiseHit(t + 0.05, 0.05, 'bandpass', 1500, 0.12);
+    this._tone(210, t + 0.09, 0.3, 'triangle', 0.08, 300);
+    this._noiseHit(t + 0.1, 0.3, 'lowpass', 700, 0.1);
+  }
+  /** ออร่าพาบิน: พิณแก้วไต่ขึ้นสองช่วง + ลมระยิบตามดวงแสง */
+  millAura() {
+    const t = this._now();
+    [72, 76, 79, 84, 86, 88, 91, 96].forEach((m, i) => this._bell(this._midi(m), t + i * 0.075, 0.7, 0.13));
+    [79, 83, 86, 91, 95, 98].forEach((m, i) => this._bell(this._midi(m), t + 0.72 + i * 0.1, 0.6, 0.1));
+    const src = this.ctx.createBufferSource(), bp = this.ctx.createBiquadFilter();
+    src.buffer = this.noise; src.loop = true; bp.type = 'bandpass'; bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(900, t + 0.3); bp.frequency.exponentialRampToValueAtTime(5200, t + 1.5);
+    src.connect(bp).connect(this._env(t + 0.3, 0.4, 1.3, 0.08));
+    src.start(t + 0.3); src.stop(t + 1.75);
+  }
+  /** ถึงแล้ว: คอร์ดระฆังนุ่มคลี่ออก */
+  millArrive() {
+    const t = this._now();
+    [72, 79, 84, 88].forEach((m) => this._bell(this._midi(m), t, 1.1, 0.12));
+    [96, 100, 103].forEach((m, i) => this._bell(this._midi(m), t + 0.14 + i * 0.09, 0.6, 0.08));
+  }
   /** ลงเรือ: จ๋อม */
   splash() {
     const t = this._now();
     this._tone(700, t, 0.12, 'sine', 0.3, 220);
     this._noiseHit(t + 0.02, 0.25, 'lowpass', 1400, 0.28);
+  }
+  /**
+   * สัตว์ในแม่น้ำโดนน้ำ (ผู้ใช้ 27 ธ.ค. 2026): k = แรงกระทบ (1 แตะผิวน้ำ "ติ๋ง" · 2 มุดหัว/ตีปีก "จุ๋ม" · 3 ขึ้นไปกระโดดลงน้ำ "จ๋อม!" + หยดกระเซ็น)
+   *   level 0..1 = ความดังตามระยะ · pan −1..1 = อยู่ซ้าย/ขวาของน้อง
+   */
+  critterSplash(k = 2, level = 1, pan = 0) {
+    const t = this._now(), ctx = this.ctx;
+    if (level < 0.02 || t - (this._plopAt ?? -1) < 0.06) return;   // โดนพร้อมกันหลายจุด (ลงใบบัวสองข้าง) = เสียงเดียว
+    this._plopAt = t;
+    const b = Math.min(1, Math.max(0, (k - 0.9) / 3.5)), f = this._vary(560 - 270 * b, 0.12), out = this.out;
+    const g = ctx.createGain(), p = ctx.createStereoPanner?.();
+    g.gain.value = level;
+    if (p) { p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); g.connect(p).connect(out); } else g.connect(out);
+    this.out = g;   // ทุกชั้นของเสียงนี้ไหลผ่านความดังตามระยะตัวเดียว
+    try {
+      this._tone(f * 1.5, t, 0.06 + 0.06 * b, 'sine', 0.1 + 0.24 * b, f * 0.6);                    // ตัวกระทบผิวน้ำ
+      this._tone(f * 0.85, t + 0.045 + 0.04 * b, 0.07 + 0.07 * b, 'sine', 0.12 + 0.2 * b, f * 2.1);   // โพรงอากาศปิดตัว = "จ๋อม" ไต่ขึ้น
+      const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), len = 0.1 + 0.34 * b;      // น้ำแตกกระจายแล้วจางเป็นทุ้ม
+      src.buffer = this.noise; bp.type = 'bandpass'; bp.Q.value = 0.7;
+      bp.frequency.setValueAtTime(3400, t); bp.frequency.exponentialRampToValueAtTime(620, t + len);
+      src.connect(bp).connect(this._env(t, 0.008, len, 0.05 + 0.27 * b));
+      src.start(t); src.stop(t + len + 0.02);
+      for (let i = 0, n = Math.round(4 * b); i < n; i++) {   // หยดน้ำตกกลับ "ติ๋ง ๆ"
+        const d = 0.2 + i * 0.075 + Math.random() * 0.05, ff = 1150 + Math.random() * 950;
+        this._tone(ff, t + d, 0.04, 'sine', 0.075 - i * 0.012, ff * 1.4);
+      }
+    } finally { this.out = out; }
   }
   /**
    * พายเรือหนึ่งจังหวะ (เรียกทุก ~0.8 วิตอนเรือแล่น) — ผู้ใช้ 31 ต.ค. ขอให้ได้ยินชัด (เดิมเบาจนแทบไม่ได้ยิน)
@@ -509,13 +594,63 @@ export class TownSfx extends GameSfx {
     if (kind === 'zoom') { this._noiseHit(u, 0.3, 'bandpass', 2400, 0.08); [79, 83, 86, 91, 95].forEach((m, i) => this._bell(this._midi(m), u + i * 0.05, 0.3, 0.12)); }
     else if (kind === 'giant') { this._tone(130, u, 0.4, 'triangle', 0.34, 330); this._tone(82, u + 0.34, 0.24, 'sine', 0.4, 58); this._bell(this._midi(79), u + 0.4, 0.5, 0.1); }
     else if (kind === 'tiny') { this._tone(620, u, 0.3, 'sine', 0.26, 1700); [98, 103].forEach((m, i) => this._bell(this._midi(m), u + 0.26 + i * 0.08, 0.3, 0.1)); }
-    else for (let i = 0; i < 6; i++) this._tone(this._vary(620 + i * 90), u + i * 0.075, 0.06, 'sine', 0.2, 1250 + i * 120);
+    else {   // ฟองยักษ์: เป่าลมพองขึ้น "ฟู่~" แล้วเด้ง "ดึ๋ง ดึ๋ง"
+      this._noiseHit(u, 0.42, 'bandpass', 900, 0.05); this._tone(210, u, 0.42, 'sine', 0.2, 620);
+      [0.44, 0.62, 0.77].forEach((d, i) => this._tone(520 - i * 40, u + d, 0.13, 'sine', 0.2 - i * 0.05, 300 - i * 10));
+      [91, 95, 98].forEach((m, i) => this._bell(this._midi(m), u + 0.46 + i * 0.07, 0.35, 0.07));
+    }
   }
+  /** ในฟองยักษ์: ดีดตัวลอยขึ้น "บุ๋ง~" · แตะพื้น "ดึ๋ง" · ฟองแตก "ป๊อก" */
+  bubbleUp() { const t = this._now(), f = this._vary(300, 0.12); this._tone(f, t, 0.2, 'sine', 0.2, f * 2.1); this._tone(f * 3, t + 0.1, 0.07, 'sine', 0.05, f * 4.4); }
+  bubbleLand() { const t = this._now(), f = this._vary(360, 0.1); this._tone(f, t, 0.1, 'sine', 0.17, f * 0.62); this._tone(f * 0.8, t + 0.1, 0.12, 'sine', 0.08, f * 0.56); }
+  bubbleBurst() { const t = this._now(); this._noiseHit(t, 0.05, 'highpass', 2200, 0.1); this._tone(880, t, 0.07, 'sine', 0.22, 1900); [1500, 1900, 2400].forEach((f, i) => this._tone(this._vary(f), t + 0.07 + i * 0.05, 0.04, 'sine', 0.06, f * 1.4)); }
   /** หมดฤทธิ์: ระฆังไล่ลงเบา ๆ */
   potionEnd() {
     const t = this._now();
     [88, 84, 79].forEach((m, i) => this._bell(this._midi(m), t + i * 0.11, 0.45, 0.1));
   }
+  // ── ร้านสายไหม & ลูกโป่ง (ผู้ใช้ 24 ธ.ค. 2026 — town/candy/) ──
+  /** น้องหุ่นสายไหมทัก: กระดิ่งโบ + "ปี๊บ-ปู๊บ" ร่าเริง */
+  candyHi() {
+    const t = this._now(), k = this._vary(1, 0.05);
+    [84, 91].forEach((m, i) => this._bell(this._midi(m), t + i * 0.07, 0.35, 0.12));
+    this._tone(700 * k, t + 0.14, 0.09, 'triangle', 0.14, 980 * k); this._tone(930 * k, t + 0.26, 0.13, 'triangle', 0.15, 1320 * k);
+  }
+  candyPick() { const t = this._now(), f = this._vary(620); this._tone(f, t, 0.07, 'sine', 0.2, f * 1.4); }
+  candyPaid() { const t = this._now(); [79, 84, 88].forEach((m, i) => this._bell(this._midi(m), t + i * 0.07, 0.35, 0.13)); }
+  /** ฝาโดมเครื่องปั่นเปิด */
+  candyLid() { const t = this._now(), f = this._vary(420); this._tone(f, t, 0.2, 'sine', 0.16, f * 1.6); this._bell(this._midi(90), t + 0.18, 0.3, 0.07); }
+  /** เครื่องปั่นหมุน "ฟู่ววว" ยาว ~3.5 วิ เร่งขึ้นแล้วคงที่ + โน้ตกุ๊กกิ๊กไต่ขึ้น */
+  candySpin() {
+    const t = this._now(), o = this.ctx.createOscillator(), f = this._vary(150);
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.7); o.frequency.setValueAtTime(f * 2.1, t + 2.9); o.frequency.exponentialRampToValueAtTime(f, t + 3.6);
+    o.connect(this._env(t, 0.4, 3.6, 0.09)); o.start(t); o.stop(t + 3.7);
+    this._noiseHit(t, 3.4, 'bandpass', 2100, 0.05);
+    [72, 76, 79, 84, 79, 83, 86, 91].forEach((m, i) => this._bell(this._midi(m), t + 0.5 + i * 0.36, 0.3, 0.06));
+  }
+  /** กระปุกน้ำตาลแตะชั้น/ปิดฝา "กริ๊ก" */
+  candyJar() { const t = this._now(); this._bell(this._midi(93), t, 0.16, 0.1); this._bell(this._midi(100), t + 0.02, 0.12, 0.06); this._tone(this._vary(520), t, 0.04, 'triangle', 0.12, 420); }
+  /** เปิดฝา/โผล่ขึ้นมา "ป๊อก!" */
+  candyPop() { const t = this._now(), f = this._vary(380); this._tone(f, t, 0.08, 'sine', 0.24, f * 2.4); this._bell(this._midi(96), t + 0.08, 0.25, 0.06); }
+  /** จ้วงน้ำตาล "ซวบ" */
+  candyScoop() { const t = this._now(); this._noiseHit(t, 0.13, 'bandpass', 3600, 0.12); this._noiseHit(t + 0.1, 0.1, 'bandpass', 4600, 0.08); }
+  /** เทน้ำตาล "ซ่าาา" เม็ดกระทบโลหะกุ๊งกิ๊ง */
+  candyPour() { const t = this._now(); this._noiseHit(t, 0.34, 'highpass', 5200, 0.07); for (let i = 0; i < 6; i++) this._bell(this._midi(98 + ((i * 5) % 9)), t + 0.05 + i * 0.05, 0.1, 0.03); }
+  /** โยนกระปุกกลับชั้น "ฟิ้ว" */
+  candyToss() { const t = this._now(), f = this._vary(460); this._tone(f, t, 0.36, 'sine', 0.14, f * 2); }
+  /** คุ้ยหาของใต้เคาน์เตอร์ "กุก ๆ แกรก" */
+  candyRummage() { const t = this._now(); [0, 0.07, 0.15].forEach((d, i) => { this._noiseHit(t + d, 0.05, 'bandpass', this._vary(1100 + i * 500, 0.2), 0.12); this._tone(this._vary(210 + i * 40, 0.1), t + d, 0.05, 'triangle', 0.12, 150); }); }
+  /** ยืดปากลูกโป่งสวมหัวสูบ "เอี๊ยด-แปะ" */
+  candyStretch() { const t = this._now(); this._tone(this._vary(640), t, 0.18, 'triangle', 0.08, 1050); this._tone(240, t + 0.2, 0.06, 'sine', 0.24, 130); }
+  /** พองเป็นรูป "ปุ๊ง~" */
+  candyPuff() { const t = this._now(), f = this._vary(260); this._tone(f, t, 0.24, 'sine', 0.3, f * 2.6); this._noiseHit(t, 0.16, 'lowpass', 1400, 0.1); [88, 95, 100].forEach((m, i) => this._bell(this._midi(m), t + 0.14 + i * 0.06, 0.4, 0.1)); }
+  /** เป่าลม "ฟืด" สูงขึ้นทีละจังหวะ */
+  candyPump(i = 0) { const t = this._now(), f = 230 + i * 80; this._noiseHit(t, 0.28, 'bandpass', 1500 + i * 500, 0.2); this._tone(this._vary(f), t, 0.3, 'sine', 0.16, f * 1.9); }
+  /** ผูกปม: ยางลั่น "เอี๊ยด-ป๊อก" */
+  candyTie() { const t = this._now(); this._tone(900, t, 0.12, 'triangle', 0.09, 1500); this._tone(1300, t + 0.13, 0.05, 'sine', 0.2, 600); }
+  candyGive() { const t = this._now(); [76, 83, 88, 95].forEach((m, i) => this._bell(this._midi(m), t + i * 0.055, 0.4, 0.12)); }
+  /** ปล่อยลูกโป่งลอย "ฟิ้ววว~" */
+  candyFree() { const t = this._now(), f = this._vary(420); this._tone(f, t, 0.9, 'sine', 0.13, f * 2.8); [91, 96, 103].forEach((m, i) => this._bell(this._midi(m), t + 0.3 + i * 0.16, 0.5, 0.06)); }
   // ── ลานอาหารเหมียว (ผู้ใช้ 22 ธ.ค. 2026 — town/cafe/) ──
   /** หุ่นยนต์ออกจากร้าน: กระดิ่งประตู "ติ๊ง-ต่อง" */
   botDoor() {
@@ -584,5 +719,88 @@ export class TownSfx extends GameSfx {
     const t = this._now(), f = this._vary(1150, 0.12);
     this._noiseHit(t, 0.17, 'bandpass', this._vary(2300, 0.2), 0.1);
     this._tone(f, t + 0.05, 0.09, 'sine', 0.035, f * 1.35);
+  }
+  // ── ลานปิกนิก (ผู้ใช้ 24 ธ.ค. 2026 — town/picnic/) · หุ่นตัวนี้เดินสองขา แข็งแรง ยืดหดตัวได้ ──
+  /** ก้าวเดินของหุ่น "ตุ้บ ๆ" นุ่ม ๆ + เสียงข้อต่อเบา ๆ · v = ความเร็ว 0..1 */
+  pkStep(v = 1) {
+    const t = this._now(), f = this._vary(172, 0.08);
+    this._noiseHit(t, 0.055, 'lowpass', 520, 0.08 + 0.07 * v);
+    this._tone(f, t, 0.07, 'sine', 0.09 + 0.05 * v, f * 0.62);
+    this._tone(this._vary(1180, 0.05), t + 0.03, 0.035, 'triangle', 0.018, 1420);
+  }
+  /** ยืด/หดตัว "ฟี้~ว" · d = 1 ยืดขึ้น, −1 หดลง */
+  pkSlide(d = 1) {
+    const t = this._now(), a = d > 0 ? 330 : 720, b = d > 0 ? 760 : 300;
+    this._tone(a, t, 0.42, 'sine', 0.075, b);
+    this._tone(a * 1.5, t, 0.42, 'triangle', 0.02, b * 1.5);
+    for (let i = 0; i < 4; i++) this._noiseHit(t + 0.06 + i * 0.085, 0.02, 'bandpass', 1900 + (d > 0 ? i : 3 - i) * 260, 0.05);
+    this._bell(this._midi(d > 0 ? 91 : 84), t + 0.42, 0.18, 0.05);
+  }
+  /** ยกถาดชูเหนือหัว "ฮึบ!" */
+  pkHup() {
+    const t = this._now(), k = this._vary(1, 0.05);
+    this._noiseHit(t, 0.09, 'bandpass', 1500, 0.09);
+    this._tone(300 * k, t + 0.03, 0.17, 'triangle', 0.2, 560 * k);
+    this._tone(604 * k, t + 0.03, 0.15, 'square', 0.022, 1120 * k);
+    [84, 88, 91].forEach((m, i) => this._bell(this._midi(m), t + 0.2 + i * 0.055, 0.3, 0.07));
+  }
+  /** บานกระจกตู้ขนมเลื่อน "ครืด" · open = 1 เปิด, 0 ปิด */
+  pkDoor(open = 1) {
+    const t = this._now();
+    this._noiseHit(t, 0.2, 'bandpass', open ? 1100 : 900, 0.075);
+    this._tone(open ? 420 : 520, t, 0.18, 'sine', 0.03, open ? 560 : 400);
+    this._bell(this._midi(open ? 98 : 93), t + 0.19, 0.16, 0.05);
+  }
+  /** แก้วกระทบเบา ๆ "กิ๊ง" · up = 1 หยิบจากชั้น, 0 วางใต้หัวกด */
+  pkGlass(up = 1) {
+    const t = this._now();
+    this._bell(this._midi(up ? 105 : 100), t, 0.24, 0.07);
+    this._bell(this._midi(up ? 109 : 103), t + 0.03, 0.18, 0.035);
+  }
+  /** กดหัวน้ำ "แกร๊ก" แล้วน้ำไหลลงแก้ว เสียงสูงขึ้นตามน้ำที่เต็ม · dur = วินาที */
+  pkPour(dur = 1.1) {
+    const t = this._now();
+    this._noiseHit(t, 0.03, 'highpass', 2600, 0.12);
+    this._tone(1300, t, 0.025, 'square', 0.03, 900);
+    const n = Math.max(4, Math.round(dur / 0.085));
+    for (let i = 0; i < n; i++) {
+      const u = i / n, at = t + 0.05 + u * dur;
+      this._noiseHit(at, 0.11, 'bandpass', 900 + u * 1500, 0.05);
+      const f = this._vary(420 + u * 620, 0.12);
+      this._tone(f, at + Math.random() * 0.03, 0.05, 'sine', 0.035, f * 1.5);
+    }
+  }
+  /** แต่งหน้าแก้ว/ทำเสร็จ "ป๊อบ ติ๊ง" */
+  pkPop() {
+    const t = this._now(), f = this._vary(420, 0.06);
+    this._tone(f, t, 0.07, 'sine', 0.2, f * 2.1);
+    [93, 100].forEach((m, i) => this._bell(this._midi(m), t + 0.06 + i * 0.07, 0.35, 0.08));
+  }
+  /** เศษอาหารหล่นลงถัง "ตุ้บ แซ่ก" นุ่ม ๆ */
+  pkPlop() {
+    const t = this._now(), f = this._vary(210, 0.08);
+    this._tone(f, t, 0.11, 'sine', 0.2, f * 0.55);
+    this._noiseHit(t, 0.07, 'lowpass', 620, 0.12);
+    this._noiseHit(t + 0.07, 0.12, 'bandpass', this._vary(2300, 0.15), 0.04);
+  }
+  /** ไม้กวาดเล็กปัดโต๊ะ "แซ่ก" */
+  pkSweep() {
+    const t = this._now();
+    this._noiseHit(t, 0.13, 'bandpass', this._vary(3600, 0.18), 0.07);
+    this._noiseHit(t + 0.05, 0.09, 'highpass', 6200, 0.03);
+  }
+  /** ล้างจานฟองฟู "บุ๋ง ๆ" */
+  pkScrub() {
+    const t = this._now(), f = this._vary(640, 0.25);
+    this._noiseHit(t, 0.12, 'bandpass', this._vary(1700, 0.2), 0.05);
+    this._tone(f, t + 0.02, 0.05, 'sine', 0.06, f * 1.7);
+    this._tone(f * 1.3, t + 0.09, 0.04, 'sine', 0.04, f * 2.1);
+  }
+  /** หุ่นงีบ: กรนเบา ๆ "ครอก~ ฟี้" · k = ความดังตามระยะ 0..1 */
+  pkSnore(k = 1) {
+    const t = this._now(), f = this._vary(118, 0.05);
+    this._tone(f, t, 0.55, 'triangle', 0.055 * k, f * 1.35);
+    this._noiseHit(t + 0.05, 0.5, 'lowpass', 420, 0.035 * k);
+    this._tone(620, t + 0.95, 0.5, 'sine', 0.028 * k, 980);
   }
 }

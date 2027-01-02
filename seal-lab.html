@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Seal Lab — มินิเกมปลดผนึกดาว</title>
+  <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น (เหมือน shuffle-lab.html): ไม่อยู่ใน rollupOptions.input จึงไม่ขึ้นเว็บจริง
+       เรื่อง จังหวะ และภาพทั้งหมดมาจาก src/star-seal.js ชุดเดียวกับที่ใส่ในด่าน 4 -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --ink: #4A2A55; --dim: #8A6C93; --card: rgba(255,255,255,.82); --line: rgba(150,100,170,.18); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 400 15px/1.65 Mitr, sans-serif; color: var(--ink); text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(70vw 50vh at 10% 0%, #FFF0CC, transparent 70%), radial-gradient(60vw 60vh at 100% 100%, #E4D8FF, transparent 70%), #F8EFFB;
+      background-attachment: fixed;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    }
+    main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
+    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; }
+    .stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #A78FE2; max-width: calc((100dvh - 210px) * var(--ratio, 2.2857)); width: 100%; margin: 0 auto; min-width: min(100%, 480px); }
+    canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: grid; gap: 10px; }
+    .card h2 { margin: 0; font-size: 15px; font-weight: 600; text-align: center; }
+    button {
+      font: 500 15px/1.6 Mitr, sans-serif; color: #5B3A68; border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 6px 16px; cursor: pointer;
+      background: linear-gradient(#FFFFFF, #EFE1F6); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 8px rgba(170,120,200,.16), 0 5px 14px rgba(110,70,130,.16);
+    }
+    button:active { filter: brightness(.93); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+    button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
+    button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
+    label.rng { display: inline-flex; align-items: center; gap: 8px; }
+    input[type=range] { accent-color: #E57FB0; width: 150px; }
+    #scrub { width: 100%; }
+    .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+    .speeds { display: grid; grid-template-columns: auto auto minmax(90px, 1fr) auto auto; gap: 8px 10px; align-items: center; max-width: 440px; width: 100%; margin: 0 auto; }
+    .speeds input { width: 100%; }
+    .speeds span { color: var(--dim); font-size: 13.5px; }
+    .speeds b { min-width: 74px; text-align: right; font-weight: 600; }
+    .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    /* แก้บทพูด: ฉากย่อลงและเกาะบนจอ พิมพ์ไปเห็นกล่องไป */
+    body.talk .pin { position: sticky; top: 0; z-index: 5; margin: 0 -12px; padding: 6px 12px 8px; background: #FBF0F8; border-radius: 0 0 22px 22px; box-shadow: 0 10px 18px -10px rgba(90,50,110,.28); }
+    body.talk .stage { min-width: 0; box-shadow: none; max-width: min(100%, 720px, calc(44dvh * var(--ratio, 2.2857))); }
+    #talk[hidden] { display: none; }
+    #lines { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+    .part { grid-column: 1 / -1; margin: 4px 0 0; font-weight: 600; font-size: 14px; text-align: center; color: #7A4B86; }
+    .line { display: grid; gap: 4px 8px; grid-template-columns: auto 1fr auto; align-items: center; align-content: start; padding: 8px 12px 10px; scroll-margin: calc(44dvh + 24px) 0 110px; border-radius: 18px; background: rgba(255,255,255,.7); border: 1.5px solid transparent; }
+    .line.now { border-color: #E57FB0; background: #fff; }
+    .line .who { font-size: 13px; font-weight: 500; line-height: 1.7; padding: 0 10px; border-radius: 99px; background: #FFE1EE; color: #8A2F5C; }
+    .line.king .who { background: #DCC8F7; color: #45207A; }
+    .line .when { font-size: 13px; color: var(--dim); }
+    .line .back { font-size: 13px; padding: 1px 12px; }
+    .line input { grid-column: 1 / -1; width: 100%; font: 700 16px/1.7 Mali, Mitr, sans-serif; color: var(--ink); padding: 6px 14px; border-radius: 14px; border: 1.5px solid rgba(150,100,170,.3); background: #fff; }
+    .line .tip { grid-column: 1 / -1; font-size: 13px; color: #B4552A; margin: 0; }
+    .savebar { position: sticky; bottom: 6px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; padding: 8px 12px; border-radius: 18px; background: #FFFAFE; box-shadow: 0 6px 18px rgba(90,50,110,.16); }
+    #talkText { width: 100%; font: 500 15px/1.8 Mali, Mitr, sans-serif; color: var(--ink); padding: 10px 14px; border-radius: 14px; border: 1.5px solid rgba(150,100,170,.3); text-wrap: wrap; }
+    .line .tip:empty { display: none; }
+    button:disabled { opacity: .5; cursor: default; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🔮 ปลดผนึกดาวแห่งความหวัง</h1>
+  <div class="pin"><div class="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากมินิเกม แตะผลึกเพื่อหมุน"></canvas></div></div>
+  <div class="row">
+    <button class="main" id="again">เริ่มใหม่</button>
+    <button id="pause">หยุด</button>
+    <button id="slow">ภาพช้า</button>
+    <button id="sound">เสียง: เปิด</button>
+    <button id="pad">มุมมอง iPad</button>
+    <button id="talkBtn" aria-expanded="false" aria-controls="talk">แก้บทพูด</button>
+  </div>
+  <p class="note">แตะผลึกในฉากเพื่อหมุน หรือกดเลข 1 2 3 บนแป้นพิมพ์ก็ได้</p>
+  <section class="card" id="talk" hidden>
+    <h2>แก้บทพูด</h2>
+    <p class="note">แตะประโยคไหน ฉากจะไปหยุดที่ช่วงนั้น พิมพ์แล้วเห็นในกล่องทันที ลบจนว่าง = ไม่พูดประโยคนั้น</p>
+    <div id="lines"></div>
+    <div class="savebar">
+      <button class="main" id="talkSave">บันทึกบทพูด</button>
+      <p class="note" id="talkMsg" role="status"></p>
+    </div>
+  </section>
+  <div class="two">
+    <section class="card">
+      <h2>ดูทีละช่วง</h2>
+      <div class="row" id="jumps"></div>
+      <input id="scrub" type="range" min="0" max="1500" value="0" aria-label="เลื่อนดูทีละเฟรม">
+      <p class="note">ลากแถบเพื่อดูทีละเฟรม แล้วกด “เล่นต่อ” ได้เลย</p>
+    </section>
+    <section class="card">
+      <h2>จังหวะ</h2>
+      <div class="speeds">
+        <label for="time">เวลาหมุน</label><span>น้อย</span><input id="time" type="range"><span>มาก</span><b id="timeV"></b>
+        <label for="rate">เนื้อเรื่อง</label><span>ช้า</span><input id="rate" type="range"><span>เร็ว</span><b id="rateV"></b>
+      </div>
+      <div class="row">
+        <button class="main" id="speedSave">บันทึกจังหวะ</button>
+        <button id="speedBack">คืนค่าเดิม</button>
+      </div>
+      <p class="note" id="speedMsg" role="status"></p>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { VIEW, SPEED, BODY, PLAYER_X, GROUND_Y, CAT_LOOK } from './src/config.js';
+  import { Player } from './src/player.js';
+  import { SKINS } from './src/skins.js';
+  import { createRunAnim, stepRunAnim, drawCat2Run, drawRunShadow, RUN_K } from './src/render/cat2-run.js';
+  import { mojiSkin, drawCat2 } from './src/render/cat2.js';
+  import { BACKDROPS, GROUND_ART, ROOF_ART } from './src/render/background.js';
+  import { fillCoverExt } from './src/render/cover-ext.js';
+  import { loadValley } from './src/render/valley-art.js';
+  import { drawScared } from './src/run-extras.js';
+  import { sfx, unlockAudio } from './src/audio.js';
+  import { StarSeal, SEAL_FACE as FACE, warmStarSeal } from './src/star-seal.js';
+  import { SEAL_SCRIPT as SCRIPT, SEAL_LINES as LINES, SEAL_SPEED, SEAL_RANGE, SEAL_RUNIN, SEAL_T as T, KING_T, useSealLines, cleanSealLines, cleanSealSpeed, fullSealSpeed, sealTooLong, sealLineMax } from './src/seal-setup.js';
+
+  const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW;
+  const skin = SKINS.find((s) => s.id === 'orange') || SKINS[0], BASE = 20900, SPAN = { end: 27600, clearAt: (BASE + SEAL_RUNIN) / 27600 };      // แท่นบูชาอยู่ราว 78% ของด่าน
+  const S = { seed: 7, paused: false, slow: false, sound: true, pad: false, wait: 0, ...SEAL_SPEED };
+  let G, cat, anim, runR, script = null;
+
+  function reset(seed = S.seed) {
+    S.seed = seed; S.wait = 0; S.key = 0; cat = new Player(); anim = createRunAnim(); runR = null;
+    G = new StarSeal({ seed, rate: S.rate, time: S.time, sound: (n, ...a) => { if (S.sound && !S.mute) sfx[n]?.(...a); } }); SPAN.mood = G.mood; pose();
+  }
+  function pose() { const k = G.cat; runR = stepRunAnim(anim, cat, { catId: skin.id, dt: 1, mood: k.mood, hurt: 0, tired: 0, gait: 1, outfit: skin.outfit?.id, speed: Math.abs(k.speedK) * SPEED.run, stand: k.stand, scale: CAT_LOOK * RUN_K }); }
+  /** เล่นให้เองตอนดูทีละช่วง: 'win' หมุนจนครบ · 'lose' ไม่แตะเลย */
+  function auto() { if (script === 'win' && G.ph === 'play' && ++S.key % 34 === 0) G.turn(G.need); }
+  function tick() { if (script) auto(); G.step(1); pose(); if (G.gone && ++S.wait > 30) { script = null; reset(S.seed + 1); } }
+  function until(ok) { S.mute = true; reset(S.seed); for (let i = 0; i < 6000 && !ok(); i++) tick(); S.mute = false; }
+  const seek = (n) => until(() => G.t >= n || G.ph === 'done');
+
+  function draw() {
+    const k = cv.width / W, top = cv.cover?.extTop || 0, cam = BASE + G.cam, [sx, sy] = G.shake;
+    ctx.setTransform(k, 0, 0, k, 0, top * k); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    BACKDROPS.valley(ctx, cam, G.t, SPAN); ctx.translate(sx, sy); GROUND_ART.valley(ctx, -20, W + 20, cam); G.draw(ctx);
+    const c = G.cat, x = PLAYER_X + c.dx + BODY.standW / 2, sc = CAT_LOOK * RUN_K, m = mojiSkin(skin), face = { ...m.face, ...FACE[c.mood] }, y = GROUND_Y - c.hop;
+    drawRunShadow(ctx, x, GROUND_Y, CAT_LOOK);
+    if (c.stand) drawCat2(ctx, x + (c.scared > 0 ? Math.sin(G.f * 1.7) * 0.9 * c.scared : 0), y, sc / 0.93, { ...m, face }, G.f, { k: 1, shape: { turn: -0.6, noHang: 1, armFar: 1, side: 1 } });
+    else drawCat2Run(ctx, x, y, sc, skin, G.f, runR, { face });
+    if (c.scared > 0) drawScared(ctx, x + 24, y - 104, G.f, c.scared);
+    ctx.restore();
+    if (top) { fillCoverExt(ctx); GROUND_ART.valley.deep(ctx, cam, cv.cover.extBottom, [[-20, W + 20]]); ROOF_ART.valley(ctx, cam, top, G.t, SPAN); }
+    G.drawFront(ctx);
+  }
+
+  // ── ปุ่ม ──
+  function play() { S.paused = false; $('pause').textContent = 'หยุด'; }
+  function hold() { S.paused = true; $('pause').textContent = 'เล่นต่อ'; }
+  const as = (who, ok) => () => { script = who; until(ok); }, story = (n) => () => G.ph === 'king' && G.pf >= n;
+  for (const [name, go] of [['ดาวตก', () => seek(T.star - 6)], ['แท่นดูดดาว', () => until(() => G.f >= T.wake)], ['นึกวิธีช่วยดาว', () => until(() => G.cue === 'help')], ['เริ่มหมุนผลึก', () => { script = null; until(() => G.ph === 'play'); }], ['แสงถึงดาว', as('win', () => G.ph === 'win')], ['หมดเวลา', as('lose', () => G.ph === 'play' && G.left < 90)], ['ผนึกปิด', as('lose', () => G.ph === 'lose')], ['พื้นสั่น', as('win', story(0))], ['ราชากล้วยขู่', as('win', story(KING_T.say - 6))], ['ราชาท้า', as('win', () => G.dared)], ['เห็นประตู', as('win', story(KING_T.fade + 20))]]) {
+    const b = document.createElement('button'); b.textContent = name; b.onclick = () => { unlockAudio(); play(); go(); }; $('jumps').append(b);
+  }
+  const spot = (e) => { const top = cv.cover?.extTop || 0, k = W / cv.clientWidth; return [e.offsetX * k, e.offsetY * k - top]; };
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); if (S.paused) return; const i = G.hit(...spot(e)); if (i >= 0) { script = null; G.turn(i); } });
+  cv.addEventListener('pointermove', (e) => { G.hover = e.pointerType === 'mouse' ? G.hit(...spot(e)) : -1; cv.style.cursor = G.hover >= 0 ? 'pointer' : ''; });
+  addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].indexOf(e.code); if (e.repeat || n < 0 || e.target.closest?.('input') || S.paused) return; unlockAudio(); script = null; G.turn(n % 3); });
+  $('again').onclick = () => { unlockAudio(); script = null; play(); reset(S.seed + 1); };
+  $('pause').onclick = () => (S.paused ? play() : hold());
+  $('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
+  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; $('sound').textContent = 'เสียง: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  $('pad').onclick = () => { S.pad = !S.pad; $('pad').classList.toggle('on', S.pad); fit(); };
+  $('scrub').oninput = (e) => { hold(); if (!script) script = 'win'; seek(+e.target.value); };
+
+  // ── บันทึก ── (มีเฉพาะตอนเปิดผ่านเครื่องที่รันเกมอยู่ · ค่าอยู่ใน src/seal-setup.js)
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  async function post(path, o) { const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-banana-lab': '1' }, body: JSON.stringify(o) }); if (!r.ok) throw new Error(await r.text()); }
+  const stored = (path) => fetch(path).then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).catch(() => null);
+  let canSave = false, speedSaved = cleanSealSpeed(SEAL_SPEED);
+  const speedNow = () => cleanSealSpeed({ rate: S.rate, time: S.time });
+  function speedMark(note) {
+    $('time').value = S.time; $('rate').value = S.rate;
+    $('timeV').textContent = S.time + ' วินาที'; $('rateV').textContent = Math.round(S.rate * 100) + '%';
+    const now = speedNow(), dirty = !same(now, speedSaved); $('speedSave').disabled = !canSave || !dirty; $('speedBack').disabled = !Object.keys(now).length;
+    $('speedMsg').textContent = note || (!canSave ? 'ลิงก์นี้บันทึกไม่ได้ บอกค่าที่ชอบในแชตได้เลย' : dirty ? 'กำลังลองค่าใหม่ ยังไม่ได้บันทึก' : 'ตรงกับที่บันทึกไว้แล้ว');
+  }
+  const retime = (story) => { script = null; play(); if (story) reset(S.seed); else until(() => G.ph === 'play'); speedMark(); };
+  for (const k of ['time', 'rate']) { const r = SEAL_RANGE[k]; Object.assign($(k), { min: r.min, max: r.max, step: r.step }); $(k).oninput = (e) => { S[k] = +e.target.value; speedMark(); }; }
+  $('time').onchange = () => retime(); $('rate').onchange = () => retime(true);
+  $('speedBack').onclick = () => { Object.assign(S, fullSealSpeed({})); retime(); };
+  $('speedSave').onclick = async () => { const o = speedNow(); $('speedSave').disabled = true; try { await post('/__seal-speed', o); speedSaved = o; speedMark('บันทึกแล้ว'); } catch (e) { speedMark('บันทึกไม่สำเร็จ ลองกดอีกครั้ง (' + e.message + ')'); } };
+
+  // ── แก้บทพูด ──
+  const DRAFT = 'mz-seal-lines-draft', rows = {}, changed = () => cleanSealLines(LINES), WHO = { cat: 'น้องแมว', king: 'เงาราชากล้วย' };
+  let saved = changed();
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d) useSealLines(d); } catch { /* ร่างเสีย ใช้คำที่บันทึกไว้ */ }
+  function showLine(key) {
+    for (const k in rows) rows[k].box.classList.toggle('now', k === key);
+    script = SCRIPT[key].on === 'lose' ? 'lose' : 'win'; until(() => G.talks.some((q) => q.key === key && q.t >= 14)); hold(); $('scrub').value = G.t;
+  }
+  function mark(note) {
+    const dirty = !same(changed(), saved);
+    for (const k in rows) { const r = rows[k]; r.back.hidden = LINES[k] === SCRIPT[k].text; r.tip.textContent = !LINES[k] ? 'เว้นว่างไว้ ประโยคนี้จะไม่ขึ้น' : sealTooLong(k) ? 'ยาวไปนิด อาจอ่านไม่ทัน' : ''; }
+    try { if (dirty) localStorage.setItem(DRAFT, JSON.stringify(changed())); else localStorage.removeItem(DRAFT); } catch { /* เก็บร่างไม่ได้ก็ยังแก้ต่อได้ */ }
+    $('talkSave').disabled = !dirty || !canSave;
+    $('talkMsg').textContent = note || (!dirty ? 'ตรงกับที่บันทึกไว้แล้ว' : canSave ? 'มีคำที่แก้แล้วยังไม่ได้บันทึก' : 'ลิงก์นี้บันทึกไม่ได้ ส่งคำที่อยากแก้ในแชตได้เลย');
+  }
+  let part = null;
+  for (const [key, q] of Object.entries(SCRIPT)) {
+    const name = { play: 'ระหว่างหมุนผลึก', win: 'ตอนได้ดาว', lose: 'ตอนไม่ได้ดาว', king: 'ก่อนเข้าด่านบอส' }[q.on] || 'เปิดเรื่อง', el = (tag, cls, text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+    if (name !== part) $('lines').append(el('p', 'part', part = name));
+    const box = el('div', 'line ' + q.who), input = el('input', ''), back = el('button', 'back', 'คืนคำเดิม'), tip = el('p', 'tip');
+    input.maxLength = sealLineMax(key); input.value = LINES[key]; input.placeholder = q.text; input.autocomplete = 'off'; input.setAttribute('aria-label', WHO[q.who] + ' ' + q.when);
+    input.onfocus = () => { showLine(key); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    input.oninput = () => { LINES[key] = cleanSealLines({ [key]: input.value })[key] ?? q.text; showLine(key); mark(); };
+    input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { unlockAudio(); input.blur(); play(); } };
+    back.type = 'button'; back.onclick = () => { LINES[key] = input.value = q.text; showLine(key); mark(); };
+    box.append(el('span', 'who', WHO[q.who]), el('span', 'when', q.when), back, input, tip); $('lines').append(box); rows[key] = { box, input, back, tip };
+  }
+  $('talkBtn').onclick = () => { const on = $('talk').hidden; $('talk').hidden = !on; document.body.classList.toggle('talk', on); $('talkBtn').classList.toggle('on', on); $('talkBtn').setAttribute('aria-expanded', on); if (!on) { script = null; play(); } fit(); };
+  $('talkSave').onclick = async () => { const o = changed(); $('talkSave').disabled = true; try { await post('/__seal-lines', o); saved = o; mark('บันทึกแล้ว'); } catch (e) { mark('บันทึกไม่สำเร็จ คำที่แก้ยังอยู่ ลองกดอีกครั้ง (' + e.message + ')'); } };
+  mark(); speedMark();
+  Promise.all([stored('/__seal-lines'), stored('/__seal-speed')]).then(([l, s]) => {
+    if (l && s) canSave = true;
+    if (l) { const draft = !same(changed(), saved); saved = cleanSealLines(l); if (!draft) { useSealLines(saved); for (const k in rows) if (document.activeElement !== rows[k].input) rows[k].input.value = LINES[k]; } }
+    if (s) { const touched = !same(speedNow(), speedSaved); speedSaved = cleanSealSpeed(s); if (!touched && !same(speedNow(), speedSaved)) { Object.assign(S, fullSealSpeed(s)); reset(S.seed); } }
+    mark(); speedMark();
+  });
+
+  function fit() {
+    const vh = S.pad ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh); $('scrub').max = 3400;
+    const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = S.pad ? { extTop: ext, extBottom: ext } : null;
+  }
+  addEventListener('resize', fit);
+  let last = 0, acc = 0;
+  function loop(now) {
+    requestAnimationFrame(loop); acc += Math.min(100, now - last) * (S.slow ? 0.3 : 1); last = now; let n = 0;
+    while (acc >= 1000 / 60 - 0.5 && n < 5) { acc -= 1000 / 60; n++; if (!S.paused) tick(); }
+    if (n || S.paused) draw(); if (n && !S.paused) $('scrub').value = G.t;
+  }
+  reset(7); fit();
+  Promise.all([loadValley(), warmStarSeal()]).finally(() => requestAnimationFrame((t) => { last = t; loop(t); }));
+  window.__lab = { S, seek, until, draw, tick, reset, hold, play, get G() { return G; }, get cat() { return cat; }, set script(v) { script = v; } };
+</script>
+</body>
+</html>

@@ -1,19 +1,21 @@
 // กติกาลานอาหารเหมียว (src/town/cafe/rules.js) — node --test tools/perf/town-cafe-rules.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './base-plan.mjs';   // ประตูร้าน = BOT_HOME เฉพาะผังตั้งต้น (ผังที่ผู้ใช้จัดเอง: fromDoor ใน cafe/index.js ยืดทางเดินให้เริ่มที่ประตูจริง)
 import { newCafe, act, advance, plan, botAt, clearing, eaten, eatingNow, holdLeft, sitBlock, onTable, seatOf, T, BOT_HOME, TABLES } from '../../src/town/cafe/rules.js';
-import { MENU, CATS, cleanOrder } from '../../src/town/cafe/menu.js';
+import { MENU, PICNIC, CATS, cleanOrder } from '../../src/town/cafe/menu.js';
 
 const FULL = ['omurice', 'soda', 'cake'], ok = (r) => assert.deepEqual(r, { ok: 1 });
 /** เดินเวลาทีละ 50 มิลลิวินาทีแบบในเกม จนเงื่อนไขเป็นจริง */
 function until(c, t, f, max = 180000) { for (const end = t + max; t < end; t += 50) { advance(c, t); if (f(t)) return t; } assert.fail('ไม่ถึงเงื่อนไขในเวลา'); }
 
-test('เมนูครบ 15 หมวดละ 5 และสั่งได้หมวดละ 1', () => {
-  assert.equal(MENU.length, 15);
-  for (const c of CATS) assert.equal(MENU.filter((m) => m.cat === c.id).length, 5);
+test('เมนูครบ 30 หมวดละ 10 และสั่งได้หมวดละ 1', () => {
+  assert.equal(MENU.length, 30);
+  for (const c of CATS) assert.equal(MENU.filter((m) => m.cat === c.id).length, 10);
   assert.deepEqual(cleanOrder(['cake', 'omurice']), ['omurice', 'cake']);
   assert.equal(cleanOrder(['omurice', 'curry']), null);
   assert.equal(cleanOrder(['constructor']), null);
+  assert.equal(cleanOrder(['matcha']), null, 'เมนูปิกนิกสั่งที่ลานอาหารไม่ได้');
 });
 test('สั่งครบสามอย่าง: รอ 3 วิ หุ่นออกจากร้าน วางครบ กินหมด เก็บเสร็จ สั่งใหม่ได้', () => {
   const c = newCafe(); let t = 1e6;
@@ -33,19 +35,19 @@ test('สั่งครบสามอย่าง: รอ 3 วิ หุ่�
   assert.equal(c[1].s[0].on, 1, 'ยังนั่งอยู่ได้ระหว่างเก็บ');
   ok(act(c, { a: 'order', mine: ['mochi'] }, 'me', t));
 });
-test('ลุกกลางคัน: นับ 20 วิ กลับมาทันกินต่อจากเดิม · ไม่ทันหุ่นมาเก็บและนั่งไม่ได้จนเสร็จ', () => {
+test('ลุกกลางคัน: นับ 10 วิ กลับมาทันกินต่อจากเดิม · ไม่ทันหุ่นมาเก็บและนั่งไม่ได้จนเสร็จ', () => {
   const c = newCafe(); let t = 5e6;
   act(c, { a: 'sit', ti: 0, si: 1 }, 'me', t); act(c, { a: 'order', mine: ['steak'] }, 'me', t);
   t = until(c, t, (n) => eaten(c[0].s[1], 0, n) > 0.4);
   const had = eaten(c[0].s[1], 0, t);
   act(c, { a: 'stand' }, 'me', t);
-  assert.equal(holdLeft(c[0].s[1], t), 20000);
+  assert.equal(holdLeft(c[0].s[1], t), 10000);
   assert.equal(sitBlock(c, 0, 1, 'other', t + 100), 'hold');
-  assert.ok(Math.abs(eaten(c[0].s[1], 0, t + 15000) - had) < 1e-9);
-  ok(act(c, { a: 'sit', ti: 0, si: 1 }, 'me', t + 19900));
-  t = until(c, t + 19900, (n) => eaten(c[0].s[1], 0, n) > had + 0.05);
+  assert.ok(Math.abs(eaten(c[0].s[1], 0, t + 8000) - had) < 1e-9);
+  ok(act(c, { a: 'sit', ti: 0, si: 1 }, 'me', t + 9900));
+  t = until(c, t + 9900, (n) => eaten(c[0].s[1], 0, n) > had + 0.05);
   act(c, { a: 'stand' }, 'me', t);
-  t += 20000; advance(c, t);
+  t += 10000; advance(c, t);
   assert.equal(sitBlock(c, 0, 1, 'me', t), 'clean');
   assert.equal(sitBlock(c, 0, 0, 'other', t), 'clean');
   t = until(c, t, (n) => !clearing(c[0], 0, n));
@@ -53,12 +55,12 @@ test('ลุกกลางคัน: นับ 20 วิ กลับมาท�
   t = until(c, t, () => !c[0].jobs.length);
   assert.equal(botAt(c[0], 0, t), null);
 });
-test('ลุกก่อนอาหารมา: หุ่นยังมาเสิร์ฟ แล้วค่อยเริ่มนับ 20 วิจากตอนวางครบ', () => {
+test('ลุกก่อนอาหารมา: หุ่นยังมาเสิร์ฟ แล้วค่อยเริ่มนับ 10 วิจากตอนวางครบ', () => {
   const c = newCafe(); let t = 1000;
   act(c, { a: 'sit', ti: 2, si: 0 }, 'me', t); act(c, { a: 'order', mine: FULL }, 'me', t); act(c, { a: 'stand' }, 'me', t + 500);
   assert.equal(holdLeft(c[2].s[0], t + 1000), null);
   t = until(c, t, (n) => holdLeft(c[2].s[0], n) != null);
-  assert.ok(holdLeft(c[2].s[0], t) > 19900);
+  assert.ok(holdLeft(c[2].s[0], t) > 9900);
 });
 test('เลี้ยงเพื่อน: ไม่ยอมรับ = สั่งให้ไม่ได้ · ยอมแล้วสั่งแยกสองชุดได้ · ชุดเพื่อนอย่างเดียวก็ได้', () => {
   const c = newCafe(), t = 100;
@@ -120,9 +122,10 @@ test('ราคาใน supabase/town-cafe.sql ตรงกับเมนู�
   const js = await (await import('node:fs/promises')).readFile(new URL('../../src/town/wallet.js', import.meta.url), 'utf8');
   assert.equal(sql.match(/v_rate\s+constant bigint := (\d+)/)[1], js.match(/GEM_RATE = (\d+)/)[1]);   // อัตราอัญมณีตรงกัน
   const rows = [...sql.matchAll(/\('(\w+)',\s*'(\w+)',\s*(\d+)\)/g)].map((m) => `${m[1]} ${m[2]} ${m[3]}`).sort();
-  assert.deepEqual(rows, MENU.map((m) => `${m.id} ${m.cat} ${m.price}`).sort());
+  assert.deepEqual(rows, [...MENU, ...PICNIC].map((m) => `${m.id} ${m.cat} ${m.price}`).sort());
 });
 test('ประตูร้านตรงกับจุดที่หุ่นออก (layout.js)', async () => {
-  const { placeById } = await import('../../src/town/layout.js');
-  assert.equal(placeById('food').door, BOT_HOME);
+  const { placeById, CAFE_DX } = await import('../../src/town/layout.js');
+  assert.equal(placeById('food').door, BOT_HOME + CAFE_DX);
+  assert.deepEqual([0, 1, 2].map((i) => placeById('cafe' + i).door), TABLES.map((t) => t.x + CAFE_DX));
 });

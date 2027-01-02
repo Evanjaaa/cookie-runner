@@ -5,10 +5,9 @@
 //   ปุ่มตามกฎหน้าย่อย: วุ้นใส ไม่มีฐานเข้ม กดแล้วสว่างลดนิดเดียว · ปุ่มที่เลือก = ชมพู
 // ─────────────────────────────────────────────────────────────
 import { setForcedHour, forcedHour } from './castle-sky.js';
-import { SUN_LIGHT, setSunLight } from './sun-light.js';
 
 const CSS = `
-.fxp { position: fixed; width: max-content; max-width: 94vw; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); transform: translateX(-50%); z-index: 6;
+.fxp { position: fixed; width: max-content; max-width: 94vw; left: 50%; top: calc(env(safe-area-inset-top, 0px) + max(48px, var(--ht, 0px) + var(--hs, 0px)) + 10px); transform: translateX(-50%); z-index: 6;   /* ใต้แถวปุ่มบนเสมอ (คอม/iPad ปุ่มสูงกว่ามือถือ เคยทับกัน) */
   display: flex; flex-direction: column; gap: 5px; padding: 7px 9px; border-radius: 16px;
   background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 6px 18px -8px rgba(80,40,140,.45), inset 0 1px 1px rgba(255,255,255,.9); font-family: Mali, sans-serif; }
@@ -16,9 +15,9 @@ const CSS = `
   body.scope .fxp, .fxp.at-plaza { left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); padding: 9px; }
   body.scope .fxp-row, .fxp.at-plaza .fxp-row { flex-direction: column; align-items: stretch; text-align: center; gap: 7px; }
 }
-.fxp.off { display: none; }
-body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: 72px; }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
-@media (max-width: 1150px) { body.fxp-on .online { margin-top: 66px; } }   /* จอแคบ: กล่องแชตหลบลงใต้แผงเทส */
+.fxp.off, body.photo .fxp { display: none; }   /* โหมดถ่ายรูป = จอโล่ง */
+body.fxp-two:has(.fxp:not(.off)) .cafe-bar { margin-top: calc(104px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 48px)); }   /* มีแถวเสกเงิน = แถบโต๊ะอาหารลงมาต่ำกว่าแผงเทส */
+@media (max-width: 1150px) { body.fxp-on .online { margin-top: calc(66px + max(0px, var(--ht, 0px) + var(--hs, 0px) - 70px)); } }   /* จอแคบ: กล่องแชตหลบลงใต้แผงเทส */
 .fxp-row { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .fxp-row > b { min-width: 3.4em; color: #6B4FA0; font-size: 12px; font-weight: 700; }
 .fxp button { border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 4px 10px; cursor: pointer;
@@ -64,8 +63,10 @@ export function mountLightPanel(hooks) {
   };
   // ระดับแสงย้ายไปหน้าตั้งค่าแล้ว (ผู้ใช้ 16 พ.ย.) — แผงนี้เหลือแค่สลับเวลาไว้เทส
   const b = row('เวลา', TIMES, forcedHour, setForcedHour);
-  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค. · sun-light.js · room-light.js) — มีผลในปราสาททั้งสามชั้น
-  const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => SUN_LIGHT.on, setSunLight);
+  // เทียบแสงเงาแบบใหม่/เดิม (ผู้ใช้ 22 ธ.ค.) — ปราสาทสามชั้น (sun-light.js · room-light.js) กับเมือง (town-sun.js · 31 ธ.ค.) จำแยกกัน · hooks.sun() = { on, set } ของฉากที่อยู่
+  const s = row('แสงเงา', [[true, 'ใหม่'], [false, 'เดิม']], () => hooks.sun?.()?.on, (v) => hooks.sun?.()?.set(v));
+  // แม่น้ำหน้าเมือง (river/dream.js · ผู้ใช้ 31 ธ.ค.)
+  const w = row('แม่น้ำ', [[true, 'ใหม่'], [false, 'เดิม']], () => hooks.river?.()?.on, (v) => hooks.river?.()?.set(v));
   // เสกเงินทดลอง (hooks.money = { ok(), add(ทอง, อัญมณี) })
   const cash = row('เสกเงิน', CASH.map((v) => [v, v[2]]), () => null, ([g, j]) => hooks.money?.add(g, j));
   cash.r.querySelectorAll('button').forEach((x, i) => x.classList.add(CASH[i][0] ? 'gold' : 'gem1'));
@@ -75,9 +76,10 @@ export function mountLightPanel(hooks) {
   real.addEventListener('click', (e) => { e.stopPropagation(); hooks.money?.real(); paint(); });
   real.addEventListener('pointerdown', (e) => e.stopPropagation());
   cash.r.append(real);
+  s.r.append(w.r); w.r.style.marginLeft = '8px';   // แถวเดียวกับแสงเงา: แผงไม่สูงขึ้นบังจอมือถือ
   box.append(b.r, s.r, cash.r);
   document.body.appendChild(box);
-  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; const m = !!hooks.money?.ok(); cash.r.style.display = m ? '' : 'none'; const t = !!hooks.money?.trial(); real.style.display = t ? '' : 'none'; const cap = t ? 'เงินทดลอง' : 'เสกเงิน'; if (cash.r.firstChild.textContent !== cap) cash.r.firstChild.textContent = cap; const on = !box.matches('.off, .at-plaza'); document.body.classList.toggle('fxp-two', m && on); document.body.classList.toggle('fxp-on', on); }
+  function paint() { b.paint(); s.paint(); s.r.style.display = hooks.sun?.() ? '' : 'none'; w.paint(); w.r.style.display = hooks.river?.() ? '' : 'none'; const m = !!hooks.money?.ok(); cash.r.style.display = m ? '' : 'none'; const t = !!hooks.money?.trial(); real.style.display = t ? '' : 'none'; const cap = t ? 'เงินทดลอง' : 'เสกเงิน'; if (cash.r.firstChild.textContent !== cap) cash.r.firstChild.textContent = cap; const on = !box.matches('.off, .at-plaza'); document.body.classList.toggle('fxp-two', m && on); document.body.classList.toggle('fxp-on', on); }
   paint();
   const sync = () => { box.classList.toggle('off', !hooks.visible()); box.classList.toggle('at-plaza', !!hooks.atPlaza?.()); paint(); };
   setInterval(sync, 300);

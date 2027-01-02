@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="./src/town/town.css">
 </head>
 <body>
+  <!-- หน้าโหลด (src/splash.html — ชุดเดียวกับหน้าแรก) เปิดม่านเมื่อฉากวาดจริงแล้ว ดู coverStep ใน src/town/main.js -->
+  <!--@splash-->
   <canvas id="town" aria-label="เมืองแมวเหมียว"></canvas>
 
   <!-- แถบบน (ผู้ใช้ 15 พ.ย. 2026 ส่งแบบ UI ใหม่): ประตูออก (ซ้าย) · โหมด · [ทอง กระเป๋า — เฉพาะในเมือง] ไม้แขวนเสื้อ แผนที่ กล้อง หัวแมว(สมาชิก) ตั้งค่า (ขวา)
@@ -305,7 +307,7 @@
         <h3 class="mw-sec">นอกปราสาท</h3>
         <button type="button" class="mw-go" data-to="home"><i aria-hidden="true">🏠</i><span><b>หน้าแรก</b><small>กลับไปหน้าแรกของเกม</small></span></button>
         <button type="button" class="mw-go" data-to="room"><i aria-hidden="true">🐾</i><span><b>ห้องน้อง</b><small>บ้านลูกเหมียวของเรา</small></span></button>
-        <button type="button" class="mw-go" data-to="town"><i aria-hidden="true">🏘️</i><span><b>เมืองแมวเหมียว</b><small>ลานน้ำพุกลางเมือง</small></span></button>
+        <button type="button" class="mw-go" data-to="town"><i aria-hidden="true">🏘️</i><span><b>เมืองแมวเหมียว</b><small>ลานปิกนิกกลางเมือง</small></span></button>
       </div>
     </div>
   </div>
@@ -460,6 +462,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/town/main.js"></script>
+  <script type="module" src="./src/town/boot.js"></script>
 </body>
 </html>

@@ -71,8 +71,8 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
   // ── ย่อขยายเวที 1000×490 ให้พอดีพื้นที่ (เผื่อขอบ 10 หน่วย) ──
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   /** ผืนวาดคมตามขนาดจริงบนจอ (หน่วยเวที × สเกล × dpr) · cap = เพดานความคมของผืนที่วาดทุกเฟรม */
-  function sizeCv(cv, w, h, cap = 4) {
-    const k = Math.min(S * dpr(), cap);
+  function sizeCv(cv, w, h, cap = 4, scale = S) {
+    const k = Math.min(scale * dpr(), cap);
     const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const g = cv.getContext('2d');
@@ -81,14 +81,34 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
     g.setTransform(k, 0, 0, k, 0, 0);
     return g;
   }
+  // iPad (จอ 4:3): เวทีกว้าง 1000×490 ย่อตามความกว้างแล้วเหลือที่ว่างครึ่งบน (ผู้ใช้ 23 ธ.ค. 2026: จัดให้เรียบร้อยเหมือนมือถือ)
+  // → จดหมายใหญ่ขึ้นและยาวขึ้นจนเต็มความสูงจอ · น้องยืนกลางช่องซ้าย ลูกโป่งความคิดอยู่เหนือหัว ป้ายชื่ออยู่ใต้ตัว (.tall ใน profile-letter.css)
+  const TALL = matchMedia('(hover: none) and (pointer: coarse) and (max-aspect-ratio: 21/10) and (min-height: 600px)');
+  let dip = 250, fitKey = '';   // dip = ระยะที่กระดาษจุ่มลงซองตอนเปลี่ยนหน้า
   function fit() {
     const w = vp.clientWidth, h = vp.clientHeight;
     if (!w || !h) return;
-    const s = Math.min(w / 1010, h / 500);
-    if (Math.abs(s - S) < 1e-4 && showG) return;
+    const tall = TALL.matches, key = `${w}x${h}${tall}`;
+    if (key === fitKey && showG) return;
+    fitKey = key;
+    const s = tall ? Math.min(h / 500, w * 0.6 / 534) : Math.min(w / 1010, h / 500);
+    let c = s, lh = 412;
+    if (tall) {
+      const side = w - 534 * s;                                  // ช่องซ้ายของน้อง (px)
+      lh = Math.max(412, (h * 0.965) / (s * 1.19));              // ความสูงกระดาษ (หน่วยแบบ) — ขอบบนห่างขอบจอนิดเดียว
+      const foot = 96 * s;                                       // เท้าน้องสูงจากขอบล่าง (px) — เว้นที่ให้ป้ายชื่อ + ปุ่มรูปลักษณ์
+      c = Math.min(side / 330, (h - foot) / 480);
+      const top = 490 - lh * 1.19;
+      const set = { ly: top, lh, ty: (top + 490 - 295) / 2, dip: lh - 112, cx: side / 2, cy: foot, x: 493 - w / (2 * s), y: 24 - foot / s };
+      for (const k in set) pop.style.setProperty('--pfl-' + k, set[k].toFixed(2) + 'px');
+      pop.style.setProperty('--pfl-c', c.toFixed(4));
+      pop.style.setProperty('--pfl-ck', (c / s).toFixed(4));
+    }
+    pop.classList.toggle('tall', tall);
+    dip = lh - 162;
     S = s;
     pop.style.setProperty('--pfl-s', String(s));   // ตั้งที่แผงทั้งแผง — กระจกฝั่งขวา (.pfl-veil) ใช้คำนวณขอบจดหมายด้วย
-    showG = sizeCv($('pfShow'), 380, 381, 2.4);
+    showG = sizeCv($('pfShow'), 380, 381, 2.4, c);
     paintFace();
     paintBook();
     paintShowcase();
@@ -303,7 +323,7 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
       { transform: 'translateX(7px) scale(1, 1)' },
     ], { duration: 560 });
     b.querySelector('b').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .4 }, { transform: 'scale(1)' }], { duration: 480, delay: 60, easing: 'ease-out' });
-    const y0 = 92 + b.offsetTop, cols = TAB_SPARK[b.dataset.p];
+    const y0 = tabs.offsetTop + b.offsetTop, cols = TAB_SPARK[b.dataset.p];
     for (let i = 0; i < 7; i++) {
       spark(['✦', '♥', '✧', '✦', '♡', '✧', '✦'][i], cols[i % 3], 870 + 70 + Math.random() * 40, y0 + 12 + Math.random() * 68,
         14 + Math.random() * 40, (Math.random() - .5) * 70, 7 + Math.random() * 7, Math.random() * .12, '.8s');
@@ -340,7 +360,7 @@ export function setupLetter({ pop, onTap = () => {}, onPickMain = () => {}, onSh
     busy = true;
     // จม → เปลี่ยนหน้า → ดึงขึ้น ต่อกันด้วยจังหวะจบของอนิเมชันเอง (ผู้ใช้ 16 ธ.ค.: เคยเห็นหน้าเดิมเด้งขึ้นมาก่อนแล้วค่อยเปลี่ยน)
     // เดิมเปลี่ยนหน้าด้วย setTimeout แยกจากอนิเมชัน — เครื่องหน่วง (iPad) เฟรมแรกของอนิเมชันมาช้า ตัวจับเวลาจึงเปลี่ยนหน้าตอนกระดาษกำลังขึ้นแล้ว
-    const seq = ++swapSeq, DOWN = 'translateY(250px) rotate(-.6deg)';
+    const seq = ++swapSeq, DOWN = `translateY(${Math.round(dip)}px) rotate(-.6deg)`;
     const down = paper.animate([
       { transform: 'none', easing: 'cubic-bezier(.5,0,.75,.45)' },
       { transform: DOWN },

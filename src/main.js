@@ -1,16 +1,18 @@
 // src/main.js
 import './style.css';
+import { EMBED, TRIAL, tellTown } from './embed.js';   // เปิดซ้อนในหน้าเมือง (ตู้กาช่าในลานเครื่องเล่น)
 import { RANKS, TRAITS, CARE_GROUPS, traitEffect, traitImg, traitByName } from './rank.js';
 import { traitOf, traitsOf, RANK_BADGE, openTraitPop as openTraitPopAt, closeTraitPop, buildBlessCards, openRankTable as openRankTableAt, closeRankTable } from './bless-page.js';
 import './event-banner.css';
 import './profile-letter.css';
 import { setupLetter } from './profile-letter.js';   // หน้าโปรไฟล์แบบจดหมาย (หน้าตา) — ข้อมูล/ปุ่มอยู่ในไฟล์นี้
 import { emoteList, emoteShapeAt, emoteLift } from './town/emotes.js';   // ท่าทางชุดเดียวกับในเมือง → ท่าโชว์ในโปรไฟล์
-import { VIEW, SCORING, BODY } from './config.js';
+import { VIEW, SCORING, BODY, LIVES } from './config.js';
 import { Game, STATE, LOVE_BTN, CAT_TAP, HOME_BOX, HOME_BOX_SPOTS } from './game.js';
 import { setupInput } from './input.js';
-import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBoost, audioLive, audioCtx } from './audio.js';
-import { startMusic, stopMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, musicIsWanted } from './music.js';
+import { unlockAudio, getMix, setMix, gameMuted, sfx, killSfx, fadeSfx, setSfxBoost, audioLive, audioCtx, setTownAudio } from './audio.js';
+import { startMusic, stopMusic, holdMusic, releaseMusic, primeMusicFile, SONG_LISTS, songIndex, setSong, musicIsWanted, preloadTrack } from './music.js';
+import { PANEL_SONG, HOME as HOME_SONG, KEEP as KEEP_SONG } from './page-songs.js';
 import { SKINS, getSkin, setSkin, skinById, catSkin, catSkinId, recheckSkin } from './skins.js';
 import {
   allCats, breedOf, BREEDS, levelOf, nameOf, sizeOf, catById, daysToGrow, heartsOf, moodOfStars,
@@ -22,11 +24,20 @@ import {
   stroke as strokeLayer, erase as eraseLayer, clearLayers, saveLayers,
   snapshotLayers, restoreLayers, LAYER,
 } from './paint.js';
-import { STAGES, getStage, setStage, journeyOf } from './stages.js';
+import { STAGES, getStage, setStage, journeyOf, stageById } from './stages.js';
 import { currentWeek, WEEKLY, weeklyProgress, weeksSoFar, weekCleared } from './weekly-boss.js';
+import { loadWeekly, saveWeekly, clearWeekly, getFishSkin } from './weekly-save.js';
+import { drawHopeStar } from './render/hope-star.js';
 // บอส/ลูกสมุนตัวจริงจากไฟล์นักออกแบบ (หน้าเลือกโหมด + หน้า Weekly Boss · ผู้ใช้ 26 พ.ย.)
 import { drawBananaBoss, loadBananaBoss } from './render/bosses/banana.js';
 import { drawBanana, loadBanana } from './render/minions/banana.js';
+import { loadVale } from './render/banana-vale.js';
+import { loadJungle } from './render/jungle-art.js';
+import { loadRiver } from './render/river-art.js';
+import { loadValley } from './render/valley-art.js';
+import { loadThrone } from './render/throne-art.js';
+import { TRYING, TRY_BOSS, tryDraft } from './weekly-map.js';
+import { ON_TEST_SITE } from './test-site.js';
 import {
   RARITY, OUTFITS, outfitById, setOutfit, ownedCount, isOwned, OUTFIT_COST,
   ownedOrder as outfitOrder,
@@ -82,7 +93,7 @@ import { paintOutfitArt, syncOutfitCards } from './outfit-cards.js';
 import { SKIN_SHOW, SKIN_SHOW_DEFAULT, SKIN_KEY_LABEL, skinKeyIcon } from './skin-show.js';
 import { syncNews, newsUnread, markNewsSeen, renderNews } from './news.js';
 import { setupReport } from './report.js';
-import { drawCatPose, drawCatFace, drawObstacles, drawFish } from './render/entities.js';
+import { drawCatPose, drawCatFace, drawObstacles, drawFish, drawHeart } from './render/entities.js';
 import { CAT2, CAT2_BREEDS, drawCat2, useCat2, drawCatAuto, drawCatFaceAuto, cat2Intro, cat2Act, cat2Backdrop, MOJI_STYLE, mojiSkin } from './render/cat2.js';
 // หน้าประจำตัวน้อง (ผู้ใช้ 24 พ.ย. — ฝั่งน้องแมว): โหลดหน้าที่ผู้เล่นแต่งไว้ตั้งแต่เปิดเกม + ตัวแต่งหน้าในหน้ารายละเอียดน้อง
 import { canEditFace, openFaceEditor, closeFaceEditor, faceEditorOpen, faceZoom as cfZoom } from './cat-face.js';
@@ -274,6 +285,10 @@ fitDPR();
  * ทั้งที่แอปกินเต็มจอจริง — ในโหมดนี้จอทั้งจอคือพื้นที่ของเกม จึงใช้ "ด้านสั้นของจอ" ตรง ๆ
  * (เล่นแนวนอนเสมอ ด้านสั้น = ความสูง) ส่วนเปิดในเบราว์เซอร์ปกติยังใช้ innerHeight
  * ซึ่งหักแถบที่อยู่ของเบราว์เซอร์ออกให้ถูกต้อง
+ *
+ * ── iPad ห้ามใช้ด้านสั้นของจอ (23 ธ.ค. 2026) ──
+ * iPad มีแถบเวลา/แบตด้านบนตลอดแม้เปิดจากไอคอน (จอ 810 เห็นหน้าเว็บจริง 778) และเปิดเป็นหน้าต่างย่อขนาดได้
+ * ใช้ 810 แล้วหน้าเกมยาวเกินจอ 32px ขอบล่างโดนตัด (แถบปุ่มล่างหน้าแรก ข้อความท้ายร้าน) → แท็บเล็ตเชื่อ innerHeight เสมอ
  */
 const standaloneApp = () => navigator.standalone === true
   || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
@@ -281,7 +296,7 @@ function syncAppHeight() {
   let h = window.innerHeight;
   if (standaloneApp() && window.innerWidth > window.innerHeight) {
     const shortSide = Math.min(screen.width, screen.height);
-    if (shortSide > h) h = shortSide;
+    if (shortSide > h && shortSide < 600) h = shortSide;   // เฉพาะมือถือ
   }
   if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
 }
@@ -322,7 +337,6 @@ const stageInfoPanel = document.getElementById('stageInfoPanel');
 const stashPanel = document.getElementById('stashPanel');
 const outfitPanel = stashPanel;
 const gachaPanel = document.getElementById('gachaPanel');
-let townGachaPreview = false;
 const rankPanel = document.getElementById('rankPanel');
 const settingsPanel = document.getElementById('settingsPanel');
 // ── พื้นหลังมุมสงบของหน้าตั้งค่า ── ตัวเฝ้าคลาสของแผงปลุกลูปตอนแผงเปิด ลูปหยุดเองเมื่อแผงปิด
@@ -336,7 +350,7 @@ const namePanel = document.getElementById('namePanel');
 const mailPanel = document.getElementById('mailPanel');
 const pauseBtn = document.getElementById('btnPause');
 
-const game = new Game({ onGameOver: showGameOver, onPitFall: askRevive });
+const game = new Game({ onGameOver: showGameOver, onPitFall: askRevive, onWeeklyEnd: showWeeklyResult });
 // ช่องส่องตัวเกมตอนพัฒนา (สคริปต์ทดสอบ) — ไม่มีในเว็บจริง
 if (import.meta.env.DEV) window.__game = game;
 
@@ -414,6 +428,7 @@ for (const [id, theme] of [
   ['catCardsPanel', 'mail'], ['catSendPanel', 'mail'], ['miniPanel', 'play'], ['mgPickPanel', 'cat'],
   ['tipPanel', 'cat'], ['pausePanel', 'system'], ['reportPanel', 'system'], ['overPanel', 'royal'],
   ['createLockPanel', 'cat'], ['shopPanel', 'cat'], ['roomPanel', 'cat'], ['confirmPanel', 'system'],
+  ['weeklyResultPanel', 'stage'],
 ]) {
   const el = document.getElementById(id);
   if (el) attachSubBg(el, theme, id.length);
@@ -707,7 +722,7 @@ function paintStageScene(canvas, stage, logicalW) {
   drawStageBackdrop(c, cam, stage, pal, 0);
   drawGround(c, [], cam, pal, GROUND_ART[stage.backdrop]);
   // เนินหนึ่งลูก (ลาย THEMES ของด่านนั้นจาก platforms.js)
-  drawPlats(c, [{ kind: 'hill', x: cam + 60, w: 300, h: 56 }], cam, pal, stage.theme);
+  drawPlats(c, [{ kind: 'hill', x: cam + 60, w: 300, h: 56 }], cam, pal, stage.theme, GROUND_ART[stage.backdrop]?.turf);
   // สิ่งกีดขวางชุดของด่านนั้นจริง ๆ (PROP_OBSTACLES) สองชิ้น: กระโดดชั้นเดียว + สองชั้น
   const prop = (slot, x) => {
     const d = PROP_LIST.find((o) => o.stage === stage.id && o.slot === slot);
@@ -973,6 +988,7 @@ function refreshFreshDots() {
 onFresh(refreshFreshDots);
 
 function refreshHome() {
+  if (EMBED) { refreshGold(); return; }   // ไม่มีล็อบบี้ให้วาด
   refreshMailDot();   // จุดแดงต้องตรงกับของจริงทุกครั้งที่กลับมาล็อบบี้
   refreshNewsDot();
   // ข่าวใหม่จากแอดมิน — ดึงเบื้องหลัง (เว้นช่วงเองใน news.js) แล้วค่อยขึ้นจุดแดง
@@ -1742,12 +1758,6 @@ function refreshGacha() {
  * ระหว่างฝาหีบกำลังเปิด (chestTimer) ต้องปิดไว้ทั้งคู่ — ตอนจบ doTPull เรียก refreshGacha เอง
  */
 function paintPullAfford() {
-  // The town demo's currency is separate. Preview the real panel without spending game currency.
-  if (townGachaPreview) {
-    for (const id of ['pull1','pull5','gpPull1','gpPull5']) document.getElementById(id).disabled = true;
-    setMsg(gMsg(), 'โหมดทดลอง · ดูชุดได้ เปิดเมืองปกติเพื่อสุ่ม');
-    return;
-  }
   const p1 = document.getElementById('pull1');
   const p5 = document.getElementById('pull5');
   if (gIsT() && chestTimer) {
@@ -2034,7 +2044,6 @@ function doOPull(times) {
 }
 
 function doPull(times) {
-  if (townGachaPreview) return;
   if (gIsT()) doTPull(times);
   else doOPull(times);
 }
@@ -2088,7 +2097,7 @@ function skinRevealIds(results) {
 function playSkinReveals(ids) {
   gsvQueue = ids.slice();
   if (!gsvQueue.length) return;
-  if (!rvMusicOff) { stopMusic(); rvMusicOff = true; setSfxBoost(OD_SFX_BOOST); }
+  if (!rvMusicOff) { holdMusic('reveal'); rvMusicOff = true; setSfxBoost(OD_SFX_BOOST); }
   nextSkinReveal();
 }
 function rvVoices(f0, f1) {
@@ -2181,7 +2190,7 @@ function closeSkinReveal(now = false) {
   rv = null;
   cancelAnimationFrame(rvRAF);
   rvRAF = 0;
-  if (rvMusicOff) { rvMusicOff = false; fadeSfx(0.25); setSfxBoost(1); startMusic(); }
+  if (rvMusicOff) { rvMusicOff = false; fadeSfx(0.25); setSfxBoost(1); releaseMusic('reveal'); }
   if (gsv.classList.contains('hidden')) return;
   const done = () => {
     gsv.classList.add('hidden');
@@ -2244,29 +2253,44 @@ function pickFirstHero(tab) {
   gTab = keep;
 }
 
-// From the town machine, keep the normal account/name gate and the same
-// wallet + pull handlers. Only the first opening has a return to the plaza.
-let pendingTownGacha = null;
-let townGachaReturn = '';
-function openTownGacha() {
-  if (!pendingTownGacha) return;
-  const q = new URLSearchParams({ spot:'gacha' });
-  for (const key of ['demo','hour','fx']) {
-    if (pendingTownGacha.has(key)) q.set(key, pendingTownGacha.get(key));
-  }
-  townGachaPreview = q.has('demo');
-  pendingTownGacha = null;
-  showGacha(true, 'skin');
-  townGachaReturn = './town.html?' + q;
+// ── เปิดซ้อนในหน้าเมือง (src/embed.js · town/gacha-here.js · ผู้ใช้ 24 ธ.ค. 2026) ──
+let embedLeaving = false;
+/** ปุ่มกลับ: ส่งของที่สุ่มได้ขึ้นคลาวด์ให้เสร็จก่อน แล้วบอกหน้าเมืองให้ปิด · ช้าเกิน 2.5 วิ = ปิดให้ก่อน ส่งต่อเบื้องหลัง */
+async function leaveEmbed() {
+  if (embedLeaving || cineRun) return;
+  embedLeaving = true;
+  resetGachaAnim();
+  const saving = TRIAL ? Promise.resolve(true) : import('./net/sync.js').then((m) => m.pushUntilSaved()).catch(() => false);
+  const r = await Promise.race([saving, new Promise((go) => setTimeout(() => go('slow'), 2500))]);   // true ส่งสำเร็จ · false ส่งไม่ได้ · 'slow' ยังส่งอยู่
+  stopMusic();
+  tellTown('gacha-close', { saved: r !== 'slow', ok: r === true });
+  embedLeaving = false;
+  if (r === 'slow') saving.then((ok) => tellTown('gacha-saved', { ok }));
+}
+function startEmbed() {
+  const show = () => {
+    showGacha(true, 'skin');
+    if (TRIAL) setMsg(gMsg(), 'โหมดทดลอง · ชุดที่ได้ลองใส่ในเมืองได้ แต่ไม่เก็บเข้าบัญชี');
+    startMusic();
+    requestAnimationFrame(() => requestAnimationFrame(() => tellTown('gacha-ready')));
+    const t = setInterval(() => { if (gachaPanel.classList.contains('hidden')) clearInterval(t); else if (audioLive()) { clearInterval(t); tellTown('gacha-music'); } }, 250);
+  };
+  setTownAudio(true);   // ใช้ระดับเสียงชุดของเมือง
+  closeAllPanels();
+  show();
+  window.addEventListener('message', (e) => { if (e.source === window.parent && e.origin === location.origin && e.data?.type === 'gacha-show') show(); });
+  for (const ev of ['pointerdown', 'touchend']) document.addEventListener(ev, () => { if (!audioLive()) { unlockAudio(); startMusic(); } }, { capture: true, passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || gachaPanel.classList.contains('hidden')) return;
+    if (['gachaCine', 'gachaSvid', 'tokPop', 'gachaResult', 'oddsPop'].every((id) => document.getElementById(id).classList.contains('hidden'))) leaveEmbed();
+  });
 }
 function backFromGacha() {
-  if (townGachaReturn) location.replace(townGachaReturn);
+  if (EMBED) leaveEmbed();
   else showGacha(false);
 }
 
-function showGacha(on, tab, temporary = false) {
-  if (!on && !temporary) { townGachaReturn = ''; townGachaPreview = false; }
-  for (const id of ['tokSwap','gpTok']) document.getElementById(id).disabled = townGachaPreview;
+function showGacha(on, tab) {
   gachaPanel.classList.toggle('hidden', !on);
   startPanel.classList.toggle('hidden', on);
   if (on) {
@@ -2749,7 +2773,7 @@ function enterLobby() {
   playIntroVideo({
     // เพลงหน้าแรกเงียบระหว่างคลิป ไม่งั้นเสียงคลิปกับเพลงตีกัน
     onOpen: () => stopMusic(),
-    onDone: () => { unlockAudio(); startMusic(); if (pendingTownGacha) openTownGacha(); else maybePopDaily(); },
+    onDone: () => { unlockAudio(); startMusic(); maybePopDaily(); },
   });
 }
 
@@ -3164,7 +3188,7 @@ typable('codeInput', verifyCode);
 document.getElementById('enterBtn').addEventListener('click', enterGame);
 
 // โหลดคลิปเปิดเกมรอไว้ตั้งแต่เปิดหน้า ไฟล์ใหญ่ ไปเริ่มโหลดตอนกดเข้าเกมจะเห็นจอดำรอ
-preloadIntroVideo();
+if (!EMBED) preloadIntroVideo();
 
 // ── ตั้งค่า: เปิด/ปิดคลิปเปิดเกม และเสียงของคลิป ──
 function paintIntroSetting() {
@@ -4173,6 +4197,7 @@ document.getElementById('btnPet').addEventListener('click', () => {
 // ถ้าหารพิกัดฉากตรง ๆ ปุ่มใส (หัวใจ ตัวน้อง กล่องแมว) จะเลื่อนออกจากของที่วาดบนผ้าใบ
 // (ป้าย "บ้านลูกเหมียว" เคยตกไปอยู่ล่างจอบน iPad) จึงวัดกรอบผ้าใบจริงในเวทีแล้วแปลงทุกครั้งที่ขนาดเปลี่ยน
 const stageEl = document.getElementById('stage');
+const DESKTOP_UI = matchMedia('(not ((hover: none) and (pointer: coarse)))');
 function sceneBox() {
   const s = stageEl.getBoundingClientRect(), c = canvas.getBoundingClientRect();
   if (!s.width || !s.height || !c.width || !canvas.width) return { x: 0, y: 0, w: 1, h: 1 };
@@ -4183,9 +4208,13 @@ function sceneBox() {
 }
 const scenePct = (v) => (v * 100).toFixed(3) + '%';
 function placeHomeOverlays() {
-  // ขนาดปุ่มหน้าแรกบน iPad โตตามความสูงจอ (ใช้ใน style.css --home-ui)
-  const sh = stageEl.getBoundingClientRect().height;
-  if (sh) stageEl.style.setProperty('--home-ui-js', Math.min(1.75, Math.max(1.2, sh / 590)).toFixed(3));
+  // ขนาดปุ่มหน้าแรกบน iPad/คอม (ใช้ใน style.css --home-ui)
+  // คอม: โตตามความสูงจอ · iPad: ดูความกว้างด้วย — จอ 4:3 สูงแต่ไม่กว้าง คิดจากความสูงอย่างเดียวปุ่มจะใหญ่จนแถวบนตกบรรทัด
+  // (ผู้ใช้ 23 ธ.ค. 2026: "อันใหญ่เกินก็ปรับให้เล็กลง จัดให้เป็นระเบียบเหมือนมือถือและคอม")
+  const { width: sw, height: sh } = stageEl.getBoundingClientRect();
+  if (sh) stageEl.style.setProperty('--home-ui-js', (DESKTOP_UI.matches
+    ? Math.min(1.75, Math.max(1.2, sh / 590))
+    : Math.min(1.5, Math.max(1, Math.min(sh / 590, sw / 980)))).toFixed(3));
   const b = sceneBox();
   // หน้าแรกขยายเต็มจอ (iPad) ขอบซ้าย-ขวาของฉากถูกตัด จุดเดิมของกล่องแมวหลุดจอ/โดนปุ่มเล่นบัง
   // ฝั่งขวาเหลือที่ไม่พอ (แถวปุ่มขวา + ปุ่มเล่นที่ขยายแล้ว) → ย้ายไปมุมซ้ายล่างหน้าพรม
@@ -4268,10 +4297,10 @@ function alignHudToHome() {
   // หัวหน้าสั้น เนื้อหาเริ่มสูง — ดันเนื้อหาลงให้พ้นแถวบนที่ยืมมา (ร้านเหมียว · ตู้กาช่าบนจอกว้าง)
   for (const p of HUD_KEEP_PAGES) p.el().querySelector(p.head).style.marginBottom = '';
   const page = hudKeepPage();
-  // ตู้กาช่าบนคอม: ชื่อสกิน (ชมพู) ลงมาอยู่บรรทัดเดียวกับแถบเพชร/ทอง (ผู้ใช้ 10 พ.ย. 2026) · มือถืออยู่บรรทัดเดียวกันอยู่แล้ว
+  // ตู้กาช่าบนคอม/iPad: ชื่อสกิน (ชมพู) ลงมาอยู่บรรทัดเดียวกับแถบเพชร/ทอง (ผู้ใช้ 10 พ.ย. 2026) · มือถืออยู่บรรทัดเดียวกันอยู่แล้ว
   const gpName = document.getElementById('gpName');
   gpName.style.translate = '';
-  if (page?.head === '.gacha-head' && DESKTOP_UI.matches) {
+  if (page?.head === '.gacha-head' && !shortScreen.matches) {
     const kk = stageEl.offsetWidth / st.width, wr = walletEl.getBoundingClientRect();
     let ny = gpName.offsetHeight / 2;
     for (let el = gpName; el && el !== stageEl; el = el.offsetParent) ny += el.offsetTop;
@@ -4287,7 +4316,6 @@ function alignHudToHome() {
   const over = hb + 6 - y;
   if (over > 0) head.style.marginBottom = Math.round(over) + 'px';
 }
-const DESKTOP_UI = matchMedia('(not ((hover: none) and (pointer: coarse)))');
 function fitTopBar() {
   if (!pfRow || !walletEl) return;
   if (stageEl.classList.contains('hud-keep')) return alignHudToHome();   // หน้ากาช่ายืมแถวบนไป — วางตามจุดที่จดจากหน้าแรก ไม่จัดใหม่
@@ -4298,10 +4326,11 @@ function fitTopBar() {
   if (hudTopEl) {
     hudTopEl.style.translate = '';
     if (stageEl.classList.contains('home-cover')) {
-      // iPad: ปุ่มกลมอยู่แถวสองใต้แถบเงิน (style.css) — เทียบกึ่งกลาง "แถบเงิน" กับการ์ด ไม่ใช่ทั้งก้อนสองแถว
       const pr = pfRow.getBoundingClientRect(), hr = walletEl.getBoundingClientRect();
-      // แถบเงินอยู่สูงกว่ากึ่งกลางการ์ดนิดหน่อย (ผู้ใช้ 10 พ.ย. 2026 "ดันขึ้นไปข้างบนหน่อย")
-      if (pr.height && hr.height) hudTopEl.style.translate = `0 ${Math.round(pr.top + pr.height / 2 - (hr.top + hr.height / 2) - hr.height * (DESKTOP_UI.matches ? 0.7 : 0.32))}px`;   // คอมขึ้นสูงกว่า (ผู้ใช้ 10 พ.ย. 2026)
+      // แถบเงินอยู่สูงกว่ากึ่งกลางการ์ดนิดหน่อย (ผู้ใช้ 10 พ.ย. 2026 "ดันขึ้นไปข้างบนหน่อย") — ขอบบนเสมอขอบบนของการ์ด บนคอมและ iPad
+      // มือถือยกแค่ 0.32 — ยกเท่าคอมแล้วแถวขวา ป้ายกิจกรรม ปุ่มแผนที่ ลอยขึ้นชิดขอบบน (ผู้ใช้ 23 ธ.ค. 2026 "แบบเก่าสมส่วนกว่า") ห้ามใช้ค่าเดียวทุกเครื่อง
+      const up = DESKTOP_UI.matches || COVER_ALL_MQ.matches ? 0.7 : 0.32;
+      if (pr.height && hr.height) hudTopEl.style.translate = `0 ${Math.round(pr.top + pr.height / 2 - (hr.top + hr.height / 2) - hr.height * up)}px`;
     }
   }
   const p = pfRow.getBoundingClientRect();
@@ -4856,10 +4885,8 @@ function paintDockIcon(id, key) {
   const img = document.getElementById(id);
   if (img) img.src = dockArtURL(key);
 }
-paintDockIcon('dockCats', 'castle');
-paintDockIcon('myHomeArt', 'myhome');
-paintDockIcon('warpArt', 'warp');   // ไปที่อื่นกัน = ดาวสายรุ้ง (ผู้ใช้ 7 ธ.ค. 2026 — แทนสองปุ่มบน/ล่างนี้ ซึ่งซ่อนไว้แล้ว)
-paintDockIcon('nurseryArt', 'nursery');   // ห้องเลี้ยงลูกแมว ย้ายลงแถวล่าง (ผู้ใช้ 7 ธ.ค. 2026 — เดิมไอคอนวุ้น khouse บนปุ่มแถวขวา)
+if (!EMBED) for (const [id, art] of [['dockCats', 'castle'], ['myHomeArt', 'myhome'], ['nurseryArt', 'nursery']]) paintDockIcon(id, art);
+if (!EMBED) paintDockIcon('warpArt', 'warp');   // ไปที่อื่นกัน = ดาวสายรุ้ง (ผู้ใช้ 7 ธ.ค. 2026 — แทนสองปุ่มบน/ล่างนี้ ซึ่งซ่อนไว้แล้ว)
 initFitLabels();
 
 /** ไอคอนปุ่มกิจกรรม — กล่องของขวัญ ตัวเดิมที่เคยอยู่บนปุ่มสมบัติ */
@@ -5113,6 +5140,9 @@ function paintEventArt() {
 }
 window.addEventListener('resize', () => { if (!questPanel.classList.contains('hidden') && !eventArts[currentEvent().id]) paintEventArt(); });
 
+/** ตัวเลขบนหลอดความคืบหน้า: หลักล้านเขียนย่อ ("1 ล้าน") ไม่งั้นล้นหลอดบนจอแคบ · ต่ำกว่าล้านเขียนเต็ม */
+const barNum = (n) => (n >= 1e6 ? (Math.floor(n / 1e5) / 10).toLocaleString('en-US') + (getLang() === 'en' ? 'M' : ' ล้าน') : n.toLocaleString('en-US'));
+
 function buildQuestList() {
   const ev = currentEvent();
   const list = document.getElementById('questList');
@@ -5154,7 +5184,10 @@ function buildQuestList() {
     const shown = q.show ? q.show(st.cur) : st.cur;
     const goal = q.show ? q.show(q.goal) : q.goal;
     row.querySelector('.quest-note').textContent = q.note;
-    row.querySelector('.quest-bar em').textContent = shown.toLocaleString('en-US') + ' / ' + goal.toLocaleString('en-US');
+    const barTxt = row.querySelector('.quest-bar em');
+    barTxt.textContent = barNum(shown) + ' / ' + barNum(goal);
+    // ความกว้างโดยประมาณ (em) → ตัวหนังสือหดเองเมื่อยาวเกินหลอด (style.css) · เว้นวรรค/จุลภาคแคบ วรรณยุกต์ไม่กินที่
+    barTxt.style.setProperty('--n', [...barTxt.textContent].reduce((w, c) => w + (/[ ,./]/.test(c) ? .32 : /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(c) ? 0 : .62), 0).toFixed(2));
     // เริ่มนับจากหลังดาว (ดาวบังหัวหลอด) — ไม่งั้นความคืบหน้าน้อย ๆ จะมองไม่เห็น
     row.querySelector('.quest-bar i').style.width = st.ratio > 0 ? `calc(var(--ev-star) + (100% - var(--ev-star)) * ${st.ratio})` : '0';
 
@@ -5877,7 +5910,7 @@ for (const ev of ['online', 'offline']) {
 }
 
 // เริ่มส่งสถานะออนไลน์ (เช็คเองว่าเข้าสู่ระบบหรือยัง)
-startPresence();
+if (!EMBED) startPresence();
 
 // ══ เพื่อนแมว ═══════════════════════════════════════════════════
 //
@@ -6391,9 +6424,11 @@ frMeCard.addEventListener('keydown', (e) => {
 });
 
 // ป้ายคำขอใหม่: เช็คตอนเปิดเกม (รอเข้าสู่ระบบเสร็จก่อน) ทุกสองนาที และตอนกลับมาที่แท็บ
-setTimeout(refreshFriendsBadge, 4500);
-setInterval(() => { if (!document.hidden) refreshFriendsBadge(); }, 2 * 60 * 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFriendsBadge(); });
+if (!EMBED) {
+  setTimeout(refreshFriendsBadge, 4500);
+  setInterval(() => { if (!document.hidden) refreshFriendsBadge(); }, 2 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFriendsBadge(); });
+}
 
 // ช่องทดสอบตอนพัฒนา: เปิดโปรไฟล์คนอื่นจากข้อมูลปลอมได้โดยไม่ต้องมีเพื่อนจริงในฐานข้อมูล
 if (import.meta.env.DEV) {
@@ -6519,7 +6554,7 @@ function startEvRotate() {
     paintEvBanner();
   }, EV_BANNER_MS);
 }
-startEvRotate();
+if (!EMBED) startEvRotate();
 
 // ปัดซ้าย-ขวาบนกรอบ = เลื่อนดูกิจกรรมเอง (ผู้ใช้ 9 พ.ย. 2026) · เนื้อหาตามนิ้ว ปล่อยแล้วเลื่อนต่อหรือดีดกลับ · ปัดแล้วนับเวลาสลับอัตโนมัติใหม่
 const EV_SWIPE_START = 6, EV_SWIPE_MIN = 28, EV_DRAG_MAX = 40;
@@ -6573,9 +6608,11 @@ new MutationObserver(() => requestAnimationFrame(showEvBanner)).observe(startPan
 new ResizeObserver(() => requestAnimationFrame(showEvBanner)).observe(document.getElementById('stage'));
 new MutationObserver(placeEvBanner).observe(hudTopEl, { attributes: true, attributeFilter: ['style'] });   // iPad: fitTopBar เลื่อนแถวบนทีหลัง
 onLang(showEvBanner);
-paintBannerCat(evBanner.querySelector('.evb-cat'));
-preloadEvBanners();
-paintEvBanner();
+if (!EMBED) {
+  paintBannerCat(evBanner.querySelector('.evb-cat'));
+  preloadEvBanners();
+  paintEvBanner();
+}
 
 // ── หน้ารายละเอียดชุด ──────────────────────────────────────
 //
@@ -6747,7 +6784,7 @@ function stopOdCat() {
   odVideoOff();
   fadeSfx(0.25);
   // ออกจากหน้ารายละเอียดชุด (ทุกทางออกผ่านตรงนี้) — เปิดเพลงหน้าแรกคืนถ้าหยุดไว้
-  if (odMusicOff) { odMusicOff = false; startMusic(); setSfxBoost(1); }
+  if (odMusicOff) { odMusicOff = false; releaseMusic('od'); setSfxBoost(1); }
 }
 
 // โหมดดูคลิปเปิดตัว (ผู้ใช้ 6 ธ.ค. 2026 · เฉพาะหน้าสกิน .od-skin ที่มีท่าเปิดตัว): เปิดหน้ามาซ่อน UI ทั้งหมด เหลือปุ่มกลับ (style.css .od-cine)
@@ -6954,7 +6991,7 @@ function openOutfitDetail(id, from = outfitPanel, list = null) {
   odEnterAnim();   // มีผลเฉพาะหน้าแบบใหม่ (.od-v2 = ชุดระดับ S)
   swapPanel(from, odPanel);
   // + ขยายเสียงคลิป (เอฟเฟกต์ + เพลงประกอบ) — ในเกมจริงเบากว่าหน้าทดสอบ (ผู้ใช้ 25 ต.ค.)
-  if (outfitById(id)?.rarity === 'high' && !odMusicOff) { stopMusic(); odMusicOff = true; setSfxBoost(OD_SFX_BOOST); }
+  if (outfitById(id)?.rarity === 'high' && !odMusicOff) { holdMusic('od'); odMusicOff = true; setSfxBoost(OD_SFX_BOOST); }
   odStart();
   if (!odRAF) odRAF = requestAnimationFrame(odFrame);
 }
@@ -7412,8 +7449,8 @@ function odNav(dir) {
     odEnterAnim();
     // ชุดระดับ S หยุดเพลงหน้าแรก (ท่าเปิดตัวมีเพลงของตัวเอง) · เลื่อนไปชุดธรรมดา = เปิดเพลงคืน
     const high = outfitById(id)?.rarity === 'high';
-    if (high && !odMusicOff) { stopMusic(); odMusicOff = true; setSfxBoost(OD_SFX_BOOST); }
-    else if (!high && odMusicOff) { odMusicOff = false; startMusic(); setSfxBoost(1); }
+    if (high && !odMusicOff) { holdMusic('od'); odMusicOff = true; setSfxBoost(OD_SFX_BOOST); }
+    else if (!high && odMusicOff) { odMusicOff = false; releaseMusic('od'); setSfxBoost(1); }
   }
   odStart();
   if (!odRAF) odRAF = requestAnimationFrame(odFrame);
@@ -8309,6 +8346,7 @@ function showLoadout(on) {
 function goHome() {
   clearTimeout(introTimer);   // เผลอกดกลับกลางฉากห้อง เกมต้องไม่เริ่มเองทีหลัง
   game.inRoom = false;
+  useJourney(false);
   game.reset();   // กลับสู่สถานะ READY ฉากหน้าแรกจึงถูกวาดแทนฉากเล่น
   // ไล่ปิดจาก DOM ไม่ใช่ไล่ชื่อตัวแปร แผงที่เพิ่มทีหลังจึงถูกปิดเองอัตโนมัติ
   closeAllPanels();
@@ -8376,7 +8414,7 @@ function openCatStory(id) {
 }
 
 // นาฬิกาเกมต้องตรงเซิร์ฟเวอร์ (ระบบเลี้ยงน้องนับเวลาจริง) — ตอนเปิดเกมและตอนกลับเข้าแอป
-syncServerClock();
+if (!EMBED) syncServerClock();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncServerClock(); });
 // ── พื้นหลังห้องพลังพิเศษของหน้าสกิล/พรสวรรค์ (ทั้งสองหมวด) ──
 // ตัวเฝ้าคลาสของแผงปลุกลูปตอนแผงเปิด ลูปหยุดเองเมื่อแผงปิด
@@ -8542,9 +8580,19 @@ addEventListener('resize', () => { if (!archPanel.classList.contains('hidden')) 
 // ฉากหลัง = ฉากสวนจริง (นุ่ม ๆ) · บอส + ลูกสมุนตัวจริงขยับท่ายืนเฉย (30 ภาพ/วิ เฉพาะตอนหน้าเปิด)
 // รางวัล: ไอคอนเหรียญ/อัญมณีชุดเดียวกับกล่องรับของ (.coin / .gem) · กล่องสุ่ม = หีบสมบัติ (render/chest.js)
 const weeklyPanel = document.getElementById('weeklyPanel');
-const wk = { raf: 0, t0: 0, last: 0, from: null, rb: null, rm: null, ro: null };   // rb/rm = ขนาดกล่องบอส/ลูกสมุนที่วัดไว้ (M5)
+const wk = { createBoss: null, raf: 0, t0: 0, last: 0, from: null, rb: null, rm: null, ro: null };   // rb/rm = ขนาดกล่องบอส/ลูกสมุนที่วัดไว้ (M5)
+// โหมดบอสเปิดให้เล่นแค่สองที่: เครื่องที่พัฒนา (?weekly=1) กับเว็บทดสอบ meowzing-test (ผู้ใช้ 31 ธ.ค. 2026) — เว็บจริงยังขึ้น "เตรียมพร้อม"
+const weeklyPreview = ON_TEST_SITE || (import.meta.env.DEV && new URLSearchParams(location.search).get('weekly') === '1');
 function openWeekly(W = currentWeek(), from = modePanel) {
   wk.from = from;
+  wk.week = W;
+  // โหมดทดสอบ: เล่นต่อจากด่านที่ค้างไว้ (แต่ละด่านเล่นแยกรอบ)
+  const saved = weeklyPreview && W.previewAdventure ? loadWeekly(W) : null;
+  if (weeklyPreview && W.previewAdventure) prepWeekly(W, saved).catch(() => { /* กดเล่นแล้วลองใหม่เอง */ });   // เตรียมด่านที่จะเล่นไว้ระหว่างอ่านหน้านี้
+  const won = saved?.index === W.route.length;
+  document.querySelector('#wkGo span').textContent = !weeklyPreview || !W.previewAdventure ? 'เตรียมพร้อม'
+    : won ? 'เล่นอีกครั้ง' : `${saved ? 'เล่นต่อ' : 'เริ่ม'}ด่าน ${(saved?.index ?? 0) + 1}`;
+  document.getElementById('wkAgain').classList.toggle('hidden', !saved || won);
   document.getElementById('wkWeek').textContent = `สัปดาห์ที่ ${W.week}`;
   document.getElementById('wkRange').textContent = `(${W.range})`;   // ในวงเล็บ (ผู้ใช้ 29 พ.ย.)
   document.getElementById('wkName').textContent = W.boss;
@@ -8564,7 +8612,7 @@ function openWeekly(W = currentWeek(), from = modePanel) {
     rw.appendChild(li);
   }
   // เส้นทาง: ด่านที่ผ่านแล้ว = ชมพูเข้ม · ด่านปัจจุบัน = ชมพูเด้ง · ยังไม่ถึง = ม่วง · บอส = ทอง + มงกุฎ
-  const done = weeklyProgress(), steps = document.getElementById('wkSteps'), fl = document.getElementById('wkFlower').innerHTML;
+  const done = saved?.index ?? weeklyProgress(), steps = document.getElementById('wkSteps'), fl = document.getElementById('wkFlower').innerHTML;
   steps.innerHTML = '';
   W.route.forEach((r, i) => {
     const li = document.createElement('li');
@@ -8573,7 +8621,7 @@ function openWeekly(W = currentWeek(), from = modePanel) {
     if (i < W.route.length - 1) li.insertAdjacentHTML('beforeend', `<span class="wk-link${i < done ? ' on' : ''}" aria-hidden="true"></span>`);
     steps.appendChild(li);
   });
-  setMsg(document.getElementById('wkMsg'), '');
+  setMsg(document.getElementById('wkMsg'), saved && !won ? `หัวใจ ${saved.lives} · ดาว ${saved.stars} · คะแนน ${saved.score.toLocaleString('en-US')}` : '');
   swapPanel(from, weeklyPanel);
   wk.t0 = performance.now();
   wk.rb = null;   // เปิดใหม่ = วัดขนาดใหม่
@@ -8624,6 +8672,55 @@ function wkFrame(now) {
   const m = wk.rm;
   if (m.width) paintBox(mv, m.width, m.height, (c) => drawBanana(c, m.width * 0.5, m.height * 0.97, m.height / 112, { state: 'idle', st: t % 5.2, t }));
 }
+/** บอสกับมินิเกมของด่านประจำสัปดาห์ โหลดเฉพาะตอนจะเล่น */
+/** โหลเก็บปลา + ภาพลูกสมุนที่ต้องเตรียมไว้ก่อนวิ่ง — เริ่มเตรียมตั้งแต่เปิดหน้าเลือกด่าน กดเล่นแล้วจะได้ไม่ต้องรอ */
+function loadFish() {
+  return wk.fish ??= import('./fish-train.js').then(async (m) => { await (await import('./render/fish-art.js')).loadFishArt(); game.FishTrain = m.FishTrain; }).catch((e) => { wk.fish = null; throw e; });
+}
+async function loadWeeklyParts() {
+  const ready = loadFish();
+  const [{ BananaEncounter }, { BananaShuffleScene }, { VineSwingScene }, { RaftRunScene }, { StarSealScene }] = await Promise.all([import('./banana-encounter.js'), import('./banana-shuffle-scene.js'), import('./vine-swing-scene.js'), import('./raft-run-scene.js'), import('./star-seal-scene.js'), ready]);
+  game.minigames = { bananaShuffle: BananaShuffleScene, vineSwing: VineSwingScene, raftRun: RaftRunScene, starSeal: StarSealScene };
+  wk.createBoss = (runner) => new BananaEncounter(runner);
+}
+// ── วิ่งต่อเนื่องด่าน 1–5 ไม่มีหน้าสรุปคั่น (stage-journey.js) ──
+// ลองแมพจากหน้าออกแบบ (TRYING) ยังจบทีละด่านแบบเดิม
+async function loadJourney() {
+  if (TRYING || wk.journey) return;
+  const [{ StageJourney }, { BANANA_JOURNEY }, { createJourneyUI }] = await Promise.all([import('./stage-journey.js'), import('./weekly-journey-banana.js'), import('./journey-ui.js')]);
+  if (wk.journey) return;
+  wk.ui = createJourneyUI(stageEl, {
+    onOk: goHome,
+    onPause(on) { if (on ? !game.pause() : !game.resume()) return; if (on) { killSfx(); stopMusic(); } else startMusic(); },
+    onReplay: (save) => runWeek(game.weekly.week, save),
+    onQuit: () => game.finishWeekly('quit'),
+  });
+  wk.ui.root.hidden = true;
+  wk.journey = new StageJourney(game, { theme: BANANA_JOURNEY, onSave: saveWeekly, onFinal: (sum) => wk.ui.showFinal(sum, { skin: getFishSkin() }) });
+}
+/** เตรียมทุกอย่างของด่านที่จะเล่น (โค้ดโหมดบอส + ภาพของด่านนั้น) — เรียกซ้ำได้ ของที่มีแล้วไม่โหลดใหม่ */
+async function prepWeekly(week, saved) {
+  { const L = week.previewAdventure.stages; preloadTrack(stageById((L[saved?.index ?? 0] || L[0]).scene)?.track); }      // เพลงของด่านที่จะเล่น — ไม่ต้องรอให้มาครบก่อนเริ่มวิ่ง
+  await Promise.all([loadWeeklyParts(), loadJourney()]);
+  const i = saved?.index ?? 0;
+  if (wk.journey) await wk.journey.open(i < week.previewAdventure.stages.length ? i : 0);
+}
+/** เริ่มวิ่งด่านที่ค้างไว้ — ภาพของด่านนั้นอาจถูกทิ้งไปแล้ว (คืนหน่วยความจำ) จึงเตรียมให้ครบก่อนเสมอ */
+async function runWeek(week, saved) {
+  if (wk.starting) return;
+  wk.starting = true;
+  try { await prepWeekly(week, saved); startRun(week, saved); } catch {
+    if (game.weekly && !game.weekly.outcome) game.finishWeekly('quit');
+    document.getElementById('weeklyResultNote').textContent = 'เปิดด่านไม่ได้ ลองอีกครั้ง';
+  } finally { wk.starting = false; }
+}
+/** ต่อ/ถอดโหมดวิ่งต่อเนื่องออกจากเกม (วิ่งปกติกับหน้าแรกต้องไม่มี) */
+function useJourney(on) {
+  const J = on && !TRYING ? wk.journey : null;
+  if (game.journey && game.journey !== J) game.journey.close();
+  game.journey = J || null;
+  if (wk.ui) { wk.ui.hideFinal(); wk.ui.root.hidden = !J; }
+}
 function closeWeekly() {
   const back = wk.from || modePanel;
   swapPanel(weeklyPanel, back);
@@ -8631,13 +8728,33 @@ function closeWeekly() {
 }
 document.getElementById('modeBoss').addEventListener('click', () => { unlockAudio(); sfx.fish(); openWeekly(currentWeek(), modePanel); });
 document.getElementById('wkClose').addEventListener('click', () => { unlockAudio(); sfx.fish(); closeWeekly(); });
-document.getElementById('wkGo').addEventListener('click', () => {
+document.getElementById('wkGo').addEventListener('click', async (event) => {
+  if (weeklyPreview && wk.week?.previewAdventure) {
+    const week = wk.week, button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const wait = setTimeout(() => setMsg(document.getElementById('wkMsg'), 'กำลังเตรียมด่าน…'), 300);   // เตรียมไว้แล้ว = เข้าเลย ไม่ต้องขึ้นข้อความ
+      try { await prepWeekly(week, loadWeekly(week)); } finally { clearTimeout(wait); }
+      if (wk.week === week && !weeklyPanel.classList.contains('hidden')) startRun(week, loadWeekly(week));
+    } catch {
+      setMsg(document.getElementById('wkMsg'), 'เปิดสนามบอสไม่ได้ · ลองอีกครั้ง');
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   unlockAudio(); sfx.fish();
   // ห้องเลี้ยงเต็ม 5 ตัว (ยังไม่สรุปแรงค์) = ไปช่วยน้องจากบอสไม่ได้ จนกว่าน้องจะโตเหลือ 4 ตัว — กันดองน้อง (ผู้ใช้ 3 ธ.ค. 2026)
   reloadCats();
   if (bossBlocked()) { setMsg(document.getElementById('wkMsg'), `ห้องเลี้ยงน้องเต็ม ${ROOM_SLOTS} ตัวแล้ว · ยังไปช่วยน้องจากบอสไม่ได้\nรอน้องโตจนสรุปแรงค์ให้เหลือ ${ROOM_SLOTS - 1} ตัวก่อนนะ`); return; }
   // หน้าเตรียมพร้อม (เลือก/แต่งน้องก่อนวิ่ง) ยังไม่ได้ออกแบบ + ยังไม่มีโหมดบอสในเกม
   if (!WEEKLY.ready) { setMsg(document.getElementById('wkMsg'), 'หน้าเตรียมพร้อมกำลังจะมา — เร็ว ๆ นี้!'); return; }
+});
+document.getElementById('wkAgain').addEventListener('click', async () => {
+  unlockAudio(); sfx.fish();
+  if (!await askWeeklyFresh()) return;
+  clearWeekly();
+  openWeekly(wk.week, wk.from);
 });
 addEventListener('resize', () => { wk.rb = null; if (!weeklyPanel.classList.contains('hidden')) paintWeeklyStatic(); });
 document.getElementById('modeMore').addEventListener('click', () => {
@@ -9035,7 +9152,9 @@ document.getElementById('btnHomeBox').addEventListener('click', (e) => {
 }, { capture: true });
 document.getElementById('mapBack').addEventListener('click', () => { unlockAudio(); sfx.fish(); showMap(false); });
 // กลับมาจากหน้าเมืองด้วยปุ่มย้อนกลับของเบราว์เซอร์ (หน้าเดิมจากแคช) — ม่านต้องไม่ค้างปิดจอ
-window.addEventListener('pageshow', () => {
+window.addEventListener('pageshow', (e) => {
+  // หน้าเดิมจากแคชถือเงิน/ชุดก่อนเข้าเมือง (ในเมืองซื้อของและสุ่มกาช่าได้แล้ว) — โหลดใหม่ ไม่ให้ของเก่าถูกส่งขึ้นไปทับ
+  if (e.persisted) { location.reload(); return; }
   goingTown = false;
   const wipe = document.getElementById('roomWipe');
   if (wipe.classList.contains('in')) wipe.className = 'room-wipe';
@@ -9475,7 +9594,7 @@ function shopIconSrc(icon) {
   if (!u) {
     const c = document.createElement('canvas');
     c.width = c.height = 120;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });   // วาดเสร็จอ่านกลับเป็นไฟล์ภาพทันที — ใช้แรงซีพียู ไม่ต้องยืนรอการ์ดจอ
     g.scale(3, 3);
     drawItemIcon(g, icon);
     u = c.toDataURL();
@@ -9511,7 +9630,9 @@ const shopIco = (icon) => { const src = shopIconSrc(icon); return src ? `<img al
   {
     const c = document.createElement('canvas');
     c.width = 132; c.height = 96;
-    drawFish(c.getContext('2d'), 64, 48, 30);
+    // willReadFrequently: บรรทัดนี้รันตอนเปิดเกม — ผ้าใบบนการ์ดจอต้องรอทุกอย่างบนจอวาดเสร็จก่อนถึงจะอ่านกลับได้
+    // (วัดแล้วเปิดเกมครั้งแรกค้างตรงนี้ 3–18 วิ · 23 ธ.ค. 2026)
+    drawFish(c.getContext('2d', { willReadFrequently: true }), 64, 48, 30);
     const u = c.toDataURL();
     for (const im of document.querySelectorAll('#shopEx .xg-fish')) im.src = u;
   }
@@ -9625,7 +9746,7 @@ function paintOnline() {
     d.dataset.id = it.id;
     d.innerHTML = `<span class="ic">${shopIco(it.icon)}${it.pack ? `<i class="pack">×${it.pack[0]}</i>` : it.uses ? `<i class="pack use">${tr(`${it.uses} ครั้ง`)}</i>` : ''}</span>`
       + (it.tag ? `<em class="tag">${shopEsc(tr(it.tag))}</em>` : '')
-      + `<b class="nm">${shopEsc(tr(it.name))}</b><small class="ds">${shopEsc(tr(it.id === 'grow' ? soGrowNote() : it.desc))}</small>`
+      + `<b class="nm">${shopEsc(tr(it.name))}</b><small class="ds">${shopEsc(tr(it.id === 'grow' ? soGrowNote() : it.desc).replace(/ · /g, '\u00A0· '))}</small>`
       + `<span class="pr">${soCur()}${fmtN(soAmt(soPrice(it.id)))}</span>`
       + (owned ? `<span class="have">${tr(it.id === 'grow' ? (growBuyable().why === 'done' ? 'ซื้อแล้ววันนี้' : 'ยังไม่เปิดขาย') : 'มีแล้ว')}</span>`
         : `<span class="qty"><button type="button" data-step="-1" aria-label="ลด"${n ? '' : ' disabled'}>−</button><i>${n}</i><button type="button" data-step="1" aria-label="เพิ่ม"${n >= max ? ' disabled' : ''}>+</button></span>`);
@@ -10019,7 +10140,7 @@ function paintDockLive(n) {
   if (n > 0) document.getElementById('dockLiveNum').textContent = n;
 }
 // หน้าแรกเปิดอยู่ = ดูคนออนไลน์ทุก 45 วิ (ไม่ถี่ — แต่ละครั้งนับเป็นคำขอของ Cloudflare)
-if (lobbyReady) {
+if (lobbyReady && !EMBED) {
   lobbyCount().then(paintDockLive);
   setInterval(() => { if (!document.hidden && !startPanel.classList.contains('hidden')) lobbyCount().then(paintDockLive); }, 45_000);
 }
@@ -11305,6 +11426,7 @@ document.getElementById('homeBtn').addEventListener('click', () => { sfx.quit();
 // จึงไม่นับ ตามที่ตั้งใจ
 document.getElementById('quitBtn').addEventListener('click', () => {
   sfx.quit();
+  if (game.weekly) return game.finishWeekly('quit');
   game.bankBest();
   pausePanel.classList.add('hidden');
   // ปุ่มบนแถบในจอต้องกลับเป็นรูปหยุด ไม่งั้นค้างเป็นสามเหลี่ยม "เล่นต่อ"
@@ -11424,7 +11546,51 @@ document.getElementById('guestNote').addEventListener('click', (e) => {
   if (e.target === e.currentTarget) showGuestNote(false);
 });
 
+function showWeeklyResult(weekly) {
+  closeAllPanels();
+  startMusic();
+  pauseBtn.classList.remove('playing');
+  pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
+  const { outcome, index, stages, save } = weekly;
+  const won = outcome === 'won', cleared = outcome === 'cleared', stay = !won && !cleared;
+  if ((won || cleared) && !TRYING) saveWeekly(save);
+  const $ = (id) => document.getElementById(id);
+  $('weeklyResultTitle').textContent = won ? 'ชนะบอสกล้วยแล้ว!' : cleared ? `ผ่านด่าน ${index + 1} แล้ว!` : outcome === 'lost' ? 'หัวใจหมดแล้ว' : 'พักการผจญภัยไว้ก่อน';
+  $('weeklyResultStage').textContent = won ? 'ช่วยลูกแมวกลับมาได้แล้ว' : `ด่าน ${index + 1} · ${weekly.stage.name}`;
+  const done = won ? stages.length : save.index;
+  $('weeklyResultSteps').innerHTML = stages.map((s, i) => `<li class="${i < done ? 'done' : i === done ? 'now' : ''}${s.boss ? ' boss' : ''}">${i + 1}</li>`).join('');
+  // แพ้ / ออกกลางทาง = โชว์ของที่จะได้ถือกลับเข้าด่านเดิม ไม่ใช่ของที่เหลือตอนจบ
+  const kit = stay ? save : { lives: game.lives, stars: weekly.stars, score: save.score ?? game.score };
+  $('wrLives').textContent = `${kit.lives}/${LIVES.max}`;
+  $('wrStars').textContent = kit.stars;
+  $('wrScore').textContent = kit.score.toLocaleString('en-US');
+  $('wrFish').textContent = (save.fish || 0).toLocaleString('en-US');   // เฉพาะปลาจากด่านที่ผ่านแล้ว
+  paintWeeklyIcons();
+  $('weeklyResultNote').textContent = won ? 'จบการผจญภัยสัปดาห์นี้แล้ว'
+    : cleared ? `ด่านนี้ได้ปลา ${(save.fish - weekly.fish).toLocaleString('en-US')} ตัว\nด่านต่อไป: ${stages[save.index].name}`
+      : 'เริ่มด่านนี้ใหม่ได้ ด้วยหัวใจและดาวเท่าตอนเข้าด่าน';
+  $('weeklyNextBtn').textContent = won ? 'เล่นอีกครั้ง' : cleared ? `ไปด่าน ${save.index + 1}` : outcome === 'lost' ? 'ลองด่านนี้อีกครั้ง' : 'เล่นต่อ';
+  $('weeklyFreshBtn').classList.toggle('hidden', !stay || index === 0);
+  if (TRYING) { $('weeklyNextBtn').textContent = 'ลองอีกครั้ง'; $('weeklyResultNote').textContent = 'กำลังลองเล่น ยังไม่นับเป็นความคืบหน้า'; $('weeklyHomeBtn').style.display = 'none'; }
+  $('weeklyResultPanel').classList.remove('hidden');
+}
+
+/** ไอคอนหัวใจ/ดาวในหน้าสรุป — ตัววาดเดียวกับที่เห็นตอนวิ่ง */
+function paintWeeklyIcons() {
+  const h = document.getElementById('wrHeart').getContext('2d'), s = document.getElementById('wrStar').getContext('2d');
+  h.clearRect(0, 0, 64, 64); drawHeart(h, 32, 32, 22);
+  s.clearRect(0, 0, 64, 64); drawHopeStar(s, 32, 33, 26, 0, { bob: false, fx: false });
+  const f = document.getElementById('wrFishIco').getContext('2d'); f.clearRect(0, 0, 64, 64); import('./render/gold-fish.js').then((m) => m.drawGoldFish(f, 32, 32, 18, { skin: game.fish?.fishSkin }));
+}
+
+const askWeeklyFresh = () => confirmBox({
+  title: 'เริ่มใหม่จากด่าน 1?',
+  body: 'ด่านที่ผ่านแล้ว ดาว ไอเทม และคะแนนของสัปดาห์นี้จะถูกล้าง',
+  okText: 'เริ่มใหม่',
+});
+
 function showGameOver(quit = false) {
+  if (game.weekly) return;
   addTodayTreats(game.treat);   // ร้านเหมียว: ค่าขนมที่เก็บได้วันนี้ (เทียบเพดานรายวัน — shop.js)
   // มาจากปุ่ม "เลิกเล่น" ในหน้าหยุด = เพลงถูกหยุดไว้ตอนกดหยุด (ดู setPaused)
   // ต้องเปิดคืนตรงนี้ ไม่งั้นหน้าสรุปเงียบสนิททั้งหน้า
@@ -11625,14 +11791,16 @@ function closeAllPanels() {
   settingsFrom = [];
 }
 
-function startRun() {
+function startRun(week = null, saved = null) {
   clearTimeout(introTimer);
   game.inRoom = false;
   unlockAudio(); sfx.fish();
   startMusic();
-  game.start();
+  useJourney(!!week);
+  game.start(week, week ? wk.createBoss : null, saved);
   closeAllPanels();
   pauseBtn.classList.remove('playing');
+  if (week) pauseBtn.setAttribute('aria-label', 'หยุดชั่วคราว');
 }
 
 // ── หยุด / เล่นต่อ ─────────────────────────────────────────
@@ -11658,6 +11826,8 @@ function setPaused(on) {
   // ไม่งั้นเสียงจะบอกว่า "กดติด" ทั้งที่เกมไม่ได้เปลี่ยนอะไรเลย
   sfx[on ? 'pause' : 'resume']();
   if (!on) startMusic();
+  document.getElementById('restartBtn').textContent = game.weekly ? 'เริ่มด่านนี้ใหม่' : 'เริ่มใหม่';
+  document.getElementById('quitBtn').textContent = game.weekly ? 'พักไว้ก่อน' : 'เลิกเล่น';
   pausePanel.classList.toggle('hidden', !on);
   pauseBtn.classList.toggle('playing', on);
   pauseBtn.setAttribute('aria-label', on ? 'เล่นต่อ' : 'หยุดชั่วคราว');
@@ -11665,7 +11835,20 @@ function setPaused(on) {
 
 pauseBtn.addEventListener('click', () => setPaused(game.state === STATE.RUN));
 document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
-document.getElementById('restartBtn').addEventListener('click', () => { sfx.restart(); showIntro(); });
+document.getElementById('restartBtn').addEventListener('click', () => {
+  sfx.restart();
+  if (game.weekly) return TRYING ? startRun(game.weekly.week, game.weekly.entry) : runWeek(game.weekly.week, game.journey?.replay() || game.weekly.entry);   // เริ่มด่านนี้ใหม่ด้วยของเท่าตอนเข้า
+  showIntro();
+});
+document.getElementById('weeklyNextBtn').addEventListener('click', () => (TRYING ? tryRun() : runWeek(game.weekly.week, game.weekly.save)));
+document.getElementById('weeklyFreshBtn').addEventListener('click', async () => {
+  sfx.fish();
+  const { week } = game.weekly;
+  if (!await askWeeklyFresh()) return;
+  clearWeekly();
+  runWeek(week, null);
+});
+document.getElementById('weeklyHomeBtn').addEventListener('click', goHome);
 
 // สลับแท็บหรือสลับแอปแล้วหยุดให้เอง จะได้ไม่กลับมาเจอว่าตายไปแล้ว
 // ── สลับแอป/ล็อกจอ ตอนไม่ได้วิ่ง (หน้าแรก หน้าผล หน้าต่างต่าง ๆ) ก็ต้องเงียบ ──
@@ -11709,6 +11892,11 @@ for (const ev of ['pointerdown', 'touchend', 'keydown']) {
     primeMusicFile();
   }, { capture: true, once: true, passive: true });
 }
+// หลังจากนั้น: แตะเมื่อไหร่ถ้าเสียงหลับอยู่ก็ปลุกใหม่ — iOS ตัดเสียงได้โดยหน้าเว็บไม่ถูกซ่อน (Siri · นาฬิกาปลุก · สายเข้าแบบแถบเล็ก)
+// เดิมต้องบังเอิญไปกดปุ่มที่ต่อสายปลุกไว้ ระหว่างวิ่งจึงเงียบยาว
+for (const ev of ['pointerdown', 'touchend']) {
+  document.addEventListener(ev, () => { if (!audioLive()) unlockAudio(); }, { capture: true, passive: true });
+}
 
 // ปุ่มเดียวทำได้ 3 อย่าง ขึ้นกับสถานะเกม
 function confirm() {
@@ -11727,13 +11915,23 @@ function confirm() {
   else if (!overPanel.classList.contains('hidden')) showIntro();
 }
 
+/** จุดแตะบนจอ → พิกัดฉาก 960 × 420 (จอ iPad มีฉากต่อบน-ล่าง) */
+function scenePoint(e) {
+  const r = canvas.getBoundingClientRect(), v = canvas.cover;
+  return [((e.clientX - r.left) / r.width) * (v?.vw ?? W) + (v?.ox ?? 0), ((e.clientY - r.top) / r.height) * (v?.vh ?? H) - (v?.extTop ?? 0)];
+}
+// มินิเกมเลือกต้นกล้วย: ชี้เมาส์แล้วต้นตกใจ · ปุ่ม 1 2 3 เลือกได้ (e.code — แป้นไทยก็กดได้)
+canvas.addEventListener('pointermove', (e) => { if (game.mini) canvas.style.cursor = game.mini.hover(...scenePoint(e)) ? 'pointer' : ''; });
+addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && game.state === STATE.RUN) game.mini?.choose(n); });
+
 setupInput(document.getElementById('stage'), {
   onConfirm: confirm,
-  onSlideStart: () => game.setSlide(true),
+  onStageTap: (e) => game.state === STATE.RUN && (game.weeklyBoss?.tapAim() || (game.mini?.live && game.mini.tap && (game.mini.tap(...scenePoint(e)), true))),
+  onSlideStart: (repeat) => game.setSlide(true, repeat),
   onSlideEnd: () => game.setSlide(false),
   onTogglePause: () => setPaused(game.state === STATE.RUN),
   onJumpEnd: () => game.jumpRelease(),
-  onSkill: () => { unlockAudio(); game.useSkill(); },   // เกจพุงอิ่มเต็ม = กดใช้สกิล (เดิม: ท่าพิเศษของพรสวรรค์)
+  onSkill: () => { unlockAudio(); if (game.mini?.live) return void (game.state === STATE.RUN && game.mini.skill?.()); if (game.fish) game.fish.toss(); else game.useSkill(); },   // เกจพุงอิ่มเต็ม = กดใช้สกิล (เดิม: ท่าพิเศษของพรสวรรค์)
 });
 
 // ── แผงที่ "เพิ่งเปิด" ──────────────────────────────────────
@@ -11808,6 +12006,23 @@ function updateSkillPad() {
   }
 }
 
+// ── ปุ่มปาไหมพรม (โหมดผจญภัย) ── โผล่ตอนมีลูกสมุนแย่งปลา · ปุ่มเดียวกันใช้พยุงตัวตอนแพโยกแรงในมินิเกมด่าน 3 (aim 'brace') · เขียน DOM เฉพาะตอนสถานะเปลี่ยน
+let yarnAim = 'off', yarnPic = '';
+const PAD_WORD = { ready: 'ปาเลย!', brace: 'กดรัว ๆ!' };
+function updateYarnPad() {
+  const aim = game.state !== STATE.RUN ? 'off' : game.mini?.live ? game.mini.aim || 'off' : game.fish ? game.fish.aim : 'off';
+  if (aim === yarnAim) return;
+  const pic = aim === 'off' ? yarnPic : aim === 'brace' ? 'paw' : 'yarn';
+  if (pic !== yarnPic) {
+    yarnPic = pic; const c = document.getElementById('yarnIco').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 96, 96);
+    if (pic === 'paw') import('./render/dreambg.js').then((m) => m.drawPawPrint(c, 48, 52, 32, 0, 1, '150,78,18')); else import('./render/yarn.js').then((m) => m.drawYarnBall(c, 44, 46, 35, 0));
+  }
+  yarnAim = aim; canvas.parentElement.classList.toggle('mini-brace', aim === 'brace');
+  document.getElementById('yarnPad').classList.toggle('off', aim === 'off');
+  const b = document.getElementById('btnYarn'); b.dataset.aim = aim; b.setAttribute('aria-label', aim === 'brace' ? 'ช่วยน้องทรงตัว กดรัว ๆ' : 'ปาไหมพรม');
+  document.getElementById('yarnLabel').textContent = PAD_WORD[aim] || 'รอก่อน';
+}
+
 const root = document.documentElement;
 
 // ── เต็มจอ + ล็อกแนวนอนอัตโนมัติ ─────────────────────────────
@@ -11875,7 +12090,7 @@ document.getElementById('settingsBack').addEventListener('click', () => showSett
 // เพิ่มหน้าใหม่ = เติมที่นี่ + เติม id ในกฎ .hud-keep ท้าย style.css
 // กดปุ่มในแถวนั้น: ปิดหน้านี้ก่อนให้ปุ่มทำงานแบบเดิมจากหน้าแรก แล้วพอปิดหน้าที่เปิดกลับหน้าแรก = เปิดหน้านี้คืนให้
 const HUD_KEEP_PAGES = [
-  { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false, null, true) },
+  { el: () => gachaPanel, head: '.gacha-head', open: () => showGacha(true), close: () => showGacha(false) },
   // ร้านเหมียวไม่ยืมแถวบนแล้ว (ผู้ใช้ 12 ธ.ค. แบบหน้าแลกทองใหม่) — มีแถบเพชร/ทองของตัวเองในหัวหน้า (#gemShop/#goldShop)
 ];
 const hudKeepPage = () => HUD_KEEP_PAGES.find((p) => !p.el().classList.contains('hidden')) || null;
@@ -12107,6 +12322,7 @@ for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
 }
 
 let last = performance.now();
+let miniOn = '', weeklyOn = false;
 // เพดานเฟรมแบบเฉลี่ย — 45 บนจอ 60Hz ได้ 45 จริง (ไม่ใช่ตกเป็น 30) ดู framePacer
 const pace = framePacer();
 let lastDraw = 0;
@@ -12122,6 +12338,67 @@ function menuCovers(now) {
     );
   }
   return menuOpen;
+}
+
+/**
+ * เพลงประจำหน้า (ผู้ใช้ 23 ธ.ค. 2026) — ตารางหน้า → เพลงอยู่ที่ PANEL_SONG ใน src/page-songs.js (แผงใหม่ที่เป็น "หน้าใหญ่" เติมที่นั่น)
+ * แผงที่ไม่อยู่ในตาราง (กล่องยืนยัน ตั้งค่า รางวัลเด้ง ฯลฯ) = ใช้เพลงของหน้าที่อยู่ข้างใต้ต่อ · ไม่มีเลย = เพลงหน้าแรกที่ผู้เล่นเลือก
+ */
+const panelSeen = new Map();   // แผงที่เปิดอยู่ → ลำดับที่เปิด (เปิดทีหลังสุด = อยู่บนสุด)
+let panelSeq = 0;
+let hushSeen = 0;
+/** ทุก ~120 มิลลิวินาที: มีหน้าทับหน้าแรกไหม (เสียงน้องต้องเงียบ) + หน้าไหนอยู่บนสุด (เพลงของหน้านั้น) · force = เช็คเดี๋ยวนี้ */
+function stepHomeSound(now, force = false) {
+  if (force) menuSeen = -1e9;
+  else if (now - hushSeen < 120) return;
+  hushSeen = now;
+  if (game.state !== STATE.READY) { game.pageSong = null; panelSeen.clear(); return; }
+  game.setHomeHush(menuCovers(now));
+  const open = new Set();
+  for (const el of document.querySelectorAll('.stage .panel:not(.hidden)')) {
+    open.add(el.id);
+    if (!panelSeen.has(el.id)) panelSeen.set(el.id, ++panelSeq);
+  }
+  let song = null, top = 0, keep = false;
+  for (const [id, n] of panelSeen) {
+    if (!open.has(id)) panelSeen.delete(id);
+    else if (PANEL_SONG[id] === KEEP_SONG) keep = true;
+    else if (PANEL_SONG[id] && n > top) { top = n; song = PANEL_SONG[id]; }
+  }
+  if (!top && keep) return;               // หน้ารายละเอียดที่ปิดหน้าแม่ไปแล้ว = เพลงเดิมของหน้าแม่เล่นต่อ
+  if (song === HOME_SONG) song = null;    // หน้าที่ใช้เพลงหน้าแรก = เพลงเดิมเล่นต่อ ไม่สะดุด
+  if (song === (game.pageSong || null)) return;
+  game.pageSong = song;
+  if (!game.catRoom && !game.inRoom) game.syncMusic();
+}
+// กดปุ่มปุ๊บเช็คเลย ไม่รอเฟรมถัดไป — หน้าที่วาดหนักตอนเปิดครั้งแรก (ร้านค้า) เฟรมแรกมาช้า เพลงของหน้าจะได้เริ่มโหลดไปพร้อมกัน
+document.addEventListener('click', () => setTimeout(() => { if (!introCovering()) stepHomeSound(performance.now(), true); }, 0), { capture: true, passive: true });
+
+/** ตั้งมุมมองผ้าใบกับแถบบนให้ตรงกับหน้าที่เปิดอยู่ — ต้องเรียกก่อนวาดทุกเฟรม รวมเฟรมแรกสุดตอนเปิดเกม (ไม่งั้นจอทรง iPad/คอมเห็นแถบว่างเหนือฉากแวบหนึ่ง) · คืน true = ฉากหน้าแรกอยู่ข้างหลัง */
+function syncHomeView() {
+  // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
+  // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
+  const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
+  const homeCover = homeBg && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
+  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
+  if (stageEl.classList.contains('home-bg') !== homeBg) {
+    stageEl.classList.toggle('home-bg', homeBg);
+    fitDPR();
+  }
+  // หน้าตู้กาช่า/ร้านเหมียวเปิดจากหน้าแรก: แถวขวาบนตามมาด้วย ขนาดเท่าหน้าแรก (style.css .hud-keep · ผู้ใช้ 10 พ.ย. 2026)
+  const hudKeep = homeBg && !!hudKeepPage();
+  if (stageEl.classList.contains('hud-keep') !== hudKeep) {
+    stageEl.classList.toggle('hud-keep', hudKeep);
+    requestAnimationFrame(hudKeep ? alignHudToHome : fitTopBar);   // กลับหน้าแรก = ล้างการเลื่อนของหน้ากาช่าแล้วจัดแบบหน้าแรกใหม่
+  }
+  if (stageEl.classList.contains('home-cover') !== homeCover) {
+    stageEl.classList.toggle('home-cover', homeCover);
+    // ผ้าใบเปลี่ยนมุมมองทันที (ไม่รอ ResizeObserver — ขนาดกล่อง CSS อาจไม่เปลี่ยน แต่ transform เปลี่ยน)
+    fitDPR();
+    // ปุ่มบนแถวบนขยายตามโหมดนี้ (style.css) — วัดกันชนแถวบนใหม่ + วางกล่องแมวใหม่หลังเลย์เอาต์เปลี่ยน
+    requestAnimationFrame(() => { fitTopBar(); placeHomeOverlays(); rememberHudHome(); });
+  }
+  return homeBg;
 }
 
 function loop(now) {
@@ -12147,33 +12424,19 @@ function loop(now) {
   // คลิปเปิดเกมคลุมจอทึบอยู่ = ไม่มีใครเห็นหน้าแรกข้างใต้ พักทั้งอัปเดตและวาด
   // ให้คลิปได้เครื่องไปทั้งเครื่อง (ดู introCovering ใน intro-video.js)
   if (introCovering()) {
+    game.setHomeHush(true);
     requestAnimationFrame(loop);
     return;
   }
 
-  game.update(dt);
-  // หน้าแรกบน iPad: ขยายฉากเต็มความสูงจอ (ดู .home-cover ใน style.css) — เฉพาะตอนล็อบบี้เปิดอยู่
-  // หน้าเปิดเกม (titlePanel) ก็เห็นฉากหน้าแรกเต็ม ๆ ข้างหลังเหมือนกัน — ใช้มุมมองเดียวกัน
-  const homeBg = game.state === STATE.READY && !game.catRoom && !game.inRoom;
-  const homeCover = homeBg && (!startPanel.classList.contains('hidden') || !titlePanel.classList.contains('hidden'));
-  // ฉากหน้าแรกอยู่ข้างหลังหน้าต่างย่อยด้วย (ไม่ใช่แค่ตอนเห็นล็อบบี้) — ผ้าใบยังเต็มจอ ไม่มีแถบดำ (homeCoverView)
-  if (stageEl.classList.contains('home-bg') !== homeBg) {
-    stageEl.classList.toggle('home-bg', homeBg);
-    fitDPR();
-  }
-  // หน้าตู้กาช่า/ร้านเหมียวเปิดจากหน้าแรก: แถวขวาบนตามมาด้วย ขนาดเท่าหน้าแรก (style.css .hud-keep · ผู้ใช้ 10 พ.ย. 2026)
-  const hudKeep = homeBg && !!hudKeepPage();
-  if (stageEl.classList.contains('hud-keep') !== hudKeep) {
-    stageEl.classList.toggle('hud-keep', hudKeep);
-    requestAnimationFrame(hudKeep ? alignHudToHome : fitTopBar);   // กลับหน้าแรก = ล้างการเลื่อนของหน้ากาช่าแล้วจัดแบบหน้าแรกใหม่
-  }
-  if (stageEl.classList.contains('home-cover') !== homeCover) {
-    stageEl.classList.toggle('home-cover', homeCover);
-    // ผ้าใบเปลี่ยนมุมมองทันที (ไม่รอ ResizeObserver — ขนาดกล่อง CSS อาจไม่เปลี่ยน แต่ transform เปลี่ยน)
-    fitDPR();
-    // ปุ่มบนแถวบนขยายตามโหมดนี้ (style.css) — วัดกันชนแถวบนใหม่ + วางกล่องแมวใหม่หลังเลย์เอาต์เปลี่ยน
-    requestAnimationFrame(() => { fitTopBar(); placeHomeOverlays(); rememberHudHome(); });
-  }
+  stepHomeSound(now);
+  if (!EMBED) game.update(dt);
+  // มินิเกมกลางด่าน (style.css): แตะเลือกต้นไม้ = ซ่อนปุ่มทั้งหมด (.mini-on) · เล่นด้วยปุ่มกระโดด = เหลือปุ่มกระโดดไว้ (.mini-jump) · กระโดดกับหมอบ = ซ่อนแค่สกิล (.mini-raft)
+  const mini = !game.mini?.live ? '' : game.mini.busy ? 'mini-on' : game.mini.slide ? 'mini-raft' : game.mini.jump ? 'mini-jump' : 'mini-on';
+  if (miniOn !== mini) { const cl = canvas.parentElement.classList; if (miniOn) cl.remove(miniOn); if (mini) cl.add(mini); miniOn = mini; document.getElementById('btnJump').textContent = (mini && game.mini.word) || 'กระโดด'; }
+  // แถบบนของโหมดผจญภัย: ปุ่มพักวุ้นชมพูต่อท้ายแถวหัวใจ (.weekly-run ท้าย style.css)
+  if (weeklyOn !== !!game.weekly) { weeklyOn = !!game.weekly; canvas.parentElement.classList.toggle('weekly-run', weeklyOn); }
+  const homeBg = syncHomeView();
 
   // วาดเมื่อถึงรอบของสถานะนั้น ๆ เท่านั้น — เฟรมที่ข้ามไปผ้าใบยังค้างภาพเดิมอยู่
   // จึงไม่มีอะไรกะพริบหรือหายไป
@@ -12181,11 +12444,13 @@ function loop(now) {
   const menu = menuCovers(now);
   // ลบ 1.5 เผื่อจังหวะจอเหมือนเพดานเฟรมข้างบน ไม่งั้นจะเหลือ 20 แทน 30
   // หน้ารางวัลเลเวลทึบเต็มจอและกล้องวิ่งตามน้องอยู่ — ฉากข้างหลังไม่มีใครเห็น ไม่ต้องวาดเลย (ปิดหน้าแล้ววาดต่อเฟรมถัดไป)
-  if (!lvRoad.active && now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
+  if (!EMBED && !lvRoad.active && now - lastDraw >= (menu ? MENU_MS : idleHome ? IDLE_DRAW_MS - 1.5 : 0)) {
     lastDraw = now;
     game.draw(ctx);
+    if (game.journey) wk.ui.sync(game.journey, game.state === STATE.PAUSE);   // ปุ่มใต้กรอบผลด่าน + ป้ายรอโหลด (journey-ui.js)
   }
   updateSkillPad();
+  updateYarnPad();
 
   // ตู้กาช่าวาดใหม่เฉพาะตอนเปิดพาเนลอยู่ ไม่ต้องเสียเฟรมทิ้งตอนเล่นเกม
   // หีบกับตู้หมุนวาดคนละช่อง จึงเสียเฟรมให้ตัวที่โผล่อยู่ตัวเดียว
@@ -12283,7 +12548,7 @@ const debugHooks = {
     if (!talentPanel.classList.contains('hidden')) skillUI.open();
   },
 };
-setupDebug(game, debugHooks);
+if (!EMBED) setupDebug(game, debugHooks);
 
 // ── แผงทดสอบสำหรับไอดีผู้ทดสอบบนเว็บจริง ──
 // เข้าสู่ระบบเสร็จเมื่อไหร่ไม่แน่นอน (กู้เซสชันเป็น async / ล็อกอินทีหลังได้) จึงเช็คเป็นระยะ
@@ -12291,7 +12556,7 @@ setupDebug(game, debugHooks);
 // รหัสตรงกับ TESTER_CODES (debug.js) = โผล่แผงทดสอบเหมือนตอนรันในเครื่อง
 let testerCheckedFor = null;
 setInterval(async () => {
-  const uid = cloudReady && userId();
+  const uid = !EMBED && cloudReady && userId();
   if (!uid || uid === testerCheckedFor) return;
   testerCheckedFor = uid;
   const r = await fetchMyFriendCode().catch(() => ({ ok: false }));
@@ -12304,18 +12569,31 @@ setInterval(async () => {
 }, 4000);
 
 requestAnimationFrame(loop);
-game.draw(ctx);
+if (!EMBED) { syncHomeView(); game.draw(ctx); }
+
+if (EMBED) startEmbed();
 
 // ── กลับมาจากเมืองแมว (town.html ปุ่มย้อนกลับ → index.html?from=town · ผู้ใช้ 3 พ.ย.) ──
 // มีบัญชี + ตั้งชื่อแล้ว = เข้าหน้าแรกเลย ไม่ผ่านหน้าชื่อเกม/คลิปเปิดเกม (คลิปเล่นเฉพาะตอนเพิ่งเข้าเกมครั้งแรกของรอบ)
 // เพลงจะเริ่มเองตอนแตะครั้งแรก (เบราว์เซอร์ไม่ให้เล่นเสียงก่อนผู้เล่นแตะ) · ล้างพารามิเตอร์ทิ้ง รีเฟรชหน้าเองจึงเป็นหน้าชื่อเกมตามปกติ
+// ── ลองเล่นแมพจากหน้าออกแบบด่าน (editor.html ฝังหน้านี้ไว้ · ?weekly=1&try=1) ──
+/** เริ่มด่านที่กำลังจัดจากจุดที่มองอยู่ — หัวใจเต็ม ไม่บันทึกความคืบหน้า */
+function tryRun() {
+  const week = currentWeek(), t = tryDraft(), index = Math.max(0, week.previewAdventure.stages.findIndex((s) => (TRY_BOSS ? s.boss : s.scene === t?.id)));
+  startRun(week, { index });
+  game.skipWeekly(t?.from);
+}
+if (weeklyPreview && TRYING && currentWeek().previewAdventure) {
+  if (TRY_BOSS) loadThrone(); else loadVale().then(loadJungle).then(loadRiver).then(loadValley);
+  loadWeeklyParts().then(tryRun);
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mz-try-again' && wk.createBoss) tryRun(); });
+}
+
 if (new URLSearchParams(location.search).get('from') === 'town') {
   const qs = new URLSearchParams(location.search);   // อ่านก่อนล้าง URL (เดิมอ่าน go หลังล้าง = ไม่เคยเจอ)
   try { history.replaceState(null, '', location.pathname); } catch { /* ไม่เป็นไร */ }
-  if (qs.get('open') === 'gacha') pendingTownGacha = qs;
   if (hasAccount() && chosenName()) {
     goHome();
-    openTownGacha();
     if (qs.get('open') === 'bless') { openTraitCollection(); blessPanel._home = true; }   // ปุ่มดาวพรติดตัวบนแถบบนของเมือง (ผู้ใช้ 5 ธ.ค. 2026)
     if (qs.get('go') === 'room') goTown('nursery', document.getElementById('btnHomeBox'));   // ลิงก์เก่า go=room → ห้องเลี้ยงแมวใหม่
     // ไม่ได้ผ่านปุ่ม "เข้าเกม" (ที่ปลดเสียง+เริ่มเพลง) — แตะครั้งแรกที่ไหนก็ได้ให้เพลงหน้าแรกเริ่ม

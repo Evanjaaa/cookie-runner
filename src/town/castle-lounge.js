@@ -14,15 +14,15 @@ import { cached, lg, heart, star } from './world.js';
 import {
   TAU, hash, SPUR, CREAM, GOLD, SGOLD, GOLD_D, BAY, CEIL, WALL_B, GRAND, WIN,
   rr, archPath, goldV, crownIcon, pawIcon, label, drawBay, noView, drawPillar, drawStairs, drawStairsFront, shaded, drawFloorSegs,
-  bayKey, drawWindowTwinkles, sparkleHint, stairsSurface, stairsDoor, placed, DEPTH,
+  sparkleHint, stairsSurface, stairsDoor, placed, DEPTH,
 } from './castle-hall.js';
 import { readingChair, lampStand, lampshade, roundPouf, carpet, polishedWood, salonTrim, salonClock, princessFrame, library, tentInterior, tentCurtains,
   bookTable, catTower, towerCushion, towerToy, upperStaircase, upperRail, salonGate, salonGlow, salonChandelier } from './lounge-decor.js';
 import { teaService } from './lounge-tea.js';
 import { pastrySprite, placePastry } from './lounge-pastries.js';
 import { rose, rooftopPlant, plantGlow } from './roof-garden.js';
-import { windowVista } from './roof-vista.js';
-import { sky, mix3, drawMoonPhase } from './castle-sky.js';
+import { drawWindowViews, openView } from './window-view.js';
+import { sky, mix3 } from './castle-sky.js';
 import { Room, roomLightOn, litIn } from './room-light.js';
 
 // ── ผัง ───────────────────────────────────────────────────────
@@ -236,39 +236,9 @@ function floorRange(c, x0, x1, bare = false) {
   }
 }
 // Painted once inside each arched bay, behind the glass and curtains.
-function valley(c, left, right, top, bottom, seed) {
-  const S = sky(), tone = (d, k, n) => mix3(S, d, k, n);
-  c.translate(left, top);
-  c.scale((right - left) / 200, (bottom - top) / 180);
-  c.fillStyle = lg(c, 0, 0, 0, 156, [
-    [0, tone('#69B6F8', '#744CA9', '#201754')],
-    [.53, tone('#B4DEFF', '#F37596', '#463C9D')],
-    [.88, tone('#FFEAF1', '#FFCE86', '#9F84D7')],
-    [1, tone('#FFF5EC', '#FFE3BF', '#B6ADDB')],
-  ]);
-  c.fillRect(0, 0, 200, 180);
-  const px = seed === .5 ? 138 : 62;
-  c.globalAlpha = 1 - S.night;
-  pool(c, px, 106, 72, 72, '#FFF4BA', .9);
-  c.fillStyle = '#FFFADE'; c.beginPath(); c.arc(px, 106, 12, 0, TAU); c.fill();
-  c.globalAlpha = S.night;
-  pool(c, 69, 53, 40, 40, '#FFEBFF', .54);
-  c.save(); c.translate(69, 53); c.scale((bottom - top) * 200 / ((right - left) * 180), 1);
-  drawMoonPhase(c, 0, 0, 13, S.moon, '#FFF3CF', true); c.restore();
-  c.fillStyle = '#FFFDE8';
-  for (let i = 1; i < 46; i++) {
-    const x = (i * 137) % 200, y = (i * i * 7) % 106;
-    if (Math.hypot(x - 69, y - 53) < 20) continue;
-    c.beginPath(); c.arc(x, y, i % 5 ? .6 : 1.2, 0, TAU); c.fill();
-  }
-  c.globalAlpha = 1;
-  // Keep the landscape aspect ratio even in the narrow reading window.
-  const w = right - left, h = bottom - top;
-  c.scale(200 / w, 180 / h);
-  c.translate(0, h * .49);
-  windowVista(c, S, w, h * .55, w * (seed === .5 ? .34 : .69));
-
-}
+const loungeSky = (c, S) => { const tone = (d, k, n) => mix3(S, d, k, n); return lg(c, 0, GRAND.top, 0, GRAND.top + 158, [
+  [0, tone('#69B6F8', '#744CA9', '#201754')], [.53, tone('#B4DEFF', '#F37596', '#463C9D')],
+  [.88, tone('#FFEAF1', '#FFCE86', '#9F84D7')], [1, tone('#FFF5EC', '#FFE3BF', '#B6ADDB')]]); };
 
 function pool(c, x, y, w, h, color, alpha) {
   c.save(); c.translate(x, y); c.scale(w, h); c.globalAlpha *= alpha;
@@ -277,10 +247,10 @@ function pool(c, x, y, w, h, color, alpha) {
   c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
 }
 
-function drawSalonBay(c, kind, i) {
+function drawSalonBay(c, kind, i, view = c.soft ? noView : openView()) {
   // Use the plain wall behind the lounge's own artwork.
   const custom = kind === 'paint' || kind === 'clock';
-  drawBay(c, custom ? 'door' : kind, i, c.soft ? noView : valley);
+  drawBay(c, custom ? 'door' : kind, i, view);
   if (kind === 'paint') princessFrame(c, BAY / 2);
   if (kind === 'clock') salonClock(c, BAY / 2, 120);
   // Velvet folds and pearl drops on the two curtain ties.
@@ -305,12 +275,15 @@ function drawSalonBay(c, kind, i) {
   for (const x of [0, BAY]) pool(c, x, 166, 74, 220, '#623475', .23);
 }
 
-function drawWalls(c, camX, vw) {
+const wallArt = (g, i, view) => drawSalonBay(g, BAYS[i], i, view);
+const OUTLOOK = { id: 'lounge', span: BAY, n: NB, main: BAYS.indexOf('grand'), art: wallArt, sky: loungeSky, body: { r: 12, glow: 72, day: [52, 120], night: [-34, 112] }, y: 120, scale: .64, fall: -30 };
+function drawWalls(c, camX, vw, t) {
   const i0 = Math.max(0, Math.floor((camX - 40) / BAY)), i1 = Math.min(NB - 1, Math.floor((camX + vw + 40) / BAY)), lit = roomLightOn();
-  if (lit) LOUNGE_ROOM.drawWall(c, camX, vw, BAY, NB, (g, i) => drawSalonBay(g, BAYS[i], i));
+  drawWindowViews(c, camX, vw, t, OUTLOOK);   // วิวนอกหน้าต่างเลื่อนตามกล้อง (ผนังเจาะช่องกระจกไว้ แปะทับ)
+  if (lit) LOUNGE_ROOM.drawWall(c, camX, vw, BAY, NB, wallArt);
   else for (let i = i0; i <= i1; i++) {
     c.save(); c.translate(i * BAY, 0);
-    cached(c, 'lounge:bay:' + BAYS[i] + ':' + (i % 2) + bayKey(BAYS[i]), 0, 0, BAY, WALL_B, (g) => drawSalonBay(g, BAYS[i], i));
+    cached(c, 'lounge:bay:' + BAYS[i] + ':' + (i % 2), 0, 0, BAY, WALL_B, (g) => wallArt(g, i));
     c.restore();
   }
   for (let i = i0; i <= i1 + 1; i++) {
@@ -961,9 +934,8 @@ function moonLamp(c,x,t,i,glow){
 export function drawLoungeBack(c, camX, vw, t) {
   if (roomLightOn()) { LOUNGE_ROOM.signs(); LOUNGE_ROOM.above(c, camX, vw, SPUR); } else { c.fillStyle = SPUR; c.fillRect(camX - 10, -400, vw + 20, 400); }
   drawFloor(c, camX, vw);
-  drawWalls(c, camX, vw);
+  drawWalls(c, camX, vw, t);
   if (Math.abs(bayC(3) - (camX + vw / 2)) < vw / 2 + 60) clockHands(c);
-  drawWindowTwinkles(c, camX, vw, t, BAYS, (i, kind) => (kind === 'grand' ? 0.5 : i * 0.37));
   // แสงจากหน้าต่างใหญ่หลังโซฟา (แดด · แสงเย็น · แสงจันทร์ ตามเวลาจริง)
   if (!roomLightOn()) drawRoomLight(c, camX, vw, t);
   const glow = 1 + 0.5 * sky().night + 0.25 * sky().dusk;

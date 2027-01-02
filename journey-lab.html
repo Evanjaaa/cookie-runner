@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Journey Lab — วิ่งต่อเนื่องระหว่างด่าน</title>
+  <!-- หน้าหลังบ้านตอนพัฒนาเท่านั้น (เหมือน fish-lab.html): ไม่อยู่ใน rollupOptions.input จึงไม่ขึ้นเว็บจริง
+       เกมจริงทั้งเกม (src/game.js) + ตัวต่อด่าน src/stage-journey.js + ธีมบอสกล้วย src/weekly-journey-banana.js
+       จุดค้างของหน้านี้แยกคีย์ (journey-lab:save) ไม่แตะความคืบหน้าจริงของผู้เล่น -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --ink: #4A2A55; --dim: #85658F; --card: rgba(255,255,255,.84); --line: rgba(150,100,170,.18); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 400 15px/1.65 Mitr, sans-serif; color: var(--ink); text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: radial-gradient(70vw 50vh at 8% 0%, #E6F7D8, transparent 70%), radial-gradient(60vw 60vh at 100% 100%, #E7D8FB, transparent 70%), #FBF1F8; background-attachment: fixed;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    }
+    main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
+    main > * { min-width: 0; }
+    h1 { font-size: 19px; font-weight: 600; margin: 2px 4px 0; display: flex; align-items: center; gap: 8px; }
+    #mark { width: 35px; height: 28px; }
+    .stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 34px rgba(90,50,110,.22); background: #BFE3F7; max-width: calc((100dvh - 230px) * var(--ratio, 2.2857)); width: 100%; margin: 0 auto; min-width: min(100%, 480px); }
+    .stage[data-view=phone] { max-width: 568px; min-width: 0; }
+    canvas { display: block; }
+    #view { width: 100%; height: auto; touch-action: manipulation; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+    .card h2 { margin: 0; font-size: 15px; font-weight: 600; text-align: center; }
+    main button {
+      font: 500 15px/1.6 Mitr, sans-serif; color: #5B3A68; border: 1px solid rgba(255,255,255,.85); border-radius: 999px; padding: 6px 16px; cursor: pointer;
+      background: linear-gradient(#FFFFFF, #EFE1F6); box-shadow: inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 8px rgba(170,120,200,.16), 0 5px 14px rgba(110,70,130,.16);
+    }
+    main button:active { filter: brightness(.93); }
+    main button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #58C9AE; outline-offset: 2px; }
+    main button.main { color: #0E5E4C; background: linear-gradient(#B4F5E2, #62D6BA); }
+    main button.on { color: #7A2B52; background: linear-gradient(#FFDCEB, #FFAFD0); }
+    main button:disabled { opacity: .5; cursor: default; }
+    input[type=range] { accent-color: #C2477F; width: 100%; }
+    .big { font-size: 18px !important; padding: 10px 40px !important; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .note { margin: 0; color: var(--dim); font-size: 13.5px; text-align: center; }
+    .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+    kbd { font: 600 .74em/1.6 Mitr, sans-serif; display: inline-block; min-width: 1.9em; margin-left: 8px; padding: 0 .45em; border-radius: 8px; text-align: center; background: rgba(255,255,255,.72); color: inherit; }
+    .rp-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #2B1B33; cursor: pointer; z-index: 7; }
+    .rp-video[hidden], .rp[hidden] { display: none; }
+    .rp { max-width: 860px; width: 100%; margin: 0 auto; }
+    .rp [data-rp=bar] { flex: 1 1 260px; width: auto; }
+    .rp [data-rp=time] { min-width: 118px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+    body[data-replay] .play-row { display: none; }
+    .sheet { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; padding: 12px; text-align: center; background: rgba(74,42,85,.34); z-index: 8; }
+    .sheet[hidden] { display: none; }
+    .sheet > div { background: #FFFAFE; border-radius: 26px; padding: 14px 30px 18px; display: grid; justify-items: center; gap: 6px; box-shadow: 0 16px 40px rgba(60,30,80,.3); }
+    .sheet h2 { margin: 0; font: 700 21px/1.7 Mali, Mitr, sans-serif; }
+    .sheet p { margin: 0; color: var(--dim); }
+    .tip { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 5px 18px; border-radius: 999px; background: rgba(74,42,85,.8); color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 9; }
+    .tip.on { opacity: 1; }
+    #flow { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; list-style: none; margin: 0; padding: 0; }
+    #flow li { padding: 2px 11px; border-radius: 999px; font-size: 13px; line-height: 1.7; color: var(--dim); background: rgba(255,255,255,.7); border: 1px solid var(--line); }
+    #flow li.on { color: #fff; background: linear-gradient(#C99AE6, #9A62C4); font-weight: 500; }
+    .tune { display: grid; grid-template-columns: auto minmax(80px, 1fr) 5.2em; gap: 4px 10px; align-items: center; font-size: 14px; }
+    .tune b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tune h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13.5px; font-weight: 600; color: var(--dim); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { font-weight: 500; color: var(--dim); }
+    th:first-child, td:first-child { text-align: left; }
+    tfoot td { font-weight: 600; border-bottom: 0; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+    .facts div { background: rgba(255,255,255,.7); border-radius: 14px; padding: 4px 10px; text-align: center; }
+    .facts small { display: block; color: var(--dim); font-size: 12.5px; line-height: 1.6; }
+    .facts b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+<main>
+  <h1><canvas id="mark" width="105" height="84" aria-hidden="true"></canvas>วิ่งต่อเนื่องระหว่างด่าน</h1>
+  <div class="row" role="group" aria-label="เลือกช่วงที่อยากดู" id="legs">
+    <button data-leg="0">ด่าน 1 ไป 2</button><button data-leg="1">ด่าน 2 ไป 3</button><button data-leg="2">ด่าน 3 ไป 4</button><button data-leg="3">ด่าน 4 เข้าปราสาท</button><button data-leg="win">ชนะบอสแล้ว</button><button data-leg="all">เล่นยาวตั้งแต่ด่าน 1</button>
+  </div>
+  <div class="stage" id="stage"><canvas id="view" width="1920" height="840" aria-label="ฉากวิ่ง แตะครึ่งซ้ายเพื่อกระโดด ครึ่งขวาเพื่อหมอบ"></canvas>
+    <div class="sheet" id="end" hidden><div><h2 id="endT"></h2><p id="endP"></p><div class="row"><button class="main" id="endB">ลองด่านนี้อีกครั้ง</button><button id="endN">เริ่มผจญภัยใหม่</button></div></div></div>
+    <div class="tip" id="tip" role="status"></div>
+  </div>
+  <ol id="flow" aria-label="สถานะของเกมตอนนี้"></ol>
+  <section class="card rp" id="rp" aria-label="ย้อนดูที่เพิ่งเล่น" hidden>
+    <div class="row"><input data-rp="bar" type="range" min="0" max="1" value="0" aria-label="เลื่อนหาช่วงที่อยากดู"><span data-rp="time"></span></div>
+    <div class="row"><button data-rp="back5">ย้อน 5 วิ</button><button data-rp="back">ถอย 1 ภาพ</button><button data-rp="play" class="main">เล่น</button><button data-rp="next">ไป 1 ภาพ</button><button data-rp="next5">ไป 5 วิ</button></div>
+    <div class="row"><span role="group" aria-label="ความเร็ว" class="row"><button data-speed="0.1">ช้ามาก</button><button data-speed="0.25">ช้า</button><button data-speed="0.5">ครึ่งหนึ่ง</button><button data-speed="1">ปกติ</button></span><button data-rp="save">บันทึกเป็นไฟล์</button><button data-rp="close" class="on">กลับไปที่เกม</button></div>
+    <p class="note">แป้นพิมพ์: เว้นวรรค = เล่น/หยุด · ลูกศรซ้าย ขวา = ทีละภาพ · Esc = กลับไปที่เกม</p>
+  </section>
+  <div class="row play-row"><button class="main big" id="jump">กระโดด<kbd>W</kbd></button><button class="main big" id="duck">หมอบ<kbd>S</kbd></button><button class="big" id="skill">สกิล<kbd>E</kbd></button></div>
+  <div class="row play-row" style="max-width: 720px; margin-inline: auto">
+    <button id="again">เริ่มช่วงนี้ใหม่</button><button id="toEnd">ไปใกล้เส้นชัย</button><button id="pause">หยุด</button><button id="slow">ภาพช้า</button><button id="replay">ย้อนดูที่เพิ่งเล่น</button><button id="music">เพลง: เปิด</button><button id="sound">เสียงทั้งหมด: เปิด</button><button id="safe">น้องไม่เจ็บ</button><button id="size">จอ: คอม</button>
+  </div>
+  <div class="two">
+    <section class="card">
+      <h2>ลองปรับจังหวะ</h2>
+      <div class="tune" id="tune"></div>
+      <div class="row"><button id="reset">กลับค่าเดิม</button><button id="copy">คัดลอกค่าที่ปรับ</button></div>
+      <p class="note">ค่าใหม่ใช้ตั้งแต่การต่อด่านครั้งถัดไป และหน้านี้จำค่าไว้ให้</p>
+    </section>
+    <section class="card">
+      <h2>ผลที่บันทึกไว้</h2>
+      <div class="scroll"><table><thead><tr><th>ด่าน</th><th>คะแนน</th><th>ปลา</th><th>ดาว</th><th>หัวใจ</th><th>เสียหัวใจ</th><th>เวลาเล่น</th></tr></thead><tbody id="log"></tbody><tfoot id="sum"></tfoot></table></div>
+      <h2>ตอนนี้</h2>
+      <div class="facts" id="now"></div>
+      <h2>ความลื่น</h2>
+      <div class="facts" id="perf"></div>
+      <h2>จำลองการโหลดด่านถัดไป</h2>
+      <div class="row" id="net" role="group" aria-label="จำลองการโหลด"><button data-net="ok">ปกติ</button><button data-net="slow">ช้า 15 วินาที</button><button data-net="fail">โหลดไม่สำเร็จ</button></div>
+      <p class="note">เลือกแล้วกดเริ่มช่วงใหม่ · แบบไม่สำเร็จ กด “ปกติ” แล้วค่อยกด “ลองใหม่” บนฉาก จะไปต่อได้</p>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { Game, STATE } from './src/game.js';
+  import { LIVES, VIEW } from './src/config.js';
+  import { WEEKS } from './src/weekly-boss.js';
+  import { FishTrain } from './src/fish-train.js';
+  import { loadFishArt } from './src/render/fish-art.js';
+  import { getFishSkin } from './src/weekly-save.js';
+  import { drawGoldFish } from './src/render/gold-fish.js';
+  import { loadThrow } from './src/lab/throw-sample.js';
+  import { BananaShuffleScene } from './src/banana-shuffle-scene.js';
+  import { VineSwingScene } from './src/vine-swing-scene.js';
+  import { RaftRunScene } from './src/raft-run-scene.js';
+  import { StarSealScene } from './src/star-seal-scene.js';
+  import { BananaEncounter } from './src/banana-encounter.js';
+  import { StageJourney, PHASE } from './src/stage-journey.js';
+  import { setSoft } from './src/render/soft-load.js';
+  import { JOURNEY, journeyConfig } from './src/journey-config.js';
+  import { adventureSummary, clockText, scoreOf } from './src/journey-log.js';
+  import { BANANA_JOURNEY } from './src/weekly-journey-banana.js';
+  import { createJourneyUI } from './src/journey-ui.js';
+  import { initJelly } from './src/jelly-btn.js';
+  import { createReplay } from './src/lab-replay.js';
+  import { sfx, unlockAudio, audioLive, getMix, setMix } from './src/audio.js';
+  import { setMusicTrack, startMusic, stopMusic, preloadTrack, songNow, SILENT } from './src/music.js';
+  import { PAGE_SONGS } from './src/page-songs.js';
+  import { stageById } from './src/stages.js';
+
+  const $ = (id) => document.getElementById(id), cv = $('view'), ctx = cv.getContext('2d'), { W, H } = VIEW, WEEK = WEEKS[0], N = WEEK.previewAdventure.stages.length;
+  const SAVE = 'journey-lab:save', TUNE = 'journey-lab:tune', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* โหมดส่วนตัว = แค่ไม่จำ */ } };
+  const q = new URLSearchParams(location.search), SIZES = [['pc', 'คอม'], ['pad', 'iPad'], ['phone', 'มือถือ']];
+  /** ค่าที่ตรงกับค่าตั้งต้นแล้ว (เคยลองจนถูกตั้งเป็นค่าจริง) หรือช่องที่เลิกใช้ ไม่ต้องจำ */
+  const trim = (t) => { for (const g in t) { for (const k in t[g]) if (!(k in (JOURNEY[g] || {})) || t[g][k] === JOURNEY[g][k]) delete t[g][k]; if (!Object.keys(t[g]).length) delete t[g]; } return t; };
+  const S = { leg: q.get('leg') || '0', paused: false, slow: false, sound: true, safe: false, size: 0, net: 'ok', tune: trim(read(TUNE) || {}) };
+  const say = (n, ...a) => { if (S.sound) sfx[n]?.(...a); };
+
+  class LabGame extends Game {
+    syncMusic() { if (S.sound) super.syncMusic(); else setMusicTrack(SILENT); }
+    /** "น้องไม่เจ็บ": ชน ตกหลุม โดนบอส ท่าทางเหมือนเดิมทุกอย่าง แค่หัวใจไม่ลด */
+    loseLife() { if (!S.safe) return super.loseLife(); const n = this.lives, M = this.journey.mark, lost = M?.lost; super.loseLife(); this.lives = n; if (M) M.lost = lost; }
+    update(dt) { const last = S.safe && this.lives === 1 && !this.journey.locked; if (last) this.lives = 2; super.update(dt); if (last && this.lives === 2) this.lives = 1; }
+  }
+  const G = new LabGame({ onWeeklyEnd: over });
+  G.minigames = { bananaShuffle: BananaShuffleScene, vineSwing: VineSwingScene, raftRun: RaftRunScene, starSeal: StarSealScene };
+  G.FishTrain = class extends FishTrain { constructor(g, o) { super(g, { ...o, sound: say }); } };
+  const J = G.journey = new StageJourney(G, { theme: BANANA_JOURNEY, config: S.tune, sound: say, onSave: (save) => { write(SAVE, save); table(); }, onChange: flow, onFinal: (sum) => ui.showFinal(sum, { skin: getFishSkin(), title: 'ผจญภัยสำเร็จ!' }), gateway: net });
+  initJelly();      // ปุ่มวุ้นเด้งชุดเดียวกับหน้าแรก
+  const ui = createJourneyUI($('stage'), { onOk: () => tip('จบการผจญภัยแล้ว กดเลือกช่วงด้านบนเพื่อดูใหม่ได้เลย'), onPause: (on) => (on ? hold() : play()), onReplay: (save) => run(save), onQuit: () => G.finishWeekly('quit') });
+
+  // ── จำลองเน็ต ──
+  let ask = 0;
+  async function net() { ask++; if (S.net === 'fail') { await wait(300); throw new Error('จำลองว่าโหลดไม่สำเร็จ'); } if (S.net === 'slow') await wait(15000); }
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+  // ── เริ่มแต่ละช่วง ──
+  /** ของตัวอย่างที่ถือเข้าด่าน i ตอนกดดูเฉพาะช่วง (ไม่ได้เล่นมาจริง) — บอกไว้ในตารางว่าเป็นตัวอย่าง */
+  const SAMPLE = [[126, 2, 9, 0, 88, 1, 2], [118, 2, 8, 1, 71, 1, 0], [134, 3, 8, 0, 96, 0, 1], [121, 2, 7, 1, 92, 1, 1]];
+  function sample(i) {
+    const st = WEEK.previewAdventure.stages, log = SAMPLE.slice(0, i).map(([fish, stars, lives, lost, time, won, beat], k) => ({ index: k, name: st[k].name, fish, mini: { played: true, won: !!won }, foe: { met: Math.max(1, beat), beat }, stars, starsTotal: st[k].stars.length + 1, livesIn: lives + lost, lives, lost, time, sample: true })).map((r) => ({ ...r, score: scoreOf(r) })), add = (k) => log.reduce((n, r) => n + r[k], 0);
+    return { week: WEEK.week, index: i, lives: log.at(-1)?.lives ?? LIVES.max, stars: add('stars'), score: add('score'), fish: add('fish'), items: {}, log };
+  }
+  const nearEnd = () => { const w = G.weekly; if (!w || w.stage.boss || J.locked || G.mini) return; const to = w.stage.end - 1500; if (G.camera - w.startX < to) { G.skipWeekly(to); for (const k of ['obstacles', 'pits', 'hazards', 'fallers']) G.level[k] = G.level[k].filter((o) => o.x > G.camera + 700); } };
+  let turn = 0;
+  async function run(save, { jump = false, win = false } = {}) {
+    const me = ++turn; R.close(); R.start(); $('end').hidden = true; ui.hideFinal(); busy(true); preloadTrack(stageById(WEEK.previewAdventure.stages[save.index].scene)?.track);
+    try { const keep = S.net; S.net = 'ok'; try { await J.open(save.index); } finally { S.net = keep; } } catch { if (me === turn) { busy(false); tip('เปิดฉากด่านนี้ไม่ได้ ลองกดใหม่อีกครั้ง'); } return; }
+    if (me !== turn) return; busy(false); worst = 0;
+    G.start(WEEK, (g) => new BananaEncounter(g), save); play();
+    // เล่นจริงเกมเตรียมด่านถัดไปไว้ตั้งแต่กลางด่าน — หน้านี้เริ่มใกล้เส้นชัย จึงเตรียมให้ครบก่อนปล่อยวิ่ง (จำลองเน็ตช้า/ล่ม = ไม่รอ)
+    if (jump && S.net === 'ok') { busy(true); J.prepare(save.index + 1); setSoft(false); while (me === turn && J.load?.state === 'busy') await wait(60); if (me !== turn) return; busy(false); }
+    if (jump) { nearEnd(); const w = G.weekly; for (const p of w.pickups) if (p.kind === 'star') { p.got = true; w.stars++; } for (let i = 0; i < 40; i++) G.fish.add(-20 - i * 4, 240 + (i % 3) * 20); w.minigame.used = true; w.stars++; G.fish.met = G.fish.caught = w.index ? 1 : 2; }
+    if (win) finishBoss();
+    flow(); table(); if (S.sound && getMix('music') <= 0) tip('เพลงปิดอยู่ กดปุ่ม "เพลง" ใต้จอเพื่อเปิด'); else if (S.sound && !audioLive()) tip('แตะจอหนึ่งครั้งเพื่อเปิดเพลง');
+  }
+  /** ข้ามการสู้: บอสแพ้ทันที เล่นท่าแพ้ของเดิมต่อ */
+  function finishBoss() { const E = G.weeklyBoss, S0 = E?.state, b = S0?.boss; if (!b || S0.phase !== 'boss' || b.state === 'defeat') return; E.fight.clear(S0); S0.sp = null; Object.assign(b, { crack: E.phases, state: 'defeat', st: 0, x: Math.min(b.x, 760) }); }
+  function go(leg) {
+    S.leg = String(leg); for (const b of $('legs').children) { const on = b.dataset.leg === S.leg; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } showTune();
+    if (leg === 'win') return run(sample(4), { win: true });
+    if (leg === 'all') return run({ ...sample(0), log: [] });
+    return run(sample(+leg), { jump: true });
+  }
+  let resume = null;      // เซฟที่จะเล่นต่อจากหน้าจบ
+  function over(w) {
+    const lost = w.outcome === 'lost', st = WEEK.previewAdventure.stages; resume = w.outcome === 'cleared' ? w.save : w.entry; play();
+    $('endT').textContent = lost ? 'หัวใจหมดแล้ว' : 'เลิกเล่นแล้ว'; $('endP').textContent = `${lost ? '' : 'เก็บไว้ให้ที่'}ด่าน ${resume.index + 1} · ${st[resume.index].name}`; $('endB').textContent = lost ? 'ลองด่านนี้อีกครั้ง' : 'เล่นต่อจากที่เก็บไว้'; $('end').hidden = false; flow(); table();
+  }
+  $('legs').onclick = (e) => { const l = e.target.dataset?.leg; if (l) { unlockAudio(); e.target.blur(); go(l); } };
+  $('again').onclick = (e) => { unlockAudio(); e.currentTarget.blur(); go(S.leg); };
+  $('endB').onclick = () => { unlockAudio(); run(resume); };
+  $('endN').onclick = () => { unlockAudio(); try { localStorage.removeItem(SAVE); } catch { /* ไม่มีก็ไม่เป็นไร */ } go('all'); };
+  $('toEnd').onclick = (e) => { e.currentTarget.blur(); if (G.weekly?.stage.boss) { if (!J.locked) finishBoss(); } else nearEnd(); };
+
+  // ── วาด ──
+  const toast = $('tip'); let tipT = 0;
+  function tip(text) { toast.textContent = text; toast.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => toast.classList.remove('on'), 2200); }
+  function busy(on) { S.busy = on; clearTimeout(tipT); toast.textContent = S.leg === '3' || S.leg === 'win' ? 'กำลังเตรียมฉากราชากล้วย รอสักครู่' : 'กำลังเตรียมฉาก'; toast.classList.toggle('on', on); }
+  function draw() { const k = cv.width / W, top = cv.cover?.extTop || 0; ctx.setTransform(k, 0, 0, k, 0, top * k); G.renderScale = k; G.draw(ctx); }
+  function fit() {
+    const size = SIZES[S.size][0], vh = size === 'pad' ? W * 778 / 1080 : H, ext = (vh - H) / 2; document.documentElement.style.setProperty('--ratio', W / vh); $('stage').dataset.view = size;
+    const w = Math.round(Math.min(2160, cv.clientWidth * Math.min(3, devicePixelRatio || 1))) || 1920; cv.width = w; cv.height = Math.round(w * vh / W); cv.cover = size === 'pad' ? { extTop: ext, extBottom: ext } : null;
+  }
+  addEventListener('resize', fit); addEventListener('visibilitychange', () => { if (document.hidden && G.state === STATE.RUN) hold(); });
+
+  // ── ปุ่มเล่น ──
+  // เบราว์เซอร์ล็อกเสียงไว้จนกว่าจะมีการแตะจริง — แตะตรงไหนของหน้าก็เปิดเพลงให้เลย (แบบเดียวกับเกมจริง)
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (audioLive()) return; unlockAudio(); if (!S.paused) startMusic(); }, { capture: true, passive: true });
+  /** เพลงที่ดังอยู่ตอนนี้ + โหลดเพลงด่านถัดไปรอไว้ (กดข้ามช่วงไปมา เพลงที่เคยโหลดรอไว้อาจถูกลบไปแล้ว) */
+  function song(w) {
+    if (!S.sound) return 'ปิดเสียงอยู่'; if (getMix('music') <= 0) return 'ปิดอยู่ กดปุ่มเพลง'; if (!audioLive()) return 'แตะจอเพื่อเปิดเพลง';
+    const { want, now } = songNow(), next = w.stages[w.index + 1]; if (now && !G.mini?.live && next) preloadTrack(stageById(next.scene)?.track);
+    return S.paused ? 'หยุดอยู่' : want === SILENT ? 'ช่วงเงียบ' : now && want === 'page-' + now ? PAGE_SONGS[now][0] : want.startsWith('page-') ? 'กำลังโหลด' : 'เพลงสำรอง';
+  }
+  function play() { S.paused = false; startMusic(); $('pause').textContent = 'หยุด'; }
+  function hold() { S.paused = true; stopMusic(); $('pause').textContent = 'เล่นต่อ'; }
+  const hit = (e, fn) => { e.preventDefault(); unlockAudio(); if (!S.paused && !S.busy) fn(); }, jump = () => G.jump(), duck = (on) => G.setSlide(on);
+  const spot = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * (cv.height / cv.width * W) - (cv.cover?.extTop || 0)]; };
+  $('jump').onpointerdown = (e) => hit(e, jump); $('jump').onclick = (e) => { if (!e.detail) jump(); };
+  $('duck').onpointerdown = (e) => hit(e, () => duck(true));
+  cv.addEventListener('pointerdown', (e) => hit(e, () => { if (G.weeklyBoss?.tapAim()) return; if (G.mini?.live && G.mini.tap) return G.mini.tap(...spot(e)); e.offsetX < cv.clientWidth / 2 ? jump() : duck(true); }));
+  cv.addEventListener('pointermove', (e) => { if (G.mini) cv.style.cursor = G.mini.hover(...spot(e)) ? 'pointer' : ''; });
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { G.jumpRelease?.(); G.setSlide(false); });
+  const skill = () => { if (G.state !== STATE.RUN || J.locked) return; if (G.mini?.live) return void G.mini.skill?.(); if (G.fish) { if (!G.fish.toss()) tip('สกิลใช้ได้ตอนลูกสมุนมาแย่งปลา'); } else G.useSkill(); };
+  $('skill').onpointerdown = (e) => hit(e, skill); $('skill').onclick = (e) => { if (!e.detail && !S.paused) skill(); };
+  const KEY = { Space: 'up', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' }, typing = (e) => e.target.closest?.('input');
+  addEventListener('keydown', (e) => {
+    if (document.body.dataset.replay != null || e.repeat || e.ctrlKey || e.metaKey) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) return void G.mini?.choose?.(n);
+    if (e.code === 'KeyE') return hit(e, skill); if (!KEY[e.code] || !e.code.startsWith('Key') && typing(e) || e.target.closest?.('button') && e.code === 'Space') return; hit(e, () => (KEY[e.code] === 'up' ? jump() : duck(true)));
+  });
+  addEventListener('keyup', (e) => { if (KEY[e.code] === 'down') G.setSlide(false); else if (KEY[e.code]) G.jumpRelease?.(); });
+  $('pause').onclick = () => (S.paused ? play() : hold());
+  const flip = (id, key, after) => { $(id).onclick = () => { S[key] = !S[key]; $(id).classList.toggle('on', S[key]); $(id).setAttribute('aria-pressed', S[key]); after?.(); }; };
+  flip('slow', 'slow'); flip('safe', 'safe');
+  $('sound').onclick = () => { unlockAudio(); S.sound = !S.sound; G.syncMusic(); $('sound').textContent = 'เสียงทั้งหมด: ' + (S.sound ? 'เปิด' : 'ปิด'); };
+  // ระดับเพลงเป็นค่าเดียวกับหน้าตั้งค่าของเกม (เคยปิดในเกมไว้ หน้านี้ก็เงียบตาม) — กดเปิดจากตรงนี้ได้เลย
+  let loud = 0.8; const musicTag = () => { $('music').textContent = 'เพลง: ' + (getMix('music') > 0 ? 'เปิด' : 'ปิด'); }; musicTag();
+  $('music').onclick = () => { const v = getMix('music'); if (v > 0) { loud = v; setMix('music', 0); } else { setMix('music', loud); if (!S.paused) startMusic(); } musicTag(); };
+  $('size').onclick = () => { S.size = (S.size + 1) % SIZES.length; $('size').textContent = 'จอ: ' + SIZES[S.size][1]; $('size').classList.toggle('on', S.size > 0); fit(); };
+  $('net').onclick = (e) => { const n = e.target.dataset?.net; if (n) { S.net = n; nets(); } };
+  const nets = () => { for (const b of $('net').children) { const on = b.dataset.net === S.net; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
+  const R = createReplay({ view: cv, stage: $('stage'), controls: $('rp'), onOpen() { R.back = !S.paused && G.state === STATE.RUN; hold(); document.body.dataset.replay = ''; }, onClose() { delete document.body.dataset.replay; if (R.back) play(); } });
+  $('replay').onclick = async () => { unlockAudio(); if (!R.ok) tip('เบราว์เซอร์นี้อัดภาพย้อนหลังไม่ได้'); else if (!await R.open()) tip('ยังไม่มีภาพให้ย้อนดู ลองเล่นสักครู่ก่อน'); };
+
+  // ── ปรับค่า ──
+  const sec = (v) => (+v).toFixed(1) + ' วิ', pct = (v) => Math.round(v * 100) + '%', times = (v) => (+v).toFixed(2) + ' เท่า';
+  const T_ = [['settle', 'วิ่งปลอดภัย ค่อย ๆ ช้าลง', 0.5, 4], ['camera', 'กล้องถอย กรอบผลลงมา', 0.4, 3], ['count', 'รายการขึ้นทีละบรรทัด', 1.5, 7], ['hold', 'ค้างผลไว้ให้อ่าน', 0, 5], ['out', 'กรอบผลลอยหายไป', 0.4, 3]];
+  const ROWS = {
+    run: [['เวลาแต่ละช่วง'], ...T_.map((r) => ['time', ...r, 0.1, sec]), ['time', 'intro', 'ชื่อด่านถัดไป', 1, 5, 0.1, sec]],
+    gate: [['เวลาแต่ละช่วง'], ...T_.map((r) => ['boss', ...r, 0.1, sec]), ['boss', 'walk', 'วิ่งต่อไปเรื่อย ๆ', 0, 4, 0.1, sec], ['boss', 'quake', 'แผ่นดินไหว', 1, 4, 0.1, sec], ['boss', 'drop', 'ประตูร่วงจากฟ้า', 0.3, 1.2, 0.05, (v) => (+v).toFixed(2) + ' วิ'], ['boss', 'dust', 'กระแทกพื้น น้องตกใจ', 1, 3, 0.1, sec], ['boss', 'open', 'ประตูเปิด', 1, 5, 0.1, sec], ['boss', 'ready', 'ฮึดสู้', 1.4, 3, 0.1, sec], ['boss', 'enter', 'วิ่งแล้วกระโดดเข้าประตู', 1.4, 4, 0.1, sec], ['boss', 'reveal', 'กระโดดออกมาในลานบัลลังก์', 1, 5, 0.1, sec], ['boss', 'intro', 'ชื่อด่านสุดท้าย บอสลงมา', 2, 6, 0.1, sec]],
+    win: [['หลังชนะบอส'], ['final', 'slow', 'ชะลอหยุด', 0.5, 4, 0.1, sec], ['final', 'cheer', 'น้องฉลอง', 1, 8, 0.1, sec]],
+    more: [['ความเร็วและกล้อง'], ['speed', 'jog', 'วิ่งเหยาะเร็วแค่ไหน', 0.35, 1, 0.01, pct], ['cat', 'side', 'น้องอยู่ตรงไหนตอนกรอบผลโชว์', 0.08, 0.2, 0.002, pct], ['cat', 'at', 'น้องอยู่ตรงไหนก่อนประตูร่วง', 0.4, 0.55, 0.01, pct], ['camera', 'zoom', 'กล้องถอยออก', 0.88, 1, 0.01, pct], ['safe', 'after', 'ทางโล่งก่อนสิ่งกีดขวางแรก', 1.5, 5, 0.1, sec], ['wipe', 'speed', 'ใบไม้ปัดผ่านเร็วแค่ไหน', 1200, 3000, 50, (v) => times(v / JOURNEY.wipe.speed)], ['music', 'low', 'เพลงเบาลงเหลือ', 0, 1, 0.05, pct], ['farewell', 'count', 'ปลาแถวสุดท้าย', 0, 12, 1, (v) => v + ' ตัว']],
+  };
+  function showTune() {
+    const rows = [...(S.leg === 'win' ? ROWS.win : S.leg === '3' ? ROWS.gate : ROWS.run), ...(S.leg === 'win' ? [] : ROWS.more)], box = $('tune'); box.innerHTML = '';
+    for (const [g, k, name, min, max, step, text] of rows) {
+      if (!k) { box.insertAdjacentHTML('beforeend', `<h3>${g}</h3>`); continue; }
+      const id = `t-${g}-${k}`; box.insertAdjacentHTML('beforeend', `<label for="${id}">${name}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><b></b>`);
+      const el = $(id), out = el.nextElementSibling; el.value = J.cfg[g][k]; out.textContent = text(el.value);
+      el.oninput = () => { const v = +el.value; out.textContent = text(v); if (v === JOURNEY[g][k]) { if (S.tune[g]) delete S.tune[g][k]; } else (S.tune[g] ??= {})[k] = v; if (S.tune[g] && !Object.keys(S.tune[g]).length) delete S.tune[g]; setTune(); };
+    }
+  }
+  /** ระหว่างกำลังต่อด่าน ค่าเดิมใช้ต่อจนจบ (ตารางเวลาคิดไว้แล้ว) */
+  let late = false; const setTune = () => { write(TUNE, S.tune); if (J.busy) late = true; else J.cfg = journeyConfig(S.tune); };
+  $('reset').onclick = () => { S.tune = {}; setTune(); const c = J.cfg; J.cfg = journeyConfig(); showTune(); if (J.busy) J.cfg = c; };
+  $('copy').onclick = async () => { const text = Object.keys(S.tune).length ? JSON.stringify(S.tune) : ''; if (!text) return tip('ยังไม่ได้ปรับค่าไหนเลย'); try { await navigator.clipboard.writeText(text); tip('คัดลอกแล้ว วางส่งมาในแชตได้เลย'); } catch { tip('คัดลอกไม่ได้ ลองใหม่อีกครั้ง'); } };
+
+  // ── ตารางกับสถานะ ──
+  const RUN_ = [[PHASE.PLAYING, 'กำลังเล่น'], [PHASE.CLEAR, 'ผ่านเส้นชัย'], [PHASE.AUTO, 'วิ่งเอง'], [PHASE.RESULT, 'แสดงผลด่าน'], [PHASE.MOVE, 'เปลี่ยนฉาก'], [PHASE.INTRO, 'บอกชื่อด่าน']];
+  const BOSS_ = [[PHASE.BOSS, 'สู้บอส'], [PHASE.DOWN, 'บอสแพ้'], [PHASE.VICTORY, 'ฉลอง'], [PHASE.FINAL, 'สรุปการผจญภัย']], OVER_ = [[PHASE.OVER, 'หัวใจหมด']];
+  let shown = '', trace = [];
+  function flow() {
+    const p = J.phase, list = p === PHASE.OVER ? [...(G.weekly?.stage.boss ? BOSS_.slice(0, 1) : RUN_), ...OVER_] : BOSS_.some(([k]) => k === p) ? BOSS_ : RUN_, key = p + list.length; if (key === shown) return; shown = key; trace.push([p, G.weekly?.index, Math.round(G.tick)]); if (trace.length > 200) trace.shift();
+    $('flow').innerHTML = list.map(([k, name]) => `<li class="${k === p ? 'on' : ''}" title="${k}"${k === p ? ' aria-current="step"' : ''}>${name}</li>`).join('');
+  }
+  const num = (n) => Math.round(n).toLocaleString('en-US');
+  function table() {
+    const w = G.weekly; if (!w) return; const save = w.outcome ? w.save : { ...w.entry, score: G.score, stars: w.stars, lives: G.lives }, s = adventureSummary(save, WEEK);
+    $('log').innerHTML = s.stages.map(({ index, name, record: r }) => `<tr><td title="${name}">${index + 1}${r?.sample ? ' (ตัวอย่าง)' : ''}</td>${r ? `<td>${num(r.score)}</td><td>${num(r.fish)}</td><td>${r.stars}${r.starsTotal ? '/' + r.starsTotal : ''}</td><td>${r.lives}/${LIVES.max}</td><td>${r.lost}</td><td>${clockText(r.time)}</td>` : '<td>–</td>'.repeat(6)}</tr>`).join('');
+    $('sum').innerHTML = `<tr><td>รวม</td><td>${num(s.stages.reduce((n, x) => n + (x.record?.score || 0), 0))}</td><td>${num(s.fish)}</td><td>${s.stars}</td><td>${s.lives}/${LIVES.max}</td><td>${s.lost}</td><td>${clockText(s.time)}</td></tr>`;
+  }
+  const fact = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
+  let beats = [], costs = [], worst = 0, told = 0;
+  function facts(now) {
+    if (now - told < 250) return; told = now; const w = G.weekly; if (!w) return;
+    $('now').innerHTML = fact('ด่าน', w.index + 1) + fact('เพลง', song(w)) + fact('หัวใจ', `${G.lives}/${LIVES.max}`) + fact('คะแนนรวม', num(G.score)) + fact('ปลาในโหล', G.fish?.count ?? '–') + fact('ดาวที่ถือ', w.stars) + fact('ภาพด่านถัดไป', { busy: 'กำลังโหลด', again: 'ลองใหม่เอง', fail: 'ไม่สำเร็จ', ok: 'พร้อมแล้ว' }[J.load?.state] || (w.stage.boss ? 'ไม่มีแล้ว' : 'ยังไม่เริ่ม'));
+    const avg = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), mb = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'วัดไม่ได้';
+    $('perf').innerHTML = fact('ภาพต่อวินาที', beats.length > 5 ? Math.round(1000 / avg(beats)) : '–') + fact('วาดหนึ่งภาพ', avg(costs).toFixed(1) + ' ms') + fact('ช้าสุดตอนต่อด่าน', worst ? worst.toFixed(1) + ' ms' : '–') + fact('ความจำที่ใช้', mb);
+  }
+
+  // ── ลูป (จังหวะเดียวกับหน้าเกมจริง: dt ตามเวลาจริง เพดาน 60 ภาพ) ──
+  let last = 0; const hitch = [];
+  function loop(now) {
+    requestAnimationFrame(loop); const gap = now - last; if (gap < 1000 / 60 - 1.5) return; last = now;
+    if (R.opened || S.busy) return R.frame(false);
+    const t0 = performance.now(), dt = Math.max(0, Math.min(3, gap / 16.667)) * (S.slow ? 0.3 : 1), trip = J.busy, at = J.trip?.t;
+    if (!S.paused) G.update(dt); if (late && !J.busy) { late = false; J.cfg = journeyConfig(S.tune); }
+    $('skill').classList.toggle('on', G.mini?.live && G.mini.aim === 'brace' || false);      // แพโยกแรง = ปุ่มสกิลสว่าง ให้กดรัว ๆ
+    draw(); ui.sync(J, S.paused); const cost = performance.now() - t0;
+    if (!S.paused) { beats.push(gap); costs.push(cost); if (beats.length > 90) { beats.shift(); costs.shift(); } if (trip) { worst = Math.max(worst, cost); if (cost > 20) hitch.push([+at.toFixed(2), +cost.toFixed(1)]); } }
+    flow(); facts(now); if (Math.floor(now / 500) !== Math.floor((now - gap) / 500)) table(); R.frame(!S.paused && G.state === STATE.RUN);
+  }
+  const m = $('mark').getContext('2d'); m.setTransform(3, 0, 0, 3, 0, 0);
+  fit(); nets(); showTune(); busy(true);
+  Promise.allSettled([loadFishArt(), loadThrow(), document.fonts.ready]).finally(() => { drawGoldFish(m, 17.5, 14, 10.5, { t: 0 }); requestAnimationFrame((t) => { last = t; loop(t); }); go(S.leg === 'win' || S.leg === 'all' ? S.leg : String(Math.max(0, Math.min(N - 2, +S.leg || 0)))); });
+  window.__lab = { S, J, G, R, ui, go, run, sample, nearEnd, finishBoss, draw, hold, play, fit, trace, hitch, get asks() { return ask; }, get worst() { return worst; }, set worst(v) { worst = v; } };
+</script>
+</body>
+</html>

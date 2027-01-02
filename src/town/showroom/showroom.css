@@ -1,0 +1,44 @@
+/* src/town/showroom/showroom.css — หน้าไอแพดโชว์รูมร้านอัปเกรด (ผู้ใช้ 23 ธ.ค. 2026)
+   กรอบ หัวจอ ปุ่ม ขนาดตามจอ มาจาก cafe/cafe.css (.ctab) — ที่นี่เปลี่ยนโทนเป็นเขียวมิ้นต์ครีมของร้าน + ส่วนโปสเตอร์/รายการของ */
+.showtab { --c1: #6FC39D; color: #3C6B5A; background: linear-gradient(150deg, #FFFFFF, #E6F5EA 45%, #B9DFC9);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) rgba(255,255,255,.95), inset 0 calc(var(--u) * -8) calc(var(--u) * 16) rgba(70,150,110,.32), 0 calc(var(--u) * 26) calc(var(--u) * 60) calc(var(--u) * -18) rgba(20,70,56,.65); }
+.showtab .ct-cam { background: radial-gradient(circle at 35% 35%, #A8CDBB, #4E7E6C); }
+.showtab .ct-scr { background: radial-gradient(60% 50% at 12% 0%, rgba(255,240,208,.85), rgba(255,240,208,0)), radial-gradient(60% 60% at 100% 100%, rgba(206,238,220,.9), rgba(206,238,220,0)), linear-gradient(180deg, #FFFDF6, #F5F9EE); box-shadow: inset 0 0 calc(var(--u) * 14) rgba(80,140,110,.25); }
+.showtab .ct-logo { box-shadow: inset 0 calc(var(--u) * -5) calc(var(--u) * 8) calc(var(--u) * -3) rgba(14,90,66,.4); }
+.showtab .ct-head h2 { color: #23725A; }
+.showtab .ct-head small { color: #6B9A88; }
+.showtab button:focus-visible { outline-color: #3FA37E; }
+
+.sr-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 400); gap: calc(var(--u) * 18); }
+.sr-poster { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: calc(var(--u) * 28); background: #EFF7E9; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 18) calc(var(--u) * -10) rgba(40,100,76,.55); }
+.sr-poster > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.sr-side { min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 10); box-sizing: border-box; padding: calc(var(--u) * 12) calc(var(--u) * 14) calc(var(--u) * 12); border-radius: calc(var(--u) * 28); background: rgba(255,255,255,.72); box-shadow: inset 0 0 0 1.5px rgba(206,230,214,.9); }
+.sr-side h3 { margin: 0 calc(var(--u) * 4); font-weight: 700; font-size: max(12.5px, calc(var(--u) * 19)); line-height: 1.6; color: #23725A; }
+.sr-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 9); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: calc(var(--u) * 3); margin: calc(var(--u) * -3); }
+.sr-card { flex: 1 0 auto; min-height: calc(var(--u) * 84); max-height: calc(var(--u) * 118); display: flex; align-items: center; gap: calc(var(--u) * 12); min-width: 0; cursor: pointer; border: 0; border-radius: calc(var(--u) * 24); padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 6) calc(var(--u) * 8); font-family: inherit; text-align: left; color: #2E5E4E;
+  background: linear-gradient(180deg, #FFFFFF, #F7FBF1); box-shadow: inset 0 0 0 1.5px rgba(206,230,214,.95), 0 calc(var(--u) * 7) calc(var(--u) * 14) calc(var(--u) * -9) rgba(50,110,84,.5); }
+.sr-card .pic { flex: none; display: grid; place-items: center; width: calc(var(--u) * 82); aspect-ratio: 1; border-radius: calc(var(--u) * 20); background: radial-gradient(70% 60% at 50% 35%, #FFFFFF, rgba(255,255,255,0)), #E3F3E6; }
+.sr-card canvas { width: 84%; height: auto; }
+.sr-card .tx { flex: 1; min-width: 0; }
+.sr-card b { display: block; font-weight: 700; font-size: max(12px, calc(var(--u) * 17.5)); line-height: 1.6; }
+.sr-card small { display: block; font-weight: 400; font-size: max(10.5px, calc(var(--u) * 13.5)); line-height: 1.5; color: #6B9A88; }
+.sr-card em { flex: none; display: inline-flex; align-items: center; font-style: normal; font-weight: 700; font-size: max(12px, calc(var(--u) * 17)); line-height: 1.6; color: #A3690A; font-variant-numeric: tabular-nums; }
+.sr-card.on { background: linear-gradient(180deg, #F6FFF9, #DDF5E7); box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 3.5)) #6FD0A6, 0 calc(var(--u) * 8) calc(var(--u) * 16) calc(var(--u) * -9) rgba(40,150,106,.6); }
+.sr-card.own em { color: #2A8A66; }
+.sr-card em svg { width: 1.3em; height: 1.3em; margin-right: .15em; }
+.sr-buy { flex: none; width: 100%; }
+.sr-buy .ct-coin { margin: 0 0 0 .2em; }
+.showtab .ct-btn:disabled { --fg: #7F9A8E; --b0: #F2F8F3; --b1: #DCEAE0; --bi: rgba(100,140,120,.2); }
+.sr-note { flex: none; margin: 0; padding: calc(var(--u) * 3) calc(var(--u) * 10); border-radius: 999px; text-align: center; font-weight: 500; font-size: max(10.5px, calc(var(--u) * 13)); line-height: 1.6; color: #6F9C8A; }
+.sr-note.good { background: #D5F5E4; color: #1C7A56; font-weight: 700; }
+.sr-note.bad { background: #FFE4EC; color: #B82F58; font-weight: 700; }
+
+/* มือถือแนวนอน: ตัดหัวข้อซ้ำออก ให้เห็นของครบทั้งสามชิ้นไม่ต้องเลื่อน */
+@media (max-height: 480px) and (min-aspect-ratio: 11/10) {
+  .sr-side h3 { display: none; }
+  .sr-card { min-height: calc(var(--u) * 78); padding-top: calc(var(--u) * 4); padding-bottom: calc(var(--u) * 4); }
+}
+/* จอแนวตั้ง/แคบ: โปสเตอร์อยู่บน รายการของอยู่ล่าง */
+@media (max-aspect-ratio: 11/10) {
+  .sr-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr); }
+}

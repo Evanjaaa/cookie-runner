@@ -83,8 +83,8 @@ export function drawAurora(c, camX, vw, t, a) {
 }
 
 /** ดวงอาทิตย์นุ่มแบบเลนส์: แกนขาว → เหลืองนวล → ฟุ้งกว้าง (ctx พิกัดโลก) */
-export function drawSunDisc(c, camX, vw, S) {
-  const { sun } = skyLights(S, vw), warm = S.dusk / Math.max(0.01, S.dusk + S.day), t = Math.round(warm * 8) / 8;
+export function drawSunDisc(c, camX, vw, S, L = skyLights(S, vw)) {   // L = ตำแหน่งดวงของฉากอื่น (เมือง · town-sun.js)
+  const { sun } = L, warm = S.dusk / Math.max(0.01, S.dusk + S.day), t = Math.round(warm * 8) / 8;
   const cv = glow('sun', 'sun' + t, [256, 256], (g) => {
     const mid = [255, Math.round(251 - 29 * t), Math.round(234 - 108 * t)], out = [255, Math.round(247 - 73 * t), Math.round(226 - 140 * t)];
     const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -100,9 +100,9 @@ export function drawSunDisc(c, camX, vw, S) {
  * แสงฟุ้งในอากาศ — วาดหลังภูเขา/บอลลูน ก่อนราวระเบียง (ctx พิกัดโลก · bottom = ขอบล่างที่ราวเริ่ม)
  * ชั้นแรกย้อมทับปกติ (ภูเขาค่อย ๆ กลืนเป็นสีไอแดด = ทองอิ่ม ไม่ขาวซีด) · ชั้นสองเพิ่มความสว่างรอบดวง
  */
-export function drawHaze(c, camX, vw, S, bottom) {
+export function drawHaze(c, camX, vw, S, bottom, at = skyLights(S, vw)) {
   const LV = lightFxLevel(); if (!LV) return;
-  const { sun, moon } = skyLights(S, vw), K = 0.55 + 0.45 * LVK[LV], w = S.dusk / Math.max(0.01, S.dusk + S.day);
+  const { sun, moon } = at, K = 0.55 + 0.45 * LVK[LV], w = S.dusk / Math.max(0.01, S.dusk + S.day);
   const m = (p, q) => p.map((v, i) => Math.round((v + (q[i] - v) * w) / 6) * 6);
   const fit = Math.min(1.15, Math.max(0.62, vw / 825));   // จอแคบ (มือถือแนวตั้ง/iPad) แสงไม่กินทั้งจอ
   const put = (slot, L, cols, a, rx, ry, dy = 0) => {
@@ -127,9 +127,9 @@ export function drawHaze(c, camX, vw, S, bottom) {
 }
 
 /** ทางแสงบนพื้นหินขัดใต้ดวงอาทิตย์/จันทร์ (ctx พิกัดโลก) */
-export function drawGlare(c, camX, vw, S, top, h, gain = 1) {
+export function drawGlare(c, camX, vw, S, top, h, gain = 1, at = skyLights(S, vw)) {
   const LV = lightFxLevel(); if (!LV) return;
-  const { sun, moon } = skyLights(S, vw), W = 220, HH = 110;
+  const { sun, moon } = at, W = 220, HH = 110;
   const cv = glow('glare', 'v1', [W, HH], (g) => {
     const D = g.createImageData(W, HH);
     let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, band = Array.from({ length: HH }, () => rnd());
@@ -158,10 +158,10 @@ let rayTick = 0, raySig = '', rayView = null;
 /**
  * ctx พิกัดจอ (หน่วยฉาก) · occluders: [{ img, x, y, w, h }] รูปทรงดำพิกัดจอ
  */
-export function drawRays(c, { vw, H, camX, camY, t, S, occluders }) {
+export function drawRays(c, { vw, H, camX, camY, t, S, occluders, L = skyLights(S, vw), gain = 1 }) {
   const LV = lightFxLevel(); if (!LV) return;
-  const { main, night } = skyLights(S, vw), R = RAY_RES, w = Math.ceil(vw * R) + 1, h = Math.ceil(H * R) + 1;
-  const strength = (night ? 1.7 : 1.5 * S.day + 3 * S.dusk) * main.a * LVK[LV];
+  const { main, night } = L, R = RAY_RES, w = Math.ceil(vw * R) + 1, h = Math.ceil(H * R) + 1;
+  const strength = (night ? 1.7 : 1.5 * S.day + 3 * S.dusk) * main.a * LVK[LV] * gain;
   if (strength < 0.02) return;
   for (let i = 0; i < 3; i++) if (!buf[i] || buf[i].cv.width !== w || buf[i].cv.height !== h) { const cv = canvas(w, h); buf[i] = { cv, g: cv.getContext('2d') }; raySig = ''; }
   const lx = main.x, ly = main.y + camY, sig = [Math.round(camX * 2), Math.round(camY * 2), w, S.key, night].join();
@@ -201,7 +201,7 @@ export function drawRays(c, { vw, H, camX, camY, t, S, occluders }) {
     const col = night ? [176, 196, 255] : mix(S, [255, 236, 190], [255, 138, 46], [255, 160, 100]), dim = g.createRadialGradient(lx * R, ly * R, 0, lx * R, ly * R, 170 * R);
     dim.addColorStop(0, `rgb(${col.map((v) => Math.round(v * 0.22)).join()})`); dim.addColorStop(1, `rgb(${col.join()})`);
     g.fillStyle = dim; g.fillRect(0, 0, w, h);
-    for (let gain = strength; gain > 1; gain /= 2) { const b = B.g; b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.globalAlpha = 1; b.drawImage(A.cv, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, gain - 1); g.drawImage(B.cv, 0, 0); }
+    for (let up = strength; up > 1; up /= 2) { const b = B.g; b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.globalAlpha = 1; b.drawImage(A.cv, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, up - 1); g.drawImage(B.cv, 0, 0); }
     buf[0] = A; buf[1] = B; rayView = grow('rays', A.cv, w, h, 3, 3);
   }
   c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = Math.min(1, strength); c.drawImage(rayView, 0, 0, w / R, h / R);
@@ -210,9 +210,9 @@ export function drawRays(c, { vw, H, camX, camY, t, S, occluders }) {
 
 // ── คุมโทนทั้งภาพ ─────────────────────────────────────────────
 let grade = null;
-export function drawGrade(c, { vw, H, camY, S }) {
+export function drawGrade(c, { vw, H, camY, S, L = skyLights(S, vw) }) {
   const LV = lightFxLevel(); if (!LV) return;
-  const { sun, moon } = skyLights(S, vw), n = moon.a, lx = Math.round(sun.x + (moon.x - sun.x) * n), ly = Math.round(sun.y + (moon.y - sun.y) * n + camY);
+  const { sun, moon } = L, n = moon.a, lx = Math.round(sun.x + (moon.x - sun.x) * n), ly = Math.round(sun.y + (moon.y - sun.y) * n + camY);
   const sig = [Math.round(vw), H, lx >> 2, ly >> 2, S.key, LV].join();
   if (grade?.sig !== sig) {
     const w = Math.ceil(vw / 4), h = Math.ceil(H / 4);

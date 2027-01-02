@@ -93,9 +93,10 @@ function syncedByCloud(k) {
  *   townParcels    กล่องพัสดุหน้าประตูบ้านลูกเหมียว (town/delivery.js) — แค่ฉากส่งของ ของจริงเข้ากระเป๋าบนเซิร์ฟเวอร์ตั้งแต่จ่ายเงิน
  *                  บั๊ก 7 ธ.ค. 2026: เดิมขึ้นคลาวด์ในก้อน extra แต่หน้าเมืองไม่มีตัวซิงก์ → เปิดกล่องแล้วคลาวด์ยังค้างกล่องเก่า
  *                  กลับหน้าแรก writeAccountExtras รวมลิสต์สองฝั่ง กล่องที่เปิดแล้วเลยฟื้นกลับมา ("กล่องครบ 3 · ไปเปิดก่อน" ค้าง)
+ *   town-candy     สายไหม/ลูกโป่งที่ถืออยู่ในเมือง (town/candy/hold.js) — เหตุผลเดียวกับกล่องพัสดุ: กินหมดแล้วจะฟื้นกลับมา
  * (ของพวกนี้ยังตามบัญชีอีเมลได้ในเครื่องเดิม ผ่านการฝากตอนออกจากระบบ — ดู wipeAccountData)
  */
-const LOCAL_ONLY = new Set([NS + 'face', NS + 'faceOn', KEYS.pref('myCatPaint'), KEYS.pref('townParcels')]);
+const LOCAL_ONLY = new Set([NS + 'face', NS + 'faceOn', KEYS.pref('myCatPaint'), KEYS.pref('townParcels'), NS + 'town-candy']);
 
 /** คีย์ทั้งหมดที่เป็นข้อมูลของบัญชีที่เล่นอยู่ในเครื่องตอนนี้ */
 function accountKeys() {

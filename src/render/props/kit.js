@@ -7,6 +7,8 @@
 // แอนิเมชันอ่านเวลาจาก now() อย่างเดียว ฟังก์ชันวาดจึงไม่มีสถานะ เรียกซ้ำกี่รอบก็ได้ภาพเดิม
 // ─────────────────────────────────────────────────────────────
 
+import { HANG } from '../cover-ext.js';
+
 export const TAU = Math.PI * 2;
 
 /** เวลาเป็น "เฟรมที่ 60fps" สำหรับแอนิเมชันเล็ก ๆ (ไม่ผูกกับตัวเกม หน้าออกแบบก็ขยับได้) */
@@ -113,5 +115,5 @@ export function groundShadow(ctx, x, y, w, h) {
  */
 export function hanger(ctx, x, y, color, width = 3) {
   if (y <= 2) return;
-  line(ctx, x, 0, x, y + 2, width, color);
+  line(ctx, x, -HANG.top, x, y + 2, width, color);
 }

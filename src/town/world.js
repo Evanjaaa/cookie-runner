@@ -1,24 +1,32 @@
 import { drawPaving } from './town-paving.js';
-import { drawRestaurant, drawRestaurantLive } from './town-restaurant.js';
-import { drawCare, drawCareLive } from './town-care.js';
-import { drawCafeLamp, CAFE_LAMP } from './cafe/street-art.js';
+import { litImage } from './lit-hook.js';
+import { drawRestaurant, drawRestaurantLive, RESTAURANT_PARTS } from './town-restaurant.js';
+import { drawCare, drawCareLive, CARE_PARTS } from './town-care.js';
+import { drawUpgrade, drawUpgradeLive, UPGRADE_PARTS } from './town-upgrade.js';
+import { drawToy, drawToyLive, TOY_PARTS } from './town-toy.js';
+import { drawExchange, drawExchangeLive, EXCHANGE_PARTS } from './town-exchange.js';
+import { drawCafeLamp } from './cafe/street-art.js';
+import { drawCareLamp, drawHomeLamp, drawXchgLamp } from './street-lamps.js';
+import { drawPaleLamp } from './street-set.js';
 import { drawValleyMist } from './town-grove.js';
 import { balloon } from './roof-flight.js';
-import { mix3 } from './castle-sky.js';
+import { mix3, sky } from './castle-sky.js';
+import { drawRiver } from './river/index.js';
 import { puff } from './roof-vista.js';
-import { drawVillage, drawOrchard } from './town-village.js';
+import { drawWoods } from './town-village.js';
+import { drawMeadow, duskTint, drawHamlets, drawMidGrove, drawNearGrove } from './town-meadow.js';
 // src/town/world.js
 // ─────────────────────────────────────────────────────────────
 // เมืองแมวเหมียว — ข้อมูลแผนที่ + ภาพฉาก (มุมข้าง เดินซ้าย–ขวาเส้นเดียว · GAME_PLAN.md ข้อ 11)
 //
 // รอบ 2 (ผู้ใช้ 27 ต.ค. ส่งภาพแบบ + บรีฟ): ร้านแต่ละร้านมีรูปทรงของตัวเอง ไม่ใช้แม่แบบร่วม
-//   ร้านอาหารเหมียว = บ้านนิทานสองชั้นหลังคากระเบื้อง (town-restaurant.js) · ร้านขายยา = บ้านหินหลังคาหมวกแม่มด + หม้อปรุงยา
-//   ร้านอัปเกรดอุปกรณ์ = โรงช่างไม้-หิน เฟือง ปล่องไฟ เตาหลอม · ร้านของเล่น = หัวแมวยักษ์ + ลูกโป่ง
+//   ร้านอาหารเหมียว = คาเฟ่หลังคาหูแมวยักษ์สีชมพู (town-restaurant.js) · ร้านดูแลเหมียว = ใต้หลังคาหมวกแม่มด + ซุ้มหม้อต้มยา (town-care.js)
+//   ร้านอัปเกรดอุปกรณ์ = โชว์รูมเฟอร์นิเจอร์แมว + เลานจ์นั่งได้ (town-upgrade.js) · ร้านของเล่น = หัวแมวยักษ์ + ลูกโป่ง
 //   ร้านแลกของรางวัล = เต็นท์ลายทางฟ้า-ขาว ดาวทอง หีบสมบัติ · ลานกลางเมือง = น้ำพุ ม้านั่ง แปลงดอกไม้
 //   ปราสาทแมวเหมียว = หอคอยหลายหลัง ตราหน้าแมว มงกุฎ ธง
 //
 // หน่วยโลก: สูง 420 (เท่าจอเกม) · เท้าน้องอยู่ที่ GY · กว้าง WORLD_W — ตำแหน่งทุกอย่างอยู่ใน layout.js
-// ชั้นภาพ (ไกล → ใกล้): ฟ้า+รุ้ง · หมู่บ้าน เกาะลอย เรือเหาะ · เขา/กังหันลม · ต้นไม้กลาง · ถนน + อาคาร · คันหิน + แม่น้ำ
+// ชั้นภาพ (ไกล → ใกล้): ฟ้า+รุ้ง · หมู่บ้าน บอลลูน · เขา/กังหันลม · ต้นไม้กลาง · ถนน + อาคาร · คันหิน + แม่น้ำ
 // แม่น้ำกลางเมือง + สะพาน = bridge.js · ของเล่น ท่าเรือ เรือ = play.js · ฉากหลังเว้นช่องให้แม่น้ำ (gap = riverGap ใน bridge.js)
 // ของนิ่งวาดครั้งเดียวเก็บเป็นภาพตามความละเอียดจอ (cached) · ของขยับ (ควัน ลูกโป่ง ฟองยา ไฟเตา ธง น้ำ) วาดสด
 //
@@ -27,16 +35,21 @@ import { drawVillage, drawOrchard } from './town-village.js';
 // ภาพถูกย่อให้พอดีกรอบ x..x+w สูงไม่เกิน h ฐานอาคารชิดเส้นถนน (GY) · ประตูอยู่ที่ doorK (สัดส่วนจากซ้าย) — ตั้งให้ตรงภาพ
 // ภาพยังไม่โหลด/หาไม่เจอ = วาดด้วยโค้ดตามเดิม · ของขยับ (ควัน ลูกโป่ง ฯลฯ) ปิดเองเมื่อใช้ภาพ
 // ─────────────────────────────────────────────────────────────
-import { drawItemIcon } from '../render/items.js';
 import { LABELS } from './label-spots.js';
-import { H, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, PROPS, BRIDGE, FNT } from './layout.js';
+import { drawStreetBench } from './street-bench.js';
+import { drawPiers } from './town-pier.js';
+import { drawTownFountain, drawFountainAt } from './town-fountain.js';
+import { H, RIVER_B, GY, ROAD_B, WORLD_W, START_X, PLACES, LAMPS, lampArt, PROPS, BRIDGE, FNT, BENCH } from './layout.js';
 import { mayBuild, building } from './warm-gate.js';
-export { H, GY, WORLD_W, START_X, PLACES };
+export { H, RIVER_B, GY, WORLD_W, START_X, PLACES };
 const TAU = Math.PI * 2;
 
 // ── แคชภาพนิ่ง ────────────────────────────────────────────────
 const cache = new Map();
-export function clearCache() { cache.clear(); }
+let prep = null;   // ภาพร้านที่กำลังทยอยวาดรอไว้ (warmShop)
+export function clearCache() { cache.clear(); prep = null; }
+/** ภาพที่แคชไว้แล้วที่สเกลนี้ (ยังไม่มี = null) */
+export const cachedImage = (key, k) => { const e = cache.get(key); return e && Math.abs(e.k - k) <= 0.01 ? e.cv : null; };
 /** ออกจากฉากแล้ว: คืนหน่วยความจำของภาพนิ่งที่ชื่อขึ้นต้นด้วย pre (กลับมา = วาดใหม่ตอนม่านปิดจอ) */
 export function dropCached(pre) { for (const [key, e] of cache) if (key.startsWith(pre)) { e.cv.width = 0; cache.delete(key); } }
 
@@ -56,7 +69,7 @@ export function cached(ctx, key, x, y, w, h, draw, maxScale = Infinity) {
     e = { cv, k };
     cache.set(key, e);
   }
-  ctx.drawImage(e.cv, x, y, w, h);
+  ctx.drawImage(litImage(ctx, key, x, y, w, h, e.cv), x, y, w, h); return true;   // false = เฟรมนี้ยังไม่ได้สร้าง
 }
 
 /**
@@ -184,17 +197,6 @@ export function plaque(c, x, y, text, st) {
   c.fillText(text, x, y + 1);
   c.restore();
 }
-/** ประตูโค้ง (กลาง cx กว้าง w สูง h) — deco(cx, ขอบบน) วาดลายบนบานประตู */
-function archDoor(c, cx, w, h, frame, top, bottom, deco) {
-  const dx = cx - w / 2, dy = GY - h;
-  c.fillStyle = frame;
-  c.beginPath(); c.moveTo(dx - 5, GY); c.lineTo(dx - 5, dy + w / 2); c.arc(cx, dy + w / 2, w / 2 + 5, Math.PI, 0); c.lineTo(dx + w + 5, GY); c.closePath(); c.fill();
-  c.fillStyle = lg(c, 0, dy, 0, GY, [[0, top], [1, bottom]]);
-  c.beginPath(); c.moveTo(dx, GY); c.lineTo(dx, dy + w / 2); c.arc(cx, dy + w / 2, w / 2, Math.PI, 0); c.lineTo(dx + w, GY); c.closePath(); c.fill();
-  c.fillStyle = '#FFD45A';
-  c.beginPath(); c.arc(dx + w - 9, dy + h * 0.6, 3, 0, TAU); c.fill();
-  if (deco) deco(cx, dy);
-}
 /** ขวดยากลมคอยาว (ก้นขวดที่ y สูง h) — glow = เรืองแสงรอบขวด */
 export function bottle(c, x, y, h, rgb, glow) {
   if (glow) {
@@ -227,24 +229,6 @@ export function gear(c, x, y, r, teeth, col, hole) {
   c.fillStyle = hole;
   c.beginPath(); c.arc(x, y, r * 0.55, 0, TAU); c.fill();
 }
-export function giftBox(c, x, y, s, box, ribbon) {
-  c.fillStyle = box;
-  c.fillRect(x - s / 2, y - s * 0.8, s, s * 0.8);
-  c.fillStyle = 'rgba(255,255,255,.18)';
-  c.fillRect(x - s / 2, y - s * 0.8, s, s * 0.18);
-  c.fillStyle = ribbon;
-  c.fillRect(x - s * 0.1, y - s * 0.8, s * 0.2, s * 0.8);
-  c.fillRect(x - s / 2 - 1, y - s * 0.86, s + 2, s * 0.14);
-  c.beginPath(); c.ellipse(x - s * 0.18, y - s * 0.94, s * 0.18, s * 0.1, -0.5, 0, TAU); c.ellipse(x + s * 0.18, y - s * 0.94, s * 0.18, s * 0.1, 0.5, 0, TAU); c.fill();
-}
-export function coin(c, x, y, r) {
-  c.fillStyle = lg(c, x, y - r, x, y + r, [[0, '#FFF2A0'], [1, '#E3A11F']]);
-  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(160,100,10,.45)';
-  c.beginPath(); c.arc(x, y, r * 0.6, 0, TAU); c.fill();
-  c.fillStyle = '#FFF6C8';
-  c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.22, 0, TAU); c.fill();
-}
 export function bush(c, x, y, s, col) {
   c.fillStyle = col;
   c.beginPath(); c.arc(x - s * 0.5, y - s * 0.45, s * 0.55, 0, TAU); c.arc(x + s * 0.5, y - s * 0.45, s * 0.55, 0, TAU); c.arc(x, y - s * 0.8, s * 0.65, 0, TAU); c.fill();
@@ -262,352 +246,12 @@ export function flowers(c, x, y, n, cols) {
     c.beginPath(); c.arc(fx, fy, 1.4, 0, TAU); c.fill();
   }
 }
-/** กันสาดชายหยัก (ลายทางสลับ cols) จาก x0 ถึง x1 ที่ระดับ y */
-function awning(c, x0, x1, y, n, cols, hh = 20) {
-  const sw = (x1 - x0) / n;
-  c.save();
-  c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.lineTo(x1, y + hh);
-  for (let i = 0; i < n; i++) { const sx = x1 - i * sw; c.quadraticCurveTo(sx - sw / 2, y + hh + 10, sx - sw, y + hh); }
-  c.closePath(); c.clip();
-  for (let i = 0; i < n; i++) { c.fillStyle = cols[i % cols.length]; c.fillRect(x0 + i * sw, y, sw + 0.5, hh + 12); }
-  c.fillStyle = 'rgba(255,255,255,.25)';
-  c.fillRect(x0, y, x1 - x0, 5);
-  c.restore();
-}
-
-
-// ══ ร้านอัปเกรดอุปกรณ์ — โรงช่างไม้-หิน เฟือง ค้อน ปล่องไฟ เตาหลอม ══════
-function drawWorkshop(c, p) {
-  const { x, w } = p, cx = x + w / 2;
-  const wallTop = GY - 160;
-  // ปล่องไฟ (ซ้าย)
-  c.fillStyle = '#8C8076';
-  c.fillRect(x + 34, GY - 252, 28, 70);
-  c.fillStyle = '#6E635A';
-  c.fillRect(x + 30, GY - 258, 36, 10);
-  // ฐานหิน
-  c.fillStyle = lg(c, 0, GY - 46, 0, GY, [[0, '#B8AFA6'], [1, '#948A80']]);
-  c.fillRect(x + 8, GY - 46, w - 16, 46);
-  c.strokeStyle = 'rgba(60,50,40,.3)';
-  c.lineWidth = 1.2;
-  for (let r = 0; r < 2; r++) for (let bx = x + 8 + (r % 2) * 16; bx < x + w - 24; bx += 32) c.strokeRect(bx, GY - 46 + r * 23, 32, 23);
-  // ผนังไม้กระดาน
-  c.fillStyle = lg(c, 0, wallTop, 0, GY - 46, [[0, '#C88752'], [1, '#A86B3C']]);
-  c.fillRect(x + 12, wallTop, w - 24, 114);
-  c.strokeStyle = 'rgba(80,40,15,.35)';
-  for (let yy = wallTop + 14; yy < GY - 46; yy += 14) { c.beginPath(); c.moveTo(x + 12, yy); c.lineTo(x + w - 12, yy); c.stroke(); }
-  c.fillStyle = '#6B3E26';
-  for (const bx of [x + 12, x + w - 22]) c.fillRect(bx, wallTop, 10, 114);
-  // หลังคาจั่วกระเบื้อง
-  c.fillStyle = '#6B3E26';
-  c.beginPath(); c.moveTo(x - 10, wallTop + 4); c.lineTo(cx, GY - 262); c.lineTo(x + w + 10, wallTop + 4); c.closePath(); c.fill();
-  c.save();
-  c.beginPath(); c.moveTo(x - 4, wallTop); c.lineTo(cx, GY - 254); c.lineTo(x + w + 4, wallTop); c.closePath(); c.clip();
-  for (let r = 0; r < 8; r++) {
-    const yy = wallTop - 8 - r * 13;
-    c.fillStyle = r % 2 ? '#8A5234' : '#9C603E';
-    for (let bx = x - 20 + (r % 2) * 9; bx < x + w + 20; bx += 18) { c.beginPath(); c.roundRect(bx, yy, 17, 14, [0, 0, 7, 7]); c.fill(); }
-  }
-  c.restore();
-  // เฟืองใหญ่ + ค้อนไขว้ประแจ
-  const gx = cx, gyy = GY - 196;
-  gear(c, gx, gyy, 36, 10, '#B9B2A8', '#7E766E');
-  c.fillStyle = '#D8D2CA';
-  c.beginPath(); c.arc(gx, gyy, 16, 0, TAU); c.fill();
-  c.save();
-  c.translate(gx, gyy);
-  for (const d of [-1, 1]) {
-    c.save();
-    c.rotate(d * 0.7);
-    c.fillStyle = '#8E5A34';
-    c.fillRect(-3, -30, 6, 56);
-    c.fillStyle = '#5E6670';
-    if (d < 0) c.fillRect(-12, -36, 24, 12);
-    else { c.beginPath(); c.arc(0, -32, 9, 0, TAU); c.fill(); c.fillStyle = '#D8D2CA'; c.fillRect(-3, -42, 6, 10); }
-    c.restore();
-  }
-  c.restore();
-  // ป้ายไม้ตอกตะปู
-  plaque(c, cx, wallTop + 18, p.name, { bg: '#F2D2A4', ink: '#5A3218', edge: '#7A4A2A', shape: 'wood', size: 12.5 });
-  // ชั้นเครื่องมือบนผนัง
-  c.fillStyle = '#5E3A22';
-  c.fillRect(x + w * 0.38, GY - 112, 58, 4);
-  for (let i = 0; i < 4; i++) {
-    const tx = x + w * 0.38 + 9 + i * 13;
-    c.fillStyle = '#8E5A34'; c.fillRect(tx - 1.5, GY - 108, 3, 22);
-    c.fillStyle = '#6F7882';
-    if (i % 2) c.fillRect(tx - 6, GY - 110, 12, 6);
-    else { c.beginPath(); c.arc(tx, GY - 86, 4.5, 0, TAU); c.fill(); }
-  }
-  // เตาหลอม (ซ้ายล่าง) + ทั่ง
-  const fx = x + 52;
-  c.fillStyle = '#6E635A';
-  c.beginPath(); c.roundRect(fx - 34, GY - 92, 68, 92, [34, 34, 0, 0]); c.fill();
-  c.fillStyle = '#2E2420';
-  c.beginPath(); c.roundRect(fx - 24, GY - 70, 48, 58, [24, 24, 0, 0]); c.fill();
-  c.fillStyle = '#4E555E';
-  c.beginPath(); c.moveTo(fx + 36, GY - 30); c.lineTo(fx + 72, GY - 30); c.lineTo(fx + 66, GY - 22); c.lineTo(fx + 60, GY - 22); c.lineTo(fx + 62, GY); c.lineTo(fx + 46, GY); c.lineTo(fx + 48, GY - 22); c.lineTo(fx + 40, GY - 22); c.closePath(); c.fill();
-  // ประตูไม้หนาคาดเหล็ก
-  archDoor(c, p.door, 48, 90, '#5E3A22', '#B07040', '#8A5230', (dcx, dyy) => {
-    c.fillStyle = '#5E6670';
-    c.fillRect(dcx - 24, dyy + 44, 48, 5);
-    c.fillRect(dcx - 24, dyy + 70, 48, 5);
-  });
-  // ถังไม้ (ขวาหน้าร้าน)
-  const bx = x + w - 6;
-  c.fillStyle = '#9C6A3E';
-  c.beginPath(); c.ellipse(bx, GY - 15, 12, 16, 0, 0, TAU); c.fill();
-  c.fillStyle = '#6F7882';
-  c.fillRect(bx - 12, GY - 22, 24, 3); c.fillRect(bx - 12, GY - 10, 24, 3);
-}
-/** ไฟเตาหลอม + ควันปล่องไฟ (สด) */
-function drawWorkshopLive(c, p, t) {
-  const fx = p.x + 52;
-  const f = 0.8 + 0.2 * Math.sin(t * 0.23) + 0.1 * Math.sin(t * 0.61);
-  const g = c.createRadialGradient(fx, GY - 30, 2, fx, GY - 30, 40 * f);
-  g.addColorStop(0, 'rgba(255,230,140,.95)');
-  g.addColorStop(0.4, 'rgba(255,140,60,.75)');
-  g.addColorStop(1, 'rgba(255,90,40,0)');
-  c.fillStyle = g;
-  c.beginPath(); c.roundRect(fx - 24, GY - 70, 48, 58, [24, 24, 0, 0]); c.fill();
-  c.fillStyle = '#FFB347';
-  for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(fx - 10 + i * 10, GY - 22 - Math.abs(Math.sin(t * 0.2 + i)) * 10, 5, 10 * f, 0, 0, TAU); c.fill(); }
-  for (let i = 0; i < 4; i++) {
-    const u = ((t * 0.006 + i / 4) % 1);
-    c.globalAlpha = 0.55 * (1 - u);
-    c.fillStyle = '#F4EEF8';
-    c.beginPath(); c.arc(p.x + 48 + u * 26 + Math.sin(t * 0.03 + i) * 4, GY - 262 - u * 50, 7 + u * 12, 0, TAU); c.fill();
-  }
-  c.globalAlpha = 1;
-}
-
-// ══ ร้านของเล่น — ตึกนุ่มสีพาสเทล หัวแมวยักษ์บนหลังคา ลูกโป่ง ══════════
-function drawToy(c, p) {
-  const { x, w } = p, cx = x + w / 2;
-  const wallTop = GY - 138;
-  c.fillStyle = lg(c, 0, wallTop, 0, GY, [[0, '#FFF0F7'], [1, '#FFD8EA']]);
-  c.beginPath(); c.roundRect(x + 14, wallTop, w - 28, 138, [26, 26, 0, 0]); c.fill();
-  c.fillStyle = '#BDEBDD';
-  c.fillRect(x + 14, GY - 18, w - 28, 18);
-  c.fillStyle = 'rgba(255,255,255,.5)';
-  for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(x + 30 + i * ((w - 60) / 8), GY - 9, 3, 0, TAU); c.fill(); }
-  // หัวแมวยักษ์บนหลังคา
-  const hy = wallTop - 44, hr = 72;
-  ears(c, cx, hy - hr * 0.55, hr * 0.66, 34, '#FFB5CF', '#FF8FB3');
-  c.fillStyle = lg(c, 0, hy - hr, 0, hy + hr, [[0, '#FFD2E2'], [1, '#FFAACA']]);
-  c.beginPath(); c.ellipse(cx, hy, hr * 1.1, hr * 0.84, 0, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.35)';
-  c.beginPath(); c.ellipse(cx - hr * 0.42, hy - hr * 0.45, hr * 0.3, hr * 0.14, -0.4, 0, TAU); c.fill();
-  catFace(c, cx, hy + 2, hr * 0.62, true, '#8A2E5A');
-  // ป้ายชื่อ + กันสาดลายลูกกวาดสีรุ้ง
-  awning(c, x + 10, x + w - 10, wallTop + 22, 9, ['#FF8FB3', '#FFFFFF', '#FFD45A', '#FFFFFF', '#8EE0C2', '#FFFFFF', '#9FD3FF', '#FFFFFF', '#C8A8F5'], 18);
-  plaque(c, x + w * 0.4, wallTop + 4, p.name, { bg: '#FFFFFF', ink: '#D2447E', edge: '#FF8FB3', shape: 'round', size: 13 });
-  // หน้าต่างโชว์ของเล่น
-  const wx = x + 26, wy = GY - 92, ww = w * 0.5, wh = 66;
-  c.fillStyle = '#FF8FB3';
-  c.beginPath(); c.roundRect(wx - 5, wy - 5, ww + 10, wh + 10, 16); c.fill();
-  c.fillStyle = lg(c, 0, wy, 0, wy + wh, [[0, '#FFFFFF'], [1, '#FFF0F8']]);
-  c.beginPath(); c.roundRect(wx, wy, ww, wh, 12); c.fill();
-  for (const [ix, id] of [[0.18, 'yarn'], [0.82, 'ball']]) { c.save(); c.translate(wx + ww * ix - 14, wy + 30); c.scale(0.7, 0.7); drawItemIcon(c, id); c.restore(); }
-  // ตุ๊กตาแมวนั่งกลางหน้าต่าง
-  const dx = wx + ww * 0.5;
-  c.fillStyle = '#FFE6A8';
-  c.beginPath(); c.ellipse(dx, wy + 50, 11, 10, 0, 0, TAU); c.fill();
-  c.beginPath(); c.arc(dx, wy + 32, 12, 0, TAU); c.fill();
-  ears(c, dx, wy + 23, 7, 6, '#FFE6A8', '#FFB5CF');
-  catFace(c, dx, wy + 33, 10, true);
-  // ประตูชมพูหน้าต่างหัวใจ
-  archDoor(c, p.door, 48, 86, '#FF8FB3', '#FFD2E2', '#FF9FC2', (dcx, dyy) => {
-    c.fillStyle = '#FFFFFF';
-    heart(c, dcx, dyy + 30, 9); c.fill();
-  });
-  flowers(c, x + 6, GY - 4, 3, ['#FFD45A', '#9FD3FF', '#FF8FB3']);
-}
-/** ลูกโป่งสองช่อ ลอยโยก (สด) */
-function drawToyLive(c, p, t) {
-  const sets = [[p.x + 2, GY - 150, -1], [p.x + p.w - 2, GY - 160, 1]];
-  const cols = ['#FF8FB3', '#FFD45A', '#8EE0C2', '#9FD3FF', '#C8A8F5'];
-  for (const [bx, by, d] of sets) {
-    for (let i = 0; i < 4; i++) {
-      const sx = bx + d * (i % 2 ? 14 : -4) + Math.sin(t * 0.03 + i + bx) * 3;
-      const sy = by - i * 18 - (i % 2) * 6 + Math.sin(t * 0.04 + i) * 2;
-      c.strokeStyle = 'rgba(120,80,110,.5)';
-      c.lineWidth = 0.8;
-      c.beginPath(); c.moveTo(sx, sy + 13); c.quadraticCurveTo(sx + 3, (sy + by + 60) / 2, bx, by + 60); c.stroke();
-      c.fillStyle = cols[(i + (d > 0 ? 2 : 0)) % cols.length];
-      c.beginPath(); c.ellipse(sx, sy, 11, 13, 0, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.55)';
-      c.beginPath(); c.ellipse(sx - 4, sy - 5, 3, 4.5, -0.4, 0, TAU); c.fill();
-    }
-    ribbonBow(c, bx, by + 60, d > 0 ? '#C8A8F5' : '#FF8FB3', t);
-  }
-}
-/** โบว์ผูกรวบเชือกลูกโป่ง (ปลายช่อ) — ห่วงสองข้าง ปมกลาง หางริบบิ้นไหวเบา ๆ */
-function ribbonBow(c, x, y, col, t) {
-  const sw = Math.sin(t * 0.05 + x) * 1.5;
-  c.save();
-  c.fillStyle = col;
-  c.strokeStyle = 'rgba(120,60,110,.35)'; c.lineWidth = 0.8;
-  // หางริบบิ้น (ปลายตัดเว้า)
-  for (const s of [-1, 1]) {
-    c.beginPath();
-    c.moveTo(x + s * 1.5, y + 1);
-    c.quadraticCurveTo(x + s * 4 + sw, y + 7, x + s * 4.5 + sw, y + 13);
-    c.lineTo(x + s * 2 + sw, y + 11);
-    c.lineTo(x + s * 1 + sw, y + 13.5);
-    c.quadraticCurveTo(x + s * 1 + sw * 0.5, y + 6, x, y + 1);
-    c.closePath(); c.fill(); c.stroke();
-  }
-  // ห่วงสองข้าง
-  for (const s of [-1, 1]) {
-    c.beginPath();
-    c.moveTo(x, y);
-    c.bezierCurveTo(x + s * 4, y - 8, x + s * 11, y - 7, x + s * 9.5, y - 1);
-    c.bezierCurveTo(x + s * 9, y + 4, x + s * 4, y + 3, x, y);
-    c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.45)';
-    c.beginPath(); c.ellipse(x + s * 5.5, y - 3.5, 2.2, 1.2, s * -0.4, 0, TAU); c.fill();
-    c.fillStyle = col;
-  }
-  // ปมกลาง
-  c.beginPath(); c.roundRect(x - 2.4, y - 2.6, 4.8, 5.2, 1.8); c.fill(); c.stroke();
-  c.restore();
-}
-
-// ══ ร้านแลกของรางวัล — เต็นท์ลายทางฟ้า-ขาว ดาวทอง หีบสมบัติ ══════════
-function drawReward(c, p) {
-  const { x, w } = p, cx = x + w / 2;
-  const wallTop = GY - 132;
-  // ผนังผ้าใต้เต็นท์ (กรมท่า ขอบทอง)
-  c.fillStyle = lg(c, 0, wallTop, 0, GY, [[0, '#3E5BB8'], [1, '#2C418E']]);
-  c.fillRect(x + 14, wallTop, w - 28, 132);
-  c.fillStyle = '#E7B640';
-  c.fillRect(x + 14, GY - 10, w - 28, 4);
-  // หลังคาเต็นท์ทรงโค้ง ลายทางลู่เข้ายอด
-  const peakY = GY - 245;
-  c.save();
-  c.beginPath();
-  c.moveTo(x - 6, wallTop + 6);
-  c.quadraticCurveTo(cx - w * 0.2, wallTop - 40, cx, peakY);
-  c.quadraticCurveTo(cx + w * 0.2, wallTop - 40, x + w + 6, wallTop + 6);
-  c.closePath();
-  c.clip();
-  const n = 10;
-  for (let i = 0; i < n; i++) {
-    const a0 = x - 6 + (i * (w + 12)) / n, a1 = x - 6 + ((i + 1) * (w + 12)) / n;
-    c.fillStyle = i % 2 ? '#F4F7FF' : '#4E78E0';
-    c.beginPath(); c.moveTo(cx, peakY); c.lineTo(a0, wallTop + 8); c.lineTo(a1, wallTop + 8); c.closePath(); c.fill();
-  }
-  c.restore();
-  // ระบายชายเต็นท์ (ฟ้า/ทอง)
-  for (let i = 0; i < 10; i++) {
-    const vx = x - 6 + (i * (w + 12)) / 10, vw2 = (w + 12) / 10;
-    c.fillStyle = i % 2 ? '#E7B640' : '#4E78E0';
-    c.beginPath(); c.moveTo(vx, wallTop + 4); c.lineTo(vx + vw2, wallTop + 4); c.quadraticCurveTo(vx + vw2 / 2, wallTop + 26, vx, wallTop + 4); c.fill();
-  }
-  // ตราโล่ดาวบนยอด
-  const sy = peakY + 32;
-  c.fillStyle = '#E7B640';
-  c.beginPath(); c.moveTo(cx - 22, sy - 22); c.lineTo(cx + 22, sy - 22); c.lineTo(cx + 22, sy + 4); c.quadraticCurveTo(cx, sy + 26, cx - 22, sy + 4); c.closePath(); c.fill();
-  c.fillStyle = '#3E5BB8';
-  c.beginPath(); c.moveTo(cx - 17, sy - 17); c.lineTo(cx + 17, sy - 17); c.lineTo(cx + 17, sy + 2); c.quadraticCurveTo(cx, sy + 19, cx - 17, sy + 2); c.closePath(); c.fill();
-  c.fillStyle = '#FFE680';
-  star(c, cx, sy - 2, 11); c.fill();
-  // ป้ายริบบิ้น
-  plaque(c, cx, wallTop - 34, p.name, { bg: '#FFF4D0', ink: '#2C418E', edge: '#E7B640', shape: 'ribbon', size: 12.5 });
-  // ตู้โชว์รางวัล: กล่องของขวัญ ถ้วย เหรียญ ดาว
-  const dx0 = x + 24, dx1 = x + w * 0.6;
-  c.fillStyle = '#E7B640';
-  c.fillRect(dx0 - 4, GY - 74, dx1 - dx0 + 8, 5);
-  c.fillStyle = 'rgba(220,235,255,.9)';
-  c.fillRect(dx0, GY - 69, dx1 - dx0, 50);
-  c.fillStyle = '#8E5A34';
-  c.fillRect(dx0 - 4, GY - 19, dx1 - dx0 + 8, 19);
-  giftBox(c, dx0 + 16, GY - 75, 18, '#FF8FB3', '#FFFFFF');
-  giftBox(c, dx0 + 42, GY - 75, 14, '#8EE0C2', '#E7B640');
-  const tx = dx0 + (dx1 - dx0) * 0.72;
-  c.fillStyle = '#FFD45A';
-  c.beginPath(); c.moveTo(tx - 11, GY - 98); c.lineTo(tx + 11, GY - 98); c.quadraticCurveTo(tx + 10, GY - 84, tx, GY - 82); c.quadraticCurveTo(tx - 10, GY - 84, tx - 11, GY - 98); c.fill();
-  c.fillRect(tx - 2, GY - 82, 4, 6);
-  c.fillRect(tx - 7, GY - 77, 14, 3);
-  c.strokeStyle = '#FFD45A'; c.lineWidth = 2;
-  c.beginPath(); c.arc(tx - 11, GY - 93, 4, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
-  c.beginPath(); c.arc(tx + 11, GY - 93, 4, -Math.PI * 0.5, Math.PI * 0.5); c.stroke();
-  for (let i = 0; i < 4; i++) coin(c, dx0 + 14 + i * 13, GY - 34 - (i % 2) * 6, 6);
-  c.fillStyle = '#FFE680';
-  star(c, dx1 - 14, GY - 40, 8); c.fill();
-  // ม่านทางเข้า
-  archDoor(c, p.door, 50, 92, '#E7B640', '#8E2E5A', '#5E1E40', (dcx, dyy) => {
-    c.fillStyle = '#C24F7E';
-    c.beginPath(); c.moveTo(dcx - 25, dyy + 25); c.quadraticCurveTo(dcx - 8, dyy + 50, dcx - 22, GY); c.lineTo(dcx - 25, GY); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(dcx + 25, dyy + 25); c.quadraticCurveTo(dcx + 8, dyy + 50, dcx + 22, GY); c.lineTo(dcx + 25, GY); c.closePath(); c.fill();
-  });
-  // หีบสมบัติหน้าร้าน (ซ้าย)
-  const kx = x + 4;
-  c.fillStyle = '#9C5E34';
-  c.fillRect(kx - 14, GY - 20, 28, 20);
-  c.beginPath(); c.roundRect(kx - 14, GY - 30, 28, 12, [8, 8, 0, 0]); c.fill();
-  c.fillStyle = '#E7B640';
-  c.fillRect(kx - 14, GY - 20, 28, 3); c.fillRect(kx - 2, GY - 24, 4, 8);
-  coin(c, kx + 8, GY - 31, 4);
-}
-function drawRewardLive(c, p, t) {
-  const cx = p.x + p.w / 2, fy = GY - 245;
-  c.strokeStyle = '#8A6BC8'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(cx, fy + 2); c.lineTo(cx, fy - 26); c.stroke();
-  const s = Math.sin(t * 0.09) * 3;
-  c.fillStyle = '#FF7EB0';
-  c.beginPath(); c.moveTo(cx + 1, fy - 26); c.quadraticCurveTo(cx + 11, fy - 23 + s, cx + 22, fy - 20); c.quadraticCurveTo(cx + 11, fy - 17 + s, cx + 1, fy - 14); c.closePath(); c.fill();
-  for (let i = 0; i < 3; i++) {
-    const a = t * 0.04 + (i * TAU) / 3;
-    c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 0.1 + i);
-    c.fillStyle = '#FFF4B0';
-    star(c, cx + Math.cos(a) * 34, fy + 30 + Math.sin(a) * 16, 3); c.fill();
-  }
-  c.globalAlpha = 1;
-}
-
-// ══ ลานกลางเมือง — ลานกระเบื้อง แปลงดอกไม้ ต้นไม้ดอก + น้ำพุสามชั้นแมวหินสวมมงกุฎ (ผู้ใช้ 31 ต.ค. อัปเกรดให้อลังการ) ══
-// ภาพนิ่ง (แคช): อ่างใหญ่ผนังหินอ่อนลาเวนเดอร์ขอบทอง ช่องโค้ง เหรียญหน้าแมว · เสาลายร่อง · อ่างกลางทรงเปลือกหอย · อ่างบน · แมวหินมงกุฎทอง
-// น้ำ (วาดสดทุกเฟรม drawFountainWater): ม่านน้ำล้นจากอ่างบน/อ่างกลาง สายน้ำไหลลง · น้ำพุ่งจากมงกุฎแมวแตกเป็นละออง
-//   สายน้ำโค้งจากหัวแมวทองสองข้างอ่าง · วงคลื่นตรงที่น้ำตก · ประกายบนผิวน้ำ · รุ้งจาง ๆ ในละอองน้ำ
-// ขนาดอ่าง (FNT) อยู่ใน layout.js ชุดเดียวกับผิวยืน fnt:* · หัวแมวหิน GY-207
-function drawPlaza(c, p) {
-  const cx = p.x + p.w / 2, { W, rim, mid, midR, top, topR } = FNT;
-  // ต้นไม้ดอกหลังม้านั่งสองข้าง
-  for (const [tx, s] of [[cx - 202, 1], [cx + 202, 0.92]]) {
-    c.fillStyle = '#A97B5A';
-    c.fillRect(tx - 4, GY - 70 * s, 8, 70 * s);
-    c.fillStyle = '#FFC4DC';
-    c.beginPath(); c.arc(tx, GY - 92 * s, 30 * s, 0, TAU); c.arc(tx - 22 * s, GY - 76 * s, 22 * s, 0, TAU); c.arc(tx + 22 * s, GY - 76 * s, 22 * s, 0, TAU); c.fill();
-    c.fillStyle = '#FFE0EE';
-    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(tx - 18 * s + i * 7 * s, GY - (96 - (i % 2) * 12) * s, 3.4 * s, 0, TAU); c.fill(); }
-  }
-  // ลานกระเบื้องวงรี — ขอบซ้ายต้องไม่ทับพื้นไม้ท่าเรือ pierA (ไม้ถึง ~x 1635 · ลานวาดทีหลังท่า)
-  c.save();
-  c.translate(cx, GY+12);
-  c.fillStyle = lg(c,0,-22,0,22,[[0,'#BA94C9'],[.45,'#F7DEF0'],[.68,'#FAF2FF'],[1,'#C9A8E2']]);
-  c.beginPath(); c.ellipse(0,0,262,22,0,0,TAU); c.fill();
-  for (const r of [.55,.81,.96,1]) {
-    c.strokeStyle = r===.55 ? '#B799CA' : r===1 ? '#D4A05F' : '#FFEBBA';
-    c.lineWidth = r===.81 ? 1.6 : .9;
-    c.beginPath(); c.ellipse(0,0,262*r,22*r,0,0,TAU); c.stroke();
-  }
-  for(let i=0;i<28;i++) {
-    const a=i*TAU/28, x=Math.cos(a), y=Math.sin(a);
-    c.strokeStyle='#A77EBF5C'; c.lineWidth=.7;
-    c.beginPath(); c.moveTo(145*x,12*y); c.lineTo(211*x,17*y); c.stroke();
-    c.fillStyle=i%2?'#FFF9E0':'#EDB778';
-    c.beginPath(); c.ellipse(x*232,y*19.5,3.1,1.1,0,0,TAU); c.fill();
-  }
-  c.restore();
-  drawFountainBody(c, cx);
-}
+// ══ น้ำพุในโถงปราสาทชั้น 1 (น้ำพุกลางเมืองหลังใหม่อยู่ town-fountain.js — ผู้ใช้ 24 ธ.ค. 2026) ══
 /**
  * ตัวน้ำพุสามชั้น (อ่างใหญ่ → เสา → อ่างกลาง → อ่างบน → แมวหินมงกุฎ) กลางอ่างที่ cx · ภาพนิ่ง
- * ใช้ร่วม: ลานกลางเมือง (drawPlaza) · โถงปราสาทชั้น 1 (castle-hall.js — ผู้ใช้ 8 พ.ย. "น้ำพุให้สวยเหมือนในเมือง")
+ * ใช้ที่โถงปราสาทชั้น 1 (castle-hall.js — ผู้ใช้ 8 พ.ย.)
  */
-export function drawFountainBody(c, cx, castle = false) {
+export function drawFountainBody(c, cx) {
   const { W, rim, mid, midR, top, topR } = FNT;
   const GOLD = '#E8C26A';
   // ── อ่างใหญ่ ──
@@ -621,7 +265,7 @@ export function drawFountainBody(c, cx, castle = false) {
   c.fillStyle = lg(c, 0, GY - rim, 0, GY, [[0, '#FFFFFF'], [0.55, '#F0E6FD'], [1, '#D6C4F2']]);
   c.beginPath(); c.ellipse(cx, GY - rim, W, 13, 0, 0, Math.PI); c.lineTo(cx - W + 2, GY - 3); c.quadraticCurveTo(cx, GY + 11, cx + W - 2, GY - 3); c.closePath(); c.fill();
   // ปราสาท (ผู้ใช้ 8 พ.ย. "เอาช่องสี่เหลี่ยมเจ็ดช่องออก ให้ต่างจากของเมือง"): ระบายผ้าชมพูโค้งห้อยรอบอ่าง + มุกทองตรงรอยต่อ
-  if (castle) {
+  {
     const n = 5, x0 = cx - W + 6, sw = (2 * W - 12) / n, top = GY - rim + 10;
     for (let i = 0; i < n; i++) {
       const a = x0 + i * sw, b = a + sw, m = (a + b) / 2, dep = 15 - Math.abs(i - 2) * 1.5;
@@ -639,24 +283,6 @@ export function drawFountainBody(c, cx, castle = false) {
       if (i > 0 && i < n) { c.fillStyle = '#FFF4F0'; c.beginPath(); c.arc(px, top + 8, 2.4, 0, TAU); c.fill(); }
     }
     for (let i = 0; i < n; i++) { c.fillStyle = 'rgba(255,255,255,.8)'; heart(c, x0 + (i + 0.5) * sw, GY - 12, 3.4); c.fill(); }
-  }
-  // ช่องโค้งเจ็ดช่อง + ลายในช่อง (หน้าแมวทองกลาง · หัวใจ · อุ้งเท้า) — เฉพาะในเมือง
-  for (let i = -3; i <= 3 && !castle; i++) {
-    const px = cx + i * 38, py = GY - 34 + Math.abs(i) * 1.2;
-    c.fillStyle = 'rgba(255,255,255,.6)';
-    c.strokeStyle = 'rgba(170,140,220,.45)'; c.lineWidth = 1;
-    c.beginPath(); c.roundRect(px - 14, py, 28, 26, [14, 14, 4, 4]); c.fill(); c.stroke();
-    if (i === 0) {
-      c.fillStyle = GOLD; c.beginPath(); c.arc(px, py + 13, 9, 0, TAU); c.fill();
-      c.fillStyle = '#FFF6DA'; c.beginPath(); c.arc(px, py + 13, 7, 0, TAU); c.fill();
-      ears(c, px, py + 7, 4.5, 4, GOLD, '#FFE9A8');
-      catFace(c, px, py + 13, 6, true, '#B88A2A');
-    } else if (Math.abs(i) % 2) { c.fillStyle = '#FF9CC0'; heart(c, px, py + 13, 6); c.fill(); }
-    else {
-      c.fillStyle = '#C9A0E6';
-      c.beginPath(); c.ellipse(px, py + 16, 5, 4, 0, 0, TAU); c.fill();
-      for (const [dx, dy] of [[-5, -3], [-2, -7], [2, -7], [5, -3]]) { c.beginPath(); c.arc(px + dx, py + 16 + dy, 1.8, 0, TAU); c.fill(); }
-    }
   }
   // ขอบทองบน/ล่าง + ขอบหินมน
   c.strokeStyle = '#FFFFFF'; c.lineWidth = 5;
@@ -738,9 +364,7 @@ export function drawFountainBody(c, cx, castle = false) {
   c.fillStyle = '#FF7FAE'; c.beginPath(); c.arc(cx, GY - 207.5, 1.6, 0, TAU); c.fill();
 }
 
-/** น้ำพุ (วาดสดทุกเฟรม — ไหลจริง) · t = เฟรม */
-function drawFountainWater(c, p, t) { fountainWaterAt(c, p.x + p.w / 2, t); }
-/** น้ำไหล/ละอองของน้ำพุสามชั้นที่กลางอ่าง cx (ใช้ร่วมกับโถงปราสาทชั้น 1) */
+/** น้ำไหล/ละอองของน้ำพุโถงปราสาทที่กลางอ่าง cx · t = เฟรม */
 export function fountainWaterAt(c, cx, t) {
   const { W, rim, mid, midR, top, topR } = FNT;
   const h = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -855,51 +479,20 @@ export function fountainWaterAt(c, cx, t) {
   }
   c.restore();
 }
-function drawBench(c, p) {
-  const x = p.x, y = p.gy ?? GY;
-  c.fillStyle = '#9A6A42';
-  c.fillRect(x + 6, y - 20, 6, 20); c.fillRect(x + p.w - 12, y - 20, 6, 20);
-  c.fillStyle = '#E3A86E';
-  c.beginPath(); c.roundRect(x + 2, y - 48, p.w - 4, 7, 3); c.fill();
-  c.beginPath(); c.roundRect(x + 2, y - 38, p.w - 4, 5, 2); c.fill();
-  // เสาพนักพิงม่วง: จากไม้บนสุดลงมาจบที่ผิวที่นั่ง (ที่นั่งวาดทับรอยต่อ ไม่ทะลุลงมาทับที่นั่ง — ผู้ใช้ 31 ต.ค.)
-  c.fillStyle = '#7A5BB0';
-  c.fillRect(x + 4, y - 50, 4, 25); c.fillRect(x + p.w - 8, y - 50, 4, 25);
-  c.fillStyle = '#E3A86E';
-  c.beginPath(); c.roundRect(x, y - 26, p.w, 8, 3); c.fill();
+/** ม้านั่งสวนพาสเทล (street-bench.js) ภาพเดียวใช้ทุกตัว · cx กลางม้านั่ง · y พื้น */
+export function drawBench(c, cx, y, key = 'bench') {
+  c.save(); c.translate(cx, y);
+  cached(c, key, -BENCH.w / 2 - 4, -BENCH.h - 2, BENCH.w + 8, BENCH.h + 7, (cc) => drawStreetBench(cc, 0, 0), 4);
+  c.restore();
 }
 
-// ══ ตะเกียงริมถนน (ธงห้อยบางต้น) ═════════════════════════════════
-function drawLamp(c, x, flag, t) {
-  if (flag === 'cafe') {   // โซนร้านอาหาร: เสาไฟหูแมวไม้น้ำตาล-ชมพู
-    cached(c, 'cafelamp:' + x, x - 22, GY - 154, 44, 160, (cc) => { cc.save(); cc.translate(x, GY); drawCafeLamp(cc); cc.restore(); }, 3);
-    const y = GY - CAFE_LAMP.glow, a = 0.5 * (0.85 + 0.15 * Math.sin(t * 0.13 + x)), g = c.createRadialGradient(x, y, 2, x, y, 38);
-    g.addColorStop(0, `rgba(255,236,170,${a})`); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 38, 0, TAU); c.fill();
-    return;
-  }
-  c.fillStyle = '#6E4CB8';
-  c.fillRect(x - 2.5, GY - 104, 5, 104);
-  c.beginPath(); c.roundRect(x - 9, GY - 6, 18, 6, 2); c.fill();
-  if (flag) {
-    c.fillRect(x, GY - 92, 20, 3);
-    c.fillStyle = '#C9A0E6';
-    c.beginPath(); c.moveTo(x + 4, GY - 89); c.lineTo(x + 20, GY - 89); c.lineTo(x + 20, GY - 56); c.lineTo(x + 12, GY - 62); c.lineTo(x + 4, GY - 56); c.closePath(); c.fill();
-    c.fillStyle = '#FFFFFF';
-    heart(c, x + 12, GY - 74, 4.5); c.fill();
-  }
-  const flick = 0.85 + 0.15 * Math.sin(t * 0.13 + x);
-  const g = c.createRadialGradient(x, GY - 114, 2, x, GY - 114, 34);
-  g.addColorStop(0, `rgba(255,236,170,${0.55 * flick})`);
-  g.addColorStop(1, 'rgba(255,236,170,0)');
-  c.fillStyle = g;
-  c.beginPath(); c.arc(x, GY - 114, 34, 0, TAU); c.fill();
-  c.fillStyle = '#6E4CB8';
-  c.beginPath(); c.moveTo(x - 11, GY - 104); c.lineTo(x + 11, GY - 104); c.lineTo(x + 7, GY - 126); c.lineTo(x - 7, GY - 126); c.closePath(); c.fill();
-  c.fillStyle = '#FFE9A8';
-  c.beginPath(); c.roundRect(x - 6, GY - 123, 12, 16, 3); c.fill();
-  c.fillStyle = '#6E4CB8';
-  c.beginPath(); c.moveTo(x - 8, GY - 126); c.lineTo(x - 5, GY - 134); c.lineTo(x - 1, GY - 126); c.fill();
-  c.beginPath(); c.moveTo(x + 8, GY - 126); c.lineTo(x + 5, GY - 134); c.lineTo(x + 1, GY - 126); c.fill();
+// ══ ตะเกียงริมถนน ═════════════════════════════════
+// นอกโซนร้าน = โคมหูแมวลาเวนเดอร์ (street-set.js) · เสาไฟประจำโซนร้าน: ร้านอาหาร = หูแมวไม้น้ำตาล-ชมพู · ร้านดูแลเหมียว = หมวกแม่มด · ร้านอัปเกรด = เสาเขียวโค้งจอแมว
+const ZONE_LAMP = { cafe: drawCafeLamp, care: drawCareLamp, home: drawHomeLamp, xchg: drawXchgLamp, pale: drawPaleLamp };
+function drawLamp(c, x, flag, t, dir = 1) {
+  cached(c, flag + 'lamp:' + x, x - 46, GY - 156, 92, 162, (cc) => { cc.save(); cc.translate(x, GY); ZONE_LAMP[flag](cc, dir); cc.restore(); }, 3);
+  const art = lampArt(flag), gx = x + art.arm * dir, y = GY - art.glow, a = 0.5 * (0.85 + 0.15 * Math.sin(t * 0.13 + x)), g = c.createRadialGradient(gx, y, 2, gx, y, 38);
+  g.addColorStop(0, `rgba(255,236,170,${a})`); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(gx, y, 38, 0, TAU); c.fill();
 }
 
 /** ซุ้มทางเข้าเมือง (ต้นแผนที่) */
@@ -959,7 +552,7 @@ function paintSky(c, vw, S) {
   c.fillRect(0, 0, vw, H);
 }
 
-/** รุ้ง · หมู่บ้าน · เกาะลอยมีน้ำตก · เรือเหาะหัวแมว (เลื่อนช้ามาก — พิกัดจอ) */
+/** รุ้ง · เมฆ · บอลลูน (เลื่อนช้ามาก — พิกัดจอ) */
 export function drawFar(c, camX, vw, t, S) {
   const rx = 520 - camX * 0.05, ry = 300;
   c.save();
@@ -970,23 +563,6 @@ export function drawFar(c, camX, vw, t, S) {
     c.beginPath(); c.arc(rx, ry, 200 - i * 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
   });
   c.restore();
-  const ix = 2000 - camX * 0.1, iy = 92;
-  if (ix > -160 && ix < vw + 160) {
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.fillRect(ix - 8, iy + 10, 16, 120);
-    c.fillStyle = 'rgba(200,235,255,.7)';
-    for (let i = 0; i < 4; i++) c.fillRect(ix - 6 + i * 4, iy + 12 + ((t * 1.2 + i * 17) % 110), 2, 10);
-    c.fillStyle = '#C9B39A';
-    c.beginPath(); c.moveTo(ix - 70, iy + 6); c.lineTo(ix + 70, iy + 6); c.quadraticCurveTo(ix + 30, iy + 60, ix, iy + 70); c.quadraticCurveTo(ix - 30, iy + 60, ix - 70, iy + 6); c.fill();
-    c.fillStyle = '#A6DDA0';
-    c.beginPath(); c.ellipse(ix, iy + 6, 72, 12, 0, 0, TAU); c.fill();
-    c.fillStyle = '#EADCFB';
-    c.fillRect(ix - 16, iy - 30, 32, 34);
-    c.fillStyle = '#B79CF0';
-    c.beginPath(); c.moveTo(ix - 21, iy - 30); c.lineTo(ix, iy - 56); c.lineTo(ix + 21, iy - 30); c.closePath(); c.fill();
-    bush(c, ix - 44, iy + 4, 10, '#8FD08A');
-    bush(c, ix + 46, iy + 4, 9, '#8FD08A');
-  }
   c.save();
   const flight = S.day + .78 * S.dusk;
   const span = vw + 380;
@@ -1026,7 +602,7 @@ const onRiver = (gap, par, x, w) => {
   return !!g && x + w > g[0] && x < g[1];
 };
 
-export function drawHills(c, camX, vw, t = 0, gap = null) {
+export function drawHills(c, camX, vw, t = 0, gap = null, S = null) {
   const layer = (par, base, amp, col, step) => {
     c.fillStyle = col;
     c.beginPath();
@@ -1040,11 +616,18 @@ export function drawHills(c, camX, vw, t = 0, gap = null) {
     c.closePath();
     c.fill();
   };
-  layer(0.15, 250, 46, gap ? '#ADE0CD' : '#D3C4F2', 160);
+  if (gap) {   // เนินหลังสุดของเมือง: ร่องเนินไม่ต่ำกว่าตีนภูเขา (กล้องยกสูงบนระเบียงกังหันจะได้ไม่เห็นขอบล่างภาพภูเขา)
+    const crest = (x) => { const w = x + camX * 0.15, y = 250 - 46 * (0.55 + 0.45 * Math.sin(w / 160)) - 11.5 * Math.sin(w / 59.2); return y > 228 ? 228 + 10 * (1 - Math.exp((228 - y) / 10)) : y; };
+    c.fillStyle = '#ADE0CD'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= vw + 8; x += 8) c.lineTo(x, crest(x)); c.lineTo(vw + 8, H); c.closePath(); c.fill();
+    duskTint(c, vw, S, 1, crest);
+  } else layer(0.15, 250, 46, '#D3C4F2', 160);
   haze(c, vw, 150, 300, 0.38);
   const off = camX * 0.22;
-  if (gap) drawVillage(c, camX, vw, gap, true);
-  else for (let i = -1; i < vw / 150 + 2; i++) {
+  if (gap) {   // เมืองแมว: เนินไกล + หมู่บ้านจิ๋วเป็นช่วง ๆ (town-meadow.js) · ไม่มี gap = ฉากแผนที่แบบเดิม
+    drawMeadow(c, camX, vw, 'far', S); drawWoods(c, camX, vw, gap, true); drawHamlets(c, camX, vw, gap, S);
+    haze(c, vw, 236, GY, 0.2); drawValleyMist(c, camX, vw); return;
+  }
+  for (let i = -1; i < vw / 150 + 2; i++) {
     const wx = Math.floor(off / 150) + i;
     const x = wx * 150 - off + 40 + (Math.abs(wx) % 3) * 20;
     const y = 262 - (Math.abs(wx * 37) % 3) * 6;
@@ -1070,7 +653,6 @@ export function drawHills(c, camX, vw, t = 0, gap = null) {
   }
   layer(0.3, 298, 34, '#C4E8C4', 120);
   haze(c, vw, 230, GY, 0.22);
-  if (gap) drawValleyMist(c, camX, vw);
 }
 
 /** หมอกจาง ๆ อมฟ้าม่วงแถบหนึ่ง (ไกลกว่า = ผู้เรียกใส่ k มากกว่า) — ทำให้ชั้นหลังถอยห่างออกไป */
@@ -1085,8 +667,8 @@ function haze(c, vw, y0, y1, k) {
  */
 export function drawBackRow(c, camX, vw, gap = null) {
   if (gap) {
-    drawVillage(c, camX, vw, gap, false);
-    haze(c, vw, 112, GY, .32);
+    drawWoods(c, camX, vw, gap, false); drawNearGrove(c, camX, vw, gap);
+    haze(c, vw, 170, GY, .12);
     return;
   }
   const par = 0.72, step = 150;
@@ -1128,44 +710,6 @@ export function drawBackRow(c, camX, vw, gap = null) {
   haze(c, vw, 120, GY, 0.34);
 }
 
-/**
- * ชั้นหน้าสุด (เลื่อน 1.3 เท่าของกล้อง วาดหลังตัวน้อง) — กอหญ้า พุ่มดอกไม้ ใบบัวริมน้ำ
- * อยู่ต่ำกว่าเท้าน้องเสมอ (ยอดไม่เกิน ~y366) จึงไม่บังตัวน้อง/ประตูร้าน · สีเข้มกว่าเพราะอยู่ใกล้ตา
- */
-export function drawFront(c, camX, vw, t) {
-  const par = 1.3, step = 230;
-  const off = camX * par;
-  for (let i = -1; i < vw / step + 2; i++) {
-    const n = Math.floor(off / step) + i;
-    const x = n * step - off + (Math.abs(n * 41) % 70);
-    const k = ((n % 4) + 4) % 4;
-    if (k === 0 || k === 2) {
-      // กอหญ้าริมตลิ่ง + ดอกไม้
-      c.fillStyle = '#6FBF7A';
-      for (let b = 0; b < 7; b++) {
-        const bx = x + b * 6, sway = Math.sin(t * 0.04 + b + n) * 2;
-        c.beginPath(); c.moveTo(bx - 3, H); c.quadraticCurveTo(bx + sway, H - 30, bx + 2 + sway * 1.5, H - 46 + (b % 3) * 8); c.lineTo(bx + 3, H); c.closePath(); c.fill();
-      }
-      c.fillStyle = k ? '#FF8FB3' : '#FFFFFF';
-      for (const [dx, dy] of [[4, -40], [24, -44], [36, -36]]) { c.beginPath(); c.arc(x + dx, H + dy, 4, 0, TAU); c.fill(); }
-      c.fillStyle = '#FFE680';
-      for (const [dx, dy] of [[4, -40], [24, -44], [36, -36]]) { c.beginPath(); c.arc(x + dx, H + dy, 1.6, 0, TAU); c.fill(); }
-    } else if (k === 1) {
-      // ใบบัวลอยน้ำ + ดอกบัว
-      const bob = Math.sin(t * 0.03 + n) * 1.5;
-      c.fillStyle = '#7FCB8C';
-      c.beginPath(); c.ellipse(x + 20, H - 10 + bob, 24, 7, 0, 0.25, TAU - 0.25); c.lineTo(x + 20, H - 10 + bob); c.closePath(); c.fill();
-      c.fillStyle = '#FFB5CF';
-      for (const a of [-0.6, 0, 0.6]) { c.beginPath(); c.ellipse(x + 30 + a * 8, H - 18 + bob, 4, 8, a, 0, TAU); c.fill(); }
-    } else {
-      // พุ่มไม้กลม
-      bush(c, x + 20, H + 6, 30, '#79C487');
-      c.fillStyle = '#FFC4DC';
-      for (const [dx, dy] of [[8, -30], [30, -38], [22, -22]]) { c.beginPath(); c.arc(x + dx, H + dy, 3.4, 0, TAU); c.fill(); }
-    }
-  }
-}
-
 /** ของตกแต่งในช่องระหว่างร้าน (ชนิดอื่นใน PROPS วาดที่ play.js) */
 const OLD_PROPS = new Set(['pot', 'bush', 'barrel', 'sign']);
 function drawProp(c, k, x) {
@@ -1198,7 +742,7 @@ function drawProp(c, k, x) {
 }
 
 export function drawMidTrees(c, camX, vw, gap = null) {
-  if (gap) return drawOrchard(c, camX, vw, gap);
+  if (gap) return drawMidGrove(c, camX, vw, gap);
   const off = camX * 0.55;
   for (let i = -1; i < vw / 110 + 2; i++) {
     const wx = Math.floor(off / 110) + i;
@@ -1223,21 +767,10 @@ export function drawMidTrees(c, camX, vw, gap = null) {
 }
 
 /** ถนน + ขอบถนน + คันหิน + แม่น้ำ (พิกัดโลก — ผู้เรียก translate กล้องแล้ว) · ช่วงแม่น้ำกลางเมืองลอดใต้สะพาน = ถนนขาด เห็นน้ำ */
-export function drawGround(c, camX, vw, t = 0) {
+export function drawGround(c, camX, vw, t = 0, royal) {
   c.fillStyle = '#B7E3A8';
   c.fillRect(camX - 10, GY - 8, vw + 20, 10);
-  drawPaving(c, camX, vw);
-  c.fillStyle = lg(c, 0, ROAD_B + 16, 0, H, [[0, '#8FD0F5'], [1, '#6AB4EA']]);
-  c.fillRect(camX - 10, ROAD_B + 16, vw + 20, H - ROAD_B - 16);
-  c.strokeStyle = 'rgba(255,255,255,.55)';
-  c.lineWidth = 1.6;
-  c.lineCap = 'round';
-  const w0 = Math.floor((camX - 60) / 60) * 60;
-  for (let x = w0; x < camX + vw + 60; x += 60) {
-    const sx = x + ((t * 0.3) % 60);
-    const sy = ROAD_B + 24 + (Math.abs(x / 60) % 2) * 9;
-    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 16, sy); c.stroke();
-  }
+  drawPaving(c, camX, vw, royal);
   // แม่น้ำกลางเมือง: ตลิ่งหินสองฝั่ง + น้ำในร่อง (ส่วนใหญ่โดนตัวสะพานบัง — เห็นผ่านซุ้มโค้งใต้สะพาน)
   const L = BRIDGE.rx - BRIDGE.half, R = BRIDGE.rx + BRIDGE.half;
   if (R > camX - 20 && L < camX + vw + 20) {
@@ -1250,28 +783,42 @@ export function drawGround(c, camX, vw, t = 0) {
       c.fillRect(ex + (d < 0 ? 6 : -8), GY - 8, 2, ROAD_B + 16 - GY + 8);
     }
   }
+  if (drawRiver(c, camX, vw, sky())) return;   // น้ำใส คลื่นจริง (river/) · การ์ดจอยังไม่พร้อม/ใช้ไม่ได้ = น้ำไล่สีข้างล่าง
+  c.fillStyle = lg(c, 0, ROAD_B + 16, 0, RIVER_B, [[0, '#8FD0F5'], [1, '#6AB4EA']]);
+  c.fillRect(camX - 10, ROAD_B + 16, vw + 20, RIVER_B - ROAD_B - 16);
+  c.strokeStyle = 'rgba(255,255,255,.55)';
+  c.lineWidth = 1.6;
+  c.lineCap = 'round';
+  const w0 = Math.floor((camX - 60) / 60) * 60;
+  for (let x = w0; x < camX + vw + 60; x += 60) {
+    const sx = x + ((t * 0.3) % 60);
+    const sy = ROAD_B + 24 + [0, 18, 9, 27][Math.abs(x / 60) % 4];
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 16, sy); c.stroke();
+  }
 }
 
-const ART = { food: drawRestaurant, care: drawCare, home: drawWorkshop, toy: drawToy, exchange: drawReward };
-const LIVE = { food: drawRestaurantLive, care: drawCareLive, home: drawWorkshopLive, toy: drawToyLive, exchange: drawRewardLive };
+const ART = { food: drawRestaurant, care: drawCare, home: drawUpgrade, toy: drawToy, exchange: drawExchange };
+const PARTS = { food: () => RESTAURANT_PARTS, care: () => CARE_PARTS, home: () => UPGRADE_PARTS, toy: () => TOY_PARTS, exchange: () => EXCHANGE_PARTS };   // ร้านที่แยกชิ้นส่วนไว้ให้ทยอยวาด (warmShop)
+const LIVE = { food: drawRestaurantLive, care: drawCareLive, home: drawUpgradeLive, toy: drawToyLive, exchange: drawExchangeLive };
 
 /**
  * ร้านหนึ่งร้าน (ภาพเดียวกับบนถนน) วางที่ไหนก็ได้: กลางร้าน cx · ฐาน baseY · สเกล s
  * ใช้ในฉากหน้าแรกของเกม (src/render/riverside.js) — เมืองอีกฝั่งแม่น้ำข้างปราสาท
  * t = เฟรม (ของขยับ: ควัน ลูกโป่ง ฟองยา ธง) · ไม่ส่ง = วาดแค่ภาพนิ่ง · live = เฉพาะของขยับ
  */
-const STORY = new Set(['food', 'care']);   // ร้านหลังใหญ่แบบบ้านนิทาน (แสงเงาวาดมาในตัวแล้ว ทาทับแค่บาง ๆ)
+const STORY = new Set(['food', 'care', 'home', 'toy', 'exchange']);   // ร้านหลังใหญ่แบบบ้านนิทาน (แสงเงาวาดมาในตัวแล้ว ทาทับแค่บาง ๆ)
+const MAP_W = { home: 420, exchange: 292, food: 392, care: 386 };   // ความกว้างบนแผนที่ (หน่วยเมือง) ของร้านหลังใหญ่ · ไม่ระบุ = 340 · โชว์รูมยาวกว่าร้านอื่นเกือบเท่าตัว ย่อเหลือ 340 จะเตี้ยเกิน
 export function drawShopAt(c, id, cx, baseY, s, t = null, live = false) {
   const p = PLACES.find((q) => q.id === id);
   c.save();
   c.translate(cx, baseY);
   // Map markers have fixed spacing even when a town building expands.
-  const scale = STORY.has(id) ? s * 340 / p.w : s;
+  const scale = STORY.has(id) ? s * (MAP_W[id] || 340) / p.w : s;
   c.scale(scale, scale);
   c.translate(-(p.x + p.w / 2), -GY);
   if (!live) {
     contactShadow(c, p.x, p.w);
-    cached(c, 'solo:' + p.id, p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12, (cc) => { ART[p.id](cc, p); light(cc, p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12, STORY.has(p.id) ? 0.3 : 1); });
+    cached(c, 'solo:' + p.id, ...shopBox(p), (cc) => { ART[p.id](cc, p); shopLight(cc, p); });
   }
   if (t != null || STORY.has(p.id)) LIVE[p.id]?.(c, p, t || 0, true);   // ร้านอาหาร: บานประตูอยู่ในชั้นขยับ ต้องวาดเสมอ
   c.restore();
@@ -1279,7 +826,7 @@ export function drawShopAt(c, id, cx, baseY, s, t = null, live = false) {
 
 /**
  * ชิ้นบนถนนเมืองชิ้นเดียว (ภาพเดียวกับบนถนน) วางที่ไหนก็ได้ — แผนที่โลกเหมียว (src/render/world-map.js)
- * kind: 'plaza' ลานน้ำพุ (cx = กลางอ่าง) · 'lamp' / 'lampFlag' ตะเกียงริมถนน (มีธง) · 'bench' ม้านั่ง
+ * kind: 'plaza' ลานน้ำพุ (cx = กลางอ่าง) · 'lamp' / 'lampFlag' ตะเกียงริมถนนนอกโซนร้าน · 'bench' ม้านั่ง
  *       'welcome' ซุ้มทางเข้าเมือง · 'bush' / 'pot' / 'sign' / 'barrel' ของตกแต่งริมทาง
  * ฐาน baseY (ระดับถนน) · สเกล s · ภาพนิ่ง (แคชแยกจากในเมือง)
  */
@@ -1288,19 +835,15 @@ export function drawTownPieceAt(c, kind, cx, baseY, s) {
   c.translate(cx, baseY);
   c.scale(s, s);
   if (kind === 'plaza') {
-    const p = PLACES.find((q) => q.id === 'fountain'), x = p.x + p.w / 2;
-    c.translate(-x, -GY);
-    cached(c, 'solo:plaza', x - 320, GY - 222, 640, 256, (cc) => { drawPlaza(cc, p); drawFountainWater(cc, p, 0); });
-  } else if (kind === 'cafeLamp') {
+    drawFountainAt(c, 0, 0, 0, 'solo:plaza');
+  } else if (kind === 'cafeLamp' || kind === 'careLamp' || kind === 'homeLamp') {   // เสาไฟประจำโซนร้าน
     c.translate(0, -GY);
-    cached(c, 'solo:' + kind, -40, GY - 154, 80, 160, (cc) => drawLamp(cc, 0, 'cafe', 0));
+    cached(c, 'solo:' + kind, -48, GY - 158, 96, 164, (cc) => drawLamp(cc, 0, kind.slice(0, 4), 0, kind === 'homeLamp' ? -1 : 1));
   } else if (kind === 'lamp' || kind === 'lampFlag') {
     c.translate(0, -GY);
-    cached(c, 'solo:' + kind, -40, GY - 140, 80, 142, (cc) => drawLamp(cc, 0, kind === 'lampFlag', 0));
+    cached(c, 'solo:' + kind, -40, GY - 146, 80, 150, (cc) => drawLamp(cc, 0, 'pale', 0));
   } else if (kind === 'bench') {
-    const p = PLACES.find((q) => q.id === 'bench1');
-    c.translate(-(p.x + p.w / 2), -GY);
-    cached(c, 'solo:bench', p.x - 2, GY - 52, p.w + 4, 54, (cc) => drawBench(cc, p));
+    drawBench(c, 0, 0, 'solo:bench');
   } else if (kind === 'welcome') {
     c.translate(-105, -GY);
     cached(c, 'solo:welcome', 0, GY - 200, 220, 202, drawWelcome);
@@ -1337,76 +880,48 @@ function shopReflection(c, p, level) {
   c.restore();
 }
 
+const shopBox = (p) => [p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12];
+export const shopLight = (c, p) => light(c, ...shopBox(p), STORY.has(p.id) ? 0.3 : 1);
+/**
+ * ร้านหลังใหญ่ (มีใน PARTS) วาดทั้งหลังทีเดียวตอนเข้าจอแล้วสะดุด → น้องเดินเข้ามาใกล้ก็ทยอยวาดรอไว้ เฟรมละไม่เกิน ms มิลลิวินาที (อย่างน้อยหนึ่งชิ้น)
+ * เข้าจอแล้วแต่ยังไม่ครบ (ms = Infinity) = วาดชิ้นที่เหลือให้จบ
+ */
+function warmShop(c, p, ms) {
+  const k = c.getTransform().a, key = 'shop:' + p.id;
+  if (cachedImage(key, k)) return;
+  if (prep?.key !== key || Math.abs(prep.k - k) > 0.01) {
+    const [x, y, w, h] = shopBox(p), cv = document.createElement('canvas');
+    cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+    const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x, -y);
+    prep = { key, k, cv, g, i: 0 };
+  }
+  const parts = PARTS[p.id](), t0 = performance.now();
+  while (prep.i < parts.length) { parts[prep.i++](prep.g, p); if (performance.now() - t0 > ms) return; }
+  shopLight(prep.g, p); cache.set(key, { cv: prep.cv, k }); prep = null;
+}
+
 /** ทุกอย่างบนถนน (ร้าน ปราสาท ลาน ม้านั่ง ตะเกียง ซุ้ม แมว NPC) ที่อยู่ในจอ */
 export function drawStreet(c, camX, vw, t, level) {
   const inView = (x, w) => x + w > camX - 80 && x < camX + vw + 80;
   if (inView(0, 220)) cached(c, 'welcome', 0, GY - 200, 220, 202, drawWelcome);
+  drawPiers(c, camX, vw, t);
   for (const p of PLACES) {
-    if (!inView(p.x - 60, p.w + 120) || p.art === false) continue;
+    if (p.art === false) continue;
+    if (!inView(p.x - 60, p.w + 120)) { if (PARTS[p.id] && inView(p.x - 1300, p.w + 2600)) warmShop(c, p, 4); continue; }
     const img = spriteOf(p);
     if (img) { drawSprite(c, p, img); continue; }
     if (p.kind === 'shop') {
       contactShadow(c, p.x, p.w);
-      cached(c, 'shop:' + p.id, p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12, (cc) => { ART[p.id](cc, p); light(cc, p.x - 40, GY - p.h - 10, p.w + 80, p.h + 12, STORY.has(p.id) ? 0.3 : 1); });
+      if (PARTS[p.id]) warmShop(c, p, Infinity);
+      cached(c, 'shop:' + p.id, ...shopBox(p), (cc) => { ART[p.id](cc, p); shopLight(cc, p); });
       if (level) shopReflection(c, p, level);
       LIVE[p.id]?.(c, p, t);
     } else if (p.kind === 'castle') continue;   // ปราสาท + ดินแดนปราสาทวาดใน castle.js (drawRealm)
-    else if (p.kind === 'bench') cached(c, 'bench:' + p.id, p.x - 2, GY - 52, p.w + 4, 54, (cc) => drawBench(cc, p));
-    else if (p.id === 'fountain') {
-      cached(c, 'plaza', p.x + p.w / 2 - 320, GY - 222, 640, 256, (cc) => drawPlaza(cc, p));
-      drawFountainWater(c, p, t);
-    }
+    else if (p.kind === 'bench') drawBench(c, p.door, GY);
+    else if (p.id === 'fountain') drawTownFountain(c, camX, vw, t);
   }
   for (const [k, x] of PROPS) if (OLD_PROPS.has(k) && inView(x - 40, 80)) drawProp(c, k, x);
-  for (const [x, flag] of LAMPS) if (inView(x - 40, 80)) drawLamp(c, x, flag, t);
-}
-
-// ── น้ำกระเด็นในน้ำพุ (ผู้ใช้ 31 ต.ค.) — น้องกระโดดลง/เดินลุยน้ำในอ่าง ──
-// หยดน้ำเป็นวิถีโค้งคำนวณจากเวลาที่เกิด (ไม่ต้องเดินทีละเฟรม) · วงคลื่นแผ่บนผิวน้ำ · ฟองขาวแวบตรงจุดตก
-const splashes = [];
-/** ให้น้ำกระเด็นตรง (x, y = ผิวน้ำ) · power = แรงตก (ความเร็ว) · t = เฟรมตอนนี้ */
-export function splashAt(x, y, power, t) {
-  const k = Math.min(1.4, 0.35 + Math.abs(power) / 12);
-  const drops = [];
-  const n = Math.round(8 + k * 12);
-  for (let i = 0; i < n; i++) {
-    const side = i % 2 ? 1 : -1;
-    // เกิดที่ข้างเท้า กระเด็นออกด้านข้างเตี้ย ๆ (ไม่พุ่งทับตัวน้อง)
-    drops.push({ ox: side * (9 + Math.random() * 6), vx: side * (0.9 + Math.random() * 1.6) * k, vy: -(1.1 + Math.random() * 1.5) * k, r: 1.2 + Math.random() * 1.5, white: Math.random() < 0.35 });
-  }
-  splashes.push({ x, y, t0: t, k, drops });
-  if (splashes.length > 12) splashes.shift();
-}
-/** วาดน้ำกระเด็น (ทับตัวน้อง — เรียกหลังวาดน้อง) */
-export function drawSplashes(c, t) {
-  for (let i = splashes.length - 1; i >= 0; i--) {
-    const s = splashes[i], a = t - s.t0;
-    if (a > 60) { splashes.splice(i, 1); continue; }
-    c.save();
-    // วงคลื่นสองวง
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.4;
-    for (const d of [0, 9]) {
-      const u = (a - d) / 40;
-      if (u <= 0 || u >= 1) continue;
-      c.globalAlpha = (1 - u) * 0.85;
-      c.beginPath(); c.ellipse(s.x, s.y + 1, (6 + u * 26) * s.k, (1.6 + u * 4.5) * s.k, 0, 0, TAU); c.stroke();
-    }
-    // ฟองขาวแวบตรงจุดตก
-    if (a < 14) {
-      c.globalAlpha = 1 - a / 14;
-      c.fillStyle = '#FFFFFF';
-      c.beginPath(); c.ellipse(s.x, s.y - 1, (10 + a) * s.k, (3 + a * 0.3) * s.k, 0, 0, TAU); c.fill();
-    }
-    // หยดน้ำ
-    for (const d of s.drops) {
-      const x = s.x + d.ox + d.vx * a, y = s.y - 2 + d.vy * a + 0.11 * a * a;
-      if (y > s.y + 2 && a > 4) continue;
-      c.globalAlpha = Math.max(0, 1 - a / 50);
-      c.fillStyle = d.white ? '#FFFFFF' : 'rgba(170,222,255,1)';
-      c.beginPath(); c.ellipse(x, y, d.r, d.r * 1.25, 0, 0, TAU); c.fill();
-    }
-    c.restore();
-  }
+  for (const [x, flag, dir] of LAMPS) if (inView(x - 40, 80)) drawLamp(c, x, flag, t, dir);
 }
 
 // ── ฝุ่นฟุ้งตอนลงพื้นหลังกระโดดสองชั้น (ผู้ใช้ 31 ต.ค.) — ปุยเมฆกลมพาสเทลแผ่ออกสองข้างเท้า + ดาว/หัวใจจิ๋วกระเด็น ──
@@ -1460,13 +975,14 @@ export function drawPrompt(c, p, text, t, view) {   // view[2] = ป้ายต
   // เหนือหัวน้อง (ตัวน้องสูงราว 110 หน่วย) — ไม่บังหน้า
   // view = [x0, x1] ขอบจอในพิกัดโลก (ถ้าส่งมา): ป้ายเลื่อนเข้าจอ ไม่ตกขอบ/ไม่มุดใต้ปุ่มมุมขวาบน · หางป้ายยังชี้ที่ประตูเดิม
   const gy = p.gy ?? GY;
-  const tx = p.door, y = gy - Math.max(p.promptDy ?? (p.kind === 'gate' ? 178 : p.kind === 'pier' ? 152 : p.kind === 'bench' ? 150 : 140), view?.[2] || 0) + Math.sin(t * 0.12) * 3;   // ซุ้มวาป: เหนือป้ายชื่อซุ้ม · ท่าเรือ: บนหน้าจั่วศาลา (ไม่บังป้ายชื่อท่า)
+  const tx = p.door, y = gy - Math.max(p.promptDy ?? (p.kind === 'gate' ? 178 : p.kind === 'bench' ? 150 : 140), view?.[2] || 0) + Math.sin(t * 0.12) * 3;   // ซุ้มวาป: เหนือป้ายชื่อซุ้ม
   c.save();
   c.font = '700 13px Mali, sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const w = c.measureText(text).width + 22;
-  const x = view ? Math.max(view[0] + w / 2, Math.min(view[1] - w / 2, tx)) : tx;
+  const mid = tx + (p.promptDx || 0);   // promptDx = เลื่อนตัวป้ายหลบแถบด้านบน ปลายแหลมยังชี้ที่เดิม
+  const x = view ? Math.max(view[0] + w / 2, Math.min(view[1] - w / 2, mid)) : mid;
   const tip = Math.max(x - w / 2 + 14, Math.min(x + w / 2 - 14, tx));
   LABELS.add?.(x - w / 2, y - 13, w, 28);
   c.fillStyle = 'rgba(60,20,90,.25)';

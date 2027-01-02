@@ -16,7 +16,7 @@
 // prop(t) = ของประกอบที่น้องเล่นด้วย { kind, x, y, ... } หน่วยตัวแมว (x จากกลางตัว · y สูงจากเท้า)
 //   ตาน้องมองตามตำแหน่งจริงของของชิ้นนั้น จึงไม่มีทางมองผิดที่
 // ─────────────────────────────────────────────────────────────
-import { E, track, env, HOME_MOVES } from './home-moves.js';
+import { E, track, env, swayWig, HOME_MOVES } from './home-moves.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const S = Math.sin;
@@ -146,7 +146,7 @@ const GROOM = {
     const sitMelt = t > 341 ? 0 : clamp((t - 333) / 7, 0, 1), rest = 1 - E.io(clamp((t - 338) / 17, 0, 1)), arms = t > 333 ? -0.3 * rest : 0;
     const up = env(t, 314, 332, 336, 356);
     return {
-      armStill: 1, sit, paw, lick: paw, pawDown: t < 330 ? pawDown : 0, headUp: t < 330 ? headUp : 0, sitCalm: t < 342 ? E.io(clamp((t - 320) / 13, 0, 1)) : 0, sitMelt, noBlink: t > 320 && t < 366 ? 1 : 0, armSwingL: arms, armSwingR: -arms,
+      armStill: 1, sit, sitSlim: 1, paw, lick: paw, pawDown: t < 330 ? pawDown : 0, headUp: t < 330 ? headUp : 0, sitCalm: t < 342 ? E.io(clamp((t - 320) / 13, 0, 1)) : 0, sitMelt, noBlink: t > 320 && t < 366 ? 1 : 0, armSwingL: arms, armSwingR: -arms,
       tilt: 0.16 * (t < 60 ? paw : 1 - headUp) - 0.1 * up, gazeY: -0.16 * up,
       shut: t < 60 ? (paw > 0.5 ? 1 : 0) : 1 - E.io(clamp((t - 325) / 11, 0, 1)), ear: -0.08 + twitch(t, 174, 0.36) - 0.16 * up, wag: 0.45 * S(t * 0.055) + flick(t, 228, 0.6) + 0.8 * E.io(clamp((t - 318) / 15, 0, 1)) * rest,   // ตอนลุก: หางท่ายืนเริ่มจากพื้นแบบหางท่านั่ง แล้วค่อยยกขึ้น
     };
@@ -229,6 +229,7 @@ const RUB = {
       tilt: w(9) * 0.34 + 0.3 * ask, headTurn: -w(12) * 0.26, gaze: w(9) * 0.3,
       shut: env(t, 60, 70, 286, 298) > 0.5 ? 1 : 0, blush: 0.9 * env(t, 66, 100, 300, 350), mouth: 0.42 * pulse(t, 322, 9),
       ear: w(18) * 0.2 - 0.12 * ask + twitch(t, 300, 0.3), tailLow: tail(0), tailLow2: tail(0.3), tailDrag: S((t - 46) * 0.052) * amp, wag: -w(9) * 0.4,
+      ...swayWig((t - 46) * 0.078, amp * 0.8),   // สะโพกส่าย เท้ากระดิกแบบท่าโยกเยก (ผู้ใช้ 27 ธ.ค.)
     };
   },
 };

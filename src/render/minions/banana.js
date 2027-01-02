@@ -25,6 +25,7 @@ export const BANANA_STATES = {
   dash:   { name: 'พุ่งชน',      em: '💨', note: 'เอนหลังตั้งหลัก แล้วพุ่งเอนหน้า เปลือกลากไปข้างหลัง', dur: 1.5 },
   taunt:  { name: 'แลบลิ้นยั่ว', em: '😜', note: 'โยกซ้ายขวา ลิ้นแลบยาวแกว่งไวขึ้น', loop: 1.6 },
   stomp:  { name: 'โดนเหยียบ',   em: '💫', note: 'แบนแต๋ เปลือกกางแผ่ ตาหยีแล้วจางหาย', dur: 1.4 },
+  tpose:  { name: 'กางแขน (ชั่วคราว)', em: '✝️', note: 'กางแขนนิ่ง ๆ ใช้แทนท่าในมินิเกมเถาวัลย์ด่าน 2 จนกว่าจะได้ภาพจากนักวาด' },
   dizzy:  { name: 'มึนงง',       em: '😵', note: 'โคลงเคลง ดาวหมุนเหนือหัว', loop: 1.6 },
 };
 
@@ -242,6 +243,11 @@ export function bananaPose(state, st, t, o = {}) {
     P.stars = hit * (1 - fade);
     P.poof = fade > 0 ? fade : -1;
     P.shake = st < 0.3 ? Math.sin(st * 70) * (0.3 - st) * 8 : 0;
+  } else if (state === 'tpose') {
+    // แขนสองข้างกางขวาง ขาห้อยตรง · o.arm = ขยับแขนนิดหน่อยตามแรงเหวี่ยง (หน่วยยกแขน)
+    const a = o.arm || 0;
+    P.legLift = [110 + a, 0, 85 - a, 0]; P.legs = [0, 0.3 + a * 0.004, 0, -0.3 + a * 0.004];
+    P.tongueIn = o.tongue ? 0 : 1; if (o.tongue) { P.tongue = Math.sin(t * 9.5) * 0.45; P.tongueK = 1.18; }
   } else if (state === 'dizzy') {
     const ph = (st / 1.6) * TAU;
     P.rot = Math.sin(ph) * 0.13;
@@ -474,6 +480,7 @@ export function drawBanana(ctx, x, groundY, s, o = {}) {
   ctx.translate(-CX, -GROUND);
   ctx.globalAlpha *= P.fade;
   // เงาใต้ตัว (หดตอนลอย)
+  if (o.shadow !== false) {
   ctx.save();
   ctx.globalAlpha *= 0.2 * (1 - clamp(P.y / 60) * 0.6);
   ctx.fillStyle = '#3A1D0B';
@@ -481,6 +488,7 @@ export function drawBanana(ctx, x, groundY, s, o = {}) {
   ctx.ellipse(CX + 20, GROUND + 6 + P.y * UNIT, 380 * (1 - clamp(P.y / 60) * 0.4) * P.sx, 34, 0, 0, TAU);
   ctx.fill();
   ctx.restore();
+  }
   // ตัวทั้งตัว: ยืด/เอียงรอบฐานตัว
   ctx.save();
   rotAbout(ctx, PIV.body, P.rot, P.sx, P.sy);
@@ -490,7 +498,7 @@ export function drawBanana(ctx, x, groundY, s, o = {}) {
   legIds.forEach((id, i) => {
     ctx.save();
     // ชดเชยการยืดตัวรอบโคนขา (โคนอยู่ที่เดิม — ขาไม่ยืดตามตัว) · งอ = มุมท่า − เอียงตัวบางส่วน (ปลายเปลือกยังแตะพื้น)
-    const armGeo = state === 'hop';   // แขนหมุนรอบรักแร้ — ท่ากระโดดเท่านั้น
+    const armGeo = state === 'hop' || state === 'tpose';   // แขนหมุนรอบรักแร้ — ท่ากระโดดเท่านั้น
     rotAbout(ctx, ((armGeo && ARM[id]) || LEG[id]).root, 0, 1 / Math.sqrt(P.sx), 1 / Math.sqrt(P.sy));
     drawLeg(ctx, id, (P.legs[i] - P.rot * 0.6) * 1.6, P.legLift[i] * 0.5, ex, P.wave?.[i], armGeo);
     ctx.restore();

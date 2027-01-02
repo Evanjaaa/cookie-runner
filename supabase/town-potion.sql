@@ -1,5 +1,6 @@
 -- ลานน้ำยาวิเศษ (ผู้ใช้ 23 ธ.ค. 2026 · src/town/potion/) — ซื้อน้ำยาหนึ่งขวดด้วยทองหรืออัญมณีชมพู
 -- รันหลัง town.sql (ใช้ town_state ของไฟล์นั้น) · รันซ้ำได้ ไม่ลบข้อมูลอะไร
+-- แก้ราคาแล้วต้องรันไฟล์นี้ใหม่ทั้งไฟล์ (25 ธ.ค. 2026: ฟองสบู่ 300 → 900)
 -- ยังไม่รัน = เกมให้ดื่มฟรีไปก่อน (payPotion ใน src/town/wallet.js)
 --
 -- ราคาอยู่ในนี้เท่านั้น เกมส่งมาแค่รหัสน้ำยา · ต้องตรงกับ POTIONS ใน src/town/potion/potions.js
@@ -22,7 +23,7 @@ begin
   if p_pay is null or p_pay not in ('gold', 'gems') then raise exception 'ไม่มีสินค้านี้'; end if;
 
   select m.price into v_price from (values
-    ('zoom', 300), ('giant', 400), ('tiny', 400), ('soap', 300)
+    ('zoom', 300), ('giant', 400), ('tiny', 400), ('soap', 900)
   ) as m(id, price) where m.id = p_potion;
   if v_price is null then raise exception 'ไม่มีสินค้านี้'; end if;
 

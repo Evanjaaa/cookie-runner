@@ -1,8 +1,7 @@
 // Decorative passes for the reception hall. Coordinates are local to each cached prop.
 import { GY, FNT } from './layout.js';
 import { lg, heart, star } from './world.js';
-import { sky, mix3, drawMoonPhase } from './castle-sky.js';
-import { windowVista } from './roof-vista.js';
+import { mix3 } from './castle-sky.js';
 import { spray, rose } from './roof-garden.js';
 
 const tau = Math.PI * 2;
@@ -32,24 +31,14 @@ function mirror(c,draw) {
   for(const side of [-1,1]) { c.save(); c.scale(side,1); draw(side); c.restore(); }
 }
 
-export function hallView(c,left,right,top,bottom,seed) {
-  const s=sky(), w=right-left, h=bottom-top;
+/** วิวนอกหน้าต่างโถง (window-view.js): สีฟ้า ดวงบนฟ้า (ห่างจากกลางบานใหญ่) */
+export const hallSky = (c, s) => silk(c, 66, 182, mix3(s,'#75BBFF','#8E58AC','#231958'),
+  mix3(s,'#C4EAFF','#FF998C','#584894'), mix3(s,'#FFF9ED','#FFE397','#B699E7'));
+export const HALL_BODY = { r: 11, glow: 53, day: [48, 113], night: [48, 113] };
+/** แสงสะท้อนบนกระจก */
+export function hallGlass(c,left,right,top,bottom) {
+  const w=right-left, h=bottom-top;
   c.translate(left,top);
-  c.fillStyle=silk(c,0,h,mix3(s,'#75BBFF','#8E58AC','#231958'),
-    mix3(s,'#C4EAFF','#FF998C','#584894'),mix3(s,'#FFF9ED','#FFE397','#B699E7'));
-  c.fillRect(0,0,w,h);
-  const px=w*(seed === .5 ? .73 : .31), py=h*.26;
-  c.save(); c.globalAlpha=1-s.night;
-  light(c,px,py,53,53,'#FFF3AE'); oval(c,px,py,11,11,'#FFFCE0');
-  c.globalAlpha=s.night;
-  light(c,px,py,40,40,'#FFEDEF9C'); drawMoonPhase(c,px,py,11,s.moon,'#FFF6C9',true);
-  for(let i=1;i<31;i++){
-    const x=i*67%w,y=i*i*13%(h*.41);
-    if(Math.hypot(px-x,py-y)>15) oval(c,x,y,.8,.8,ivory);
-  }
-  c.restore();
-  c.save(); c.translate(0,h*.35);
-  windowVista(c,s,w,h*.69,w*(seed === .5 ? .32 : .63)); c.restore();
   c.fillStyle='#FFFAFF23'; c.fillRect(0,0,w,h);
   c.transform(1,0,-.38,1,0,0);
   c.fillStyle='#FFFFFF30'; c.fillRect(w*.49,0,12,h); c.fillRect(w*.49+16,0,3,h);

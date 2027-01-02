@@ -160,7 +160,7 @@
           <span class="pill tag">🐾 วิ่ง 4 จังหวะ · หน้านิ่ง</span>
           <div class="seg" id="art4Seg" title="เทียบตัวเก่ากับตัวโมจิ (ผู้ใช้ 29 พ.ย.)">
             <button data-art4="old" title="ตัววาดเดิม (cat2 ท่าวิ่ง 4 จังหวะที่ประกอบด้วยโค้ด)">ตัวเก่า</button>
-            <button data-art4="moji" title="ภาพวิ่ง 4 จังหวะจากไฟล์ของโมจิ">✨ โมจิ</button>
+            <button data-art4="moji" title="ภาพวิ่ง 4 จังหวะจากไฟล์ของโมจิ — น้องส้ม V.3 · น้องไข่มุก V.3 (ไฟล์ของตัวเอง)">✨ โมจิ</button>
             <button data-art4="both" title="ตัวเก่า (ซ้าย) กับ โมจิ (ขวา) ท่าเดียวกัน">เทียบคู่</button>
           </div>
           <button class="pill" id="refBtn" title="ภาพแบบของผู้ใช้ (ปุ่ม R)">🖼 ภาพแบบ</button>
@@ -265,7 +265,7 @@
     import { STAGES } from './src/stages.js';
     import { drawStageBackdrop, drawGround, GROUND_ART } from './src/render/background.js';
     import { drawPlayer, setCatEdgeScale } from './src/render/entities.js';
-    import { drawCat2, cat2Outfits, CAT2_BREEDS, MOJI_JUMP, mojiRunFrame, drawMojiRun, drawMojiJump, MOJI_RUN_OUTFIT } from './src/render/cat2.js';
+    import { drawCat2, cat2Outfits, CAT2_BREEDS, MOJI_JUMP, mojiRunFrame, drawMojiRun, coatOf, MOJI_RUN_OUTFIT } from './src/render/cat2.js';
     MOJI_JUMP.on = true;   // ท่ากระโดดชั้นแรกของโมจิ (ไฟล์ cat-orange-jump · ผู้ใช้ 29 พ.ย.) — เปิดในเกมจริงแล้ว 30 พ.ย. (บรรทัดนี้เหลือไว้กันลืม)
     import { createRunAnim, stepRunAnim, drawCat2Run, JUMP2, RUN4, run4At, RUN_K } from './src/render/cat2-run.js';
     import { SKINS } from './src/skins.js';
@@ -565,7 +565,7 @@
       c.restore();
       // ภาพวิ่งโมจิ: ใส่ชุดได้ถ้าเปิด "ชุดบนท่าวิ่งใหม่" (ชุดที่ทำจุดยึดแล้ว) — ชุดอื่นยังไม่มีภาพวิ่งโมจิ
       const sk = newSkin(), mf = kind === 'moji' ? mojiRunFrame({ id: 'orange', outfit: sk.outfit }, RUN4[b].shape.runBody) : 0;
-      if (mf) { drawMojiRun(c, cx, gy - R.bob * sc, sc, mf, { t: t / 60, k: mix, of: sk.outfit?.id, tick: t }); return; }
+      if (mf) { drawMojiRun(c, cx, gy - R.bob * sc, sc, mf, { t: t / 60, k: mix, of: sk.outfit?.id, tick: t, coat: coatOf(sk) }); return; }   // coat: เลือกไข่มุก = ภาพวิ่งของแมวขาวเอง (V.3 · 27 ธ.ค.)
       drawCat2(c, cx, gy - R.bob * sc, sc, st.draw === 'moji' || st.draw === 'mojipair' ? { ...newSkin(), moji: true } : newSkin(), t, { k: 1, shape: R.shape, noBlink: true, onRunBody, runner: true });
     }
     function render4() {

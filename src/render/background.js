@@ -2,6 +2,7 @@
 // ฉากหลังทั้งหมดรับ "จานสี" ของด่านเข้ามา ไม่อ่านสีจาก config โดยตรง
 // เปลี่ยนธีมด่านจึงทำได้โดยไม่ต้องแตะโค้ดวาดเลยสักบรรทัด
 import { VIEW, GROUND_Y } from '../config.js';
+import { VW } from './lens.js';      // ความกว้างที่เห็นจริงตอนกล้องซูม
 import { drawSeaBackdrop } from './sea.js';
 import { drawSpaceBackdrop } from './space.js';
 import { drawSnowBackdrop, drawSnowDeck } from './snow.js';
@@ -9,6 +10,11 @@ import { drawCaveBackdrop } from './cave.js';
 import { drawMeadowBackdrop } from './meadow.js';
 import { drawBakeryBackdrop } from './bakery.js';
 import { drawGroveBackdrop, drawGroveGround } from './grove.js';
+import { drawBananaBackdrop, drawBananaRoof, drawBananaGround } from './banana-grove.js';
+import { drawJungleBackdrop, drawJungleGround, drawJungleRoof } from './jungle.js';
+import { drawRiverBackdrop, drawRiverGround, drawRiverRoof } from './river.js';
+import { drawValleyBackdrop, drawValleyGround, drawValleyRoof } from './valley.js';
+import { drawThroneBackdrop, drawThroneGround, drawThroneRoof } from './throne.js';
 
 const { W, H } = VIEW;
 
@@ -84,6 +90,12 @@ export const BACKDROPS = {
   cave: (ctx, camera, tick) => drawCaveBackdrop(ctx, camera, tick, { deep: 1 }),
   meadow: (ctx, camera, tick) => drawMeadowBackdrop(ctx, camera, tick, { open: 1 }),
   bakery: (ctx, camera, tick) => drawBakeryBackdrop(ctx, camera, tick, { lit: 1 }),
+  // span = ความยาวด่าน — ฉากนี้ไล่สามช่วงตามระยะที่วิ่งจริง (Game ส่งมา · หน้าออกแบบไม่ส่ง = ค่ากลางของฉาก)
+  banana: (ctx, camera, tick, span) => drawBananaBackdrop(ctx, camera, tick, span),
+  jungle: (ctx, camera, tick, span) => drawJungleBackdrop(ctx, camera, tick, span),   // ป่ากล้วยลึกลับ (รายสัปดาห์ ด่าน 2)
+  river: (ctx, camera, tick, span) => drawRiverBackdrop(ctx, camera, tick, span),   // เส้นทางหลบหนีริมแม่น้ำ (รายสัปดาห์ ด่าน 3)
+  valley: (ctx, camera, tick, span) => drawValleyBackdrop(ctx, camera, tick, span),   // หุบเขากล้วยต้องคำสาป (รายสัปดาห์ ด่าน 4)
+  throne: (ctx, camera, tick, span) => drawThroneBackdrop(ctx, camera, tick, span),   // ลานบัลลังก์ราชากล้วย (สนามบอสรายสัปดาห์ ด่าน 5)
   grove: (ctx, camera, tick) => drawGroveBackdrop(ctx, camera, tick),   // ป่าผลึก (ถิ่นภูตตอไม้ · 21 พ.ย.)
 };
 
@@ -95,9 +107,9 @@ export const BACKDROPS = {
  * ทุกด่านจึงเป็นเนินม่วงเหมือนกันหมด ทั้งที่ในเกมเป็นครัว สวน ถ้ำ ทะเล อวกาศ หิมะ
  * ช่วงสลับฉากกลางตา (fade) ยังเป็นของ Game เพราะหน้าออกแบบไม่มีการเปลี่ยนฉาก
  */
-export function drawStageBackdrop(ctx, camera, scene, pal, tick) {
+export function drawStageBackdrop(ctx, camera, scene, pal, tick, span) {
   const paint = BACKDROPS[scene.backdrop];
-  if (paint) paint(ctx, camera, tick);
+  if (paint) paint(ctx, camera, tick, span);
   else drawSky(ctx, camera, pal);
   drawProps(ctx, camera, scene.layers, 'far', pal, tick);
   if (!paint) drawHills(ctx, camera, pal);
@@ -541,7 +553,7 @@ export function drawProps(ctx, camera, layers, band, pal, tick) {
     const off = camera * (layer.depth ?? 0.3);
     const first = Math.floor((off - 240) / every) * every;
 
-    for (let wx = first; wx - off < W + 240; wx += every) {
+    for (let wx = first; wx - off < VW + 240; wx += every) {
       // เลื่อนแต่ละชิ้นด้วยค่าคงที่จากตำแหน่งของมันเอง จะได้ไม่เรียงเป็นแถวตรงเป๊ะ
       const jitter = (hash(wx) - 0.5) * every * 0.55;
       art(ctx, wx - off + jitter, layer.y || 0, layer.size || 1, pal, tick, wx);
@@ -562,7 +574,15 @@ export function drawProps(ctx, camera, layers, band, pal, tick) {
 export const GROUND_ART = {
   snow: drawSnowDeck,
   grove: drawGroveGround,
+  banana: drawBananaGround,
+  jungle: drawJungleGround,
+  river: drawRiverGround,
+  valley: drawValleyGround,
+  throne: drawThroneGround,
 };
+
+/** จอ iPad: ฉากที่มีของจริงเหนือขอบบน วาดต่อเองแทนการยืดแถวขอบ (ctx, กล้อง, ความสูงที่ต่อ, tick, span) — เรียกหลัง fillCoverExt */
+export const ROOF_ART = { banana: drawBananaRoof, jungle: drawJungleRoof, river: drawRiverRoof, valley: drawValleyRoof, throne: drawThroneRoof };
 
 export function drawGround(ctx, pits, camera, pal, detail) {
   // เติมเงาลงในช่องหลุมก่อน — ถ้าไม่ทำ ช่องว่างจะโชว์เนินเขาที่วาดไว้ก่อนหน้า
@@ -570,16 +590,16 @@ export function drawGround(ctx, pits, camera, pal, detail) {
   // บนด่านกลางคืนพอมองออกเพราะทุกอย่างมืดอยู่แล้ว แต่ด่านสว่างจะสับสนทันที
   for (const p of pits) {
     const a = p.x - camera;
-    if (a > W + 40 || a + p.w < -40) continue;
+    if (p.open || detail?.clear || a > VW + 40 || a + p.w < -40) continue;   // open = ผืนน้ำของมินิเกม วาดเอง ไม่ใช่หลุม · clear = หลุมที่เห็นฉากหลังทะลุ (ช่องแม่น้ำ)
     const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
     grad.addColorStop(0, pal.pitFill);
     grad.addColorStop(1, pal.pitDeep);
-    ctx.fillStyle = grad;
+    ctx.fillStyle = detail?.basin ? pal.ground : grad;   // แอ่งที่มีก้น (ริมแม่น้ำ) รองด้วยสีดินเหมือนพื้นตัน (ไม่งั้นแถวขอบล่างเข้มกว่า จอ iPad ต่อลงไปเป็นเงาสี่เหลี่ยม)
     ctx.fillRect(a, GROUND_Y, p.w, H - GROUND_Y);
   }
 
   // เริ่มจากพื้นเต็มจอ แล้ว "เจาะ" ช่วงที่เป็นหลุมออกทีละอัน
-  let solids = [[-40, W + 40]];
+  let solids = [[-40, VW + 40]];
   for (const p of pits) {
     const a = p.x - camera;
     const b = a + p.w;
@@ -609,9 +629,15 @@ export function drawGround(ctx, pits, camera, pal, detail) {
     // จึงต้องทับทั้งสีจากจานสีและเศษผิวพื้น ไม่งั้นได้พื้นสองแบบซ้อนกัน
     if (detail) detail(ctx, s, e, camera, pal);
 
-    // ขอบหลุม
+    // ขอบหลุม (ฉากที่วาดแอ่งเองไม่ต้องมี)
+    if (detail?.pit) continue;
     ctx.fillStyle = pal.pitEdge;
     ctx.fillRect(s, GROUND_Y, 4, H - GROUND_Y);
     ctx.fillRect(e - 4, GROUND_Y, 4, H - GROUND_Y);
+  }
+  // แอ่งน้ำของฉากริมแม่น้ำ: วาดหลังพื้น หญ้าปากแอ่งจึงห้อยคร่อมขอบได้
+  if (detail?.pit) for (const p of pits) {
+    const a = p.x - camera; if (p.open || a > VW + 40 || a + p.w < -40) continue;
+    detail.pit(ctx, a, p.w, (s, e) => detail(ctx, Math.max(s, -40), Math.min(e, VW + 40), camera, pal), camera, pits);
   }
 }

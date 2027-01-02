@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>แล็บมิวสิค — เพลงทั้งหมดของเกม</title>
+  <!-- ห้องฟังเพลง (ผู้ใช้ 23 ธ.ค. 2026: "เก็บเพลงไว้ฟัง เผื่อเอาไปใช้ในอนาคต") — รายชื่อเพลง + หน้าไหนใช้อยู่ อ่านจาก src/page-songs.js ตัวเดียวกับเกม
+       ไม่อ่าน/ไม่เขียนเซฟผู้เล่น ไม่แตะเซิร์ฟเวอร์ · ปรับเสียงที่นี่ไม่เปลี่ยนเสียงในเกม · ตัวหน้าอยู่ที่ src/music-lab.js -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 500 15px/1.6 "Mali", sans-serif; color: #4A2B66; text-wrap: balance;   /* ห้ามคำตกบรรทัดเดี่ยว (CLAUDE.md) */
+      background: linear-gradient(170deg, #F6E6FF 0%, #FFE6F3 55%, #FFF3DC 100%) fixed;
+      padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    }
+    main { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 24px; }
+    h1 { margin: 0; font-size: 27px; line-height: 1.6; color: #7E2477; }
+    .lead { margin: 0; color: #8A6AA2; font-size: 14px; }
+    h2 { margin: 22px 0 8px; font-size: 18px; line-height: 1.6; color: #8E2A92; }
+    h2 small { margin-left: 8px; font-size: 13.5px; font-weight: 500; color: #9A7AB2; }
+
+    button { font: 700 14px/1.6 "Mali", sans-serif; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+    button:active { filter: brightness(.93); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #B98BF0; outline-offset: 2px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { padding: 8px 17px 5px; border-radius: 999px; color: #7A4FB0; background: linear-gradient(180deg, #FFFFFF, #F1E4FF); box-shadow: inset 0 0 0 1.5px #E3C8F2, inset 0 2px 2px rgba(255,255,255,.9); }
+    .chip i { font-style: normal; font-weight: 500; opacity: .75; margin-left: 5px; }
+    .chip.on { color: #FFFFFF; background: linear-gradient(180deg, #C79BF5, #9E6BE6); box-shadow: inset 0 2px 3px rgba(255,255,255,.45), 0 6px 12px -8px rgba(120,60,200,.6); }
+
+    /* ── การ์ดเพลง ── */
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+    .song { position: relative; display: grid; grid-template-columns: 74px minmax(0, 1fr) 40px; gap: 12px; align-items: center; padding: 11px 10px 11px 12px; border-radius: 22px; cursor: pointer;
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,246,253,.88)); box-shadow: inset 0 0 0 1.5px #EFD8F6, 0 10px 22px -17px rgba(110,50,150,.55); }
+    .song.on { background: linear-gradient(180deg, #FFFFFF, #FFEAF6); box-shadow: inset 0 0 0 2px #F29BCB, 0 12px 24px -15px rgba(220,80,150,.6); }
+    .song b { display: block; font-size: 16px; line-height: 1.6; color: #6B2A86; overflow-wrap: anywhere; }
+    .song p { margin: 0; font-size: 13px; color: #8A6AA2; }
+    .w { white-space: nowrap; }
+    .use { display: inline-block; margin-top: 5px; padding: 2px 11px 1px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #1F7A66; background: #D9F6EC; }
+    .use.free { color: #8A5A00; background: #FFEFC4; }
+
+    /* แผ่นเสียง: สีตามเพลง (--h) · ปุ่มเล่นอยู่กลางแผ่น */
+    .disc { position: relative; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; color: #FFFFFF; }
+    .disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+      background:
+        conic-gradient(from 20deg, rgba(255,255,255,0) 0 8%, rgba(255,255,255,.42) 13%, rgba(255,255,255,0) 19% 57%, rgba(255,255,255,.32) 63%, rgba(255,255,255,0) 70%),
+        repeating-radial-gradient(circle, rgba(255,255,255,0) 0 3.5px, rgba(255,255,255,.16) 3.5px 4.5px),
+        radial-gradient(circle at 38% 30%, hsl(var(--h) 85% 80%), hsl(var(--h) 62% 63%) 62%, hsl(var(--h) 55% 55%));
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 8px 14px -9px hsl(var(--h) 50% 40% / .8); }
+    .disc span { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: hsl(var(--h) 55% 46%);
+      background: radial-gradient(circle at 40% 28%, #FFFFFF, hsl(var(--h) 90% 94%)); box-shadow: inset 0 -3px 6px -3px hsl(var(--h) 60% 60% / .45), 0 3px 7px -3px hsl(var(--h) 45% 35% / .5); }
+    .disc svg { width: 20px; height: 20px; }
+    .song.play .disc::before { animation: spin 5s linear infinite; }
+    @keyframes spin { to { transform: rotate(1turn); } }
+    .song.wait .disc span svg { animation: wait .8s ease-in-out infinite alternate; }
+    @keyframes wait { to { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .song.play .disc::before, .song.wait .disc span svg { animation: none; } }
+
+    .heart { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #D9C2E8; }
+    .heart svg { width: 23px; height: 23px; }
+    .heart.on { color: #FF6FA8; }
+    .empty { margin: 26px 0; text-align: center; color: #8A6AA2; }
+
+    /* ── แถบเล่นเพลงล่างจอ ── */
+    .bar { position: fixed; z-index: 5; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(1000px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      display: grid; grid-template-columns: auto minmax(0, 1fr) 150px; gap: 6px 18px; align-items: center; padding: 11px 20px 11px 14px; border-radius: 30px;
+      background: linear-gradient(180deg, #FFFFFF, #FAECFF); box-shadow: inset 0 0 0 1.5px #E9CDF5, 0 18px 34px -16px rgba(96,40,140,.55); }
+    .ctl { display: flex; align-items: center; gap: 8px; }
+    .ctl button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #7A4FB0;
+      background: linear-gradient(180deg, #FFFFFF, #EBDBFF); box-shadow: inset 0 2px 3px rgba(255,255,255,.95), inset 0 -4px 8px -4px rgba(140,90,210,.35), 0 6px 12px -8px rgba(110,60,170,.6); }
+    .ctl button svg { width: 20px; height: 20px; }
+    .ctl #play { width: 54px; height: 54px; color: #14705E; background: radial-gradient(70% 45% at 50% 14%, rgba(255,255,255,.9), rgba(255,255,255,0) 75%), linear-gradient(180deg, #BDF5E1, #7FDCC4);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,.9), inset 0 -6px 11px -5px rgba(20,130,105,.4), 0 8px 15px -9px rgba(20,120,100,.7); }
+    .ctl #play svg { width: 27px; height: 27px; }
+    .now b { display: block; font-size: 15.5px; line-height: 1.6; color: #6B2A86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: .4em; margin-top: -.4em; }   /* เผื่อที่ให้ไม้เอกบนสระอิ */
+    .seek { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #8A6AA2; font-variant-numeric: tabular-nums; min-height: 22px; }
+    .vol { display: flex; align-items: center; gap: 8px; color: #9E6BE6; }
+    .vol svg { flex: none; width: 21px; height: 21px; }
+    input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; width: 100%; min-width: 0; height: 22px; margin: 0; background: none; cursor: pointer; --p: 0%; }
+    input[type=range]::-webkit-slider-runnable-track { height: 9px; border-radius: 9px; background: linear-gradient(90deg, #F48BC2, #B98BF0) 0 / var(--p) 100% no-repeat, #EADAF6; }
+    input[type=range]::-moz-range-track { height: 9px; border-radius: 9px; background: linear-gradient(90deg, #F48BC2, #B98BF0) 0 / var(--p) 100% no-repeat, #EADAF6; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -5.5px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #FFFFFF, #FFE3F2); box-shadow: inset 0 0 0 2px #F29BCB, 0 3px 6px -2px rgba(160,60,130,.5); }
+    input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #FFFFFF, #FFE3F2); box-shadow: inset 0 0 0 2px #F29BCB, 0 3px 6px -2px rgba(160,60,130,.5); }
+    .toast { position: fixed; z-index: 6; left: 50%; bottom: calc(108px + env(safe-area-inset-bottom)); translate: -50% 0; max-width: calc(100% - 32px); padding: 7px 20px; border-radius: 999px; color: #FFFFFF; background: rgba(92,46,130,.92); opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center; }
+    .toast.on { opacity: 1; }
+    @media (max-width: 640px) {
+      .bar { grid-template-columns: auto minmax(0, 1fr); padding: 10px 16px 10px 11px; border-radius: 26px; }
+      .bar .now { grid-column: 1 / -1; grid-row: 1; padding: 0 4px; }   /* ชื่อเพลง + แถบเลื่อนเต็มแถว นิ้วลากได้ถนัด */
+      body { padding-bottom: calc(166px + env(safe-area-inset-bottom)); }
+      .toast { bottom: calc(158px + env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>แล็บมิวสิค</h1>
+        <p class="lead">เพลงทุกเพลงของเกม แตะการ์ดเพื่อฟัง แตะหัวใจเพื่อจดเพลงที่ชอบไว้</p>
+      </div>
+      <div class="chips" id="tabs" role="group" aria-label="เลือกกลุ่มเพลง"></div>
+    </header>
+    <div id="groups"></div>
+  </main>
+  <section class="bar" aria-label="แถบเล่นเพลง">
+    <div class="ctl">
+      <button type="button" id="prev" aria-label="เพลงก่อนหน้า"></button>
+      <button type="button" id="play" aria-label="เล่น"></button>
+      <button type="button" id="next" aria-label="เพลงถัดไป"></button>
+    </div>
+    <div class="now">
+      <b id="nowName">ยังไม่ได้เลือกเพลง</b>
+      <div class="seek" id="seekRow"><span id="t0">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="เลื่อนตำแหน่งเพลง"><span id="t1">0:00</span></div>
+    </div>
+    <label class="vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a8 8 0 0 1 0 11"/></svg><input type="range" id="vol" min="0" max="100" value="100" aria-label="ความดัง"></label>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="./src/music-lab.js"></script>
+</body>
+</html>

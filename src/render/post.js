@@ -43,7 +43,7 @@ function buffer() {
  * ประกายชุดระดับสูง) จึงเรืองออกมานอกขอบตัวเอง ส่วนพื้นหลังมืดแทบไม่ขยับ
  * เลยได้แสงฟุ้งเฉพาะที่ควรฟุ้งโดยไม่ต้องแยกวาดของสว่างเป็นชั้นต่างหาก
  */
-function bloom(ctx, stride) {
+function bloom(ctx, stride, strength) {
   const b = buffer();
 
   // ── ภาพเบลออัปเดตเฟรมเว้นเฟรม แต่ซ้อนกลับทุกเฟรม ──
@@ -66,7 +66,7 @@ function bloom(ctx, stride) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = POST.bloomStrength;
+  ctx.globalAlpha = strength;
   ctx.drawImage(b, 0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
 }
@@ -96,14 +96,17 @@ function darkenEdges(ctx) {
 /**
  * @param {object} [opts]
  * @param {boolean} [opts.edges] false = ไม่ต้องหรี่ขอบ
+ * @param {number} [opts.glow] ตัวคูณแสงฟุ้งของฉากนั้น (stage.glow) — ฉากกลางวันสว่างจัดใช้ค่าน้อย
+ *   เพราะแสงฟุ้งเป็นการบวกสีทั้งจอ ฉากที่สว่างอยู่แล้วจะซีดขาว · ไม่ส่ง = 1 เท่าเดิม
  *
  * ตอนเล่นจริงขอบมืดช่วยดึงสายตาเข้ากลางจอที่ตัวละครวิ่งอยู่
  * แต่หน้าแรกเป็นภาพวาดเต็มกรอบ ปราสาทกับกำแพงอยู่ริมสองข้างพอดี
  * หรี่ขอบตรงนั้นเลยกลายเป็นคราบดำฟุ้ง ๆ ทับรูป ไม่ได้ช่วยอะไร
  */
-export function postProcess(ctx, { edges = true } = {}) {
+export function postProcess(ctx, { edges = true, glow = 1 } = {}) {
   if (!POST.on) return;
-  const stride = POST.bloomStrength > 0 ? quality().bloom : 0;
-  if (stride > 0) bloom(ctx, stride);
+  const strength = POST.bloomStrength * glow;
+  const stride = strength > 0 ? quality().bloom : 0;
+  if (stride > 0) bloom(ctx, stride, strength);
   if (edges && POST.vignette > 0) darkenEdges(ctx);
 }
